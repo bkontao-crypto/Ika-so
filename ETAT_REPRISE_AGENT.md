@@ -1,8 +1,8 @@
 # ÉTAT DE REPRISE AGENT — IKA SÔ
 
-- Dernière mise à jour : 28 novembre 2026 (UTC) — Phase 2 du système économique (deuxième partie : routes des commandes)
+- Dernière mise à jour : 28 novembre 2026 (UTC) — Phase 2 du système économique (deuxième partie : routes des commandes) ; résultat de `npm test` rapporté par le propriétaire
 - Branche : `feature/economie-phase-2` (depuis `main` `babcd13`, qui contient déjà les PR #19, #20, #21 réunies). Non fusionnée.
-- Statut général : en cours — migration, règles, service et routes des commandes réalisés ; raccord `payments.js` et facture restent à faire.
+- Statut général : en cours — migration, règles, service et routes des commandes réalisés et déclarés vérifiés par le propriétaire ; raccord `payments.js` et facture restent à faire.
 - Les anciennes fiches par branche (avant réunion) sont dans l'historique git de ce fichier (commit `babcd13`).
 
 ## 1. Dernière tâche
@@ -14,8 +14,8 @@ Phase 2, suite : (a) faute de frappe corrigée dans `test/monetisation-pg.test.j
 - Nouveaux (avant) : `migrations/100_commandes.sql`, `scripts/rollback/100_commandes_down.sql`, `server/lib/orders.js`, `server/services/orders.js`, `test/orders-rules.test.js`, `test/orders-pg.test.js`.
 
 ## 3. Vérifications
-- Dernière exécution réelle, avant cette suite : `npm test` sur clone neuf de la branche, PostgreSQL 16 local : 668 réussis, 0 échec, 0 ignoré. `npm run stamp-sw:check` : à jour.
-- **Non exécuté pour cette suite** (réalisée depuis un environnement sans Node ni PostgreSQL) : `npm test`, y compris le nouveau `test/orders-routes.test.js`. Statut : RÉALISÉ, NON VÉRIFIÉ. Rien dans `public/` n'a été modifié : pas de `stamp-sw` nécessaire.
+- Avant cette suite : `npm test` sur clone neuf de la branche, PostgreSQL 16 local : 668 réussis, 0 échec, 0 ignoré. `npm run stamp-sw:check` : à jour.
+- Pour cette suite (routes, branchement, ligne 2) : le propriétaire a indiqué le 28/11/2026 que les résultats de `npm test` passent. Déclaration du propriétaire : nombre de tests, environnement et commande exacte non communiqués ; non exécuté par l'agent (environnement sans Node ni PostgreSQL). Rien dans `public/` n'a été modifié : pas de `stamp-sw` nécessaire.
 - Non exécuté : GitHub Actions sur cette branche (pas de PR ouverte), serveur en ligne, parcours navigateur.
 
 ## 4. Points ouverts / blocages
@@ -26,7 +26,7 @@ Phase 2, suite : (a) faute de frappe corrigée dans `test/monetisation-pg.test.j
 - `SUIVI_EXECUTION.md`, `CAHIER_DES_CHARGES.md` et `ARCHITECTURE_MONETISATION.md` pas encore mis à jour pour la Phase 2 (`SUIVI_EXECUTION.md` est contrôlé par `test/depot-integrite.test.js` : le modifier depuis un environnement qui peut lancer `npm test`).
 
 ## 5. Prochaine tâche exacte
-Sur `feature/economie-phase-2`, dans un environnement qui exécute `npm test` avec PostgreSQL : (0) lancer `npm test` pour vérifier la suite réalisée ici (routes, branchement, test de la ligne 2) ; (1) migration 101 puis raccorder `payments.js` : paiement d'une commande (`order_id` et `currency` renseignés), passage PENDING_PAYMENT → PAID par le webhook signé avec montant et devise vérifiés, route de paiement `/api/me/orders/:id/pay` ; (2) facture de commande ; (3) tests de paiement §29.2 ; (4) mettre à jour `SUIVI_EXECUTION.md` ; puis ouvrir la Pull Request. Prochaine migration libre : 101 (relire `migrations/` avant de nommer).
+Sur `feature/economie-phase-2`, dans un environnement qui exécute `npm test` avec PostgreSQL : (0) FAIT (déclaré par le propriétaire le 28/11/2026) ; (1) migration 101 puis raccorder `payments.js` : paiement d'une commande (`order_id` et `currency` renseignés), passage PENDING_PAYMENT → PAID par le webhook signé avec montant et devise vérifiés, route de paiement `/api/me/orders/:id/pay` ; (2) facture de commande ; (3) tests de paiement §29.2 ; (4) mettre à jour `SUIVI_EXECUTION.md` ; puis ouvrir la Pull Request. Prochaine migration libre : 101 (relire `migrations/` avant de nommer).
 
 ## 6. Fichiers que le prochain agent doit consulter
 1. `ETAT_REPRISE_AGENT.md` — lire en premier.
