@@ -39,3 +39,14 @@ Variables et données de production ; contenu de la politique publiée au regard
 1. Écart 1 : tranché (voir la décision ci-dessus).
 2. Écart 2 : à revoir avec le juriste avant lancement.
 3. Écarts 3 à 6 : corrections non autorisées à ce jour.
+
+## Corrections du 28 novembre 2026 (branche `fix/corrections-audit`)
+| Écart | Traitement | Reste |
+|---|---|---|
+| 1 | Aucun changement (décision du propriétaire) | Contrôle avant lancement |
+| 2 | Un choix valide déjà enregistré sur l’appareil n’est plus remplacé. Fenêtre inchangée, sans bouton « Refuser ». | Avis du juriste |
+| 3 | La durée suit le choix « Statistiques » ; le texte du panneau dit que les actions comptées par le serveur ne le consultent pas | Périmètre juridique du choix |
+| 4 | Chemins normalisés ; pages inconnues notées `/autre` | Pas de preuve d’accord côté serveur ; anciennes lignes non réécrites |
+| 5 | `scripts/purge-analytics.mjs` : manuelle, par lots, simulation par défaut, durée obligatoire | Durée à valider ; rien de planifié ni de purgé |
+| 6 | Annonce vérifiée ; doublons ignorés 10 s | Gonflage toujours possible en variant les envois |
+| 7 | Dossier statistiques, plan de conformité, architecture, projet de confidentialité mis à jour | `.env.example` garde `false` pour un poste local (commentaire exact, valeur exigée par un test) ; relecture juridique |

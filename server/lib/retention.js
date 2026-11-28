@@ -93,3 +93,26 @@ export async function applyRetention(db, { actor = "cli", r = RETENTION } = {}) 
     return done;
   });
 }
+
+const ANALYTICS_OLD = "from ika_analytics_events where occurred_at < now() - make_interval(months => $1::int)";
+const checkMonths = (months) => { if (!Number.isInteger(months) || months < 1 || months > 120) throw new Error("Durée en mois obligatoire : entier de 1 à 120."); };
+
+/** Statistiques brutes plus anciennes que `months` mois. Simulation : ne modifie rien. */
+export async function planAnalyticsPurge(db, months) {
+  checkMonths(months);
+  return (await db.query(`select count(*)::int as n ${ANALYTICS_OLD}`, [months]))[0].n;
+}
+
+/** Suppression par lots (chaque lot est validé seul : une interruption n'annule pas les précédents), avec trace au journal. */
+export async function applyAnalyticsPurge(db, months, { actor = "cli", batch = 5000 } = {}) {
+  checkMonths(months);
+  let total = 0;
+  for (;;) {
+    const [{ n }] = await db.query(`with d as (delete from ika_analytics_events where id in (select id ${ANALYTICS_OLD} limit $2) returning 1) select count(*)::int as n from d`, [months, batch]);
+    total += n;
+    if (n < batch) break;
+  }
+  await db.query("insert into ika_audit (id, actor_id, action, listing_id, note) values ($1,$2,'RETENTION_PURGE',null,$3)",
+    [`aud-stat-${Date.now()}`, actor, `statistiques>${months}mois:${total}`]);
+  return total;
+}

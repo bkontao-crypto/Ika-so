@@ -1,5 +1,5 @@
 import { CRITERIA } from "../lib/certification-criteria.js";
-import { premiumOrigin } from "../lib/analytics-events.js";
+import { createDedupe, premiumOrigin } from "../lib/analytics-events.js";
 import { leadsToPdf, moderationAuditToPdf } from "../lib/table-pdfs.js";
 import { POLICY_KEY, normalizePolicy } from "../lib/payment-policy.js";
 import { STAR_POLICY_KEY, normalizeStarPolicy } from "../lib/star-badge-policy.js";
@@ -35,6 +35,7 @@ export function buildRoutes({ services, config, limiter, logger, counters, requi
   // Événement d'usage : meilleur effort, jamais bloquant, éteint par défaut (voir services/analytics.js).
   const track = (req, type, fields) => analytics?.emit(type, fields, req);
   const router = Router();
+  const isRepeat = createDedupe(); // doublons rapprochés de la mesure envoyée par le navigateur (10 s)
   const id = (req) => clean(req.params.id, 80);
 
   // Coupures de modules (CRM, Premium) : contrôle côté serveur, pour tous les comptes, Super Administrateur compris.
@@ -294,7 +295,7 @@ export function buildRoutes({ services, config, limiter, logger, counters, requi
     limiter.hit(`event:${req.ip}`, 30, 60_000);
     const pagePath = String(req.body?.pagePath ?? "/").split("?")[0].split("#")[0];
     if (!pagePath.startsWith("/") || pagePath.length > 160) return res.status(400).json({ error: "Page invalide." });
-    track(req, "page_view", { pagePath });
+    if (!isRepeat(`vue|${req.ip}|${req.get?.("user-agent") ?? ""}|${pagePath}`)) track(req, "page_view", { pagePath });
     res.status(204).end();
   });
 
@@ -343,10 +344,14 @@ router.get("/listings/:id", async (req, res) => {
     res.json(listing);
   });
   // Durée de visionnage d'une fiche (secondes d'affichage réel, envoyées à la sortie de la page). Anonyme sauf accord du compte.
-  router.post("/listings/:id/dwell", (req, res) => {
+  router.post("/listings/:id/dwell", async (req, res) => {
     limiter.hit(`dwell:${req.ip}`, 60, 60_000);
     const seconds = Math.round(Number(req.body?.seconds));
-    if (Number.isFinite(seconds) && seconds >= 2 && seconds <= 1800) track(req, "listing_dwell", { listingId: id(req), userId: req.user?.id, metadata: { seconds } });
+    if (Number.isFinite(seconds) && seconds >= 2 && seconds <= 1800 && !isRepeat(`duree|${req.ip}|${req.get?.("user-agent") ?? ""}|${id(req)}|${seconds}`)) {
+      // Une durée n'est comptée que pour une annonce qui existe ; une erreur de base ne gêne jamais la page.
+      const known = await Promise.resolve(analytics?.listingExists?.(id(req))).catch(() => false);
+      if (known) track(req, "listing_dwell", { listingId: id(req), userId: req.user?.id, metadata: { seconds } });
+    }
     res.status(204).end();
   });
   router.get("/listings/:id/similar", async (req, res) => res.json(await listings.similarPublic(id(req))));

@@ -64,6 +64,11 @@ export function createAnalytics({ db, config, logger = null, clock = () => new D
         logger?.warn?.("analytics_echec", { type, message: String(error?.message ?? error).slice(0, 200) });
       }
     },
+    /** Collecte coupée par l'hébergeur : aucune requête. */
+    async listingExists(listingId) {
+      if (!config?.analytics?.enabled) return false;
+      return Boolean((await db.query("select 1 from ika_listings where id = $1", [String(listingId ?? "").slice(0, 80)]))[0]);
+    },
     /** Choix du titulaire. Refus : ses actions passées perdent leur identifiant de compte (elles restent comptées, anonymes). */
     async getConsent(userId) {
       const rows = await db.query("select accepted, text_version, decided_at from ika_analytics_consent where user_id = $1", [userId]);

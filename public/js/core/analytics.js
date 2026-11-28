@@ -32,6 +32,7 @@ export function watchDwell(listingId) {
     cleanup();
     const seconds = Math.min(1800, Math.round(visibleMs / 1000));
     if (seconds < 2) return;
+    if (!hasConsent("statistiques")) return; // même règle que les pages vues, lue au moment de l'envoi
     try {
       const url = `/api/listings/${encodeURIComponent(listingId)}/dwell`;
       const body = JSON.stringify({ seconds });
