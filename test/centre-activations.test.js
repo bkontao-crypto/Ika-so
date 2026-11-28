@@ -90,7 +90,7 @@ test("Centre des activations : droits, lecture sans écriture, effets, garde-fou
     await call("", "/e", "POST", { pagePath: "/" }); // remplit la mémoire courte de la collecte
     const counted = await events();
     await flip("analytics", false);
-    await call("", "/e", "POST", { pagePath: "/" });
+    await call("", "/e", "POST", { pagePath: "/annonces" }); // autre page : le dédoublonnage ne peut pas expliquer l'absence
     assert.equal(await events(), counted, "coupure immédiate malgré la mémoire courte");
 
     // Les autres réglages sont conservés.

@@ -10,6 +10,11 @@ import { buildRoutes } from "./routes/index.js";
 import { buildMfaRoutes } from "./routes/mfa.js";
 import { buildSeoRoutes } from "./routes/seo.js";
 import { buildWhatsAppInboxRoutes } from "./routes/whatsapp-inbox.js";
+import { buildContactRoutes } from "./routes/contact.js";
+import { buildVisitRoutes } from "./routes/visits.js";
+import { createContactMessages } from "./services/contact-messages.js";
+import { createVisitPlanning } from "./services/visit-planning.js";
+import { createEmailSender } from "./lib/email.js";
 import { readFile } from "node:fs/promises";
 import { brand, brandLogoHtml, brandUpper } from "./lib/brand.js";
 
@@ -106,6 +111,16 @@ export function createApp({ services, config, logger = createLogger({ level: "er
       next();
     });
     app.use("/api/whatsapp", buildWhatsAppInboxRoutes({ inbox: whatsappInbox, accounts: services.accounts, requireUser, limiter }));
+  }
+  // Formulaire de contact du bas de page : enregistré pour le personnel (même boîte que les formulaires de l'accueil),
+  // avec un e-mail d'alerte en plus quand le fournisseur d'e-mail et CONTACT_EMAIL_TO sont configurés.
+  if (services.db) {
+    const contactTo = String(config.contactEmailTo ?? process.env.CONTACT_EMAIL_TO ?? "").trim();
+    app.use("/api/contact", buildContactRoutes({ contact: createContactMessages({ db: services.db, sendEmail: createEmailSender(config), to: contactTo, logger }), limiter }));
+  }
+  // Planning des visites (Boîte > Visites) : liste complète + reporter, répondre au report, archiver. Les autres routes de visite restent celles de routes/index.js.
+  if (services.db && services.accounts && services.engagement?.notify) {
+    app.use("/api/me/visits", buildVisitRoutes({ planning: createVisitPlanning({ db: services.db, accounts: services.accounts, notify: services.engagement.notify }), requireUser, limiter }));
   }
   app.use("/api", buildRoutes({ services, config, limiter, logger, counters, requireUser, setSession, clearSession }));
 

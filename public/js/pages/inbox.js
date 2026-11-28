@@ -5,17 +5,16 @@ import { field, select } from "/js/components/ui.js";
 import { avatar, clock, dayLabel, listTime, ticks } from "/js/components/chat.js";
 import { icon } from "/js/icons.js";
 import { moduleNotice } from "/js/components/module-notice.js";
+import { createVisitPlanner, isActiveVisit, loadBoiteCss } from "/js/components/visit-planner.js";
 
 const KIND = { SEARCH_MATCH: "Alerte", SEARCH_DIGEST: "Résumé", MESSAGE: "Message", VISIT_REQUEST: "Visite", VISIT_ANSWER: "Visite", LISTING_APPROVED: "Annonce", LISTING_REJECTED: "Annonce", ADVERTISER_APPLICATION: "Demande annonceur", LISTING_PENDING: "Annonce à valider", FEATURED_REQUEST: "Mise à la une", PREMIUM_REQUEST: "Demande Premium", PREMIUM: "Premium", TEAM_REQUEST: "Équipe" };
 const FILTER = { transaction: "Transaction", category: "Type", zone: "Quartier", maxPrice: "Prix max", minPrice: "Prix min", minSurface: "Surface min (m²)", bedrooms: "Chambres min.", q: "Mots" };
 const USER_REPORT_REASONS = ["Harcèlement ou insultes", "Arnaque ou demande d'acompte", "Spam ou publicité", "Autre"];
-const VISIT = { PENDING: "En attente", ACCEPTED: "Acceptée", DECLINED: "Refusée", CANCELLED: "Annulée" };
 
 const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
 const initialsOf = (name) => { const p = String(name || "?").trim().split(/\s+/).filter(Boolean); return ((p[0]?.[0] ?? "?") + (p[1]?.[0] ?? "")).toUpperCase(); };
 const frDay = (iso) => cap(new Date(iso).toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "short", year: "numeric" }));
 const frShort = (iso) => new Date(iso).toLocaleDateString("fr-FR", { day: "numeric", month: "short", year: "numeric" });
-const frTime = (iso) => new Date(iso).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" });
 const bxToast = (message) => {
   let box = document.querySelector(".bx-toasts");
   if (!box) { box = h("div", { class: "bx-toasts", "aria-live": "polite" }); document.body.append(box); }
@@ -29,6 +28,7 @@ let bxPoll = null;
 export async function inboxPage() {
   if (needLogin()) return;
   document.body.classList.remove("in-chat");
+  loadBoiteCss(); // en-tête commun aux trois onglets et onglet Visites (voir components/visit-planner.js)
   if (bxPoll) { clearInterval(bxPoll); bxPoll = null; }
   let tab = currentRoute().params.get("onglet") || "alertes";
   if (!["alertes", "messages", "visites"].includes(tab)) tab = "alertes";
@@ -36,7 +36,6 @@ export async function inboxPage() {
   let from = ""; let to = ""; // filtre « entre deux dates » (AAAA-MM-JJ), commun aux trois onglets
   const [notes, searches, threads, visits, prefs, team] = await Promise.all([api("/me/notifications"), api("/me/searches"), api("/me/threads"), api("/me/visits"), api("/me/alert-prefs").catch(() => ({ mode: "INSTANT" })), api("/me/team-requests").catch(() => ({ received: [] }))]);
   const unreadNotes = () => notes.filter((n) => !n.read).length;
-  const pendingVisits = () => visits.filter((v) => v.asOwner && v.status === "PENDING").length;
   const reload = async () => { await refreshUnread(); inboxPage(); };
   const catOf = (n) => (n.kind === "TEAM_REQUEST" ? "equipe" : "annonces");
   // Jour local entier : « du » commence à 00:00, « au » finit à 23:59:59 (le jour choisi est inclus).
@@ -55,7 +54,8 @@ export async function inboxPage() {
   };
   const threadIdOf = (link) => { const m = /^#\/boite\/([^/?]+)$/.exec(link || ""); return m ? decodeURIComponent(m[1]) : null; };
 
-  // ---- En-tête (créé une fois : la saisie de recherche garde le focus) ----
+  // ---- En-tête commun aux trois onglets (créé une fois : la saisie de recherche garde le focus) ----
+  // Ligne du titre : date du jour à droite. Ligne des onglets : onglets à gauche, période (Du / au) puis recherche à droite.
   const pillText = h("span");
   const pill = h("span", { class: "bx-pill" }, h("span", { class: "bx-dot" }), pillText);
   const search = h("input", { type: "text", "aria-label": "Rechercher", placeholder: "Rechercher (ACI 2000, Hamdallaye...)", onInput: (e) => { query = e.target.value.trim().toLowerCase(); drawPanel(); } });
@@ -63,12 +63,11 @@ export async function inboxPage() {
   const host = h("div", { id: "inbox-body" });
 
   // ---- Filtre entre deux dates (créé une fois : les champs gardent le focus) ----
-  const dateCss = "font:inherit;font-size:.75rem;padding:.4rem .6rem;border:1px solid var(--bx-border);border-radius:.75rem;background:var(--bx-white);color:var(--bx-slate)";
-  const fromInput = h("input", { type: "date", "aria-label": "Du (date de début)", style: dateCss, onChange: (e) => { from = e.target.value; if (from && to && from > to) { to = from; toInput.value = to; } syncRange(); drawPanel(); } });
-  const toInput = h("input", { type: "date", "aria-label": "Au (date de fin)", style: dateCss, onChange: (e) => { to = e.target.value; if (from && to && to < from) { from = to; fromInput.value = from; } syncRange(); drawPanel(); } });
+  const fromInput = h("input", { type: "date", "aria-label": "Du (date de début)", onChange: (e) => { from = e.target.value; if (from && to && from > to) { to = from; toInput.value = to; } syncRange(); drawPanel(); } });
+  const toInput = h("input", { type: "date", "aria-label": "Au (date de fin)", onChange: (e) => { to = e.target.value; if (from && to && to < from) { from = to; fromInput.value = from; } syncRange(); drawPanel(); } });
   const clearRange = h("button", { type: "button", class: "bx-a is-no", hidden: true, onClick: () => { from = ""; to = ""; fromInput.value = ""; toInput.value = ""; syncRange(); drawPanel(); } }, "Effacer les dates");
   const syncRange = () => { clearRange.hidden = !from && !to; };
-  const rangeBar = h("div", { class: "bx-range", role: "group", "aria-label": "Filtrer entre deux dates", style: "display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;gap:.5rem;margin-top:.75rem;font-size:.75rem;color:var(--bx-slate)" },
+  const rangeBar = h("div", { class: "bx-range", role: "group", "aria-label": "Filtrer entre deux dates" },
     icon("calendar"), h("span", null, "Du"), fromInput, h("span", null, "au"), toInput, clearRange);
 
   const drawHead = () => {
@@ -76,7 +75,7 @@ export async function inboxPage() {
     pill.hidden = n === 0; pillText.textContent = n === 1 ? "1 alerte non lue" : `${n} alertes non lues`;
     const mk = (key, glyph, label, count, cls) => h("button", { type: "button", role: "tab", class: "bx-tab", "aria-selected": String(tab === key), onClick: () => { tab = key; if (key !== "messages" && bxPoll) { clearInterval(bxPoll); bxPoll = null; } draw(); } },
       icon(glyph), h("span", null, label), count ? h("span", { class: `bx-count ${cls}` }, String(count)) : null);
-    mount(tabsNav, mk("alertes", "bell", "Alertes", n, "is-alert"), mk("messages", "message", "Messages", threads.length, ""), mk("visites", "calendar-check", "Visites", visits.length, "is-plain"));
+    mount(tabsNav, mk("alertes", "bell", "Alertes", n, "is-alert"), mk("messages", "message", "Messages", threads.length, ""), mk("visites", "calendar-check", "Visites", visits.filter(isActiveVisit).length, "is-plain"));
   };
 
   // ---- Alertes ----
@@ -194,38 +193,15 @@ export async function inboxPage() {
         moduleNotice("messaging")))];
   };
 
-  // ---- Visites ----
-  async function answer(v, accept) {
-    const note = accept ? (window.prompt("Message pour le visiteur (facultatif) :") ?? "") : window.prompt("Motif du refus, ou autre date proposée (obligatoire) :");
-    if (note === null || (!accept && note.trim().length < 3)) return;
-    try { await api(`/me/visits/${encodeURIComponent(v.id)}/answer`, { method: "POST", body: { accept, note } }); bxToast(accept ? "Créneau de visite confirmé avec succès !" : "Réponse envoyée au visiteur."); reload(); } catch (error) { fail(error); }
-  }
-  const visitsPanel = () => {
-    const pend = pendingVisits();
-    const shown = visits.filter((v) => inRange(v.proposedAt)); // la date d'une visite est celle du créneau proposé
-    const card = (v) => {
-      const st = v.status === "PENDING" ? ["is-wait", "clock", "En attente de confirmation"] : v.status === "ACCEPTED" ? ["", "check-circle", "Visite confirmée"] : ["is-off", "x", VISIT[v.status] === "Annulée" ? "Visite annulée" : "Visite refusée"];
-      let foot = null;
-      if (v.status === "PENDING" && v.asOwner) foot = h("div", { class: "bx-vf" }, h("button", { type: "button", class: "bx-a is-go", onClick: () => answer(v, true) }, icon("check"), h("span", null, "Confirmer le créneau")), h("button", { type: "button", class: "bx-a is-no", onClick: () => answer(v, false) }, icon("calendar-clock"), h("span", null, "Refuser / Reporter")));
-      else if (v.status === "PENDING") foot = h("div", { class: "bx-vf" }, h("button", { type: "button", class: "bx-a is-no", onClick: async () => { try { await api(`/me/visits/${encodeURIComponent(v.id)}/cancel`, { method: "POST", body: {} }); reload(); } catch (error) { fail(error); } } }, icon("x"), h("span", null, "Annuler la demande")));
-      else if (v.status === "ACCEPTED") foot = h("div", { class: "bx-vf" }, h("span", { class: "is-ok" }, icon("check-check"), "Visite confirmée"));
-      return h("li", { class: `bx-v ${st[0]}` }, h("i"),
-        h("div", null,
-          h("div", { class: "bx-vt" }, h("span", { class: "bx-vs" }, icon(st[1]), h("span", null, st[2])), h("span", { class: "bx-ref" }, `Réf. #VIS-${String(v.id).replace(/[^a-z0-9]/gi, "").slice(-4).toUpperCase()}`)),
-          h("h3", null, v.title),
-          h("div", { class: "bx-vbox" },
-            h("div", null, h("span", { class: "bx-vl" }, "Date & Heure"), h("span", { class: "bx-vv" }, frDay(v.proposedAt)), h("span", { class: "bx-vh2" }, frTime(v.proposedAt))),
-            h("div", null, h("span", { class: "bx-vl" }, v.asOwner ? "Visiteur" : "Annonceur"), h("span", { class: "bx-vv" }, v.otherName || "Utilisateur"))),
-          v.note ? h("p", { class: "bx-vnote" }, `« ${v.note} »`) : null,
-          v.answerNote ? h("p", { class: "bx-vnote" }, `Réponse : ${v.answerNote}`) : null),
-        foot);
-    };
-    return [
-      h("div", { class: "bx-vh" }, h("div", null, h("h2", { "data-ic": "x" }, "Demandes et planning de visites"), h("p", null, "Confirmez ou reprogrammez les créneaux demandés par vos prospects.")),
-        pend ? h("div", { class: "bx-wait" }, h("i"), h("span", null, pend === 1 ? "1 visite en attente de confirmation" : `${pend} visites en attente de confirmation`)) : null),
-      shown.length ? h("ul", { class: "bx-grid" }, shown.map(card)) : visits.length ? h("div", { class: "bx-empty" }, h("div", { class: "bx-eic" }, icon("calendar-check")), h("h3", null, "Aucune visite trouvée"), h("p", null, "Aucune visite sur cette période. Modifiez ou effacez les dates.")) : h("div", { class: "bx-empty" }, h("div", { class: "bx-eic" }, icon("calendar-check")), h("h3", null, "Aucune visite"), h("p", null, "Demandez-en une depuis une fiche d'annonce.")),
-    ];
+  // ---- Visites : filtres de statut, vues Mosaïque / Liste, report, archivage, agenda (components/visit-planner.js) ----
+  const refreshVisits = async () => {
+    const fresh = await api("/me/visits");
+    visits.splice(0, visits.length, ...fresh);
+    await refreshUnread();
+    draw();
   };
+  const planner = createVisitPlanner({ visits, getQuery: () => query, inRange, toast: bxToast, refresh: refreshVisits, redraw: () => drawPanel() });
+  const visitsPanel = () => planner.panel();
 
   const panels = { alertes: alertsPanel, messages: messagesPanel, visites: visitsPanel };
   const drawPanel = () => mount(host, h("div", { class: "bx-panel" }, panels[tab]()));
@@ -236,9 +212,9 @@ export async function inboxPage() {
         h("div", { class: "bx-title" }, h("div", { class: "bx-logo" }, icon("inbox", "bx-lg")),
           h("div", null, h("div", { class: "bx-h1row" }, h("h1", { class: "bx-h1" }, "Boîte"), pill),
             h("p", { class: "bx-sub" }, "Gérez vos alertes d'annonces, vos échanges clients et vos visites immobilières."))),
-        h("div", { class: "bx-search" }, icon("search"), search)),
-      h("div", { class: "bx-bar" }, tabsNav, h("div", { class: "bx-date" }, icon("calendar"), h("span", null, `${frDay(new Date().toISOString())} • Bamako`))),
-      rangeBar),
+        h("div", { class: "bx-date" }, icon("calendar"), h("span", null, `${frDay(new Date().toISOString())} • Bamako`))),
+      h("div", { class: "bx-bar" }, tabsNav,
+        h("div", { class: "bx-filterbar" }, rangeBar, h("div", { class: "bx-search" }, icon("search"), search)))),
     host));
   draw();
 }

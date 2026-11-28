@@ -27,4 +27,4 @@ Responsable : propriétaire. Légende : ⬜ à faire · ✅ fait dans le logicie
 | 16 | Droit de rétractation et remboursement (paiements) | Loi 2016-012 art. 72 | Avocat | ⛔ |
 | 17 | Procédure d'incident de données (qui prévient qui, sous quel délai) | art. 8 ; APDP | Avocat | ⛔ |
 | 18 | Essai de restauration des sauvegardes | Sécurité | Propriétaire | ⬜ |
-| 19 | **Statistiques d'usage** : avis sur la base juridique, le bandeau, les durées et la formalité APDP avant activation | Loi 2013-015 art. 3(3), 7, 15-16, 33, 57 | Avocat | ⛔ dossier prêt : `dossier-activation-statistiques.md` (collecte éteinte) |
+| 19 | **Statistiques d'usage** : avis sur la base juridique, le bandeau, les durées et la formalité APDP avant activation | Loi 2013-015 art. 3(3), 7, 15-16, 33, 57 | Avocat | ⛔ dossier prêt : `dossier-activation-statistiques.md` (collecte active par défaut pendant le développement ; à décider avant lancement) |

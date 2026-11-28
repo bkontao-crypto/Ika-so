@@ -1,5 +1,7 @@
 # ARCHITECTURE ANALYTIQUE — IKA SO (Phase 2, conception)
 
+> **Mise à jour du 28 novembre 2026 :** ce document de conception est antérieur au code actuel. La collecte est **active par défaut** (les mentions « désactivée / éteinte » ci-dessous ne valent plus), 25 types d’événements existent et des écrans les lisent. État de référence : section 2 de `docs/juridique/dossier-activation-statistiques.md`.
+
 | | |
 |---|---|
 | Référentiel | Ordonnances consolidées v1.0, art. 2, 11 à 19, 21 (Phase 2) |

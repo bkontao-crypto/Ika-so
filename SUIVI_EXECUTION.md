@@ -129,6 +129,12 @@ Décision du 27 novembre 2026 (après audit) : tout reste activé par défaut et
 
 - 28 novembre 2026 : fusion de `feature/interrupteurs-communaute` (`5f8fca2`) dans `main` (base `50bec85`), sans conflit, sur accord du propriétaire. Sans migration. Production non vérifiée.
 
+- 28 novembre 2026 : note `docs/audit/OPTIONS_CONSENTEMENT_2026-11-28.md` (branche `docs/options-consentement`, depuis `main` `eff3d40`). Documents seuls, aucun code modifié. Défaut relevé : « Continuer » et « Continuer avec Google » (même en connexion) remplacent un refus enregistré sur l’appareil. Décision attendue.
+
+- 28 novembre 2026 : corrections de l’audit d’audience, écarts 2 à 7 (branche `fix/corrections-audit`, `main` `2866749` intégré, **non fusionnée**), à la demande « Mettre toutes les corrections proposées ». Fenêtre d’inscription inchangée ; aucune migration ; aucune purge exécutée sur des données réelles. `npm test` 579/579, témoins négatifs, parcours Chromium mobile. Production non vérifiée.
+
+- 28 novembre 2026 : fusion de `fix/corrections-audit` (`e839b4c`) dans `main` (base `2866749`), sans conflit, sur accord du propriétaire. Sans migration ; aucune purge exécutée sur des données réelles. Production non vérifiée.
+
 ## 8. Règles de mise à jour
 
 À chaque intervention significative :
@@ -140,6 +146,7 @@ Décision du 27 novembre 2026 (après audit) : tout reste activé par défaut et
 - mettre à jour `ETAT_REPRISE_AGENT.md` ;
 - ne jamais transformer une hypothèse en fait vérifié.
 
+feature/systeme-economique-ika-so
 
 ## Système économique (cahier d'ordonnance v1.0, 28/11/2026)
 
@@ -149,3 +156,11 @@ Décision du 27 novembre 2026 (après audit) : tout reste activé par défaut et
 | 1 — Architecture (Monetization Manager, configuration OFF, catalogue, écran) | TERMINÉ ET VÉRIFIÉ | `ARCHITECTURE_MONETISATION.md` ; `npm test` 582/582 sur PostgreSQL local ; écran vérifié au navigateur (ordinateur, mobile Pixel 7 sans débordement, clair et sombre, aucune erreur console) |
 | Catégorie « Propriétaire professionnel » dans les contacts centralisés | À FAIRE | Code sur `feature/contacts-centralises` (autre chantier, non fusionné) |
 | 2 à 7 | À FAIRE | — |
+## 9. Feuille de route post-lancement
+
+| Fonctionnalité | Statut | Décision validée / périmètre |
+|---|---|---|
+| Gestion centralisée des contacts et du routage des messages | À FAIRE — POST-LANCEMENT | Dans le Owner Center, le Superadmin dispose d’abord d’un interrupteur général pour activer/désactiver la fonctionnalité. Lorsque la fonctionnalité est activée, une liste affiche une ligne par catégorie — **Compte standard, Compte annonceur, Compte agence, Compte premium** — avec un interrupteur indépendant sur chaque ligne pour inclure ou exclure cette catégorie. À la première configuration, l’interrupteur général et les quatre interrupteurs de catégories sont désactivés par défaut. Seules les catégories dont l’interrupteur est activé sont couvertes ; les catégories désactivées conservent le fonctionnement normal. Pour chaque catégorie activée, les modes de contact sont : coordonnées du propriétaire, coordonnées centralisées IKA SÔ ou contact personnalisé par annonce. Les boutons « Appeler » et « WhatsApp » utilisent le contact du mode actif. La messagerie interne liée aux demandes de contact des annonces de ces catégories est dirigée vers les comptes Superadmin et Admin désignés, et non directement vers le propriétaire. Les catégories non couvertes gardent le routage normal vers le propriétaire. Les droits d'accès, destinataires, règles de réponse et traces des échanges seront précisés dans le cahier des charges détaillé. |
+
+**Règle de planification :** cette fonctionnalité est réservée à une phase post-lancement. Depuis le Owner Center, le Superadmin active d’abord la fonctionnalité avec un interrupteur général. La liste des quatre catégories (Compte standard, Compte annonceur, Compte agence, Compte premium) apparaît avec un interrupteur indépendant sur chaque ligne pour choisir précisément les comptes couverts. L’interrupteur général et tous les interrupteurs de catégories sont désactivés par défaut ; aucune catégorie n’est couverte avant activation explicite du Superadmin. Le routage centralisé des appels, WhatsApp et messages internes ne s'applique qu'aux catégories activées ; les autres conservent le contact et le routage normaux vers le propriétaire. Aucun développement, changement de code, migration, modification de base de données ou déploiement n'est autorisé par son inscription dans cette feuille de route. Un cahier des charges détaillé et un audit ciblé de l'existant devront précéder toute demande de développement.
+main
