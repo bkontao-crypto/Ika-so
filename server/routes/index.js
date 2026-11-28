@@ -1,5 +1,5 @@
 import { CRITERIA } from "../lib/certification-criteria.js";
-import { premiumOrigin } from "../lib/analytics-events.js";
+import { createDedupe, premiumOrigin } from "../lib/analytics-events.js";
 import { leadsToPdf, moderationAuditToPdf } from "../lib/table-pdfs.js";
 import { POLICY_KEY, normalizePolicy } from "../lib/payment-policy.js";
 import { STAR_POLICY_KEY, normalizeStarPolicy } from "../lib/star-badge-policy.js";
@@ -35,7 +35,18 @@ export function buildRoutes({ services, config, limiter, logger, counters, requi
   // Événement d'usage : meilleur effort, jamais bloquant, éteint par défaut (voir services/analytics.js).
   const track = (req, type, fields) => analytics?.emit(type, fields, req);
   const router = Router();
+  const isRepeat = createDedupe(); // doublons rapprochés de la mesure envoyée par le navigateur (10 s)
   const id = (req) => clean(req.params.id, 80);
+
+  // Coupures de modules (CRM, Premium) : contrôle côté serveur, pour tous les comptes, Super Administrateur compris.
+  const moduleGate = (key) => async (_req, _res, next) => { await services.modules.assertOpen(key); next(); };
+  router.use(["/me/crm", "/me/whatsapp"], moduleGate("crm"));
+  const premiumGate = moduleGate("premium"); // placé sur chaque route concernée
+  // Commentaires, avis, messagerie : seuls la publication et l'envoi sont fermés. Lecture, suppression, signalement, blocage et modération restent ouverts.
+  const commentsGate = moduleGate("comments");
+  const reviewsGate = moduleGate("reviews");
+  const messagingGate = moduleGate("messaging");
+  // Restent ouverts quand Premium est coupé : historique, factures, retrait d'une demande, webhook du fournisseur, traitement par l'équipe.
 
   // Images publiques stockées durablement dans PostgreSQL/Neon, jamais sur le disque éphémère Render.
   router.get("/media/:id", async (req, res) => {
@@ -284,7 +295,7 @@ export function buildRoutes({ services, config, limiter, logger, counters, requi
     limiter.hit(`event:${req.ip}`, 30, 60_000);
     const pagePath = String(req.body?.pagePath ?? "/").split("?")[0].split("#")[0];
     if (!pagePath.startsWith("/") || pagePath.length > 160) return res.status(400).json({ error: "Page invalide." });
-    track(req, "page_view", { pagePath });
+    if (!isRepeat(`vue|${req.ip}|${req.get?.("user-agent") ?? ""}|${pagePath}`)) track(req, "page_view", { pagePath });
     res.status(204).end();
   });
 
@@ -333,10 +344,14 @@ router.get("/listings/:id", async (req, res) => {
     res.json(listing);
   });
   // Durée de visionnage d'une fiche (secondes d'affichage réel, envoyées à la sortie de la page). Anonyme sauf accord du compte.
-  router.post("/listings/:id/dwell", (req, res) => {
+  router.post("/listings/:id/dwell", async (req, res) => {
     limiter.hit(`dwell:${req.ip}`, 60, 60_000);
     const seconds = Math.round(Number(req.body?.seconds));
-    if (Number.isFinite(seconds) && seconds >= 2 && seconds <= 1800) track(req, "listing_dwell", { listingId: id(req), userId: req.user?.id, metadata: { seconds } });
+    if (Number.isFinite(seconds) && seconds >= 2 && seconds <= 1800 && !isRepeat(`duree|${req.ip}|${req.get?.("user-agent") ?? ""}|${id(req)}|${seconds}`)) {
+      // Une durée n'est comptée que pour une annonce qui existe ; une erreur de base ne gêne jamais la page.
+      const known = await Promise.resolve(analytics?.listingExists?.(id(req))).catch(() => false);
+      if (known) track(req, "listing_dwell", { listingId: id(req), userId: req.user?.id, metadata: { seconds } });
+    }
     res.status(204).end();
   });
   router.get("/listings/:id/similar", async (req, res) => res.json(await listings.similarPublic(id(req))));
@@ -625,7 +640,7 @@ router.get("/listings/:id", async (req, res) => {
     res.json(out);
   });
 
-  router.post("/listings/:id/comments", async (req, res) => {
+  router.post("/listings/:id/comments", commentsGate, async (req, res) => {
     const userId = requireUser(req);
     limiter.hit(`comment:${userId}`, 10, 10 * 60_000);
     const comment = await listings.addComment(userId, id(req), clean(req.body?.body, 1000));
@@ -661,8 +676,8 @@ router.get("/listings/:id", async (req, res) => {
     limiter.hit(`identity:${userId}`, 10, 60 * 60_000);
     res.json(await accounts.updateName(userId, req.body?.fullName));
   });
-  router.get("/me/center/access", async (req, res) => { res.setHeader("Cache-Control", "no-store"); res.json(await advertiserCenter.access(requireUser(req))); });
-  router.get("/me/center", async (req, res) => { res.setHeader("Cache-Control", "no-store"); res.json(await advertiserCenter.overview(requireUser(req), { days: Number(req.query.days) || 7 })); });
+  router.get("/me/center/access", async (req, res) => { res.setHeader("Cache-Control", "no-store"); res.json({ ...(await advertiserCenter.access(requireUser(req))), moduleOpen: await services.modules.isOpen("premium") }); });
+  router.get("/me/center", premiumGate, async (req, res) => { res.setHeader("Cache-Control", "no-store"); res.json(await advertiserCenter.overview(requireUser(req), { days: Number(req.query.days) || 7 })); });
   router.get("/me/center/standard", async (req, res) => { res.setHeader("Cache-Control", "no-store"); res.json(await advertiserCenter.standardOverview(requireUser(req))); });
 
   // Demandes pour devenir annonceur
@@ -689,7 +704,7 @@ router.get("/listings/:id", async (req, res) => {
   });
   router.get("/staff/advertiser-applications", async (req, res) => res.json(await advertiserApplications.listForStaff(await requireOwnerGate(req, "agencies"), { status: req.query.status || "PENDING" })));
   router.post("/staff/advertiser-applications/:id/decide", async (req, res) => res.json(await advertiserApplications.decide(await requireOwnerGate(req, "agencies"), req.params.id, req.body ?? {})));
-  router.get("/me/center/map", async (req, res) => { res.setHeader("Cache-Control", "no-store"); res.json(await advertiserCenter.mapPins(requireUser(req))); });
+  router.get("/me/center/map", premiumGate, async (req, res) => { res.setHeader("Cache-Control", "no-store"); res.json(await advertiserCenter.mapPins(requireUser(req))); });
   router.post("/staff/premium/:id", async (req, res) => res.json(await advertiserCenter.grantPremium(requireUser(req), id(req), { days: req.body?.days, reason: clean(req.body?.reason, 300) })));
 
   router.get("/advertisers/:id", async (req, res) => res.json(await reviews.publicProfile(id(req), req.user?.id ?? null)));
@@ -738,7 +753,7 @@ router.get("/listings/:id", async (req, res) => {
     res.json(await services.social.toggleLike(userId, String(req.params.type).toUpperCase(), id(req)));
   });
   router.get("/social/:type/:id/comments", async (req, res) => { res.setHeader("Cache-Control", "no-store"); res.json(await services.social.listComments(req.user?.id ?? null, String(req.params.type).toUpperCase(), id(req))); });
-  router.post("/social/:type/:id/comments", async (req, res) => {
+  router.post("/social/:type/:id/comments", commentsGate, async (req, res) => {
     const userId = requireUser(req);
     limiter.hit(`comment:${userId}`, 10, 10 * 60_000);
     res.status(201).json(await services.social.addComment(userId, String(req.params.type).toUpperCase(), id(req), clean(req.body?.body, 1000)));
@@ -754,7 +769,7 @@ router.get("/listings/:id", async (req, res) => {
     const photos = Array.isArray(req.body?.photos) ? req.body.photos.slice(0, 7).map((x) => String(x)) : [];
     res.status(201).json(await services.discover.create(userId, { content: clean(req.body?.content, 2000), kind: clean(req.body?.kind, 20), category: clean(req.body?.category, 40), zone: clean(req.body?.zone, 80), photos, videoUrl: clean(req.body?.videoUrl, 300) }));
   });
-  router.post("/discover/:id/contact", async (req, res) => {
+  router.post("/discover/:id/contact", messagingGate, async (req, res) => {
     const userId = requireUser(req);
     limiter.hit(`disccontact:${userId}`, 30, 60 * 60_000);
     res.status(201).json(await services.discover.contact(userId, id(req), clean(req.body?.body, 1000)));
@@ -794,7 +809,7 @@ router.get("/listings/:id", async (req, res) => {
   router.post("/me/services/:id/delete", async (req, res) => res.json(await reviews.deleteService(requireUser(req), id(req))));
   router.get("/advertisers/:id/reviews", async (req, res) =>
     res.json(await reviews.listReviews(id(req), clean(req.query?.kind, 10), { limit: Number(req.query?.limit), offset: Number(req.query?.offset) })));
-  router.post("/advertisers/:id/reviews", async (req, res) => {
+  router.post("/advertisers/:id/reviews", reviewsGate, async (req, res) => {
     const userId = requireUser(req);
     limiter.hit(`review:${userId}`, 10, 60 * 60_000);
     res.status(201).json(await reviews.submitReview(userId, id(req), { rating: req.body?.rating, body: req.body?.body }));
@@ -839,7 +854,7 @@ router.get("/listings/:id", async (req, res) => {
     res.status(201).json(out);
   });
   router.post("/advertisers/:id/reviews/delete", async (req, res) => res.json(await reviews.deleteMyReview(requireUser(req), id(req))));
-  router.post("/reviews/:id/reply", async (req, res) => {
+  router.post("/reviews/:id/reply", reviewsGate, async (req, res) => {
     const userId = requireUser(req);
     limiter.hit(`rvreply:${userId}`, 20, 60 * 60_000);
     res.json(await reviews.replyToReview(userId, id(req), req.body?.body));
@@ -929,7 +944,7 @@ router.get("/listings/:id", async (req, res) => {
   router.get("/me/notifications", async (req, res) => res.json(await engagement.notifications(requireUser(req))));
   router.get("/me/unread", async (req, res) => res.json(await engagement.unreadCounts(requireUser(req))));
   router.post("/me/notifications/read", async (req, res) => res.json(await engagement.markRead(requireUser(req), clean(req.body?.id, 80))));
-  router.post("/listings/:id/messages", async (req, res) => {
+  router.post("/listings/:id/messages", messagingGate, async (req, res) => {
     const userId = requireUser(req);
     limiter.hit(`msg:${userId}`, 30, 60 * 60_000);
     const sent = await engagement.sendToListing(userId, id(req), clean(req.body?.body, 1000));
@@ -939,7 +954,7 @@ router.get("/listings/:id", async (req, res) => {
   });
   router.get("/me/threads", async (req, res) => res.json(await engagement.threads(requireUser(req))));
   router.get("/me/threads/:id", async (req, res) => res.json(await engagement.thread(requireUser(req), id(req))));
-  router.post("/me/threads/:id/messages", async (req, res) => {
+  router.post("/me/threads/:id/messages", messagingGate, async (req, res) => {
     const userId = requireUser(req);
     limiter.hit(`msg:${userId}`, 30, 60 * 60_000);
     const sent = await engagement.reply(userId, id(req), clean(req.body?.body, 1000));
@@ -1086,7 +1101,7 @@ router.get("/listings/:id", async (req, res) => {
   // Clic sur une invitation Premium (visiteur connecté ou non). Meilleur effort : ne renvoie jamais d'erreur au navigateur.
   router.post("/premium/click", async (req, res) => {
     limiter.hit(`pclick:${req.user?.id ?? req.ip}`, 60, 10 * 60_000);
-    track(req, "premium_cta_clicked", { userId: req.user?.id, metadata: { from: premiumOrigin(clean(req.body?.from, 40)) } });
+    if (await services.modules.isOpen("premium")) track(req, "premium_cta_clicked", { userId: req.user?.id, metadata: { from: premiumOrigin(clean(req.body?.from, 40)) } });
     res.status(204).end();
   });
   router.get("/me/payments", async (req, res) => res.json(await payments.mine(requireUser(req))));
@@ -1309,6 +1324,9 @@ router.get("/staff/owner/places", async (req, res) => { res.setHeader("Cache-Con
   router.get("/staff/owner/activity", async (req, res) => { res.setHeader("Cache-Control", "no-store"); res.json(await ownerCenter.feed(await requireOwnerModule(req, "activity"), feedQuery(req.query ?? {}))); });
   router.get("/staff/owner/security-log", async (req, res) => res.json(await ownerCenter.securityLogStatus(requireUser(req))));
   router.put("/staff/owner/security-log", async (req, res) => res.json(await ownerCenter.setSecurityLog(requireUser(req), req.body?.enabled === true)));
+  // Centre des activations : réservé au Superadmin (contrôle dans le service).
+  router.get("/staff/owner/activations", async (req, res) => { res.setHeader("Cache-Control", "no-store"); res.json(await services.activations.overview(requireUser(req))); });
+  router.put("/staff/owner/activations/:key", async (req, res) => res.json(await services.activations.set(requireUser(req), clean(req.params.key, 40), req.body?.enabled)));
   router.get("/staff/owner/observatory", async (req, res) => { res.setHeader("Cache-Control", "no-store"); await requireOwnerModule(req, "observatory"); res.json(await observatory.report({ from: clean(req.query.from, 10), to: clean(req.query.to, 10) })); });
   router.get("/staff/owner/overview", async (req, res) => res.json(await stats.ownerOverview(await requireOwnerModule(req, "overview"))));
   router.get("/staff/owner/crm", async (req, res) => res.json(await stats.crmOverview(await requireOwnerModule(req, "crm"), { limit: Number(req.query.limit) || 50 })));

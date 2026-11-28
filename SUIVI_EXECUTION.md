@@ -46,7 +46,7 @@ Ne pas attribuer le statut TERMINÉ ET VÉRIFIÉ à partir d'une simple présenc
 
 | Priorité | Constat | Action attendue |
 |---|---|---|
-| Critique avant activation Analytics | Valeur par défaut de collecte possiblement différente entre code et documentation | Comparer le code actuel, corriger l'interrupteur et aligner consentement/documents avant activation |
+| Critique avant lancement | Fonctionnalités activées par défaut pendant le développement (décision du 27/11/2026) ; consentement à l’inscription sans refus distinct (audit) | Vérifier que chaque fonctionnalité est désactivable ; avant lancement, désactiver ce qui n’est pas autorisé |
 | Haute | Récupération MFA Superadmin inachevée | Définir et tester récupération, codes de secours, verrouillage et journalisation |
 | Haute | Sauvegardes hors serveur/restauration non prouvées | Exécuter sauvegarde chiffrée et restauration sur base jetable ; consigner les preuves |
 | Haute (avant fusion des expirations) | Contrôle Service Worker : des fichiers de `public/` ont changé sans `npm run stamp-sw` ; `server/lib/retention.js` purge encore les annonces expirées/archivées après 12 mois ; branche en retard sur `main` | Fusionner `main` dans la branche ; lancer `npm run stamp-sw` ; décider du sort de `retention.js` (décision du propriétaire) |
@@ -116,6 +116,30 @@ Ne pas supprimer les historiques. Les référentiels à la racine deviennent les
 
 - 27 novembre 2026 : fusion de `feature/observatoire` (`f688d9e`) dans `main` (base `3e7a5fa`), sur accord du propriétaire, sans conflit ni migration. Fichiers : `server/services/observatory.js`, `public/js/owner/v-observatory.js`, `public/css/owner-observatory.css`, `test/observatory.test.js`, routes, services, menu, matrice des droits (45 segments). `npm test` : 570 réussis, 0 échec sur le code fusionné ; contrôle Service Worker réussi. Recette Chromium sur la branche (données fictives) : détail dans `Important/SUIVI.md`. Non vérifiés : production, performance sur gros volumes, vrais téléphones. Aucun réglage de collecte modifié. Retour arrière : `git revert -m 1 <commit de fusion>`.
 
+- 27 novembre 2026 : audit de la collecte d’audience (`docs/audit/AUDIT_ANALYTICS_2026-11-27.md`), branche `docs/audit-analytics` depuis `36ac9f8`. Essais HTTP sur base jetable ; aucun code, réglage ou migration modifié ; suite complète : 570/570 réussis. Constat principal : collecte active par défaut. Déclaration du propriétaire sur la conformité juridique ajoutée au cahier des charges.
+
+Décision du 27 novembre 2026 (après audit) : tout reste activé par défaut et désactivable pendant le développement ; désactivation avant lancement de ce qui n’est pas autorisé. Principe 8 réécrit. Documents seuls.
+
+- 27 novembre 2026 : recensement des activations (`docs/audit/RECENSEMENT_ACTIVATIONS_2026-11-27.md`) ; essais d’API sur base jetable, aucun code modifié. Constat : plusieurs fonctions éteintes par défaut ; les coupures « Module CRM / Premium » ne ferment pas les API.
+
+- 28 novembre 2026 : coupures CRM et Premium rendues réelles côté serveur (branche `fix/modules-crm-premium`, depuis `docs/audit-analytics`, non fusionnée). Activées par défaut ; aucune migration ni donnée modifiée. Premium coupé : bloque nouvelles demandes, achats et centre ; conserve historique, factures, retrait, webhook, traitement par l’équipe, droits acquis et dossier d’un client ayant déjà payé. Test `test/modules-coupure.test.js` ; suite 571/571 ; recette navigateur Chromium des deux états. Production non touchée.
+
+- 28 novembre 2026 : fusion de `fix/modules-crm-premium` (`4dbe64f`, documents d’audit inclus) dans `main` (base `aad948f`, refonte de la fiche annonce conservée), sur accord du propriétaire. Conflits : fiche de reprise (réunie) et version du Service Worker (régénérée). Sans migration. Production non vérifiée.
+
+- 28 novembre 2026 : centre des activations (branche `feature/centre-activations`, depuis `main` `8bbaf6f`, non fusionnée). Super Admin seul ; 12 interrupteurs existants repris sans nouvelle règle, ajout d’un bouton pour la collecte d’audience ; historique des changements faits depuis le centre (journal existant) ; aucune migration ; aucune valeur par défaut modifiée. `npm test` 572/572 ; recette Chromium ordinateur et mobile sur base jetable. Production non vérifiée.
+
+- 28 novembre 2026 : fusion de `feature/centre-activations` (`942a4ca`) dans `main` (base `8bbaf6f`), sans conflit, sur accord du propriétaire. Sans migration. Production non vérifiée.
+
+- 28 novembre 2026 : interrupteurs commentaires, avis, messagerie (branche `feature/interrupteurs-communaute`, depuis `main` `50bec85`, non fusionnée). Activés par défaut ; seules la publication et l’envoi sont bloqués côté serveur ; aucune migration ni suppression. Fichiers : `server/lib/modules.js`, `server/routes/index.js`, `server/services/{activations,superadmin-settings}.js`, `public/js/bootstrap-settings.js`, `public/js/components/{module-notice,social}.js`, `public/js/pages/{listing,advertiser,inbox,decouvrir}.js`, `public/css/ika.css`, tests. `npm test` 573/573 et `stamp-sw:check` ; recette Chromium des deux états. Production non vérifiée.
+
+- 28 novembre 2026 : fusion de `feature/interrupteurs-communaute` (`5f8fca2`) dans `main` (base `50bec85`), sans conflit, sur accord du propriétaire. Sans migration. Production non vérifiée.
+
+- 28 novembre 2026 : note `docs/audit/OPTIONS_CONSENTEMENT_2026-11-28.md` (branche `docs/options-consentement`, depuis `main` `eff3d40`). Documents seuls, aucun code modifié. Défaut relevé : « Continuer » et « Continuer avec Google » (même en connexion) remplacent un refus enregistré sur l’appareil. Décision attendue.
+
+- 28 novembre 2026 : corrections de l’audit d’audience, écarts 2 à 7 (branche `fix/corrections-audit`, `main` `2866749` intégré, **non fusionnée**), à la demande « Mettre toutes les corrections proposées ». Fenêtre d’inscription inchangée ; aucune migration ; aucune purge exécutée sur des données réelles. `npm test` 579/579, témoins négatifs, parcours Chromium mobile. Production non vérifiée.
+
+- 28 novembre 2026 : fusion de `fix/corrections-audit` (`e839b4c`) dans `main` (base `2866749`), sans conflit, sur accord du propriétaire. Sans migration ; aucune purge exécutée sur des données réelles. Production non vérifiée.
+
 ## 8. Règles de mise à jour
 
 À chaque intervention significative :
@@ -126,3 +150,11 @@ Ne pas supprimer les historiques. Les référentiels à la racine deviennent les
 - citer les preuves disponibles ;
 - mettre à jour `ETAT_REPRISE_AGENT.md` ;
 - ne jamais transformer une hypothèse en fait vérifié.
+
+## 9. Feuille de route post-lancement
+
+| Fonctionnalité | Statut | Décision validée / périmètre |
+|---|---|---|
+| Gestion centralisée des contacts et du routage des messages | À FAIRE — POST-LANCEMENT | Dans le Owner Center, le Superadmin dispose d’abord d’un interrupteur général pour activer/désactiver la fonctionnalité. Lorsque la fonctionnalité est activée, une liste affiche une ligne par catégorie — **Compte standard, Compte annonceur, Compte agence, Compte premium** — avec un interrupteur indépendant sur chaque ligne pour inclure ou exclure cette catégorie. À la première configuration, l’interrupteur général et les quatre interrupteurs de catégories sont désactivés par défaut. Seules les catégories dont l’interrupteur est activé sont couvertes ; les catégories désactivées conservent le fonctionnement normal. Pour chaque catégorie activée, les modes de contact sont : coordonnées du propriétaire, coordonnées centralisées IKA SÔ ou contact personnalisé par annonce. Les boutons « Appeler » et « WhatsApp » utilisent le contact du mode actif. La messagerie interne liée aux demandes de contact des annonces de ces catégories est dirigée vers les comptes Superadmin et Admin désignés, et non directement vers le propriétaire. Les catégories non couvertes gardent le routage normal vers le propriétaire. Les droits d'accès, destinataires, règles de réponse et traces des échanges seront précisés dans le cahier des charges détaillé. |
+
+**Règle de planification :** cette fonctionnalité est réservée à une phase post-lancement. Depuis le Owner Center, le Superadmin active d’abord la fonctionnalité avec un interrupteur général. La liste des quatre catégories (Compte standard, Compte annonceur, Compte agence, Compte premium) apparaît avec un interrupteur indépendant sur chaque ligne pour choisir précisément les comptes couverts. L’interrupteur général et tous les interrupteurs de catégories sont désactivés par défaut ; aucune catégorie n’est couverte avant activation explicite du Superadmin. Le routage centralisé des appels, WhatsApp et messages internes ne s'applique qu'aux catégories activées ; les autres conservent le contact et le routage normaux vers le propriétaire. Aucun développement, changement de code, migration, modification de base de données ou déploiement n'est autorisé par son inscription dans cette feuille de route. Un cahier des charges détaillé et un audit ciblé de l'existant devront précéder toute demande de développement.
