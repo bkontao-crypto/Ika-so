@@ -1,5 +1,5 @@
 // Monetization Manager sur PostgreSQL + Express réels (cahier d'ordonnance du 28/11/2026, §3.4, §23, §26, §29.1).
-// Base dédiée (créée puis supprimée) : les réglages sont globaux et ne doivent pas gênér les autres tests.
+// Base dédiée (créée puis supprimée) : les réglages sont globaux et ne doivent pas gêner les autres tests.
 import test from "node:test";
 import assert from "node:assert/strict";
 import { once } from "node:events";
