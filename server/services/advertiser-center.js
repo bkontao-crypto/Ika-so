@@ -45,7 +45,7 @@ export function createAdvertiserCenter({ db, accounts, ruleExceptions }) {
          (select count(*)::int from ika_analytics_events e join ika_listings l on l.id = e.listing_id
             where l.owner_id = $1 and e.event_type = 'listing_view' and not e.is_bot and e.occurred_at::date = d.day) as views,
          (select count(*)::int from ika_contact_events c join ika_listings l on l.id = c.listing_id where l.owner_id = $1 and c.created_at::date = d.day)
-         + (select count(*)::int from ika_threads t where t.owner_id = $1 and t.created_at::date = d.day)
+         + (select count(*)::int from ika_threads t where t.owner_id = $1 and t.central is not true and t.created_at::date = d.day)
          + (select count(*)::int from ika_visit_requests v where v.owner_id = $1 and v.created_at::date = d.day) as contacts
        from d order by d.day`, [userId, days, shift]);
     return rows.map((r) => ({ day: r.day, views: r.views, contacts: r.contacts }));
@@ -78,8 +78,8 @@ export function createAdvertiserCenter({ db, accounts, ruleExceptions }) {
            (select count(*)::int from ika_reviews r where r.advertiser_id = c.id and r.status = 'VISIBLE') as review_n,
            (select coalesce(avg(r.rating), 0)::float from ika_reviews r where r.advertiser_id = c.id and r.status = 'VISIBLE') as review_avg,
            (select count(*)::int from ika_reviews r where r.advertiser_id = c.id and r.status = 'VISIBLE' and r.reply_body is not null) as replied,
-           (select count(*)::int from ika_threads t where t.owner_id = c.id) as threads,
-           (select count(*)::int from ika_threads t where t.owner_id = c.id and exists (select 1 from ika_messages m where m.thread_id = t.id and m.sender_id = c.id)) as answered,
+           (select count(*)::int from ika_threads t where t.owner_id = c.id and t.central is not true) as threads,
+           (select count(*)::int from ika_threads t where t.owner_id = c.id and t.central is not true and exists (select 1 from ika_messages m where m.thread_id = t.id and m.sender_id = c.id)) as answered,
            (select count(*)::int from ika_analytics_events e join ika_listings l on l.id = e.listing_id
               where l.owner_id = c.id and e.event_type = 'listing_view' and not e.is_bot and e.occurred_at > now() - interval '30 days') as views30
          from cand c where ($1::text is not null or c.live > 0) order by c.live desc limit 300`, [onlyId]);
@@ -114,13 +114,13 @@ export function createAdvertiserCenter({ db, accounts, ruleExceptions }) {
         db.query(
           `select count(*) filter (where l.status = 'PUBLISHED')::int as live, count(*) filter (where l.status = 'PENDING')::int as pending, count(*)::int as total,
                   (select count(*)::int from ika_visit_requests v where v.owner_id = $1) as visits, (select count(*)::int from ika_visit_requests v where v.owner_id = $1 and v.status = 'PENDING') as visits_pending,
-                  (select count(*)::int from ika_threads t where t.owner_id = $1 and (t.owner_read_at is null or t.owner_read_at < t.last_message_at)) as unread
+                  (select count(*)::int from ika_threads t where t.owner_id = $1 and t.central is not true and (t.owner_read_at is null or t.owner_read_at < t.last_message_at)) as unread
            from ika_listings l where l.owner_id = $1 and l.status in ('PUBLISHED', 'PENDING', 'REJECTED', 'EXPIRED')`, [userId]),
         db.query(
           `select l.id, l.title, l.price, l.transaction_type, l.neighborhood, l.image_url, l.status, l.featured_until, l.expires_at,
                   (select count(*)::int from ika_favorites f where f.listing_id = l.id and f.created_at > now() - ($2 || ' days')::interval) as favs,
                   (select count(*)::int from ika_contact_events c where c.listing_id = l.id and c.created_at > now() - ($2 || ' days')::interval)
-                  + (select count(*)::int from ika_threads t where t.listing_id = l.id and t.created_at > now() - ($2 || ' days')::interval)
+                  + (select count(*)::int from ika_threads t where t.listing_id = l.id and t.central is not true and t.created_at > now() - ($2 || ' days')::interval)
                   + (select count(*)::int from ika_visit_requests v where v.listing_id = l.id and v.created_at > now() - ($2 || ' days')::interval) as contacts,
                   (select count(*)::int from ika_analytics_events e where e.listing_id = l.id and e.event_type = 'listing_view' and not e.is_bot and e.occurred_at > now() - ($2 || ' days')::interval) as views
            from ika_listings l where l.owner_id = $1 and l.status in ('PUBLISHED', 'PENDING', 'REJECTED', 'EXPIRED') order by l.created_at desc limit 6`, [userId, String(n)]),
@@ -129,7 +129,7 @@ export function createAdvertiserCenter({ db, accounts, ruleExceptions }) {
                   (select m.body from ika_messages m where m.thread_id = t.id order by m.created_at desc limit 1) as last_body,
                   (select m.sender_id from ika_messages m where m.thread_id = t.id order by m.created_at desc limit 1) as last_sender
            from ika_threads t join ika_listings l on l.id = t.listing_id join ika_users u on u.id = t.visitor_id left join ika_profiles pr on pr.user_id = u.id
-           where t.owner_id = $1 order by t.last_message_at desc limit 4`, [userId]),
+           where t.owner_id = $1 and t.central is not true order by t.last_message_at desc limit 4`, [userId]),
         db.query(
           `select v.id, v.status, v.proposed_at, v.created_at, l.title from ika_visit_requests v join ika_listings l on l.id = v.listing_id
            where v.owner_id = $1 order by v.created_at desc limit 3`, [userId]),
@@ -185,9 +185,9 @@ export function createAdvertiserCenter({ db, accounts, ruleExceptions }) {
           `select count(*)::int as total, count(*) filter (where l.status = 'PUBLISHED')::int as live, count(*) filter (where l.status = 'PENDING')::int as pending,
                   (select count(*)::int from ika_favorites f join ika_listings fl on fl.id = f.listing_id where fl.owner_id = $1) as favorites,
                   (select count(*)::int from ika_visit_requests v where v.owner_id = $1) as visits,
-                  (select count(*)::int from ika_threads t where t.owner_id = $1 and (t.owner_read_at is null or t.owner_read_at < t.last_message_at)) as unread,
+                  (select count(*)::int from ika_threads t where t.owner_id = $1 and t.central is not true and (t.owner_read_at is null or t.owner_read_at < t.last_message_at)) as unread,
                   (select count(*)::int from ika_contact_events c join ika_listings cl on cl.id = c.listing_id where cl.owner_id = $1 and c.created_at > now() - interval '7 days')
-                  + (select count(*)::int from ika_threads t where t.owner_id = $1 and t.created_at > now() - interval '7 days')
+                  + (select count(*)::int from ika_threads t where t.owner_id = $1 and t.central is not true and t.created_at > now() - interval '7 days')
                   + (select count(*)::int from ika_visit_requests v where v.owner_id = $1 and v.created_at > now() - interval '7 days') as contacts7
            from ika_listings l where l.owner_id = $1 and l.status in ('PUBLISHED', 'PENDING', 'REJECTED', 'EXPIRED')`, [userId]),
         db.query(
@@ -199,7 +199,7 @@ export function createAdvertiserCenter({ db, accounts, ruleExceptions }) {
                   (select m.body from ika_messages m where m.thread_id = t.id order by m.created_at desc limit 1) as last_body,
                   (select m.sender_id from ika_messages m where m.thread_id = t.id order by m.created_at desc limit 1) as last_sender
            from ika_threads t join ika_users u on u.id = t.visitor_id left join ika_profiles pr on pr.user_id = u.id
-           where t.owner_id = $1 order by t.last_message_at desc limit 3`, [userId]),
+           where t.owner_id = $1 and t.central is not true order by t.last_message_at desc limit 3`, [userId]),
         db.query("select id, kind, title, body, link, read_at, created_at from ika_notifications where user_id = $1 order by created_at desc limit 3", [userId]),
         db.query(
           `select p.phone_verified_at, ap.avatar_url, (ap.bio is not null and length(trim(ap.bio)) > 0) as has_bio

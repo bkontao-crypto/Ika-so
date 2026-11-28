@@ -10,6 +10,7 @@ import { buildRoutes } from "./routes/index.js";
 import { buildMfaRoutes } from "./routes/mfa.js";
 import { buildSeoRoutes } from "./routes/seo.js";
 import { buildWhatsAppInboxRoutes } from "./routes/whatsapp-inbox.js";
+import { buildContactCentralRoutes } from "./routes/contact-central.js";
 import { buildContactRoutes } from "./routes/contact.js";
 import { buildVisitRoutes } from "./routes/visits.js";
 import { createContactMessages } from "./services/contact-messages.js";
@@ -112,6 +113,8 @@ export function createApp({ services, config, logger = createLogger({ level: "er
     });
     app.use("/api/whatsapp", buildWhatsAppInboxRoutes({ inbox: whatsappInbox, accounts: services.accounts, requireUser, limiter }));
   }
+  // Gestion centralisée des contacts : réglages réservés au Superadmin, boîte commune réservée aux comptes désignés (contrôles faits par les services, côté serveur).
+  if (services.contactCentral) app.use("/api/contact-central", buildContactCentralRoutes({ contactCentral: services.contactCentral, desk: services.centralDesk ?? null, modules: services.modules ?? null, requireUser, limiter }));
   // Formulaire de contact du bas de page : enregistré pour le personnel (même boîte que les formulaires de l'accueil),
   // avec un e-mail d'alerte en plus quand le fournisseur d'e-mail et CONTACT_EMAIL_TO sont configurés.
   if (services.db) {
