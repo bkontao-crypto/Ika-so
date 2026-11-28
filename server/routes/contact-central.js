@@ -2,7 +2,7 @@
 // Réglages : Superadmin seulement. Boîte commune : comptes désignés seulement. Les deux contrôles sont faits côté serveur par les services.
 import { Router } from "express";
 
-export function buildContactCentralRoutes({ contactCentral, desk = null, requireUser, limiter }) {
+export function buildContactCentralRoutes({ contactCentral, desk = null, modules = null, requireUser, limiter }) {
   const router = Router();
   router.use((req, res, next) => {
     res.setHeader("Cache-Control", "no-store");
@@ -18,7 +18,9 @@ export function buildContactCentralRoutes({ contactCentral, desk = null, require
     // Boîte commune : conversations des contacts centralisés, partagées entre les comptes désignés.
     router.get("/inbox", async (req, res) => res.json(await desk.deskThreads(requireUser(req))));
     router.get("/inbox/:id", async (req, res) => res.json(await desk.deskThread(requireUser(req), req.params.id)));
-    router.post("/inbox/:id/reply", async (req, res) => res.json(await desk.deskReply(requireUser(req), req.params.id, req.body?.body)));
+    // Interrupteur « Messagerie » : seul l'envoi est fermé ; la lecture de la boîte reste ouverte.
+    const messagingGate = async (_req, _res, next) => { await modules?.assertOpen("messaging"); next(); };
+    router.post("/inbox/:id/reply", messagingGate, async (req, res) => res.json(await desk.deskReply(requireUser(req), req.params.id, req.body?.body)));
     // Demandes de visite centralisées (méthodes ajoutées à `desk` par server/services/index.js).
     if (desk.deskVisits) {
       router.get("/visits", async (req, res) => res.json(await desk.deskVisits(requireUser(req))));
