@@ -1,7 +1,7 @@
 // Bas de page commun à l'Accueil, aux Annonces, à la Carte et aux Annonceurs :
 // invitation à proposer un bien, puis formulaire de contact.
-// Prototype : le formulaire ouvre l'application e-mail de la personne (aucune donnée n'est envoyée au serveur).
-import { h } from "/js/dom.js";
+// Le message est envoyé au serveur (POST /api/contact) : enregistré pour l'équipe, avec e-mail d'alerte si configuré.
+import { api, h } from "/js/dom.js";
 import { icon } from "/js/icons.js";
 import { brand } from "../core/brand.js";
 
@@ -26,26 +26,29 @@ function contactForm() {
   const phone = h("input", { class: "input", id: "cta-phone", name: "phone", type: "tel", inputmode: "tel", maxlength: "30", autocomplete: "tel", placeholder: "+223 …" });
   const need = h("select", { class: "input", id: "cta-need", name: "need" }, NEEDS.map((n) => h("option", { value: n }, n)));
   const message = h("textarea", { class: "input", id: "cta-message", name: "message", rows: "4", maxlength: "1000", placeholder: "Décrivez votre projet…" });
+  // Champ piège invisible : un robot le remplit, une personne ne le voit pas.
+  const trap = h("input", { name: "website", tabindex: "-1", autocomplete: "off", "aria-hidden": "true", style: { position: "absolute", left: "-9999px", height: "0", opacity: "0" } });
   const status = h("p", { class: "cta-status", role: "status", "aria-live": "polite" });
+  const send = h("button", { class: "cta-submit", type: "submit" }, "Envoyer mon message ↗");
   const label = (text, id, control) => h("div", { class: "cta-field" }, h("label", { for: id }, text), control);
 
   const form = h("form", { class: "cta-form", novalidate: true },
     h("div", { class: "cta-row" }, label("Votre nom", "cta-name", name), label("Téléphone", "cta-phone", phone)),
     label("Votre besoin", "cta-need", need),
     label("Votre message", "cta-message", message),
-    h("button", { class: "cta-submit", type: "submit" }, "Préparer mon message ↗"),
-    status,
-    h("p", { class: "cta-note" }, "Prototype : le formulaire ouvre votre application e-mail. Pour recevoir les demandes automatiquement, il faudra le connecter à un service ou à un serveur."));
+    trap, send, status);
 
-  form.addEventListener("submit", (e) => {
+  form.addEventListener("submit", async (e) => {
     e.preventDefault();
-    const who = name.value.trim();
-    const text = message.value.trim();
-    if (!who || !text) { status.textContent = "Indiquez votre nom et votre message."; return; }
-    const subject = `${brand()} : ${need.value}`;
-    const body = [`Nom : ${who}`, `Téléphone : ${phone.value.trim() || "non renseigné"}`, `Besoin : ${need.value}`, "", text].join("\n");
-    status.textContent = "Ouverture de votre application e-mail…";
-    location.href = `mailto:${CONTACT.email}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+    if (!name.value.trim() || !phone.value.trim() || !message.value.trim()) { status.textContent = "Indiquez votre nom, votre téléphone et votre message."; return; }
+    send.disabled = true; status.textContent = "Envoi…";
+    try {
+      await api("/contact", { method: "POST", body: { name: name.value, phone: phone.value, need: need.value, message: message.value, website: trap.value } });
+      form.replaceChildren(h("p", { class: "cta-status", role: "status" }, `Merci, votre message a bien été envoyé. L'équipe ${brand()} vous répondra rapidement.`));
+    } catch (error) {
+      status.textContent = error.message || "Envoi impossible. Réessayez.";
+      send.disabled = false;
+    }
   });
   return form;
 }
