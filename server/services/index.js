@@ -25,8 +25,6 @@ import { createWhatsApp } from "./whatsapp.js";
 import { createSuperadminSettings } from "./superadmin-settings.js";
 import { createConsentServicesReader } from "../lib/consent-services.js";
 import { createPayments } from "./payments.js";
-import { createModules } from "../lib/modules.js";
-import { createActivations } from "./activations.js";
 import { createPremiumRequests } from "./premium-requests.js";
 import { createStarBadge } from "./star-badge.js";
 import { createRuleExceptions } from "./rule-exceptions.js";
@@ -46,6 +44,7 @@ import { createPlaces } from "./places.js";
 import { createBackupRunner } from "../lib/backup.js";
 import { createContactCentral } from "./contact-central.js";
 import { createCentralDesk } from "./contact-central-desk.js";
+import { createCentralVisits } from "./contact-central-visits.js";
 
 /**
  * Assemble les services métier. `db` doit offrir query(texte, paramètres) -> lignes.
@@ -71,7 +70,6 @@ const crm = createCrm(ctx);
 const whatsapp = createWhatsApp(ctx);
 const superadminSettings = createSuperadminSettings(ctx);
 const consentServices = createConsentServicesReader(superadminSettings);
-  const modules = createModules(superadminSettings);
   const seo = createSeo(ctx, listings);
   const rights = createRights(ctx, accounts);
   const notifier = givenNotifier ?? createNotifier({ db, config });
@@ -106,14 +104,28 @@ const consentServices = createConsentServicesReader(superadminSettings);
   engagement.thread = (userId, threadId) => centralDesk.personalThread(threadBase, userId, threadId);
   const unreadCountsBase = engagement.unreadCounts.bind(engagement);
   engagement.unreadCounts = (userId) => centralDesk.personalUnread(unreadCountsBase, userId);
+  // Demandes de visite : même règle que la messagerie. Leads CRM automatiques : créés côté IKA SÔ pour un contact centralisé.
+  const centralVisits = createCentralVisits({ db, accounts, contactCentral, notify: (userId, note) => engagement.notify(userId, note) });
+  const requestVisitBase = engagement.requestVisit.bind(engagement);
+  engagement.requestVisit = (userId, listingId, input) => centralVisits.requestVisit(requestVisitBase, userId, listingId, input);
+  const answerVisitBase = engagement.answerVisit.bind(engagement);
+  engagement.answerVisit = (userId, visitId, input) => centralVisits.answerVisit(answerVisitBase, userId, visitId, input);
+  const visitsBase = engagement.visits.bind(engagement);
+  engagement.visits = (userId) => centralVisits.personalVisits(visitsBase, userId);
+  const unreadWithDesk = engagement.unreadCounts;
+  engagement.unreadCounts = (userId) => centralVisits.personalUnread(unreadWithDesk, userId);
+  centralDesk.deskVisits = centralVisits.deskVisits;
+  centralDesk.deskAnswerVisit = centralVisits.deskAnswerVisit;
+  const crmCreateBase = crm.create.bind(crm);
+  crm.create = (advertiserId, input) => contactCentral.wrapLeadCreate(crmCreateBase, advertiserId, input);
   const phoneRequired = async (userId) => (await ruleExceptions.official()).phoneConfirmedForPremium && !(await ruleExceptions.activeKeys(userId)).has("phone");
-  const payments = createPayments(ctx, accounts, ctx.paymentProvider !== undefined ? ctx.paymentProvider : selectProvider(config), (fields) => analytics.emit("payment_completed", fields), () => superadminSettings.get(POLICY_KEY), phoneRequired, () => modules.isOpen("premium"));
+  const payments = createPayments(ctx, accounts, ctx.paymentProvider !== undefined ? ctx.paymentProvider : selectProvider(config), (fields) => analytics.emit("payment_completed", fields), () => superadminSettings.get(POLICY_KEY), phoneRequired);
   const ownerDelegations = createOwnerDelegations({ db, accounts });
   const requestsHub = createRequestsHub({ db, ownerDelegations, notify: (userId, note) => engagement.notify(userId, note) });
   const social = createSocial({ db, accounts, notify: engagement.notify });
   const alerts = createAlerts({ db, accounts, rules: ruleExceptions, moderationAudit, engagement });
   const discover = createDiscover({ db, accounts, rules: ruleExceptions, engagement, moderationAudit, requestsHub });
-  const premiumRequests = createPremiumRequests({ requestsHub, db, accounts, notify: (userId, note) => engagement.notify(userId, note), superadminSettings, moderationAudit, payments, rules: ruleExceptions, modules });
+  const premiumRequests = createPremiumRequests({ requestsHub, db, accounts, notify: (userId, note) => engagement.notify(userId, note), superadminSettings, moderationAudit, payments, rules: ruleExceptions });
   const starBadge = createStarBadge({ db, accounts, superadminSettings, requestsHub, moderationAudit, notify: (userId, note) => engagement.notify(userId, note) });
   // Sauvegarde réelle (pg_dump) : injectable dans les tests ; absente sans DATABASE_URL (le journal indique alors « non configurée »).
   const backup = givenBackup !== undefined ? givenBackup : (config?.databaseUrl ? createBackupRunner({ databaseUrl: config.databaseUrl, dir: config.backup?.dir, keep: config.backup?.keep }) : null);
@@ -130,8 +142,7 @@ const consentServices = createConsentServicesReader(superadminSettings);
   const advertiserCenter = createAdvertiserCenter({ db, accounts, ruleExceptions });
   const advertiserApplications = createAdvertiserApplications({ db, accounts, notify: (userId, note) => engagement.notify(userId, note) });
   const featuredRequests = createFeaturedRequests({ db, accounts, moderation, notify: (userId, note) => engagement.notify(userId, note), getPolicy: () => superadminSettings.get(POLICY_KEY) });
-  const activations = createActivations({ db, config, accounts, superadminSettings, ruleExceptions, ownerCenter, starBadge, analytics, consentServices, moderationAudit });
-  return { activations, social, alerts, discover, ruleExceptions, userCenter, requestsHub, featuredRequests, premiumRequests, starBadge, superadminSettings, consentServices, modules, db, whatsapp, crm, moderationAudit, accounts, listings, properties, moderation, trust, engagement, imports, seo, payments, rights, reviews, notifier, geo, advertiserProfiles, analytics, stats, homepageSettings, siteHeader, homeForms, partners, places, ownerCenter, observatory, ownerDelegations, permissionGrants, advertiserCenter, advertiserApplications, contactCentral, centralDesk };
+  return { social, alerts, discover, ruleExceptions, userCenter, requestsHub, featuredRequests, premiumRequests, starBadge, superadminSettings, consentServices, db, whatsapp, crm, moderationAudit, accounts, listings, properties, moderation, trust, engagement, imports, seo, payments, rights, reviews, notifier, geo, advertiserProfiles, analytics, stats, homepageSettings, siteHeader, homeForms, partners, places, ownerCenter, observatory, ownerDelegations, permissionGrants, advertiserCenter, advertiserApplications, contactCentral, centralDesk };
 }
 
 export { createTwilioSender } from "../lib/sms.js";
