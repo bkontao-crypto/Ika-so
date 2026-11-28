@@ -183,6 +183,9 @@ export function createPayments(ctx, accounts, provider, onPaid = null, getPolicy
   return {
     enabled,
     onlineOpen,
+    /** Pour les activateurs du catalogue (Phase 3) : mêmes règles que les parcours historiques. */
+    featuredCap,
+    premiumModuleOpen: () => premiumOpen(),
 
     /** Branchement du service des commandes : { onPaid(tx, payment) → libellé, onRefunded(tx, payment, info), onFailed(tx, payment, note), afterPaid(payment) }. */
     setOrderHooks(h) { orderHooks = h; },

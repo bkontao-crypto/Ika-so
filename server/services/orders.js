@@ -28,7 +28,10 @@ export const orderView = (o, items = []) => ({
 });
 
 export function createOrders({ db, accounts = null, monetization, payments = null, notify = null }) {
-  /** Activateurs par module (Phase 3 et suivantes) : { activate(tx, order, items) → { expiresAt? }, deactivate(tx, order, items) }. */
+  /**
+   * Activateurs par module (Phase 3 et suivantes) : { validate?(q, userId, target, product), activate(tx, order, items) → { expiresAt? }, deactivate?(tx, order, items) }.
+   * `validate` est rejoué à la création ET au paiement (l'annonce visée a pu changer entre-temps).
+   */
   const activators = new Map();
   const active = (userId) => accounts?.requireActive(userId);
   const nameOf = (items) => items.map((i) => i.name ?? i.product_code).join(", ");
@@ -121,6 +124,7 @@ export function createOrders({ db, accounts = null, monetization, payments = nul
     const targetType = target?.type ? str(target.type, 30) : null;
     if (targetType && !/^[a-z_]{2,30}$/.test(targetType)) throw badRequest("Cible invalide.");
     const targetId = targetType ? str(target.id, 80) : null;
+    await activators.get(p.module)?.validate?.(db, userId, targetType ? { type: targetType, id: targetId } : null, p);
     return db.transaction(async (tx) => {
       // Double clic ou double envoi : une commande identique encore en attente depuis moins de 30 minutes est reprise.
       await tx.query("select pg_advisory_xact_lock(hashtext($1))", [`order:${userId}:${code}`]);
@@ -184,6 +188,7 @@ export function createOrders({ db, accounts = null, monetization, payments = nul
       const [item] = await db.query("select product_code from ika_order_items where order_id = $1 order by id limit 1", [o0.id]);
       const d = await monetization.check(userId, { module: o0.module_code, productCode: item.product_code, country: o0.country_code, termsVersion: o0.terms_version });
       if (!d.allowed) throw forbidden(d.message);
+      await activators.get(o0.module_code)?.validate?.(db, userId, o0.target_type ? { type: o0.target_type, id: o0.target_id } : null, d.product);
       const { reserved, order } = await db.transaction(async (tx) => {
         const [o] = await tx.query("select * from ika_commercial_orders where id = $1 for update", [o0.id]);
         if (!["PENDING", "PAYMENT_INITIATED", "FAILED"].includes(o.status)) throw conflict(`Commande ${ORDER_LABELS[o.status] ?? o.status} : paiement impossible.`);
@@ -192,6 +197,35 @@ export function createOrders({ db, accounts = null, monetization, payments = nul
         return { reserved: r, order: o };
       });
       return payments.startOrderPayment(userId, reserved, `${order.reference} — ${nameOf(await itemsOf(db, order.id))}`);
+    },
+
+    /** Services arrivés à échéance : « Service activé » → « Service expiré » (l'effet lui-même s'arrête à sa date). Rejouable. */
+    async expireDue() {
+      const due = await db.query("select id from ika_commercial_orders where status = 'ACTIVATED' and expires_at is not null and expires_at <= now() order by expires_at limit 500");
+      let n = 0;
+      for (const { id } of due) {
+        await db.transaction(async (tx) => {
+          const [o] = await tx.query("select status, expires_at from ika_commercial_orders where id = $1 for update", [id]);
+          if (o?.status === "ACTIVATED" && o.expires_at && new Date(o.expires_at) <= new Date()) { await move(tx, id, "EXPIRED", null, "Système : échéance atteinte"); n += 1; }
+        });
+      }
+      return n;
+    },
+
+    /** Produits actifs d'un module proposés à CET utilisateur (décision du Monetization Manager, produit par produit). */
+    async available(userId, { module, country = null } = {}) {
+      const mod = str(module, 40).toUpperCase();
+      const rows = await db.query("select code, country_code, terms_version from ika_commercial_products where module_code = $1 and active and ($2::text is null or country_code = $2) order by amount, code", [mod, country ? str(country, 2).toUpperCase() : null]);
+      const out = [];
+      for (const r of rows) {
+        // Version en vigueur supposée acceptée pour l'affichage seulement : l'acceptation réelle est exigée à la commande.
+        const d = await monetization.check(userId, { module: mod, productCode: r.code, country: r.country_code, termsVersion: r.terms_version });
+        if (d.allowed) {
+          const p = d.product;
+          out.push({ code: p.code, name: p.name, description: p.description ?? "", module: p.module, country: p.country, currency: p.currency, amount: p.amount, pricingMode: p.pricingMode, durationDays: p.durationDays, conditions: p.conditions ?? "", termsVersion: p.termsVersion ?? 0 });
+        }
+      }
+      return out;
     },
 
     async cancel(userId, orderId) {

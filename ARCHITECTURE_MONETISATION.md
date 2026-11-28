@@ -85,6 +85,7 @@ Commandes (§9) :
 | `POST /api/orders/:id/cancel` | propriétaire ; commande en attente ou en échec seulement |
 | `POST /api/orders/:id/refund-request` `{reason}` | propriétaire ; motif de 5 caractères au moins |
 | `GET /api/me/orders?page=` | propriétaire (50 par page) |
+| `GET /api/orders/catalog/:module?country=` | utilisateur ; produits actifs que le Monetization Manager lui autorise |
 | `GET /api/staff/economy/orders?status=&page=`, `GET /api/staff/economy/orders/:id` | `economie.paiements` |
 | `POST /api/staff/economy/orders/:id/reject-refund` | `economie.remboursements` |
 
@@ -108,3 +109,14 @@ Activer exige `confirm: true` (sinon 400). Chaque changement est inscrit dans `i
 - Activation : `orders.registerActivator(module, { activate, deactivate })` — aucun module branché en Phase 2 (la commande reste « Paiement confirmé »). Remboursement : désactivation puis « Remboursée ».
 - Écran : Owner Center → Gestion économique → Commandes (filtre, totaux par devise, détail avec lignes figées, paiements, historique). Client : page Paiements (libellé « Commande », devise).
 - Fournisseurs réels (CinetPay, PayDunya) : jamais testés en conditions réelles ; seul le fournisseur d'essai signé est couvert par les tests.
+
+## 10. Activateurs (Phase 3A)
+
+`server/services/economy-activators.js`, branché dans `createServices`. Chaque activateur : `validate` (création ET paiement), `activate` (dans la transaction du webhook), `deactivate` (remboursement). Durée = `duration_days` figée × quantité (10 ans au plus).
+
+| Module | Effet (mécanisme existant réutilisé) | Contrôles |
+|---|---|---|
+| `SPONSORED` | `ika_listings.featured_until` prolongée | cible `{type:"listing"}` du demandeur, publiée et visible ; plafond `featured_max` (places occupées, paiements et commandes en cours) ; jamais de badge de vérification |
+| `SUBSCRIPTIONS` | `ika_profiles.premium_until` prolongée + ligne `ika_premium_grants` | pas de cible ; module Premium ouvert |
+
+Échéance : `orders.expireDue()` toutes les 5 minutes (`server/index.js`) fait passer « Service activé » → « Service expiré ». L'effet lui-même s'arrête à sa date.

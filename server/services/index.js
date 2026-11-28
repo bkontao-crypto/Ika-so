@@ -30,6 +30,7 @@ import { createModules } from "../lib/modules.js";
 import { createActivations } from "./activations.js";
 import { createMonetization } from "./monetization.js";
 import { createOrders } from "./orders.js";
+import { registerEconomyActivators } from "./economy-activators.js";
 import { createPremiumRequests } from "./premium-requests.js";
 import { createStarBadge } from "./star-badge.js";
 import { createRuleExceptions } from "./rule-exceptions.js";
@@ -113,6 +114,7 @@ export function createServices({ db, config, sendSms, paymentProvider, notifiers
   const monetization = createMonetization({ db, accounts, superadminSettings, moderationAudit });
   const payments = createPayments(ctx, accounts, ctx.paymentProvider !== undefined ? ctx.paymentProvider : selectProvider(config), (fields) => analytics.emit("payment_completed", fields), () => superadminSettings.get(POLICY_KEY), phoneRequired, () => modules.isOpen("premium"), monetization);
   const orders = createOrders({ db, accounts, monetization, payments, notify: (userId, note) => engagement.notify(userId, note) });
+  registerEconomyActivators({ orders, payments });
   const ownerDelegations = createOwnerDelegations({ db, accounts });
   const requestsHub = createRequestsHub({ db, ownerDelegations, notify: (userId, note) => engagement.notify(userId, note) });
   const social = createSocial({ db, accounts, notify: engagement.notify });

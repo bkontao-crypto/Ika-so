@@ -1,12 +1,14 @@
 # ÉTAT DE REPRISE AGENT — IKA SÔ
 
-- Dernière mise à jour : 28 novembre 2026, 23 h 20 (Africa/Bamako = UTC) — Phase 2 terminée ; « Propriétaire professionnel » ajouté aux contacts centralisés
+- Dernière mise à jour : 28 novembre 2026, 23 h 40 (Africa/Bamako = UTC) — Phase 3, partie A (sponsoring et abonnements) terminée
 - Branche : `feature/systeme-economique-ika-so` (reprise depuis `main` `2e3f290`, qui contient la Phase 1 et la « première partie » de la Phase 2 de l'autre agent, PR #23). Non fusionnée : fusion dans `main` seulement après vérification du propriétaire (décision C).
-- Statut général : Phase 2 terminée et vérifiée en local ; Phase 3 à faire.
+- Statut général : Phases 1, 2 et 3A terminées et vérifiées en local ; Phase 3B (publication payante) à faire.
 - Les fiches précédentes sont dans l'historique git de ce fichier (commits `6962f31`, `babcd13`).
 
 ## 1. Dernière tâche
-Ajout de la catégorie « Propriétaire professionnel » (`PRO_OWNER`) aux contacts centralisés (décision B) : interrupteur propre, désactivé par défaut, rang Premium > Agence > Propriétaire professionnel > Annonceur > Standard (choix de l'agent, inscrit au cahier §4.5). Fichiers : `server/lib/contact-central.js`, `server/services/contact-central.js`, `test/contact-central.test.js`, `test/contact-central-service.test.js`, `CAHIER_DES_CHARGES.md`. `npm test` 670/670.
+Phase 3, partie A : activateurs `SPONSORED` (mise à la une existante `featured_until`, même plafond de places) et `SUBSCRIPTIONS` (statut Premium existant `premium_until` + `ika_premium_grants`, refusé si le module Premium est coupé) dans `server/services/economy-activators.js`. Validation de la cible rejouée à la création et au paiement ; durée = durée figée × quantité ; remboursement = retrait exact des jours ; tâche toutes les 5 min « Service activé » → « Service expiré » (`orders.expireDue`, `server/index.js`) ; `GET /api/orders/catalog/:module` (produits proposés à l'utilisateur, décision du Monetization Manager). Aucune migration. Fichiers : `server/services/economy-activators.js` (nouveau), `server/services/orders.js`, `server/services/payments.js` (expose `featuredCap`, `premiumModuleOpen`), `server/services/index.js`, `server/index.js`, `server/routes/index.js`, `test/activateurs-pg.test.js` (nouveau). `npm test` 671/671.
+
+Avant cela — Ajout de la catégorie « Propriétaire professionnel » (`PRO_OWNER`) aux contacts centralisés (décision B) : interrupteur propre, désactivé par défaut, rang Premium > Agence > Propriétaire professionnel > Annonceur > Standard (choix de l'agent, inscrit au cahier §4.5). Fichiers : `server/lib/contact-central.js`, `server/services/contact-central.js`, `test/contact-central.test.js`, `test/contact-central-service.test.js`, `CAHIER_DES_CHARGES.md`. `npm test` 670/670.
 
 Avant cela — Phase 2 (commandes) terminée en réunissant deux travaux parallèles. La migration 100 de l'autre agent est conservée sans modification (elle a pu être appliquée). Ajouts :
 - migration 101 : statuts du §17.2 du cahier, référence `CMD-AAAA-NNNNNN`, suivi, paiements `ORDER`, factures avec devise ;
@@ -50,18 +52,16 @@ Statuts : la proposition provisoire de la migration 100 (PENDING_PAYMENT, FULFIL
 
 ## 4. Points ouverts / blocages
 - Paiement des commandes limité au XOF. Une autre devise est refusée par un 409 tant qu'aucun fournisseur multi-devise n'est raccordé.
-- Aucun activateur de module n'est branché : une commande payée reste « Paiement confirmé » (Phase 3).
+- Pas encore d'écran client pour acheter un produit du catalogue (API seule) : à faire en Phase 3B avec la publication.
+- Abonnements : les avantages propres aux agences du §5.2 (agents, collaborateurs, quotas) et les états « Suspendu », « Résilié », « Expirant prochainement » ne sont pas encore gérés ; l'abonnement donne le statut Premium existant (décision A). À préciser avec le propriétaire.
+- Emplacements du sponsoring (§6.2 : accueil, ville, quartier…) : non gérés, la mise à la une existante est utilisée.
 - Points antérieurs inchangés :
   - écran des contacts centralisés absent ;
   - `retention.js` contre « aucune suppression définitive » ;
   - `docs/EXPIRATIONS_ANNONCES.md` §6.
 
 ## 5. Prochaine tâche exacte
-Phase 3 : brancher, via `orders.registerActivator`, les activateurs PUBLICATION, SUBSCRIPTIONS et SPONSORED. Pour chacun :
-   - activer à « Paiement confirmé » ;
-   - gérer la durée (`expires_at`) ;
-   - désactiver au remboursement ;
-   - écrire les tests PostgreSQL.
+Phase 3B : publication payante (§4). Migration 102 pour le quota gratuit et la formule de l'annonce ; activateur `PUBLICATION` (l'annonce visée passe en modération selon les règles existantes, durée de publication) ; parcours gratuit intact si la monétisation est coupée ; écran client d'achat (publication, mise en avant, abonnement) ; tests PostgreSQL et navigateur.
 
 Prochaine migration libre : 102. Relire `migrations/` avant de nommer.
 

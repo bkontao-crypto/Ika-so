@@ -125,6 +125,13 @@ if (services.payments.enabled()) {
   paymentExpiryTimer.unref();
 }
 
+// Commandes du catalogue : « Service activé » → « Service expiré » à l'échéance (l'effet lui-même s'arrête à sa date).
+const orderExpiryTimer = setInterval(() => {
+  services.orders.expireDue().then((n) => { if (n) logger.info("commandes_expirees", { nombre: n }); })
+    .catch((error) => logger.error("commandes_expiration_echec", { error: String(error?.message ?? error) }));
+}, 5 * 60_000);
+orderExpiryTimer.unref();
+
 // Une erreur non prévue est journalisée avant l'arrêt ; l'hébergeur relance le processus.
 process.on("unhandledRejection", (reason) => logger.error("rejet_non_gere", { error: String(reason?.message ?? reason) }));
 process.on("uncaughtException", (error) => {
