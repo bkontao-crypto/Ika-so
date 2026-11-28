@@ -76,8 +76,24 @@ export function createContactCentral({ db, superadminSettings, accounts, moderat
     return { ...resolveContact({ config: cfg, category, listing: {}, ownerPhone }), category };
   }
 
+  /** Comptes de la boîte commune : destinataires désignés encore autorisés ; à défaut, les Superadmin actifs. Jamais le propriétaire. */
+  async function deskMembers() {
+    const designated = await activeRecipients();
+    if (designated.length) return designated;
+    const rows = await db.query(
+      "select p.user_id from ika_profiles p join ika_users u on u.id = p.user_id and u.deleted_at is null where p.staff_role = 'SUPERADMIN' and p.account_status <> 'BANNED'",
+    );
+    return rows.map((r) => r.user_id);
+  }
+
+  /** Les messages de cette annonce (ou de ce propriétaire, pour une publication) vont-ils à la boîte commune ? */
+  async function messagingRoute({ listingId = null, ownerId = null }) {
+    const r = listingId ? await forListing({ listingId }) : await forOwner({ ownerId });
+    return { central: r.active === true && r.routing === "CENTRAL" };
+  }
+
   return {
-    config, categoryOf, activeRecipients, forListing, forOwner,
+    config, categoryOf, activeRecipients, forListing, forOwner, deskMembers, messagingRoute,
 
     /**
      * Enveloppe de `listings.recordContact` : le numéro du propriétaire n'est remplacé que si la centralisation est active.
