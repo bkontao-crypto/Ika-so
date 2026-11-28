@@ -24,7 +24,9 @@ function setup() {
   };
   const db = { query, transaction: (fn) => fn({ query }) };
   const accounts = { requireActive: async () => {}, requireVerifiedPhone: async () => {}, audit: async () => {} };
-  return { log, pay, payments: createPayments({ db }, accounts, createFakeProvider({ secret: "s" })) };
+  // Paiement en ligne ouvert et monétisation autorisée : ces tests portent sur le circuit de paiement lui-même.
+  const monetization = { legacyOpen: async () => true, assertLegacy: async () => ({ allowed: true }) };
+  return { log, pay, payments: createPayments({ db }, accounts, createFakeProvider({ secret: "s" }), null, async () => ({ onlineEnabled: true }), async () => true, async () => true, monetization) };
 }
 
 test("checkout Premium : paiement sans annonce, créé en PENDING", async () => {
@@ -66,4 +68,38 @@ test("checkout Premium : l'origine du clic est gardée sur le paiement (liste fe
   const s2 = setup();
   await s2.payments.checkout("u1", { offerCode: "PREMIUM_30", from: "n'importe quoi" });
   assert.equal(s2.log.find((l) => /insert into ika_payments/.test(l.sql)).params[6], "autre");
+});
+
+test("sans politique de paiement lue, le paiement en ligne reste fermé (aucun repli permissif)", async () => {
+  const db = { query: async () => [], transaction: (fn) => fn({ query: async () => [] }) };
+  const accounts = { requireActive: async () => {} };
+  const monetization = { legacyOpen: async () => true, assertLegacy: async () => ({ allowed: true }) };
+  const payments = createPayments({ db }, accounts, createFakeProvider({ secret: "s" }), null, null, async () => true, async () => true, monetization);
+  assert.equal(await payments.onlineOpen(), false);
+  assert.equal((await payments.offers()).enabled, false);
+  await assert.rejects(payments.checkout("u1", { offerCode: "PREMIUM_30" }), (e) => e.status === 403);
+});
+
+test("monétisation : sans Monetization Manager ou refusée par lui, aucun achat ne démarre ni aucune offre n'est proposée", async () => {
+  const { payments: open } = setup();
+  const { log } = setup();
+  const query = async (sql) => {
+    log.push({ sql });
+    if (/select code, label, days, price_xof, kind from ika_offers/.test(sql)) return [{ code: "PREMIUM_30", label: "P", days: 30, price_xof: 5000, kind: "PREMIUM" }, { code: "BOOST_7", label: "B", days: 7, price_xof: 1000, kind: "BOOST" }];
+    if (/from ika_offers where code/.test(sql)) return [{ code: "PREMIUM_30", label: "Premium, 30 jours", days: 30, price_xof: 5000, kind: "PREMIUM" }];
+    return [];
+  };
+  const db = { query, transaction: (fn) => fn({ query }) };
+  const accounts = { requireActive: async () => {}, requireVerifiedPhone: async () => {} };
+  const policy = async () => ({ onlineEnabled: true });
+  const none = createPayments({ db }, accounts, createFakeProvider({ secret: "s" }), null, policy, async () => false, async () => true);
+  await assert.rejects(none.checkout("u1", { offerCode: "PREMIUM_30" }), (e) => e.status === 403 && /monétisation/.test(e.message));
+  assert.deepEqual((await none.offers()).offers, []);
+  const { forbidden } = await import("../server/lib/errors.js");
+  const refusing = { legacyOpen: async (kind) => kind === "BOOST", assertLegacy: async () => { throw forbidden("Ce service payant n'est pas activé."); } };
+  const closed = createPayments({ db }, accounts, createFakeProvider({ secret: "s" }), null, policy, async () => false, async () => true, refusing);
+  await assert.rejects(closed.checkout("u1", { offerCode: "PREMIUM_30" }), (e) => e.status === 403);
+  assert.ok(!log.some((l) => /insert into ika_payments/.test(l.sql)), "aucun paiement créé");
+  assert.deepEqual((await closed.offers()).offers.map((o) => o.code), ["BOOST_7"], "chaque parcours suit son propre module");
+  assert.equal(typeof open.checkout, "function");
 });

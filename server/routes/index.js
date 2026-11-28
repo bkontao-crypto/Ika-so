@@ -1324,6 +1324,21 @@ router.get("/staff/owner/places", async (req, res) => { res.setHeader("Cache-Con
   router.get("/staff/owner/activity", async (req, res) => { res.setHeader("Cache-Control", "no-store"); res.json(await ownerCenter.feed(await requireOwnerModule(req, "activity"), feedQuery(req.query ?? {}))); });
   router.get("/staff/owner/security-log", async (req, res) => res.json(await ownerCenter.securityLogStatus(requireUser(req))));
   router.put("/staff/owner/security-log", async (req, res) => res.json(await ownerCenter.setSecurityLog(requireUser(req), req.body?.enabled === true)));
+  // Gestion économique (cahier du 28/11/2026) : Monetization Manager et catalogue. Permissions « economie.* » contrôlées dans le service.
+  const economyBody = (req) => ({ enabled: req.body?.enabled, confirm: req.body?.confirm === true });
+  router.get("/staff/economy/monetization", async (req, res) => { res.setHeader("Cache-Control", "no-store"); res.json(await services.monetization.overview(requireUser(req))); });
+  router.put("/staff/economy/monetization/global", async (req, res) => res.json(await services.monetization.setGlobal(requireUser(req), economyBody(req))));
+  router.put("/staff/economy/monetization/modules/:code", async (req, res) => res.json(await services.monetization.setModule(requireUser(req), clean(req.params.code, 40), economyBody(req))));
+  router.put("/staff/economy/monetization/modules/:code/categories/:category", async (req, res) =>
+    res.json(await services.monetization.setCategory(requireUser(req), clean(req.params.code, 40), clean(req.params.category, 20), economyBody(req))));
+  router.put("/staff/economy/monetization/modules/:code/countries/:country", async (req, res) =>
+    res.json(await services.monetization.setCountry(requireUser(req), clean(req.params.code, 40), clean(req.params.country, 2), economyBody(req))));
+  router.post("/staff/economy/monetization/simulate", async (req, res) => res.json(await services.monetization.simulate(requireUser(req), clean(req.body?.userId, 80),
+    { module: clean(req.body?.module, 40), productCode: req.body?.productCode ? clean(req.body.productCode, 40) : null, country: req.body?.country ? clean(req.body.country, 2) : null })));
+  router.get("/staff/economy/products", async (req, res) => { res.setHeader("Cache-Control", "no-store"); res.json(await services.monetization.products(requireUser(req), { module: req.query.module ? clean(req.query.module, 40) : null })); });
+  router.put("/staff/economy/products", async (req, res) => res.json(await services.monetization.saveProduct(requireUser(req), req.body ?? {})));
+  router.put("/staff/economy/products/:code/active", async (req, res) =>
+    res.json(await services.monetization.setProductActive(requireUser(req), clean(req.params.code, 40), { active: req.body?.active, confirm: req.body?.confirm === true })));
   // Centre des activations : réservé au Superadmin (contrôle dans le service).
   router.get("/staff/owner/activations", async (req, res) => { res.setHeader("Cache-Control", "no-store"); res.json(await services.activations.overview(requireUser(req))); });
   router.put("/staff/owner/activations/:key", async (req, res) => res.json(await services.activations.set(requireUser(req), clean(req.params.key, 40), req.body?.enabled)));

@@ -14,6 +14,7 @@ const BY_ROLE = {
   "Propriétaire direct": [...BASE],
   "Démarcheur mandaté": [...BASE, "zones"],
   "Agence immobilière": [...BASE, "zones", "foundedYear", "address", "hours"],
+  "Propriétaire professionnel": [...BASE, "zones", "address"],
 };
 
 /** Champs modifiables pour un rôle affiché. Rôle inconnu : le minimum (refus par défaut). */

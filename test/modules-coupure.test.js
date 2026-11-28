@@ -57,6 +57,13 @@ test("Coupures CRM et Premium : ouvertes par défaut, fermées côté serveur, d
     assert.equal(pending.status, 201, JSON.stringify(pending.body));
 
     await db.query("update ika_offers set active = true, price_xof = 1000");
+    // Monétisation (cahier du 28/11/2026) : fermée par défaut ; ouverte ici pour les deux parcours historiques afin de tester les coupures de modules.
+    const econ = async (path, body) => assert.equal((await call(boss.cookie, `/staff/economy/monetization${path}`, "PUT", body)).status, 200, path);
+    await econ("/global", { enabled: true, confirm: true });
+    for (const m of ["SPONSORED", "SUBSCRIPTIONS"]) {
+      await econ(`/modules/${m}`, { enabled: true, confirm: true });
+      for (const c of ["STANDARD", "ADVERTISER"]) await econ(`/modules/${m}/categories/${c}`, { enabled: true, confirm: true });
+    }
     assert.equal((await call(boss.cookie, "/staff/superadmin-settings/payments_policy", "PUT", { value: { onlineEnabled: true } })).status, 200);
     const offers = (await call(user.cookie, "/offers")).body.offers;
     const premiumOffer = offers.find((o) => o.kind === "PREMIUM");

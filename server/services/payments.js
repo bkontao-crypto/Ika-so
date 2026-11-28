@@ -13,12 +13,21 @@ const MAX_PRICE_XOF = 5_000_000;
  * Règle d'or : une annonce n'est mise à la une (et le Premium n'est activé) que lorsque le fournisseur confirme le paiement
  * (webhook signé) avec le bon montant. Jamais sur la simple parole du navigateur.
  */
-export function createPayments(ctx, accounts, provider, onPaid = null, getPolicy = null, phoneRequired = async () => true, premiumOpen = async () => true) {
+export function createPayments(ctx, accounts, provider, onPaid = null, getPolicy = null, phoneRequired = async () => true, premiumOpen = async () => true, monetization = null) {
   const { db } = ctx;
   const enabled = () => Boolean(provider);
-  // Réglage superadmin : paiement en ligne ouvert ou non (sans lecteur, comportement d'origine : ouvert si fournisseur configuré).
-  const readPolicy = async () => normalizePolicy(getPolicy ? await getPolicy() : { onlineEnabled: true });
-  const onlineOpen = async () => enabled() && (await readPolicy()).onlineEnabled;
+  // Réglage superadmin : paiement en ligne ouvert ou non. Sans lecteur : FERMÉ (cahier du 28/11/2026, §18.2 : aucune valeur de repli permissive).
+  const readPolicy = async () => normalizePolicy(getPolicy ? await getPolicy() : { onlineEnabled: false });
+  // Monetization Manager (décision A du 28/11/2026) : l'achat en ligne de la mise à la une (module SPONSORED) et du Premium (module SUBSCRIPTIONS)
+  // exige aussi l'interrupteur général de monétisation et l'interrupteur de son module. Sans Monetization Manager : fermé.
+  const legacyOpen = async (kind) => (monetization ? monetization.legacyOpen(kind) : false);
+  const legacyAllowed = async (userId, kind) => { try { if (!monetization) return false; await monetization.assertLegacy(userId, kind); return true; } catch { return false; } };
+  /** Paiement en ligne ouvert. Avec `kind` : aussi pour ce parcours ; avec `userId` : aussi pour ce compte (catégorie). */
+  const onlineOpen = async (kind = null, userId = null) => {
+    if (!(enabled() && (await readPolicy()).onlineEnabled)) return false;
+    if (!kind) return true;
+    return userId ? legacyAllowed(userId, kind) : legacyOpen(kind);
+  };
 
   async function featuredCap() {
     const rows = await db.query("select value from ika_settings where key = 'featured_max'");
@@ -160,7 +169,8 @@ export function createPayments(ctx, accounts, provider, onPaid = null, getPolicy
       if (!(enabled() && p.onlineEnabled)) return { enabled: false, offers: [], manualMaxMonths: p.manualPremiumMaxMonths, manualFeaturedMaxMonths: p.manualFeaturedMaxMonths };
       const rows = await db.query("select code, label, days, price_xof, kind from ika_offers where active and price_xof > 0 order by kind, days");
       const premium = await premiumOpen(); // module Premium coupé : ses formules ne sont plus proposées (la mise à la une reste)
-      return { enabled: true, offers: rows.filter((r) => premium || r.kind !== "PREMIUM").map((r) => ({ code: r.code, label: r.label, days: r.days, priceXof: r.price_xof, kind: r.kind })), manualMaxMonths: p.manualPremiumMaxMonths, manualFeaturedMaxMonths: p.manualFeaturedMaxMonths };
+      const open = { BOOST: await legacyOpen("BOOST"), PREMIUM: await legacyOpen("PREMIUM") }; // monétisation : interrupteur général + module de chaque parcours
+      return { enabled: true, offers: rows.filter((r) => open[r.kind] === true && (premium || r.kind !== "PREMIUM")).map((r) => ({ code: r.code, label: r.label, days: r.days, priceXof: r.price_xof, kind: r.kind })), manualMaxMonths: p.manualPremiumMaxMonths, manualFeaturedMaxMonths: p.manualFeaturedMaxMonths };
     },
 
     async adminOffers(userId) {
@@ -192,6 +202,9 @@ export function createPayments(ctx, accounts, provider, onPaid = null, getPolicy
       const offer = (await db.query("select * from ika_offers where code = $1 and active and price_xof > 0", [String(offerCode ?? "").slice(0, 40)]))[0];
       if (!offer) throw notFound("Offre indisponible.");
       if (offer.kind === "PREMIUM" && !(await premiumOpen())) throw forbidden(MODULE_CLOSED.premium);
+      // Monetization Manager : interrupteur général, module du parcours et catégorie du compte, contrôlés côté serveur.
+      if (!monetization) throw forbidden("La monétisation de la plateforme n'est pas activée.");
+      await monetization.assertLegacy(userId, offer.kind);
       if (offer.kind === "PREMIUM") { if (await phoneRequired(userId)) await accounts.requireVerifiedPhone(userId); return checkoutPremium(userId, offer, from); }
       const listing = (await db.query("select id, owner_id, status, visibility, featured_until from ika_listings where id = $1", [String(listingId ?? "").slice(0, 80)]))[0];
       if (!listing || listing.owner_id !== userId) throw notFound("Annonce introuvable.");

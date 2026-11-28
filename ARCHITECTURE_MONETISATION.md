@@ -1,0 +1,87 @@
+# ARCHITECTURE DE LA MONÉTISATION — IKA SÔ
+
+- Source : cahier d'ordonnance technique v1.0 du 28/11/2026 ; décisions du propriétaire A à D du 28/11/2026
+- Branche : `feature/systeme-economique-ika-so` (fusion dans `main` uniquement après vérification finale du propriétaire)
+- État : Phase 1 réalisée (socle). Phases 2 à 7 à faire.
+- Numérotation des migrations (28/11/2026) : 096 = visites (PR #18), 097 = contacts centralisés (PR #19), **098 = monétisation (cette branche)**. Les phases suivantes commencent à 099. Aucun numéro en double.
+
+## 1. Principe
+
+**Fermé par défaut.** Un service payant n'est autorisé que si **toutes** les conditions sont vraies. Toute valeur absente, inconnue ou mal formée vaut refus. Ce mécanisme est volontairement distinct de `server/lib/modules.js`, qui est ouvert par défaut (comportement historique conservé).
+
+| Niveau | Où | Valeur initiale |
+|---|---|---|
+| 1. Général | `ika_superadmin_settings`, clé `monetization` → `{ enabled: true }` | absent = désactivé |
+| 2. Module (12) | `ika_monetization_modules.enabled` | `false` |
+| 3. Catégorie de compte (7 × 12) | `ika_monetization_account_rules` | `false` |
+| 4a. Pays par module | `ika_monetization_country_rules` | aucune ligne = refusé |
+| 4b. Produit, pays, période, prix, devise, conditions | `ika_commercial_products` | créé `active = false` |
+
+Ordre d'évaluation (`server/lib/monetization-policy.js`, `evaluate`) : général → module → catégorie → (parcours historique : pays s'il est donné) → produit existant → module du produit → produit actif → période → pays du produit et pays autorisé → catégories du produit → configuration tarifaire → devise du pays → version des conditions acceptée.
+
+## 2. Composants
+
+| Fichier | Rôle |
+|---|---|
+| `server/lib/monetization-policy.js` | Règle pure : 12 modules, `normalizeConfig`, `productErrors`, `evaluate`, motifs de refus en français |
+| `server/lib/account-category.js` | Catégories de comptes et `resolveCategories` |
+| `server/services/monetization.js` | Monetization Manager : lecture de la configuration (sans cache), `check` / `assertAllowed`, parcours historiques (`legacyOpen`, `assertLegacy`), écrans Superadmin, catalogue, simulation |
+| `server/services/payments.js` | Paiements existants, inchangés dans leur mécanique ; l'achat en ligne exige en plus le Monetization Manager |
+| `public/js/owner/v-economy.js` | Owner Center → « Gestion économique » : configuration et catalogue |
+| `migrations/098_monetisation_configuration.sql` | Tables, 12 modules, 84 règles à `false`, permissions `economie.*` |
+| `scripts/rollback/098_monetisation_configuration_down.sql` | Retour arrière |
+
+## 3. Catégories de comptes
+
+Une catégorie de base exclusive (agence > propriétaire professionnel > annonceur > standard), plus les catégories qui s'y ajoutent (Premium, administrateur, partenaire). **Un service est autorisé si l'une des catégories du compte l'est.**
+
+| Clé | Libellé | Correspondance |
+|---|---|---|
+| STANDARD | Compte standard | Aucun autre statut |
+| ADVERTISER | Compte annonceur | Demande annonceur approuvée |
+| AGENCY | Compte agence | Rôle affiché « Agence immobilière » |
+| PRO_OWNER | Propriétaire professionnel | Rôle affiché « Propriétaire professionnel » (nouveau, décision B) |
+| PREMIUM | Compte Premium | `premium_until` dans le futur |
+| PARTNER | Compte partenaire | Réservé à la Phase 4 (aucun compte aujourd'hui) |
+| ADMIN | Compte administrateur | MODERATOR, ADMIN, SUPERADMIN |
+
+## 4. Parcours historiques (décision A)
+
+| Parcours | Conditions d'achat en ligne |
+|---|---|
+| Mise à la une (`BOOST`) | paiement en ligne ouvert + fournisseur configuré + offre active + **général** + **module SPONSORED** + **catégorie** |
+| Premium (`PREMIUM`) | idem + module Premium ouvert + **module SUBSCRIPTIONS** |
+
+Chaque parcours garde son interrupteur propre : ouvrir l'un n'ouvre pas l'autre. Les octrois manuels, demandes gratuites et abonnements en cours ne sont pas touchés. Le repli permissif de `payments.js` (paiement ouvert sans lecture du réglage) est supprimé.
+
+## 5. Catalogue
+
+- Prix entier dans la plus petite unité de la devise ; devise imposée par le pays (`ika_countries.currency`).
+- Modes : `FIXED`, `PER_PERIOD` (durée obligatoire), `PERCENT` (points de base, 1 à 10 000).
+- Un produit est toujours enregistré inactif ; l'activation demande `confirm: true` et une configuration tarifaire valide.
+- Modifier un prix exige la permission `economie.tarifs` en plus de `economie.produits`.
+- Changer le texte des conditions crée une nouvelle version : l'acheteur doit accepter la version en cours.
+- La photographie du prix au moment de la commande sera faite par les commandes (Phase 2).
+
+## 6. API (toutes contrôlées côté serveur)
+
+| Méthode et route | Permission |
+|---|---|
+| `GET /api/staff/economy/monetization` | `economie.modules` |
+| `PUT /api/staff/economy/monetization/global` `{enabled, confirm}` | `economie.modules` |
+| `PUT /api/staff/economy/monetization/modules/:code` | `economie.modules` |
+| `PUT /api/staff/economy/monetization/modules/:code/categories/:category` | `economie.modules` |
+| `PUT /api/staff/economy/monetization/modules/:code/countries/:country` | `economie.modules` |
+| `POST /api/staff/economy/monetization/simulate` | `economie.modules` |
+| `GET` / `PUT /api/staff/economy/products` | `economie.produits` (+ `economie.tarifs` si prix changé) |
+| `PUT /api/staff/economy/products/:code/active` `{active, confirm}` | `economie.produits` |
+
+Activer exige `confirm: true` (sinon 400). Chaque changement est inscrit dans `ika_moderation_audit` (`MONETIZATION_CHANGE`, `COMMERCIAL_PRODUCT_CHANGE`).
+
+## 7. Permissions
+
+`economie.modules` (non délégable : seul le Superadmin modifie la configuration globale), `economie.revenus`, `economie.paiements`, `economie.tarifs`, `economie.produits`, `economie.commissions`, `economie.retraits`, `economie.remboursements`, `economie.partenaires`, `economie.campagnes`, `economie.rapports` — accordées au seul SUPERADMIN, délégables individuellement.
+
+## 8. Phases suivantes (rappel)
+
+2 : commandes génériques (`ika_commercial_orders`, photographie prix/conditions), branchement sur `ika_payments`, devise sur les paiements. 3 : publication, abonnements, sponsoring. 4 : apporteurs. 5 : journal financier append-only, répartition, portefeuilles, retraits, transactions. 6 : leads, vérifications, visites, publicité, services, gestion immobilière. 7 : recette.

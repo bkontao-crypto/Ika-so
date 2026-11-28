@@ -22,6 +22,7 @@ Ne pas attribuer le statut TERMINÉ ET VÉRIFIÉ à partir d'une simple présenc
 | Installation CI et contrôle Service Worker | TERMINÉ ET VÉRIFIÉ | Étapes correspondantes du workflow du commit |
 | Architecture serveur/API et migrations | TERMINÉ ET VÉRIFIÉ | Inspection du dépôt : Express 5, PostgreSQL, 95 migrations, routes et services |
 | Market / annonces | RÉALISÉ NON VÉRIFIÉ | Annonces, recherche, filtres, brouillons, photos, favoris, modération, historique des prix et SEO identifiés ; parcours production non vérifié |
+| Durées de publication / expirations d'annonces | RÉALISÉ NON VÉRIFIÉ | Branche `feature/expiration-annonces` (non fusionnée) : migration 097, service, tâche, routes, interfaces ; 21 tests ciblés réussis en local, suite complète et PostgreSQL non exécutés (voir journal) |
 | Map | RÉALISÉ NON VÉRIFIÉ | Mapbox et solution de secours identifiés ; couverture, quotas et usage réel à valider |
 | Trust / vérification | RÉALISÉ NON VÉRIFIÉ | Justificatifs, demandes, historique et signalements présents ; audit complet des parcours et accès à poursuivre |
 | Comptes et profils | RÉALISÉ NON VÉRIFIÉ | E-mail/mot de passe, Google, vérification téléphone et demandes annonceurs identifiés ; Facebook/X et connexion autonome par téléphone non confirmés |
@@ -48,6 +49,7 @@ Ne pas attribuer le statut TERMINÉ ET VÉRIFIÉ à partir d'une simple présenc
 | Critique avant lancement | Fonctionnalités activées par défaut pendant le développement (décision du 27/11/2026) ; consentement à l’inscription sans refus distinct (audit) | Vérifier que chaque fonctionnalité est désactivable ; avant lancement, désactiver ce qui n’est pas autorisé |
 | Haute | Récupération MFA Superadmin inachevée | Définir et tester récupération, codes de secours, verrouillage et journalisation |
 | Haute | Sauvegardes hors serveur/restauration non prouvées | Exécuter sauvegarde chiffrée et restauration sur base jetable ; consigner les preuves |
+| Haute (avant fusion des expirations) | Contrôle Service Worker : des fichiers de `public/` ont changé sans `npm run stamp-sw` ; `server/lib/retention.js` purge encore les annonces expirées/archivées après 12 mois ; branche en retard sur `main` | Fusionner `main` dans la branche ; lancer `npm run stamp-sw` ; décider du sort de `retention.js` (décision du propriétaire) |
 | Moyenne | Test de nettoyage `stored_files` : `content_type` au lieu de `mime_type`, erreur absorbée | Corriger le nettoyage et ajouter une assertion garantissant l'absence de fichiers résiduels |
 | Moyenne | Documents historiques périmés ou contradictoires | Conserver les historiques, dater les en-têtes et pointer vers les référentiels canoniques |
 | Moyenne | Facebook/X et pièces jointes/vocaux de messagerie non confirmés | Confirmer exigences, puis implémenter/tester seulement si validé |
@@ -91,21 +93,24 @@ Ces preuves sont des comptes rendus consignés dans le dépôt ; elles ne rempla
 - Ancien suivi détaillé : `Important/SUIVI.md` (historique conservé ; son en-tête doit être harmonisé avec les entrées récentes).
 - Architecture Analytics : `Important/ARCHITECTURE_ANALYTICS.md`.
 - Exploitation : `docs/exploitation.md`.
+- Expirations d'annonces : `docs/EXPIRATIONS_ANNONCES.md` (périmètre, décisions, retour arrière, tests).
 - Ancienne fiche de reprise : `Dossier_Suivi/ETAT_REPRISE_AGENT.md`.
 
 Ne pas supprimer les historiques. Les référentiels à la racine deviennent les documents actifs de pilotage.
 
 ## 6. Prochaines tâches recommandées
 
-1. **AUDITER** le code Analytics ciblé : variable d'activation, middleware, routes, consentement et tests. Aucun changement avant rapport et autorisation.
-2. **CORRIGER** le test de nettoyage des fichiers, après confirmation du schéma exact et sur branche dédiée.
-3. **VALIDER** le parcours MFA Superadmin et documenter le mécanisme de récupération.
-4. **VALIDER** la sauvegarde chiffrée hors serveur et une restauration sur base jetable.
-5. **RECETTER** les parcours prioritaires de bout en bout sur un environnement de préproduction.
-6. **PRÉPARER** la vérification Render/Neon avec le propriétaire, sans exposer de secrets dans les documents.
+1. **VALIDER** les expirations d'annonces : fusionner `main` dans la branche, lancer `npm run stamp-sw`, `npm test` (CI avec PostgreSQL 16), puis recette locale (voir `docs/EXPIRATIONS_ANNONCES.md` §7), avant toute fusion.
+2. **AUDITER** le code Analytics ciblé : variable d'activation, middleware, routes, consentement et tests. Aucun changement avant rapport et autorisation.
+3. **CORRIGER** le test de nettoyage des fichiers, après confirmation du schéma exact et sur branche dédiée.
+4. **VALIDER** le parcours MFA Superadmin et documenter le mécanisme de récupération.
+5. **VALIDER** la sauvegarde chiffrée hors serveur et une restauration sur base jetable.
+6. **RECETTER** les parcours prioritaires de bout en bout sur un environnement de préproduction.
+7. **PRÉPARER** la vérification Render/Neon avec le propriétaire, sans exposer de secrets dans les documents.
 
 ## 7. Journal des mises à jour documentaires
 
+- 28 novembre 2026 : **RÉALISÉ, NON VÉRIFIÉ (suite complète, PostgreSQL, navigateur)** — durées de publication et expirations d'annonces, sur la branche `feature/expiration-annonces` (non fusionnée, autorisation de développement donnée par le propriétaire le 28/11). Migration `099_expiration_annonces.sql` (additive ; numéro 096 déjà pris sur `main` par `096_visites_reporter_archive.sql`, tables et colonnes créées non trouvées sur `main`) : `starts_at`, `expired_at`, `archived_at`, `archived_mode`, statut `SCHEDULED`, tables `ika_listing_events` et `ika_expiry_warnings` ; `server/lib/expiry.js`, `server/services/listing-expiry.js`, `server/routes/expirations.js` (montées dans `server/app.js`), tâche chaque minute dans `server/index.js` ; `moderation.js` (début programmé, date de fin conservée) ; `listings.js` (favoris et commentaires refusent une annonce échue) ; interfaces : `public/js/components/expiry-alert.js`, `public/js/pages/account.js`, `public/js/pages/publish.js`, `public/js/app.js`, `public/js/owner/v-expirations.js`, `public/js/owner/main.js`. Tests exécutés en local : `test/expiry-rules.test.js` 10/10 sur le fichier exact ; `test/listing-expiry.test.js` 11/11 sur une copie allégée du service (SQL abrégé, même logique), non rejoué sur le fichier exact. Non exécutés : `npm test` complet, `npm run stamp-sw:check`, migration sur PostgreSQL, parcours navigateur mobile/ordinateur, redémarrage serveur réel. Risques : voir `docs/EXPIRATIONS_ANNONCES.md` §6. `CAHIER_DES_CHARGES.md` et `ARCHITECTURE_TECHNIQUE.md` pas encore mis à jour.
 - 27 novembre 2026 : revue finale des quatre référentiels sur la branche `docs/referentiels-projet-ika-so`. Correction de la règle métier des alertes à portée globale lorsque la zone est vide ; clarification du niveau de preuve de l'architecture ; actualisation de la fiche de reprise. Modifications documentaires uniquement. Aucun test applicatif relancé, aucun code métier, migration, base de données ou déploiement modifié.
 - 27 novembre 2026 (soir) : **RÉALISÉ, NON VÉRIFIÉ EN PRODUCTION** — refonte de la fiche annonce selon la maquette fournie (galerie mosaïque + signet favori, onglets Détails / Localisation / Galerie, tuiles de caractéristiques, barre fixe « Prix / Programmer une visite »). Fichiers : `public/js/pages/listing.js`, `public/css/fiche-annonce.css` (nouveau), `public/index.html`, `public/sw.js`, `public/js/app.js`. Bouton « Retour » de la maquette volontairement omis (décision du 16/11). Vérifs : `npm test` 540 réussis / 0 échec ; captures Playwright mobile 390 px et bureau 1280 px avec API simulée, aucune erreur JS. Reste : contrôle visuel sur https://ika-so.onrender.com.
 
@@ -146,6 +151,15 @@ Décision du 27 novembre 2026 (après audit) : tout reste activé par défaut et
 - mettre à jour `ETAT_REPRISE_AGENT.md` ;
 - ne jamais transformer une hypothèse en fait vérifié.
 
+
+## Système économique (cahier d'ordonnance v1.0, 28/11/2026)
+
+| Phase | Statut | Preuve / limite |
+|---|---|---|
+| 0 — Audit | TERMINÉ ET VÉRIFIÉ | `AUDIT_SYSTEME_ECONOMIQUE.md` ; lecture du code sur `eff3d40` ; `npm test` 544/0/29 ignorés |
+| 1 — Architecture (Monetization Manager, configuration OFF, catalogue, écran) | TERMINÉ ET VÉRIFIÉ | `ARCHITECTURE_MONETISATION.md` ; `npm test` 582/582 sur PostgreSQL local ; écran vérifié au navigateur (ordinateur, mobile Pixel 7 sans débordement, clair et sombre, aucune erreur console) |
+| Catégorie « Propriétaire professionnel » dans les contacts centralisés | À FAIRE | Code sur `feature/contacts-centralises` (autre chantier, non fusionné) |
+| 2 à 7 | À FAIRE | — |
 ## 9. Feuille de route post-lancement
 
 | Fonctionnalité | Statut | Décision validée / périmètre |
@@ -153,3 +167,4 @@ Décision du 27 novembre 2026 (après audit) : tout reste activé par défaut et
 | Gestion centralisée des contacts et du routage des messages | À FAIRE — POST-LANCEMENT | Dans le Owner Center, le Superadmin dispose d’abord d’un interrupteur général pour activer/désactiver la fonctionnalité. Lorsque la fonctionnalité est activée, une liste affiche une ligne par catégorie — **Compte standard, Compte annonceur, Compte agence, Compte premium** — avec un interrupteur indépendant sur chaque ligne pour inclure ou exclure cette catégorie. À la première configuration, l’interrupteur général et les quatre interrupteurs de catégories sont désactivés par défaut. Seules les catégories dont l’interrupteur est activé sont couvertes ; les catégories désactivées conservent le fonctionnement normal. Pour chaque catégorie activée, les modes de contact sont : coordonnées du propriétaire, coordonnées centralisées IKA SÔ ou contact personnalisé par annonce. Les boutons « Appeler » et « WhatsApp » utilisent le contact du mode actif. La messagerie interne liée aux demandes de contact des annonces de ces catégories est dirigée vers les comptes Superadmin et Admin désignés, et non directement vers le propriétaire. Les catégories non couvertes gardent le routage normal vers le propriétaire. Les droits d'accès, destinataires, règles de réponse et traces des échanges seront précisés dans le cahier des charges détaillé. |
 
 **Règle de planification :** cette fonctionnalité est réservée à une phase post-lancement. Depuis le Owner Center, le Superadmin active d’abord la fonctionnalité avec un interrupteur général. La liste des quatre catégories (Compte standard, Compte annonceur, Compte agence, Compte premium) apparaît avec un interrupteur indépendant sur chaque ligne pour choisir précisément les comptes couverts. L’interrupteur général et tous les interrupteurs de catégories sont désactivés par défaut ; aucune catégorie n’est couverte avant activation explicite du Superadmin. Le routage centralisé des appels, WhatsApp et messages internes ne s'applique qu'aux catégories activées ; les autres conservent le contact et le routage normaux vers le propriétaire. Aucun développement, changement de code, migration, modification de base de données ou déploiement n'est autorisé par son inscription dans cette feuille de route. Un cahier des charges détaillé et un audit ciblé de l'existant devront précéder toute demande de développement.
+- 28 novembre 2026 : **RÉALISÉ, VÉRIFIÉ EN LOCAL** — réunion des PR #19, #20 et #21 (`integration/pr-19-20-21`) : restes de conflit retirés, migration des expirations renumérotée 099, confidentialité des conversations centralisées corrigée, interrupteur Messagerie appliqué à la boîte commune, garde-fou du dépôt ajouté. Parcours navigateur local (écrans publics, vendeur, Owner ; bureau et mobile) et PostgreSQL local. Non vérifié sur le serveur en ligne.
