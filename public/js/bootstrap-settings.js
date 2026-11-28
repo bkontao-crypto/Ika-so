@@ -4,6 +4,7 @@
 
 import { api } from "/js/dom.js";
 import { readableOn } from "/js/core/contrast.js";
+import "/js/components/contact-cta-boot.js"; // bloc de contact en bas de quelques pages (voir ce fichier)
 
 export function applySettings(s) {
   if (!s) return;
