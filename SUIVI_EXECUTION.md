@@ -146,5 +146,6 @@ Décision du 27 novembre 2026 (après audit) : tout reste activé par défaut et
 | Phase | Statut | Preuve / limite |
 |---|---|---|
 | 0 — Audit | TERMINÉ ET VÉRIFIÉ | `AUDIT_SYSTEME_ECONOMIQUE.md` ; lecture du code sur `eff3d40` ; `npm test` 544/0/29 ignorés |
-| 1 — Architecture (Monetization Manager, configuration OFF) | BLOQUÉ | Décisions A à D du propriétaire (§6 de l'audit) |
+| 1 — Architecture (Monetization Manager, configuration OFF, catalogue, écran) | TERMINÉ ET VÉRIFIÉ | `ARCHITECTURE_MONETISATION.md` ; `npm test` 582/582 sur PostgreSQL local ; écran vérifié au navigateur (ordinateur, mobile Pixel 7 sans débordement, clair et sombre, aucune erreur console) |
+| Catégorie « Propriétaire professionnel » dans les contacts centralisés | À FAIRE | Code sur `feature/contacts-centralises` (autre chantier, non fusionné) |
 | 2 à 7 | À FAIRE | — |

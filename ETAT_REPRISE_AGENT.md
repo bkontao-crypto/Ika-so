@@ -1,15 +1,15 @@
 # ÉTAT DE REPRISE AGENT — IKA SÔ
 
-- Mise à jour : 28 novembre 2026 (UTC) — Phase 0 du système économique (audit)
-- Branche : `feature/systeme-economique-ika-so`, créée depuis `main` `eff3d40` (non fusionnée)
-- Statut : audit terminé ; Phase 1 en attente des décisions A à D
+- Mise à jour : 28 novembre 2026 (UTC) — Phase 1 du système économique
+- Branche : `feature/systeme-economique-ika-so` (non fusionnée ; fusion dans `main` seulement après vérification finale du propriétaire — décision C)
+- Statut : Phase 1 terminée et vérifiée ; Phase 2 à faire
 
 ## Mission en cours : système économique (cahier d'ordonnance v1.0 du 28/11/2026)
-- Livrable Phase 0 : `AUDIT_SYSTEME_ECONOMIQUE.md` (cartographie des 12 modules, risques, architecture cible, migrations 096+).
-- Aucun code modifié. Tests de référence : 544 réussis, 0 échec, 29 ignorés (PostgreSQL absent).
-- Règle absolue : toute monétisation fermée par défaut ; mécanisme distinct de `server/lib/modules.js` (ouvert par défaut).
-- Décisions attendues : A (Premium/mise à la une payants soumis à l'interrupteur général), B (« propriétaire professionnel »), C (fusion par phase), D (démarrer par la Phase 1).
-- Prochaine tâche exacte : après décisions, Phase 1 — `server/lib/monetization-policy.js` (règle pure + tests), migration 096 (configuration à `false`, permissions économiques), correction du repli permissif `payments.js:21`, écran « Gestion économique » minimal.
+- Décisions du propriétaire (28/11) : A = achats en ligne mise à la une / Premium soumis à l'interrupteur général, chacun avec son interrupteur propre (SPONSORED, SUBSCRIPTIONS) ; B = nouvelle catégorie « Propriétaire professionnel » ; C = tout sur une branche, fusion après validation finale ; D = Phase 1 d'abord.
+- Phase 1 livrée : voir `ARCHITECTURE_MONETISATION.md` (règle pure, Monetization Manager, migration 096, catalogue, routes `/api/staff/economy/*`, écran Owner « Gestion économique », repli permissif de `payments.js` supprimé).
+- Tests : `npm test` avec PostgreSQL local (`DATABASE_URL_TEST`) → 582/582 (référence avant travaux : 573/573).
+- Point ouvert : ajouter « Propriétaire professionnel » (désactivé par défaut) aux catégories de la gestion centralisée des contacts — ce code est sur la branche `feature/contacts-centralises`, non fusionnée et partie d'un autre chantier ; à faire sur cette branche, avec accord.
+- Prochaine tâche exacte : Phase 2 — migration 097 `ika_commercial_orders` + `ika_order_items` (photographie prix/conditions, statuts §17.2, transitions serveur), `ika_payments.order_id` et `currency` (défaut XOF), raccord `payments.js` pour les produits du catalogue, facture, tests de paiement §29.2.
 
 ## Déclaration du propriétaire
 > « Le site IKA SÔ est en cours de développement. À ce stade, je n’apporte aucune garantie sur sa conformité juridique ou réglementaire. Une fois le développement terminé et avant le lancement, je produirai les différents documents juridiques nécessaires à l’activation de toutes les fonctionnalités soumises à une loi ou à une obligation juridique. »
