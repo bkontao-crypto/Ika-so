@@ -1,56 +1,58 @@
 # ÉTAT DE REPRISE AGENT — IKA SÔ
 
-- Mise à jour : 27 novembre 2026, 23 h (Africa/Bamako)
-- Branche : `main` (fusion directe, règle du propriétaire ; retour arrière possible par `git revert`)
-- Statut : prêt à valider sur le site
+- Mise à jour : 28 novembre 2026 (Africa/Bamako)
+- Branche : `feature/expiration-annonces` (non fusionnée ; `main` inchangée)
+- Statut : en cours — prêt à valider (tests complets, `stamp-sw` et recette à faire)
 
-## Dernière intervention
+## 1. Dernière tâche
 
-Refonte de la fiche annonce (`#/annonce/:id`) à l'identique de la maquette « Apartment Details » : galerie mosaïque (1 grande + 5 vignettes, « +N », points, signet favori), titre + adresse + chambres/sanitaires/surface, bouton message, onglets segmentés Détails / Localisation / Galerie, tuiles de caractéristiques, barre de prix fixe avec « Programmer une visite » (ouvre la demande de visite existante). Toutes les fonctions existantes conservées (appel, WhatsApp, signalement, annonceur, historique du prix, commentaires, annonces similaires). Carte chargée à l'ouverture de l'onglet Localisation ; sinon quartier affiché.
+Durées de publication et annonces expirées (cahier du 27/11/2026, développement autorisé par le propriétaire le 28/11). Réalisé : migration 096, règles pures, service et tâche automatique (chaque minute et au démarrage), routes propriétaire et Superadmin, fenêtre d'alerte à la connexion, « Mes annonces » (prolonger à date choisie, 30 jours au plus, confirmations), dates de début et de fin dans le formulaire, vue Superadmin `#/expirations`, masquage serveur des favoris et commentaires d'une annonce échue, documentation `docs/EXPIRATIONS_ANNONCES.md`.
 
-## Fichiers modifiés
+## 2. Fichiers modifiés
 
-- `public/js/pages/listing.js` — nouvelle mise en page
-- `public/css/fiche-annonce.css` — nouveau style (clair/sombre)
-- `public/index.html`, `public/sw.js` — chargement du style + version du cache
-- `public/js/app.js` — retrait de la classe `in-listing` au changement de page
-- `SUIVI_EXECUTION.md` — entrée du 27/11 soir
+- `migrations/096_expiration_annonces.sql` — dates, statut `SCHEDULED`, archivage, historique, avertissements (additive)
+- `server/lib/expiry.js`, `server/services/listing-expiry.js`, `server/routes/expirations.js` — nouveaux
+- `server/app.js`, `server/index.js`, `server/services/index.js` — branchements et minuterie
+- `server/services/moderation.js` — validation : début programmé, date de fin conservée
+- `server/services/listings.js` — favoris et commentaires refusent une annonce échue
+- `public/js/components/expiry-alert.js` (nouveau), `public/js/app.js`, `public/js/pages/account.js`, `public/js/pages/publish.js`
+- `public/js/owner/v-expirations.js` (nouveau), `public/js/owner/main.js`
+- `test/expiry-rules.test.js`, `test/listing-expiry.test.js` — nouveaux
+- `docs/EXPIRATIONS_ANNONCES.md` (nouveau), `SUIVI_EXECUTION.md`, cette fiche
 
-## Vérifications
+## 3. Vérifications
 
-- `npm test` : 540 réussis, 0 échec, 25 ignorés
-- Captures Playwright (API simulée) mobile 390 px et bureau 1280 px : conformes, aucune erreur JS
-- Non vérifié : rendu en production avec vraies données
+- `node --test test/expiry-rules.test.js` (local, Node 22) — 10/10 réussis, sur le fichier exact
+- `node --test test/listing-expiry.test.js` (local) — 11/11 réussis, sur une copie allégée du service (SQL abrégé, même logique) ; pas rejoué sur le fichier exact
+- Non exécuté : `npm test` complet et PostgreSQL 16 (aucun accès réseau pour cloner), `npm run stamp-sw` / `stamp-sw:check`, migration 096 sur une base, parcours navigateur mobile et ordinateur, redémarrage serveur réel
 
-## Intervention précédente
+## 4. Points ouverts / blocages
 
-Observatoire du site fusionné (`36ac9f8`) : contrôle en ligne toujours à faire (voir `SUIVI_EXECUTION.md`).
+- Décision propriétaire : `server/lib/retention.js` (purge à 12 mois des annonces expirées et archivées) contredit « aucune suppression définitive » ; non modifié.
+- Décision propriétaire : plafond éventuel de la durée initiale d'une annonce ; défaut de 45 jours de la modération conservé.
+- Les annonces déjà publiées dont `expires_at` est passée passeront en `EXPIRED` au premier lancement (déjà invisibles) : à valider.
+- `npm run stamp-sw` obligatoire avant fusion (la CI contrôle le Service Worker).
+- Ni la carte annonce ni « Mes annonces » ne distinguent encore « Archivée automatiquement » (visible dans l'historique et le tableau Superadmin).
+- Une annonce `SCHEDULED` n'est pas modifiable depuis « Modifier » (comportement existant).
+- `CAHIER_DES_CHARGES.md` et `ARCHITECTURE_TECHNIQUE.md` pas encore mis à jour.
+- Autres points ouverts antérieurs inchangés (Analytics, MFA, sauvegardes, paiements, test `stored_files`).
 
-## Points ouverts
+## 5. Prochaine tâche exacte
 
-- Bouton « Retour » de la maquette omis (décision du 16/11, test `no-back-buttons`).
-- Champ « équipements » (Wi-Fi, parking…) inexistant en base : remplacé par les caractéristiques disponibles. Ajout possible sur demande (migration).
-- Points ouverts antérieurs inchangés (Analytics, test star-badge, MFA, sauvegardes, paiements).
+Sur la branche `feature/expiration-annonces` : lancer `npm ci`, `npm run stamp-sw`, `npm test` avec PostgreSQL 16, corriger les échecs éventuels (surtout tests existants sur `moderation.decide`, `listings` et le contrôle Service Worker), puis recette locale selon `docs/EXPIRATIONS_ANNONCES.md` §7. Ne pas fusionner dans `main` sans accord explicite.
 
-## Prochaine tâche exacte
+## 6. Fichiers que le prochain agent doit consulter
 
-Le propriétaire contrôle une fiche annonce sur https://ika-so.onrender.com après déploiement Render ; corriger ou annuler (`git revert`) selon son retour.
+1. `ETAT_REPRISE_AGENT.md` — lire en premier.
+2. `SUIVI_EXECUTION.md` — §3 (risque Haute expirations) et §7 (entrée du 28/11).
+3. `docs/EXPIRATIONS_ANNONCES.md` — §2 conception, §5 retour arrière, §6 risques, §7 recette.
+4. `server/services/listing-expiry.js` et `migrations/096_expiration_annonces.sql`.
+5. `CAHIER_DES_CHARGES.md`, `ARCHITECTURE_TECHNIQUE.md` — à compléter à la livraison.
+Ne pas relire toute la discussion si ces éléments suffisent.
 
-## Ordre de lecture à la reprise
+## 7. Instructions au prochain agent
 
-1. `ETAT_REPRISE_AGENT.md`
-2. `SUIVI_EXECUTION.md`
-3. `CAHIER_DES_CHARGES.md`
-4. `ARCHITECTURE_TECHNIQUE.md`
-5. Seulement ensuite, les fichiers techniques du périmètre demandé.
-
-## Consignes permanentes
-
-- Répondre en français, de façon concise et orientée exécution.
-- Économiser les tokens : lectures ciblées, pas de relecture globale inutile.
-- Ne jamais affirmer une action ou un test non effectué.
-- Ne pas modifier une exigence métier validée sans arbitrage explicite.
-- Ne pas ajouter de dépendance, migration ou refonte sans justification et autorisation.
-- Avant toute écriture : préciser périmètre, branche et risques.
-- Aucune modification de `main`, base ou production sans autorisation explicite.
-- Après chaque intervention significative, mettre à jour `SUIVI_EXECUTION.md` et cette fiche.
+- Ne rien appliquer sur `main`, la base de production ni Render sans autorisation explicite.
+- Ne pas modifier `retention.js` ni plafonner la durée initiale avant décision du propriétaire.
+- Ne pas affirmer un test réussi sans l'avoir exécuté ; distinguer réussis, échoués et non exécutés.
+- Répondre en français, de façon concise ; lectures ciblées.
