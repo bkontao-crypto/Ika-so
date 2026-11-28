@@ -138,6 +138,21 @@ export function createContactCentral({ db, superadminSettings, accounts, moderat
       return { ...block, contact: { canCall, canWhatsapp, needsLogin: (canCall || canWhatsapp) && !opts?.signedIn } };
     },
 
+    /**
+     * Enveloppe de `crm.create` : le lead automatique d'un contact (annonce ou profil) est créé côté IKA SÔ, pas pour le propriétaire,
+     * quand la centralisation s'applique. Seuls les leads automatiques (notes au format fixe des routes de contact) sont concernés :
+     * un lead saisi à la main par un annonceur dans son CRM n'est jamais redirigé.
+     */
+    async wrapLeadCreate(base, advertiserId, input) {
+      const automatic = ["CALL", "WHATSAPP"].includes(input?.source) && /^Contact depuis (la fiche annonce|le profil public) \((CALL|WHATSAPP)\)$/.test(String(input?.notes ?? ""));
+      if (!automatic) return base(advertiserId, input);
+      const route = await messagingRoute(input.listingId ? { listingId: input.listingId } : { ownerId: advertiserId });
+      if (!route.central) return base(advertiserId, input);
+      const members = await deskMembers();
+      if (!members.length) return null; // jamais vers le propriétaire
+      return base(members[0], { ...input, notes: `Contact centralisé : ${input.notes}${input.listingId ? ` (annonce ${input.listingId})` : ` (profil ${advertiserId})`}` });
+    },
+
     /** Réglage pour l'écran du Owner Center : Superadmin seulement, contrôlé côté serveur. */
     async getSettings(staffId) {
       await accounts.requireStaff(staffId, "SUPERADMIN");
