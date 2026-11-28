@@ -1,5 +1,5 @@
--- 097 : durée de publication, expiration automatique et archivage automatique des annonces.
--- (Renumérotée : le numéro 096 est pris par « 096_visites_reporter_archive.sql » sur main.)
+-- 099 : durée de publication, expiration automatique et archivage automatique des annonces.
+-- (Renumérotée : 096 = visites (main), 097 = contacts centralisés, 098 = monétisation.)
 -- Migration additive : aucune annonce existante n'est modifiée (starts_at / expires_at restent NULL = pas d'échéance imposée).
 -- Retour arrière (manuel, voir docs/EXPIRATIONS_ANNONCES.md) : supprimer les 2 tables, les index et les 4 colonnes ajoutés,
 -- puis recréer la contrainte ika_listings_status_check sans 'SCHEDULED' (après avoir remis les annonces SCHEDULED en PENDING).

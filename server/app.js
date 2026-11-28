@@ -10,14 +10,12 @@ import { buildRoutes } from "./routes/index.js";
 import { buildMfaRoutes } from "./routes/mfa.js";
 import { buildSeoRoutes } from "./routes/seo.js";
 import { buildWhatsAppInboxRoutes } from "./routes/whatsapp-inbox.js";
-feature/expiration-annonces
 import { buildExpirationRoutes } from "./routes/expirations.js";
 import { buildContactRoutes } from "./routes/contact.js";
 import { buildVisitRoutes } from "./routes/visits.js";
 import { createContactMessages } from "./services/contact-messages.js";
 import { createVisitPlanning } from "./services/visit-planning.js";
 import { createEmailSender } from "./lib/email.js";
-main
 import { readFile } from "node:fs/promises";
 import { brand, brandLogoHtml, brandUpper } from "./lib/brand.js";
 
@@ -115,7 +113,6 @@ export function createApp({ services, config, logger = createLogger({ level: "er
     });
     app.use("/api/whatsapp", buildWhatsAppInboxRoutes({ inbox: whatsappInbox, accounts: services.accounts, requireUser, limiter }));
   }
-feature/expiration-annonces
   // Durée de publication : montées avant les routes générales (traitent Vendu / Louée / Archiver / Prolonger côté serveur, laissent le reste passer).
   if (services.listingExpiry) app.use("/api", buildExpirationRoutes({ expiry: services.listingExpiry, accounts: services.accounts, analytics: services.analytics, requireUser, limiter }));
   // Formulaire de contact du bas de page : enregistré pour le personnel (même boîte que les formulaires de l'accueil),
@@ -128,7 +125,6 @@ feature/expiration-annonces
   if (services.db && services.accounts && services.engagement?.notify) {
     app.use("/api/me/visits", buildVisitRoutes({ planning: createVisitPlanning({ db: services.db, accounts: services.accounts, notify: services.engagement.notify }), requireUser, limiter }));
   }
-main
   app.use("/api", buildRoutes({ services, config, limiter, logger, counters, requireUser, setSession, clearSession }));
 
   app.use("/api", (req, res) => res.status(404).json({ error: "Introuvable." }));

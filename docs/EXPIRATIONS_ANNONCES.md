@@ -14,7 +14,7 @@ Aucune annonce n'est jamais supprimée par ce système. La suppression de compte
 
 ## 2. Choix de conception
 
-- **Migration** : `097_expiration_annonces.sql`. Vérification du 28/11/2026 : sur `main`, le dernier numéro est `096_visites_reporter_archive.sql` (table des visites uniquement) ; aucune table `ika_listing_events` ni `ika_expiry_warnings` et aucune colonne `starts_at` / `expired_at` / `archived_at` / `archived_mode` n'y a été trouvée (recherche de code, à reconfirmer par la CI sur base vierge). Les créations utilisent `if not exists`. À revérifier avant fusion : si `main` a reçu une autre migration 097, renuméroter.
+- **Migration** : `099_expiration_annonces.sql`. Vérification du 28/11/2026 : sur `main`, le dernier numéro est `096_visites_reporter_archive.sql` (table des visites uniquement) ; aucune table `ika_listing_events` ni `ika_expiry_warnings` et aucune colonne `starts_at` / `expired_at` / `archived_at` / `archived_mode` n'y a été trouvée (recherche de code, à reconfirmer par la CI sur base vierge). Les créations utilisent `if not exists`. À revérifier avant fusion : si `main` a reçu une autre migration 099, renuméroter. (097 = contacts centralisés, 098 = monétisation.)
 - **Statuts** : `SCHEDULED` ajouté à la contrainte de `ika_listings.status`. « Expire bientôt » se déduit de `expires_at` (pas de statut stocké). « Archivée automatiquement » = `ARCHIVED` + `archived_mode = 'AUTO'`. Tous les filtres existants `status = 'PUBLISHED'` masquent donc d'office les annonces programmées, expirées et archivées.
 - **Idempotence** : verrou `pg_try_advisory_xact_lock(727010)`, transitions par `UPDATE … WHERE statut d'origine`, avertissements uniques par `(annonce, palier, date de fin)`. Aucun état en mémoire : un redémarrage rattrape tout au passage suivant.
 - **Avertissements** : si plusieurs paliers sont franchis d'un coup, un seul message part (le plus proche) ; les autres sont enregistrés pour ne pas être renvoyés.
@@ -26,7 +26,7 @@ Aucune annonce n'est jamais supprimée par ce système. La suppression de compte
 
 ## 3. Fichiers
 
-- `migrations/097_expiration_annonces.sql`
+- `migrations/099_expiration_annonces.sql`
 - `server/lib/expiry.js` (règles pures), `server/services/listing-expiry.js`, `server/routes/expirations.js`
 - `server/app.js`, `server/index.js`, `server/services/index.js` (branchements)
 - `server/services/moderation.js` (validation : début programmé, date de fin conservée), `server/services/listings.js` (favoris, commentaires)
@@ -42,7 +42,7 @@ Superadmin : `GET /api/superadmin/expirations`, `GET|PUT /api/superadmin/expirat
 ## 5. Retour arrière
 
 1. Retirer la branche / `git revert` de la fusion.
-2. Base (si la migration 097 a été appliquée) :
+2. Base (si la migration 099 a été appliquée) :
 ```sql
 update ika_listings set status = 'PENDING' where status = 'SCHEDULED';
 alter table ika_listings drop constraint if exists ika_listings_status_check;
@@ -75,4 +75,4 @@ Ne pas exécuter sans sauvegarde. Les annonces passées en `EXPIRED` / `ARCHIVED
 ## 7. Tests
 
 Exécutés en local (Node 22) : `test/expiry-rules.test.js` 10/10 ; `test/listing-expiry.test.js` 11/11 sur une copie allégée du service.
-À exécuter avant fusion : `npm ci`, `npm run stamp-sw`, `npm test` (PostgreSQL 16 requis par la suite d'intégration), migration `097` sur une base jetable avec données réelles anonymisées, puis recette : programmée invisible avant début ; J-7/J-3/J-1 ; jour J masqué ; alerte à la connexion (mobile et ordinateur) ; Vendu / Louée / Archiver / Prolonger 7 et 30 jours ; 31 jours refusé ; archivage après le délai ; connexion après archivage ; autre propriétaire refusé ; redémarrage serveur ; traitement répété sans doublon ; non-régression recherche, carte, favoris, boosts.
+À exécuter avant fusion : `npm ci`, `npm run stamp-sw`, `npm test` (PostgreSQL 16 requis par la suite d'intégration), migration `099` sur une base jetable avec données réelles anonymisées, puis recette : programmée invisible avant début ; J-7/J-3/J-1 ; jour J masqué ; alerte à la connexion (mobile et ordinateur) ; Vendu / Louée / Archiver / Prolonger 7 et 30 jours ; 31 jours refusé ; archivage après le délai ; connexion après archivage ; autre propriétaire refusé ; redémarrage serveur ; traitement répété sans doublon ; non-régression recherche, carte, favoris, boosts.

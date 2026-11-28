@@ -11,7 +11,7 @@ Durées de publication et annonces expirées (cahier du 27/11/2026, développeme
 
 ## 2. Fichiers modifiés
 
-- `migrations/097_expiration_annonces.sql` — dates, statut `SCHEDULED`, archivage, historique, avertissements (additive)
+- `migrations/099_expiration_annonces.sql` — dates, statut `SCHEDULED`, archivage, historique, avertissements (additive)
 - `server/lib/expiry.js`, `server/services/listing-expiry.js`, `server/routes/expirations.js` — nouveaux
 - `server/app.js`, `server/index.js`, `server/services/index.js` — branchements et minuterie
 - `server/services/moderation.js` — validation : début programmé, date de fin conservée
@@ -48,7 +48,7 @@ Sur la branche `feature/expiration-annonces` : fusionner `main` dans la branche 
 1. `ETAT_REPRISE_AGENT.md` — lire en premier.
 2. `SUIVI_EXECUTION.md` — §3 (risque Haute expirations) et §7 (entrée du 28/11).
 3. `docs/EXPIRATIONS_ANNONCES.md` — §2 conception, §5 retour arrière, §6 risques, §7 recette.
-4. `server/services/listing-expiry.js` et `migrations/097_expiration_annonces.sql`.
+4. `server/services/listing-expiry.js` et `migrations/099_expiration_annonces.sql`.
 5. `CAHIER_DES_CHARGES.md`, `ARCHITECTURE_TECHNIQUE.md` — à compléter à la livraison.
 Ne pas relire toute la discussion si ces éléments suffisent.
 
