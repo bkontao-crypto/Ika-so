@@ -1,6 +1,5 @@
 # ÉTAT DE REPRISE AGENT — IKA SÔ
 
-feature/systeme-economique-ika-so
 - Mise à jour : 28 novembre 2026 (UTC) — Phase 1 du système économique
 - Branche : `feature/systeme-economique-ika-so` (non fusionnée ; fusion dans `main` seulement après vérification finale du propriétaire — décision C)
 - Statut : Phase 1 terminée et vérifiée ; Phase 2 à faire
@@ -12,6 +11,60 @@ feature/systeme-economique-ika-so
 - Tests : `npm test` avec PostgreSQL local (`DATABASE_URL_TEST`) → 582/582 (référence avant travaux : 573/573).
 - Point ouvert : ajouter « Propriétaire professionnel » (désactivé par défaut) aux catégories de la gestion centralisée des contacts — ce code est sur la branche `feature/contacts-centralises`, non fusionnée et partie d'un autre chantier ; à faire sur cette branche, avec accord.
 - Prochaine tâche exacte : Phase 2 — migration 099 `ika_commercial_orders` + `ika_order_items` (photographie prix/conditions, statuts §17.2, transitions serveur), `ika_payments.order_id` et `currency` (défaut XOF), raccord `payments.js` pour les produits du catalogue, facture, tests de paiement §29.2.
+
+### Mission précédente : durées de publication (branche `feature/expiration-annonces`)
+- Mise à jour : 28 novembre 2026 (Africa/Bamako)
+- Branche : `feature/expiration-annonces` (non fusionnée ; `main` inchangée par cette branche)
+- Statut : en cours — prêt à valider (mise à jour sur `main`, tests complets, `stamp-sw` et recette à faire)
+
+### 1. Dernière tâche
+
+Durées de publication et annonces expirées (cahier du 27/11/2026, développement autorisé par le propriétaire le 28/11). Réalisé : migration 097 (renumérotée : le 096 de `main` est pris par les visites), règles pures, service et tâche automatique (chaque minute et au démarrage), routes propriétaire et Superadmin, fenêtre d'alerte à la connexion, « Mes annonces » (prolonger à date choisie, 30 jours au plus, confirmations), dates de début et de fin dans le formulaire, vue Superadmin `#/expirations`, masquage serveur des favoris et commentaires d'une annonce échue, documentation `docs/EXPIRATIONS_ANNONCES.md`.
+
+### 2. Fichiers modifiés
+
+- `migrations/099_expiration_annonces.sql` — dates, statut `SCHEDULED`, archivage, historique, avertissements (additive)
+- `server/lib/expiry.js`, `server/services/listing-expiry.js`, `server/routes/expirations.js` — nouveaux
+- `server/app.js`, `server/index.js`, `server/services/index.js` — branchements et minuterie
+- `server/services/moderation.js` — validation : début programmé, date de fin conservée
+- `server/services/listings.js` — favoris et commentaires refusent une annonce échue
+- `public/js/components/expiry-alert.js` (nouveau), `public/js/app.js`, `public/js/pages/account.js`, `public/js/pages/publish.js`
+- `public/js/owner/v-expirations.js` (nouveau), `public/js/owner/main.js`
+- `test/expiry-rules.test.js`, `test/listing-expiry.test.js` — nouveaux
+- `docs/EXPIRATIONS_ANNONCES.md` (nouveau), `SUIVI_EXECUTION.md`, cette fiche
+
+### 3. Vérifications
+
+- `node --test test/expiry-rules.test.js` (local, Node 22) — 10/10 réussis, sur le fichier exact
+- `node --test test/listing-expiry.test.js` (local) — 11/11 réussis, sur une copie allégée du service (SQL abrégé, même logique) ; pas rejoué sur le fichier exact
+- Non exécuté : `npm test` complet et PostgreSQL 16 (aucun accès réseau pour cloner), `npm run stamp-sw` / `stamp-sw:check`, migration 097 sur une base, parcours navigateur mobile et ordinateur, redémarrage serveur réel
+
+### 4. Points ouverts / blocages
+
+- **Branche en retard sur `main`** : `main` a reçu plusieurs commits le 28/11 (planificateur de visites, migration 096, bloc contact, version du Service Worker). Fusionner `main` dans la branche avant toute Pull Request ; conflits possibles sur `public/js/app.js`, `public/js/pages/account.js`, `server/index.js`, `server/services/index.js`, `server/app.js`, `public/js/owner/main.js`. En cas de conflit, conserver les deux ensembles de changements. Vérifier aussi qu'aucune autre migration 097 n'est apparue.
+- Décision propriétaire : `server/lib/retention.js` (purge à 12 mois des annonces expirées et archivées) contredit « aucune suppression définitive » ; non modifié.
+- Décision propriétaire : plafond éventuel de la durée initiale d'une annonce ; défaut de 45 jours de la modération conservé.
+- Les annonces déjà publiées dont `expires_at` est passée passeront en `EXPIRED` au premier lancement (déjà invisibles) : à valider.
+- `npm run stamp-sw` obligatoire avant fusion (la CI contrôle le Service Worker).
+- Ni la carte annonce ni « Mes annonces » ne distinguent encore « Archivée automatiquement » (visible dans l'historique et le tableau Superadmin).
+- Une annonce `SCHEDULED` n'est pas modifiable depuis « Modifier » (comportement existant).
+- `CAHIER_DES_CHARGES.md` et `ARCHITECTURE_TECHNIQUE.md` pas encore mis à jour.
+- Autres points ouverts antérieurs inchangés (Analytics, MFA, sauvegardes, paiements, test `stored_files`).
+
+### 5. Prochaine tâche exacte
+
+Sur la branche `feature/expiration-annonces` : fusionner `main` dans la branche et résoudre les conflits, puis `npm ci`, `npm run stamp-sw`, `npm test` avec PostgreSQL 16, corriger les échecs éventuels (surtout tests existants sur `moderation.decide`, `listings` et le contrôle Service Worker), puis recette locale selon `docs/EXPIRATIONS_ANNONCES.md` §7. Ne pas fusionner dans `main` sans accord explicite.
+
+### 6. Fichiers que le prochain agent doit consulter
+
+1. `ETAT_REPRISE_AGENT.md` — lire en premier.
+2. `SUIVI_EXECUTION.md` — §3 (risque Haute expirations) et §7 (entrée du 28/11).
+3. `docs/EXPIRATIONS_ANNONCES.md` — §2 conception, §5 retour arrière, §6 risques, §7 recette.
+4. `server/services/listing-expiry.js` et `migrations/099_expiration_annonces.sql`.
+5. `CAHIER_DES_CHARGES.md`, `ARCHITECTURE_TECHNIQUE.md` — à compléter à la livraison.
+Ne pas relire toute la discussion si ces éléments suffisent.
+
+
 - Mise à jour : 28 novembre 2026 (UTC) — corrections de l’audit d’audience
 - Branche : `main` (fusion de `fix/corrections-audit` sur accord du propriétaire ; retour arrière : `git revert -m 1 <commit de fusion>`)
 - Statut : fusionné ; contrôle en ligne à faire
@@ -64,22 +117,11 @@ Détail : tableau final de `docs/audit/AUDIT_ANALYTICS_2026-11-27.md`.
 
 ## Prochaine tâche exacte
 Après le déploiement, le propriétaire contrôle sur le site : le Centre des activations (cases CRM et Premium comprises), une fiche annonce et l’Observatoire. Puis, à autoriser : interrupteurs manquants par petits lots (commentaires, avis, messagerie), activés par défaut, sur branche dédiée.
+ main
 
-## Ordre de lecture à la reprise
+## 7. Instructions au prochain agent
 
-1. `ETAT_REPRISE_AGENT.md`
-2. `SUIVI_EXECUTION.md`
-3. `CAHIER_DES_CHARGES.md`
-4. `ARCHITECTURE_TECHNIQUE.md`
-5. Seulement ensuite, les fichiers techniques du périmètre demandé.
-
-## Consignes permanentes
-
-- Répondre en français, de façon concise et orientée exécution.
-- Économiser les tokens : lectures ciblées, pas de relecture globale inutile.
-- Ne jamais affirmer une action ou un test non effectué.
-- Ne pas modifier une exigence métier validée sans arbitrage explicite.
-- Ne pas ajouter de dépendance, migration ou refonte sans justification et autorisation.
-- Avant toute écriture : préciser périmètre, branche et risques.
-- Aucune modification de `main`, base ou production sans autorisation explicite.
-- Après chaque intervention significative, mettre à jour `SUIVI_EXECUTION.md` et cette fiche.
+- Ne rien appliquer sur `main`, la base de production ni Render sans autorisation explicite.
+- Ne pas modifier `retention.js` ni plafonner la durée initiale avant décision du propriétaire.
+- Ne pas affirmer un test réussi sans l'avoir exécuté ; distinguer réussis, échoués et non exécutés.
+- Répondre en français, de façon concise ; lectures ciblées.
