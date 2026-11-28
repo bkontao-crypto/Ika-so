@@ -11,6 +11,10 @@ const routes = [...fs.readFileSync(path.join(root, "server/routes/index.js"), "u
 routes.push(...[...fs.readFileSync(path.join(root, "server/routes/mfa.js"), "utf8").matchAll(/router\.(get|post|put|delete|patch)\(\s*"([^"]+)"/g)].map((m) => [m[1].toUpperCase(), `/mfa${m[2]}`]));
 // Routes de la boîte WhatsApp : fichier à part, monté sous /api/whatsapp (server/app.js).
 routes.push(...[...fs.readFileSync(path.join(root, "server/routes/whatsapp-inbox.js"), "utf8").matchAll(/router\.(get|post|put|delete|patch)\(\s*"([^"]+)"/g)].map((m) => [m[1].toUpperCase(), `/whatsapp${m[2]}`]));
+// Routes du formulaire de contact du bas de page : fichier à part, monté sous /api/contact (server/app.js).
+routes.push(...[...fs.readFileSync(path.join(root, "server/routes/contact.js"), "utf8").matchAll(/router\.(get|post|put|delete|patch)\(\s*"([^"]+)"/g)].map((m) => [m[1].toUpperCase(), `/contact${m[2] === "/" ? "" : m[2]}`]));
+// Routes du planning des visites : fichier à part, monté sous /api/me/visits (server/app.js).
+routes.push(...[...fs.readFileSync(path.join(root, "server/routes/visits.js"), "utf8").matchAll(/router\.(get|post|put|delete|patch)\(\s*"([^"]+)"/g)].map((m) => [m[1].toUpperCase(), `/me/visits${m[2] === "/" ? "" : m[2]}`]));
 const seg = (p) => p.split("/").filter(Boolean);
 const exists = (method, p) => routes.some(([rm, rp]) => rm === method && seg(rp).length === seg(p).length && seg(rp).every((s, i) => s.startsWith(":") || seg(p)[i].startsWith(":") || s === seg(p)[i]));
 
