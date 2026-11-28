@@ -1,5 +1,5 @@
 // Monetization Manager sur PostgreSQL + Express réels (cahier d'ordonnance du 28/11/2026, §3.4, §23, §26, §29.1).
-// Base dédiée (créée puis supprimée) : les réglages sont globaux et ne doivent pas gênér les autres tests.
+// Base dédiée (créée puis supprimée) : les réglages sont globaux et ne doivent pas gêner les autres tests.
 import test from "node:test";
 import assert from "node:assert/strict";
 import { once } from "node:events";
@@ -150,11 +150,12 @@ test("Monétisation : fermée par défaut à tous les niveaux, activation contr�
     assert.equal((await call(user.cookie, "/payments/checkout", "POST", { offerCode: boost, listingId: "x" })).status, 403);
 
     // 7. Retour arrière de 098 puis réapplication : état initial fermé.
+    await db.query(await readFile(new URL("../scripts/rollback/101_commandes_paiements_down.sql", import.meta.url), "utf8"));
     // Du plus récent au plus ancien : la migration 100 (commandes) dépend du catalogue de 098.
     await db.query(await readFile(new URL("../scripts/rollback/100_commandes_down.sql", import.meta.url), "utf8"));
     await db.query(await readFile(new URL("../scripts/rollback/098_monetisation_configuration_down.sql", import.meta.url), "utf8"));
     assert.equal((await db.query("select to_regclass('ika_monetization_modules') as t"))[0].t, null);
-    assert.deepEqual(await migrate(db, () => {}), ["098_monetisation_configuration.sql", "100_commandes.sql"]);
+    assert.deepEqual(await migrate(db, () => {}), ["098_monetisation_configuration.sql", "100_commandes.sql", "101_commandes_paiements.sql"]);
     const fresh = await restarted.monetization.config();
     assert.equal(fresh.enabled, false);
     assert.ok(Object.values(fresh.modules).every((v) => v === false));

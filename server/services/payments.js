@@ -29,6 +29,11 @@ export function createPayments(ctx, accounts, provider, onPaid = null, getPolicy
     return userId ? legacyAllowed(userId, kind) : legacyOpen(kind);
   };
 
+  // Commandes du catalogue (Phase 2) : le service des commandes branche ses effets ici (pas de dépendance circulaire).
+  // Sans ces branchements, un paiement de commande ne peut pas être appliqué : la transaction est annulée et le fournisseur réessaiera.
+  let orderHooks = null;
+  const hooks = () => { if (!orderHooks) throw conflict("Commandes non raccordées."); return orderHooks; };
+
   async function featuredCap() {
     const rows = await db.query("select value from ika_settings where key = 'featured_max'");
     const n = Number(rows[0]?.value);
@@ -36,7 +41,7 @@ export function createPayments(ctx, accounts, provider, onPaid = null, getPolicy
   }
 
   const view = (r) => ({
-    id: r.id, kind: r.kind ?? "BOOST", listingId: r.listing_id ?? null, offer: r.offer_code, days: r.days, amountXof: r.amount_xof, status: r.status,
+    id: r.id, kind: r.kind ?? "BOOST", listingId: r.listing_id ?? null, offer: r.offer_code, orderId: r.order_id ?? null, currency: r.currency ?? "XOF", days: r.days, amountXof: r.amount_xof, status: r.status,
     createdAt: r.created_at, paidAt: r.paid_at, invoice: r.invoice ?? null,
     checkoutUrl: r.status === "PENDING" ? r.checkout_url ?? null : null,
     refundedAt: r.refunded_at ?? null, refundReason: r.refund_reason ?? null, refundConfirmed: Boolean(r.refund_confirmed_at),
@@ -53,6 +58,18 @@ export function createPayments(ctx, accounts, provider, onPaid = null, getPolicy
     );
     const p = claimed[0];
     if (!p) return false;
+    if (p.kind === "ORDER") {
+      // Commande du catalogue : la commande passe « paiement confirmé » (et son service est activé s'il existe), facture comprise.
+      const label = await hooks().onPaid(q, p);
+      await q.query(
+        `insert into ika_invoices (number, payment_id, user_id, label, amount_xof, currency, order_id, customer_name)
+         values ('IKA-' || to_char(now(), 'YYYY') || '-' || lpad(nextval('ika_invoice_seq')::text, 6, '0'), $1, $2, $3, $4, $5, $6,
+                 (select name from ika_users where id = $2))
+         on conflict (payment_id) do nothing`,
+        [p.id, p.user_id, String(label ?? "Commande").slice(0, 200), p.amount_xof, p.currency ?? "XOF", p.order_id],
+      );
+      return true;
+    }
     if (p.kind === "PREMIUM") {
       // Abonnement Premium : prolonge la date d'expiration du profil (à partir d'aujourd'hui, ou de l'échéance si elle n'est pas passée) et garde la trace dans l'historique.
       const prof = await q.query(
@@ -95,7 +112,9 @@ export function createPayments(ctx, accounts, provider, onPaid = null, getPolicy
        where id = $1`,
       [p.id, String(reason).slice(0, 300), by, String(refundRef).slice(0, 120), confirmed],
     );
-    if (p.applied_at && p.kind === "PREMIUM") {
+    if (p.kind === "ORDER") {
+      await hooks().onRefunded(q, p, { by, reason });
+    } else if (p.applied_at && p.kind === "PREMIUM") {
       await q.query(
         `update ika_profiles set premium_until = case when premium_until - ($2 || ' days')::interval > now() then premium_until - ($2 || ' days')::interval else null end
          where user_id = $1 and premium_until is not null`,
@@ -115,8 +134,9 @@ export function createPayments(ctx, accounts, provider, onPaid = null, getPolicy
   /** Paiements restés en attente depuis plus de 24 h : marqués EXPIRED. Une confirmation tardive du fournisseur reste honorée. */
   async function expirePending() {
     const rows = await db.query(
-      "update ika_payments set status = 'EXPIRED' where status = 'PENDING' and created_at < now() - interval '24 hours' returning id",
+      "update ika_payments set status = 'EXPIRED' where status = 'PENDING' and created_at < now() - interval '24 hours' returning id, kind, order_id",
     );
+    for (const r of rows) if (r.kind === "ORDER" && orderHooks) await db.transaction((tx) => orderHooks.onFailed(tx, r, "Paiement expiré"));
     return rows.length;
   }
 
@@ -128,7 +148,8 @@ export function createPayments(ctx, accounts, provider, onPaid = null, getPolicy
       created = await provider.createCheckout({ id, amountXof: offer.price_xof, label: offer.label, customer: { id: userId, name: who.name, email: who.email, phone: who.phone } });
     } catch (error) {
       // Le fournisseur n'a pas pu créer le paiement : on le marque échoué (la place « à la une » est libérée) et on le dit clairement.
-      await db.query("update ika_payments set status = 'FAILED' where id = $1 and status = 'PENDING'", [id]);
+      const failed = await db.query("update ika_payments set status = 'FAILED' where id = $1 and status = 'PENDING' returning id, kind, order_id", [id]);
+      if (failed[0]?.kind === "ORDER" && orderHooks) await db.transaction((tx) => orderHooks.onFailed(tx, failed[0], "Le fournisseur n'a pas pu créer le paiement"));
       throw conflict(error instanceof Error && error.message ? error.message : "Le paiement n'a pas pu être créé. Réessayez plus tard.");
     }
     const { providerRef, instructions, paymentUrl = null } = created;
@@ -162,6 +183,34 @@ export function createPayments(ctx, accounts, provider, onPaid = null, getPolicy
   return {
     enabled,
     onlineOpen,
+
+    /** Branchement du service des commandes : { onPaid(tx, payment) → libellé, onRefunded(tx, payment, info), onFailed(tx, payment, note), afterPaid(payment) }. */
+    setOrderHooks(h) { orderHooks = h; },
+
+    /**
+     * Paiement d'une commande du catalogue, appelé par le service des commandes, qui a verrouillé la commande et contrôlé
+     * le Monetization Manager. Montant et devise viennent de la commande (photographie serveur), jamais du navigateur.
+     * `tx` : transaction de l'appelant ; le fournisseur est appelé après validation, par `startOrderPayment`.
+     */
+    async reserveOrderPayment(tx, order) {
+      if (!(await onlineOpen())) throw forbidden("Les paiements en ligne ne sont pas encore ouverts.");
+      if (order.currency !== "XOF") throw conflict(`Devise ${order.currency} non prise en charge par le fournisseur de paiement configuré.`);
+      const amount = Number(order.total_amount);
+      if (!Number.isSafeInteger(amount) || amount <= 0 || amount > MAX_PRICE_XOF) throw conflict("Montant de commande invalide pour un paiement en ligne.");
+      const open = (await tx.query(
+        "select * from ika_payments where order_id = $1 and status = 'PENDING' and created_at > now() - interval '30 minutes' order by created_at desc limit 1", [order.id]))[0];
+      if (open) return { open };
+      const id = newId("pay");
+      await tx.query(
+        "insert into ika_payments (id, user_id, listing_id, offer_code, days, amount_xof, provider, kind, order_id, currency) values ($1,$2,null,null,0,$3,$4,'ORDER',$5,$6)",
+        [id, order.user_id, amount, provider.name, order.id, order.currency],
+      );
+      return { id, amount };
+    },
+    async startOrderPayment(userId, reserved, label) {
+      if (reserved.open) return { payment: view(reserved.open), instructions: "Paiement déjà en cours pour cette commande.", paymentUrl: reserved.open.checkout_url ?? null };
+      return startWithProvider(userId, reserved.id, { price_xof: reserved.amount, label: String(label).slice(0, 120) });
+    },
 
     /** Offres que le public peut acheter : actives et avec un vrai prix. */
     async offers() {
@@ -271,7 +320,8 @@ export function createPayments(ctx, accounts, provider, onPaid = null, getPolicy
         // Paiement inconnu (référence pas encore enregistrée) : on annule, donc l'événement n'est pas retenu et le fournisseur réessaiera.
         if (!p) throw notFound("Paiement inconnu.");
         if (event.status === "FAILED") {
-          await tx.query("update ika_payments set status = 'FAILED' where id = $1 and status = 'PENDING'", [p.id]);
+          const failed = await tx.query("update ika_payments set status = 'FAILED' where id = $1 and status = 'PENDING' returning id", [p.id]);
+          if (failed[0] && p.kind === "ORDER") await hooks().onFailed(tx, p, "Paiement refusé par le fournisseur");
           return { ok: true };
         }
         if (event.status === "REFUNDED") {
@@ -299,9 +349,13 @@ export function createPayments(ctx, accounts, provider, onPaid = null, getPolicy
         // Un seul événement « paiement confirmé » : seulement si CETTE notification fait passer le paiement à PAID (une 2e notification distincte pour un paiement déjà payé n'en produit pas).
         const moved = await tx.query("update ika_payments set status = 'PAID', paid_at = now() where id = $1 and status in ('PENDING','FAILED','EXPIRED') returning id", [p.id]);
         await apply(p.id, tx);
-        return moved[0] ? { ok: true, completed: { userId: p.user_id, listingId: p.listing_id, metadata: { kind: p.kind ?? "BOOST", ...(p.kind === "PREMIUM" ? { from: premiumOrigin(p.origin) } : {}) } } } : { ok: true, alreadyPaid: true };
+        return moved[0] ? { ok: true, paidPayment: p, completed: { userId: p.user_id, listingId: p.listing_id, metadata: { kind: p.kind ?? "BOOST", ...(p.kind === "PREMIUM" ? { from: premiumOrigin(p.origin) } : {}) } } } : { ok: true, alreadyPaid: true };
       });
-      if (result.completed) onPaid?.(result.completed);
+      if (result.completed) {
+        onPaid?.(result.completed);
+        // Notification « paiement confirmé » : seulement après la confirmation du fournisseur ET la validation de la transaction.
+        if (result.paidPayment?.kind === "ORDER") await orderHooks?.afterPaid?.(result.paidPayment).catch(() => undefined);
+      }
       return result.completed ? { ok: true } : result;
     },
 
@@ -321,7 +375,7 @@ export function createPayments(ctx, accounts, provider, onPaid = null, getPolicy
       );
       if (!rows[0]) throw notFound("Facture introuvable.");
       const r = rows[0];
-      return { number: r.number, label: r.label, amountXof: r.amount_xof, issuedAt: r.issued_at, customer: r.customer_name ?? r.name, note: "Facture simple émise par " + brand() + ". Mentions légales à valider par le propriétaire." };
+      return { number: r.number, label: r.label, amountXof: r.amount_xof, currency: r.currency ?? "XOF", issuedAt: r.issued_at, customer: r.customer_name ?? r.name, note: "Facture simple émise par " + brand() + ". Mentions légales à valider par le propriétaire." };
     },
 
     /** Rapprochement : ce qui demande l'œil d'un administrateur. Réapplique aussi ce qui est payé mais pas encore appliqué. */

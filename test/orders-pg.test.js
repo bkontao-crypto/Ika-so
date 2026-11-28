@@ -14,7 +14,6 @@ test("Commandes : fermées par défaut, prix photographié, transitions serveur,
   const { createApp } = await import("../server/app.js");
   const { getConfig } = await import("../server/config.js");
   const { createServices } = await import("../server/services/index.js");
-  const { createOrders } = await import("../server/services/orders.js");
   const name = `ika_test_commandes_${process.pid}`;
   const admin = createDb(url);
   await admin.query(`create database ${name}`);
@@ -24,8 +23,7 @@ test("Commandes : fermées par défaut, prix photographié, transitions serveur,
   try {
     await migrate(db, () => {});
     const config = getConfig({ NODE_ENV: "test", DATABASE_URL: target.href, BOOTSTRAP_ADMIN: "true", PAYMENT_PROVIDER: "fake", PAYMENT_WEBHOOK_SECRET: "essai" });
-    const base0 = createServices({ db, config, sendSms: async () => ({}) });
-    const services = { ...base0, orders: createOrders({ db, monetization: base0.monetization }) }; // raccord aux routes : étape suivante
+    const services = createServices({ db, config, sendSms: async () => ({}) });
     const app = createApp({ services, config, health: () => db.query("select 1") });
     server = app.listen(0, "127.0.0.1");
     await once(server, "listening");
@@ -68,7 +66,8 @@ test("Commandes : fermées par défaut, prix photographié, transitions serveur,
     await assert.rejects(services.orders.createOrder(user.id, { productCode: "INCONNU", termsVersion: 1 }), (e) => e.status === 404);
     await assert.rejects(services.orders.createOrder(user.id, { productCode: "PUB_PRO", quantity: 0, termsVersion: 1 }), (e) => e.status === 400);
     const order = await services.orders.createOrder(user.id, { productCode: "PUB_PRO", quantity: 2, termsVersion: 1 });
-    assert.equal(order.status, "DRAFT");
+    assert.equal(order.status, "PENDING");
+    assert.match(order.reference, /^CMD-\d{4}-\d{6}$/);
     assert.equal(order.total, 5000);
     assert.equal(order.currency, "XOF");
     assert.equal(order.items[0].unitAmount, 2500);
@@ -87,18 +86,18 @@ test("Commandes : fermées par défaut, prix photographié, transitions serveur,
     assert.equal((await services.orders.listMine(user.id)).length, 1);
 
     // 6. Transitions décidées par le serveur : saut interdit, double passage interdit, statut définitif.
-    await assert.rejects(services.orders.transition(order.id, "PAID", user.id), (e) => e.status === 409);
+    await assert.rejects(services.orders.transition(order.id, "ACTIVATED", user.id), (e) => e.status === 409, "jamais de service activé sans paiement");
     await assert.rejects(services.orders.transition(order.id, "N_IMPORTE_QUOI", user.id), (e) => e.status === 400);
     await assert.rejects(services.orders.transition("ord-inconnue", "CANCELLED", user.id), (e) => e.status === 404);
-    assert.equal((await services.orders.transition(order.id, "PENDING_PAYMENT", user.id)).status, "PENDING_PAYMENT");
-    const race = await Promise.allSettled([services.orders.transition(order.id, "PAID", null, "webhook A"), services.orders.transition(order.id, "FAILED", null, "webhook B")]);
+    assert.equal((await services.orders.transition(order.id, "PAYMENT_INITIATED", user.id)).status, "PAYMENT_INITIATED");
+    const race = await Promise.allSettled([services.orders.transition(order.id, "PAID", null, "webhook A"), services.orders.transition(order.id, "PAID", null, "webhook B")]);
     assert.equal(race.filter((r) => r.status === "fulfilled").length, 1, "un seul des deux changements concurrents passe");
-    const finalStatus = (await services.orders.get(order.id, user.id)).status;
-    assert.ok(["PAID", "FAILED"].includes(finalStatus));
-    if (finalStatus === "FAILED") await assert.rejects(services.orders.transition(order.id, "PAID"), (e) => e.status === 409, "FAILED est définitif");
+    assert.equal((await services.orders.get(order.id, user.id)).status, "PAID");
+    assert.equal((await services.orders.transition(order.id, "REFUNDED", boss.id, "essai")).status, "REFUNDED");
+    await assert.rejects(services.orders.transition(order.id, "PAID"), (e) => e.status === 409, "REFUNDED est définitif");
     const events = await db.query("select from_status, to_status from ika_order_events where order_id = $1 order by created_at, id", [order.id]);
-    assert.equal(events.length, 3);
-    assert.equal(events[0].to_status, "DRAFT");
+    assert.equal(events.length, 4);
+    assert.deepEqual(events.map((e) => e.to_status), ["PENDING", "PAYMENT_INITIATED", "PAID", "REFUNDED"]);
 
     // 7. Paiement lié à une commande : colonne utilisable, devise par défaut XOF, commande supprimée sans supprimer le paiement.
     const [offer] = await db.query("select code from ika_offers limit 1");
@@ -113,6 +112,8 @@ test("Commandes : fermées par défaut, prix photographié, transitions serveur,
 
     // 8. Réexécution de la migration : sans effet ; retour arrière : tables et colonnes retirées, anciennes migrations intactes.
     await db.query(await readFile(new URL("../migrations/100_commandes.sql", import.meta.url), "utf8"));
+    await db.query(await readFile(new URL("../migrations/101_commandes_paiements.sql", import.meta.url), "utf8"));
+    await db.query(await readFile(new URL("../scripts/rollback/101_commandes_paiements_down.sql", import.meta.url), "utf8"));
     await db.query(await readFile(new URL("../scripts/rollback/100_commandes_down.sql", import.meta.url), "utf8"));
     assert.equal((await db.query("select 1 from information_schema.tables where table_name in ('ika_commercial_orders', 'ika_order_items', 'ika_order_events')")).length, 0);
     assert.equal((await db.query("select 1 from information_schema.columns where table_name = 'ika_payments' and column_name in ('order_id', 'currency')")).length, 0);

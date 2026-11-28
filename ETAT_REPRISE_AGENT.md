@@ -1,42 +1,82 @@
 # ÉTAT DE REPRISE AGENT — IKA SÔ
 
-- Dernière mise à jour : 28 novembre 2026 (UTC) — Phase 2 du système économique (première partie)
-- Branche : `feature/economie-phase-2` (depuis `main` `babcd13`, qui contient déjà les PR #19, #20, #21 réunies). Non fusionnée.
-- Statut général : en cours — migration, règles et service réalisés ; routes, raccord `payments.js` et facture restent à faire.
-- Les anciennes fiches par branche (avant réunion) sont dans l'historique git de ce fichier (commit `babcd13`).
+- Dernière mise à jour : 28 novembre 2026, 23 h 10 (Africa/Bamako = UTC) — Phase 2 du système économique terminée
+- Branche : `feature/systeme-economique-ika-so` (reprise depuis `main` `2e3f290`, qui contient la Phase 1 et la « première partie » de la Phase 2 de l'autre agent, PR #23). Non fusionnée : fusion dans `main` seulement après vérification du propriétaire (décision C).
+- Statut général : Phase 2 terminée et vérifiée en local ; Phase 3 à faire.
+- Les fiches précédentes sont dans l'historique git de ce fichier (commits `6962f31`, `babcd13`).
 
 ## 1. Dernière tâche
-Phase 2 : commandes commerciales. Livré : migration `100_commandes.sql` (`ika_commercial_orders`, `ika_order_items` = photographie du prix et des conditions, `ika_order_events`, `ika_payments.order_id` et `currency` défaut XOF), retour arrière `scripts/rollback/100_commandes_down.sql`, règles pures `server/lib/orders.js`, service `server/services/orders.js` (création refusée par le Monetization Manager si fermé, conditions acceptées obligatoires, transitions atomiques, isolation par utilisateur).
+Phase 2 (commandes) terminée en réunissant deux travaux parallèles. La migration 100 de l'autre agent est conservée sans modification (elle a pu être appliquée). Ajouts :
+- migration 101 : statuts du §17.2 du cahier, référence `CMD-AAAA-NNNNNN`, suivi, paiements `ORDER`, factures avec devise ;
+- service unique `server/services/orders.js` : création, paiement par webhook signé, annulation, remboursement, Owner Center, activateurs. Son API est conservée : `createOrder`, `transition`, `get`, `listMine` ;
+- routes `/api/orders*` et `/api/staff/economy/orders*` ;
+- écran Owner « Commandes » ;
+- page client Paiements avec la devise.
+
+Statuts : la proposition provisoire de la migration 100 (PENDING_PAYMENT, FULFILLED) est remplacée par les 10 statuts du §17.2 du cahier, texte fourni par le propriétaire (v1.0 du 28/11).
 
 ## 2. Fichiers modifiés
-- Nouveaux : `migrations/100_commandes.sql`, `scripts/rollback/100_commandes_down.sql`, `server/lib/orders.js`, `server/services/orders.js`, `test/orders-rules.test.js`, `test/orders-pg.test.js`.
-- Modifié : `test/monetisation-pg.test.js` (retire la migration 100 avant la 098 ; la 100 dépend du catalogue de 098). Une faute de frappe a été introduite dans son commentaire de la ligne 2 (« gênér ») : à corriger.
+- Nouveaux :
+  - `migrations/101_commandes_paiements.sql`
+  - `scripts/rollback/101_commandes_paiements_down.sql`
+  - `test/commandes-pg.test.js`
+- Réécrits (réunion des deux travaux) :
+  - `server/lib/orders.js`
+  - `server/services/orders.js`
+  - `test/orders-rules.test.js`
+- Adaptés :
+  - `test/orders-pg.test.js` : statuts §17.2 et service branché ; tous ses scénarios sont conservés ;
+  - `test/monetisation-pg.test.js` : retour arrière 101 → 100 → 098, et faute « gênér » corrigée.
+- Modifiés :
+  - `server/services/payments.js` : paiements de commande, crochets, devise ;
+  - `server/services/index.js` ;
+  - `server/routes/index.js` ;
+  - `public/js/owner/v-economy.js`, `public/js/owner/main.js`, `public/css/owner-modern.css` ;
+  - `public/js/pages/payments.js` ;
+  - `public/sw.js` (stamp).
+- Docs : `ARCHITECTURE_MONETISATION.md` (§6 et §9), `SUIVI_EXECUTION.md` (tableau « Système économique »), cette fiche.
 
 ## 3. Vérifications
-- `npm test` sur clone neuf de la branche, avec PostgreSQL 16 local : 668 réussis, 0 échec, 0 ignoré. `npm run stamp-sw:check` : à jour.
-- Non exécuté : GitHub Actions sur cette branche (pas de PR ouverte), serveur en ligne, parcours navigateur.
+- `npm test` avec `DATABASE_URL_TEST` sur PostgreSQL 16 local (base `ika_test` recréée) : 669 réussis, 0 échec, 0 ignoré.
+- `npm run stamp-sw:check` : à jour.
+- Navigateur Chromium (serveur local, fournisseur d'essai signé) :
+  - parcours : commande → paiement → webhook 200 → « Paiement confirmé » → facture ;
+  - détail de la commande dans l'Owner Center ;
+  - mobile sombre sans débordement ;
+  - aucune erreur console.
+- Non exécuté : CI GitHub de la branche, production, CinetPay et PayDunya réels (jamais testés).
 
 ## 4. Points ouverts / blocages
-- **Statuts de commande = PROPOSITION de l'agent** (DRAFT, PENDING_PAYMENT, PAID, FULFILLED, CANCELLED, EXPIRED, FAILED, REFUNDED ; voir `server/lib/orders.js`). Le §17.2 du cahier d'ordonnance du système économique (v1.0 du 28/11) n'est pas dans le dépôt : le propriétaire doit la valider ou fournir le §17.2 et le §29.2 (liste des tests de paiement).
-- `server/services/orders.js` n'est pas encore branché dans `server/services/index.js` ni exposé par des routes (le test le construit lui-même).
-- Catégorie « Propriétaire professionnel » dans les contacts centralisés : toujours à faire (avec accord).
-- Contacts centralisés : aucun écran (le lien `/owner#/contacts-centralises` ne mène à rien) ; points de `docs/EXPIRATIONS_ANNONCES.md` §6 ; `server/lib/retention.js` contredit « aucune suppression définitive » (décision du propriétaire).
-- `SUIVI_EXECUTION.md`, `CAHIER_DES_CHARGES.md` et `ARCHITECTURE_MONETISATION.md` pas encore mis à jour pour la Phase 2.
+- Catégorie « Propriétaire professionnel » dans les contacts centralisés (décision B) : à faire. Le code est maintenant sur `main` (PR #19).
+- Paiement des commandes limité au XOF. Une autre devise est refusée par un 409 tant qu'aucun fournisseur multi-devise n'est raccordé.
+- Aucun activateur de module n'est branché : une commande payée reste « Paiement confirmé » (Phase 3).
+- Points antérieurs inchangés :
+  - écran des contacts centralisés absent ;
+  - `retention.js` contre « aucune suppression définitive » ;
+  - `docs/EXPIRATIONS_ANNONCES.md` §6.
 
 ## 5. Prochaine tâche exacte
-Sur `feature/economie-phase-2` : (1) corriger la faute de frappe ci-dessus ; (2) brancher `createOrders` dans `server/services/index.js` et ajouter les routes (créer une commande, lire les siennes, annuler) ; (3) raccorder `payments.js` : paiement d'une commande, `order_id` et `currency` renseignés, passage PENDING_PAYMENT → PAID par le webhook signé avec montant et devise vérifiés ; (4) facture ; (5) tests de paiement §29.2 ; (6) mettre à jour `SUIVI_EXECUTION.md` ; puis ouvrir la Pull Request. Prochaine migration libre après 100 : 101 (relire `migrations/` avant de nommer).
+1. Ajouter « Propriétaire professionnel » (désactivé par défaut, interrupteur propre) aux catégories des contacts centralisés, avec un test.
+2. Phase 3 : brancher, via `orders.registerActivator`, les activateurs PUBLICATION, SUBSCRIPTIONS et SPONSORED. Pour chacun :
+   - activer à « Paiement confirmé » ;
+   - gérer la durée (`expires_at`) ;
+   - désactiver au remboursement ;
+   - écrire les tests PostgreSQL.
+
+Prochaine migration libre : 102. Relire `migrations/` avant de nommer.
 
 ## 6. Fichiers que le prochain agent doit consulter
 1. `ETAT_REPRISE_AGENT.md` — lire en premier.
-2. `SUIVI_EXECUTION.md` — section « Système économique ».
-3. `ARCHITECTURE_MONETISATION.md` et `AUDIT_SYSTEME_ECONOMIQUE.md` — § commandes et paiements.
-4. `server/services/payments.js`, `server/services/orders.js`, `server/lib/orders.js`, `migrations/100_commandes.sql`.
+2. `ARCHITECTURE_MONETISATION.md` — §4 (parcours historiques), §5 (catalogue), §9 (commandes).
+3. `SUIVI_EXECUTION.md` — tableau « Système économique ».
+4. `server/services/orders.js`, `server/services/payments.js`, `server/services/monetization.js`.
+
 Ne pas relire toute la discussion si ces éléments suffisent.
 
 ## 7. Instructions au prochain agent
-- Toujours lire `migrations/` avant de nommer une nouvelle migration (consigne du propriétaire) ; garde-fou : `test/depot-integrite.test.js`.
-- Retours arrière du plus récent au plus ancien : `scripts/rollback/100`, puis `099`, `098`, `097`.
-- Ne rien appliquer sur `main`, la base de production ni Render sans autorisation explicite ; ne pas résoudre un conflit dans l'éditeur web GitHub.
+- Avant toute modification, vérifier les fichiers de suivi et les mises à jour faites par d'autres (`git fetch`, `main` et la branche).
+- Retours arrière, du plus récent au plus ancien : `101`, `100`, `099`, `098`, `097`.
+- Ne rien appliquer sur `main`, la base de production ou Render sans autorisation explicite. Ne pas résoudre un conflit dans l'éditeur web GitHub.
 - Après toute modification de `public/` : `npm run stamp-sw`, puis `npm run stamp-sw:check`.
-- Ne pas modifier `retention.js` ni inventer les statuts du §17.2 sans validation du propriétaire.
-- Ne pas affirmer un test réussi sans l'avoir exécuté ; distinguer réussis, échoués et non exécutés. Répondre en français, de façon concise ; lectures ciblées.
+- Toute monétisation reste désactivée par défaut. Ne jamais présenter un paiement d'essai comme réel.
+- Distinguer les tests réussis, échoués et non exécutés.
