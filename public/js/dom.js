@@ -171,7 +171,7 @@ export const isProfessional = (c) => c === "Local commercial" || c === "Bureau";
 export const TRANSACTIONS = ["Vente", "Location"];
 export const DOCUMENTS = ["Titre Foncier", "Lettre d'attribution", "Permis d'occuper", "Bail", "En cours de régularisation"];
 export const ROAD_ACCESS = ["Goudronné", "Piste", "Enclavé"];
-export const OWNER_ROLES = ["Propriétaire direct", "Agence immobilière", "Démarcheur mandaté"];
+export const OWNER_ROLES = ["Propriétaire direct", "Agence immobilière", "Démarcheur mandaté", "Propriétaire professionnel"];
 export const REPORT_REASONS = [
   "Bien déjà vendu ou loué",
   "Prix ou superficie inexacte",

@@ -7,14 +7,17 @@ import { badRequest, forbidden } from "./errors.js";
 const MOD = ["moderation.review", "moderation.restrict", "trust.proof_review"];
 const ADMIN_ONLY = ["trust.agency_badge", "trust.badge_remove", "trust.blacklist", "account.ban", "payments.manage", "audit.read", "analytics.read", "contenu.gerer"];
 const SUPER_ONLY = ["premium.decide", "staff.role_change", "superadmin.slot_manage", "permissions.grant", "offres.tarifs", "owner.stats"];
+// Système économique (migration 096) : SUPERADMIN seul ; délégables individuellement, sauf « economie.modules ».
+export const ECONOMY_PERMISSIONS = Object.freeze(["economie.modules", "economie.revenus", "economie.paiements", "economie.tarifs", "economie.produits",
+  "economie.commissions", "economie.retraits", "economie.remboursements", "economie.partenaires", "economie.campagnes", "economie.rapports"]);
 
 export const ROLE_PERMISSIONS = Object.freeze({
   MODERATOR: Object.freeze([...MOD]),
   ADMIN: Object.freeze([...MOD, ...ADMIN_ONLY]),
-  SUPERADMIN: Object.freeze([...MOD, ...ADMIN_ONLY, ...SUPER_ONLY]),
+  SUPERADMIN: Object.freeze([...MOD, ...ADMIN_ONLY, ...SUPER_ONLY, ...ECONOMY_PERMISSIONS]),
 });
 /** Jamais accordables à titre individuel. */
-export const NON_DELEGABLE = Object.freeze(["staff.role_change", "superadmin.slot_manage", "permissions.grant", "owner.stats"]);
+export const NON_DELEGABLE = Object.freeze(["staff.role_change", "superadmin.slot_manage", "permissions.grant", "owner.stats", "economie.modules"]);
 export const ALL_PERMISSIONS = ROLE_PERMISSIONS.SUPERADMIN;
 
 /** `grants` : codes accordés individuellement et non expirés. Permission inconnue ou rôle inconnu : refus. */

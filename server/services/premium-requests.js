@@ -63,7 +63,7 @@ export function createPremiumRequests({ requestsHub, db, accounts, notify, super
       if (cond.official.phoneConfirmedForPremium && !cond.waived.has("phone")) await accounts.requireVerifiedPhone(userId);
       const p = await policy();
       // Paiement en ligne ouvert : on paie d'abord, le dossier est étudié ensuite. Fermé : dossier d'abord, activation à la main après les 3 étapes.
-      const online = await payments.onlineOpen();
+      const online = await payments.onlineOpen("PREMIUM", userId);
       let paid = owedDossier;
       if (online && !owedDossier) {
         const prem = (await db.query("select premium_until from ika_profiles where user_id = $1", [userId]))[0];
