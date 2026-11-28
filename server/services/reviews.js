@@ -154,7 +154,7 @@ export function createReviews(ctx, accounts, profiles = null, notify = null) {
           `select
              count(*)::int as total,
              count(*) filter (where exists (select 1 from ika_messages m where m.thread_id = t.id and m.sender_id = $1 limit 1))::int as replied
-           from ika_threads t where t.owner_id = $1`,
+           from ika_threads t where t.owner_id = $1 and t.central is not true`,
           [a.id]
         ),
       ]);

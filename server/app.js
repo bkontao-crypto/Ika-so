@@ -114,7 +114,7 @@ export function createApp({ services, config, logger = createLogger({ level: "er
     app.use("/api/whatsapp", buildWhatsAppInboxRoutes({ inbox: whatsappInbox, accounts: services.accounts, requireUser, limiter }));
   }
   // Gestion centralisée des contacts : réglages réservés au Superadmin, boîte commune réservée aux comptes désignés (contrôles faits par les services, côté serveur).
-  if (services.contactCentral) app.use("/api/contact-central", buildContactCentralRoutes({ contactCentral: services.contactCentral, desk: services.centralDesk ?? null, requireUser, limiter }));
+  if (services.contactCentral) app.use("/api/contact-central", buildContactCentralRoutes({ contactCentral: services.contactCentral, desk: services.centralDesk ?? null, modules: services.modules ?? null, requireUser, limiter }));
   // Formulaire de contact du bas de page : enregistré pour le personnel (même boîte que les formulaires de l'accueil),
   // avec un e-mail d'alerte en plus quand le fournisseur d'e-mail et CONTACT_EMAIL_TO sont configurés.
   if (services.db) {
