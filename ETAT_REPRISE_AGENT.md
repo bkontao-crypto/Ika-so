@@ -1,8 +1,8 @@
 # ÉTAT DE REPRISE AGENT — IKA SÔ
 
-- Mise à jour : 28 novembre 2026 (UTC) — interrupteurs commentaires, avis, messagerie
-- Branche : `main` (fusion de `feature/interrupteurs-communaute` sur accord du propriétaire ; retour arrière : `git revert -m 1 <commit de fusion>`)
-- Statut : fusionné ; contrôle en ligne à faire
+- Mise à jour : 28 novembre 2026 (UTC) — corrections de l’audit d’audience
+- Branche : `fix/corrections-audit` (inclut la note consentement et `main` `2866749`)
+- Statut : **non fusionnée** ; attendre « Fusionne »
 
 ## Déclaration du propriétaire
 > « Le site IKA SÔ est en cours de développement. À ce stade, je n’apporte aucune garantie sur sa conformité juridique ou réglementaire. Une fois le développement terminé et avant le lancement, je produirai les différents documents juridiques nécessaires à l’activation de toutes les fonctionnalités soumises à une loi ou à une obligation juridique. »
@@ -31,8 +31,14 @@ Trois interrupteurs ajoutés au Centre des activations (15 au total), activés p
 ## Intervention précédente
 Centre des activations fusionné dans `main` (`50bec85`). Coupures CRM et Premium fusionnées (`8bbaf6f`). Contrôle en ligne non confirmé.
 
-## Décision attendue : consentement à l’inscription
-Note : `docs/audit/OPTIONS_CONSENTEMENT_2026-11-28.md` (branche `docs/options-consentement`, documents seuls). Options A à D ; proposition : B maintenant (conserver un choix existant), puis C ou D après avis du juriste. Ne rien coder sans accord.
+## Corrections de l’audit d’audience (cette branche)
+Détail : tableau final de `docs/audit/AUDIT_ANALYTICS_2026-11-27.md`.
+- **Fenêtre d’inscription inchangée** : le bouton « Refuser » a été retiré (23/11, `78e7e79`) ; ne pas le remettre sans demande. « Tout refuser » reste dans « Gérer mes choix ».
+- Choix valide sur l’appareil conservé à l’inscription et avec Google ; sans choix, tout accepté.
+- Durée de consultation soumise au choix « Statistiques » ; texte du panneau précisé (`CONSENT_VERSION` inchangée pour ne pas effacer les choix enregistrés).
+- Chemins normalisés (ajouter toute nouvelle page à `PAGE_PATHS`, un test l’exige) ; doublons 10 s ; annonce vérifiée.
+- `scripts/purge-analytics.mjs` : manuelle ; jamais exécutée sur des données réelles ; durée à valider.
+- Tests : 579/579 ; témoins négatifs (4) ; Chromium mobile : après « Tout refuser », choix conservé et aucun envoi ; sans choix, envois présents. Parcours Google réel et production non vérifiés.
 
 ## Points ouverts prioritaires
 1. Avant lancement : désactiver ce qui n’est pas autorisé (principe 8). Tout n’a pas encore d’interrupteur confirmé ; aucun recensement complet fait.
