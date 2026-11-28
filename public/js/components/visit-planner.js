@@ -148,7 +148,7 @@ export function createVisitPlanner({ visits, getQuery, inRange, toast, refresh, 
 
   const btn = (cls, ico, text, onClick) => h("button", { type: "button", class: `bx-a ${cls}`, onClick }, ico, h("span", null, text));
   function actionsFor(v) {
-    if (v.archived) return [btn("is-no", glyph(UNDO), "Restaurer", () => archive(v, true === false))];
+    if (v.archived) return [btn("is-no", glyph(UNDO), "Restaurer", () => archive(v, false))];
     const out = [];
     if (v.status === "PENDING") {
       if (v.asOwner) out.push(btn("is-go", icon("check"), "Confirmer", () => confirmVisit(v)), btn("is-no", icon("calendar-clock"), "Reporter", () => rescheduleVisit(v)), btn("is-no", icon("x"), "Refuser", () => declineVisit(v)));
@@ -191,7 +191,7 @@ export function createVisitPlanner({ visits, getQuery, inRange, toast, refresh, 
         oldSlot(v),
         v.note ? h("p", { class: "bx-vnote" }, `« ${v.note} »`) : null,
         v.answerNote ? h("p", { class: "bx-vnote" }, `Réponse : ${v.answerNote}`) : null),
-      acts.length ? h("div", { class: "bx-vf" }, acts) : (v.status === "ACCEPTED" ? h("div", { class: "bx-vf" }, h("span", { class: "is-ok" }, icon("check-check"), "Visite confirmée")) : null));
+      acts.length ? h("div", { class: "bx-vf" }, acts) : null);
   };
 
   const listRow = (v) => h("li", { class: `bx-vrow is-s-${stateOf(v)}${needsMe(v) ? " is-attn" : ""}` }, h("i"),
