@@ -1,0 +1,24 @@
+// Routes de la gestion centralisée des contacts : /api/contact-central. Montées dans server/app.js avant les autres routes.
+// Réglages : Superadmin seulement. Boîte commune : comptes désignés seulement. Les deux contrôles sont faits côté serveur par les services.
+import { Router } from "express";
+
+export function buildContactCentralRoutes({ contactCentral, desk = null, requireUser, limiter }) {
+  const router = Router();
+  router.use((req, res, next) => {
+    res.setHeader("Cache-Control", "no-store");
+    limiter.hit(`contact-central:${req.ip}`, 60, 60_000);
+    next();
+  });
+  // Réglage courant : interrupteur général, quatre catégories, mode par défaut, coordonnées d'IKA SÔ, destinataires désignés.
+  router.get("/", async (req, res) => res.json(await contactCentral.getSettings(requireUser(req))));
+  // Remplace le réglage complet après validation ; l'ancien et le nouvel état sont journalisés.
+  router.put("/", async (req, res) => res.json(await contactCentral.saveSettings(requireUser(req), req.body)));
+
+  if (desk) {
+    // Boîte commune : conversations des contacts centralisés, partagées entre les comptes désignés.
+    router.get("/inbox", async (req, res) => res.json(await desk.deskThreads(requireUser(req))));
+    router.get("/inbox/:id", async (req, res) => res.json(await desk.deskThread(requireUser(req), req.params.id)));
+    router.post("/inbox/:id/reply", async (req, res) => res.json(await desk.deskReply(requireUser(req), req.params.id, req.body?.body)));
+  }
+  return router;
+}
