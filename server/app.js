@@ -14,6 +14,7 @@ import { buildContactCentralRoutes } from "./routes/contact-central.js";
 import { buildExpirationRoutes } from "./routes/expirations.js";
 import { buildContactRoutes } from "./routes/contact.js";
 import { buildVisitRoutes } from "./routes/visits.js";
+import { buildOrderRoutes } from "./routes/orders.js";
 import { createContactMessages } from "./services/contact-messages.js";
 import { createVisitPlanning } from "./services/visit-planning.js";
 import { createEmailSender } from "./lib/email.js";
@@ -128,6 +129,8 @@ export function createApp({ services, config, logger = createLogger({ level: "er
   if (services.db && services.accounts && services.engagement?.notify) {
     app.use("/api/me/visits", buildVisitRoutes({ planning: createVisitPlanning({ db: services.db, accounts: services.accounts, notify: services.engagement.notify }), requireUser, limiter }));
   }
+  // Commandes commerciales (Phase 2) : créer, lire les siennes, annuler un brouillon. Le Monetization Manager (fermé par défaut) décide dans le service.
+  if (services.orders) app.use("/api/me/orders", buildOrderRoutes({ orders: services.orders, accounts: services.accounts, requireUser, limiter }));
   app.use("/api", buildRoutes({ services, config, limiter, logger, counters, requireUser, setSession, clearSession }));
 
   app.use("/api", (req, res) => res.status(404).json({ error: "Introuvable." }));
