@@ -159,7 +159,7 @@ Décision du 27 novembre 2026 (après audit) : tout reste activé par défaut et
 | 0 — Audit | TERMINÉ ET VÉRIFIÉ | `AUDIT_SYSTEME_ECONOMIQUE.md` ; lecture du code sur `eff3d40` ; `npm test` 544/0/29 ignorés |
 | 1 — Architecture (Monetization Manager, configuration OFF, catalogue, écran) | TERMINÉ ET VÉRIFIÉ | `ARCHITECTURE_MONETISATION.md` ; `npm test` 582/582 sur PostgreSQL local ; écran vérifié au navigateur (ordinateur, mobile Pixel 7 sans débordement, clair et sombre, aucune erreur console) |
 | 2 — Commandes (statuts §17.2, photographie, paiement, facture, écran) | TERMINÉ ET VÉRIFIÉ (local) | Réunion avec la « première partie » d'un autre agent (PR #23, migration 100 conservée telle quelle) : migration 101, service unique `server/services/orders.js`, statuts alignés sur le §17.2 ; `npm test` 669/669 sur PostgreSQL 16 local (base de test recréée) ; `stamp-sw:check` à jour ; navigateur : commande → paiement d'essai signé → webhook 200 → « Paiement confirmé », facture, mobile sans débordement, aucune erreur console. Non vérifiés : CI GitHub, production, CinetPay/PayDunya réels |
-| Catégorie « Propriétaire professionnel » dans les contacts centralisés | À FAIRE | Code désormais sur `main` (PR #19) |
+| Catégorie « Propriétaire professionnel » dans les contacts centralisés (décision B) | TERMINÉ ET VÉRIFIÉ (local) | `server/lib/contact-central.js` (clé `PRO_OWNER`, désactivée par défaut), `server/services/contact-central.js` (détection par le rôle affiché, rang après Agence) ; nouveau test d'indépendance de l'interrupteur ; `npm test` 670/670. Écran des contacts centralisés toujours absent (réglage par l'API) |
 | 3 à 7 | À FAIRE | — |
 ## 9. Feuille de route post-lancement
 

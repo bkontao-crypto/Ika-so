@@ -88,6 +88,7 @@ Les rôles et permissions doivent être contrôlés côté serveur. L'interface 
 - permettre les échanges utiles au parcours immobilier ;
 - pièces jointes, notes vocales et médias uniquement après implémentation et validation de sécurité ;
 - distinguer un clic de contact d'une conversation réellement établie.
+- gestion centralisée des contacts (décisions du 27 et du 28/11/2026) : interrupteur général et un interrupteur par catégorie de compte — Standard, Annonceur, Agence, Premium, Propriétaire professionnel —, tous désactivés par défaut. Catégorie retenue quand un compte en cumule plusieurs : Premium, Agence, Propriétaire professionnel, Annonceur, Standard (place du Propriétaire professionnel choisie par l'agent, cohérente avec la monétisation, modifiable sur demande).
 
 ### 4.6 Mes alertes
 - créer une alerte par type de bien et zone/quartier ;

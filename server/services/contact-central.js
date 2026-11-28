@@ -2,15 +2,18 @@
 // Tout est désactivé par défaut. Une erreur de lecture ne produit JAMAIS une activation : on retombe sur le contact du propriétaire.
 import { badRequest, conflict, notFound } from "../lib/errors.js";
 import { newId } from "../lib/security.js";
+import { PRO_OWNER_ROLE } from "../lib/account-category.js";
 import { CATEGORY_KEYS, CATEGORY_LABELS, CONTACT_CENTRAL_KEY, normalizeConfig, resolveContact, validateConfigInput } from "../lib/contact-central.js";
 
 /**
  * Catégorie qui décide quand un propriétaire en cumule plusieurs (décision du 27 nov. 2026) :
- * Premium, puis Agence, puis Annonceur, puis Standard. Entrée : { premium, agency, advertiser } (booléens).
+ * Premium, puis Agence, puis Propriétaire professionnel (ajout du 28 nov. 2026), puis Annonceur, puis Standard.
+ * Entrée : { premium, agency, proOwner, advertiser } (booléens).
  */
-export function pickCategory({ premium, agency, advertiser } = {}) {
+export function pickCategory({ premium, agency, proOwner, advertiser } = {}) {
   if (premium === true) return "PREMIUM";
   if (agency === true) return "AGENCY";
+  if (proOwner === true) return "PRO_OWNER";
   if (advertiser === true) return "ADVERTISER";
   return "STANDARD";
 }
@@ -24,14 +27,15 @@ export function createContactCentral({ db, superadminSettings, accounts, moderat
     catch (error) { warn("contact_central : lecture impossible, fonctionnement normal", error); return normalizeConfig(null); }
   }
 
-  /** Catégorie réelle du propriétaire (Premium > Agence > Annonceur > Standard), ou null si indéterminée. */
+  /** Catégorie réelle du propriétaire (Premium > Agence > Propriétaire professionnel > Annonceur > Standard), ou null si indéterminée. */
   async function categoryOf(ownerId) {
     const rows = await db.query(
       `select (p.premium_until is not null and p.premium_until > now()) as premium,
               (p.agency_verified_at is not null) as agency,
+              (p.display_role = $2) as "proOwner",
               exists (select 1 from ika_advertiser_applications a where a.user_id = p.user_id and a.status = 'APPROVED') as advertiser
          from ika_profiles p where p.user_id = $1`,
-      [String(ownerId ?? "").slice(0, 80)],
+      [String(ownerId ?? "").slice(0, 80), PRO_OWNER_ROLE],
     );
     return rows[0] ? pickCategory(rows[0]) : null;
   }

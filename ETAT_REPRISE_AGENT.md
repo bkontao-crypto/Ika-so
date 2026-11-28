@@ -1,12 +1,14 @@
 # ÉTAT DE REPRISE AGENT — IKA SÔ
 
-- Dernière mise à jour : 28 novembre 2026, 23 h 10 (Africa/Bamako = UTC) — Phase 2 du système économique terminée
+- Dernière mise à jour : 28 novembre 2026, 23 h 20 (Africa/Bamako = UTC) — Phase 2 terminée ; « Propriétaire professionnel » ajouté aux contacts centralisés
 - Branche : `feature/systeme-economique-ika-so` (reprise depuis `main` `2e3f290`, qui contient la Phase 1 et la « première partie » de la Phase 2 de l'autre agent, PR #23). Non fusionnée : fusion dans `main` seulement après vérification du propriétaire (décision C).
 - Statut général : Phase 2 terminée et vérifiée en local ; Phase 3 à faire.
 - Les fiches précédentes sont dans l'historique git de ce fichier (commits `6962f31`, `babcd13`).
 
 ## 1. Dernière tâche
-Phase 2 (commandes) terminée en réunissant deux travaux parallèles. La migration 100 de l'autre agent est conservée sans modification (elle a pu être appliquée). Ajouts :
+Ajout de la catégorie « Propriétaire professionnel » (`PRO_OWNER`) aux contacts centralisés (décision B) : interrupteur propre, désactivé par défaut, rang Premium > Agence > Propriétaire professionnel > Annonceur > Standard (choix de l'agent, inscrit au cahier §4.5). Fichiers : `server/lib/contact-central.js`, `server/services/contact-central.js`, `test/contact-central.test.js`, `test/contact-central-service.test.js`, `CAHIER_DES_CHARGES.md`. `npm test` 670/670.
+
+Avant cela — Phase 2 (commandes) terminée en réunissant deux travaux parallèles. La migration 100 de l'autre agent est conservée sans modification (elle a pu être appliquée). Ajouts :
 - migration 101 : statuts du §17.2 du cahier, référence `CMD-AAAA-NNNNNN`, suivi, paiements `ORDER`, factures avec devise ;
 - service unique `server/services/orders.js` : création, paiement par webhook signé, annulation, remboursement, Owner Center, activateurs. Son API est conservée : `createOrder`, `transition`, `get`, `listMine` ;
 - routes `/api/orders*` et `/api/staff/economy/orders*` ;
@@ -47,7 +49,6 @@ Statuts : la proposition provisoire de la migration 100 (PENDING_PAYMENT, FULFIL
 - Non exécuté : CI GitHub de la branche, production, CinetPay et PayDunya réels (jamais testés).
 
 ## 4. Points ouverts / blocages
-- Catégorie « Propriétaire professionnel » dans les contacts centralisés (décision B) : à faire. Le code est maintenant sur `main` (PR #19).
 - Paiement des commandes limité au XOF. Une autre devise est refusée par un 409 tant qu'aucun fournisseur multi-devise n'est raccordé.
 - Aucun activateur de module n'est branché : une commande payée reste « Paiement confirmé » (Phase 3).
 - Points antérieurs inchangés :
@@ -56,8 +57,7 @@ Statuts : la proposition provisoire de la migration 100 (PENDING_PAYMENT, FULFIL
   - `docs/EXPIRATIONS_ANNONCES.md` §6.
 
 ## 5. Prochaine tâche exacte
-1. Ajouter « Propriétaire professionnel » (désactivé par défaut, interrupteur propre) aux catégories des contacts centralisés, avec un test.
-2. Phase 3 : brancher, via `orders.registerActivator`, les activateurs PUBLICATION, SUBSCRIPTIONS et SPONSORED. Pour chacun :
+Phase 3 : brancher, via `orders.registerActivator`, les activateurs PUBLICATION, SUBSCRIPTIONS et SPONSORED. Pour chacun :
    - activer à « Paiement confirmé » ;
    - gérer la durée (`expires_at`) ;
    - désactiver au remboursement ;
