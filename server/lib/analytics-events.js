@@ -40,6 +40,30 @@ export function classifySource(referer, ownHost) {
   if (/(^|\.)(whatsapp\.com|wa\.me)$/.test(host)) return "whatsapp";
   return "other";
 }
+/** Pages connues de l'application (public/js/app.js ; un test vérifie la liste). Tout identifiant est remplacé, tout le reste devient « /autre ». */
+export const PAGE_PATHS = Object.freeze(["/", "/reclamations", "/annonces", "/partenaires", "/annonceurs", "/decouvrir", "/alertes", "/centre", "/devenir-annonceur", "/premium", "/devenir-premium", "/publier", "/mes-annonces", "/carte", "/favoris", "/profil", "/connexion", "/verification", "/mot-de-passe-oublie", "/mon-profil-public", "/confiance", "/agence", "/paiements", "/whatsapp", "/boite"]);
+export const PAGE_ID_PREFIXES = Object.freeze(["annonce", "modifier", "localiser", "annonceur", "boite"]);
+export function normalizePagePath(value) {
+  const path = String(value ?? "/").split("?")[0].split("#")[0] || "/";
+  if (PAGE_PATHS.includes(path)) return path;
+  const [, first, rest, ...more] = path.split("/");
+  return PAGE_ID_PREFIXES.includes(first) && rest && !more.length ? `/${first}/:id` : "/autre";
+}
+
+/**
+ * Doublons rapprochés : vrai si la même clé a déjà été vue dans la fenêtre. Mémoire du processus seulement (rien n'est enregistré), taille bornée.
+ */
+export function createDedupe({ windowMs = 10_000, max = 5000, clock = () => Date.now() } = {}) {
+  const seen = new Map();
+  return (key) => {
+    const now = clock();
+    const at = seen.get(key);
+    if (at !== undefined && now - at < windowMs) return true;
+    if (seen.size >= max) seen.clear();
+    seen.set(key, now);
+    return false;
+  };
+}
 const text = (v, max) => { const s = String(v ?? "").replace(/[\u0000-\u001f\u007f]/g, "").trim().slice(0, max); return s || null; };
 
 function cleanMetadata(type, metadata) {
@@ -60,7 +84,7 @@ export function buildEvent(type, fields = {}, { headers = {}, host = "", now = n
     event_id: eventId, event_type: type, occurred_at: now.toISOString(),
     user_id: text(fields.userId, 80), visitor_id: null, session_id: null, country_code: null, // visiteur anonyme et pays : après avis juridique
     listing_id: text(fields.listingId, 80), advertiser_id: text(fields.advertiserId, 80), agency_id: text(fields.agencyId, 80),
-    page_path: type === "page_view" ? text(fields.pagePath, 160)?.split("?")[0]?.split("#")[0] ?? "/" : null, source: classifySource(headers.referer, host), device_type: classifyDevice(ua), is_bot: isBot(ua),
+    page_path: type === "page_view" ? normalizePagePath(text(fields.pagePath, 160)) : null, source: classifySource(headers.referer, host), device_type: classifyDevice(ua), is_bot: isBot(ua),
     metadata: cleanMetadata(type, fields.metadata),
   };
 }

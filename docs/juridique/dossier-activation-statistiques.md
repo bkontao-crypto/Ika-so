@@ -3,23 +3,30 @@
 > **Statut : PROJET, à faire relire par un juriste malien avant toute activation.** Rédigé le 6 novembre 2026 par l'assistant de développement, qui **n'est pas juriste**. Les articles de loi cités viennent de la note de cadrage `note-cadre-juridique-mali.md` (loi n° 2013-015 du 21 mai 2013, modifiée en 2017). Une vérification en ligne du 6 novembre 2026 confirme l'existence de cette loi, de l'APDP et de ses mises en demeure pour défaut de formalités déclaratives ; ces sources sont des sites d'actualité et de synthèse (fiabilité moyenne), **pas le texte officiel**.
 > Légende : ✅ fait dans le logiciel · ⬜ à faire · ⛔ avis du juriste nécessaire.
 
-## 1. Résumé (10 lignes)
-Ika So veut mesurer l'usage de la plateforme (nombre de vues d'annonces, contacts, inscriptions…) pour piloter l'activité et lutter contre les abus. Le logiciel sait maintenant enregistrer 13 types d'actions, **mais la collecte est éteinte et le restera jusqu'à votre avis**. Il faut décider : (1) si les actions d'un compte connecté peuvent être comptées sans consentement distinct ; (2) comment traiter les visiteurs non connectés (bandeau) ; (3) les durées de conservation ; (4) la formalité auprès de l'APDP ; (5) les textes à publier. Les projets de textes sont aux sections 5 et 6.
+> **Mise à jour du 27 novembre 2026 — déclaration du propriétaire :**
+> « Le site IKA SÔ est en cours de développement. À ce stade, je n’apporte aucune garantie sur sa conformité juridique ou réglementaire. Une fois le développement terminé et avant le lancement, je produirai les différents documents juridiques nécessaires à l’activation de toutes les fonctionnalités soumises à une loi ou à une obligation juridique. »
+>
+> **État technique remis à jour le 28 novembre 2026** (résumé, section 2, points 1, 2 et 8 de la section 7, section 8). La collecte est **active par défaut** : choix confirmé par le propriétaire pour le développement, à revoir avant lancement. Les questions au juriste et les textes proposés (sections 3 à 6) restent des projets, **à confronter à la section 2** avant tout usage. Voir `docs/audit/AUDIT_ANALYTICS_2026-11-27.md`.
 
-## 2. Ce que le logiciel fait aujourd'hui (vérifié dans le code)
+## 1. Résumé
+Ika So mesure l'usage de la plateforme (pages vues, vues d'annonces, contacts, inscriptions…) pour piloter l'activité et lutter contre les abus. Le logiciel connaît 25 types d'événements. Avant le lancement, il faut décider : (1) si les actions d'un compte connecté peuvent y être rattachées, et avec quel accord ; (2) ce qui est permis pour les visiteurs non connectés ; (3) les durées de conservation ; (4) la formalité auprès de l'APDP ; (5) les textes à publier. Tant que ce n'est pas décidé, ce qui n'est pas autorisé devra être désactivé avant l'ouverture au public.
+
+## 2. Ce que le logiciel fait aujourd'hui (lu dans le code)
 | Sujet | État |
 |---|---|
-| Interrupteur | ✅ **Éteint par défaut.** Double commande : variable `ANALYTICS_ENABLED=true` **et** réglage `analytics_enabled='true'` en base. Éteint : aucune écriture. |
-| Actions comptées (13) | Inscription, connexion, déconnexion, vue d'annonce, création d'annonce, favori ajouté / retiré, clic « Appeler » / « WhatsApp » (annonce ou profil), commentaire, signalement, message envoyé, demande de visite |
-| Contenu d'un événement | Type, date et heure, identifiant du compte **si la personne est connectée**, identifiant de l'annonce ou de l'annonceur concerné, classe d'appareil (téléphone / tablette / ordinateur), robot oui/non, classe d'origine (direct, moteur de recherche, Facebook, Instagram, TikTok, WhatsApp, autre) |
-| Ce qui n'est **jamais** enregistré | Adresse IP, cookie, adresse de la page d'origine, texte saisi (messages, avis, commentaires), mot de passe, numéro de téléphone, position GPS |
-| Visiteur non connecté | ✅ Événement sans aucun identifiant (ni cookie ni empreinte) : permet de **compter**, pas de **reconnaître**. Pays, sessions et visiteurs uniques : **non collectés** (exigent un identifiant, donc un consentement) |
-| « Ne pas suivre » / GPC | ✅ Respectés : aucun événement si le navigateur l'envoie (à confirmer : ⛔ question 3) |
-| Droits des personnes | ✅ L'export (`/api/me/export`) contient les événements liés au compte ; la suppression du compte les efface |
-| Accès aux données | ⬜ Les tableaux de bord n'existent pas encore ; aucun écran ne lit ces événements |
-| Durées et purge automatique | ⬜ Non écrites (proposition section 4) |
-| Consentement individuel (compte connecté) | ✅ **Écrit avec un texte provisoire** : case « Statistiques d'usage » dans « Profil », **non cochée**, facultative ; sans accord, les actions sont comptées **sans identifiant de compte** ; un refus retire l'identifiant des actions passées. Version du texte et date enregistrées (migration 027). À reformuler selon votre avis |
-| Bandeau visiteur | ⬜ Non écrit : inutile tant qu'aucun identifiant de visiteur n'existe (les événements anonymes n'en portent aucun). Texte proposé section 6 pour le jour où des sessions seraient ajoutées |
+| Interrupteur | **Allumé par défaut.** Arrêt par la variable `ANALYTICS_ENABLED=false` chez l'hébergeur, ou par le réglage en base `analytics_enabled = false` (interrupteur du Centre des activations ; prise en compte sous 60 s environ). Éteint : aucune écriture. |
+| Types d'événements (25) | La liste de référence est `EVENT_TYPES` dans `server/lib/analytics-events.js` (pages vues, annonces, contacts, favoris, commentaires, messages, comptes, signalements, paiements, Premium, durée de consultation) |
+| Contenu d'un événement | Type, date et heure, identifiant du compte seulement avec « Collecte de mes données », annonce ou annonceur concerné, page normalisée (identifiants remplacés par `:id`, page inconnue notée `/autre`), classe d'appareil, robot oui/non, classe d'origine, quelques précisions à liste fermée |
+| Jamais enregistré dans un événement | Adresse IP, cookie, adresse de la page d'origine, texte saisi, mot de passe, numéro de téléphone, position GPS. Les chemins enregistrés **avant** la normalisation ne sont pas réécrits. |
+| Choix « Statistiques » (appareil) | Bloque, dans le navigateur, l'envoi des pages vues et de la durée de consultation. Il **ne bloque pas** les actions comptées par le serveur. Le serveur ne reçoit pas de preuve de ce choix. |
+| « Collecte de mes données » (compte) | Décide seulement du rattachement au compte. Acceptée à l'inscription par « Continuer », modifiable dans le profil ; la retirer enlève l'identifiant des actions passées. |
+| Inscription | Un seul bouton, « Continuer » (le bouton « Refuser » a été retiré). Il accepte sur l'appareil toutes les catégories **sauf si un choix valide y est déjà enregistré** : ce choix est alors conservé. ⛔ à examiner par le juriste |
+| Version de texte enregistrée | `stats-2026-11-06-provisoire` ; ne correspond pas à une version identifiée de la fenêtre actuelle ⛔ |
+| « Ne pas suivre » / GPC | Respectés : aucun événement si le navigateur l'envoie |
+| Chiffres gonflables | Envois identiques du navigateur ignorés pendant 10 s (mémoire du serveur seulement, à partir de l'adresse IP et du navigateur, non enregistrés ici) ; durée ignorée pour une annonce inexistante. Cela limite sans empêcher toute manipulation. Deux personnes derrière la même adresse et le même navigateur, sur la même page en moins de 10 s, comptent pour une. |
+| Droits des personnes | Export des événements du compte (limité aux 5 000 plus récents) ; suppression du compte : ses événements sont effacés |
+| Écrans qui lisent les événements | Observatoire, centre annonceur, centre Utilisateurs, statistiques ; contrôle d'accès et journal à vérifier écran par écran ⬜ |
+| Conservation | Commande **manuelle** `scripts/purge-analytics.mjs` (simulation par défaut, durée obligatoire). **Aucune durée appliquée automatiquement** ; durée à valider ⛔ |
 
 ## 3. Questions au juriste (par ordre d'importance)
 1. ⛔ **Base du traitement pour les personnes connectées.** Le consentement exprès existe déjà à l'inscription (art. 3(3)), mais il porte sur le compte et la politique de confidentialité. Le comptage des actions d'un compte (statistiques, lutte contre la fraude) peut-il s'appuyer sur ce consentement et l'information (art. 15-16), ou faut-il un consentement distinct, facultatif et refusable sans conséquence ? *Recommandation du développeur : prévoir la case distincte « statistiques », refusable, tant que vous n'avez pas tranché.*
@@ -68,22 +75,21 @@ Règles techniques en place : case non précochée ; date et version du texte en
 ## 7. Liste de contrôle technique avant activation
 | # | Point | État |
 |---|---|---|
-| 1 | Interrupteur double, éteint par défaut ; `.env.example` à `false` | ✅ |
+| 1 | Décider de l'état de la collecte au lancement (aujourd'hui allumée par défaut) | ⬜ |
 | 2 | « Ne pas suivre » / GPC respectés | ✅ |
 | 3 | Aucune IP, cookie, texte saisi ou page d'origine dans les événements (test automatique) | ✅ |
 | 4 | Export et suppression couvrent les événements d'un compte (test automatique) | ✅ |
 | 5 | Essai sur PostgreSQL des migrations 021 à 026 et de l'insertion des événements | ⬜ **bloquant** |
 | 6 | Réglage du profil écrit (texte provisoire), date + version du choix enregistrées ; **texte final du juriste à reporter** ; bandeau visiteur seulement si des identifiants de visiteur sont ajoutés | 🟡 |
 | 7 | Les événements d'un compte sans accord ne sont pas rattachés au compte (test automatique) | ✅ |
-| 8 | Purge de rétention (commande manuelle, simulation d'abord) | ⬜ |
+| 8 | Purge de rétention (commande manuelle, simulation d'abord) ; durée à valider | 🟡 |
 | 9 | Contrôle d'accès et journal de consultation des statistiques individuelles | ⬜ |
 | 10 | Politique de confidentialité mise à jour (section 5) et plan de conformité à jour | ⬜ après avis |
 | 11 | Formalité APDP effectuée | ⛔ |
 | 12 | Essai de restauration des sauvegardes (plan de conformité, ligne 18) | ⬜ |
 
-## 8. Procédure d'activation et retour arrière
-1. Avis écrit du juriste ; formalité APDP ; textes validés ; points 5 à 12 ci-dessus terminés.
-2. Sauvegarde vérifiée (`scripts/backup.sh`), puis publication des textes.
-3. Activation en deux temps : réglage en base (`analytics_enabled = true`), puis variable d'environnement `ANALYTICS_ENABLED=true` et redémarrage. La date de début de collecte est à renseigner à la main dans le réglage `analytics_start_date` (le logiciel ne l'écrit pas).
-4. Surveillance : le service tient des compteurs internes (enregistrés / ignorés / échecs) mais **aucun écran ne les affiche encore** ⬜ ; en attendant, surveiller la taille de la table et les ralentissements.
-5. **Arrêt immédiat à tout moment** : remettre `ANALYTICS_ENABLED=false` (ou le réglage à `false`) ; aucune migration à défaire. Effacement complet : `scripts/rollback/023_evenements_sessions_down.sql` (⚠ supprime tout ce qui a été collecté).
+## 8. Avant le lancement, arrêt et retour arrière
+1. Avis écrit du juriste ; formalité APDP ; textes validés ; points ouverts de la section 7 traités. Désactiver ce qui n'est pas autorisé.
+2. Sauvegarde vérifiée (`scripts/backup.sh`) avant publication des textes ou toute purge.
+3. La date de début de collecte (`analytics_start_date`) est à renseigner à la main : le logiciel ne l'écrit pas.
+4. **Arrêt à tout moment** : interrupteur du Centre des activations, ou `ANALYTICS_ENABLED=false` chez l'hébergeur (redémarrage). Effacement des anciennes lignes : `node scripts/purge-analytics.mjs --mois=N` (simulation), puis avec `--apply --confirm=PURGER`. Effacement complet : `scripts/rollback/023_evenements_sessions_down.sql` (⚠ supprime tout ce qui a été collecté).

@@ -1,5 +1,10 @@
 # Plan de conformité avant ouverture au public
 
+> **Mise à jour du 27 novembre 2026 — déclaration du propriétaire :**
+> « Le site IKA SÔ est en cours de développement. À ce stade, je n’apporte aucune garantie sur sa conformité juridique ou réglementaire. Une fois le développement terminé et avant le lancement, je produirai les différents documents juridiques nécessaires à l’activation de toutes les fonctionnalités soumises à une loi ou à une obligation juridique. »
+>
+> **Attention :** les mentions « collecte éteinte » de ce document ne correspondent plus au code, où elle est active par défaut (choix confirmé par le propriétaire pour le développement ; à revoir avant lancement). Voir `docs/audit/AUDIT_ANALYTICS_2026-11-27.md`.
+
 Responsable : propriétaire. Légende : ⬜ à faire · ✅ fait dans le logiciel · ⛔ avis de professionnel.
 
 | # | Action | Base | Qui | État |
@@ -22,4 +27,4 @@ Responsable : propriétaire. Légende : ⬜ à faire · ✅ fait dans le logicie
 | 16 | Droit de rétractation et remboursement (paiements) | Loi 2016-012 art. 72 | Avocat | ⛔ |
 | 17 | Procédure d'incident de données (qui prévient qui, sous quel délai) | art. 8 ; APDP | Avocat | ⛔ |
 | 18 | Essai de restauration des sauvegardes | Sécurité | Propriétaire | ⬜ |
-| 19 | **Statistiques d'usage** : avis sur la base juridique, le bandeau, les durées et la formalité APDP avant activation | Loi 2013-015 art. 3(3), 7, 15-16, 33, 57 | Avocat | ⛔ dossier prêt : `dossier-activation-statistiques.md` (collecte éteinte) |
+| 19 | **Statistiques d'usage** : avis sur la base juridique, le bandeau, les durées et la formalité APDP avant activation | Loi 2013-015 art. 3(3), 7, 15-16, 33, 57 | Avocat | ⛔ dossier prêt : `dossier-activation-statistiques.md` (collecte active par défaut pendant le développement ; à décider avant lancement) |
