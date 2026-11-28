@@ -3,6 +3,7 @@
 - Source : cahier d'ordonnance technique v1.0 du 28/11/2026 ; décisions du propriétaire A à D du 28/11/2026
 - Branche : `feature/systeme-economique-ika-so` (fusion dans `main` uniquement après vérification finale du propriétaire)
 - État : Phase 1 réalisée (socle). Phases 2 à 7 à faire.
+- Numérotation des migrations (28/11/2026) : 096 = visites (PR #18), 097 = contacts centralisés (PR #19), **098 = monétisation (cette branche)**. Les phases suivantes commencent à 099. Aucun numéro en double.
 
 ## 1. Principe
 
@@ -27,8 +28,8 @@ Ordre d'évaluation (`server/lib/monetization-policy.js`, `evaluate`) : généra
 | `server/services/monetization.js` | Monetization Manager : lecture de la configuration (sans cache), `check` / `assertAllowed`, parcours historiques (`legacyOpen`, `assertLegacy`), écrans Superadmin, catalogue, simulation |
 | `server/services/payments.js` | Paiements existants, inchangés dans leur mécanique ; l'achat en ligne exige en plus le Monetization Manager |
 | `public/js/owner/v-economy.js` | Owner Center → « Gestion économique » : configuration et catalogue |
-| `migrations/096_monetisation_configuration.sql` | Tables, 12 modules, 84 règles à `false`, permissions `economie.*` |
-| `scripts/rollback/096_monetisation_configuration_down.sql` | Retour arrière |
+| `migrations/098_monetisation_configuration.sql` | Tables, 12 modules, 84 règles à `false`, permissions `economie.*` |
+| `scripts/rollback/098_monetisation_configuration_down.sql` | Retour arrière |
 
 ## 3. Catégories de comptes
 
