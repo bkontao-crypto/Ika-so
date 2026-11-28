@@ -20,6 +20,7 @@ export const OWNER_ROLES = [
     "Propriétaire direct",
     "Agence immobilière",
     "Démarcheur mandaté",
+    "Propriétaire professionnel", // décision du propriétaire du 28/11/2026 : plusieurs biens, gestion directe, sans être agence
 ];
 export const REPORT_REASONS = [
     "Bien déjà vendu ou loué",

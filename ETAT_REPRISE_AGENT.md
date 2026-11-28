@@ -1,15 +1,28 @@
 # ÉTAT DE REPRISE AGENT — IKA SÔ
 
+feature/systeme-economique-ika-so
+- Mise à jour : 28 novembre 2026 (UTC) — Phase 1 du système économique
+- Branche : `feature/systeme-economique-ika-so` (non fusionnée ; fusion dans `main` seulement après vérification finale du propriétaire — décision C)
+- Statut : Phase 1 terminée et vérifiée ; Phase 2 à faire
+
+## Mission en cours : système économique (cahier d'ordonnance v1.0 du 28/11/2026)
+- Décisions du propriétaire (28/11) : A = achats en ligne mise à la une / Premium soumis à l'interrupteur général, chacun avec son interrupteur propre (SPONSORED, SUBSCRIPTIONS) ; B = nouvelle catégorie « Propriétaire professionnel » ; C = tout sur une branche, fusion après validation finale ; D = Phase 1 d'abord.
+- Numérotation des migrations (PR ouvertes le 28/11) : 096 = visites (PR #18), 097 = contacts centralisés (PR #19), 098 = monétisation Phase 1 (cette branche). Les migrations suivantes de cette branche commencent à 099. Ne jamais réutiliser 096 ou 097.
+- Phase 1 livrée : voir `ARCHITECTURE_MONETISATION.md` (règle pure, Monetization Manager, migration 098, catalogue, routes `/api/staff/economy/*`, écran Owner « Gestion économique », repli permissif de `payments.js` supprimé).
+- Tests : `npm test` avec PostgreSQL local (`DATABASE_URL_TEST`) → 582/582 (référence avant travaux : 573/573).
+- Point ouvert : ajouter « Propriétaire professionnel » (désactivé par défaut) aux catégories de la gestion centralisée des contacts — ce code est sur la branche `feature/contacts-centralises`, non fusionnée et partie d'un autre chantier ; à faire sur cette branche, avec accord.
+- Prochaine tâche exacte : Phase 2 — migration 099 `ika_commercial_orders` + `ika_order_items` (photographie prix/conditions, statuts §17.2, transitions serveur), `ika_payments.order_id` et `currency` (défaut XOF), raccord `payments.js` pour les produits du catalogue, facture, tests de paiement §29.2.
 - Mise à jour : 28 novembre 2026 (UTC) — corrections de l’audit d’audience
 - Branche : `main` (fusion de `fix/corrections-audit` sur accord du propriétaire ; retour arrière : `git revert -m 1 <commit de fusion>`)
 - Statut : fusionné ; contrôle en ligne à faire
+main
 
 ## Déclaration du propriétaire
 > « Le site IKA SÔ est en cours de développement. À ce stade, je n’apporte aucune garantie sur sa conformité juridique ou réglementaire. Une fois le développement terminé et avant le lancement, je produirai les différents documents juridiques nécessaires à l’activation de toutes les fonctionnalités soumises à une loi ou à une obligation juridique. »
 
 Texte de référence : `CAHIER_DES_CHARGES.md`. Ce n’est ni une validation juridique ni une preuve que les fonctionnalités sont éteintes.
 
-## Dernière intervention
+## Intervention précédente (interrupteurs communauté)
 Trois interrupteurs ajoutés au Centre des activations (15 au total), activés par défaut, bloqués par le serveur (403), sans suppression de données ni migration. Clés : `main.modules.comments|reviews|messaging`.
 
 | Coupé | Bloqué | Reste ouvert |

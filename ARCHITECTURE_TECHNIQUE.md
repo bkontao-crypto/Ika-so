@@ -67,6 +67,8 @@ Ce schéma est une vue de haut niveau issue de l'inspection du dépôt. Il décr
 
 ## 4. Données et migrations
 
+> Système économique (branche `feature/systeme-economique-ika-so`) : voir `ARCHITECTURE_MONETISATION.md` (migration 098 et suivantes, Monetization Manager fermé par défaut).
+
 - PostgreSQL est la base relationnelle.
 - Les migrations sont numérotées et présentes dans `migrations/`.
 - Le mécanisme de migration utilise un verrou PostgreSQL et une transaction par migration (constat de l'audit).
