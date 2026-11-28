@@ -43,3 +43,5 @@ Questions au juriste : un bouton unique suffit-il ? Faut-il un accord distinct p
 **Limite de B :** il protège un choix encore enregistré dans ce navigateur (six mois). Un autre appareil, un stockage effacé ou un choix expiré sont traités comme une première visite.
 
 **Application Android :** son code transmet le choix reçu de la fenêtre du site. C et D demanderaient de vérifier ce parcours.
+
+**Suite (28/11) :** le propriétaire a demandé de « mettre toutes les corrections proposées ». B est appliquée sur `fix/corrections-audit`. C et D ne le sont pas : elles ajouteraient à l'inscription un refus qu'il a retiré.

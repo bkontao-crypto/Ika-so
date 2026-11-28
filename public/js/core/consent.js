@@ -9,7 +9,7 @@ export const CONSENT_DURATION_DAYS = 183; // environ six mois, configurable
 
 export const CONSENT_CATEGORIES = [
   { id: "preferences", label: "Préférences", active: false, description: "Mémorisation sur cet appareil de vos réglages d'affichage : thème clair ou sombre, derniers filtres de recherche, mode d'affichage des annonces." },
-  { id: "statistiques", label: "Statistiques", active: true, description: "Mesure d'audience anonyme : les pages vues sont comptées sans identifiant visiteur ni cookie. Sans votre accord, aucune page vue n'est envoyée." },
+  { id: "statistiques", label: "Statistiques", active: true, description: "Mesure d'audience depuis cet appareil : pages vues et durée de consultation des annonces, sans identifiant visiteur ni cookie. Sans votre accord, ces deux mesures ne sont pas envoyées. Les actions faites sur le site (annonce ouverte, contact, favori, inscription…) sont comptées par le serveur quel que soit ce choix. Une action ou une durée n'est rattachée à votre compte que si « Collecte de mes données » est activée dans votre profil." },
   { id: "cartes", label: "Cartes et services externes", active: true, description: "Fond de carte Mapbox (société américaine). Pour afficher ce fond, votre navigateur envoie à Mapbox les tuiles demandées, avec votre adresse IP." },
   { id: "marketing", label: "Marketing et publicité", active: false, description: "Mesure de nos campagnes et publicité ciblée sur des réseaux externes (Meta, Google, TikTok) : ces sociétés reçoivent votre adresse IP et des données de navigation." },
 ];
@@ -73,6 +73,14 @@ export function saveConsent(acceptedIds, { storage = localStore(), now = Date.no
 /** « Continuer » à l'inscription (décision du propriétaire, 24/11/2026) : toutes les catégories sont acceptées sur cet appareil ; chacune se retire ensuite dans Mon profil > Paramètres. */
 export function acceptAllConsent(options) {
   return saveConsent(IDS, options);
+}
+
+/**
+ * Inscription et « Continuer avec Google » : un choix encore valide sur cet appareil (y compris « Tout refuser ») est conservé ;
+ * sans choix valide (aucun, expiré, ancienne version), tout est accepté comme décidé le 24/11/2026.
+ */
+export function acceptAllIfNoChoice(options) {
+  return readConsent(options) ?? acceptAllConsent(options);
 }
 
 /** Retire les données posées par la bibliothèque Mapbox dans ce navigateur (identifiant « mapbox.eventData », compteurs). À appeler dès que « Cartes » n'est plus accepté. */
