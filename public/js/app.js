@@ -9,7 +9,6 @@ import { trackPageView } from "/js/core/analytics.js";
 import { loadConsentServices } from "/js/core/services.js";
 import "/js/bootstrap-settings.js";
 import { brand, brandUpper, setBrand } from "./core/brand.js";
-import { contactCta } from "/js/components/contact-cta.js";
 
 document.getElementById("consent-open")?.addEventListener("click", openConsentPanel);
 // Lien « Gérer mes choix » des pages rendues par le serveur : /?choix=1 ouvre le panneau puis retire le paramètre de l'adresse.
@@ -53,9 +52,6 @@ const routes = [
   [/^\/boite\/([^/]+)$/, "inbox", "threadPage", dec],
 ];
 
-// Pages qui se terminent par le bloc « Proposer un bien » + formulaire de contact : Accueil, Annonces, Carte, Annonceurs.
-const CONTACT_PATHS = new Set(["/", "/annonces", "/carte", "/annonceurs"]);
-
 let mfaChecked = false; // une seule vérification par chargement : connexion Google ou ticket d'application = page rechargée
 let sequence = 0; // numéro de la navigation en cours : une page arrivée trop tard ne doit pas écraser la bonne
 
@@ -83,7 +79,6 @@ async function render() {
       const mod = await import(`/js/pages/${hit[1]}.js`);
       if (mine !== sequence) return; // l'utilisateur est déjà ailleurs
       await mod[hit[2]](hit[3] ? hit[3](hit[0]) : undefined);
-      if (mine === sequence && CONTACT_PATHS.has(path)) app.append(contactCta()); // bas de page commun
     }
     else mount(app, h("div", { class: "card empty" }, h("h1", { class: "title" }, "Page introuvable"), h("p", null, h("a", { href: "#/" }, "Retour à l'accueil"))));
   } catch (error) {
