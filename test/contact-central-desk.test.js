@@ -2,6 +2,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { createCentralDesk } from "../server/services/contact-central-desk.js";
+import { brand } from "../server/lib/brand.js";
 
 function make({ central = true, members = ["adm1", "sup1"], blocked = false, recent = 0, listing = { id: "l1", owner_id: "owner1", title: "Villa Bamako", status: "PUBLISHED", visibility: "PUBLIC" }, threads = [] } = {}) {
   const state = { threads: [...threads], messages: [], notes: [], updates: [], baseCalls: [] };
@@ -118,10 +119,10 @@ test("vues personnelles : propriétaire sans accès au fil central, visiteur voi
   const { desk } = make({ threads: [{ id: "th1", listing_id: "l1", owner_id: "owner1", visitor_id: "vis1", central: true, title: "V" }, { id: "th2", listing_id: "l2", owner_id: "owner1", visitor_id: "vis2", central: false }] });
   const list = async () => [{ id: "th1", otherName: "Aminata" }, { id: "th2", otherName: "Moussa" }];
   assert.deepEqual((await desk.personalThreads(list, "owner1")).map((t) => t.id), ["th2"]);
-  assert.deepEqual((await desk.personalThreads(list, "vis1")).map((t) => [t.id, t.otherName]), [["th1", "IKA SÔ"], ["th2", "Moussa"]]);
+  assert.deepEqual((await desk.personalThreads(list, "vis1")).map((t) => [t.id, t.otherName]), [["th1", brand()], ["th2", "Moussa"]]);
   const one = async () => ({ id: "th1", otherName: "Aminata", messages: [] });
   await assert.rejects(() => desk.personalThread(one, "owner1", "th1"), (e) => e.status === 404);
-  assert.equal((await desk.personalThread(one, "vis1", "th1")).otherName, "IKA SÔ");
+  assert.equal((await desk.personalThread(one, "vis1", "th1")).otherName, brand());
   assert.equal((await desk.personalThread(one, "owner1", "th2")).otherName, "Aminata"); // fil personnel : inchangé
   const counts = async () => ({ notifications: 1, threads: 3, visits: 0 });
   assert.equal((await desk.personalUnread(counts, "owner1")).threads, 2); // le fil central non lu ne compte pas pour le propriétaire
