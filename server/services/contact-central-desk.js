@@ -82,9 +82,9 @@ export function createCentralDesk({ db, accounts, contactCentral, notify }) {
       const profile = await accounts.ensureProfile(userId);
       accounts.assertCanPublish(profile);
       const text = cleanText(body);
-      const rows = await db.query("select id, owner_id, title, status, visibility from ika_listings where id = $1", [String(listingId ?? "").slice(0, 80)]);
+      const rows = await db.query("select id, owner_id, title, status, visibility, expires_at from ika_listings where id = $1", [String(listingId ?? "").slice(0, 80)]);
       const l = rows[0];
-      if (!l || l.status !== "PUBLISHED" || l.visibility === "HIDDEN") throw notFound("Annonce introuvable.");
+      if (!l || l.status !== "PUBLISHED" || l.visibility === "HIDDEN" || (l.expires_at && new Date(l.expires_at) <= new Date())) throw notFound("Annonce introuvable.");
       if (l.owner_id === userId) throw badRequest("C'est votre propre annonce.");
       return openCentral(userId, { id: l.id, owner_id: l.owner_id, title: l.title }, text);
     },

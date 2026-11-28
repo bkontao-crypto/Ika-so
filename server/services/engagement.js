@@ -40,7 +40,7 @@ export function createEngagement(ctx, accounts, hooks = {}) {
     const rows = await db.query(
       `select t.*, coalesce(l.title, left(pb.content, 60), 'Publication') as title from ika_threads t
          left join ika_listings l on l.id = t.listing_id left join ika_publications pb on pb.id = t.publication_id
-       where t.id = $1 and (t.owner_id = $2 or t.visitor_id = $2)`,
+       where t.id = $1 and ((t.owner_id = $2 and t.central is not true) or t.visitor_id = $2)`,
       [String(threadId).slice(0, 80), userId],
     );
     if (!rows[0]) throw notFound("Conversation introuvable.");

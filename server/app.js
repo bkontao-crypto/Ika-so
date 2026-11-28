@@ -115,7 +115,7 @@ export function createApp({ services, config, logger = createLogger({ level: "er
     app.use("/api/whatsapp", buildWhatsAppInboxRoutes({ inbox: whatsappInbox, accounts: services.accounts, requireUser, limiter }));
   }
   // Gestion centralisée des contacts : réglages réservés au Superadmin, boîte commune réservée aux comptes désignés (contrôles faits par les services, côté serveur).
-  if (services.contactCentral) app.use("/api/contact-central", buildContactCentralRoutes({ contactCentral: services.contactCentral, desk: services.centralDesk ?? null, requireUser, limiter }));
+  if (services.contactCentral) app.use("/api/contact-central", buildContactCentralRoutes({ contactCentral: services.contactCentral, desk: services.centralDesk ?? null, modules: services.modules ?? null, requireUser, limiter }));
   // Durée de publication : montées avant les routes générales (traitent Vendu / Louée / Archiver / Prolonger côté serveur, laissent le reste passer).
   if (services.listingExpiry) app.use("/api", buildExpirationRoutes({ expiry: services.listingExpiry, accounts: services.accounts, analytics: services.analytics, requireUser, limiter }));
   // Formulaire de contact du bas de page : enregistré pour le personnel (même boîte que les formulaires de l'accueil),

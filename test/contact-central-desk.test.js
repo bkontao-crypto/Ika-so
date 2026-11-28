@@ -10,7 +10,7 @@ function make({ central = true, members = ["adm1", "sup1"], blocked = false, rec
     const s = sql.replace(/\s+/g, " ");
     if (/select central from ika_threads where listing_id/.test(s)) return state.threads.filter((t) => t.listing_id === params[0] && t.visitor_id === params[1]).map((t) => ({ central: t.central }));
     if (/select central from ika_threads where publication_id/.test(s)) return [];
-    if (/select id, owner_id, title, status, visibility from ika_listings/.test(s)) return listing && listing.id === params[0] ? [listing] : [];
+    if (/select id, owner_id, title, status, visibility, expires_at from ika_listings/.test(s)) return listing && listing.id === params[0] ? [listing] : [];
     if (/from ika_user_blocks where blocker_id = any/.test(s)) return blocked ? [{ "?column?": 1 }] : [];
     if (/count\(\*\)::int as n from ika_messages/.test(s)) return [{ n: recent }];
     if (/insert into ika_threads \(id, listing_id, owner_id, visitor_id, central\)/.test(s)) {
