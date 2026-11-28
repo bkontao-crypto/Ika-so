@@ -4,7 +4,7 @@
 - Date : 28 novembre 2026 (UTC)
 - Base auditée : `main`, commit `eff3d402663ab66e0097c010024b0eeb013933a7` (« Fusion : interrupteurs commentaires, avis et messagerie »)
 - Branche de travail : `feature/systeme-economique-ika-so` (créée depuis ce commit)
-- Dernière migration réelle : `095_mfa_methodes.sql` (95 fichiers) → la prochaine est **096**
+- Dernière migration réelle au moment de l'audit : `095_mfa_methodes.sql` (95 fichiers). **Numérotation corrigée ensuite** : 096 et 097 ont été prises par les PR #18 (visites) et #19 (contacts centralisés) ; la monétisation Phase 1 est la **098** et la suite de cette branche commence à **099**.
 - Code modifié pendant l'audit : **aucun**
 - Tests de référence avant travaux : `npm test` → 573 tests, **544 réussis, 0 échec, 29 ignorés** (tests PostgreSQL : pas de base dans l'environnement d'audit)
 
@@ -20,7 +20,7 @@
 | Ce socle ne connaît que deux produits (`BOOST`, `PREMIUM`) et une seule devise implicite (XOF, colonnes `*_xof`). | Extension additive : produits génériques, code devise, photographie du prix. |
 | Le Centre des activations (15 interrupteurs, journalisé) existe. | Les interrupteurs économiques s'y ajoutent ou sont reliés depuis « Gestion économique ». |
 | Les interrupteurs de modules sont **ouverts par défaut** (`modules.js` : seul `false` coupe). | **Incompatible avec la règle 0.1** pour les nouveaux modules : le nouveau mécanisme doit être fermé par défaut (seul `true` ouvre). |
-| Aucun journal financier, commission, portefeuille, retrait, dossier de transaction, consentement de lead, commande générique. | À créer (migrations additives 096+). |
+| Aucun journal financier, commission, portefeuille, retrait, dossier de transaction, consentement de lead, commande générique. | À créer (migrations additives 098+). |
 | 8 des 12 modules ont un embryon gratuit (visites, preuves, campagnes, biens, CRM…), sans aucune facturation. | Réutiliser ces tables comme objet métier ; ajouter la couche payante au-dessus. |
 
 ---
@@ -128,18 +128,17 @@ Activation du service + écritures du journal financier (+ commissions/répartit
 
 Règle d'évaluation (pure, testée) : `autorisé = global === true && module === true && catégorie === true && produit actif && pays autorisé && date dans la période && prix valide && conditions acceptées`. Toute valeur absente, inconnue ou mal formée = refus.
 
-Migrations prévues (numéros indicatifs, à confirmer au moment de l'écriture) :
+Migrations prévues (numéros indicatifs, à confirmer au moment de l'écriture). 096 (visites, PR #18) et 097 (contacts centralisés, PR #19) sont prises ; 098 est la Phase 1 déjà écrite (configuration, catalogue, permissions économiques) :
 
 | N° | Contenu |
 |---|---|
-| 096 | Configuration monétisation (modules, règles par catégorie, permissions économiques) — tout à `false` |
-| 097 | Catalogue `ika_commercial_products` (+ lien `ika_offers`) |
-| 098 | Commandes et lignes ; `ika_payments.order_id`, `currency` (défaut `XOF`, compatible historique) |
-| 099 | Journal financier append-only |
-| 100 | Partenaires apporteurs, attributions, règles de commission, commissions, retraits |
-| 101 | Transactions immobilières (location / vente) |
-| 102 | Leads : consentements et accès |
-| 103+ | Visites payantes, vérifications payantes, publicité, services, gestion immobilière |
+| 098 | **Fait (Phase 1)** : configuration monétisation, catalogue `ika_commercial_products`, permissions économiques — tout à `false` |
+| 099 | Commandes et lignes ; `ika_payments.order_id`, `currency` (défaut `XOF`, compatible historique) |
+| 100 | Journal financier append-only |
+| 101 | Partenaires apporteurs, attributions, règles de commission, commissions, retraits |
+| 102 | Transactions immobilières (location / vente) |
+| 103 | Leads : consentements et accès |
+| 104+ | Visites payantes, vérifications payantes, publicité, services, gestion immobilière |
 
 ---
 
