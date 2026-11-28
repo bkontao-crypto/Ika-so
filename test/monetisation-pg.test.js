@@ -108,7 +108,7 @@ test("Monétisation : fermée par défaut à tous les niveaux, activation contr�
     const restarted = build();
     assert.equal((await restarted.monetization.config()).modules.SPONSORED, true);
     assert.equal((await restarted.monetization.config()).modules.SUBSCRIPTIONS, false);
-    await db.query(await readFile(new URL("../migrations/096_monetisation_configuration.sql", import.meta.url), "utf8"));
+    await db.query(await readFile(new URL("../migrations/098_monetisation_configuration.sql", import.meta.url), "utf8"));
     const cfg = await restarted.monetization.config();
     assert.equal(cfg.enabled, true);
     assert.equal(cfg.modules.SPONSORED, true);
@@ -149,10 +149,10 @@ test("Monétisation : fermée par défaut à tous les niveaux, activation contr�
     assert.equal((await restarted.monetization.check(user.id, { module: "PUBLICATION", productCode: "PUB_PRO", country: "ML", termsVersion: 2 })).reason, "GLOBAL_OFF");
     assert.equal((await call(user.cookie, "/payments/checkout", "POST", { offerCode: boost, listingId: "x" })).status, 403);
 
-    // 7. Retour arrière de 096 puis réapplication : état initial fermé.
-    await db.query(await readFile(new URL("../scripts/rollback/096_monetisation_configuration_down.sql", import.meta.url), "utf8"));
+    // 7. Retour arrière de 098 puis réapplication : état initial fermé.
+    await db.query(await readFile(new URL("../scripts/rollback/098_monetisation_configuration_down.sql", import.meta.url), "utf8"));
     assert.equal((await db.query("select to_regclass('ika_monetization_modules') as t"))[0].t, null);
-    assert.deepEqual(await migrate(db, () => {}), ["096_monetisation_configuration.sql"]);
+    assert.deepEqual(await migrate(db, () => {}), ["098_monetisation_configuration.sql"]);
     const fresh = await restarted.monetization.config();
     assert.equal(fresh.enabled, false);
     assert.ok(Object.values(fresh.modules).every((v) => v === false));
