@@ -1,5 +1,15 @@
 # ÉTAT DE REPRISE AGENT — IKA SÔ
 
+- Mise à jour : 28 novembre 2026 (UTC) — réunion et correction des PR #19, #20, #21
+- Branche : `integration/pr-19-20-21` (non fusionnée ; fusion dans `main` sur accord du propriétaire). Retour arrière du code : `git revert -m 1 <commit de fusion>` ; bases : scripts `scripts/rollback/099`, puis `098`, puis `097`.
+- Corrigé : restes de conflit ; migration des expirations renumérotée 099 avec retour arrière ; confidentialité des fils centralisés côté propriétaire ; interrupteur Messagerie sur la boîte commune ; débordement mobile « Durées & expirations ».
+- Garde-fou : `test/depot-integrite.test.js` (restes de conflit, syntaxe, numéros de migration uniques).
+- Ne pas résoudre un conflit dans l'éditeur web GitHub. Prochaine migration libre : 100.
+- Ouvert : aucun écran pour les contacts centralisés (le lien des notifications `/owner#/contacts-centralises` ne mène à rien) ; contacts centralisés et monétisation désactivés par défaut (à arbitrer face à « tout activé ») ; achat en ligne mise à la une / Premium soumis à l'interrupteur de monétisation ; points de `docs/EXPIRATIONS_ANNONCES.md` §6.
+- Les fiches ci-dessous décrivent l'état de chaque branche avant réunion.
+
+### Fiches précédentes
+
 - Mise à jour : 28 novembre 2026 (UTC) — Phase 1 du système économique
 - Branche : `feature/systeme-economique-ika-so` (non fusionnée ; fusion dans `main` seulement après vérification finale du propriétaire — décision C)
 - Statut : Phase 1 terminée et vérifiée ; Phase 2 à faire
@@ -68,7 +78,6 @@ Ne pas relire toute la discussion si ces éléments suffisent.
 - Mise à jour : 28 novembre 2026 (UTC) — corrections de l’audit d’audience
 - Branche : `main` (fusion de `fix/corrections-audit` sur accord du propriétaire ; retour arrière : `git revert -m 1 <commit de fusion>`)
 - Statut : fusionné ; contrôle en ligne à faire
-main
 
 ## Déclaration du propriétaire
 > « Le site IKA SÔ est en cours de développement. À ce stade, je n’apporte aucune garantie sur sa conformité juridique ou réglementaire. Une fois le développement terminé et avant le lancement, je produirai les différents documents juridiques nécessaires à l’activation de toutes les fonctionnalités soumises à une loi ou à une obligation juridique. »
@@ -117,7 +126,6 @@ Détail : tableau final de `docs/audit/AUDIT_ANALYTICS_2026-11-27.md`.
 
 ## Prochaine tâche exacte
 Après le déploiement, le propriétaire contrôle sur le site : le Centre des activations (cases CRM et Premium comprises), une fiche annonce et l’Observatoire. Puis, à autoriser : interrupteurs manquants par petits lots (commentaires, avis, messagerie), activés par défaut, sur branche dédiée.
- main
 
 ## 7. Instructions au prochain agent
 
