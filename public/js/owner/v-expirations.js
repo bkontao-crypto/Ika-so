@@ -7,7 +7,7 @@ const ACTION = { PUBLICATION_START: "Début de publication", WARNING_SENT: "Aver
 const fr = (iso) => (iso ? new Date(iso).toLocaleString("fr-FR", { timeZone: "UTC" }) : "—");
 
 export function expirationsView(ctx) {
-  const view = h("div", { class: "view stack" });
+  const view = h("div", { class: "view stack", style: "grid-template-columns:minmax(0,1fr)" }); // colonne bornée : le tableau défile au lieu d'élargir la page
   const filters = {};
   const settingsBox = h("div"); const statsBox = h("div"); const listBox = h("div");
 
@@ -50,7 +50,7 @@ export function expirationsView(ctx) {
 
   function table(items) {
     if (!items.length) return empty("Aucune annonce ne correspond.", "search");
-    return h("div", { style: "overflow:auto" }, h("table", { class: "table" },
+    return h("div", { class: "tablewrap" }, h("table", null,
       h("thead", null, h("tr", null, ["Annonce", "Propriétaire", "Type", "Statut", "Début", "Fin", ""].map((t) => h("th", null, t)))),
       h("tbody", null, items.flatMap((it) => {
         const holder = h("div");
@@ -94,7 +94,7 @@ export function expirationsView(ctx) {
   view.append(
     panel("Gestion des expirations", "Avertissements, archivage automatique et plafond de prolongation. Aucune annonce n'est jamais supprimée automatiquement.", settingsBox),
     panel("Indicateurs", "Selon les filtres choisis ci-dessous (période = date de fin de publication).", statsBox),
-    panel("Annonces", "Détail et historique de chaque annonce.", h("div", { class: "stack" }, filterBar(), listBox)));
+    panel("Annonces", "Détail et historique de chaque annonce.", h("div", { class: "stack", style: "grid-template-columns:minmax(0,1fr)" }, filterBar(), listBox)));
   load();
   return view;
 }
