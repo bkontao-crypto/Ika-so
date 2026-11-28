@@ -15,6 +15,7 @@ import { createSocial } from "./social.js";
 import { createGeo } from "./geo.js";
 import { createImports } from "./imports.js";
 import { createListings } from "./listings.js";
+import { createListingExpiry } from "./listing-expiry.js";
 import { createProperties } from "./properties.js";
 import { selectProvider } from "../payments/providers.js";
 import { createModeration } from "./moderation.js";
@@ -49,8 +50,8 @@ import { createContactCentral } from "./contact-central.js";
 import { createCentralDesk } from "./contact-central-desk.js";
 
 /**
- * Assemble les services métier. `db` doit offrir query(texte, paramètres) -> lignes.
- * `sendSms(numéro, texte)` est injectable : Twilio en production, un faux dans les tests.
+- Assemble les services métier. `db` doit offrir query(texte, paramètres) -> lignes.
+- `sendSms(numéro, texte)` est injectable : Twilio en production, un faux dans les tests.
  */
 export function createServices({ db, config, sendSms, paymentProvider, notifiers = [], notifier: givenNotifier = null, logger = null, sendEmail = null, backup: givenBackup } ) {
   const ctx = { db, config, sendSms, sendEmail, paymentProvider, notifiers };
@@ -67,11 +68,11 @@ export function createServices({ db, config, sendSms, paymentProvider, notifiers
   const engagement = createEngagement(ctx, accounts, { alertsEnabled: async () => (await ruleExceptions.official()).alertsEnabled });
   const imports = createImports(ctx, accounts, listings);
   const moderation = createModeration(ctx, accounts, engagement);
-const moderationAudit = createModerationAudit(ctx);
-const crm = createCrm(ctx);
-const whatsapp = createWhatsApp(ctx);
-const superadminSettings = createSuperadminSettings(ctx);
-const consentServices = createConsentServicesReader(superadminSettings);
+  const moderationAudit = createModerationAudit(ctx);
+  const crm = createCrm(ctx);
+  const whatsapp = createWhatsApp(ctx);
+  const superadminSettings = createSuperadminSettings(ctx);
+  const consentServices = createConsentServicesReader(superadminSettings);
   const modules = createModules(superadminSettings);
   const seo = createSeo(ctx, listings);
   const rights = createRights(ctx, accounts);
@@ -114,6 +115,8 @@ const consentServices = createConsentServicesReader(superadminSettings);
   const requestsHub = createRequestsHub({ db, ownerDelegations, notify: (userId, note) => engagement.notify(userId, note) });
   const social = createSocial({ db, accounts, notify: engagement.notify });
   const alerts = createAlerts({ db, accounts, rules: ruleExceptions, moderationAudit, engagement });
+  // Durée de publication : expiration, avertissements, archivage automatique (tâche lancée par server/index.js).
+  const listingExpiry = createListingExpiry({ db, accounts, settings: superadminSettings, engagement, moderationAudit });
   const discover = createDiscover({ db, accounts, rules: ruleExceptions, engagement, moderationAudit, requestsHub });
   const premiumRequests = createPremiumRequests({ requestsHub, db, accounts, notify: (userId, note) => engagement.notify(userId, note), superadminSettings, moderationAudit, payments, rules: ruleExceptions, modules });
   const starBadge = createStarBadge({ db, accounts, superadminSettings, requestsHub, moderationAudit, notify: (userId, note) => engagement.notify(userId, note) });
@@ -133,10 +136,8 @@ const consentServices = createConsentServicesReader(superadminSettings);
   const advertiserApplications = createAdvertiserApplications({ db, accounts, notify: (userId, note) => engagement.notify(userId, note) });
   const featuredRequests = createFeaturedRequests({ db, accounts, moderation, notify: (userId, note) => engagement.notify(userId, note), getPolicy: () => superadminSettings.get(POLICY_KEY) });
   const activations = createActivations({ db, config, accounts, superadminSettings, ruleExceptions, ownerCenter, starBadge, analytics, consentServices, moderationAudit });
-feature/systeme-economique-ika-so
-  return { monetization, activations, social, alerts, discover, ruleExceptions, userCenter, requestsHub, featuredRequests, premiumRequests, starBadge, superadminSettings, consentServices, modules, db, whatsapp, crm, moderationAudit, accounts, listings, properties, moderation, trust, engagement, imports, seo, payments, rights, reviews, notifier, geo, advertiserProfiles, analytics, stats, homepageSettings, siteHeader, homeForms, partners, places, ownerCenter, observatory, ownerDelegations, permissionGrants, advertiserCenter, advertiserApplications };
-  return { activations, social, alerts, discover, ruleExceptions, userCenter, requestsHub, featuredRequests, premiumRequests, starBadge, superadminSettings, consentServices, modules, db, whatsapp, crm, moderationAudit, accounts, listings, properties, moderation, trust, engagement, imports, seo, payments, rights, reviews, notifier, geo, advertiserProfiles, analytics, stats, homepageSettings, siteHeader, homeForms, partners, places, ownerCenter, observatory, ownerDelegations, permissionGrants, advertiserCenter, advertiserApplications, contactCentral, centralDesk };
- main
+
+  return { monetization, activations, social, alerts, discover, ruleExceptions, userCenter, requestsHub, featuredRequests, premiumRequests, starBadge, superadminSettings, consentServices, modules, db, whatsapp, crm, moderationAudit, accounts, listings, listingExpiry, properties, moderation, trust, engagement, imports, seo, payments, rights, reviews, notifier, geo, advertiserProfiles, analytics, stats, homepageSettings, siteHeader, homeForms, partners, places, ownerCenter, observatory, ownerDelegations, permissionGrants, advertiserCenter, advertiserApplications, contactCentral, centralDesk };
 }
 
 export { createTwilioSender } from "../lib/sms.js";
