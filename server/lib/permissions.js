@@ -7,7 +7,7 @@ import { badRequest, forbidden } from "./errors.js";
 const MOD = ["moderation.review", "moderation.restrict", "trust.proof_review"];
 const ADMIN_ONLY = ["trust.agency_badge", "trust.badge_remove", "trust.blacklist", "account.ban", "payments.manage", "audit.read", "analytics.read", "contenu.gerer"];
 const SUPER_ONLY = ["premium.decide", "staff.role_change", "superadmin.slot_manage", "permissions.grant", "offres.tarifs", "owner.stats"];
-// Système économique (migration 096) : SUPERADMIN seul ; délégables individuellement, sauf « economie.modules ».
+// Système économique (migration 098) : SUPERADMIN seul ; délégables individuellement, sauf « economie.modules ».
 export const ECONOMY_PERMISSIONS = Object.freeze(["economie.modules", "economie.revenus", "economie.paiements", "economie.tarifs", "economie.produits",
   "economie.commissions", "economie.retraits", "economie.remboursements", "economie.partenaires", "economie.campagnes", "economie.rapports"]);
 
