@@ -43,6 +43,7 @@ import { createPartners } from "./partners.js";
 import { createPlaces } from "./places.js";
 import { createBackupRunner } from "../lib/backup.js";
 import { createContactCentral } from "./contact-central.js";
+import { createCentralDesk } from "./contact-central-desk.js";
 
 /**
  * Assemble les services métier. `db` doit offrir query(texte, paramètres) -> lignes.
@@ -87,6 +88,21 @@ const consentServices = createConsentServicesReader(superadminSettings);
   advertiserProfiles.recordContact = (userId, advertiserId, kind) => contactCentral.wrapProfileContact(profileContactBase, userId, advertiserId, kind);
   const profileBlockBase = advertiserProfiles.publicBlock.bind(advertiserProfiles);
   advertiserProfiles.publicBlock = (advertiserId, opts) => contactCentral.wrapProfileBlock(profileBlockBase, advertiserId, opts);
+  // Messagerie : les annonces et profils couverts écrivent à la boîte commune (comptes désignés), jamais au propriétaire.
+  // Réglage éteint = messagerie d'origine ; un fil central déjà ouvert reste fermé au propriétaire même après extinction.
+  const centralDesk = createCentralDesk({ db, accounts, contactCentral, notify: (userId, note) => engagement.notify(userId, note) });
+  const sendToListingBase = engagement.sendToListing.bind(engagement);
+  engagement.sendToListing = (userId, listingId, body) => centralDesk.sendToListing(sendToListingBase, userId, listingId, body);
+  const sendToPublicationBase = engagement.sendToPublication.bind(engagement);
+  engagement.sendToPublication = (userId, publicationId, body) => centralDesk.sendToPublication(sendToPublicationBase, userId, publicationId, body);
+  const replyBase = engagement.reply.bind(engagement);
+  engagement.reply = (userId, threadId, body) => centralDesk.reply(replyBase, userId, threadId, body);
+  const threadsBase = engagement.threads.bind(engagement);
+  engagement.threads = (userId) => centralDesk.personalThreads(threadsBase, userId);
+  const threadBase = engagement.thread.bind(engagement);
+  engagement.thread = (userId, threadId) => centralDesk.personalThread(threadBase, userId, threadId);
+  const unreadCountsBase = engagement.unreadCounts.bind(engagement);
+  engagement.unreadCounts = (userId) => centralDesk.personalUnread(unreadCountsBase, userId);
   const phoneRequired = async (userId) => (await ruleExceptions.official()).phoneConfirmedForPremium && !(await ruleExceptions.activeKeys(userId)).has("phone");
   const payments = createPayments(ctx, accounts, ctx.paymentProvider !== undefined ? ctx.paymentProvider : selectProvider(config), (fields) => analytics.emit("payment_completed", fields), () => superadminSettings.get(POLICY_KEY), phoneRequired);
   const ownerDelegations = createOwnerDelegations({ db, accounts });
@@ -111,7 +127,7 @@ const consentServices = createConsentServicesReader(superadminSettings);
   const advertiserCenter = createAdvertiserCenter({ db, accounts, ruleExceptions });
   const advertiserApplications = createAdvertiserApplications({ db, accounts, notify: (userId, note) => engagement.notify(userId, note) });
   const featuredRequests = createFeaturedRequests({ db, accounts, moderation, notify: (userId, note) => engagement.notify(userId, note), getPolicy: () => superadminSettings.get(POLICY_KEY) });
-  return { social, alerts, discover, ruleExceptions, userCenter, requestsHub, featuredRequests, premiumRequests, starBadge, superadminSettings, consentServices, db, whatsapp, crm, moderationAudit, accounts, listings, properties, moderation, trust, engagement, imports, seo, payments, rights, reviews, notifier, geo, advertiserProfiles, analytics, stats, homepageSettings, siteHeader, homeForms, partners, places, ownerCenter, observatory, ownerDelegations, permissionGrants, advertiserCenter, advertiserApplications, contactCentral };
+  return { social, alerts, discover, ruleExceptions, userCenter, requestsHub, featuredRequests, premiumRequests, starBadge, superadminSettings, consentServices, db, whatsapp, crm, moderationAudit, accounts, listings, properties, moderation, trust, engagement, imports, seo, payments, rights, reviews, notifier, geo, advertiserProfiles, analytics, stats, homepageSettings, siteHeader, homeForms, partners, places, ownerCenter, observatory, ownerDelegations, permissionGrants, advertiserCenter, advertiserApplications, contactCentral, centralDesk };
 }
 
 export { createTwilioSender } from "../lib/sms.js";
