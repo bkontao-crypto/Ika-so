@@ -58,7 +58,7 @@ Le script SQL de rollback ne doit jamais contenir de suppression de la colonne `
 
 1. **Conservation** : aucune annonce `EXPIRED` ou `ARCHIVED` ne peut être supprimée définitivement, ni par la commande de rétention, ni par un autre traitement.
 2. **Délai initial** : l'archivage automatique intervient après 30 jours par défaut. Le Superadmin peut régler ce délai. L'archivage ne supprime pas l'annonce ni son historique.
-3. **Anciennes annonces** : les lignes avec `expires_at` nul, passé ou futur doivent être recensées en lecture seule avant toute régularisation. Aucun UPDATE massif n'est autorisé sans validation explicite.
+3. **Anciennes annonces** : exécuter `DATABASE_URL=… npm run audit:listing-expiry` pour obtenir les volumes par statut, sans modifier aucune donnée. Les lignes avec `expires_at` nul, passé ou futur doivent être examinées avant toute régularisation. Aucun UPDATE massif n'est autorisé sans validation explicite.
 4. **Annonces programmées** : leurs dates doivent pouvoir être modifiées par le propriétaire depuis son espace, avec validation côté serveur.
 5. **Historique** : la soumission, l'approbation, le refus, les transitions automatiques et les actions du propriétaire doivent être traçables.
 6. **Service Worker** : après toute modification de fichiers publics, exécuter `npm run stamp-sw` puis vérifier `npm run stamp-sw:check`.
