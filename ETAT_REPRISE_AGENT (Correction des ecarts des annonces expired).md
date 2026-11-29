@@ -1,10 +1,10 @@
 # ÉTAT DE REPRISE — Correction des écarts des annonces expirées
 
 - Créé le : 29 novembre 2026
-- Dernière mise à jour : 29 novembre 2026 (création, aucun écart corrigé)
-- Branche de suivi : `fix/ecarts-annonces-expirees` (issue de `main` au commit `9d12aa9`)
+- Dernière mise à jour : 29 novembre 2026 — E1 et E2 corrigés (non vérifiés par exécution)
+- Branche de suivi : `fix/ecarts-annonces-expirees` (issue de `main` au commit `9d12aa9` ; non fusionnée)
 - Fonctionnalité suivie : durées de publication et annonces expirées (cahier du 27/11/2026), déjà fusionnée dans `main` par la PR n°21 (28/11/2026 à 20:57)
-- Statut général : en cours — 11 écarts ouverts, 2 décisions du propriétaire en attente
+- Statut général : en cours — 2 écarts réalisés non vérifiés (E1, E2), 8 ouverts, 1 bloqué ; 2 décisions du propriétaire en attente
 
 ## 0. Règles de ce fichier
 
@@ -32,14 +32,14 @@
 | D1 | `server/lib/retention.js` : exclure `EXPIRED` et `ARCHIVED` de la purge à 12 mois, ou la garder à la demande seulement ? | La commande manuelle `--apply --confirm=PURGER` peut supprimer des annonces archivées, contraire à « aucune suppression définitive » |
 | D2 | Plafond de la durée initiale d'une annonce (avant mise en ligne) : oui (valeur ?) ou non ? | Un propriétaire peut choisir une date de fin très lointaine avant la modération |
 
-## 3. Écarts ouverts
+## 3. Écarts
 
-| Réf. | Cahier | Écart constaté (preuve) | Action de correction | Fichiers probables | Statut |
+| Réf. | Cahier | Écart constaté (preuve) | Action de correction | Fichiers | Statut |
 |---|---|---|---|---|---|
-| E1 | §7, §13 | `server/services/discover.js` (carte d'une annonce republiée, contrôle de republication) filtre sur `status = 'PUBLISHED'` sans `expires_at` : visible jusqu'à ~1 min après l'échéance (lu le 29/11) | Ajouter `and (expires_at is null or expires_at > now())` aux 2 requêtes | `server/services/discover.js` | À FAIRE |
-| E2 | §7, §13 | `server/services/geo.js` `getPublic` filtre sur le statut seul : même délai (lu le 29/11) | Même condition | `server/services/geo.js` | À FAIRE |
+| E1 | §7, §13 | `discover.js` (carte d'une annonce republiée, contrôle de republication) filtrait sur `status = 'PUBLISHED'` sans `expires_at` : visible jusqu'à ~1 min après l'échéance (lu le 29/11) | Condition `(expires_at is null or expires_at > now())` ajoutée aux 2 requêtes (lues ensuite dans le fichier poussé) | `server/services/discover.js` | RÉALISÉ NON VÉRIFIÉ |
+| E2 | §7, §13 | `geo.js` `getPublic` filtrait sur le statut seul : même délai (lu le 29/11) | Même condition ajoutée à la requête publique | `server/services/geo.js` | RÉALISÉ NON VÉRIFIÉ |
 | E3 | §7, §13 | Autres services filtrant `PUBLISHED` **non lus** : `engagement.js`, `social.js`, `trust.js`, `reviews.js`, `advertiser-center.js`, `user-center.js`, `premium-requests.js`, `owner-center.js`, `rule-exceptions.js`, `file-storage.js`, `stats.js` | Lire chacun ; corriger ou consigner « sans objet » avec preuve | voir liste | À FAIRE |
-| E4 | §11 | La création de l'annonce n'est pas dans `ika_listing_events` (reste dans `ika_audit`, action `LISTING_SUBMIT`) ; la validation par la modération non plus | Ajouter les événements création et validation (et refus) à l'historique | `server/services/listings.js`, `server/services/moderation.js` | À FAIRE |
+| E4 | §11 | La création de l'annonce n'est pas dans `ika_listing_events` (reste dans `ika_audit`, action `LISTING_SUBMIT`) ; la validation par la modération non plus | Ajouter les événements création, validation et refus à l'historique | `server/services/listings.js`, `server/services/moderation.js` | À FAIRE |
 | E5 | §9 | Filtre « type de bien » du tableau Superadmin écrit en dur (Terrain, Maison, Appartement, Studio) ; la migration 052 laisse supposer « Commercial » et « Bureau » (non lu dans le code) | Lire `CATEGORIES` dans `server/lib/rules.js` et l'utiliser | `public/js/owner/v-expirations.js` | À FAIRE |
 | E6 | §10 | « Archivée automatiquement » non distinguée dans « Mes annonces » (la carte annonce ne porte pas `archived_mode`) | Exposer le mode d'archivage dans la carte propriétaire et l'afficher | `server/services/cards.js`, `public/js/pages/account.js` | À FAIRE |
 | E7 | §2 | Une annonce `SCHEDULED` n'est pas modifiable (`listings.update` refuse ce statut) : ses dates ne se changent pas | Autoriser les dates d'une annonce programmée (écran ou route dédiée) | `server/services/listings.js`, `public/js/pages/account.js` | À FAIRE |
@@ -48,20 +48,23 @@
 | E10 | §16 | `CAHIER_DES_CHARGES.md` et `ARCHITECTURE_TECHNIQUE.md` non mis à jour avec la fonctionnalité | Ajouter une section courte dans chacun | les deux fichiers racine | À FAIRE |
 | E11 | §16 | `ETAT_REPRISE_AGENT.md` : la fusion de la PR n°21 y a inséré mon texte avec des lignes parasites, supprimé « Ordre de lecture » et « Consignes permanentes », et écrit « non fusionnée ». État actuel non relu | Relire le fichier sur `main` ; **à corriger seulement avec l'accord du propriétaire et en coordination avec l'autre agent** | `ETAT_REPRISE_AGENT.md`, `SUIVI_EXECUTION.md`, `docs/EXPIRATIONS_ANNONCES.md` (mentions « non fusionnée », numéro 097) | BLOQUÉ (accord requis) |
 
-## 4. Points à confirmer avant correction
+## 4. Points à confirmer
 
-- Le délai d'une minute (E1, E2) est-il acceptable pour le propriétaire, ou la correction est-elle exigée ? Elle est peu risquée (une condition SQL).
 - Le test PostgreSQL de la CI s'exécute-t-il vraiment (et non ignoré) ? Le détail du journal de la CI n'a pas été consulté.
+- E1/E2 : la CI s'exécute sur une Pull Request ; sans PR, aucune vérification automatique n'a lieu sur cette branche.
 
 ## 5. Journal des corrections
 
 | Date | Écart | Action | Fichiers | Vérification exécutée | Commit |
 |---|---|---|---|---|---|
-| 29/11/2026 | — | Création du fichier de suivi | ce fichier | Aucune (documentaire) | — |
+| 29/11/2026 | — | Création du fichier de suivi | ce fichier | Aucune (documentaire) | `c9ed994` |
+| 29/11/2026 | E1 | Condition `expires_at` dans la carte de republication et le contrôle de republication de Découvrir | `server/services/discover.js` | Lecture du fichier avant et après ; `test/discover.test.js` lu : ne touche pas ces requêtes ; **aucun test exécuté** | `7266e60` |
+| 29/11/2026 | E2 | Condition `expires_at` dans `getPublic` | `server/services/geo.js` | Lecture avant et après ; **aucun test exécuté** | `ba46fa4` |
+| 29/11/2026 | E1, E2 | Test ajouté (base factice : la requête contient la condition ; republication d'une annonce échue refusée en 404) | `test/annonces-expirees-ecarts.test.js` | **Non exécuté** : le test dépend de fichiers du dépôt que je n'ai pas pu cloner ; à lancer en CI ou en local avec `node --test test/annonces-expirees-ecarts.test.js` | `00f3a39` |
 
 ## 6. Prochaine tâche exacte
 
-Après décision D1 et D2 : corriger **E1 et E2** (une condition SQL dans chaque requête), les couvrir par un test, puis mettre à jour la section 3 et la section 5 de ce fichier. Ensuite **E3** (lecture des services restants).
+**E3** : lire un par un `engagement.js`, `social.js`, `trust.js`, `reviews.js`, `advertiser-center.js`, `user-center.js`, `premium-requests.js`, `owner-center.js`, `rule-exceptions.js`, `file-storage.js`, `stats.js` ; pour chaque requête qui expose une annonce au public, ajouter la condition `expires_at` ou consigner « sans objet » avec la ligne lue. Mettre à jour la section 3 et la section 5 après chaque service. Avant : faire exécuter `node --test test/annonces-expirees-ecarts.test.js` (E1, E2).
 
 ## 7. Fichiers à consulter par le prochain agent
 
