@@ -1,16 +1,25 @@
-// Crédits de publication payés (Phase 3B). Un crédit est créé par l'activateur PUBLICATION quand une commande est payée (webhook signé),
+// Crédits de publication payés (Phase 3B). Un crédit est créé par l'activateur PUBLICATION (ou SUBSCRIPTIONS, avec annonces incluses) quand une commande est payée (webhook signé),
 // puis consommé par la création d'une annonce qui dépasse le quota gratuit (listings.create), dans la même transaction que l'annonce.
 // Monétisation coupée (général, module ou catégorie) : aucun crédit n'est utilisé, le plafond gratuit s'applique comme avant.
+// Exception décidée par le propriétaire (29 nov. 2026) : un abonnement Premium actif ouvre la publication même si le module PUBLICATION (ou la catégorie du compte) est fermé ;
+// la coupure générale de la monétisation reste prioritaire.
 
 export function createPublicationCredits({ db, monetization }) {
   // `monetization` peut être fourni tardivement (fonction) : le service est créé avant le Monetization Manager dans createServices.
   const manager = typeof monetization === "function" ? monetization : () => monetization;
 
   return {
-    /** Le module PUBLICATION est-il autorisé pour ce compte ? Toute erreur = fermé. */
+    /**
+     * La publication payante est-elle autorisée pour ce compte ? Oui si le module PUBLICATION l'est, ou si la monétisation est allumée
+     * en général et que le compte a un abonnement Premium en cours. Toute erreur = fermé.
+     */
     async open(userId) {
       try {
-        return (await manager()?.moduleOpen(userId, "PUBLICATION")) === true;
+        const m = manager();
+        if ((await m?.moduleOpen(userId, "PUBLICATION")) === true) return true;
+        if ((await m?.config())?.enabled !== true) return false; // coupure générale : rien ne passe
+        const rows = await db.query("select 1 from ika_profiles where user_id = $1 and premium_until > now()", [userId]);
+        return rows.length > 0;
       } catch {
         return false;
       }
