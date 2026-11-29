@@ -118,6 +118,10 @@ export function createModeration(ctx, accounts, engagement) {
           [id],
         );
         if (!updated[0]) throw conflict("Annonce déjà traitée.");
+        await db.query(
+          "insert into ika_listing_events (listing_id, actor_id, actor_kind, action, old_value, new_value) values ($1,$2,'STAFF','APPROVE','PENDING',$3)",
+          [id, userId, updated[0].status],
+        );
         await accounts.audit(userId, "APPROVE", id, updated[0].status === "SCHEDULED" ? "programmée" : "");
         // Alertes immédiates : annonceur prévenu, puis personnes dont une recherche enregistrée correspond (à la publication effective).
         const owner = await db.query("select owner_id, title from ika_listings where id = $1", [id]);
@@ -136,6 +140,10 @@ export function createModeration(ctx, accounts, engagement) {
         [id, reason],
       );
       if (!updated[0]) throw conflict("Annonce déjà traitée.");
+      await db.query(
+        "insert into ika_listing_events (listing_id, actor_id, actor_kind, action, old_value, new_value) values ($1,$2,'STAFF','REJECT','PENDING','REJECTED')",
+        [id, userId],
+      );
       await accounts.audit(userId, "REJECT", id, reason);
       const owner = await db.query("select owner_id, title from ika_listings where id = $1", [id]);
       await engagement.notify(owner[0].owner_id, { kind: "LISTING_REJECTED", title: `Annonce refusée : ${owner[0].title}`, body: reason, link: "#/mes-annonces" });
