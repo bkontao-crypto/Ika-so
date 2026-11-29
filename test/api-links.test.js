@@ -17,6 +17,8 @@ routes.push(...[...fs.readFileSync(path.join(root, "server/routes/contact.js"), 
 routes.push(...[...fs.readFileSync(path.join(root, "server/routes/visits.js"), "utf8").matchAll(/router\.(get|post|put|delete|patch)\(\s*"([^"]+)"/g)].map((m) => [m[1].toUpperCase(), `/me/visits${m[2] === "/" ? "" : m[2]}`]));
 // Routes des expirations d'annonces : fichier à part, monté sous /api (server/app.js).
 routes.push(...[...fs.readFileSync(path.join(root, "server/routes/expirations.js"), "utf8").matchAll(/router\.(get|post|put|delete|patch)\(\s*"([^"]+)"/g)].map((m) => [m[1].toUpperCase(), m[2]]));
+// Routes du journal financier (lecture seule) : fichier à part, monté sous /api/staff/economy/journal (server/app.js).
+routes.push(...[...fs.readFileSync(path.join(root, "server/routes/economy-journal.js"), "utf8").matchAll(/router\.(get|post|put|delete|patch)\(\s*"([^"]+)"/g)].map((m) => [m[1].toUpperCase(), `/staff/economy/journal${m[2] === "/" ? "" : m[2]}`]));
 const seg = (p) => p.split("/").filter(Boolean);
 const exists = (method, p) => routes.some(([rm, rp]) => rm === method && seg(rp).length === seg(p).length && seg(rp).every((s, i) => s.startsWith(":") || seg(p)[i].startsWith(":") || s === seg(p)[i]));
 

@@ -12,9 +12,11 @@ import { buildSeoRoutes } from "./routes/seo.js";
 import { buildWhatsAppInboxRoutes } from "./routes/whatsapp-inbox.js";
 import { buildContactCentralRoutes } from "./routes/contact-central.js";
 import { buildExpirationRoutes } from "./routes/expirations.js";
+import { buildJournalRoutes } from "./routes/economy-journal.js";
 import { buildContactRoutes } from "./routes/contact.js";
 import { buildVisitRoutes } from "./routes/visits.js";
 import { createContactMessages } from "./services/contact-messages.js";
+import { createFinancialJournal } from "./services/financial-journal.js";
 import { createVisitPlanning } from "./services/visit-planning.js";
 import { createEmailSender } from "./lib/email.js";
 import { readFile } from "node:fs/promises";
@@ -118,6 +120,8 @@ export function createApp({ services, config, logger = createLogger({ level: "er
   if (services.contactCentral) app.use("/api/contact-central", buildContactCentralRoutes({ contactCentral: services.contactCentral, desk: services.centralDesk ?? null, modules: services.modules ?? null, requireUser, limiter }));
   // Durée de publication : montées avant les routes générales (traitent Vendu / Louée / Archiver / Prolonger côté serveur, laissent le reste passer).
   if (services.listingExpiry) app.use("/api", buildExpirationRoutes({ expiry: services.listingExpiry, accounts: services.accounts, analytics: services.analytics, requireUser, limiter }));
+  // Journal financier (Phase 5, lot 2) : lecture seule, aucune route d'écriture. La permission « economie.revenus » est revérifiée par le service à chaque appel.
+  if (services.db && services.accounts) app.use("/api/staff/economy/journal", buildJournalRoutes({ journal: createFinancialJournal({ db: services.db, accounts: services.accounts }), requireUser, limiter }));
   // Formulaire de contact du bas de page : enregistré pour le personnel (même boîte que les formulaires de l'accueil),
   // avec un e-mail d'alerte en plus quand le fournisseur d'e-mail et CONTACT_EMAIL_TO sont configurés.
   if (services.db) {
