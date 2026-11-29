@@ -127,15 +127,15 @@ Activer exige `confirm: true` (sinon 400). Chaque changement est inscrit dans `i
 - Quota gratuit = plafond existant d'annonces actives (`listingCapIndividual` / `listingCapAgency`, 0 = illimité). Aucun nouveau réglage.
 - Activateur `PUBLICATION` : une commande payée crée des crédits sur le compte (`ika_publication_credits`, migration 102), sans cible. Le paiement ne publie rien : la modération décide.
 - `listings.create` : au-delà du quota, et si les interrupteurs (général, module, catégorie du compte : `monetization.moduleOpen`) sont ouverts, un crédit libre est consommé dans la transaction de création. Fermé = plafond d'origine. Après sa première annonce un compte est « annonceur » : ouvrir aussi la catégorie `ADVERTISER`.
+- **Exception : un abonnement actif ouvre la publication** (décision du propriétaire, 29/11/2026). `publicationCredits.open` (`server/services/publication-credits.js`) est vrai si le module PUBLICATION l'est, OU si la monétisation est allumée en général ET que le compte a un Premium en cours (`ika_profiles.premium_until > now()`). La coupure générale reste prioritaire ; toute erreur = fermé. Un crédit libre reste nécessaire pour dépasser le quota : un abonné sans annonces incluses voit toujours le message de plafond. Test : `test/publication-abonnement-ouvre.test.js`.
 - Période payée (`period_ends_at`) : fixée à la première validation, depuis le début effectif ; borne la date de fin ; jamais relancée par une nouvelle validation. Une annonce programmée ne peut pas dépasser la durée payée.
 - Une annonce n'est hors quota gratuit que pendant sa période payée : prolongée au-delà, elle y revient.
-- Annonce refusée : elle garde son crédit (nouvel envoi possible). Remboursement : seuls les crédits libres sont retirés.
+- Annonce refusée : elle garde son crédit (nouvel envoi possible). Remboursement : seuls les crédits libres sont retirés ; les crédits déjà utilisés ne sont pas repris (décision du propriétaire, 29/11/2026).
 - Écran client : `#/formules` (`public/js/pages/formules.js`) pour publication, mise en avant et abonnement ; commandes en attente à payer ou annuler.
 - Retour arrière : `scripts/rollback/102_credits_publication_down.sql`, avant ceux des 101 et 100.
 - Nombre d'annonces par formule (migration 103) : le champ `quantity` du produit = annonces incluses dans UN achat, réglable dans le Centre propriétaire (1 à 1000). La commande le fige (`ika_order_items.listings_included`) : changer le produit ensuite ne touche ni les commandes ni les crédits existants.
   - PUBLICATION : crédits = annonces incluses × nombre d'achats, chacun de la durée du produit. Champ vide = 1 annonce par achat (comportement d'avant).
-  - SUBSCRIPTIONS : les annonces incluses s'ajoutent au quota gratuit pendant toute la durée achetée (durée du produit × achats). Champ vide = Premium seul.
+  - SUBSCRIPTIONS : les annonces incluses s'ajoutent au quota gratuit pendant toute la durée achetée (durée du produit × achats), décision validée par le propriétaire le 29/11/2026. Champ vide = Premium seul.
   - SPONSORED : toujours une annonce par achat (le champ est ignoré).
   - Remboursement : seuls les crédits libres de la commande sont retirés, pour les deux modules.
-  - Limite connue : un crédit d'abonnement se consomme comme les autres, donc seulement si le module PUBLICATION et la catégorie du compte sont ouverts.
 - Retour arrière de 103 : `scripts/rollback/103_annonces_par_formule_down.sql`, avant celui de 102.
