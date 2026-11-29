@@ -204,7 +204,7 @@ export function createMonetization({ db, accounts, superadminSettings, moderatio
       const name = str(input.name, 80);
       if (name.length < 2) errors.push("Nom obligatoire.");
       const quantity = intOrNull(input.quantity);
-      if (quantity !== null && !(Number.isInteger(quantity) && quantity > 0)) errors.push("Quantité invalide.");
+      if (quantity !== null && !(Number.isInteger(quantity) && quantity > 0 && quantity <= 1000)) errors.push("Quantité invalide.");
       if (errors.length) throw badRequest(errors.join(" "));
       const [country] = await db.query("select currency from ika_countries where code = $1", [draft.country]);
       if (!country) throw badRequest("Pays inconnu.");
