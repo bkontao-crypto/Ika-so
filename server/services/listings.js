@@ -11,6 +11,7 @@ import {
 } from "../lib/rules.js";
 import { readSearch } from "../lib/search.js";
 import { newId } from "../lib/security.js";
+import { needsCredit } from "../lib/publication-credits.js";
 import { readPublicImage, storePublicImage } from "../lib/file-storage.js";
 import { buildPriceHistory } from "../lib/price-history.js";
 import { DRAFT_MAX_BYTES, isEmptyDraft, sanitizeDraft } from "../lib/drafts.js";
@@ -19,8 +20,11 @@ import { LISTING_COLUMNS, listingColumns, toCard } from "./cards.js";
 
 const OUTCOMES = ["SOLD", "RENTED", "ARCHIVED", "RESUBMIT", "RENEW"];
 
-/** `listingCap(userId)` : plafond d'annonces actives du compte, 0 = illimité (réglage officiel du superadmin). */
-export function createListings(ctx, accounts, trust, listingCap = async () => 0) {
+/**
+ * `listingCap(userId)` : plafond d'annonces actives du compte, 0 = illimité (réglage officiel du superadmin) : c'est le quota gratuit.
+ * `credits` : crédits de publication payés ; absent ou module PUBLICATION fermé, le plafond s'applique sans exception.
+ */
+export function createListings(ctx, accounts, trust, listingCap = async () => 0, credits = null) {
   const { db } = ctx;
 
   async function photoUrls(listingId, cover) {
@@ -132,9 +136,16 @@ export function createListings(ctx, accounts, trust, listingCap = async () => 0)
       );
       await trust.assertNotBlacklisted("PHONE", profile.phone);
       const cap = profile.staff_role === "USER" ? await listingCap(userId) : 0;
+      const capReached = () => `Plafond atteint : ${cap} annonce${cap > 1 ? "s" : ""} active${cap > 1 ? "s" : ""} au maximum pour votre type de compte. Retirez ou clôturez une annonce, ou contactez l'équipe.`;
+      let paid = false; // vrai : cette annonce dépasse le quota gratuit et consommera un crédit de publication
       if (cap > 0) {
         const used = Number((await db.query("select count(*)::int as n from ika_listings where owner_id = $1 and status in ('PENDING', 'PUBLISHED')", [userId]))[0]?.n ?? 0);
-        if (used >= cap) throw forbidden(`Plafond atteint : ${cap} annonce${cap > 1 ? "s" : ""} active${cap > 1 ? "s" : ""} au maximum pour votre type de compte. Retirez ou clôturez une annonce, ou contactez l'équipe.`);
+        const bonus = credits && used >= cap ? await credits.usedActive(db, userId) : 0;
+        if (needsCredit({ cap, used, bonus })) {
+          if (!credits || !(await credits.open(userId))) throw forbidden(capReached());
+          if (!(await credits.hasFree(db, userId))) throw forbidden(`${capReached()} Vous pouvez aussi acheter un crédit de publication (page « Formules »).`);
+          paid = true;
+        }
       }
       // Vérifier les règles métier avant de créer le moindre binaire : pas de fichier orphelin
       // si l'annonce est refusée pour doublon ou si la recherche de similarité échoue.
@@ -168,6 +179,8 @@ export function createListings(ctx, accounts, trust, listingCap = async () => 0)
           ],
         );
         await replacePhotos(tx, id, durablePhotos);
+        // Dernier crédit pris entre-temps par un autre envoi : tout est annulé.
+        if (paid && !(await credits.consume(tx, userId, id))) throw forbidden(capReached());
         // L'annonce est soumise : le brouillon serveur a rempli son rôle (même transaction, pas de brouillon fantôme).
         await tx.query("delete from ika_listing_drafts where user_id = $1", [userId]);
       });

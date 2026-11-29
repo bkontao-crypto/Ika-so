@@ -6,8 +6,9 @@
 - Les fiches précédentes sont dans l'historique git de ce fichier.
 
 ## 0. Avancement 3B (à lire en premier)
-- Fait, NON VÉRIFIÉ (`7f831b1`, `531dc63`) : migration 102 + retour arrière, `server/lib/publication-credits.js`, `server/services/publication-credits.js`, activateur `PUBLICATION`, `test/publication-credits-rules.test.js`. Choix en place : la commande donne des crédits au compte ; une annonce au-delà du quota gratuit en consomme un.
-- Reste : (1) créer le service et l'utiliser dans `listings.create` ; (2) écran client d'achat ; (3) tests PostgreSQL + navigateur ; (4) suivi et architecture.
+- Étape 1 FAITE, vérifiée en local (`npm test` 677/677, PostgreSQL 16) : crédits branchés dans `createServices`, `listings.create`, modération (période payée à partir de la 1re validation), `setDates` (annonce payée programmée). Bug corrigé : le module paraissait toujours fermé (`monetization.moduleOpen` ajouté). Colonne `period_ends_at` ajoutée à la migration 102 (branche non fusionnée). Test : `test/publication-payante-pg.test.js`. `test/commandes-pg.test.js` passe sur le module VERIFICATION (sans activateur).
+- Après la 1re annonce, un compte passe « annonceur » : activer aussi la catégorie ADVERTISER du module PUBLICATION.
+- Reste : (2) écran client d'achat ; (3) recette navigateur ; (4) suivi et architecture.
 - Les sections ci-dessous décrivent encore la 3A.
 
 ## 1. Dernière tâche

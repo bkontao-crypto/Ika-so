@@ -11,6 +11,7 @@ create table if not exists ika_publication_credits (
   duration_days integer not null check (duration_days > 0 and duration_days <= 3660),
   listing_id text references ika_listings (id) on delete set null,
   used_at timestamptz,
+  period_ends_at timestamptz, -- fin de la période payée, fixée à la première validation par la modération
   created_at timestamptz not null default now()
 );
 -- Crédits libres d'un compte (consommation dans l'ordre d'achat).

@@ -10,18 +10,20 @@ export function createPublicationCredits({ db, monetization }) {
     /** Le module PUBLICATION est-il autorisé pour ce compte ? Toute erreur = fermé. */
     async open(userId) {
       try {
-        const decision = await manager()?.check(userId, { module: "PUBLICATION" });
-        return decision?.allowed === true;
+        return (await manager()?.moduleOpen(userId, "PUBLICATION")) === true;
       } catch {
         return false;
       }
     },
 
-    /** Annonces encore actives qui ont consommé un crédit : elles ne comptent pas dans le quota gratuit. */
+    /**
+     * Annonces actives couvertes par un crédit dont la période payée n'est pas terminée : elles ne comptent pas dans le quota gratuit.
+     * Une annonce prolongée au-delà de sa période payée revient dans le quota gratuit (sinon un seul paiement vaudrait pour toujours).
+     */
     async usedActive(q, userId) {
       const [row] = await q.query(
         `select count(*)::int as n from ika_publication_credits c join ika_listings l on l.id = c.listing_id
-          where c.user_id = $1 and l.status in ('PENDING', 'PUBLISHED')`,
+          where c.user_id = $1 and l.status in ('PENDING', 'PUBLISHED') and (c.period_ends_at is null or c.period_ends_at > now())`,
         [userId],
       );
       return Number(row?.n ?? 0);
@@ -36,8 +38,8 @@ export function createPublicationCredits({ db, monetization }) {
     },
 
     /**
-     * Dans la transaction de création de l'annonce : verrouille un crédit libre, le lie à l'annonce et applique sa durée de publication
-     * (la modération conserve une date d'expiration future déjà posée). Renvoie null s'il n'y a plus de crédit libre.
+     * Dans la transaction de création de l'annonce : verrouille un crédit libre et le lie à l'annonce. La période payée ne commence
+     * qu'au début effectif de la publication (modération) : l'attente de validation ne la raccourcit pas. null = plus de crédit libre.
      */
     async consume(tx, userId, listingId) {
       const [credit] = await tx.query(
@@ -48,7 +50,6 @@ export function createPublicationCredits({ db, monetization }) {
       );
       if (!credit) return null;
       await tx.query("update ika_publication_credits set listing_id = $2, used_at = now() where id = $1", [credit.id, listingId]);
-      await tx.query("update ika_listings set expires_at = now() + ($2 || ' days')::interval where id = $1", [listingId, String(credit.duration_days)]);
       return { id: credit.id, durationDays: credit.duration_days };
     },
 
