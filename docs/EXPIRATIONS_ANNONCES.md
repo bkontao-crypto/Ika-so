@@ -10,7 +10,7 @@ Chaque annonce peut avoir une date de début (`starts_at`) et une date de fin (`
 3. envoie les avertissements (paliers réglables, par défaut J-7, J-3, J-1, jour J) ;
 4. archive automatiquement les annonces non traitées après le délai réglé (30 jours par défaut) : `ARCHIVED` avec `archived_mode = 'AUTO'`.
 
-Aucune annonce n'est jamais supprimée par ce système. La suppression de compte demandée par l'utilisateur reste inchangée.
+Aucune annonce expirée ou archivée n'est supprimée définitivement, y compris lors d'une demande de suppression de compte : elle est conservée, masquée et les données personnelles du titulaire sont anonymisées. Les annonces encore actives non protégées par un paiement restent soumises à la procédure de suppression de compte existante.
 
 ## 2. Choix de conception
 
