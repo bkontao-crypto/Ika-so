@@ -37,7 +37,7 @@ export function createDiscover({ db, accounts, rules, engagement, moderationAudi
   /** Joint la carte de l'original aux republications : annonce (titre, prix, photo) ou publication (auteur, extrait). Absent si l'original a disparu. */
   async function withShared(items, rows) {
     const ids = (t) => [...new Set(rows.filter((r) => r.shared_type === t).map((r) => r.shared_id))];
-    const listings = ids("LISTING").length ? await db.query("select id, title, price, neighborhood, image_url from ika_listings where id = any($1::text[]) and status = 'PUBLISHED' and visibility <> 'HIDDEN'", [ids("LISTING")]) : [];
+    const listings = ids("LISTING").length ? await db.query("select id, title, price, neighborhood, image_url from ika_listings where id = any($1::text[]) and status = 'PUBLISHED' and visibility <> 'HIDDEN' and (starts_at is null or starts_at <= now()) and (expires_at is null or expires_at > now())", [ids("LISTING")]) : [];
     const pubs = ids("PUBLICATION").length ? await db.query(`select pb.id, left(pb.content, 240) as content, coalesce(nullif(pr.full_name, ''), u.name) as name, (select ph.url from ika_publication_photos ph where ph.publication_id = pb.id order by ph.position limit 1) as photo
         from ika_publications pb join ika_users u on u.id = pb.user_id join ika_profiles pr on pr.user_id = pb.user_id where pb.id = any($1::text[]) and pb.status = 'PUBLISHED'`, [ids("PUBLICATION")]) : [];
     const L = new Map(listings.map((l) => [l.id, l])), P = new Map(pubs.map((p) => [p.id, p]));
@@ -127,7 +127,7 @@ export function createDiscover({ db, accounts, rules, engagement, moderationAudi
       if (shared?.id) {
         if (!["LISTING", "PUBLICATION"].includes(shared.type)) throw badRequest("Contenu à republier inconnu.");
         const ok = shared.type === "LISTING"
-          ? await db.query("select 1 from ika_listings where id = $1 and status = 'PUBLISHED' and visibility <> 'HIDDEN'", [String(shared.id).slice(0, 80)])
+          ? await db.query("select 1 from ika_listings where id = $1 and status = 'PUBLISHED' and visibility <> 'HIDDEN' and (starts_at is null or starts_at <= now()) and (expires_at is null or expires_at > now())", [String(shared.id).slice(0, 80)])
           : await db.query("select 1 from ika_publications where id = $1 and status = 'PUBLISHED'", [String(shared.id).slice(0, 80)]);
         if (!ok[0]) throw notFound("Le contenu à republier n'est plus disponible.");
         ref = { type: shared.type, id: String(shared.id).slice(0, 80) };
