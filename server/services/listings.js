@@ -17,7 +17,7 @@ import { DRAFT_MAX_BYTES, isEmptyDraft, sanitizeDraft } from "../lib/drafts.js";
 import { findSimilar, sameOwnerTitle } from "./duplicates.js";
 import { LISTING_COLUMNS, listingColumns, toCard } from "./cards.js";
 
-const OUTCOMES = ["SOLD", "RENTED", "ARCHIVED", "RESUBMIT", "RENEW"];
+const OUTCOMES = ["RESUBMIT"];
 
 /** `listingCap(userId)` : plafond d'annonces actives du compte, 0 = illimité (réglage officiel du superadmin). */
 export function createListings(ctx, accounts, trust, listingCap = async () => 0) {
@@ -286,13 +286,7 @@ export function createListings(ctx, accounts, trust, listingCap = async () => 0)
       if (!OUTCOMES.includes(outcome)) throw badRequest("Action inconnue.");
       const row = await ownListingRow(userId, id);
       if (!row) throw notFound("Annonce introuvable.");
-      if (outcome === "RENEW") {
-        if (row.status !== "PUBLISHED") throw conflict("Seule une annonce publiée se prolonge.");
-        await db.query(
-          "update ika_listings set expires_at = now() + interval '45 days', updated_at = now() where id = $1",
-          [row.id],
-        );
-      } else if (outcome === "RESUBMIT") {
+      if (outcome === "RESUBMIT") {
         if (statusAfterOwnerEdit(row.status) !== "PENDING") {
           throw conflict("Cette annonce ne peut pas être renvoyée.");
         }
@@ -301,11 +295,6 @@ export function createListings(ctx, accounts, trust, listingCap = async () => 0)
            where id = $1`,
           [row.id],
         );
-      } else if (outcome === "SOLD" || outcome === "RENTED") {
-        if (row.status !== "PUBLISHED") throw conflict("Seule une annonce publiée peut être marquée.");
-        await db.query("update ika_listings set status = $2, updated_at = now() where id = $1", [row.id, outcome]);
-      } else {
-        await db.query("update ika_listings set status = 'ARCHIVED', updated_at = now() where id = $1", [row.id]);
       }
       return { ok: true };
     },
