@@ -52,9 +52,19 @@ Une autorisation ne s'étend pas automatiquement à une autre tâche, à la prod
 
 ### TASK-002 lot 1 : correction du contrôle `test` de la PR n°49 (journal financier, migration 106)
 - Date : 2026-11-29.
-- Formulation : « CORRIGER TASK-002 lot 1 : journal financier », puis « oui » à la correction proposée après analyse du journal d'échec du contrôle `test`.
+- Formulation : « CORRIGER TASK-002 lot 1 : journal financier », puis « oui » à la correction proposée après analyse du journal d'échec du contrôle `test`, puis « oui » aux deux points restants (ordre des retours arrière, `provider_ref` du remboursement).
 - Niveau : C (la PR porte une migration) : l'utilisateur fusionne.
-- Opérations autorisées : écrire sur la branche `feature/task-002-journal-financier` ; corriger le bloc `finally` de `test/journal-financier-pg.test.js` ; mettre à jour `CURRENT_TASK.md`, `LIVE.md` et ce registre ; lire l'état du CI.
-- Exclusions explicites : aucune fusion ; migration 106 et script de retour arrière inchangés ; ordre des retours arrière et `provider_ref` du remboursement non traités (à décider) ; aucune modification de `ci.yml`, de la production, de Neon ou de Render.
+- Opérations autorisées : écrire sur la branche `feature/task-002-journal-financier` ; corriger le bloc `finally` de `test/journal-financier-pg.test.js` ; documenter l'ordre des retours arrière et la limite de `provider_ref` (commentaires et `LISEZ-MOI.md`) ; mettre à jour `CURRENT_TASK.md`, `LIVE.md` et ce registre ; lire l'état du CI.
+- Exclusions explicites : aucune fusion ; SQL exécutable de la migration 106 et script de retour arrière inchangés ; correction réelle de `provider_ref` non faite (nouveau type d'écriture, lot ultérieur) ; aucune modification de `ci.yml`, de la production, de Neon ou de Render.
 - Condition : la PR n°49 a été créée par une autre session (commit `d7e52ec`, 19h47 UTC) sans fiche de relais ; reprise sur demande explicite de l'utilisateur.
 - Expiration : à la fusion ou à la fermeture de la PR n°49.
+- État : expirée le 2026-11-29 (PR n°49 fusionnée par l'utilisateur à 20h04 UTC).
+
+### TASK-008 (préparation) : fiche de tâche du lot 2 de TASK-002 et clôture du lot 1 dans les fiches de suivi
+- Date : 2026-11-29.
+- Formulation : « préparez la prochaine tâche selon le cahier d'ordonnance », puis réponses au formulaire : « Lot 2 : lecture du journal + écran (sans migration) » et « Oui : PR de documentation (statut À PROPOSER) ».
+- Niveau : A (documentation seule).
+- Opérations autorisées : créer la branche dédiée ; créer `AI_CONTROL/03_TASKS/TASK-008_JOURNAL_LECTURE.md` ; mettre à jour `TASK_BACKLOG.md`, `CURRENT_TASK.md`, `LIVE.md`, `ETAT_REPRISE_AGENT.md` (état après la fusion de la PR n°49, 106 en tête des retours arrière) et ce registre ; ouvrir une PR ; lire l'état du CI.
+- Exclusions explicites : aucune fusion ; **l'exécution de TASK-008 n'est pas autorisée** (aucun code, aucune route, aucun écran, aucune migration) ; aucune modification de `ci.yml`, de la production, de Neon ou de Render.
+- Condition : aucun autre agent actif. Vérifié : aucune PR ouverte, PR n°49 fusionnée à 20h04 UTC, branche principale au commit `2da64b7` à la création de la branche.
+- Expiration : à la fusion ou à la fermeture de la PR de documentation de TASK-008.

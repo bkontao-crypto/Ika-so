@@ -2,21 +2,18 @@
 
 Premier fichier à lire pour reprendre une tâche interrompue, même en fin de tâche. L'agent l'écrase (aucun historique ici, 25 lignes au plus), puis commit et push, après chaque étape terminée et avant de lancer la suivante.
 
-- Tâche : TASK-002 lot 1, journal financier (migration 106), correction du contrôle `test`
-- Niveau d'accord : C (voir `02_RULES/AUTONOMY_LEVELS.md`)
-- Agent et session : Claude (claude.ai, projet « Ika So »), reprise de la PR n°49
-- Branche, PR, dernier commit poussé : `feature/task-002-journal-financier`, PR n°49 (brouillon), commit de documentation des deux points restants
+- Tâche : préparation de TASK-008 (TASK-002 lot 2 : lecture du journal financier) et clôture du lot 1 dans les fiches de suivi
+- Niveau d'accord : A (documentation seule, voir `02_RULES/AUTONOMY_LEVELS.md`)
+- Agent et session : Claude (claude.ai, projet « Ika So »)
+- Branche, PR, dernier commit poussé : `docs/task-008-fiche-journal-lecture`, PR vers `main`, commit de la fiche et des fiches de suivi
 - Lot en cours : 1 sur 1
 - Étapes :
-  - [x] verrou
-  - [x] test corrigé : plus de `drop database ... with (force)` (commit `1221e5d`)
-  - [x] ordre des retours arrière documenté (migration, script de retour, `scripts/rollback/LISEZ-MOI.md`)
-  - [x] limite de `provider_ref` du REFUND documentée dans la migration (SQL exécutable inchangé)
-  - [ ] contrôles `test` de la PR n°49 (les deux exécutions : push et pull_request)
-- Prochaine action exacte : lire les deux contrôles `test` ; s'ils sont verts, l'utilisateur décide de sortir la PR du brouillon
-- À faire à la fusion : ajouter 106 en tête de la liste des retours arrière de `ETAT_REPRISE_AGENT.md` §6 (pas avant : elle n'est pas fusionnée)
-- Décision du propriétaire : `provider_ref` du REFUND reste vide si le fournisseur confirme après la saisie par l'équipe ; le corriger demanderait un nouveau type d'écriture (lot suivant)
+  - [x] verrou (aucune PR ouverte, PR n°49 fusionnée à 20h04 UTC)
+  - [x] fiche `AI_CONTROL/03_TASKS/TASK-008_JOURNAL_LECTURE.md`
+  - [x] backlog, fiche de reprise (106 en tête des retours arrière), registre des autorisations
+  - [ ] PR et contrôle `test`
+- Prochaine action exacte : vérifier la PR et son contrôle `test` ; l'utilisateur fusionne
 - Modifications locales non poussées : aucune
-- Tests : non exécutés par l'agent (pas d'accès à PostgreSQL) ; résultat attendu sur la PR
-- Blocage ou décision attendue de l'utilisateur : décision ci-dessus ; fusion de la PR (niveau C)
+- Tests : aucun code modifié ; contrôle `test` à lire sur la PR
+- Blocage ou décision attendue de l'utilisateur : fusion de la PR ; puis autorisation de TASK-008 si souhaitée
 - Dernière mise à jour (UTC) : 2026-11-29
