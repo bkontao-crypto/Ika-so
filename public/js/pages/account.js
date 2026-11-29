@@ -130,7 +130,7 @@ export async function minePage() {
       return h("li", { class: "card list-item" },
         h("img", { src: item.imageUrl, alt: "" }),
         h("div", { class: "grow" },
-          h("span", { class: "pill pill-gold" }, expired ? "Expirée" : STATUS_LABEL[item.status] ?? item.status),
+          h("span", { class: "pill pill-gold" }, expired ? "Expirée" : item.status === "ARCHIVED" && item.archivedMode === "AUTO" ? "Archivée automatiquement" : STATUS_LABEL[item.status] ?? item.status),
           h("h2", null, item.title),
           h("p", { class: "small muted" }, `${formatPrice(item.price, item.transactionType)} · ${item.neighborhood}`),
           expired ? h("p", { class: "small" }, "Plus visible : la date de fin de publication est passée. Prolongez (30 jours au plus), marquez-la ou archivez-la ; sans action, elle sera archivée automatiquement.")
