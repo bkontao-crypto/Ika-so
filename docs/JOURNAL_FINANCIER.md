@@ -1,0 +1,28 @@
+# Journal financier : lecture (Phase 5, lot 2)
+
+État au 2026-11-29. Le journal (`ika_financial_entries`, migration 106) est en ajout seul. Ce lot le rend consultable, sans rien écrire et sans migration.
+
+## Accès
+- Permission `economie.revenus`, revérifiée par le service à chaque appel. Superadmin ; délégable.
+- Menu Owner Center : « Gestion économique » > « Journal financier », visible du Superadmin seulement (comme Commandes et Catalogue). Un admin délégué n'a pas l'entrée de menu mais l'API l'accepte. Rendre l'entrée visible aux délégués demanderait un module délégable : décision du propriétaire.
+
+## Routes (lecture seule, montées dans `server/app.js`)
+- `GET /api/staff/economy/journal` : page d'écritures, de la plus récente à la plus ancienne ; pagination par curseur sur `(occurred_at, id)`, 50 par page, 100 au plus.
+- `GET /api/staff/economy/journal/totals` : totaux sous les mêmes filtres.
+- Filtres : `type`, `currency`, `origin`, `from`, `to` (date de l'événement, UTC), `paymentId`, `orderId`.
+- Aucune route d'écriture, de correction, de suppression ni d'export.
+
+## Règles de lecture
+- Montants : entiers dans la plus petite unité de la devise ; refus net d'une valeur hors des entiers sûrs de JavaScript.
+- Totaux : un groupe par devise ET par nature (essai ou hors essai) ; jamais de somme entre groupes (§24).
+- Fournisseur `fake` : signalé « Essai » à l'écran.
+- Écriture `BACKFILL` : affichée avec sa date d'événement, jamais celle de la reprise.
+- `provider_ref` vide d'un remboursement : affiché « non renseignée » ; la référence reste dans `ika_payments.refund_ref`.
+
+## Fichiers
+`server/services/financial-journal.js`, `server/routes/economy-journal.js`, `public/js/owner/v-journal.js`, `public/js/owner/journal-format.js`, `public/js/owner/main.js` ; tests `test/journal-lecture-pg.test.js`, `test/journal-ecran.test.js`, `test/api-links.test.js`.
+
+## Limites connues
+- Aucun index sur `entry_type`, `currency` ni `beneficiary` : acceptable tant que le journal est petit ; sinon index dans un lot à part (migration, niveau C).
+- Recette navigateur de l'écran (clair, sombre, mobile) non faite. Migration 106 en production : non vérifiée.
+- Retour arrière : annuler la fusion des PR n°53 et n°54 ne touche aucune donnée (aucune migration dans ce lot).

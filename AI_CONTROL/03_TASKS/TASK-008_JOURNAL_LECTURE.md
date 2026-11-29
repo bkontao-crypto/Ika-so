@@ -2,74 +2,58 @@
 
 - ID : TASK-008
 - Titre : TASK-002 lot 2 : lecture du journal financier et écran Owner Center (sans migration)
-- Statut : `À PROPOSER` (en attente d'autorisation de l'utilisateur)
+- Statut : `FUSIONNÉE` (pas `VÉRIFIÉE` : recette navigateur non faite)
 - Agent actif : aucun
-- Date de début : non commencée
-- Branche : à créer (`feature/task-008-journal-lecture` proposée)
-- PR : aucune
-- Autorisation explicite (référence/date) : aucune pour l'exécution. Niveau proposé : A (aucune migration, aucun workflow) ; l'utilisateur fusionne, sauf accord de niveau B donné pour cette tâche. Seule la préparation de cette fiche est autorisée (voir `AI_CONTROL/09_DECISIONS/APPROVALS.md`).
-- Périmètre autorisé : néant tant qu'aucune autorisation n'est donnée. Périmètre proposé ci-dessous.
+- Date de début : 2026-11-29
+- Branches : `feature/task-008-journal-lecture` (verrou, PR n°52), `feature/task-008-journal-lecture-code` (serveur, PR n°53), `feature/task-008-journal-ecran` (écran, PR n°54), `docs/task-008-cloture` (documentation)
+- PR : n°52, n°53, n°54 fusionnées le 2026-11-29 (20h35, 20h49 et 20h58 UTC) par le propriétaire
+- Autorisation explicite : « CORRIGER TASK-008 » puis « CONTINUER TASK-008 » (2026-11-29), niveau A. Voir `AI_CONTROL/09_DECISIONS/APPROVALS.md`. Expirée à la fusion de la PR de clôture.
+- Périmètre autorisé : celui ci-dessous.
 
 ## Objectif
 Rendre le journal financier (migration 106, lot 1) consultable par l'équipe habilitée, en lecture seule, avec des totaux par devise. Ce lot ne fait bouger aucun argent : il permet de vérifier les écritures du lot 1 sur de vrais paiements avant d'ajouter la répartition, le portefeuille et les retraits (cahier d'ordonnance §20 : le solde doit provenir du journal).
 
 ## Contexte vérifié (2026-11-29)
-- PR n°49 fusionnée le 2026-11-29 à 20h04 UTC : table `ika_financial_entries` en ajout seul, déclencheur sur `ika_payments` (écritures `COLLECTION` à l'encaissement, `REFUND` au remboursement), reprise de l'historique. Deux contrôles `test` réussis sur la PR. Application de la migration 106 en production : non vérifiée.
-- Colonnes utiles : `reference`, `entry_type`, `amount` (entier signé, plus petite unité), `currency`, `origin` (`PAYMENT`, `BACKFILL`, `MANUAL`), `payment_id`, `order_id`, `payer_id`, `beneficiary`, `provider` (`fake` = essai), `provider_ref`, `author`, `justification`, `reverses_id`, `occurred_at`, `created_at`.
-- Index existants : `(occurred_at desc, id desc)`, `(payment_id, entry_type)` unique partiel, `order_id` partiel. Aucun index sur `entry_type`, `currency` ni `beneficiary`.
-- Permission `economie.revenus` : déjà créée (migration 098, `ECONOMY_PERMISSIONS` dans `server/lib/permissions.js`), accordée au SUPERADMIN et délégable. Aucune nouvelle permission nécessaire.
-- Cahier d'ordonnance : §19 (journal), §20 (soldes issus du journal), §22 (rubrique « Gestion économique » du Owner Center), §24 (aucune addition de devises différentes), §26 (permissions côté serveur).
-- Limite connue du lot 1 : `provider_ref` d'une écriture `REFUND` peut être vide si l'équipe saisit le remboursement avant la confirmation du fournisseur ; la référence reste dans `ika_payments.refund_ref`, reliée par `payment_id`. L'écran doit afficher « non renseignée » et non masquer le champ.
-- Les tests d'intégration PostgreSQL du dépôt suivent un modèle commun (voir `test/orders-pg.test.js`) : base d'essai créée, fermeture des connexions puis suppression sans `force`.
-- Un test existant impose que toute route `/staff/*` réponde 401 sans connexion et porte une garde de rôle.
-- **Non vérifié, à lire au démarrage** : structure des écrans du Owner Center (`public/js/owner/`), conventions de nommage des services et routes économiques, plafonds de pagination déjà utilisés, état de `main` au démarrage.
+- PR n°49 fusionnée le 2026-11-29 à 20h04 UTC : table `ika_financial_entries` en ajout seul, déclencheur sur `ika_payments` (écritures `COLLECTION` à l'encaissement, `REFUND` au remboursement), reprise de l'historique. Application de la migration 106 en production : non vérifiée.
+- Permission `economie.revenus` : déjà créée (migration 098), accordée au SUPERADMIN et délégable. Aucune nouvelle permission.
+- Cahier d'ordonnance : §19, §20, §22, §24, §26.
+- Limite connue du lot 1 : `provider_ref` d'une écriture `REFUND` peut être vide si l'équipe saisit le remboursement avant la confirmation du fournisseur ; l'écran affiche « non renseignée ».
 
-## Périmètre proposé
-1. **Service** de lecture du journal : liste paginée et totaux. Contrôle de `economie.revenus` côté service, comme les autres services économiques.
-2. **Routes en lecture seule** sous `/api/staff/economy/` (liste et totaux). Aucune route d'écriture.
-3. **Filtres** : type d'écriture, devise, période (`occurred_at`), paiement, commande, origine. Pagination par curseur sur `(occurred_at, id)`, taille plafonnée.
-4. **Totaux par devise et par type** (entrées, sorties, net). Jamais de total qui mélange des devises (§24). Montants renvoyés comme entiers de la plus petite unité ; affichage selon la devise.
-5. **Écran « Journal financier »** dans la rubrique « Gestion économique » du Owner Center, avec les composants et la navigation existants. Mention visible « Essai » pour `provider = fake`. État vide honnête, aucun chiffre fictif. Mode clair, mode sombre, mobile.
+## Périmètre réalisé
+1. Service `server/services/financial-journal.js` : liste paginée et totaux, permission contrôlée à chaque appel (PR n°53).
+2. Routes en lecture seule `server/routes/economy-journal.js`, montées sous `/api/staff/economy/journal` dans `server/app.js` ; `test/api-links.test.js` étendu (PR n°53).
+3. Filtres : type, devise, origine, période, paiement, commande ; curseur sur `(occurred_at, id)`, taille plafonnée à 100.
+4. Totaux par devise, par nature (essai ou hors essai) et par type ; jamais de somme entre devises.
+5. Écran « Journal financier » (`public/js/owner/v-journal.js`, formats dans `journal-format.js`, menu et vues dans `main.js`) : mention « Essai », état vide honnête, aucun style en ligne (PR n°54).
+6. Documentation : `docs/JOURNAL_FINANCIER.md`.
 
-## Hors périmètre
-Écriture ou ajustement manuel du journal, export, répartition (§21), commissions et portefeuille, retraits, transactions immobilières, toute migration (y compris un index supplémentaire), `ci.yml`, production, Neon, Render.
+## Hors périmètre (inchangé)
+Écriture ou ajustement manuel du journal, export, répartition (§21), commissions et portefeuille, retraits, transactions immobilières, toute migration (index compris), `ci.yml`, production, Neon, Render.
 
 ## Critères d'acceptation
-- [ ] Sans connexion : 401 ; membre sans `economie.revenus` : 403 ; avec la permission déléguée : 200.
-- [ ] Aucune route ni écran ne permet de modifier ou supprimer une écriture.
-- [ ] Les totaux sont séparés par devise ; une écriture d'une autre devise ne change pas le total XOF (test).
-- [ ] Filtres et pagination vérifiés sur PostgreSQL : pas de doublon ni d'oubli d'une page à l'autre.
-- [ ] Les écritures `fake` sont signalées comme essai à l'écran.
-- [ ] Écran correct en clair et en sombre, sur ordinateur et sur mobile, sans script ni style en ligne (CSP).
-- [ ] `npm test` complet réussi ; `npm run stamp-sw` puis `stamp-sw:check` à jour.
-
-## Fichiers probablement concernés (à confirmer)
-Nouveau service du journal et son branchement dans `server/services/index.js` ; routes staff économiques dans `server/routes/` ; nouvelle vue et navigation dans `public/js/owner/` ; feuille de style existante du Owner Center ; nouveau test PostgreSQL et test statique de la vue dans `test/` ; `docs/` (une page courte sur le journal) ; `ARCHITECTURE_MONETISATION.md`.
-
-## Risques et précautions
-- Données financières : réservées au personnel habilité, garde côté serveur uniquement (jamais seulement côté écran).
-- Performance : la liste s'appuie sur l'index `(occurred_at, id)`. Les filtres par type ou devise n'ont pas d'index : acceptable tant que le journal est petit ; si la lenteur apparaît, proposer un index dans un lot à part (migration, niveau C).
-- Entiers : `amount` est un `bigint` ; vérifier la conversion côté serveur (valeurs sûres en JavaScript) avant de renvoyer les totaux.
-- Ne jamais présenter un paiement d'essai comme réel ; ne jamais afficher d'écriture `BACKFILL` comme un événement survenu à la date de la reprise (afficher `occurred_at`).
-- Après toute modification de `public/` : `npm run stamp-sw` puis `stamp-sw:check`.
-
-## Étapes
-- [ ] Verrou : lire `LIVE.md` et `CURRENT_TASK.md`, vérifier PR ouvertes et commits des 24 h, consigner l'autorisation.
-- [ ] Lire les conventions du Owner Center et des services économiques.
-- [ ] Service et routes de lecture, avec test PostgreSQL (droits, filtres, pagination, totaux par devise).
-- [ ] Écran du Owner Center et test statique.
-- [ ] `stamp-sw`, suite complète, PR et contrôle `test`.
+- [x] Sans connexion : 401 ; membre sans `economie.revenus` : 403 ; avec la permission déléguée : 200. Couvert par `test/journal-lecture-pg.test.js` et le test de garde des routes `/staff/*` ; contrôle `test` de la PR n°53 réussi selon le propriétaire.
+- [x] Aucune route ni écran ne permet de modifier ou supprimer une écriture (`test/journal-ecran.test.js` lit le source de l'écran ; routes en GET seulement).
+- [x] Totaux séparés par devise (test PostgreSQL du lot, PR n°53).
+- [x] Filtres et pagination sur PostgreSQL (test du lot, PR n°53).
+- [x] Écritures `fake` signalées « Essai » (contrôle de source).
+- [ ] Écran correct en clair et en sombre, sur ordinateur et sur mobile : **non vérifié** (aucune recette navigateur).
+- [x] Aucun script ni style en ligne (contrôle de source). `npm test` complet : contrôle `test` de la PR n°54 réussi, déclaré par le propriétaire, non relu par l'agent. `stamp-sw` : non nécessaire (`public/js/owner/` n'est pas dans `SHELL` de `sw.js`).
 
 ## Résultats de tests
 | Commande | Résultat | Date | Notes |
 |---|---|---|---|
-| (aucune) | non exécuté | 2026-11-29 | fiche de préparation, aucun code |
+| Contrôle `test` de la PR n°54 (GitHub Actions) | réussi, déclaré par le propriétaire | 2026-11-29 | non relu par l'agent ; nombre de tests non consigné |
+| Contrôle `test` de la PR n°53 | non relu | 2026-11-29 | PR fusionnée par le propriétaire |
+| `npm test` local, recette navigateur | non exécutés | 2026-11-29 | l'agent n'a ni PostgreSQL ni navigateur |
 
 ## Terminé et vérifié
-Rien : fiche de préparation seulement.
+Rien au sens de `VÉRIFIÉE` : la recette navigateur manque. Contrôle `test` vert sur la PR n°54 (déclaré).
 
 ## Reste à faire
-Tout le périmètre ci-dessus.
+- Recette navigateur de l'écran : clair, sombre, mobile, état vide, filtres, « Charger la suite ».
+- Décision du propriétaire : entrée de menu visible aux admins délégués ou non.
+- Vérifier l'écran sur de vraies écritures après application de la migration 106 en production.
+- `ARCHITECTURE_MONETISATION.md` : ajouter une mention du journal en lecture (non fait ; la page `docs/JOURNAL_FINANCIER.md` fait foi en attendant).
 
 ## Lots suivants de la Phase 5 (à proposer séparément, dans cet ordre)
 - Lot 3 : moteur de répartition (§21), règles figées à la transaction, arrondis déterministes. Migration, niveau C.
@@ -78,4 +62,4 @@ Tout le périmètre ci-dessus.
 - Lot 6 : commissions sur locations et ventes (§7 et §8), après décisions métier du propriétaire.
 
 ## Prochaine action exacte
-Sur autorisation de l'utilisateur (« CORRIGER TASK-008 » ou « CONTINUER TASK-008 ») : prendre le verrou, créer la branche de tâche depuis `main` et lire les conventions du Owner Center.
+Aucune sans autorisation. Pour le lot 3 : fiche `À PROPOSER`, puis attendre « CONTINUER » du propriétaire.
