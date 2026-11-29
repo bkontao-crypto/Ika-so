@@ -35,7 +35,7 @@ Phase 5, lot 2 : lecture du journal financier et écran Owner Center (TASK-008, 
 
 ## 6. Instructions permanentes
 - Avant toute modification : vérifier la branche principale, les PR ouvertes et les branches ; ne pas refaire un travail déjà fusionné.
-- Retours arrière de migration du plus récent au plus ancien : 106 (avant 101 et 100 : elle lit `ika_payments.currency` et `order_id`, voir `scripts/rollback/LISEZ-MOI.md`), 105, 104, 101, 100, 099, 098, 097.
+- Retours arrière de migration du plus récent au plus ancien : 106 (avant 101 et 100 : elle lit `ika_payments.currency` et `order_id`, voir `scripts/rollback/LISEZ-MOI.md`), 105, 104, 103, 102, 101, 100, 099, 098, 097.
 - Rien sur la branche principale, la base de production ou Render sans autorisation.
 - Après toute modification de `public/` : `npm run stamp-sw` puis `stamp-sw:check`.
 - Toute monétisation reste désactivée par défaut. Ne jamais présenter un paiement d'essai comme réel. Distinguer tests réussis, échoués, non exécutés.
