@@ -168,6 +168,10 @@ export function createListings(ctx, accounts, trust, listingCap = async () => 0)
           ],
         );
         await replacePhotos(tx, id, durablePhotos);
+        await tx.query(
+          "insert into ika_listing_events (listing_id, actor_id, actor_kind, action, old_value, new_value) values ($1,$2,'OWNER','SUBMIT',null,'PENDING')",
+          [id, userId],
+        );
         // L'annonce est soumise : le brouillon serveur a rempli son rôle (même transaction, pas de brouillon fantôme).
         await tx.query("delete from ika_listing_drafts where user_id = $1", [userId]);
       });
