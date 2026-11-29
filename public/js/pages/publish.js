@@ -12,8 +12,8 @@ const dayStr = (ms) => new Date(ms).toISOString().slice(0, 10); // jours UTC = j
  * Durée de publication : date de début (facultative) et date de fin (facultative). Le serveur revérifie tout (dates, plafonds, propriétaire).
  * `initial` : dates déjà enregistrées (modification). `lockStart` : le début d'une annonce déjà en ligne ne change plus.
  */
-function datesCard(initial = {}, { lockStart = false } = {}) {
-  const start = h("input", { class: "input", type: "date", min: dayStr(Date.now()), value: initial.startsAt ? initial.startsAt.slice(0, 10) : "", "aria-label": "Date de début de publication" });
+function datesCard(initial = {}, { lockStart = false, futureStart = false } = {}) {
+  const start = h("input", { class: "input", type: "date", min: dayStr(Date.now() + (futureStart ? DAY : 0)), value: initial.startsAt ? initial.startsAt.slice(0, 10) : "", "aria-label": "Date de début de publication" });
   const end = h("input", { class: "input", type: "date", min: dayStr(Date.now() + DAY), value: initial.expiresAt ? initial.expiresAt.slice(0, 10) : "", "aria-label": "Date de fin de publication" });
   if (lockStart) start.disabled = true;
   const node = h("article", { class: "card pad stack" },
@@ -121,7 +121,7 @@ export async function editPage(id) {
   // Une annonce expirée se remet en ligne par « Prolonger » (30 jours au plus) : ses dates ne se changent pas ici.
   const datable = item.status !== "EXPIRED";
   const current = datable ? await api(`/listings/${encodeURIComponent(id)}/dates`).catch(() => ({})) : {};
-  const dates = datable ? datesCard(current, { lockStart: item.status === "PUBLISHED" }) : null;
+  const dates = datable ? datesCard(current, { lockStart: item.status === "PUBLISHED", futureStart: item.status === "SCHEDULED" }) : null;
   mount(app, h("div", null,
     item.status === "PUBLISHED" ? h("p", { class: "notice" }, "Une annonce publiée repasse en modération après toute modification.") : null,
     dates?.node ?? null,
