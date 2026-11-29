@@ -157,3 +157,103 @@ export const ordersView = (ctx) => {
     },
   });
 };
+
+/* ---------------- Apporteurs d'affaires (Phase 4, cahier §14 ; socle de main, docs/PHASE_4_APPORTEURS.md) ---------------- */
+// Premier apporteur prioritaire, validité réglable (30 jours par défaut), commissions validées à la main, aucun versement ici (Phase 5).
+const PARTNER_FR = { PENDING: ["warn", "À examiner"], ACTIVE: ["ok", "Actif"], REJECTED: ["bad", "Refusé"], SUSPENDED: ["neutral", "Suspendu"] };
+const COMM_FR = { PENDING: ["warn", "En attente"], VALIDATED: ["ok", "Validée"], BLOCKED: ["bad", "Bloquée"], CANCELLED: ["neutral", "Annulée"] };
+const pillOf = (map, s) => pill(...(map[s] ?? ["neutral", s]));
+
+async function motive(title, required = true) {
+  const v = await formDialog(title, [{ name: "note", label: required ? "Motif (obligatoire)" : "Note (facultative)", type: "textarea", required, max: 500 }], { submit: "Confirmer" });
+  return v ? v.note : null;
+}
+const smallBtn = (label, onClick, primary = false) => h("button", { class: `btn sm${primary ? " primary" : ""}`, type: "button", onClick }, label);
+function partnerActions(p, reload) {
+  const go = (action, note) => act(() => api(`/staff/economy/referral/partners/${encodeURIComponent(p.id)}/decision`, { method: "POST", body: { action, note } }), "Décision enregistrée.", reload);
+  const out = [];
+  if (p.status === "PENDING") {
+    out.push(smallBtn("Valider", async () => { if (await confirmDialog(`Valider ${p.name} ?`, "Son code et son lien de recommandation deviendront utilisables.", "Valider")) go("APPROVE", ""); }, true));
+    out.push(smallBtn("Refuser", async () => { const n = await motive(`Refuser ${p.name}`); if (n) go("REJECT", n); }));
+  }
+  if (p.status === "ACTIVE") out.push(smallBtn("Suspendre", async () => { const n = await motive(`Suspendre ${p.name}`); if (n) go("SUSPEND", n); }));
+  if (p.status === "SUSPENDED") out.push(smallBtn("Rétablir", async () => { const n = await motive(`Rétablir ${p.name}`, false); if (n !== null) go("REINSTATE", n); }));
+  return h("div", { class: "row" }, ...out);
+}
+const COMM_NEXT = { PENDING: [["Valider", "VALIDATED", true], ["Bloquer", "BLOCKED"], ["Annuler", "CANCELLED"]], BLOCKED: [["Valider", "VALIDATED", true], ["Remettre en attente", "PENDING"], ["Annuler", "CANCELLED"]], VALIDATED: [["Bloquer", "BLOCKED"]], CANCELLED: [["Remettre en attente", "PENDING"]] };
+function commissionActions(c, reload) {
+  const go = (to, note) => act(() => api(`/staff/economy/referral/commissions/${encodeURIComponent(c.id)}/decision`, { method: "POST", body: { to, note } }), "Commission mise à jour.", reload);
+  return h("div", { class: "row" }, ...(COMM_NEXT[c.status] ?? []).map(([label, to, primary]) => smallBtn(label, async () => {
+    if (to === "VALIDATED") { if (await confirmDialog("Valider cette commission ?", `${money(c.amount, c.currency)} pour ${c.partnerName}. Aucun versement n'est déclenché : les paiements viendront plus tard.`, "Valider")) go(to, ""); return; }
+    if (to === "PENDING") { const n = await motive("Remettre la commission en attente", false); if (n !== null) go(to, n); return; }
+    const n = await motive(`${label} la commission`); if (n) go(to, n);
+  }, primary)));
+}
+async function editSettings(s, reload) {
+  const v = await formDialog("Réglages du programme", [
+    { name: "attributionDays", label: "Validité d'une attribution (jours, 1 à 365)", type: "number", value: String(s.attributionDays), required: true, min: 1 },
+    { name: "rulesText", label: "Règlement accepté à l'inscription", type: "textarea", value: s.rulesText, max: 5000, hint: "Modifier ce texte crée une nouvelle version : les nouvelles inscriptions devront l'accepter. Sans règlement, les inscriptions restent fermées." },
+  ], { submit: "Enregistrer" });
+  if (v) act(() => api("/staff/economy/referral/settings", { method: "PUT", body: { attributionDays: Number(v.attributionDays), rulesText: v.rulesText } }), "Réglages enregistrés.", reload);
+}
+async function editRate(d, countries, r, reload) {
+  const v = await formDialog(r ? `Barème : ${d.activities.find((a) => a.code === r.activity)?.label ?? r.activity} (${r.country})` : "Nouveau barème", [
+    ...(r ? [] : [
+      { name: "activity", label: "Activité", type: "select", options: d.activities.map((a) => ({ value: a.code, label: a.label })), value: d.activities[0]?.code },
+      { name: "country", label: "Pays (la devise suit le pays)", type: "select", options: countries.map((c) => ({ value: c.code, label: `${c.name} (${c.currency})` })), value: countries[0]?.code }]),
+    { name: "amount", label: "Montant (entier)", type: "number", value: String(r?.amount ?? 0), required: true, min: 0 },
+    { name: "active", label: "État", type: "select", options: [{ value: "0", label: "Non rémunérée" }, { value: "1", label: "Rémunérée" }], value: r?.active ? "1" : "0" },
+  ], { submit: "Enregistrer", intro: "Le montant est copié dans chaque commission au moment de l'apport : le modifier ne change pas les commissions existantes." });
+  if (!v) return;
+  const activity = r?.activity ?? v.activity; const country = r?.country ?? v.country;
+  const active = v.active === "1";
+  if (active && !r?.active && !(await confirmDialog("Activer cette rémunération ?", "Des commissions seront créées pour les résultats vérifiables des prospects attribués. Chacune reste validée à la main.", "Activer"))) return;
+  act(() => api("/staff/economy/referral/rates", { method: "PUT", body: { activity, country, amount: Number(v.amount), active, confirm: active } }), "Barème enregistré.", reload);
+}
+
+export const referralView = (ctx) => page(ctx, {
+  eyebrow: "GESTION ÉCONOMIQUE", title: "Apporteurs d'affaires",
+  desc: "Programme de recommandation, distinct de l'annuaire des partenaires. Le premier apporteur dont l'attribution est valable l'emporte ; une commission naît seulement d'un résultat vérifiable et reste validée à la main. Aucun versement n'est fait depuis cet écran.",
+  load: async () => {
+    const [d, cfg] = await Promise.all([api("/staff/economy/referral"), api("/staff/economy/monetization").catch(() => null)]);
+    return { ...d, countries: (cfg?.countries ?? []).filter((c) => c.active) };
+  },
+  actions: null,
+  build(d, reload) {
+    const count = (list, s) => String(list.filter((x) => x.status === s).length);
+    const label = (code) => d.activities.find((a) => a.code === code)?.label ?? code;
+    const decide = (x, accept) => async () => {
+      const n = await motive(accept ? "Accepter la contestation" : "Rejeter la contestation");
+      if (n) act(() => api(`/staff/economy/referral/disputes/${encodeURIComponent(x.id)}/decision`, { method: "POST", body: { accept, note: n } }), "Contestation tranchée.", reload);
+    };
+    return h("div", { class: "stack" },
+      d.open ? null : h("p", { class: "muted" }, "Programme fermé : il faut la monétisation générale et le module « Apporteurs » activés (Configuration de la monétisation)."),
+      d.settings.rulesVersion ? null : h("p", { class: "muted" }, "Aucun règlement publié : les inscriptions restent fermées tant qu'il n'est pas saisi dans les réglages."),
+      minis(mini("Programme", d.open ? "Ouvert" : "Fermé"), mini("Inscriptions à examiner", count(d.partners, "PENDING")), mini("Commissions en attente", count(d.commissions, "PENDING")), mini("Contestations ouvertes", count(d.disputes, "OPEN"))),
+      panel("Réglages", `Attribution valable ${d.settings.attributionDays} jours · règlement ${d.settings.rulesVersion ? `v${d.settings.rulesVersion}` : "non publié"}`,
+        h("div", { class: "stack" }, d.settings.rulesText ? h("p", { class: "muted small ec-pre" }, d.settings.rulesText) : null,
+          h("div", null, h("button", { class: "btn", type: "button", onClick: () => editSettings(d.settings, reload) }, "Modifier les réglages")))),
+      panel("Barèmes", "Par activité et par pays ; aucun montant n'est inscrit dans le code.",
+        h("div", { class: "stack" }, table([{ label: "Activité", render: (r) => label(r.activity) }, { label: "Pays", key: "country" }, { label: "Montant", render: (r) => money(r.amount, r.currency) },
+          { label: "État", render: (r) => (r.active ? pill("ok", "Rémunérée") : pill("neutral", "Non rémunérée")) },
+          { label: "", render: (r) => smallBtn("Modifier", () => editRate(d, d.countries, r, reload)) }], d.rates, { emptyText: "Aucun barème : aucune commission ne peut être créée." }),
+        d.countries.length ? h("div", null, h("button", { class: "btn", type: "button", onClick: () => editRate(d, d.countries, null, reload) }, "Ajouter un barème")) : null)),
+      panel("Inscriptions", "Coordonnées et moyen de paiement déclarés par le candidat : vérifiez-les avant de valider.",
+        table([{ label: "Candidat", render: (p) => h("div", null, h("strong", null, p.name), h("div", { class: "muted small" }, p.phone)) },
+          { label: "Lieu", render: (p) => `${p.city} (${p.country})` }, { label: "Activité", key: "activityType" },
+          { label: "Paiement souhaité", render: (p) => p.payoutMethod || "—" }, { label: "Règlement", render: (p) => `v${p.termsVersion}` },
+          { label: "Code", render: (p) => (p.code ? h("code", null, p.code) : "—") }, { label: "État", render: (p) => pillOf(PARTNER_FR, p.status) },
+          { label: "", render: (p) => partnerActions(p, reload) }], d.partners, { emptyText: "Aucune inscription." })),
+      panel("Commissions", "En attente → validée, bloquée ou annulée, toujours à la main. Les prospects ne sont jamais montrés à l'apporteur.",
+        table([{ label: "Apporteur", key: "partnerName" }, { label: "Activité", key: "activityLabel" }, { label: "Montant", render: (c) => money(c.amount, c.currency) },
+          { label: "Créée", render: (c) => dateTime(c.createdAt) }, { label: "État", render: (c) => pillOf(COMM_FR, c.status) },
+          { label: "Note", render: (c) => h("span", { class: "small" }, c.note || "—") },
+          { label: "", render: (c) => commissionActions(c, reload) }], d.commissions, { emptyText: "Aucune commission." })),
+      panel("Contestations", "Accepter une revendication rattache le prospect au contestataire ; accepter pour une commission la remet en attente.",
+        table([{ label: "Apporteur", key: "partnerName" }, { label: "Objet", render: (x) => (x.claimId ? `Revendication refusée${x.claimNote ? ` : ${x.claimNote}` : ""}` : "Commission") },
+          { label: "Motif", render: (x) => h("span", { class: "small" }, x.reason) }, { label: "Ouverte", render: (x) => dateTime(x.createdAt) },
+          { label: "État", render: (x) => (x.status === "OPEN" ? pill("warn", "Ouverte") : pill(x.status === "ACCEPTED" ? "ok" : "neutral", x.status === "ACCEPTED" ? "Acceptée" : "Rejetée")) },
+          { label: "", render: (x) => (x.status === "OPEN" ? h("div", { class: "row" }, smallBtn("Accepter", decide(x, true), true), smallBtn("Rejeter", decide(x, false))) : (x.decisionNote || "—")) }],
+          d.disputes, { emptyText: "Aucune contestation." })));
+  },
+});

@@ -126,3 +126,4 @@ label.field{font-size:13px;color:var(--ink);font-weight:700}
 @media (max-width:640px){.ec-row{flex-direction:column;align-items:stretch}}
 .av-row>.btn{flex:0 0 112px;justify-content:center}
 @media(max-width:620px){.av-row{flex-direction:column;align-items:stretch}.av-row>.btn{flex:0 0 auto}}
+.ec-pre { white-space: pre-wrap; }

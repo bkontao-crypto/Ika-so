@@ -264,6 +264,17 @@
   "step": "E08"
  },
  {
+  "id": "S48",
+  "title": "Apporteurs d'affaires",
+  "route": "#/apporteur",
+  "status": "Existant",
+  "need": "Recommander la plateforme et suivre mes commissions sur résultat vérifié.",
+  "journey": "Règlement et barème → inscription → validation par l'équipe → code et lien, compteurs, commissions, prospects attribués, contestations, historique ; saisie d'un code reçu.",
+  "source": "apporteur.js · GET /referral/rules, GET /me/referral, POST /referral/apply, POST /referral/claim, POST /referral/disputes",
+  "rights": "Compte connecté ; espace réservé à l'apporteur actif, programme ouvert (monétisation générale et module REFERRAL)",
+  "step": "E08"
+ },
+ {
   "id": "S23",
   "title": "Localiser un bien",
   "route": "#/localiser/:id",

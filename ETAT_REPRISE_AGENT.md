@@ -1,5 +1,14 @@
 # ÉTAT DE REPRISE AGENT — IKA SÔ
 
+## 0. DERNIÈRE INTERVENTION — 29/11/2026, vers 16 h (Africa/Bamako = UTC)
+- **Phase 4, étape 4 (écrans) faite** sur `feature/apporteurs-ecrans` (depuis `main` `47dc675`), non fusionnée, sans migration. Prochaine migration libre : toujours **106**.
+- Owner Center → Gestion économique → « Apporteurs d'affaires » (`public/js/owner/v-economy.js`, `referralView` ; entrée et vue dans `public/js/owner/main.js`) : réglages, barèmes, inscriptions, commissions, contestations, selon l'API de `main`.
+- Site : `#/apporteur` (`public/js/pages/apporteur.js`) ; lien `/?ref=CODE` gardé dans le navigateur (`public/js/core/referral-link.js`, appelé par `app.js`) et envoyé par `login.js` à l'inscription (le serveur décide seul). Plan du site S48 (`docs/etape-1/sitemap.json`), `/apporteur` dans `PAGE_PATHS`.
+- Vérifié : `npm test` 716/716 (PostgreSQL 16 local), `stamp-sw:check` à jour, recette navigateur réussie (inscription → validation dans l'Owner Center → code → lien → inscription du prospect → 1 dossier en cours ; mobile sombre sans débordement ; 0 erreur console). Non exécuté : GitHub Actions, production.
+- Ma branche `feature/apporteurs-affaires` (ancienne PR #37) est **écartée** selon la décision du propriétaire ; rien n'en est repris sauf la mise en page de l'écran Owner Center, adaptée à l'API de `main`.
+- À décider par le propriétaire : où placer le lien vers `#/apporteur` (aucune entrée de menu ajoutée) ; inscription via Google : pas de capture automatique du lien (le prospect peut saisir le code sur `#/apporteur`).
+- **Prochaine tâche** : sur demande du propriétaire, ouvrir la PR `feature/apporteurs-ecrans` → `main` et vérifier GitHub Actions ; ensuite Phase 5 (journal financier, portefeuilles, retraits, paiement des commissions) après ses décisions.
+
 ## 0. À LIRE EN PREMIER — 29/11/2026, vers 12 h (Africa/Bamako = UTC)
 - **ALERTE : ne pas fusionner la PR #37 en l'état.** Elle ajoute `104_apporteurs_affaires.sql` alors que `main` a déjà `104_apporteurs.sql` (PR #38). Quatre tables ont le même nom (`ika_referral_partners`, `_attributions`, `_commissions`, `_events`). Avec `create table if not exists`, la seconde création serait ignorée sans erreur. Deux agents ont fait la Phase 4 en parallèle : le propriétaire doit choisir la base à garder avant tout nouveau code apporteurs.
 - Branche `fix/formules-defauts` (depuis `main` `e8f3556`), non fusionnée, sans migration : (A) les crédits non utilisés d'un abonnement terminé ne comptent plus ; (B) commande trop grande refusée avant paiement. Fichiers : `server/services/{orders,publication-credits}.js`, `test/formules-defauts-pg.test.js`, docs.
