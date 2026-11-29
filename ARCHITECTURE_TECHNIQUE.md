@@ -174,3 +174,13 @@ Règles :
 - pas de dépendance, migration, refonte ou changement de fournisseur sans justification et autorisation ;
 - ne jamais modifier `main`, la base ou la production sans accord explicite ;
 - mettre à jour le suivi et la fiche de reprise après toute intervention significative.
+
+## Cycle de vie des annonces — règles de conservation (29/11/2026)
+
+- Le service `server/services/listing-expiry.js` orchestre les transitions de programmation, publication, expiration et archivage.
+- Les services publics doivent vérifier les dates `starts_at` et `expires_at` sans dépendre du seul passage du job périodique.
+- `ika_listing_events` conserve la chronologie par annonce ; `ika_audit` reste le journal global.
+- `server/lib/retention.js` ne purge jamais les annonces expirées ou archivées ni leur historique.
+- Le délai d'archivage automatique reste réglable par Superadmin (30 jours par défaut) et n'autorise aucune suppression.
+- La suppression d'un compte anonymise et masque les annonces expirées/archivées tout en préservant leurs fiches et historiques.
+- `npm run audit:listing-expiry` fournit une photographie des dates en lecture seule.
