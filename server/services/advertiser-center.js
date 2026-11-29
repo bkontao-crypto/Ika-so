@@ -112,7 +112,7 @@ export function createAdvertiserCenter({ db, accounts, ruleExceptions }) {
       const [cur, prev, kpi, listings, threads, visits, notifs, reports, expiring, boosts, active, payments, fav] = await Promise.all([
         series(userId, n, 0), series(userId, n, n),
         db.query(
-          `select count(*) filter (where l.status = 'PUBLISHED')::int as live, count(*) filter (where l.status = 'PENDING')::int as pending, count(*)::int as total,
+          `select count(*) filter (where l.status = 'PUBLISHED' and (l.starts_at is null or l.starts_at <= now()) and (l.expires_at is null or l.expires_at > now()))::int as live, count(*) filter (where l.status = 'PENDING')::int as pending, count(*)::int as total,
                   (select count(*)::int from ika_visit_requests v where v.owner_id = $1) as visits, (select count(*)::int from ika_visit_requests v where v.owner_id = $1 and v.status = 'PENDING') as visits_pending,
                   (select count(*)::int from ika_threads t where t.owner_id = $1 and t.central is not true and (t.owner_read_at is null or t.owner_read_at < t.last_message_at)) as unread
            from ika_listings l where l.owner_id = $1 and l.status in ('PUBLISHED', 'PENDING', 'REJECTED', 'EXPIRED')`, [userId]),
@@ -182,7 +182,7 @@ export function createAdvertiserCenter({ db, accounts, ruleExceptions }) {
       if (acc.status !== "ACTIVE") throw forbidden("Compte restreint : l'espace annonceur est indisponible.");
       const [kpi, listings, threads, notifs, prof] = await Promise.all([
         db.query(
-          `select count(*)::int as total, count(*) filter (where l.status = 'PUBLISHED')::int as live, count(*) filter (where l.status = 'PENDING')::int as pending,
+          `select count(*)::int as total, count(*) filter (where l.status = 'PUBLISHED' and (l.starts_at is null or l.starts_at <= now()) and (l.expires_at is null or l.expires_at > now()))::int as live, count(*) filter (where l.status = 'PENDING')::int as pending,
                   (select count(*)::int from ika_favorites f join ika_listings fl on fl.id = f.listing_id where fl.owner_id = $1) as favorites,
                   (select count(*)::int from ika_visit_requests v where v.owner_id = $1) as visits,
                   (select count(*)::int from ika_threads t where t.owner_id = $1 and t.central is not true and (t.owner_read_at is null or t.owner_read_at < t.last_message_at)) as unread,
