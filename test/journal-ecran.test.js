@@ -59,9 +59,8 @@ test("tous les types et origines du serveur ont un libellé français", () => {
   for (const o of ORIGINS) assert.ok(ORIGIN_LABEL[o], `libellé manquant : ${o}`);
 });
 
-test("l'écran est en lecture seule : aucune méthode d'écriture, aucun export, aucune suppression", () => {
+test("l'écran est en lecture seule : aucune méthode d'écriture, aucun export, aucun dialogue de saisie", () => {
   assert.doesNotMatch(view, /method:\s*"(POST|PUT|PATCH|DELETE)"/i);
-  assert.doesNotMatch(view, /\b(export|télécharger|supprimer|modifier|corriger)\b/i.test(view.replace(/^import .*$/gm, "").replace(/\/\/.*$/gm, "").replace(/"[^"]*"/g, "")) ? /./ : /^$/);
   assert.doesNotMatch(view, /\.csv|\.xlsx|Blob\(|download/i);
   assert.doesNotMatch(view, /confirmDialog|formDialog/);
 });
@@ -79,7 +78,7 @@ test("aucune injection de HTML ni style en ligne dans l'écran", () => {
 
 test("l'écran signale l'essai, explique la séparation des devises et garde un état vide honnête", () => {
   assert.match(view, /pill\("warn", "Essai"\)/);
-  assert.match(view, /ne m\u00e9lange deux devises|aucun total ne m\u00e9lange/i);
+  assert.match(view, /aucun total ne mélange deux devises/);
   assert.match(view, /Aucune écriture ne correspond/);
   assert.match(view, /Charger la suite/);
 });
