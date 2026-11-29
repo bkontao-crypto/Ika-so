@@ -1,8 +1,8 @@
 # ÉTAT DE REPRISE AGENT — IKA SÔ
 
-- Dernière mise à jour : 29 novembre 2026 (UTC) — nombre d'annonces par formule terminé en local, poussé sur GitHub
-- Branche : `feature/annonces-par-formule` (depuis `main` `5b5b146`, qui contient la Phase 3B : PR #28 et #29). Non fusionnée : fusion seulement après vérification du propriétaire (décision C).
-- Statut général : prêt à valider.
+- Dernière mise à jour : 29 novembre 2026 (UTC) — nombre d'annonces par formule fusionné dans `main`
+- Branche : `main` (`0a5b492`) : PR #30 (première partie) et PR #31 (suite : champ du produit, limite 1 à 1000, test PostgreSQL, documents), fusionnées par le propriétaire ; GitHub Actions : 2 checks `test` au vert sur la PR #31.
+- Statut général : fusionné ; deux choix de conception restent à valider par le propriétaire (§4).
 - Les fiches précédentes sont dans l'historique git de ce fichier.
 
 ## 1. Dernière tâche
@@ -15,7 +15,8 @@ Demande du propriétaire : nombre d'annonces réglable par formule. Réalisé : 
 ## 3. Vérifications
 - `npm test` avec PostgreSQL 16 local : 680 réussis, 0 échec, 0 ignoré. `npm run stamp-sw:check` : à jour.
 - Scénarios PostgreSQL : validation 1 à 1000, nombre exposé au catalogue, nombre figé (changer le produit ne touche pas une commande payée), achats multiples, abonnement 30 et 60 jours, remboursement de publication et d'abonnement.
-- Non exécuté : navigateur (formulaire du produit et page `#/formules`), CI GitHub (à lire sur la branche), production, CinetPay/PayDunya réels.
+- GitHub Actions, PR #31 : 2 checks `test` réussis (PostgreSQL 16).
+- Non exécuté : navigateur (formulaire du produit et page `#/formules`), production, CinetPay/PayDunya réels.
 
 ## 4. Points ouverts / décisions à confirmer par le propriétaire
 - Décisions prises par l'agent, non validées : abonnement = annonces EN PLUS du gratuit, valables toute la durée achetée (durée × achats) ; mise à la une = une annonce par achat ; champ vide = comportement d'avant.
@@ -27,7 +28,7 @@ Demande du propriétaire : nombre d'annonces réglable par formule. Réalisé : 
 - Antérieurs : écran des contacts centralisés absent ; `retention.js` contre « aucune suppression définitive » ; `docs/EXPIRATIONS_ANNONCES.md` §6 ; `docs/` des écarts d'annonces expirées (PR #29).
 
 ## 5. Prochaine tâche exacte
-1. Lire la CI GitHub de `feature/annonces-par-formule` ; ouvrir la Pull Request si elle est verte ; faire valider cette fonctionnalité et la 3B par le propriétaire (points du §4), puis fusion sur son accord.
+1. Faire valider par le propriétaire les points du §4 (abonnement, ouverture du module PUBLICATION, choix de conception 3B) ; recette navigateur du formulaire du produit et de `#/formules`.
 2. Ensuite, Phase 4 : apporteurs d'affaires. Les règles ne sont pas dans le dépôt (une ligne dans `AUDIT_SYSTEME_ECONOMIQUE.md`) : demander au propriétaire la section du cahier d'ordonnance avant de coder.
 
 ## 6. Fichiers que le prochain agent doit consulter
