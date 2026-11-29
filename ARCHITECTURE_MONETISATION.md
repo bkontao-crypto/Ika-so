@@ -132,3 +132,10 @@ Activer exige `confirm: true` (sinon 400). Chaque changement est inscrit dans `i
 - Annonce refusée : elle garde son crédit (nouvel envoi possible). Remboursement : seuls les crédits libres sont retirés.
 - Écran client : `#/formules` (`public/js/pages/formules.js`) pour publication, mise en avant et abonnement ; commandes en attente à payer ou annuler.
 - Retour arrière : `scripts/rollback/102_credits_publication_down.sql`, avant ceux des 101 et 100.
+- Nombre d'annonces par formule (migration 103) : le champ `quantity` du produit = annonces incluses dans UN achat, réglable dans le Centre propriétaire (1 à 1000). La commande le fige (`ika_order_items.listings_included`) : changer le produit ensuite ne touche ni les commandes ni les crédits existants.
+  - PUBLICATION : crédits = annonces incluses × nombre d'achats, chacun de la durée du produit. Champ vide = 1 annonce par achat (comportement d'avant).
+  - SUBSCRIPTIONS : les annonces incluses s'ajoutent au quota gratuit pendant toute la durée achetée (durée du produit × achats). Champ vide = Premium seul.
+  - SPONSORED : toujours une annonce par achat (le champ est ignoré).
+  - Remboursement : seuls les crédits libres de la commande sont retirés, pour les deux modules.
+  - Limite connue : un crédit d'abonnement se consomme comme les autres, donc seulement si le module PUBLICATION et la catégorie du compte sont ouverts.
+- Retour arrière de 103 : `scripts/rollback/103_annonces_par_formule_down.sql`, avant celui de 102.
