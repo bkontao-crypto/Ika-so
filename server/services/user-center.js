@@ -24,7 +24,7 @@ export function createUserCenter(ctx, accounts) {
            p.display_role, p.staff_role, p.account_status, p.status_reason, p.status_until, p.created_at, p.last_login_at,
            p.login_count, p.premium_until, p.agency_verified_at,
            (select count(*)::int from ika_listings l where l.owner_id = p.user_id) as listings,
-           (select count(*)::int from ika_listings l where l.owner_id = p.user_id and l.status = 'PUBLISHED') as published,
+           (select count(*)::int from ika_listings l where l.owner_id = p.user_id and l.status = 'PUBLISHED' and (l.starts_at is null or l.starts_at <= now()) and (l.expires_at is null or l.expires_at > now())) as published,
            (select count(*)::int from ika_login_history h where h.user_id = p.user_id and h.created_at > now() - interval '30 days') as logins_30d,
            case when exists (select 1 from ika_advertiser_applications a where a.user_id = p.user_id and a.status = 'APPROVED') then 'confirmed'
                 when exists (select 1 from ika_advertiser_applications a where a.user_id = p.user_id and a.status not in ('CANCELLED', 'DRAFT')) then 'unconfirmed'
