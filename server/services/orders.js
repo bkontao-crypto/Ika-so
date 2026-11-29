@@ -5,6 +5,7 @@
 // Les parcours historiques (mise à la une, Premium) restent dans payments.js, inchangés.
 import { newId } from "../lib/security.js";
 import { badRequest, conflict, forbidden, notFound } from "../lib/errors.js";
+import { MAX_CREDITS_PER_ORDER, MAX_DURATION_DAYS } from "../lib/publication-credits.js";
 import { ORDER_LABELS, ORDER_STATUSES, canTransition, lineAmount } from "../lib/orders.js";
 
 const iso = (d) => (d instanceof Date ? d.toISOString() : d ?? null);
@@ -123,6 +124,9 @@ export function createOrders({ db, accounts = null, monetization, payments = nul
     const amount = lineAmount({ pricingMode: p.pricingMode, unitAmount: p.amount, quantity: qty });
     // Annonces incluses : seulement pour les formules de publication et d'abonnement ; photographie du produit au moment de la commande.
     const included = (p.module === "PUBLICATION" || p.module === "SUBSCRIPTIONS") && p.quantity ? Number(p.quantity) : null;
+    // Contrôlé AVANT le paiement : une commande que l'activation refuserait ne doit jamais pouvoir être encaissée.
+    if ((p.module === "PUBLICATION" || included) && (included ?? 1) * qty > MAX_CREDITS_PER_ORDER) throw badRequest(`Une commande donne au plus ${MAX_CREDITS_PER_ORDER} annonces : réduisez la quantité.`);
+    if (p.module === "SUBSCRIPTIONS" && included && Number(p.durationDays) * qty > MAX_DURATION_DAYS) throw badRequest(`Un abonnement avec annonces incluses couvre au plus ${MAX_DURATION_DAYS} jours par commande : réduisez la quantité.`);
     const targetType = target?.type ? str(target.type, 30) : null;
     if (targetType && !/^[a-z_]{2,30}$/.test(targetType)) throw badRequest("Cible invalide.");
     const targetId = targetType ? str(target.id, 80) : null;

@@ -138,4 +138,5 @@ Activer exige `confirm: true` (sinon 400). Chaque changement est inscrit dans `i
   - SUBSCRIPTIONS : les annonces incluses s'ajoutent au quota gratuit pendant toute la durée achetée (durée du produit × achats), décision validée par le propriétaire le 29/11/2026. Champ vide = Premium seul.
   - SPONSORED : toujours une annonce par achat (le champ est ignoré).
   - Remboursement : seuls les crédits libres de la commande sont retirés, pour les deux modules.
+- Garde-fous (correctif du 29/11) : un crédit d'abonnement non utilisé ne compte plus dès que la commande a expiré (filtre `USABLE`, rien n'est supprimé) ; une commande de plus de 1 000 annonces, ou un abonnement avec annonces incluses de plus de 3 660 jours, est refusée avant paiement.
 - Retour arrière de 103 : `scripts/rollback/103_annonces_par_formule_down.sql`, avant celui de 102.
