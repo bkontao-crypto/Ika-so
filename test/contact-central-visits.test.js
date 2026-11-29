@@ -3,6 +3,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { createCentralVisits } from "../server/services/contact-central-visits.js";
 import { createContactCentral } from "../server/services/contact-central.js";
+import { brand } from "../server/lib/brand.js";
 
 const inDays = (n) => new Date(Date.now() + n * 86400000).toISOString();
 function make({ central = true, members = ["adm1", "sup1"], blocked = false, pending = 0, same = false, listing = { id: "l1", owner_id: "owner1", title: "Villa Bamako", status: "PUBLISHED", visibility: "PUBLIC" }, visits = [] } = {}) {
@@ -90,7 +91,7 @@ test("liste de la boîte commune et vues personnelles", async () => {
   await assert.rejects(() => v.deskVisits("owner1"), (e) => e.status === 403);
   const list = async () => [{ id: "v1", otherName: "Demandeur" }, { id: "v2", otherName: "Autre" }];
   assert.deepEqual((await v.personalVisits(list, "owner1")).map((x) => x.id), ["v2"]);
-  assert.deepEqual((await v.personalVisits(list, "vis1")).map((x) => [x.id, x.otherName]), [["v1", "IKA SÔ"], ["v2", "Autre"]]);
+  assert.deepEqual((await v.personalVisits(list, "vis1")).map((x) => [x.id, x.otherName]), [["v1", brand()], ["v2", "Autre"]]);
   assert.equal((await v.personalUnread(async () => ({ visits: 2 }), "owner1")).visits, 1);
 });
 
