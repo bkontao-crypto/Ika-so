@@ -30,6 +30,7 @@ import { createModules } from "../lib/modules.js";
 import { createActivations } from "./activations.js";
 import { createMonetization } from "./monetization.js";
 import { createOrders } from "./orders.js";
+import { createReferrals } from "./referrals.js";
 import { createPublicationCredits } from "./publication-credits.js";
 import { registerEconomyActivators } from "./economy-activators.js";
 import { createPremiumRequests } from "./premium-requests.js";
@@ -117,6 +118,7 @@ export function createServices({ db, config, sendSms, paymentProvider, notifiers
   const monetization = createMonetization({ db, accounts, superadminSettings, moderationAudit });
   const payments = createPayments(ctx, accounts, ctx.paymentProvider !== undefined ? ctx.paymentProvider : selectProvider(config), (fields) => analytics.emit("payment_completed", fields), () => superadminSettings.get(POLICY_KEY), phoneRequired, () => modules.isOpen("premium"), monetization);
   const orders = createOrders({ db, accounts, monetization, payments, notify: (userId, note) => engagement.notify(userId, note) });
+  const referrals = createReferrals({ db, accounts, monetization, superadminSettings, moderationAudit, notify: (userId, note) => engagement.notify(userId, note) });
   registerEconomyActivators({ orders, payments });
   const ownerDelegations = createOwnerDelegations({ db, accounts });
   const requestsHub = createRequestsHub({ db, ownerDelegations, notify: (userId, note) => engagement.notify(userId, note) });
@@ -144,7 +146,7 @@ export function createServices({ db, config, sendSms, paymentProvider, notifiers
   const featuredRequests = createFeaturedRequests({ db, accounts, moderation, notify: (userId, note) => engagement.notify(userId, note), getPolicy: () => superadminSettings.get(POLICY_KEY) });
   const activations = createActivations({ db, config, accounts, superadminSettings, ruleExceptions, ownerCenter, starBadge, analytics, consentServices, moderationAudit });
 
-  return { monetization, orders, publicationCredits, activations, social, alerts, discover, ruleExceptions, userCenter, requestsHub, featuredRequests, premiumRequests, starBadge, superadminSettings, consentServices, modules, db, whatsapp, crm, moderationAudit, accounts, listings, listingExpiry, properties, moderation, trust, engagement, imports, seo, payments, rights, reviews, notifier, geo, advertiserProfiles, analytics, stats, homepageSettings, siteHeader, homeForms, partners, places, ownerCenter, observatory, ownerDelegations, permissionGrants, advertiserCenter, advertiserApplications, contactCentral, centralDesk };
+  return { monetization, orders, referrals, publicationCredits, activations, social, alerts, discover, ruleExceptions, userCenter, requestsHub, featuredRequests, premiumRequests, starBadge, superadminSettings, consentServices, modules, db, whatsapp, crm, moderationAudit, accounts, listings, listingExpiry, properties, moderation, trust, engagement, imports, seo, payments, rights, reviews, notifier, geo, advertiserProfiles, analytics, stats, homepageSettings, siteHeader, homeForms, partners, places, ownerCenter, observatory, ownerDelegations, permissionGrants, advertiserCenter, advertiserApplications, contactCentral, centralDesk };
 }
 
 export { createTwilioSender } from "../lib/sms.js";

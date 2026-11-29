@@ -179,3 +179,7 @@ Les statuts sont définis dans `SUIVI_EXECUTION.md`. Une réussite CI ne prouve 
 ## 8. Gestion des décisions
 
 Toute modification d'une exigence validée doit comporter : décision, date, auteur/validation du propriétaire, justification, impact métier, impact technique et documents concernés. En l'absence d'arbitrage, conserver la règle existante et signaler le blocage plutôt que l'inventer.
+
+### Décisions du 29/11/2026 — apporteurs d'affaires (Phase 4, cahier d'ordonnance §14)
+
+- Validées par le propriétaire (formulaire) : priorité au premier apporteur dont l'attribution est valable ; validité de 90 jours par défaut, réglable ; commissions validées à la main par l'équipe ; aucun paiement en Phase 4 (versements en Phase 5). Texte du §14 : `docs/CAHIER_APPORTEURS.md`.

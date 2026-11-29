@@ -139,3 +139,28 @@ Activer exige `confirm: true` (sinon 400). Chaque changement est inscrit dans `i
   - SPONSORED : toujours une annonce par achat (le champ est ignoré).
   - Remboursement : seuls les crédits libres de la commande sont retirés, pour les deux modules.
 - Retour arrière de 103 : `scripts/rollback/103_annonces_par_formule_down.sql`, avant celui de 102.
+
+## 12. Apporteurs d'affaires (Phase 4, serveur)
+
+- Source : `docs/CAHIER_APPORTEURS.md` (§14 et décisions du 29/11). Distinct de l'annuaire des partenaires (`partners.js`), non touché.
+- Migration `104_apporteurs_affaires.sql` : `ika_referral_partners` (inscription, code, statut), `ika_referral_activities` (barème : 5 activités, **0 et inactives**), `ika_referral_attributions` (prospect `user:<id>` ou `phone:<numéro>`, origine LINK/CODE/DECLARED, ACTIVE/REJECTED/CONTESTED, échéance), `ika_referral_commissions` (montant copié du barème, PENDING/VALIDATED/BLOCKED/REJECTED), `ika_referral_disputes`, `ika_referral_events`. Réglages : clé `referral` de `ika_superadmin_settings` (`attributionDays`, `rulesText`, `rulesVersion`). Retour arrière : `scripts/rollback/104_…` (refusé si une commission est validée).
+- Règles pures : `server/lib/referral.js`. Service : `server/services/referrals.js`.
+- Ouverture : monétisation générale + module `REFERRAL` pour s'inscrire ; un partenaire agit seulement si le Monetization Manager l'autorise (catégorie `PARTNER` = inscription validée, calculée dans `monetization.categoriesOf`).
+- Lien `/?ref=CODE` : le code envoyé à l'inscription (`referralCode`) crée l'attribution, au mieux (jamais bloquant). Priorité : premier apporteur encore valable, verrou par prospect ; le perdant est enregistré avec son motif. Un numéro déclaré déjà inscrit est rattaché au compte (priorité unique).
+- Aucun multiniveau : pas de parrain sur un partenaire, aucune activité de recrutement. Aucun paiement : `paymentsReceived` vide.
+- Permissions : `economie.partenaires` (inscriptions, réglages), `economie.tarifs` (barème, activation confirmée), `economie.commissions` (commissions, contestations). Journal : `ika_moderation_audit` (`REFERRAL_*`) et `ika_referral_events`.
+
+| Méthode et route | Contrôle |
+|---|---|
+| `GET /api/referral/rules` | public : état, règlement, barème actif |
+| `GET /api/me/referral` | utilisateur : espace apporteur (§14.7) |
+| `POST /api/referral/apply` | programme ouvert, règlement en vigueur accepté |
+| `POST /api/referral/prospects` | apporteur validé et autorisé |
+| `POST /api/referral/attributions/:id/commissions` | attribution active et valable de l'apporteur, activité active |
+| `POST /api/referral/disputes` | apporteur validé ; attribution perdue ou commission refusée/bloquée |
+| `GET /api/staff/economy/referral` | `economie.partenaires` |
+| `PUT /api/staff/economy/referral/settings` | `economie.partenaires` |
+| `PUT /api/staff/economy/referral/activities/:code` | `economie.tarifs` (`confirm` pour activer) |
+| `POST /api/staff/economy/referral/partners/:id/decision` | `economie.partenaires` (APPROVE, REJECT, SUSPEND, REINSTATE) |
+| `POST /api/staff/economy/referral/commissions/:id/decision` | `economie.commissions` |
+| `POST /api/staff/economy/referral/disputes/:id/decision` | `economie.commissions` |
