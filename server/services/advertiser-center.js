@@ -74,7 +74,7 @@ export function createAdvertiserCenter({ db, accounts, ruleExceptions }) {
            (select count(*)::int from ika_listings l where l.owner_id = c.id and l.status in ('SOLD', 'RENTED')) as closed,
            (select count(*)::int from ika_listings l where l.owner_id = c.id and ${LIVE} and l.document_verified_at is not null) as title_checked,
            (select max(l.featured_until) from ika_listings l where l.owner_id = c.id and ${LIVE} and l.featured_until > now()) as boosted_until,
-           (select l.neighborhood from ika_listings l where l.owner_id = c.id and l.status = 'PUBLISHED' group by l.neighborhood order by count(*) desc, l.neighborhood limit 1) as hood,
+           (select l.neighborhood from ika_listings l where l.owner_id = c.id and l.status = 'PUBLISHED' and (l.starts_at is null or l.starts_at <= now()) and (l.expires_at is null or l.expires_at > now()) group by l.neighborhood order by count(*) desc, l.neighborhood limit 1) as hood,
            (select count(*)::int from ika_reviews r where r.advertiser_id = c.id and r.status = 'VISIBLE') as review_n,
            (select coalesce(avg(r.rating), 0)::float from ika_reviews r where r.advertiser_id = c.id and r.status = 'VISIBLE') as review_avg,
            (select count(*)::int from ika_reviews r where r.advertiser_id = c.id and r.status = 'VISIBLE' and r.reply_body is not null) as replied,
