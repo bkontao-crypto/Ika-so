@@ -6,7 +6,7 @@ import { compareDirectory, filterDirectory, premiumAccess, scoreAdvertiser } fro
 import { shortName } from "./reviews.js";
 import { describeGroups, evaluateGroups, factsFromRow } from "../lib/certification-criteria.js";
 
-const LIVE = "l.status = 'PUBLISHED' and l.visibility <> 'HIDDEN' and (l.expires_at is null or l.expires_at > now())";
+const LIVE = "l.status = 'PUBLISHED' and l.visibility <> 'HIDDEN' and (l.starts_at is null or l.starts_at <= now()) and (l.expires_at is null or l.expires_at > now())";
 const PERIODS = [7, 14, 30, 90];
 const iso = (d) => (d instanceof Date ? d.toISOString() : d ? String(d) : null);
 const snippet = (t) => { const s = String(t ?? "").replace(/\s+/g, " ").trim(); return s.length > 90 ? `${s.slice(0, 87)}…` : s; };
