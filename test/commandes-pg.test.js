@@ -177,6 +177,18 @@ test("Commandes : prix figé côté serveur, paiement, notifications du fourniss
     assert.equal(free.status, "PAID");
     assert.equal((await db.query("select 1 from ika_payments where order_id = $1", [free.id])).length, 0);
 
+    // 10 bis. Remboursement confirmé par le FOURNISSEUR (webhook) : « provider » n'est pas un compte, la commande doit quand même suivre.
+    const o5 = await ok(order(buyer, { productCode: "PUB_PRO", termsVersion: 1, quantity: 5 }), 201);
+    const pay5 = await ok(call(buyer.cookie, `/orders/${o5.id}/pay`, "POST", {}));
+    const [p5] = await db.query("select provider_ref from ika_payments where id = $1", [pay5.payment.id]);
+    await hook({ eventId: "e5", providerRef: p5.provider_ref, status: "PAID", amountXof: o5.total });
+    const back = await hook({ eventId: "e5-r", providerRef: p5.provider_ref, status: "REFUNDED", amountXof: o5.total, refundRef: "R-5" });
+    assert.equal(back.status, 200, JSON.stringify(back.body));
+    assert.equal(await status(o5.id), "REFUNDED");
+    const [lastEvent] = await db.query("select actor_id, note from ika_order_events where order_id = $1 and to_status = 'REFUNDED'", [o5.id]);
+    assert.equal(lastEvent.actor_id, null);
+    assert.match(lastEvent.note, /^Fournisseur : /);
+
     // 11. Coupure : la configuration est relue au paiement.
     const o4 = await ok(order(buyer, { productCode: "PUB_PRO", termsVersion: 1, quantity: 4 }), 201);
     await econ("/modules/VERIFICATION", { enabled: false });

@@ -4,6 +4,10 @@
 // Exception décidée par le propriétaire (29 nov. 2026) : un abonnement Premium actif ouvre la publication même si le module PUBLICATION (ou la catégorie du compte) est fermé ;
 // la coupure générale de la monétisation reste prioritaire.
 
+// Un crédit venu d'un abonnement n'est utilisable que tant que cet abonnement court (annonces « pendant toute la durée achetée »).
+// Rien n'est supprimé : le crédit non utilisé cesse seulement de compter. Les crédits des formules de publication n'expirent pas.
+const USABLE = `not exists (select 1 from ika_commercial_orders o where o.id = c.order_id and o.module_code = 'SUBSCRIPTIONS' and o.expires_at <= now())`;
+
 export function createPublicationCredits({ db, monetization }) {
   // `monetization` peut être fourni tardivement (fonction) : le service est créé avant le Monetization Manager dans createServices.
   const manager = typeof monetization === "function" ? monetization : () => monetization;
@@ -40,7 +44,7 @@ export function createPublicationCredits({ db, monetization }) {
 
     async hasFree(q, userId) {
       const rows = await q.query(
-        "select 1 from ika_publication_credits where user_id = $1 and listing_id is null and used_at is null limit 1",
+        `select 1 from ika_publication_credits c where c.user_id = $1 and c.listing_id is null and c.used_at is null and ${USABLE} limit 1`,
         [userId],
       );
       return rows.length > 0;
@@ -52,9 +56,9 @@ export function createPublicationCredits({ db, monetization }) {
      */
     async consume(tx, userId, listingId) {
       const [credit] = await tx.query(
-        `select id, duration_days from ika_publication_credits
-          where user_id = $1 and listing_id is null and used_at is null
-          order by created_at, id limit 1 for update skip locked`,
+        `select c.id, c.duration_days from ika_publication_credits c
+          where c.user_id = $1 and c.listing_id is null and c.used_at is null and ${USABLE}
+          order by c.created_at, c.id limit 1 for update skip locked`,
         [userId],
       );
       if (!credit) return null;
@@ -65,9 +69,9 @@ export function createPublicationCredits({ db, monetization }) {
     /** Solde du compte : crédits libres et utilisés. */
     async balance(userId) {
       const [row] = await db.query(
-        `select count(*) filter (where listing_id is null and used_at is null)::int as free,
-                count(*) filter (where used_at is not null)::int as used
-           from ika_publication_credits where user_id = $1`,
+        `select count(*) filter (where c.listing_id is null and c.used_at is null and ${USABLE})::int as free,
+                count(*) filter (where c.used_at is not null)::int as used
+           from ika_publication_credits c where c.user_id = $1`,
         [userId],
       );
       return { free: Number(row?.free ?? 0), used: Number(row?.used ?? 0) };
