@@ -95,6 +95,8 @@ test("Publication payante : quota gratuit, crédit payé, période payée, rembo
     const order = await ok(call(seller.cookie, "/orders", "POST", { productCode: "PUB_30J", termsVersion: 0 }), 201);
     assert.equal((await credits()).length, 0);
     await payAndConfirm(seller, order.id, 1500, "p1");
+    assert.deepEqual(await ok(call(seller.cookie, "/me/publication-credits")), { free: 1, used: 0 });
+    assert.equal((await call("", "/me/publication-credits")).status, 401);
     assert.deepEqual(await services.publicationCredits.balance(seller.id), { free: 1, used: 0 });
 
     // 4. Module coupé : le crédit n'est pas consommé.

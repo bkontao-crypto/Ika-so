@@ -93,6 +93,13 @@ export async function publishPage() {
           go("/devenir-annonceur");
           return;
         }
+        // Quota gratuit dépassé et achat possible : vers les formules (le brouillon reste gardé).
+        if (error?.status === 403 && /crédit de publication/i.test(error.message)) {
+          pushRemote(f);
+          toast(error.message, true);
+          go("/formules");
+          return;
+        }
         throw error;
       }
       submitted = true;
