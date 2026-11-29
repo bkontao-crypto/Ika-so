@@ -119,6 +119,9 @@ label.field{font-size:13px;color:var(--ink);font-weight:700}
 .av-row p{margin:5px 0 0}
 .ec-row{align-items:flex-start}
 .ec-label{margin-top:10px!important;font-weight:600}
+.ec-section h3{margin:14px 0 4px;font-size:15px}
+.ec-lines{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.ec-lines li{padding:8px 0;border-top:1px solid var(--line);overflow-wrap:anywhere}
 .ec-chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
 @media (max-width:640px){.ec-row{flex-direction:column;align-items:stretch}}
 .av-row>.btn{flex:0 0 112px;justify-content:center}

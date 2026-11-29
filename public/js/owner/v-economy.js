@@ -1,6 +1,6 @@
 // Gestion économique (cahier d'ordonnance du 28/11/2026, §22 et §23) : configuration de la monétisation et catalogue commercial.
 // Aucun prix ni aucune règle n'est décidé ici : l'écran lit et modifie l'état du serveur, qui contrôle tout (Monetization Manager).
-import { act, api, confirmDialog, dateTime, formDialog, h, panel, pill, table } from "./ui.js";
+import { act, api, closeDrawer, confirmDialog, dateTime, formDialog, h, openDrawer, panel, pill, table } from "./ui.js";
 import { mini, minis, page } from "./v-modules.js";
 
 const CONSEQUENCE = "Activer peut rendre des services payants accessibles aux comptes concernés. Le service ne fonctionne que si TOUS les niveaux sont activés : général, module, catégorie de compte, pays et produit. Le changement est inscrit dans l’historique.";
@@ -105,3 +105,54 @@ export const catalogView = (ctx) => page(ctx, {
         ], products, { emptyText: "Aucun produit pour le moment." }), add));
   },
 });
+
+/* ---------------- Commandes (Phase 2) ---------------- */
+const ORDER_TONE = { PAID: "ok", ACTIVATED: "ok", PENDING: "warn", PAYMENT_INITIATED: "warn", REFUND_REQUESTED: "warn", FAILED: "bad", CANCELLED: "neutral", REFUNDED: "neutral", EXPIRED: "neutral", DRAFT: "neutral" };
+const money = (n, c) => `${Number(n).toLocaleString("fr-FR")} ${c === "XOF" ? "FCFA" : c}`;
+
+const STATUS_FR = { DRAFT: "Brouillon", PENDING: "En attente", PAYMENT_INITIATED: "Paiement initié", PAID: "Paiement confirmé", FAILED: "Échec", CANCELLED: "Annulée",
+  REFUND_REQUESTED: "Remboursement demandé", REFUNDED: "Remboursée", ACTIVATED: "Service activé", EXPIRED: "Service expiré" };
+const PAY_FR = { PENDING: "En attente", PAID: "Payé", FAILED: "Échoué", MISMATCH: "Montant à vérifier", REFUNDED: "Remboursé", EXPIRED: "Expiré" };
+const section = (title, rows, emptyText) => h("section", { class: "stack ec-section" }, h("h3", null, title),
+  rows.length ? h("ul", { class: "ec-lines" }, rows) : h("p", { class: "muted small" }, emptyText));
+const line = (main, sub) => h("li", null, h("div", null, main), sub ? h("div", { class: "muted small" }, sub) : null);
+
+async function showOrder(id, reload) {
+  const o = await api(`/staff/economy/orders/${encodeURIComponent(id)}`);
+  openDrawer(`Commande ${o.reference}`,
+    h("p", null, pill(ORDER_TONE[o.status] ?? "neutral", o.statusLabel), " ", h("b", null, money(o.total, o.currency))),
+    h("p", { class: "muted small" }, `Client : ${o.customer} · Pays : ${o.country} · Créée le ${dateTime(o.createdAt)}`),
+    section("Lignes (prix figé à la commande)", o.items.map((i) => line(h("b", null, i.name), `${i.quantity} × ${money(i.unitAmount, i.currency)} = ${money(i.amount, i.currency)}`)), "Aucune ligne."),
+    section("Paiements", o.payments.map((p) => line(`${PAY_FR[p.status] ?? p.status} · ${money(p.amount, p.currency)}`, `${dateTime(p.createdAt)} · ${p.id}`)), "Aucun paiement."),
+    section("Historique", o.history.map((e) => line(`${e.from ? `${STATUS_FR[e.from] ?? e.from} → ` : ""}${STATUS_FR[e.to] ?? e.to}`, `${dateTime(e.at)} · ${e.actor}${e.note ? ` · ${e.note}` : ""}`)), "Aucun événement."),
+    o.status === "REFUND_REQUESTED" ? h("div", { class: "stack" },
+      h("p", { class: "note warn" }, `Demande de remboursement : ${o.refundReason ?? ""}. Pour rembourser, notez le remboursement du paiement dans « Paiements & finances ».`),
+      h("button", { class: "btn", type: "button", onClick: async () => {
+        const v = await formDialog("Refuser la demande de remboursement", [{ name: "note", label: "Motif communiqué", type: "textarea", required: true, min: 5, max: 300 }], { submit: "Refuser" });
+        if (v) act(() => api(`/staff/economy/orders/${encodeURIComponent(o.id)}/reject-refund`, { method: "POST", body: v }), "Demande refusée.", () => { closeDrawer(); reload(); });
+      } }, "Refuser la demande")) : null);
+}
+
+export const ordersView = (ctx) => {
+  let status = "";
+  return page(ctx, {
+    eyebrow: "GESTION ÉCONOMIQUE", title: "Commandes",
+    desc: "Toutes les ventes du catalogue. Le prix est figé à la commande ; un paiement n’est confirmé que par le fournisseur. Les totaux sont séparés par devise.",
+    load: () => api(`/staff/economy/orders${status ? `?status=${status}` : ""}`),
+    build(d, reload) {
+      const filter = h("select", { class: "input", "aria-label": "Filtrer par statut", onChange: (e) => { status = e.target.value; reload(); } },
+        h("option", { value: "" }, "Tous les statuts"), Object.keys(ORDER_TONE).map((k) => h("option", { value: k, selected: k === status }, STATUS_FR[k] ?? k)));
+      const byCurrency = {};
+      for (const t of d.totals) if (["PAID", "ACTIVATED", "EXPIRED"].includes(t.status)) byCurrency[t.currency] = (byCurrency[t.currency] ?? 0) + t.total;
+      return h("div", { class: "stack" },
+        minis(mini("Commandes", String(d.totals.reduce((n, t) => n + t.count, 0))),
+          ...(Object.keys(byCurrency).length ? Object.entries(byCurrency).map(([c, v]) => mini(`Encaissé (${c})`, money(v, c), "payé, activé ou expiré")) : [mini("Encaissé", "—", "aucune commande payée")])),
+        panel("Liste", null, h("div", { class: "stack" }, filter,
+          table([{ label: "Référence", render: (o) => h("code", null, o.reference) }, { label: "Client", key: "customer" }, { label: "Produit", render: (o) => o.items.map((i) => i.name).join(", ") },
+            { label: "Montant", render: (o) => money(o.total, o.currency) }, { label: "État", render: (o) => pill(ORDER_TONE[o.status] ?? "neutral", o.statusLabel) },
+            { label: "Date", render: (o) => dateTime(o.createdAt) }, { label: "", render: (o) => h("button", { class: "btn sm", type: "button", onClick: () => showOrder(o.id, reload).catch((e) => ctx.toast?.(e.message)) }, "Détail") }],
+          d.orders, { emptyText: "Aucune commande." }),
+          d.hasMore ? h("p", { class: "muted small" }, "Seules les 50 plus récentes sont affichées ; filtrez par statut.") : null)));
+    },
+  });
+};

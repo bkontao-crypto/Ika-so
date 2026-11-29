@@ -101,3 +101,19 @@ test("pickCategory : Premium, puis Agence, puis Annonceur, puis Standard", () =>
   assert.equal(pickCategory({}), "STANDARD");
   assert.equal(pickCategory(undefined), "STANDARD");
 });
+
+test("Propriétaire professionnel : catégorie propre, désactivée par défaut, interrupteur indépendant (décision B du 28 nov. 2026)", async () => {
+  assert.equal(pickCategory({ proOwner: true, advertiser: true }), "PRO_OWNER", "avant Annonceur");
+  assert.equal(pickCategory({ agency: true, proOwner: true }), "AGENCY", "Agence passe avant");
+  assert.equal(pickCategory({ premium: true, proOwner: true }), "PREMIUM");
+  const pro = { premium: false, agency: false, proOwner: true, advertiser: false };
+  // Réglage absent, puis général activé sans sa catégorie : le propriétaire garde son numéro.
+  assert.deepEqual(await make({ category: pro }).cc.wrapContact(base(), "u1", "l1", "CALL"), { phone: "+22377000000" });
+  const others = await make({ setting: ON(["STANDARD", "ADVERTISER", "AGENCY", "PREMIUM"]), category: pro }).cc.wrapContact(base(), "u1", "l1", "CALL");
+  assert.equal(others.phone, "+22377000000", "les autres interrupteurs n'activent pas le propriétaire professionnel");
+  const on = await make({ setting: ON(["PRO_OWNER"]), category: pro }).cc.wrapContact(base(), "u1", "l1", "CALL");
+  assert.equal(on.phone, CENTRAL.phone);
+  // Son interrupteur seul n'active aucune autre catégorie.
+  const std = await make({ setting: ON(["PRO_OWNER"]) }).cc.wrapContact(base(), "u1", "l1", "CALL");
+  assert.equal(std.phone, "+22377000000");
+});

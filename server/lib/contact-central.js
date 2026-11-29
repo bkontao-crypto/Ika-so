@@ -3,15 +3,15 @@
 
 export const CONTACT_CENTRAL_KEY = "contact_central";
 /** Catégories de compte couvertes, chacune avec son propre interrupteur. */
-export const CATEGORY_KEYS = Object.freeze(["STANDARD", "ADVERTISER", "AGENCY", "PREMIUM"]);
-export const CATEGORY_LABELS = Object.freeze({ STANDARD: "Compte standard", ADVERTISER: "Compte annonceur", AGENCY: "Compte agence", PREMIUM: "Compte premium" });
+export const CATEGORY_KEYS = Object.freeze(["STANDARD", "ADVERTISER", "AGENCY", "PREMIUM", "PRO_OWNER"]);
+export const CATEGORY_LABELS = Object.freeze({ STANDARD: "Compte standard", ADVERTISER: "Compte annonceur", AGENCY: "Compte agence", PREMIUM: "Compte premium", PRO_OWNER: "Propriétaire professionnel" });
 /** A : propriétaire. B : coordonnées centralisées d'IKA SÔ. C : contact personnalisé de l'annonce. */
 export const CONTACT_MODES = Object.freeze(["OWNER", "CENTRAL", "CUSTOM"]);
 export const MAX_RECIPIENTS = 10;
 
 export const DEFAULT_CONFIG = Object.freeze({
   enabled: false,
-  categories: Object.freeze({ STANDARD: false, ADVERTISER: false, AGENCY: false, PREMIUM: false }),
+  categories: Object.freeze({ STANDARD: false, ADVERTISER: false, AGENCY: false, PREMIUM: false, PRO_OWNER: false }),
   defaultMode: "CENTRAL",
   central: Object.freeze({ phone: "", whatsapp: "" }),
   recipients: Object.freeze([]),
