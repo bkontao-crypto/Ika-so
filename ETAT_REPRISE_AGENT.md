@@ -1,20 +1,20 @@
 # ÉTAT DE REPRISE AGENT — IKA SÔ
 
-- Dernière mise à jour : 29 novembre 2026 (UTC) — scénario PostgreSQL « un abonnement actif ouvre la publication » ajouté (non vérifié)
-- Branche : `test/publication-abonnement-pg` (depuis `main` `304bbc0`, qui contient la PR #34 fusionnée à 10:04). Pas encore de PR.
-- Statut général : test réalisé, NON VÉRIFIÉ (l'agent n'a ni Node ni PostgreSQL) ; en attente de GitHub Actions.
+- Dernière mise à jour : 29 novembre 2026 (UTC) — scénario PostgreSQL « un abonnement actif ouvre la publication » : réussi sur GitHub Actions
+- Branche : `test/publication-abonnement-pg` (depuis `main` `304bbc0`, qui contient la PR #34 fusionnée à 10:04). PR #35 ouverte, non fusionnée.
+- Statut général : terminé et vérifié par GitHub Actions (PostgreSQL 16) ; en attente de la fusion par le propriétaire.
 - Les fiches précédentes sont dans l'historique git de ce fichier.
 
 ## 1. Dernière tâche
-Écriture du scénario PostgreSQL demandé par la fiche précédente, dans un NOUVEAU fichier (pas dans `annonces-par-formule-pg.test.js`, pour ne pas fragiliser un test vert). Module PUBLICATION fermé pendant tout le test : abonnement « Pro » (3 annonces incluses) payé par webhook signé → 3 crédits ; 1re annonce dans le quota gratuit ; 2e annonce (au-delà du quota) passe et consomme un crédit (reste en modération) ; compte sans abonnement : refus au-delà du quota ; abonnement expiré (`premium_until` passé) : refus, crédits intacts ; abonnement de nouveau actif : passe ; coupure générale de la monétisation : refus avec message « Plafond atteint », même pour l'abonné ; réactivation : le dernier crédit se consomme. Ce test s'appuie aussi sur `publicationCredits.open` et `balance`.
+Écriture du scénario PostgreSQL demandé par la fiche précédente, dans un NOUVEAU fichier (pas dans `annonces-par-formule-pg.test.js`, pour ne pas fragiliser un test vert). Module PUBLICATION fermé pendant tout le test : abonnement « Pro » (3 annonces incluses) payé par webhook signé → 3 crédits ; 1re annonce dans le quota gratuit ; 2e annonce (au-delà du quota) passe et consomme un crédit (reste en modération) ; compte sans abonnement : refus au-delà du quota ; abonnement expiré (`premium_until` passé) : refus, crédits intacts ; abonnement de nouveau actif : passe ; coupure générale de la monétisation : refus avec message « Plafond atteint », même pour l'abonné ; réactivation : le dernier crédit se consomme. Aucun défaut du code constaté.
 
 ## 2. Fichiers modifiés
 - Nouveau : `test/publication-abonnement-pg.test.js`.
 - Modifié : cette fiche. Aucun code applicatif, aucune migration, rien dans `public/` (pas de `stamp-sw`).
 
 ## 3. Vérifications
-- PR #34 : fusionnée dans `main` le 29/11/2026 à 10:04 ; ses 2 checks `test` étaient réussis sur le dernier commit `995bdad` (relu sur GitHub).
-- Nouveau test : **non exécuté**. Il copie les aides et la configuration de `test/publication-payante-pg.test.js` et `test/annonces-par-formule-pg.test.js` (qui passent sur `main`). Points non vérifiables sans exécution : le message exact du refus au point 7 (`/Plafond atteint/`, repris de `publication-payante-pg.test.js` pour la monétisation coupée) et le fait que la catégorie du compte n'intervienne pas dans le chemin « abonnement actif » (`publication-credits.js`, méthode `open`).
+- GitHub Actions, PR #35, commit `75ebba1` : 2 checks `test` réussis (suite complète avec PostgreSQL 16, nouveau test inclus), relus sur GitHub par l'agent. Le propriétaire a aussi indiqué « test réussi ».
+- Non exécuté par l'agent : `npm test` en local (pas de Node ni PostgreSQL dans son environnement). Nombre exact de tests de la suite non relevé.
 - Non exécuté : navigateur (formulaire du produit, `#/formules`), production.
 
 ## 4. Points ouverts / décisions à confirmer par le propriétaire
@@ -28,8 +28,8 @@
 - Branches anciennes à supprimer par le propriétaire si elles sont fusionnées : `feature/publication-payante`, `feature/abonnement-ouvre-publication`, `feature/economie-phase-2` (PR #25 fermée, non fusionnée, remplacée par `main`).
 
 ## 5. Prochaine tâche exacte
-1. Lire GitHub Actions sur la branche `test/publication-abonnement-pg` (ouvrir une PR vers `main`) ; si le nouveau test échoue, lire le journal du job `test`, corriger le test (ou signaler un vrai défaut du code) et mettre cette fiche à jour. Au vert, le propriétaire fusionne.
-2. Recette navigateur du formulaire du produit et de `#/formules`.
+1. Le propriétaire fusionne la PR #35 (checks au vert).
+2. Recette navigateur du formulaire du produit et de `#/formules` (à faire par le propriétaire ou un agent avec navigateur).
 3. Phase 4 : apporteurs d'affaires. Les règles ne sont pas dans le dépôt (une ligne dans `AUDIT_SYSTEME_ECONOMIQUE.md`) : demander au propriétaire la section du cahier d'ordonnance avant de coder.
 
 ## 6. Fichiers que le prochain agent doit consulter
