@@ -21,7 +21,7 @@ export async function paymentsPage() {
         h("div", { class: "row" }, h("button", { class: "btn btn-primary", type: "button", onClick: () => window.print() }, "Imprimer"), h("button", { class: "btn", type: "button", onClick: paymentsPage }, "Retour"))));
     } catch (error) { fail(error); }
   }
-  mount(app, h("h1", { class: "title" }, "Paiements"),
+  mount(app, h("div", { class: "row-between" }, h("h1", { class: "title" }, "Paiements"), h("a", { class: "btn btn-small", href: "#/formules" }, "Formules")),
     rows.length ? h("ul", { class: "stack" }, rows.map((p) => h("li", { class: "card pad row-between" },
       h("div", null, h("strong", null, what(p)), h("p", { class: "small muted" }, `${LABEL[p.status] ?? p.status} · ${formatDate(p.createdAt)}`)),
       p.status === "PENDING" && p.checkoutUrl ? h("a", { class: "btn btn-small btn-primary", href: p.checkoutUrl }, "Terminer le paiement") : null,

@@ -36,6 +36,7 @@ Statuts : **Existant** (vérifié par lecture du code, pas en navigateur) · **�
 | S20 | Centre Premium | `#/centre` | Existant | Suivre performances et campagnes de mon offre Premium. | Centre → statistiques → renouvellement. | centre.js, centre-standard.js · /me/center/* | Annonceur Premium certifié | E07 |
 | S21 | Premium (offres) | `#/premium` | Existant | Comprendre et souscrire une offre. | Offres → paiement → activation. | premium.js · GET /offers, POST /me/payments | Compte connecté | E08 |
 | S22 | Paiements | `#/paiements` | Existant | Voir mes paiements et factures. | Liste → détail. | payments.js · GET /me/payments | Compte connecté | E08 |
+| S47 | Formules | `#/formules` | Existant | Acheter une formule payante proposée à mon compte. | Catalogue → conditions → commande → paiement ; commandes à régler. | formules.js · GET /orders/catalog/:module, GET /me/publication-credits, GET /me/orders, POST /orders | Compte connecté | E08 |
 | S23 | Localiser un bien | `#/localiser/:id` | Existant | Positionner mon bien (point/contour). | Carte → dessin → enregistrement. | localisation.js · /me/listings/:id/geo | Annonceur approuvé | E05 |
 
 ## Compte unifié — nouveaux onglets (DEC-001)

@@ -255,6 +255,15 @@ export function createListingExpiry({ db, accounts, settings, engagement = null,
         if (row.status === "SCHEDULED") {
           if (!clean.startsAt || clean.startsAt.getTime() <= nowMs) throw badRequest("La date de début d'une annonce programmée doit être dans le futur.");
         }
+        // Annonce payée, déjà validée et programmée : la période payée suit le nouveau début, sans jamais s'allonger.
+        if (row.status === "SCHEDULED") {
+          const [credit] = await tx.query("select id, duration_days from ika_publication_credits where listing_id = $1 and period_ends_at is not null for update", [row.id]);
+          if (credit) {
+            const periodEnd = new Date(nextStart.getTime() + credit.duration_days * DAY_MS);
+            if (!clean.expiresAt || clean.expiresAt > periodEnd) throw badRequest(`Votre formule couvre ${credit.duration_days} jours : choisissez une date de fin au plus tard le ${dayString(periodEnd.getTime())}.`);
+            await tx.query("update ika_publication_credits set period_ends_at = $2 where id = $1", [credit.id, periodEnd.toISOString()]);
+          }
+        }
         await tx.query("update ika_listings set starts_at = $2, expires_at = $3, updated_at = now() where id = $1", [row.id, nextStart ? nextStart.toISOString() : null, clean.expiresAt ? clean.expiresAt.toISOString() : null]);
         await event(tx, row.id, actor, "DATES_CHANGE", `${iso(row.starts_at) ?? "-"} | ${iso(row.expires_at) ?? "-"}`, `${nextStart ? nextStart.toISOString() : "-"} | ${clean.expiresAt ? clean.expiresAt.toISOString() : "-"}`);
         return { ok: true, startsAt: nextStart ? nextStart.toISOString() : null, expiresAt: clean.expiresAt ? clean.expiresAt.toISOString() : null };

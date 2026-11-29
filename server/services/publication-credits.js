@@ -1,0 +1,67 @@
+// Crédits de publication payés (Phase 3B). Un crédit est créé par l'activateur PUBLICATION quand une commande est payée (webhook signé),
+// puis consommé par la création d'une annonce qui dépasse le quota gratuit (listings.create), dans la même transaction que l'annonce.
+// Monétisation coupée (général, module ou catégorie) : aucun crédit n'est utilisé, le plafond gratuit s'applique comme avant.
+
+export function createPublicationCredits({ db, monetization }) {
+  // `monetization` peut être fourni tardivement (fonction) : le service est créé avant le Monetization Manager dans createServices.
+  const manager = typeof monetization === "function" ? monetization : () => monetization;
+
+  return {
+    /** Le module PUBLICATION est-il autorisé pour ce compte ? Toute erreur = fermé. */
+    async open(userId) {
+      try {
+        return (await manager()?.moduleOpen(userId, "PUBLICATION")) === true;
+      } catch {
+        return false;
+      }
+    },
+
+    /**
+     * Annonces actives couvertes par un crédit dont la période payée n'est pas terminée : elles ne comptent pas dans le quota gratuit.
+     * Une annonce prolongée au-delà de sa période payée revient dans le quota gratuit (sinon un seul paiement vaudrait pour toujours).
+     */
+    async usedActive(q, userId) {
+      const [row] = await q.query(
+        `select count(*)::int as n from ika_publication_credits c join ika_listings l on l.id = c.listing_id
+          where c.user_id = $1 and l.status in ('PENDING', 'PUBLISHED') and (c.period_ends_at is null or c.period_ends_at > now())`,
+        [userId],
+      );
+      return Number(row?.n ?? 0);
+    },
+
+    async hasFree(q, userId) {
+      const rows = await q.query(
+        "select 1 from ika_publication_credits where user_id = $1 and listing_id is null and used_at is null limit 1",
+        [userId],
+      );
+      return rows.length > 0;
+    },
+
+    /**
+     * Dans la transaction de création de l'annonce : verrouille un crédit libre et le lie à l'annonce. La période payée ne commence
+     * qu'au début effectif de la publication (modération) : l'attente de validation ne la raccourcit pas. null = plus de crédit libre.
+     */
+    async consume(tx, userId, listingId) {
+      const [credit] = await tx.query(
+        `select id, duration_days from ika_publication_credits
+          where user_id = $1 and listing_id is null and used_at is null
+          order by created_at, id limit 1 for update skip locked`,
+        [userId],
+      );
+      if (!credit) return null;
+      await tx.query("update ika_publication_credits set listing_id = $2, used_at = now() where id = $1", [credit.id, listingId]);
+      return { id: credit.id, durationDays: credit.duration_days };
+    },
+
+    /** Solde du compte : crédits libres et utilisés. */
+    async balance(userId) {
+      const [row] = await db.query(
+        `select count(*) filter (where listing_id is null and used_at is null)::int as free,
+                count(*) filter (where used_at is not null)::int as used
+           from ika_publication_credits where user_id = $1`,
+        [userId],
+      );
+      return { free: Number(row?.free ?? 0), used: Number(row?.used ?? 0) };
+    },
+  };
+}

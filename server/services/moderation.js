@@ -97,15 +97,29 @@ export function createModeration(ctx, accounts, engagement) {
         // Un point n'est ajouté que si le prix a changé depuis le dernier point.
         // Durée de publication : si le propriétaire a choisi une date de début future, l'annonce est « Programmée » (invisible jusqu'à cette date) ;
         // sa date de fin est conservée si elle est future, sinon (aucune date choisie, ou date passée) 45 jours après le début effectif (règle d'origine).
+        // Annonce payée par un crédit : à la PREMIÈRE validation, la période payée part du début effectif et borne la date de fin (une date
+        // plus courte choisie par le propriétaire est gardée) ; aux validations suivantes, elle n'est jamais relancée.
         const updated = await db.query(
-          `with upd as (
+          `with paid as (
+             select c.id, c.period_ends_at, c.period_ends_at is null as first,
+                    greatest(l.starts_at, now()) + (c.duration_days * interval '1 day') as new_end
+               from ika_publication_credits c join ika_listings l on l.id = c.listing_id where l.id = $1 and l.status = 'PENDING'
+           ), upd as (
              update ika_listings
              set status = case when starts_at is not null and starts_at > now() then 'SCHEDULED' else 'PUBLISHED' end,
                  published_at = case when starts_at is not null and starts_at > now() then null else now() end,
                  updated_at = now(), moderation_note = null,
-                 expires_at = case when expires_at is not null and expires_at > now() then expires_at
-                                   else greatest(starts_at, now()) + interval '45 days' end
+                 expires_at = case
+                   when (select first from paid) then
+                     case when expires_at > greatest(starts_at, now()) and expires_at < (select new_end from paid) then expires_at
+                          else (select new_end from paid) end
+                   when expires_at is not null and expires_at > now() then expires_at
+                   when (select period_ends_at from paid) > greatest(starts_at, now()) then (select period_ends_at from paid)
+                   else greatest(starts_at, now()) + interval '45 days' end
              where id = $1 and status = 'PENDING' returning id, price, status
+           ), period as (
+             update ika_publication_credits c set period_ends_at = paid.new_end from paid, upd
+              where c.id = paid.id and paid.first returning 1
            ), point as (
              insert into ika_listing_price_history (id, listing_id, price)
              select 'pr-' || gen_random_uuid()::text, upd.id, upd.price from upd

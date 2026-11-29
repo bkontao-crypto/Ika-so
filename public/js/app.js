@@ -48,6 +48,7 @@ const routes = [
   [/^\/confiance$/, "trust", "trustPage"],
   [/^\/agence$/, "agency", "agencyPage"],
   [/^\/paiements$/, "payments", "paymentsPage"],
+  [/^\/formules$/, "formules", "formulesPage"],
   [/^\/whatsapp$/, "whatsapp", "whatsappPage"],
   [/^\/boite$/, "inbox", "inboxPage"],
   [/^\/boite\/([^/]+)$/, "inbox", "threadPage", dec],

@@ -120,7 +120,7 @@ export async function minePage() {
     premiumBlock,
     h("div", { class: "row-between" },
       h("div", null, h("h1", { class: "title" }, "Mes annonces"), h("p", { class: "muted small" }, "Le motif de refus s'affiche ici, sans détour.")),
-      h("div", { class: "row" }, offers.length ? h("a", { class: "btn", href: "#/paiements" }, "Mes paiements") : null, h("a", { class: "btn btn-gold", href: "#/publier" }, "Nouvelle annonce"))),
+      h("div", { class: "row" }, offers.length ? h("a", { class: "btn", href: "#/paiements" }, "Mes paiements") : null, h("a", { class: "btn", href: "#/formules" }, "Formules"), h("a", { class: "btn btn-gold", href: "#/publier" }, "Nouvelle annonce"))),
     items.length ? null : h("p", { class: "card pad muted" }, "Vous n'avez pas encore déposé d'annonce."),
     h("ul", { class: "stack" }, items.map((item) => {
       const left = item.expiresAt ? daysLeft(item.expiresAt) : null;

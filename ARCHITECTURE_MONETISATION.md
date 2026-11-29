@@ -86,6 +86,7 @@ Commandes (§9) :
 | `POST /api/orders/:id/refund-request` `{reason}` | propriétaire ; motif de 5 caractères au moins |
 | `GET /api/me/orders?page=` | propriétaire (50 par page) |
 | `GET /api/orders/catalog/:module?country=` | utilisateur ; produits actifs que le Monetization Manager lui autorise |
+| `GET /api/me/publication-credits` | utilisateur ; son solde `{free, used}` |
 | `GET /api/staff/economy/orders?status=&page=`, `GET /api/staff/economy/orders/:id` | `economie.paiements` |
 | `POST /api/staff/economy/orders/:id/reject-refund` | `economie.remboursements` |
 
@@ -120,3 +121,14 @@ Activer exige `confirm: true` (sinon 400). Chaque changement est inscrit dans `i
 | `SUBSCRIPTIONS` | `ika_profiles.premium_until` prolongée + ligne `ika_premium_grants` | pas de cible ; module Premium ouvert |
 
 Échéance : `orders.expireDue()` toutes les 5 minutes (`server/index.js`) fait passer « Service activé » → « Service expiré ». L'effet lui-même s'arrête à sa date.
+
+## 11. Publication payante (Phase 3B)
+
+- Quota gratuit = plafond existant d'annonces actives (`listingCapIndividual` / `listingCapAgency`, 0 = illimité). Aucun nouveau réglage.
+- Activateur `PUBLICATION` : une commande payée crée des crédits sur le compte (`ika_publication_credits`, migration 102), sans cible. Le paiement ne publie rien : la modération décide.
+- `listings.create` : au-delà du quota, et si les interrupteurs (général, module, catégorie du compte : `monetization.moduleOpen`) sont ouverts, un crédit libre est consommé dans la transaction de création. Fermé = plafond d'origine. Après sa première annonce un compte est « annonceur » : ouvrir aussi la catégorie `ADVERTISER`.
+- Période payée (`period_ends_at`) : fixée à la première validation, depuis le début effectif ; borne la date de fin ; jamais relancée par une nouvelle validation. Une annonce programmée ne peut pas dépasser la durée payée.
+- Une annonce n'est hors quota gratuit que pendant sa période payée : prolongée au-delà, elle y revient.
+- Annonce refusée : elle garde son crédit (nouvel envoi possible). Remboursement : seuls les crédits libres sont retirés.
+- Écran client : `#/formules` (`public/js/pages/formules.js`) pour publication, mise en avant et abonnement ; commandes en attente à payer ou annuler.
+- Retour arrière : `scripts/rollback/102_credits_publication_down.sql`, avant ceux des 101 et 100.
