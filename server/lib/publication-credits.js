@@ -25,7 +25,10 @@ export function creditsFromItems(items) {
   const lots = [];
   let total = 0;
   for (const item of items ?? []) {
-    const count = Number(item.quantity);
+    // Nombre d'annonces incluses dans UN achat (figé dans la ligne) × nombre d'achats. Absent : 1 annonce par achat.
+    const included = item.listings_included == null ? 1 : Number(item.listings_included);
+    if (!Number.isInteger(included) || included < 1) throw new RangeError("Nombre d'annonces incluses invalide.");
+    const count = Number(item.quantity) * included;
     const days = Number(item.duration_days);
     if (!Number.isInteger(count) || count < 1) throw new RangeError("Quantité de crédits invalide.");
     if (!Number.isInteger(days) || days < 1 || days > MAX_DURATION_DAYS) throw new RangeError("Durée de publication invalide.");
@@ -34,5 +37,25 @@ export function creditsFromItems(items) {
   }
   if (!lots.length) throw new RangeError("Commande sans ligne : aucun crédit à donner.");
   if (total > MAX_CREDITS_PER_ORDER) throw new RangeError("Trop de crédits dans une seule commande.");
+  return lots;
+}
+
+/**
+ * Abonnement : les annonces incluses s'ajoutent au quota gratuit pendant TOUTE la durée achetée (durée du produit × nombre d'achats).
+ * Sans `listings_included` : aucune annonce en plus (comportement d'avant). Renvoie [{ count, days }], éventuellement vide.
+ */
+export function creditsFromSubscriptionItems(items) {
+  const lots = [];
+  let total = 0;
+  for (const item of items ?? []) {
+    if (item.listings_included == null) continue;
+    const count = Number(item.listings_included);
+    const days = Number(item.duration_days) * Number(item.quantity);
+    if (!Number.isInteger(count) || count < 1) throw new RangeError("Nombre d'annonces incluses invalide.");
+    if (!Number.isInteger(days) || days < 1 || days > MAX_DURATION_DAYS) throw new RangeError("Dur\u00e9e d'abonnement invalide.");
+    total += count;
+    lots.push({ count, days });
+  }
+  if (total > MAX_CREDITS_PER_ORDER) throw new RangeError("Trop de cr\u00e9dits dans une seule commande.");
   return lots;
 }

@@ -15,7 +15,7 @@ const PAGE = 50;
 const itemView = (i) => ({
   id: i.id, productCode: i.product_code, name: i.name, module: i.module_code, pricingMode: i.pricing_mode, unitAmount: num(i.unit_amount),
   rateBp: i.rate_bp, durationDays: i.duration_days, quantity: i.quantity, currency: i.currency, lineAmount: num(i.line_amount), amount: num(i.line_amount),
-  conditions: i.conditions, termsVersion: i.terms_version,
+  conditions: i.conditions, termsVersion: i.terms_version, listingsIncluded: i.listings_included ?? null,
 });
 
 export const orderView = (o, items = []) => ({
@@ -121,6 +121,8 @@ export function createOrders({ db, accounts = null, monetization, payments = nul
     const p = decision.product;
     if (p.pricingMode === "PERCENT") throw badRequest("Ce produit est une commission : il ne se commande pas directement.");
     const amount = lineAmount({ pricingMode: p.pricingMode, unitAmount: p.amount, quantity: qty });
+    // Annonces incluses : seulement pour les formules de publication et d'abonnement ; photographie du produit au moment de la commande.
+    const included = (p.module === "PUBLICATION" || p.module === "SUBSCRIPTIONS") && p.quantity ? Number(p.quantity) : null;
     const targetType = target?.type ? str(target.type, 30) : null;
     if (targetType && !/^[a-z_]{2,30}$/.test(targetType)) throw badRequest("Cible invalide.");
     const targetId = targetType ? str(target.id, 80) : null;
@@ -141,8 +143,8 @@ export function createOrders({ db, accounts = null, monetization, payments = nul
         [id, ref, userId, p.module, p.country, p.currency, amount, p.termsVersion ?? 0, targetType, targetId]);
       await tx.query(
         `insert into ika_order_items (id, order_id, product_id, product_code, name, module_code, pricing_mode, unit_amount, rate_bp, duration_days,
-           quantity, currency, line_amount, conditions, terms_version) values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15)`,
-        [newId("oit"), id, p.id, p.code, p.name, p.module, p.pricingMode, p.amount, p.rateBp ?? null, p.durationDays ?? null, qty, p.currency, amount, p.conditions ?? "", p.termsVersion ?? 0]);
+           quantity, currency, line_amount, conditions, terms_version, listings_included) values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16)`,
+        [newId("oit"), id, p.id, p.code, p.name, p.module, p.pricingMode, p.amount, p.rateBp ?? null, p.durationDays ?? null, qty, p.currency, amount, p.conditions ?? "", p.termsVersion ?? 0, included]);
       await event(tx, id, null, "PENDING", userId, "Commande créée");
       // Produit gratuit : aucune demande de paiement ; la commande est directement confirmée (puis activée si possible).
       let [final] = await tx.query("select * from ika_commercial_orders where id = $1", [id]);
@@ -222,7 +224,7 @@ export function createOrders({ db, accounts = null, monetization, payments = nul
         const d = await monetization.check(userId, { module: mod, productCode: r.code, country: r.country_code, termsVersion: r.terms_version });
         if (d.allowed) {
           const p = d.product;
-          out.push({ code: p.code, name: p.name, description: p.description ?? "", module: p.module, country: p.country, currency: p.currency, amount: p.amount, pricingMode: p.pricingMode, durationDays: p.durationDays, conditions: p.conditions ?? "", termsVersion: p.termsVersion ?? 0 });
+          out.push({ code: p.code, name: p.name, description: p.description ?? "", module: p.module, country: p.country, currency: p.currency, amount: p.amount, pricingMode: p.pricingMode, durationDays: p.durationDays, quantity: p.quantity ?? null, conditions: p.conditions ?? "", termsVersion: p.termsVersion ?? 0 });
         }
       }
       return out;
