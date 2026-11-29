@@ -1,13 +1,13 @@
 # Tâche en cours
 
-- ID et titre : aucune tâche active. Dernière tâche : TASK-008, lecture du journal financier et écran Owner Center, `FUSIONNÉE` (PR n°53 et n°54, 2026-11-29). Clôture documentaire en PR sur la branche `docs/task-008-cloture`.
-- Statut : aucune tâche `EN COURS`
-- Agent actif : aucun
-- Branche : aucune (la branche `docs/task-008-cloture` ne porte que de la documentation)
-- Autorisation : aucune pour une nouvelle tâche. Une tâche du backlog n'est pas autorisée tant que l'utilisateur ne l'a pas dit.
-- Niveau d'accord : sans objet
-- Périmètre : néant
-- Prochaine action exacte : attendre l'autorisation du propriétaire (voir `ETAT_REPRISE_AGENT.md` §4).
+- ID et titre : TASK-010, correctif d'affichage de l'écran Journal financier (débordement en largeur)
+- Statut : `EN COURS`
+- Agent actif : Claude Code (session du 2026-11-29 soir)
+- Branche : `fix/task-010-journal-debordement` (depuis la branche principale au commit `b2c5472`)
+- Autorisation : formulaire du 2026-11-29 vers 21h30 UTC, réponse « Corriger maintenant ». Voir `AI_CONTROL/09_DECISIONS/APPROVALS.md`.
+- Niveau d'accord : A (aucune migration, aucun workflow, aucune dépendance) ; l'utilisateur fusionne.
+- Périmètre : `public/js/owner/v-journal.js` (bloc du tableau), `test/journal-ecran.test.js`, fiches de suivi. Hors périmètre : toute autre vue, CSS commun, serveur, migrations, `ci.yml`, production, Neon, Render.
+- Prochaine action exacte : corriger le bloc du tableau, ajouter le test, lancer `npm test` et revérifier dans le navigateur.
 
 ## Pour démarrer une tâche
 1. Lire `AI_CONTROL/00_START_HERE.md`, `AI_CONTROL/04_HANDOVER/LIVE.md` et `ETAT_REPRISE_AGENT.md`.
