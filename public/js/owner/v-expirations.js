@@ -3,7 +3,7 @@
 import { api, h, panel, toast, empty } from "./ui.js";
 
 const STATUS = { DRAFT: "Brouillon", SCHEDULED: "Programmée", PUBLISHED: "Publiée", EXPIRING_SOON: "Expire bientôt", EXPIRED: "Expirée", SOLD: "Vendue", RENTED: "Louée", ARCHIVED: "Archivée", ARCHIVED_AUTO: "Archivée automatiquement" };
-const ACTION = { PUBLICATION_START: "Début de publication", WARNING_SENT: "Avertissement envoyé", EXPIRE: "Expiration", SOLD: "Confirmation de vente", RENTED: "Confirmation de location", ARCHIVE_MANUAL: "Archivage manuel", ARCHIVE_AUTO: "Archivage automatique", EXTEND: "Prolongation", DATES_CHANGE: "Modification des dates" };
+const ACTION = { SUBMIT: "Soumission de l'annonce", APPROVE: "Annonce approuvée", REJECT: "Annonce refusée", PUBLICATION_START: "Début de publication", WARNING_SENT: "Avertissement envoyé", EXPIRE: "Expiration", SOLD: "Confirmation de vente", RENTED: "Confirmation de location", ARCHIVE_MANUAL: "Archivage manuel", ARCHIVE_AUTO: "Archivage automatique", EXTEND: "Prolongation", DATES_CHANGE: "Modification des dates" };
 const fr = (iso) => (iso ? new Date(iso).toLocaleString("fr-FR", { timeZone: "UTC" }) : "—");
 
 export function expirationsView(ctx) {
