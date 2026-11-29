@@ -1,0 +1,1 @@
+Tu termines la tâche autorisée. Exécute les tests pertinents, relis le diff, mets à jour la documentation et les fichiers de suivi, puis ouvre une PR avec un rapport complet. Indique les tests non exécutés et les risques. Passe le statut à `EN ATTENTE D'APPROBATION`. Ne fusionne pas et ne supprime pas la branche avant l'approbation explicite de l'utilisateur.
