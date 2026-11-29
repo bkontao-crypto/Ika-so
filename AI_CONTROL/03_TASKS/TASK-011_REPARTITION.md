@@ -2,10 +2,10 @@
 
 - ID : TASK-011
 - Titre : TASK-002 lot 3 : moteur de répartition des revenus (cahier d'ordonnance §21)
-- Statut : `À PROPOSER`
+- Statut : étape 1 `FUSIONNÉE` (règles pures, branche `feature/task-011-regles-repartition`) ; étapes 2 à 4 `À PROPOSER`
 - Agent actif : aucun
 - Préparation : Claude Code, 2026-11-29 (formulaire « Fiche À PROPOSER »). Voir `AI_CONTROL/09_DECISIONS/APPROVALS.md`.
-- Autorisation d'exécution : **non accordée**. Niveau C (migration 107) : accord explicite du propriétaire, puis fusion par lui. Sauvegarde ou branche Neon avant déploiement.
+- Autorisation d'exécution : étape 1 accordée (« CONTINUER TASK-011 étape 1 », 2026-11-29, niveau A, sans migration). Étapes 2 à 4 : **non accordées** ; l'étape 2 (migration 107) est de niveau C : accord explicite du propriétaire, fusion par lui, sauvegarde ou branche Neon avant déploiement.
 
 ## Objectif
 Répartir chaque encaissement entre IKA SÔ et un ou plusieurs bénéficiaires (partenaire, agence, tiers), selon des règles configurables, figées au moment de la transaction, et écrire le résultat dans le journal financier en ajout seul. Exemple du cahier : commission de 10 000 FCFA, IKA SÔ 60 % = 6 000, partenaire 40 % = 4 000.
@@ -54,4 +54,4 @@ Portefeuilles et soldes (lot 4), retraits et versements (lot 5), transactions im
 - Paiements en XOF seulement aujourd'hui : le multidevise est testé, pas exercé en réel.
 
 ## Prochaine action exacte
-Questions tranchées (voir « Décisions du propriétaire »). Le propriétaire accorde, ou non, le niveau C pour l'étape 1 (sans migration) puis l'étape 2 (migration 107). Aucun code avant cela.
+Questions tranchées (voir « Décisions du propriétaire »). Étape 1 faite (`server/lib/split-rules.js`, `test/split-rules.test.js`, `npm test` 739/739 en local). Suite : le propriétaire accorde, ou non, le niveau C pour l'étape 2 (migration 107). Aucun code de l'étape 2 avant cela. Correction : une version antérieure de cette fiche indiquait à tort « niveau C » pour l'étape 1, qui est de niveau A (aucune migration).

@@ -1,13 +1,13 @@
 # Tâche en cours
 
-- ID et titre : TASK-011 étape 1, règles pures du moteur de répartition (sans migration)
-- Statut : `EN COURS`
-- Agent actif : Claude Code (session du 2026-11-29 soir)
-- Branche : `feature/task-011-regles-repartition` (depuis la branche principale au commit `8cb12e5`)
-- Autorisation : « CONTINUER TASK-011 étape 1 » (2026-11-29, 21h52 UTC). Voir `AI_CONTROL/09_DECISIONS/APPROVALS.md`.
-- Niveau d'accord : A (aucune migration, aucun workflow, aucune dépendance) ; l'utilisateur fusionne.
-- Périmètre : `server/lib/split-rules.js`, `test/split-rules.test.js`, fiches de suivi. Hors périmètre : base de données, migration 107, service, routes, écran, `ci.yml`, production, Neon, Render.
-- Prochaine action exacte : écrire les règles pures et leurs tests, lancer `npm test`.
+- ID et titre : aucune tâche active. Dernière tâche : TASK-011 étape 1, règles pures du moteur de répartition, `FUSIONNÉE` (branche `feature/task-011-regles-repartition`).
+- Statut : aucune tâche `EN COURS`
+- Agent actif : aucun
+- Branche : aucune
+- Autorisation : aucune pour une nouvelle tâche. Une tâche du backlog n'est pas autorisée tant que l'utilisateur ne l'a pas dit.
+- Niveau d'accord : sans objet
+- Périmètre : néant
+- Prochaine action exacte : attendre l'autorisation de niveau C du propriétaire pour TASK-011 étape 2 (migration 107, sauvegarde ou branche Neon avant déploiement).
 
 ## Pour démarrer une tâche
 1. Lire `AI_CONTROL/00_START_HERE.md`, `AI_CONTROL/04_HANDOVER/LIVE.md` et `ETAT_REPRISE_AGENT.md`.
