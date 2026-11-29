@@ -17,7 +17,7 @@ const DECISIONS = {
   NEED_INFO: { status: "ADDITIONAL_INFO_REQUIRED", kind: "ADVERTISER_INFO", title: "Informations complémentaires demandées" },
 };
 
-export function createAdvertiserApplications({ db, accounts, notify = null }) {
+export function createAdvertiserApplications({ db, accounts, notify = null, onApproved = null }) {
   async function requireActive(userId) {
     const p = await accounts.ensureProfile(userId);
     if (p.account_status !== "ACTIVE") throw forbidden("Compte restreint.");
@@ -212,6 +212,7 @@ export function createAdvertiserApplications({ db, accounts, notify = null }) {
       }
       if (action === "NEED_INFO") await db.query("insert into ika_advertiser_app_messages (id, application_id, author_id, side, body) values ($1, $2, $3, 'STAFF', $4)", [`am_${randomUUID()}`, applicationId, userId, cleanNote]);
       await accounts.audit(userId, "ADVERTISER_APPLICATION_" + action, null, `${app.user_id} -> ${newStatus}`);
+      if (action === "APPROVE") await onApproved?.(app);
       if (notify) {
         await notify(app.user_id, { kind: decision.kind, title: decision.title, body: cleanNote, link: action === "APPROVE" ? "#/publier" : "#/devenir-annonceur" }).catch(() => undefined);
       }

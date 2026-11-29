@@ -87,3 +87,12 @@ export function rateErrors({ activity, country, currency, amount } = {}) {
   if (!Number.isInteger(amount) || amount < 0 || amount > MAX_RATE_AMOUNT) errors.push("Montant invalide (entier dans la plus petite unité de la devise).");
   return errors;
 }
+
+// Commission : toujours décidée par l'équipe. Une commission validée peut encore être bloquée (fraude) tant qu'aucun versement n'existe (Phase 5).
+export const COMMISSION_TRANSITIONS = Object.freeze({
+  PENDING: Object.freeze(["VALIDATED", "BLOCKED", "CANCELLED"]),
+  BLOCKED: Object.freeze(["PENDING", "VALIDATED", "CANCELLED"]),
+  VALIDATED: Object.freeze(["BLOCKED"]),
+  CANCELLED: Object.freeze(["PENDING"]),
+});
+export const canMoveCommission = (from, to) => (COMMISSION_TRANSITIONS[from] ?? []).includes(to);

@@ -38,10 +38,11 @@ export function createMonetization({ db, accounts, superadminSettings, moderatio
   async function categoriesOf(userId) {
     const [p] = await db.query(
       `select p.staff_role, p.display_role, p.premium_until,
-              exists (select 1 from ika_advertiser_applications a where a.user_id = p.user_id and a.status = 'APPROVED') as advertiser
+              exists (select 1 from ika_advertiser_applications a where a.user_id = p.user_id and a.status = 'APPROVED') as advertiser,
+              exists (select 1 from ika_referral_partners r where r.user_id = p.user_id and r.status = 'ACTIVE') as partner
          from ika_profiles p where p.user_id = $1`, [userId]);
     if (!p) return [];
-    return resolveCategories({ staffRole: p.staff_role, displayRole: p.display_role, premiumUntil: p.premium_until, advertiser: p.advertiser === true }, now());
+    return resolveCategories({ staffRole: p.staff_role, displayRole: p.display_role, premiumUntil: p.premium_until, advertiser: p.advertiser === true, partner: p.partner === true }, now());
   }
 
   async function productByCode(code) {

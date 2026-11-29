@@ -28,7 +28,7 @@ export const orderView = (o, items = []) => ({
   items: items.map(itemView),
 });
 
-export function createOrders({ db, accounts = null, monetization, payments = null, notify = null }) {
+export function createOrders({ db, accounts = null, monetization, payments = null, notify = null, referrals = null }) {
   /**
    * Activateurs par module (Phase 3 et suivantes) : { validate?(q, userId, target, product), activate(tx, order, items) → { expiresAt? }, deactivate?(tx, order, items) }.
    * `validate` est rejoué à la création ET au paiement (l'annonce visée a pu changer entre-temps).
@@ -94,12 +94,14 @@ export function createOrders({ db, accounts = null, monetization, payments = nul
       // by = « provider » quand le fournisseur confirme lui-même : ce n'est pas un compte (actor_id est une clé vers les utilisateurs).
       const actor = by && by !== "provider" ? by : null;
       await move(tx, o.id, "REFUNDED", actor, by === "provider" ? str(`Fournisseur : ${reason}`, 300) : str(reason, 300), { refund_reason: str(reason, 300) });
+      await referrals?.onOrderRefunded(tx, o.id);
     },
     async onFailed(tx, payment, note) {
       const [o] = await tx.query("select status from ika_commercial_orders where id = $1", [payment.order_id]);
       if (o && canTransition(o.status, "FAILED")) await move(tx, payment.order_id, "FAILED", null, `Fournisseur : ${note}`);
     },
     async afterPaid(payment) {
+      await referrals?.onOrderPaid(payment.order_id);
       if (!notify) return;
       const [o] = await db.query("select reference, status from ika_commercial_orders where id = $1", [payment.order_id]);
       if (o) await notify(payment.user_id, { kind: "ORDER", title: `Paiement confirmé — commande ${o.reference}`, body: o.status === "ACTIVATED" ? "Votre service est activé." : "Votre paiement est confirmé. Le service sera activé par l'équipe.", link: "#/paiements" });
