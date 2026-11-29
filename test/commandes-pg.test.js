@@ -1,4 +1,5 @@
 // Commandes du catalogue sur PostgreSQL + Express réels (cahier d'ordonnance du 28/11/2026, §17, §18, §29.2).
+// Module « VERIFICATION » : aucun service branché, la commande payée reste « Paiement confirmé » (la publication a son activateur depuis la 3B).
 // Fournisseur de démonstration (« fake ») : aucun argent réel ; ce test prouve la mécanique, pas un opérateur.
 import test from "node:test";
 import assert from "node:assert/strict";
@@ -56,7 +57,7 @@ test("Commandes : prix figé côté serveur, paiement, notifications du fourniss
     const activate = (code) => ok(call(boss.cookie, `/staff/economy/products/${code}/active`, "PUT", { active: true, confirm: true }));
     const order = (who, body) => call(who.cookie, "/orders", "POST", { country: "ML", ...body });
 
-    await product({ code: "PUB_PRO", name: "Publication professionnelle", module: "PUBLICATION", country: "ML", currency: "XOF", pricingMode: "FIXED", amount: 2500, durationDays: 30, conditions: "Conditions v1" });
+    await product({ code: "PUB_PRO", name: "Publication professionnelle", module: "VERIFICATION", country: "ML", currency: "XOF", pricingMode: "FIXED", amount: 2500, durationDays: 30, conditions: "Conditions v1" });
     await activate("PUB_PRO");
 
     // 1. Monétisation fermée : aucune commande, même par appel direct.
@@ -64,9 +65,9 @@ test("Commandes : prix figé côté serveur, paiement, notifications du fourniss
     assert.equal((await db.query("select 1 from ika_commercial_orders")).length, 0);
 
     await econ("/global", { enabled: true, confirm: true });
-    await econ("/modules/PUBLICATION", { enabled: true, confirm: true });
-    await econ("/modules/PUBLICATION/categories/STANDARD", { enabled: true, confirm: true });
-    await econ("/modules/PUBLICATION/countries/ML", { enabled: true, confirm: true });
+    await econ("/modules/VERIFICATION", { enabled: true, confirm: true });
+    await econ("/modules/VERIFICATION/categories/STANDARD", { enabled: true, confirm: true });
+    await econ("/modules/VERIFICATION/countries/ML", { enabled: true, confirm: true });
     assert.equal((await call(boss.cookie, "/staff/superadmin-settings/payments_policy", "PUT", { value: { onlineEnabled: true } })).status, 200);
 
     // 2. Conditions obligatoires ; prix envoyé par le client ignoré ; photographie du prix.
@@ -79,7 +80,7 @@ test("Commandes : prix figé côté serveur, paiement, notifications du fourniss
     const again = await ok(order(buyer, { productCode: "PUB_PRO", termsVersion: 1 }), 201);
     assert.equal(again.id, o1.id, "double envoi : la commande en attente est reprise");
     // Hausse de prix après la commande : la commande garde son prix.
-    await product({ code: "PUB_PRO", name: "Publication professionnelle", module: "PUBLICATION", country: "ML", currency: "XOF", pricingMode: "FIXED", amount: 3000, durationDays: 30, conditions: "Conditions v1" });
+    await product({ code: "PUB_PRO", name: "Publication professionnelle", module: "VERIFICATION", country: "ML", currency: "XOF", pricingMode: "FIXED", amount: 3000, durationDays: 30, conditions: "Conditions v1" });
     const [snap] = await db.query("select unit_amount, conditions, terms_version from ika_order_items where order_id = $1", [o1.id]);
     assert.equal(Number(snap.unit_amount), 2500);
     assert.equal(snap.terms_version, 1);
@@ -156,8 +157,8 @@ test("Commandes : prix figé côté serveur, paiement, notifications du fourniss
 
     // 9. Autre devise : la commande se crée en GNF, mais le fournisseur configuré (XOF) refuse clairement le paiement.
     await db.query("insert into ika_countries (code, name, currency, timezone, active) values ('GN', 'Guinée', 'GNF', 'Africa/Conakry', true) on conflict do nothing");
-    await econ("/modules/PUBLICATION/countries/GN", { enabled: true, confirm: true });
-    await product({ code: "PUB_PRO_GN", name: "Publication pro Guinée", module: "PUBLICATION", country: "GN", currency: "GNF", pricingMode: "FIXED", amount: 25000 });
+    await econ("/modules/VERIFICATION/countries/GN", { enabled: true, confirm: true });
+    await product({ code: "PUB_PRO_GN", name: "Publication pro Guinée", module: "VERIFICATION", country: "GN", currency: "GNF", pricingMode: "FIXED", amount: 25000 });
     await activate("PUB_PRO_GN");
     const gn = await ok(order(buyer, { productCode: "PUB_PRO_GN", country: "GN" }), 201);
     assert.equal(gn.currency, "GNF");
@@ -170,7 +171,7 @@ test("Commandes : prix figé côté serveur, paiement, notifications du fourniss
     assert.ok(totals.some((t) => t.currency === "GNF" && t.total === 25000), "totaux séparés par devise");
 
     // 10. Produit gratuit : payé d'office, sans demande de paiement.
-    await product({ code: "PUB_GRATUITE", name: "Publication gratuite", module: "PUBLICATION", country: "ML", currency: "XOF", pricingMode: "FIXED", amount: 0 });
+    await product({ code: "PUB_GRATUITE", name: "Publication gratuite", module: "VERIFICATION", country: "ML", currency: "XOF", pricingMode: "FIXED", amount: 0 });
     await activate("PUB_GRATUITE");
     const free = await ok(order(buyer, { productCode: "PUB_GRATUITE" }), 201);
     assert.equal(free.status, "PAID");
@@ -178,7 +179,7 @@ test("Commandes : prix figé côté serveur, paiement, notifications du fourniss
 
     // 11. Coupure : la configuration est relue au paiement.
     const o4 = await ok(order(buyer, { productCode: "PUB_PRO", termsVersion: 1, quantity: 4 }), 201);
-    await econ("/modules/PUBLICATION", { enabled: false });
+    await econ("/modules/VERIFICATION", { enabled: false });
     assert.equal((await call(buyer.cookie, `/orders/${o4.id}/pay`, "POST", {})).status, 403);
     assert.equal((await db.query("select 1 from ika_payments where order_id = $1", [o4.id])).length, 0);
 

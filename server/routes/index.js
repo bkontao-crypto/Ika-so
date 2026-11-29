@@ -1347,6 +1347,7 @@ router.get("/staff/owner/places", async (req, res) => { res.setHeader("Cache-Con
   router.post("/orders/:id/cancel", async (req, res) => res.json(await services.orders.cancel(requireUser(req), id(req))));
   router.post("/orders/:id/refund-request", async (req, res) => res.json(await services.orders.requestRefund(requireUser(req), id(req), clean(req.body?.reason, 300))));
   router.get("/me/orders", async (req, res) => { res.setHeader("Cache-Control", "no-store"); res.json(await services.orders.mine(requireUser(req), { page: req.query.page })); });
+  router.get("/me/publication-credits", async (req, res) => { res.setHeader("Cache-Control", "no-store"); res.json(await services.publicationCredits.balance(requireUser(req))); });
   router.get("/orders/catalog/:module", async (req, res) => { res.setHeader("Cache-Control", "no-store"); res.json(await services.orders.available(requireUser(req), { module: req.params.module, country: req.query.country ?? null })); });
   router.get("/staff/economy/orders", async (req, res) => { res.setHeader("Cache-Control", "no-store"); res.json(await services.orders.adminList(requireUser(req), { status: req.query.status ? clean(req.query.status, 20) : null, page: req.query.page })); });
   router.get("/staff/economy/orders/:id", async (req, res) => { res.setHeader("Cache-Control", "no-store"); res.json(await services.orders.adminDetail(requireUser(req), id(req))); });

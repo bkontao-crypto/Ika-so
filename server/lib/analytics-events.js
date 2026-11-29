@@ -41,7 +41,7 @@ export function classifySource(referer, ownHost) {
   return "other";
 }
 /** Pages connues de l'application (public/js/app.js ; un test vérifie la liste). Tout identifiant est remplacé, tout le reste devient « /autre ». */
-export const PAGE_PATHS = Object.freeze(["/", "/reclamations", "/annonces", "/partenaires", "/annonceurs", "/decouvrir", "/alertes", "/centre", "/devenir-annonceur", "/premium", "/devenir-premium", "/publier", "/mes-annonces", "/carte", "/favoris", "/profil", "/connexion", "/verification", "/mot-de-passe-oublie", "/mon-profil-public", "/confiance", "/agence", "/paiements", "/whatsapp", "/boite"]);
+export const PAGE_PATHS = Object.freeze(["/", "/reclamations", "/annonces", "/partenaires", "/annonceurs", "/decouvrir", "/alertes", "/centre", "/devenir-annonceur", "/premium", "/devenir-premium", "/publier", "/mes-annonces", "/carte", "/favoris", "/profil", "/connexion", "/verification", "/mot-de-passe-oublie", "/mon-profil-public", "/confiance", "/agence", "/paiements", "/formules", "/whatsapp", "/boite"]);
 export const PAGE_ID_PREFIXES = Object.freeze(["annonce", "modifier", "localiser", "annonceur", "boite"]);
 export function normalizePagePath(value) {
   const path = String(value ?? "/").split("?")[0].split("#")[0] || "/";

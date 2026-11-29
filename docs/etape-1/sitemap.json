@@ -253,6 +253,17 @@
   "step": "E08"
  },
  {
+  "id": "S47",
+  "title": "Formules",
+  "route": "#/formules",
+  "status": "Existant",
+  "need": "Acheter une formule payante proposée à mon compte.",
+  "journey": "Catalogue → conditions → commande → paiement ; commandes à régler.",
+  "source": "formules.js · GET /orders/catalog/:module, GET /me/publication-credits, GET /me/orders, POST /orders",
+  "rights": "Compte connecté",
+  "step": "E08"
+ },
+ {
   "id": "S23",
   "title": "Localiser un bien",
   "route": "#/localiser/:id",

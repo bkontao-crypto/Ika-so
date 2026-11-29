@@ -87,6 +87,14 @@ export function createMonetization({ db, accounts, superadminSettings, moderatio
     check,
     assertAllowed,
 
+    /**
+     * Interrupteurs seuls (général, module, catégorie du compte), sans produit ni prix : sert à utiliser un droit DÉJÀ acheté
+     * (crédit de publication). Un achat passe toujours par check(), produit et pays compris.
+     */
+    async moduleOpen(userId, module) {
+      return evaluate({ config: await config(), module, categories: await categoriesOf(userId), legacy: true }).allowed;
+    },
+
     /** Parcours historiques (mise à la une, Premium) : décision A — soumis à l'interrupteur général ET à leur module propre. */
     async legacyOpen(kind) {
       const cfg = await config();

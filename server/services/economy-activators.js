@@ -1,10 +1,12 @@
 // Système économique, Phase 3 : effets des commandes payées, branchés sur les mécanismes EXISTANTS (aucun doublon, §6.3) :
 //   * SPONSORED     → mise à la une de l'annonce (ika_listings.featured_until), même plafond de places que le parcours historique ;
-//   * SUBSCRIPTIONS → statut Premium du compte (ika_profiles.premium_until + ika_premium_grants), soumis à l'interrupteur du module Premium.
+//   * SUBSCRIPTIONS → statut Premium du compte (ika_profiles.premium_until + ika_premium_grants), soumis à l'interrupteur du module Premium ;
+//   * PUBLICATION   → crédits de publication (ika_publication_credits) : une annonce au-delà du quota gratuit en consomme un (listings.create).
 // Durée accordée = durée du produit figée dans la commande × quantité. Un remboursement retire exactement ces jours-là.
 // Une annonce sponsorisée n'obtient jamais de badge de vérification (aucun champ de confiance n'est touché ici).
 import { badRequest, conflict, forbidden, notFound } from "../lib/errors.js";
 import { newId } from "../lib/security.js";
+import { creditsFromItems } from "../lib/publication-credits.js";
 
 /** Jours accordés par la commande (lignes figées). Sans durée, aucun effet temporaire n'est possible. */
 function daysOf(items) {
@@ -74,6 +76,30 @@ export function registerEconomyActivators({ orders, payments }) {
         `update ika_profiles set premium_until = case when premium_until - ($2 || ' days')::interval > now() then premium_until - ($2 || ' days')::interval else null end
           where user_id = $1 and premium_until is not null`, [order.user_id, String(daysOf(items))]);
       await tx.query("delete from ika_premium_grants where user_id = $1 and reason = $2", [order.user_id, `Commande ${order.reference}`]);
+    },
+  });
+
+  // Publication payante : la commande donne des CRÉDITS (le compte, pas une annonce). L'annonce est créée ensuite par le parcours normal
+  // (brouillon, vérifications, modération) ; elle consomme un crédit seulement si elle dépasse le quota gratuit (listings.create).
+  // Rien n'est publié par le paiement : la modération décide toujours. Remboursement : seuls les crédits encore libres sont retirés.
+  orders.registerActivator("PUBLICATION", {
+    async validate(_q, _userId, target, product) {
+      if (target) throw badRequest("Une formule de publication concerne le compte : l'annonce se crée ensuite, à sa soumission.");
+      if (!product.durationDays) throw conflict("Cette formule de publication n'a pas de durée.");
+    },
+    async activate(tx, order, items) {
+      let lots;
+      try { lots = creditsFromItems(items); } catch (error) { throw conflict(error.message); }
+      for (const { count, days } of lots) {
+        await tx.query(
+          `insert into ika_publication_credits (id, user_id, order_id, duration_days)
+           select 'pcr-' || gen_random_uuid()::text, $1::text, $2::text, $3::int from generate_series(1, $4::int)`,
+          [order.user_id, order.id, days, count]);
+      }
+      return {};
+    },
+    async deactivate(tx, order) {
+      await tx.query("delete from ika_publication_credits where order_id = $1 and listing_id is null and used_at is null", [order.id]);
     },
   });
 }
