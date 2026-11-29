@@ -26,7 +26,10 @@ Montant fixe ; pourcentage ; plusieurs bénéficiaires ; priorité des règles ;
 3. **Service et écriture au journal** : à l'encaissement confirmé, si l'interrupteur est actif et qu'une règle s'applique, écriture des parts dans le journal (une ligne par bénéficiaire, même devise, `reverses_id` vers rien, origine `SPLIT` à ajouter) ; au remboursement, écritures inverses proportionnelles liées par `reverses_id`. Idempotent (un encaissement n'est réparti qu'une fois). Tests PostgreSQL.
 4. **Écran Owner Center** « Règles de répartition » (Superadmin) : création de versions, simulation sur un montant, historique ; affichage des parts dans le journal.
 
-## Questions au propriétaire (à trancher avant l'étape 2)
+## Décisions du propriétaire (formulaire du 2026-11-29, vers 21h40 UTC)
+1) restes d'arrondi à IKA SÔ ; 2) répartition sur le montant brut ; 3) remboursement : parts reprises au prorata ; 4) parts affichées en ventilation à part, totaux du journal calculés sur encaissements et remboursements ; 5) commissions d'apporteurs : circuit propre, journal au lot 4 ; 6) aucun produit activé par défaut, activation produit par produit par le Superadmin.
+
+## Questions posées (historique)
 1. **Arrondi** : proposition = parts calculées à l'unité inférieure, le reste (au plus quelques unités) revient à IKA SÔ. Autre choix : au bénéficiaire de plus haute priorité.
 2. **Base de la répartition** : le montant encaissé brut, ou le montant après frais du fournisseur de paiement (`PROVIDER_FEE`, non alimenté aujourd'hui) ?
 3. **Remboursement** : reprendre les parts de chaque bénéficiaire au prorata (proposition), ou faire supporter tout le remboursement par IKA SÔ si la part du bénéficiaire a déjà été versée ?
@@ -47,9 +50,8 @@ Montant fixe ; pourcentage ; plusieurs bénéficiaires ; priorité des règles ;
 Portefeuilles et soldes (lot 4), retraits et versements (lot 5), transactions immobilières (lot 6), tout paiement réel, `ci.yml`, production, Neon, Render.
 
 ## Risques
-- Double comptage dans les totaux si la question n°4 n'est pas tranchée.
 - La migration s'applique au démarrage du serveur : sauvegarde ou branche Neon avant déploiement.
 - Paiements en XOF seulement aujourd'hui : le multidevise est testé, pas exercé en réel.
 
 ## Prochaine action exacte
-Le propriétaire répond aux six questions (formulaire) et accorde, ou non, le niveau C pour l'étape 1 (sans migration) puis l'étape 2 (migration 107). Aucun code avant cela.
+Questions tranchées (voir « Décisions du propriétaire »). Le propriétaire accorde, ou non, le niveau C pour l'étape 1 (sans migration) puis l'étape 2 (migration 107). Aucun code avant cela.

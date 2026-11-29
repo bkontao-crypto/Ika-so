@@ -107,3 +107,9 @@ Une autorisation ne s'étend pas automatiquement à une autre tâche, à la prod
 - Opérations autorisées : branche `docs/task-011-fiche-repartition` ; créer `AI_CONTROL/03_TASKS/TASK-011_REPARTITION.md` ; ouvrir une PR.
 - Exclusions explicites : aucune fusion ; **l'exécution de TASK-011 n'est pas autorisée** (aucun code, aucune migration ; niveau C à accorder séparément).
 - Expiration : à la fusion ou à la fermeture de la PR de la fiche.
+
+### TASK-011 : décisions de règles du moteur de répartition
+- Date : 2026-11-29, vers 21h40 UTC.
+- Formulation : réponses du propriétaire au formulaire des 6 questions de la fiche TASK-011 : 1) restes d'arrondi à IKA SÔ ; 2) répartition sur le montant brut ; 3) remboursement : parts reprises au prorata ; 4) parts affichées en ventilation à part, totaux du journal calculés sur encaissements et remboursements ; 5) commissions d'apporteurs : circuit propre, journal au lot 4 ; 6) aucun produit activé par défaut, activation produit par produit par le Superadmin.
+- Portée : décisions de conception seulement. **L'exécution de TASK-011 reste non autorisée** (niveau C à accorder pour l'étape 1, puis pour l'étape 2 avec la migration 107).
+- Report dans le dépôt : PR de documentation de la branche `docs/task-011-decisions`, sur demande du propriétaire (« tu peux le faire ? »).

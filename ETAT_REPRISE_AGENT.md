@@ -30,7 +30,7 @@ Cette fiche ne garde que l'état durable. Le détail historique est dans Git : l
 - Réglages GitHub et choix d'autonomie des agents : `AI_CONTROL/02_RULES/AUTONOMY_LEVELS.md` et `AI_CONTROL/06_GITHUB/GITHUB_WORKFLOW.md`.
 
 ## 4. Prochaine tâche
-Aucune tâche de code autorisée. Phase 5, lot 3 (moteur de répartition, §21, migration 107, niveau C) : fiche `AI_CONTROL/03_TASKS/TASK-011_REPARTITION.md` (`À PROPOSER`, PR de documentation), en attente des réponses et de l'autorisation du propriétaire. Lots suivants, chacun à proposer séparément : commissions partenaires vers le journal et portefeuille en lecture, retraits, transactions immobilières.
+Aucune tâche de code autorisée. Phase 5, lot 3 (moteur de répartition, §21, migration 107, niveau C) : fiche `AI_CONTROL/03_TASKS/TASK-011_REPARTITION.md` (`À PROPOSER`) ; les 6 questions sont tranchées par le propriétaire (2026-11-29, voir la fiche et `APPROVALS.md`) ; en attente de son autorisation de niveau C. Lots suivants, chacun à proposer séparément : commissions partenaires vers le journal et portefeuille en lecture, retraits, transactions immobilières.
 
 ## 5. Fichiers à consulter
 `docs/JOURNAL_FINANCIER.md` ; `docs/PHASE_4_APPORTEURS.md` ; `server/lib/referral-rules.js` ; `server/services/financial-journal.js` ; migrations 104, 105 et 106 ; `SUIVI_EXECUTION.md` (tableau « Système économique ») ; `ARCHITECTURE_MONETISATION.md` (§9 à §11) ; `AI_CONTROL/03_TASKS/TASK-008_JOURNAL_LECTURE.md`.
