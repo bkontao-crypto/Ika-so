@@ -28,11 +28,11 @@ export function createEngagement(ctx, accounts, hooks = {}) {
 
   async function listingForThread(listingId) {
     const rows = await db.query(
-      "select id, owner_id, title, status, visibility from ika_listings where id = $1",
+      "select id, owner_id, title, status, visibility, starts_at, expires_at from ika_listings where id = $1",
       [String(listingId).slice(0, 80)],
     );
     const l = rows[0];
-    if (!l || l.status !== "PUBLISHED" || l.visibility === "HIDDEN") throw notFound("Annonce introuvable.");
+    if (!l || l.status !== "PUBLISHED" || l.visibility === "HIDDEN" || (l.starts_at && new Date(l.starts_at).getTime() > Date.now()) || (l.expires_at && new Date(l.expires_at).getTime() <= Date.now())) throw notFound("Annonce introuvable.");
     return l;
   }
 
@@ -86,7 +86,7 @@ export function createEngagement(ctx, accounts, hooks = {}) {
 
     /** Appelé à la publication : prévient, tout de suite, les personnes dont une recherche correspond. */
     async onPublished(listingId) {
-      const rows = await db.query(`select ${LISTING_COLUMNS} from ika_listings where id = $1 and status = 'PUBLISHED'`, [listingId]);
+      const rows = await db.query(`select ${LISTING_COLUMNS} from ika_listings where id = $1 and status = 'PUBLISHED' and (starts_at is null or starts_at <= now()) and (expires_at is null or expires_at > now())`, [listingId]);
       if (!rows[0]) return { notified: 0 };
       if (hooks.alertsEnabled && !(await hooks.alertsEnabled())) return { notified: 0 };
       const card = toCard(rows[0]);
