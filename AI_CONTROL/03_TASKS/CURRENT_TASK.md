@@ -1,15 +1,11 @@
 # Tâche en cours
 
-- ID et titre : TASK-002 lot 1, journal financier (migration 106), correction du contrôle `test` de la PR n°49
-- Statut : `EN COURS`
-- Agent actif : Claude (claude.ai, projet « Ika So »), qui reprend la PR n°49 créée par une session Claude Code
-- Branche : `feature/task-002-journal-financier` (PR n°49, brouillon)
-- Autorisation : « CORRIGER TASK-002 lot 1 », puis « oui » à la correction proposée (2026-11-29). Voir `AI_CONTROL/09_DECISIONS/APPROVALS.md`.
-- Niveau d'accord : C (migration) : l'utilisateur fusionne.
-- Périmètre : bloc `finally` de `test/journal-financier-pg.test.js` et fiches de relais. Migration 106 et retour arrière inchangés.
-- Prochaine action exacte : lire le résultat du contrôle `test` sur la PR n°49.
+Tant que la PR de documentation de TASK-008 est ouverte, elle sert de verrou : préparation de TASK-008 (fiche de tâche) et clôture du lot 1 de TASK-002 dans les fiches de suivi, statut `EN ATTENTE D'APPROBATION`, agent Claude (claude.ai, projet « Ika So »), branche `docs/task-008-fiche-journal-lecture`, niveau A (documentation seule ; l'utilisateur fusionne). Aucun code, aucune migration.
+
+Après la fusion de cette PR : aucune tâche active. TASK-008 reste `À PROPOSER` : elle n'est pas autorisée tant que l'utilisateur ne l'a pas demandé (« CORRIGER TASK-008 » ou « CONTINUER TASK-008 »).
 
 ## Dernières tâches terminées
+- TASK-002 lot 1 : journal financier en ajout seul, migration 106 (PR n°49, fusionnée le 2026-11-29 à 20h04 UTC).
 - TASK-006 : carte de relais, fiche de reprise allégée, niveaux d'accord A/B/C (PR n°47, fusionnée).
 - TASK-005 : clôture de TASK-000 et alignement des fiches de suivi (PR n°46, fusionnée).
 - TASK-000 est `VÉRIFIÉE` (PR n°45).
@@ -23,3 +19,4 @@
 - Réglages GitHub : confirmer les règles de la branche principale et la suppression automatique des branches fusionnées.
 - Confirmer que « Auto-Deploy » est sur Off dans Render.
 - Adresse e-mail Git à corriger (signalée par l'audit de TASK-000).
+- Sauvegarde ou branche Neon avant le déploiement de la migration 106.
