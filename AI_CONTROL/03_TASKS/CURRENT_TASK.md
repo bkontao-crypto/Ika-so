@@ -1,6 +1,13 @@
 # Tâche en cours
 
-Aucune tâche active une fois la PR de TASK-007 fusionnée. Tant que cette PR est ouverte, elle sert de verrou : TASK-007 est `EN ATTENTE D'APPROBATION`, agent Claude (claude.ai, projet « Ika So »), branche `docs/task-007-corrections-suivi`, niveau C (l'utilisateur fusionne).
+- ID et titre : TASK-002 lot 1, journal financier (migration 106), correction du contrôle `test` de la PR n°49
+- Statut : `EN COURS`
+- Agent actif : Claude (claude.ai, projet « Ika So »), qui reprend la PR n°49 créée par une session Claude Code
+- Branche : `feature/task-002-journal-financier` (PR n°49, brouillon)
+- Autorisation : « CORRIGER TASK-002 lot 1 », puis « oui » à la correction proposée (2026-11-29). Voir `AI_CONTROL/09_DECISIONS/APPROVALS.md`.
+- Niveau d'accord : C (migration) : l'utilisateur fusionne.
+- Périmètre : bloc `finally` de `test/journal-financier-pg.test.js` et fiches de relais. Migration 106 et retour arrière inchangés.
+- Prochaine action exacte : lire le résultat du contrôle `test` sur la PR n°49.
 
 ## Dernières tâches terminées
 - TASK-006 : carte de relais, fiche de reprise allégée, niveaux d'accord A/B/C (PR n°47, fusionnée).
