@@ -25,6 +25,12 @@ psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f scripts/rollback/065_permissions_cont
 | 052 | des annonces « Local commercial » ou « Bureau » | les recatégoriser |
 | 069 | des réclamations sans annonce liée | les exporter puis les supprimer |
 
+## Dépendances qu'un script ne détecte pas
+Ces dépendances ne bloquent pas le script ; elles cassent l'application si l'ordre n'est pas respecté.
+| Migration | Dépend de | Conséquence si on annule l'autre d'abord |
+|---|---|---|
+| 106 (journal financier) | colonnes `ika_payments.currency` et `order_id` (migrations 100 et 101) | le déclencheur de la 106 lit ces colonnes : tout changement de statut d'un paiement échoue. Annuler la 106 **avant** la 101 et la 100. |
+
 ## Migrations sans script (volontaire)
 - **001 à 015** : socle (utilisateurs, annonces, paiements…). Les supprimer détruirait les données principales.
 - **016** : consentement et droits ; contient le nom du client sur les factures (obligation comptable) et l'état des suppressions de compte.

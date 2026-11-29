@@ -1,5 +1,6 @@
 -- Retour arrière de la migration 106. ATTENTION : supprime le journal financier (l'exporter avant). Les paiements restent intacts ;
 -- le journal des paiements confirmés est reconstruit si la migration est rejouée, pas les écritures manuelles.
+-- ORDRE : à lancer AVANT les retours arrière de 101 et 100 (le déclencheur lit ika_payments.currency et order_id).
 begin;
 drop trigger if exists ika_financial_payment on ika_payments;
 drop function if exists ika_financial_on_payment();

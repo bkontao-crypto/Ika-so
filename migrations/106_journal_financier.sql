@@ -2,6 +2,8 @@
 -- En ajout seul : UPDATE, DELETE et TRUNCATE sont refusés. Une correction est une nouvelle écriture liée (reverses_id).
 -- Aucune clé étrangère vers les comptes, paiements ou commandes : l'écriture doit survivre à leur suppression.
 -- Alimenté par un déclencheur sur ika_payments, donc dans la même transaction que la confirmation, quel que soit le chemin du code.
+-- Dépendance : la fonction du déclencheur lit ika_payments.currency et ika_payments.order_id (migration 100). Retour arrière : annuler la 106
+-- AVANT la 101 et la 100, sinon tout changement de statut de paiement échouerait (voir scripts/rollback/LISEZ-MOI.md).
 -- Retour arrière : scripts/rollback/106_journal_financier_down.sql
 create sequence if not exists ika_financial_entry_seq;
 
@@ -21,7 +23,7 @@ create table if not exists ika_financial_entries (
   payer_id text,
   beneficiary text not null,      -- 'IKA' pour la plateforme ; sinon identifiant du bénéficiaire
   provider text,                  -- « fake » = paiement d'essai, à ne jamais présenter comme réel
-  provider_ref text,
+  provider_ref text,              -- REFUND : référence du remboursement connue AU PASSAGE à REFUNDED (voir la note devant l'écriture REFUND)
   author text not null,           -- 'provider', 'system' ou identifiant du membre de l'équipe
   justification text,
   reverses_id bigint references ika_financial_entries (id),
@@ -61,6 +63,9 @@ begin
   on conflict do nothing;
   if p.status <> 'REFUNDED' then return; end if;
   select * into collected from ika_financial_entries where payment_id = p.id and entry_type = 'COLLECTION';
+  -- Remboursement noté par l'équipe avant la confirmation du fournisseur : refund_ref est alors vide, et la confirmation la complète plus tard
+  -- SANS changer le statut, donc sans relancer ce déclencheur. Le journal étant en ajout seul, provider_ref reste vide pour cette écriture.
+  -- La référence et la date de confirmation du fournisseur restent dans ika_payments (refund_ref, refund_confirmed_at), liées par payment_id.
   insert into ika_financial_entries (entry_type, amount, currency, origin, payment_id, order_id, payer_id, beneficiary, provider, provider_ref, author, justification, reverses_id, occurred_at)
   values ('REFUND', -collected.amount, collected.currency, source, p.id, p.order_id, p.user_id, 'IKA', p.provider, p.refund_ref,
           coalesce(p.refunded_by, 'system'), p.refund_reason, collected.id, coalesce(p.refunded_at, now()))
