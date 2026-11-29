@@ -49,6 +49,7 @@ Une autorisation ne s'étend pas automatiquement à une autre tâche, à la prod
 - Exclusions explicites : aucune fusion ; aucune suppression de branche ou de fichier ; aucune modification de `ci.yml`, du code, des migrations, de la production, de Neon ou de Render.
 - Condition : aucun autre agent actif. Vérifié : aucune PR ouverte, branche principale au commit `4279726`.
 - Expiration : à la fusion ou à la fermeture de la PR de TASK-007.
+- État : expirée le 2026-11-29 (PR n°48 fusionnée à 19h36 UTC, constat de TASK-009).
 
 ### TASK-002 lot 1 : correction du contrôle `test` de la PR n°49 (journal financier, migration 106)
 - Date : 2026-11-29.
@@ -68,3 +69,13 @@ Une autorisation ne s'étend pas automatiquement à une autre tâche, à la prod
 - Exclusions explicites : aucune fusion ; **l'exécution de TASK-008 n'est pas autorisée** (aucun code, aucune route, aucun écran, aucune migration) ; aucune modification de `ci.yml`, de la production, de Neon ou de Render.
 - Condition : aucun autre agent actif. Vérifié : aucune PR ouverte, PR n°49 fusionnée à 20h04 UTC, branche principale au commit `2da64b7` à la création de la branche.
 - Expiration : à la fusion ou à la fermeture de la PR de documentation de TASK-008.
+- État : expirée le 2026-11-29 (PR n°50 fusionnée à 20h16 UTC).
+
+### TASK-009 : resynchronisation des fiches de suivi après les PR n°48 à 50
+- Date : 2026-11-29.
+- Formulation : « CORRIGER TASK-009 », après le rapport de vérification de la mise en place et la correction proposée (trois points).
+- Niveau : A (documentation seule) : l'utilisateur fusionne.
+- Opérations autorisées : créer la branche `docs/task-009-resync-fiches` ; remettre 103 et 102 dans la liste des retours arrière de `ETAT_REPRISE_AGENT.md` §6 ; remettre `LIVE.md` et `CURRENT_TASK.md` à « aucune tâche active » ; corriger `TASK_BACKLOG.md` (TASK-007 fusionnée, TASK-008, TASK-009) ; mettre à jour ce registre ; ouvrir une PR ; lire l'état du CI.
+- Exclusions explicites : aucune fusion ; aucune suppression de branche ou de fichier ; hors périmètre : `ci.yml` (TASK-003), fichiers hors système à la racine, fiche distincte des annonces expirées, code, migrations, production, Neon, Render.
+- Condition : aucun autre agent actif. Vérifié : aucune PR ouverte, branche principale au commit `14dc6c5` à la création de la branche.
+- Expiration : à la fusion ou à la fermeture de la PR de TASK-009.
