@@ -372,7 +372,7 @@ export function createStats({ db, accounts, analytics = null, clock = () => new 
       const rows = await db.query(
         `select neighborhood, 
                 count(*)::int as total,
-                count(*) filter (where status = 'PUBLISHED')::int as published,
+                count(*) filter (where status = 'PUBLISHED' and (starts_at is null or starts_at <= now()) and (expires_at is null or expires_at > now()))::int as published,
                 count(*) filter (where transaction_type = 'Vente')::int as sale,
                 count(*) filter (where transaction_type = 'Location')::int as rent
          from ika_listings
@@ -525,7 +525,7 @@ export function createStats({ db, accounts, analytics = null, clock = () => new 
       const outliers = await db.query(
         `select id, title, neighborhood, price, category
          from ika_listings
-         where status = 'PUBLISHED'
+         where status = 'PUBLISHED' and (starts_at is null or starts_at <= now()) and (expires_at is null or expires_at > now())
            and price > 0
            and (price < 100000 or price > 500000000)
          order by price desc
@@ -853,13 +853,13 @@ export function createStats({ db, accounts, analytics = null, clock = () => new 
         `select category, count(*)::int as n,
                 percentile_cont(0.5) within group (order by price)::float8 as median
          from ika_listings
-         where status = 'PUBLISHED' and created_at > now() - ($1 || ' days')::interval and price > 0
+         where status = 'PUBLISHED' and (starts_at is null or starts_at <= now()) and (expires_at is null or expires_at > now()) and created_at > now() - ($1 || ' days')::interval and price > 0
          group by category order by n desc`, [days]
       );
       const byNeighborhood = await db.query(
         `select neighborhood, count(*)::int as n
          from ika_listings
-         where status = 'PUBLISHED' and created_at > now() - ($1 || ' days')::interval
+         where status = 'PUBLISHED' and (starts_at is null or starts_at <= now()) and (expires_at is null or expires_at > now()) and created_at > now() - ($1 || ' days')::interval
          group by neighborhood order by n desc limit 10`, [days]
       );
       return {
@@ -1257,7 +1257,7 @@ export function createStats({ db, accounts, analytics = null, clock = () => new 
       const featured = await db.query(
         `select id, title, neighborhood, featured_until
          from ika_listings
-         where featured_until > now() and status = 'PUBLISHED'
+         where featured_until > now() and status = 'PUBLISHED' and (starts_at is null or starts_at <= now()) and (expires_at is null or expires_at > now())
          order by featured_until desc limit 20`
       );
       return {
@@ -1336,7 +1336,7 @@ export function createStats({ db, accounts, analytics = null, clock = () => new 
       if (ids.length) {
         const rows = await db.query(
           `select ${LISTING_COLUMNS} from ika_listings
-           where id = any($1::text[]) and status = 'PUBLISHED' and visibility <> 'HIDDEN' and (expires_at is null or expires_at > now())`,
+           where id = any($1::text[]) and status = 'PUBLISHED' and visibility <> 'HIDDEN' and (starts_at is null or starts_at <= now()) and (expires_at is null or expires_at > now())`,
           [ids]
         );
         for (const r of rows) cards.set(r.id, toCard(r));
@@ -1436,7 +1436,7 @@ export function createStats({ db, accounts, analytics = null, clock = () => new 
       const rows = await db.query(
         `select p.user_id, p.full_name, p.agency_name, p.agency_verified_at, p.account_status, p.display_role,
                 a.type as app_type, a.reviewed_at as approved_at,
-                (select count(*)::int from ika_listings l where l.owner_id = p.user_id and l.status = 'PUBLISHED') as published
+                (select count(*)::int from ika_listings l where l.owner_id = p.user_id and l.status = 'PUBLISHED' and (l.starts_at is null or l.starts_at <= now()) and (l.expires_at is null or l.expires_at > now())) as published
          from ika_profiles p
          left join lateral (select type, reviewed_at from ika_advertiser_applications x where x.user_id = p.user_id and x.status = 'APPROVED' order by reviewed_at desc nulls last limit 1) a on true
          where p.agency_name is not null or p.agency_verified_at is not null or a.type is not null
@@ -1533,12 +1533,12 @@ export function createStats({ db, accounts, analytics = null, clock = () => new 
       const q = async (sql) => (await db.query(sql))[0]?.n ?? 0;
       const listings = {
         total: await q("select count(*)::int as n from ika_listings"),
-        published: await q("select count(*)::int as n from ika_listings where status = 'PUBLISHED'"),
+        published: await q("select count(*)::int as n from ika_listings where status = 'PUBLISHED' and (starts_at is null or starts_at <= now()) and (expires_at is null or expires_at > now())"),
         pending: await q("select count(*)::int as n from ika_listings where status = 'PENDING'"),
         rejected: await q("select count(*)::int as n from ika_listings where status = 'REJECTED'"),
         archived: await q("select count(*)::int as n from ika_listings where status = 'ARCHIVED'"),
-        sale: await q("select count(*)::int as n from ika_listings where transaction_type = 'Vente' and status = 'PUBLISHED'"),
-        rent: await q("select count(*)::int as n from ika_listings where transaction_type = 'Location' and status = 'PUBLISHED'"),
+        sale: await q("select count(*)::int as n from ika_listings where transaction_type = 'Vente' and status = 'PUBLISHED' and (starts_at is null or starts_at <= now()) and (expires_at is null or expires_at > now())"),
+        rent: await q("select count(*)::int as n from ika_listings where transaction_type = 'Location' and status = 'PUBLISHED' and (starts_at is null or starts_at <= now()) and (expires_at is null or expires_at > now())"),
       };
       const users = {
         total: await q("select count(*)::int as n from ika_users"),
