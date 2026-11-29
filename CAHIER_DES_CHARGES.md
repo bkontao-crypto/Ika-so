@@ -179,3 +179,11 @@ Les statuts sont définis dans `SUIVI_EXECUTION.md`. Une réussite CI ne prouve 
 ## 8. Gestion des décisions
 
 Toute modification d'une exigence validée doit comporter : décision, date, auteur/validation du propriétaire, justification, impact métier, impact technique et documents concernés. En l'absence d'arbitrage, conserver la règle existante et signaler le blocage plutôt que l'inventer.
+
+## Décisions métier — annonces expirées et archivées (29/11/2026)
+
+- Aucune suppression définitive d'une annonce expirée ou archivée, y compris lors de la suppression du compte propriétaire.
+- Les annonces concernées restent conservées et leur historique est maintenu ; lors d'une demande de suppression de compte, elles sont masquées et les données personnelles du titulaire sont anonymisées.
+- Le délai d'archivage automatique est configurable par le Superadmin, avec une valeur initiale de 30 jours.
+- Ce délai déclenche l'archivage, jamais une purge définitive.
+- Toute régularisation des anciennes annonces doit être précédée d'un audit en lecture seule et d'une autorisation explicite.
