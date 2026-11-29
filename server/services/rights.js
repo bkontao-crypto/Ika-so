@@ -96,13 +96,25 @@ export function createRights({ db }, accounts) {
         await tx.query("delete from ika_advertiser_profiles where user_id = $1", [userId]); // avant la suppression des fichiers (références)
 
         // Annonces : supprimées, sauf celles liées à un paiement (pièce comptable) qui sont vidées et archivées.
-        await tx.query("delete from ika_listing_photos where listing_id in (select id from ika_listings where owner_id = $1)", [userId]);
+        await tx.query("delete from ika_listing_photos where listing_id in (select id from ika_listings where owner_id = $1 and status not in ('EXPIRED','ARCHIVED'))", [userId]);
         await tx.query("delete from ika_proofs where owner_id = $1", [userId]);
-        await tx.query("delete from ika_listing_geo where listing_id in (select id from ika_listings where owner_id = $1)", [userId]); // positions et parcelles : jamais conservées, même si l'annonce reste archivée pour la comptabilité
-        await tx.query("delete from ika_listings l where l.owner_id = $1 and not exists (select 1 from ika_payments p where p.listing_id = l.id)", [userId]);
+        await tx.query("delete from ika_listing_geo where listing_id in (select id from ika_listings where owner_id = $1 and status not in ('EXPIRED','ARCHIVED'))", [userId]); // les données de localisation des annonces expirées/archivées sont conservées mais rendues privées
+        await tx.query("update ika_listing_geo set is_public = false, updated_at = now() where listing_id in (select id from ika_listings where owner_id = $1 and status in ('EXPIRED','ARCHIVED'))", [userId]);
+        await tx.query("delete from ika_listings l where l.owner_id = $1 and l.status not in ('EXPIRED','ARCHIVED') and not exists (select 1 from ika_payments p where p.listing_id = l.id)", [userId]);
         await tx.query(
-          `update ika_listings set status = 'ARCHIVED', visibility = 'HIDDEN', title = 'Annonce retirée', description = 'Annonce retirée à la demande du titulaire.',
-             owner_name = 'Compte supprimé', owner_phone = '', image_url = '', declared_document = null, latitude = null, longitude = null, updated_at = now()
+          `update ika_listings set
+             status = case when status = 'EXPIRED' then 'EXPIRED' else 'ARCHIVED' end,
+             archived_mode = case when status in ('EXPIRED','ARCHIVED') then archived_mode else 'MANUAL' end,
+             archived_at = case when status in ('EXPIRED','ARCHIVED') then archived_at else now() end,
+             visibility = 'HIDDEN',
+             title = case when status in ('EXPIRED','ARCHIVED') then title else 'Annonce retirée' end,
+             description = case when status in ('EXPIRED','ARCHIVED') then description else 'Annonce retirée à la demande du titulaire.' end,
+             owner_name = 'Compte supprimé', owner_phone = '',
+             image_url = case when status in ('EXPIRED','ARCHIVED') then image_url else '' end,
+             declared_document = case when status in ('EXPIRED','ARCHIVED') then declared_document else null end,
+             latitude = case when status in ('EXPIRED','ARCHIVED') then latitude else null end,
+             longitude = case when status in ('EXPIRED','ARCHIVED') then longitude else null end,
+             updated_at = now()
            where owner_id = $1`, [userId]);
         for (const id of fileIds) await tx.query("delete from stored_files where id = $1::uuid", [id]);
 
