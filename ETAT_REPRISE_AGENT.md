@@ -3,7 +3,9 @@
 ## 0. À LIRE EN PREMIER — 29/11/2026, vers 12 h (Africa/Bamako = UTC)
 - **ALERTE : ne pas fusionner la PR #37 en l'état.** Elle ajoute `104_apporteurs_affaires.sql` alors que `main` a déjà `104_apporteurs.sql` (PR #38). Quatre tables ont le même nom (`ika_referral_partners`, `_attributions`, `_commissions`, `_events`). Avec `create table if not exists`, la seconde création serait ignorée sans erreur. Deux agents ont fait la Phase 4 en parallèle : le propriétaire doit choisir la base à garder avant tout nouveau code apporteurs.
 - Branche `fix/formules-defauts` (depuis `main` `e8f3556`), non fusionnée, sans migration : (A) les crédits non utilisés d'un abonnement terminé ne comptent plus ; (B) commande trop grande refusée avant paiement. Fichiers : `server/services/{orders,publication-credits}.js`, `test/formules-defauts-pg.test.js`, docs.
-- Vérifications locales (PostgreSQL 16) : `main` 699/699 (première exécution locale du socle 104) ; branche 700/700 ; retour arrière 104 puis réapplication OK ; `stamp-sw:check` à jour. Non exécuté : GitHub Actions, navigateur, production.
+- PR #40 ouverte vers `main` à la demande du propriétaire (29/11, 11 h 55) ; GitHub Actions : 2 contrôles `test` réussis sur `ca369af`. Non fusionnée.
+- En attente du propriétaire : quelle base garder pour les apporteurs (socle de `main` ou PR #37).
+- Vérifications locales (PostgreSQL 16) : `main` 699/699 (première exécution locale du socle 104) ; branche 700/700 ; retour arrière 104 puis réapplication OK ; `stamp-sw:check` à jour. Non exécuté : navigateur, production.
 - À décider : un crédit d'abonnement UTILISÉ garde sa durée entière depuis la validation (il peut dépasser la fin de l'abonnement) et n'est pas rendu si l'annonce est retirée. Constaté dans le code, non modifié.
 - Doublon évité : une seconde version des annonces par formule (non envoyée) est abandonnée au profit de celle de `main` (PR #30 et #31).
 - PR ouvertes au moment de cette note : #36, #37, #39. La suite ci-dessous est la fiche précédente (socle apporteurs), conservée.
