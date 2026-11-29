@@ -1,14 +1,13 @@
 # Tâche en cours
 
-- ID et titre : TASK-008, TASK-002 lot 2 : lecture du journal financier et écran Owner Center (sans migration)
-- Statut : `EN COURS` (serveur fusionné par la PR n°53 ; écran en PR brouillon)
-- Agent actif : Claude (claude.ai, projet « Ika So »)
-- Branche : `feature/task-008-journal-ecran`
-- Autorisation : « CORRIGER TASK-008 » puis « CONTINUER TASK-008 » (2026-11-29). Voir `AI_CONTROL/09_DECISIONS/APPROVALS.md`.
-- Niveau d'accord : A (aucune migration, aucun workflow, aucune dépendance) ; l'utilisateur fusionne.
-- Périmètre : voir la fiche `AI_CONTROL/03_TASKS/TASK-008_JOURNAL_LECTURE.md`. Reste dans ce lot : écran, test, fiches. Hors périmètre : écriture, export, répartition, retraits, migration, `ci.yml`, production, Neon, Render.
-- Limite connue : l'agent n'a pas d'accès à PostgreSQL ni à `npm test` ; les résultats viendront du contrôle `test` de la PR.
-- Prochaine action exacte : lire le contrôle `test` de la PR ; si vert, mettre à jour `APPROVALS.md`, le backlog, `SUIVI_EXECUTION.md`, `ETAT_REPRISE_AGENT.md` et la page `docs/` du journal.
+- ID et titre : aucune tâche active. Dernière tâche : TASK-008, lecture du journal financier et écran Owner Center, `FUSIONNÉE` (PR n°53 et n°54, 2026-11-29). Clôture documentaire en PR sur la branche `docs/task-008-cloture`.
+- Statut : aucune tâche `EN COURS`
+- Agent actif : aucun
+- Branche : aucune (la branche `docs/task-008-cloture` ne porte que de la documentation)
+- Autorisation : aucune pour une nouvelle tâche. Une tâche du backlog n'est pas autorisée tant que l'utilisateur ne l'a pas dit.
+- Niveau d'accord : sans objet
+- Périmètre : néant
+- Prochaine action exacte : attendre l'autorisation du propriétaire (voir `ETAT_REPRISE_AGENT.md` §4).
 
 ## Pour démarrer une tâche
 1. Lire `AI_CONTROL/00_START_HERE.md`, `AI_CONTROL/04_HANDOVER/LIVE.md` et `ETAT_REPRISE_AGENT.md`.
