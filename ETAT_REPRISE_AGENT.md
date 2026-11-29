@@ -1,6 +1,19 @@
 # ÉTAT DE REPRISE AGENT — IKA SÔ
 
-#Objectif: [main/CAHIER D'ORDONNANCE TECHNIQUE_Refonte complète du système économique, commercial et financier](https://github.com/bkontao-crypto/Ika-so/blob/main/CAHIER%20D'ORDONNANCE%20TECHNIQUE_Refonte%20complète%20du%20système%20économique%2C%20commercial%20et%20financier)
+Démarrage d'un agent : `AI_CONTROL/00_START_HERE.md` (ordre de lecture, verrou, statuts). Le verrou de tâche est `AI_CONTROL/03_TASKS/CURRENT_TASK.md`.
+
+**Objectif :** [main/CAHIER D'ORDONNANCE TECHNIQUE_Refonte complète du système économique, commercial et financier](https://github.com/bkontao-crypto/Ika-so/blob/main/CAHIER%20D'ORDONNANCE%20TECHNIQUE_Refonte%20complète%20du%20système%20économique%2C%20commercial%20et%20financier)
+
+
+## CORRECTION — 29/11/2026, 18 h 40 UTC (TASK-005, lue sur GitHub)
+Cette section prime sur les sections « 0 » ci-dessous quand elles se contredisent. Les textes d'origine sont conservés plus bas, sans suppression.
+- **Fusionnées (historique des PR, vérifié)** : PR n°39 (contacts centralisés) à 15h06 ; PR n°41 (serveur des apporteurs) à 14h51 ; PR n°42 (test abonné Premium) à 15h10 ; PR n°43 (écarts des annonces expirées, lot 2) à 15h25 ; **PR n°44 (écrans des apporteurs, branche des écrans) à 15h47** ; PR n°45 (activation du système AI_CONTROL) à 18h28. Les PR n°36 et n°37 sont fermées sans fusion (décision du propriétaire : garder le socle de la PR n°38).
+- Les deux phrases ci-dessous « non fusionnée » et « ouvrir la PR de la branche des écrans » ne sont donc plus d'actualité. Les écrans de l'étape 4 sont sur la branche principale. Vérification après fusion et déploiement : non faite.
+- La PR n°40 n'a pas été relue par TASK-005 : état à confirmer dans l'historique.
+- Prochaine migration libre : 106 selon les sections ci-dessous, **non revérifiée** (le dossier des migrations n'a pas été relu). La revérifier avant usage.
+- **Prochaine tâche de développement** : Phase 5 (journal financier, portefeuilles, retraits, paiement des commissions), après les décisions du propriétaire. Aucune tâche de code n'est autorisée aujourd'hui.
+- Fiche distincte : `ETAT_REPRISE_AGENT (Correction des ecarts des annonces expired).md` suit uniquement la fonctionnalité des annonces expirées. Son en-tête dit que la PR du lot 2 est « à ouvrir » alors qu'elle est fusionnée (PR n°43). Elle est conservée telle quelle. Sort à décider par le propriétaire : garder, ajouter un renvoi, ou l'archiver.
+- Anomalie de forme connue : plusieurs sections « 0 » empilées. Le nettoyage est volontairement différé : il demande l'accord du propriétaire et le contenu de chaque côté doit être conservé.
 
 
 ## 0. DERNIÈRE INTERVENTION — 29/11/2026, vers 16 h (Africa/Bamako = UTC)
