@@ -1339,6 +1339,18 @@ router.get("/staff/owner/places", async (req, res) => { res.setHeader("Cache-Con
   router.put("/staff/economy/products", async (req, res) => res.json(await services.monetization.saveProduct(requireUser(req), req.body ?? {})));
   router.put("/staff/economy/products/:code/active", async (req, res) =>
     res.json(await services.monetization.setProductActive(requireUser(req), clean(req.params.code, 40), { active: req.body?.active, confirm: req.body?.confirm === true })));
+  // Commandes du catalogue (Phase 2). Le client n'envoie ni prix ni devise : tout est lu en base par le service.
+  router.post("/orders", async (req, res) => res.status(201).json(await services.orders.create(requireUser(req), {
+    productCode: clean(req.body?.productCode, 40), country: clean(req.body?.country, 2), quantity: req.body?.quantity ?? 1,
+    termsVersion: req.body?.termsVersion ?? null, target: req.body?.target ? { type: clean(req.body.target.type, 30), id: clean(req.body.target.id, 80) } : null })));
+  router.post("/orders/:id/pay", async (req, res) => res.json(await services.orders.pay(requireUser(req), id(req))));
+  router.post("/orders/:id/cancel", async (req, res) => res.json(await services.orders.cancel(requireUser(req), id(req))));
+  router.post("/orders/:id/refund-request", async (req, res) => res.json(await services.orders.requestRefund(requireUser(req), id(req), clean(req.body?.reason, 300))));
+  router.get("/me/orders", async (req, res) => { res.setHeader("Cache-Control", "no-store"); res.json(await services.orders.mine(requireUser(req), { page: req.query.page })); });
+  router.get("/orders/catalog/:module", async (req, res) => { res.setHeader("Cache-Control", "no-store"); res.json(await services.orders.available(requireUser(req), { module: req.params.module, country: req.query.country ?? null })); });
+  router.get("/staff/economy/orders", async (req, res) => { res.setHeader("Cache-Control", "no-store"); res.json(await services.orders.adminList(requireUser(req), { status: req.query.status ? clean(req.query.status, 20) : null, page: req.query.page })); });
+  router.get("/staff/economy/orders/:id", async (req, res) => { res.setHeader("Cache-Control", "no-store"); res.json(await services.orders.adminDetail(requireUser(req), id(req))); });
+  router.post("/staff/economy/orders/:id/reject-refund", async (req, res) => res.json(await services.orders.rejectRefund(requireUser(req), id(req), clean(req.body?.note, 300))));
   // Centre des activations : réservé au Superadmin (contrôle dans le service).
   router.get("/staff/owner/activations", async (req, res) => { res.setHeader("Cache-Control", "no-store"); res.json(await services.activations.overview(requireUser(req))); });
   router.put("/staff/owner/activations/:key", async (req, res) => res.json(await services.activations.set(requireUser(req), clean(req.params.key, 40), req.body?.enabled)));

@@ -29,7 +29,9 @@ import { createPayments } from "./payments.js";
 import { createModules } from "../lib/modules.js";
 import { createActivations } from "./activations.js";
 import { createMonetization } from "./monetization.js";
-import { createOrders } from "./orders.js";
+import { createOrders } from "./orders.js";feature/economie-phas
+import{ registerEconomyActivators } from "./economy-activators.js"
+main
 import { createPremiumRequests } from "./premium-requests.js";
 import { createStarBadge } from "./star-badge.js";
 import { createRuleExceptions } from "./rule-exceptions.js";
@@ -42,7 +44,8 @@ import { createRights } from "./rights.js";
 import { createSeo } from "./seo.js";
 import { createTrust } from "./trust.js";
 import { createSiteHeader } from "./site-header.js";
-import { createHomeForms } from "./home-forms.js";
+import { createHomeForms } from "./
+home-forms.js";
 import { createHomepageSettings } from "./homepage-settings.js";
 import { createPartners } from "./partners.js";
 import { createPlaces } from "./places.js";
@@ -114,6 +117,8 @@ export function createServices({ db, config, sendSms, paymentProvider, notifiers
   // Commandes commerciales (Phase 2) : prix et conditions copiés du catalogue ; le Monetization Manager décide d'abord (fermé par défaut).
   const orders = createOrders({ db, monetization });
   const payments = createPayments(ctx, accounts, ctx.paymentProvider !== undefined ? ctx.paymentProvider : selectProvider(config), (fields) => analytics.emit("payment_completed", fields), () => superadminSettings.get(POLICY_KEY), phoneRequired, () => modules.isOpen("premium"), monetization);
+  const orders = createOrders({ db, accounts, monetization, payments, notify: (userId, note) => engagement.notify(userId, note) });
+  registerEconomyActivators({ orders, payments });
   const ownerDelegations = createOwnerDelegations({ db, accounts });
   const requestsHub = createRequestsHub({ db, ownerDelegations, notify: (userId, note) => engagement.notify(userId, note) });
   const social = createSocial({ db, accounts, notify: engagement.notify });

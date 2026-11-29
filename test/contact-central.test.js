@@ -10,7 +10,7 @@ test("scénario 1 : réglage initial et valeurs de secours entièrement désacti
   for (const raw of [undefined, null, {}, [], "x", 42, { enabled: "true" }, { enabled: 1 }, { categories: { AGENCY: "true" } }]) {
     const c = normalizeConfig(raw);
     assert.equal(c.enabled, false);
-    assert.deepEqual(Object.values(c.categories), [false, false, false, false]);
+    assert.deepEqual(Object.values(c.categories), [false, false, false, false, false]);
   }
   assert.equal(DEFAULT_CONFIG.enabled, false);
   assert.deepEqual(Object.keys(DEFAULT_CONFIG.categories), CATEGORY_KEYS);
@@ -102,5 +102,5 @@ test("validateConfigInput : refuse les saisies invalides, exige un téléphone c
   assert.ok(validateConfigInput({ enabled: true, categories: { AGENCY: true }, defaultMode: "CENTRAL" }).errors.some((e) => /téléphone centralisé/.test(e)));
   assert.deepEqual(validateConfigInput({ enabled: true, categories: { AGENCY: true }, defaultMode: "CENTRAL", central: { phone: "+223 70 00 00 00" } }).errors, []);
   assert.deepEqual(validateConfigInput({ enabled: false, categories: { AGENCY: true } }).errors, []); // catégories mémorisées sans effet tant que le général est éteint
-  assert.deepEqual(validateConfigInput({}).value.categories, { STANDARD: false, ADVERTISER: false, AGENCY: false, PREMIUM: false });
+  assert.deepEqual(validateConfigInput({}).value.categories, { STANDARD: false, ADVERTISER: false, AGENCY: false, PREMIUM: false, PRO_OWNER: false });
 });

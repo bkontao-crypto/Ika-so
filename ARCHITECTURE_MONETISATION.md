@@ -61,7 +61,7 @@ Chaque parcours garde son interrupteur propre : ouvrir l'un n'ouvre pas l'autre.
 - Un produit est toujours enregistré inactif ; l'activation demande `confirm: true` et une configuration tarifaire valide.
 - Modifier un prix exige la permission `economie.tarifs` en plus de `economie.produits`.
 - Changer le texte des conditions crée une nouvelle version : l'acheteur doit accepter la version en cours.
-- La photographie du prix au moment de la commande sera faite par les commandes (Phase 2).
+- La photographie du prix et des conditions est faite par les commandes (§9) : modifier un produit ne change jamais une commande existante.
 
 ## 6. API (toutes contrôlées côté serveur)
 
@@ -76,6 +76,19 @@ Chaque parcours garde son interrupteur propre : ouvrir l'un n'ouvre pas l'autre.
 | `GET` / `PUT /api/staff/economy/products` | `economie.produits` (+ `economie.tarifs` si prix changé) |
 | `PUT /api/staff/economy/products/:code/active` `{active, confirm}` | `economie.produits` |
 
+Commandes (§9) :
+
+| Méthode et route | Contrôle |
+|---|---|
+| `POST /api/orders` `{productCode, country?, quantity?, termsVersion, target?}` | utilisateur actif + Monetization Manager |
+| `POST /api/orders/:id/pay` | propriétaire de la commande + nouveau contrôle du Monetization Manager + paiement en ligne ouvert |
+| `POST /api/orders/:id/cancel` | propriétaire ; commande en attente ou en échec seulement |
+| `POST /api/orders/:id/refund-request` `{reason}` | propriétaire ; motif de 5 caractères au moins |
+| `GET /api/me/orders?page=` | propriétaire (50 par page) |
+| `GET /api/orders/catalog/:module?country=` | utilisateur ; produits actifs que le Monetization Manager lui autorise |
+| `GET /api/staff/economy/orders?status=&page=`, `GET /api/staff/economy/orders/:id` | `economie.paiements` |
+| `POST /api/staff/economy/orders/:id/reject-refund` | `economie.remboursements` |
+
 Activer exige `confirm: true` (sinon 400). Chaque changement est inscrit dans `ika_moderation_audit` (`MONETIZATION_CHANGE`, `COMMERCIAL_PRODUCT_CHANGE`).
 
 ## 7. Permissions
@@ -84,4 +97,26 @@ Activer exige `confirm: true` (sinon 400). Chaque changement est inscrit dans `i
 
 ## 8. Phases suivantes (rappel)
 
-2 : commandes génériques (`ika_commercial_orders`, photographie prix/conditions), branchement sur `ika_payments`, devise sur les paiements. 3 : publication, abonnements, sponsoring. 4 : apporteurs. 5 : journal financier append-only, répartition, portefeuilles, retraits, transactions. 6 : leads, vérifications, visites, publicité, services, gestion immobilière. 7 : recette.
+3 : publication, abonnements, sponsoring. 4 : apporteurs. 5 : journal financier append-only, répartition, portefeuilles, retraits, transactions. 6 : leads, vérifications, visites, publicité, services, gestion immobilière. 7 : recette.
+
+## 9. Commandes (Phase 2)
+
+- Migrations : `100_commandes.sql` (tables `ika_commercial_orders`, `ika_order_items`, `ika_order_events`, `ika_payments.order_id` et `currency`) puis `101_commandes_paiements.sql` (statuts du §17.2, référence `CMD-AAAA-NNNNNN`, module, conditions acceptées, cible, dates de suivi ; `ika_payments.kind` accepte `ORDER`, `offer_code` facultatif pour ces seuls paiements ; `ika_invoices.currency` et `order_id`). Retours arrière : `scripts/rollback/101_…` puis `100_…` (le 101 est refusé s'il existe des paiements de commandes).
+- Règles pures : `server/lib/orders.js` (statuts §17.2, transitions, `lineAmount`). Service : `server/services/orders.js` (création, paiement, annulation, remboursement, Owner Center, activateurs par module).
+- Statuts (§17.2) : Brouillon, En attente, Paiement initié, Paiement confirmé, Échec, Annulée, Remboursement demandé, Remboursée, Service activé, Service expiré. Toute transition absente de `ORDER_TRANSITIONS` est refusée (409). Une confirmation tardive du fournisseur après échec ou annulation reste tracée (l'argent a été reçu).
+- Le navigateur n'envoie que le code produit, le pays, la quantité et la version des conditions ; prix, devise et conditions sont lus en base et copiés dans la ligne. Commande identique en attente depuis moins de 30 min : reprise (double clic). Produit gratuit : directement « Paiement confirmé ». Produit `PERCENT` : refusé (commission, Phase 5).
+- Paiement : `payments.reserveOrderPayment` (XOF seulement tant qu'aucun fournisseur multi-devise n'est raccordé : autre devise → 409) puis `startOrderPayment`. Seul le webhook signé du fournisseur confirme ; montant et devise vérifiés contre la commande ; rejeu idempotent. Facture avec devise et commande. Notification après validation.
+- Activation : `orders.registerActivator(module, { activate, deactivate })` — aucun module branché en Phase 2 (la commande reste « Paiement confirmé »). Remboursement : désactivation puis « Remboursée ».
+- Écran : Owner Center → Gestion économique → Commandes (filtre, totaux par devise, détail avec lignes figées, paiements, historique). Client : page Paiements (libellé « Commande », devise).
+- Fournisseurs réels (CinetPay, PayDunya) : jamais testés en conditions réelles ; seul le fournisseur d'essai signé est couvert par les tests.
+
+## 10. Activateurs (Phase 3A)
+
+`server/services/economy-activators.js`, branché dans `createServices`. Chaque activateur : `validate` (création ET paiement), `activate` (dans la transaction du webhook), `deactivate` (remboursement). Durée = `duration_days` figée × quantité (10 ans au plus).
+
+| Module | Effet (mécanisme existant réutilisé) | Contrôles |
+|---|---|---|
+| `SPONSORED` | `ika_listings.featured_until` prolongée | cible `{type:"listing"}` du demandeur, publiée et visible ; plafond `featured_max` (places occupées, paiements et commandes en cours) ; jamais de badge de vérification |
+| `SUBSCRIPTIONS` | `ika_profiles.premium_until` prolongée + ligne `ika_premium_grants` | pas de cible ; module Premium ouvert |
+
+Échéance : `orders.expireDue()` toutes les 5 minutes (`server/index.js`) fait passer « Service activé » → « Service expiré ». L'effet lui-même s'arrête à sa date.
