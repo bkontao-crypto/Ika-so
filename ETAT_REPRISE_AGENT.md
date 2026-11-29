@@ -1,12 +1,14 @@
 # ÉTAT DE REPRISE AGENT — IKA SÔ
 
-- Dernière mise à jour : 29 novembre 2026, ~10 h 40 (Africa/Bamako = UTC) — scénario PostgreSQL « abonné + module fermé » ajouté et vérifié
+- Dernière mise à jour : 29 novembre 2026, ~10 h 40 (Africa/Bamako = UTC) — scénario PostgreSQL « abonné + module fermé » et recette navigateur 3B terminés
 - Branche : `test/publication-abonne-pg` (depuis `main` `304bbc0`, PR #34 déjà fusionnée). Non fusionnée.
-- Statut général : tâche 2 de la fiche précédente terminée et vérifiée en local ; tâche 3 (recette navigateur) en cours.
+- Statut général : tâches 2 et 3 de la fiche précédente terminées et vérifiées en local ; prochaine : Phase 4.
 - Les fiches précédentes sont dans l'historique git de ce fichier.
 
 ## 1. Dernière tâche
-Étape 10 ajoutée à `test/annonces-par-formule-pg.test.js` (décision du 29/11 : un abonnement actif ouvre la publication) :
+Recette navigateur 3B (Chromium, serveur local, fournisseur d'essai signé) : formulaire « Nouveau produit » avec le champ « Annonces incluses » ; `#/formules` : trois sections, achat refusé sans acceptation des conditions, puis commande → paiement → webhook 200 → « Crédits de publication disponibles : 5 » ; mobile sombre sans débordement (site et Owner Center) ; aucune erreur console. Aucun fichier de code modifié (script de recette hors dépôt).
+
+Avant cela — Étape 10 ajoutée à `test/annonces-par-formule-pg.test.js` (décision du 29/11 : un abonnement actif ouvre la publication) :
 - module PUBLICATION fermé, abonné Premium avec crédits libres : l'annonce au-delà du quota gratuit est acceptée et consomme un crédit ;
 - non-abonné possédant un crédit : refus « Plafond atteint » (sans renvoi vers « Formules »), crédit intact ;
 - coupure générale de la monétisation : refus même pour l'abonné, aucun crédit consommé.
@@ -21,6 +23,7 @@
 - `node --test test/annonces-par-formule-pg.test.js` (PostgreSQL 16 local) — réussi.
 - `npm test` avec `DATABASE_URL_TEST` (base `ika_test` recréée) — 687 réussis, 0 échec, 0 ignoré.
 - `npm run stamp-sw:check` — à jour (rien dans `public/` modifié).
+- Recette navigateur 3B — réussie (voir §1).
 - Non exécuté : GitHub Actions de la branche, navigateur, production.
 
 ## 4. Points ouverts / décisions à confirmer par le propriétaire
@@ -33,8 +36,7 @@
 - Antérieurs : écran des contacts centralisés absent ; `retention.js` contre « aucune suppression définitive » ; `docs/EXPIRATIONS_ANNONCES.md` §6 ; `docs/` des écarts d'annonces expirées (PR #29).
 
 ## 5. Prochaine tâche exacte
-1. Recette navigateur (serveur local, fournisseur d'essai) du formulaire produit du Centre propriétaire (champ « Annonces incluses ») et de la page `#/formules` : ordinateur, mobile, clair et sombre, console sans erreur.
-2. Phase 4 : apporteurs d'affaires. Le texte du cahier d'ordonnance (v1.0 du 28/11) est disponible dans la session de l'agent du 28-29/11 (pièce jointe du propriétaire) : en extraire la section dans `docs/` avant de coder, puis questions au propriétaire par formulaire si nécessaire.
+1. Phase 4 : apporteurs d'affaires. Le texte du cahier d'ordonnance (v1.0 du 28/11) est disponible dans la session de l'agent du 28-29/11 (pièce jointe du propriétaire) : en extraire la section dans `docs/` avant de coder, puis questions au propriétaire par formulaire si nécessaire.
 
 ## 6. Fichiers que le prochain agent doit consulter
 1. Cette fiche.
