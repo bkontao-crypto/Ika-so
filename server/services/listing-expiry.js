@@ -79,10 +79,10 @@ export function createListingExpiry({ db, accounts, settings, engagement = null,
           `update ika_listings set status = 'EXPIRED', expired_at = now(), featured_until = null, updated_at = now()
            where status in ('PUBLISHED', 'SCHEDULED') and expires_at is not null and expires_at <= now()
              and (status = 'PUBLISHED' or starts_at <= now())
-           returning id, owner_id, title, expires_at`,
+           returning id, owner_id, title, expires_at, status as expired_status`,
         );
         for (const l of expired) {
-          await event(tx, l.id, SYSTEM, "EXPIRE", "PUBLISHED", "EXPIRED");
+          await event(tx, l.id, SYSTEM, "EXPIRE", l.expired_status, "EXPIRED");
           let notify = false;
           if (cfg.dayZeroWarning) {
             const r = await tx.query(
