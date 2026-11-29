@@ -47,6 +47,7 @@ import { createBackupRunner } from "../lib/backup.js";
 import { createContactCentral } from "./contact-central.js";
 import { createCentralDesk } from "./contact-central-desk.js";
 import { createCentralVisits } from "./contact-central-visits.js";
+import { createListingContact } from "./contact-central-listing.js";
 
 /**
  * Assemble les services métier. `db` doit offrir query(texte, paramètres) -> lignes.
@@ -121,6 +122,10 @@ const consentServices = createConsentServicesReader(superadminSettings);
   centralDesk.deskAnswerVisit = centralVisits.deskAnswerVisit;
   const crmCreateBase = crm.create.bind(crm);
   crm.create = (advertiserId, input) => contactCentral.wrapLeadCreate(crmCreateBase, advertiserId, input);
+  // Mode de contact par annonce (Superadmin et admin habilité) : méthodes ajoutées à `contactCentral` pour les routes.
+  const listingContact = createListingContact({ db, accounts, contactCentral, moderationAudit });
+  contactCentral.getListingContact = listingContact.getListingContact;
+  contactCentral.setListingContact = listingContact.setListingContact;
   const phoneRequired = async (userId) => (await ruleExceptions.official()).phoneConfirmedForPremium && !(await ruleExceptions.activeKeys(userId)).has("phone");
   const payments = createPayments(ctx, accounts, ctx.paymentProvider !== undefined ? ctx.paymentProvider : selectProvider(config), (fields) => analytics.emit("payment_completed", fields), () => superadminSettings.get(POLICY_KEY), phoneRequired, () => modules.isOpen("premium"));
   const ownerDelegations = createOwnerDelegations({ db, accounts });

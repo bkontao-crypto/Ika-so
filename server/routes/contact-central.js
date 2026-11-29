@@ -14,6 +14,13 @@ export function buildContactCentralRoutes({ contactCentral, desk = null, modules
   // Remplace le réglage complet après validation ; l'ancien et le nouvel état sont journalisés.
   router.put("/", async (req, res) => res.json(await contactCentral.saveSettings(requireUser(req), req.body)));
 
+  // Mode de contact d'une annonce (méthodes ajoutées à `contactCentral` par server/services/index.js) :
+  // Superadmin ou administrateur habilité (membre de la boîte commune), contrôlé par le service.
+  if (contactCentral.getListingContact) {
+    router.get("/listings/:id", async (req, res) => res.json(await contactCentral.getListingContact(requireUser(req), req.params.id)));
+    router.put("/listings/:id", async (req, res) => res.json(await contactCentral.setListingContact(requireUser(req), req.params.id, { mode: req.body?.mode, customPhone: req.body?.customPhone, customWhatsapp: req.body?.customWhatsapp })));
+  }
+
   if (desk) {
     // Boîte commune : conversations des contacts centralisés, partagées entre les comptes désignés.
     router.get("/inbox", async (req, res) => res.json(await desk.deskThreads(requireUser(req))));
