@@ -1,0 +1,55 @@
+# Fiche tâche
+
+- ID : TASK-011
+- Titre : TASK-002 lot 3 : moteur de répartition des revenus (cahier d'ordonnance §21)
+- Statut : `À PROPOSER`
+- Agent actif : aucun
+- Préparation : Claude Code, 2026-11-29 (formulaire « Fiche À PROPOSER »). Voir `AI_CONTROL/09_DECISIONS/APPROVALS.md`.
+- Autorisation d'exécution : **non accordée**. Niveau C (migration 107) : accord explicite du propriétaire, puis fusion par lui. Sauvegarde ou branche Neon avant déploiement.
+
+## Objectif
+Répartir chaque encaissement entre IKA SÔ et un ou plusieurs bénéficiaires (partenaire, agence, tiers), selon des règles configurables, figées au moment de la transaction, et écrire le résultat dans le journal financier en ajout seul. Exemple du cahier : commission de 10 000 FCFA, IKA SÔ 60 % = 6 000, partenaire 40 % = 4 000.
+
+## Exigences du cahier (§21, rappel exact)
+Montant fixe ; pourcentage ; plusieurs bénéficiaires ; priorité des règles ; plafond ; seuil ; conditions de déclenchement ; arrondi ; devise ; annulation ; remboursement. Règles enregistrées au moment de la transaction (aucun effet rétroactif). Somme des parts ≤ montant à répartir. Écarts d'arrondi traités de manière déterministe. Liés : §20 (le solde du portefeuille provient du journal ; aucune modification directe d'un solde), §24 (multidevise, aucune somme entre devises).
+
+## Contexte vérifié (2026-11-29, branche principale `b2c5472`)
+- Journal `ika_financial_entries` (migration 106) : ajout seul (déclencheurs), types déjà prévus `PLATFORM_REVENUE`, `PARTNER_COMMISSION`, `AGENCY_COMMISSION`, `THIRD_PARTY_DUE`, `ADJUSTMENT` ; champ `beneficiary` (`IKA` ou identifiant) ; `reverses_id` ; encaissement `COLLECTION` et `REFUND` écrits par déclencheur sur `ika_payments`.
+- Lecture du journal et écran Owner Center : TASK-008, `VÉRIFIÉE`.
+- Commissions des apporteurs (migrations 104 et 105) : barème copié dans `rate_snapshot` au moment de l'apport, validation manuelle par l'équipe, statuts `PENDING` / `VALIDATED` / `BLOCKED` / `CANCELLED`. Elles ne passent pas encore par le journal (lot 4 prévu).
+- Dernière migration : 106. Prochaine libre : 107 (à revérifier dans `migrations/` et les PR ouvertes avant de la nommer).
+- Toute monétisation est désactivée par défaut ; chaque fonctionnalité a son propre interrupteur (règle du propriétaire).
+
+## Proposition de découpage (chaque étape en PR distincte)
+1. **Règles pures, sans migration** (`server/lib/split-rules.js` + tests) : calcul d'une répartition à partir d'un montant entier (plus petite unité), d'une devise et d'une liste de règles ; pourcentage en points de base (1/100 de %), fixe, plafond, seuil, priorité, conditions ; arrondi déterministe ; refus si somme > montant ; aucune lecture de base.
+2. **Migration 107, additive** : `ika_split_rules` (règles versionnées : une version utilisée n'est plus modifiable, on en crée une nouvelle) et `ika_split_allocations` (copie figée des règles appliquées et du résultat, par encaissement). Script de retour arrière `scripts/rollback/107_*_down.sql`, à placer avant 106 dans l'ordre des retours arrière. Interrupteur dédié, désactivé par défaut.
+3. **Service et écriture au journal** : à l'encaissement confirmé, si l'interrupteur est actif et qu'une règle s'applique, écriture des parts dans le journal (une ligne par bénéficiaire, même devise, `reverses_id` vers rien, origine `SPLIT` à ajouter) ; au remboursement, écritures inverses proportionnelles liées par `reverses_id`. Idempotent (un encaissement n'est réparti qu'une fois). Tests PostgreSQL.
+4. **Écran Owner Center** « Règles de répartition » (Superadmin) : création de versions, simulation sur un montant, historique ; affichage des parts dans le journal.
+
+## Questions au propriétaire (à trancher avant l'étape 2)
+1. **Arrondi** : proposition = parts calculées à l'unité inférieure, le reste (au plus quelques unités) revient à IKA SÔ. Autre choix : au bénéficiaire de plus haute priorité.
+2. **Base de la répartition** : le montant encaissé brut, ou le montant après frais du fournisseur de paiement (`PROVIDER_FEE`, non alimenté aujourd'hui) ?
+3. **Remboursement** : reprendre les parts de chaque bénéficiaire au prorata (proposition), ou faire supporter tout le remboursement par IKA SÔ si la part du bénéficiaire a déjà été versée ?
+4. **Totaux du journal** : les parts ventilent un encaissement déjà compté. Proposition : les totaux « entrées / sorties / net » restent calculés sur les encaissements et remboursements, et la ventilation s'affiche à part (sinon double comptage). À confirmer.
+5. **Lien avec les apporteurs** : la commission d'apporteur (barème des migrations 104-105, validation manuelle) reste-t-elle son propre circuit (lot 4), ou devient-elle une règle de répartition ?
+6. **Premier périmètre** : quels produits ou modules activer en premier (proposition : aucun par défaut ; activation produit par produit) ?
+
+## Critères d'acceptation (proposés)
+- [ ] Exemple du cahier reproduit (10 000 → 6 000 / 4 000) et cas limites : plafond, seuil, fixe + pourcentage, priorité, somme > montant refusée, arrondi déterministe (mêmes entrées → mêmes parts).
+- [ ] Modifier une règle ne change aucune répartition déjà enregistrée (test).
+- [ ] Remboursement : parts inversées selon la décision n°3, jamais de modification d'une écriture existante.
+- [ ] Interrupteur désactivé par défaut : sans action du Superadmin, aucune écriture de répartition.
+- [ ] Une seule répartition par encaissement, même en cas de webhook rejoué.
+- [ ] Multidevise : aucune somme entre devises.
+- [ ] `npm test` vert ; migration appliquée puis retour arrière puis réappliquée sur PostgreSQL 16 local ; recette navigateur de l'écran.
+
+## Hors périmètre
+Portefeuilles et soldes (lot 4), retraits et versements (lot 5), transactions immobilières (lot 6), tout paiement réel, `ci.yml`, production, Neon, Render.
+
+## Risques
+- Double comptage dans les totaux si la question n°4 n'est pas tranchée.
+- La migration s'applique au démarrage du serveur : sauvegarde ou branche Neon avant déploiement.
+- Paiements en XOF seulement aujourd'hui : le multidevise est testé, pas exercé en réel.
+
+## Prochaine action exacte
+Le propriétaire répond aux six questions (formulaire) et accorde, ou non, le niveau C pour l'étape 1 (sans migration) puis l'étape 2 (migration 107). Aucun code avant cela.
