@@ -91,7 +91,9 @@ export function createOrders({ db, accounts = null, monetization, payments = nul
       if (!o || !["PAID", "ACTIVATED", "EXPIRED", "REFUND_REQUESTED"].includes(o.status)) return;
       const activator = activators.get(o.module_code);
       if (activator?.deactivate && o.activated_at) await activator.deactivate(tx, o, await itemsOf(tx, o.id));
-      await move(tx, o.id, "REFUNDED", by ?? null, str(reason, 300), { refund_reason: str(reason, 300) });
+      // by = « provider » quand le fournisseur confirme lui-même : ce n'est pas un compte (actor_id est une clé vers les utilisateurs).
+      const actor = by && by !== "provider" ? by : null;
+      await move(tx, o.id, "REFUNDED", actor, by === "provider" ? str(`Fournisseur : ${reason}`, 300) : str(reason, 300), { refund_reason: str(reason, 300) });
     },
     async onFailed(tx, payment, note) {
       const [o] = await tx.query("select status from ika_commercial_orders where id = $1", [payment.order_id]);
