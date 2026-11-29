@@ -1,9 +1,14 @@
 # ÉTAT DE REPRISE AGENT — IKA SÔ
 
-- Dernière mise à jour : 28 novembre 2026, 23 h 40 (Africa/Bamako = UTC) — Phase 3, partie A (sponsoring et abonnements) terminée
-- Branche : `feature/systeme-economique-ika-so` (reprise depuis `main` `2e3f290`, qui contient la Phase 1 et la « première partie » de la Phase 2 de l'autre agent, PR #23). Non fusionnée : fusion dans `main` seulement après vérification du propriétaire (décision C).
-- Statut général : Phases 1, 2 et 3A terminées et vérifiées en local ; Phase 3B (publication payante) à faire.
-- Les fiches précédentes sont dans l'historique git de ce fichier (commits `6962f31`, `babcd13`).
+- Dernière mise à jour : 29 novembre 2026, 01 h 00 (Africa/Bamako = UTC) — Phase 3B EN COURS (reprise par un autre agent)
+- Branche : `feature/publication-payante` (depuis `main` `9d12aa9`, qui contient la 3A : PR #26 fusionnée). Non fusionnée.
+- Statut général : EN COURS. Ne pas fusionner.
+- Les fiches précédentes sont dans l'historique git de ce fichier.
+
+## 0. Avancement 3B (à lire en premier)
+- Fait, NON VÉRIFIÉ (`7f831b1`, `531dc63`) : migration 102 + retour arrière, `server/lib/publication-credits.js`, `server/services/publication-credits.js`, activateur `PUBLICATION`, `test/publication-credits-rules.test.js`. Choix en place : la commande donne des crédits au compte ; une annonce au-delà du quota gratuit en consomme un.
+- Reste : (1) créer le service et l'utiliser dans `listings.create` ; (2) écran client d'achat ; (3) tests PostgreSQL + navigateur ; (4) suivi et architecture.
+- Les sections ci-dessous décrivent encore la 3A.
 
 ## 1. Dernière tâche
 Phase 3, partie A : activateurs `SPONSORED` (mise à la une existante `featured_until`, même plafond de places) et `SUBSCRIPTIONS` (statut Premium existant `premium_until` + `ika_premium_grants`, refusé si le module Premium est coupé) dans `server/services/economy-activators.js`. Validation de la cible rejouée à la création et au paiement ; durée = durée figée × quantité ; remboursement = retrait exact des jours ; tâche toutes les 5 min « Service activé » → « Service expiré » (`orders.expireDue`, `server/index.js`) ; `GET /api/orders/catalog/:module` (produits proposés à l'utilisateur, décision du Monetization Manager). Aucune migration. Fichiers : `server/services/economy-activators.js` (nouveau), `server/services/orders.js`, `server/services/payments.js` (expose `featuredCap`, `premiumModuleOpen`), `server/services/index.js`, `server/index.js`, `server/routes/index.js`, `test/activateurs-pg.test.js` (nouveau). `npm test` 671/671.
