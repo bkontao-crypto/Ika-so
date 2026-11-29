@@ -71,7 +71,7 @@ export function createGeo({ db }, accounts) {
 
     /** Lecture publique : uniquement si l'annonceur a choisi d'afficher la position exacte, sur une annonce publiée et visible. */
     async getPublic(listingId) {
-      const rows = await db.query(`${SELECT} where g.listing_id = $1 and g.is_public = true and l.status = 'PUBLISHED' and l.visibility = 'NORMAL'`, [listingId]);
+      const rows = await db.query(`${SELECT} where g.listing_id = $1 and g.is_public = true and l.status = 'PUBLISHED' and l.visibility = 'NORMAL' and (l.starts_at is null or l.starts_at <= now()) and (l.expires_at is null or l.expires_at > now())`, [listingId]);
       return { geo: rows[0] ? view(rows[0]) : null };
     },
 
