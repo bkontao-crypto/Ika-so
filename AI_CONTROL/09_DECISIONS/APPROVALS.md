@@ -79,3 +79,14 @@ Une autorisation ne s'étend pas automatiquement à une autre tâche, à la prod
 - Exclusions explicites : aucune fusion ; aucune suppression de branche ou de fichier ; hors périmètre : `ci.yml` (TASK-003), fichiers hors système à la racine, fiche distincte des annonces expirées, code, migrations, production, Neon, Render.
 - Condition : aucun autre agent actif. Vérifié : aucune PR ouverte, branche principale au commit `14dc6c5` à la création de la branche.
 - Expiration : à la fusion ou à la fermeture de la PR de TASK-009.
+- État : expirée le 2026-11-29 (PR n°51 fusionnée à 20h31 UTC).
+
+### TASK-008 (exécution) : lecture du journal financier et écran Owner Center
+- Date : 2026-11-29.
+- Formulation : « CORRIGER TASK-008 » (première session, verrou et serveur), puis « CONTINUER TASK-008 » (écran). Le propriétaire a ensuite fusionné les PR n°53 et n°54 et confirmé que le contrôle `test` de la PR n°54 était réussi.
+- Niveau : A (aucune migration, aucun workflow, aucune dépendance) : l'utilisateur fusionne.
+- Opérations autorisées : créer les branches de la tâche ; service et routes de lecture du journal ; écran Owner Center et entrée de menu ; tests ; `docs/JOURNAL_FINANCIER.md` ; fiches de suivi ; ouvrir les PR ; lire l'état du CI.
+- Exclusions explicites : aucune fusion par l'agent ; aucune écriture, correction, suppression ni export du journal ; aucune répartition, commission, portefeuille ni retrait ; aucune migration (index compris) ; aucune modification de `ci.yml`, de la production, de Neon ou de Render.
+- Condition : aucun autre agent actif. Vérifié : aucune PR ouverte au démarrage de la session écran, branche principale au commit `d9d9efb`.
+- Expiration : à la fusion de la PR de clôture documentaire (branche `docs/task-008-cloture`).
+- État : code fusionné (PR n°53 à 20h49 UTC, PR n°54 à 20h58 UTC). Clôture documentaire en attente de fusion.
