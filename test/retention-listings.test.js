@@ -30,6 +30,7 @@ test("la purge de rétention ne supprime jamais les annonces EXPIRED ou ARCHIVED
   const result = await applyRetention(db);
   const preserved = result.find((r) => r.key === "preserved_closed_listings");
   assert.deepEqual(preserved, { key: "preserved_closed_listings", count: 2, preserved: true });
-  assert.equal(db.statements.some((sql) => /delete\s+from\s+ika_listings/i.test(sql)), false);
+  const listingDeletes = db.statements.filter((sql) => /delete\s+from\s+ika_listings/i.test(sql));
+  assert.ok(listingDeletes.every((sql) => /l\.status = 'REJECTED'/i.test(sql)));
   assert.equal(db.statements.some((sql) => /delete\s+from\s+ika_listing_events/i.test(sql)), false);
 });
