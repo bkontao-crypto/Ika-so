@@ -24,5 +24,5 @@
 
 ## Limites connues
 - Aucun index sur `entry_type`, `currency` ni `beneficiary` : acceptable tant que le journal est petit ; sinon index dans un lot à part (migration, niveau C).
-- Recette navigateur de l'écran (clair, sombre, mobile) non faite. Migration 106 en production : non vérifiée.
+- Recette navigateur faite le 2026-11-29 en local (clair, sombre, mobile, état vide, pagination, filtres) ; le débordement en largeur constaté a été corrigé (TASK-010 : bloc du tableau en `min-width: 0`). Migration 106 en production : non vérifiée.
 - Retour arrière : annuler la fusion des PR n°53 et n°54 ne touche aucune donnée (aucune migration dans ce lot).

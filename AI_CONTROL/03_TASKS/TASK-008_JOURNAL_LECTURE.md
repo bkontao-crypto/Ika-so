@@ -2,7 +2,7 @@
 
 - ID : TASK-008
 - Titre : TASK-002 lot 2 : lecture du journal financier et écran Owner Center (sans migration)
-- Statut : `FUSIONNÉE` (pas `VÉRIFIÉE` : recette navigateur non faite)
+- Statut : `VÉRIFIÉE` (recette navigateur du 2026-11-29 ; débordement corrigé par TASK-010)
 - Agent actif : aucun
 - Date de début : 2026-11-29
 - Branches : `feature/task-008-journal-lecture` (verrou, PR n°52), `feature/task-008-journal-lecture-code` (serveur, PR n°53), `feature/task-008-journal-ecran` (écran, PR n°54), `docs/task-008-cloture` (documentation)
@@ -36,7 +36,7 @@ Rendre le journal financier (migration 106, lot 1) consultable par l'équipe hab
 - [x] Totaux séparés par devise (test PostgreSQL du lot, PR n°53).
 - [x] Filtres et pagination sur PostgreSQL (test du lot, PR n°53).
 - [x] Écritures `fake` signalées « Essai » (contrôle de source).
-- [ ] Écran correct en clair et en sombre, sur ordinateur et sur mobile : **non vérifié** (aucune recette navigateur).
+- [x] Écran correct en clair et en sombre, sur ordinateur et sur mobile : vérifié le 2026-11-29 après le correctif de TASK-010 (débordement en largeur).
 - [x] Aucun script ni style en ligne (contrôle de source). `npm test` complet : contrôle `test` de la PR n°54 réussi, déclaré par le propriétaire, non relu par l'agent. `stamp-sw` : non nécessaire (`public/js/owner/` n'est pas dans `SHELL` de `sw.js`).
 
 ## Résultats de tests
@@ -44,13 +44,13 @@ Rendre le journal financier (migration 106, lot 1) consultable par l'équipe hab
 |---|---|---|---|
 | Contrôle `test` de la PR n°54 (GitHub Actions) | réussi, déclaré par le propriétaire | 2026-11-29 | non relu par l'agent ; nombre de tests non consigné |
 | Contrôle `test` de la PR n°53 | non relu | 2026-11-29 | PR fusionnée par le propriétaire |
-| `npm test` local, recette navigateur | non exécutés | 2026-11-29 | l'agent n'a ni PostgreSQL ni navigateur |
+| `npm test` local, recette navigateur | réussis (730/730 ; recette navigateur du 2026-11-29 (Claude Code, base jetable PostgreSQL 16, paiements d'essai) : clair, sombre, ordinateur, mobile iPhone 13, état vide, pagination 50 puis 65 sans doublon, filtre devise, réinitialisation, 0 erreur console ; débordement en largeur trouvé et corrigé par TASK-010) | 2026-11-29 | Claude Code |
 
 ## Terminé et vérifié
-Rien au sens de `VÉRIFIÉE` : la recette navigateur manque. Contrôle `test` vert sur la PR n°54 (déclaré).
+Tout le lot, avec le correctif de TASK-010. Production non vérifiée.
 
 ## Reste à faire
-- Recette navigateur de l'écran : clair, sombre, mobile, état vide, filtres, « Charger la suite ».
+- Recette navigateur de l'écran : faite le 2026-11-29 (voir ci-dessus).
 - Décision du propriétaire : entrée de menu visible aux admins délégués ou non.
 - Vérifier l'écran sur de vraies écritures après application de la migration 106 en production.
 - `ARCHITECTURE_MONETISATION.md` : ajouter une mention du journal en lecture (non fait ; la page `docs/JOURNAL_FINANCIER.md` fait foi en attendant).

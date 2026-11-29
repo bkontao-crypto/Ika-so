@@ -90,3 +90,20 @@ Une autorisation ne s'étend pas automatiquement à une autre tâche, à la prod
 - Condition : aucun autre agent actif. Vérifié : aucune PR ouverte au démarrage de la session écran, branche principale au commit `d9d9efb`.
 - Expiration : à la fusion de la PR de clôture documentaire (branche `docs/task-008-cloture`).
 - État : code fusionné (PR n°53 à 20h49 UTC, PR n°54 à 20h58 UTC). Clôture documentaire en attente de fusion.
+
+### TASK-010 : correctif du débordement de l'écran Journal financier
+- Date : 2026-11-29, vers 21h30 UTC.
+- Formulation : après la recette navigateur de TASK-008, formulaire « La correction tient en une ligne dans v-journal.js, sans migration. Que fait-on ? », réponse « Corriger maintenant ». Auparavant, à la même session : « Fusionner la PR de clôture de TASK-008 toi » (PR n°55, fusionnée à 21h17 UTC après 2 contrôles `test` réussis).
+- Niveau : A : l'utilisateur fusionne.
+- Opérations autorisées : branche `fix/task-010-journal-debordement` ; modifier `public/js/owner/v-journal.js` (bloc du tableau) et `test/journal-ecran.test.js` ; mettre à jour les fiches de suivi ; ouvrir une PR ; lire l'état du CI.
+- Exclusions explicites : aucune fusion ; aucune autre vue ni CSS commun ; aucun serveur, migration, `ci.yml`, production, Neon ou Render.
+- Condition : aucun autre agent actif. Vérifié : aucune PR ouverte, verrou « aucune tâche active », branche principale au commit `b2c5472`.
+- Expiration : à la fusion ou à la fermeture de la PR de TASK-010.
+
+### TASK-011 (préparation) : fiche du lot 3 de TASK-002 (moteur de répartition)
+- Date : 2026-11-29, vers 21h30 UTC.
+- Formulation : formulaire « Lot 3 de la Phase 5 (moteur de répartition, migration 107) : que voulez-vous que je prépare ? », réponse « Fiche À PROPOSER ».
+- Niveau : A (documentation seule).
+- Opérations autorisées : branche `docs/task-011-fiche-repartition` ; créer `AI_CONTROL/03_TASKS/TASK-011_REPARTITION.md` ; ouvrir une PR.
+- Exclusions explicites : aucune fusion ; **l'exécution de TASK-011 n'est pas autorisée** (aucun code, aucune migration ; niveau C à accorder séparément).
+- Expiration : à la fusion ou à la fermeture de la PR de la fiche.
