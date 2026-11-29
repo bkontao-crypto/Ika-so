@@ -13,3 +13,6 @@ Les décisions ci-dessous sont celles de l'utilisateur, énoncées dans la missi
 | 2026-11-29 | Fiche de relais active = `ETAT_REPRISE_AGENT.md` ; verrou = `CURRENT_TASK.md` ; `CURRENT_HANDOVER.md` = pointeur (recommandation de l'agent, acceptée par « faites toutes vos recommandations ») | Utilisateur | Relais et verrou |
 | 2026-11-29 | Priorité : sécurité et données, décisions validées, AI_CONTROL pour le processus, directive générale pour le style (recommandation de l'agent, acceptée) | Utilisateur | Précédence des documents |
 | 2026-11-29 | Workflows et production hors périmètre de TASK-000 | Utilisateur (périmètre énoncé avant accord) | Périmètre |
+| 2026-11-29 | TASK-000 fusionnée (PR n°45, 18h28 UTC) | Utilisateur | Activation du système |
+| 2026-11-29 | Plan de clôture de TASK-000 accepté en entier, documentation uniquement (TASK-005) | Utilisateur | Suivi |
+| 2026-11-29 | Souhait exprimé : après accord sur une tâche, les agents codent, testent, ouvrent la PR, fusionnent et suppriment la branche fusionnée. Pas encore une règle : à cadrer (voir TASK-006 dans le backlog) | Utilisateur | Autonomie des agents |
