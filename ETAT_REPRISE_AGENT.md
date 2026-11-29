@@ -5,6 +5,9 @@
 - Statut général : prêt à valider.
 - Les fiches précédentes sont dans l'historique git de ce fichier.
 
+## 0. EN COURS (29/11, 01 h 10) — nombre d'annonces par formule
+Demande du propriétaire : nombre d'annonces réglable par formule. Décisions : abonnement = annonces EN PLUS du gratuit ; mise à la une = une annonce par achat. Plan : champ produit `quantity` figé dans la commande (migration 103), activateurs, Owner Center, page Formules, tests.
+
 ## 1. Dernière tâche
 Phase 3B, publication payante, commencée par un agent (`7f831b1`, `531dc63`) et terminée ensuite : crédits branchés (création, modération, dates), bug corrigé (le module paraissait toujours fermé), écran client `#/formules`. Règles : `ARCHITECTURE_MONETISATION.md` §11.
 
