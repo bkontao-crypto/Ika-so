@@ -49,3 +49,12 @@ Une autorisation ne s'étend pas automatiquement à une autre tâche, à la prod
 - Exclusions explicites : aucune fusion ; aucune suppression de branche ou de fichier ; aucune modification de `ci.yml`, du code, des migrations, de la production, de Neon ou de Render.
 - Condition : aucun autre agent actif. Vérifié : aucune PR ouverte, branche principale au commit `4279726`.
 - Expiration : à la fusion ou à la fermeture de la PR de TASK-007.
+
+### TASK-002 lot 1 : correction du contrôle `test` de la PR n°49 (journal financier, migration 106)
+- Date : 2026-11-29.
+- Formulation : « CORRIGER TASK-002 lot 1 : journal financier », puis « oui » à la correction proposée après analyse du journal d'échec du contrôle `test`.
+- Niveau : C (la PR porte une migration) : l'utilisateur fusionne.
+- Opérations autorisées : écrire sur la branche `feature/task-002-journal-financier` ; corriger le bloc `finally` de `test/journal-financier-pg.test.js` ; mettre à jour `CURRENT_TASK.md`, `LIVE.md` et ce registre ; lire l'état du CI.
+- Exclusions explicites : aucune fusion ; migration 106 et script de retour arrière inchangés ; ordre des retours arrière et `provider_ref` du remboursement non traités (à décider) ; aucune modification de `ci.yml`, de la production, de Neon ou de Render.
+- Condition : la PR n°49 a été créée par une autre session (commit `d7e52ec`, 19h47 UTC) sans fiche de relais ; reprise sur demande explicite de l'utilisateur.
+- Expiration : à la fusion ou à la fermeture de la PR n°49.

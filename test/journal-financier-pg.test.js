@@ -113,9 +113,17 @@ test("Journal financier : encaissement et remboursement écrits une fois, journa
     assert.deepEqual(await snapshot(), before);
     assert.ok((await db.query("select origin from ika_financial_entries")).every((e) => e.origin === "BACKFILL"));
   } finally {
+    // Même nettoyage que les autres tests PostgreSQL : fermer les connexions puis attendre qu'elles se libèrent.
+    // Pas de « with (force) » : il coupe les connexions restantes, que le client pg remonte en exception non rattrapée.
+    server?.closeAllConnections?.();
     server?.close();
     await db.close();
-    await admin.query(`drop database if exists ${name} with (force)`);
+    for (let essai = 0; ; essai += 1) {
+      try { await admin.query(`drop database if exists ${name}`); break; } catch (error) {
+        if (essai >= 50) throw error;
+        await new Promise((r) => setTimeout(r, 200));
+      }
+    }
     await admin.close();
   }
 });
