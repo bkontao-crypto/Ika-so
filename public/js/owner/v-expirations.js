@@ -71,7 +71,7 @@ export function expirationsView(ctx) {
       f("from", h("input", { class: "input", type: "date", "aria-label": "Fin de publication à partir du" })),
       f("to", h("input", { class: "input", type: "date", "aria-label": "Fin de publication jusqu'au" })),
       f("ownerId", h("input", { class: "input", type: "text", placeholder: "Identifiant du propriétaire", "aria-label": "Propriétaire" })),
-      select("category", [["", "Tous types de bien"], ["Terrain", "Terrain"], ["Maison", "Maison"], ["Appartement", "Appartement"], ["Studio", "Studio"]]),
+      select("category", [["", "Tous types de bien"], ["Terrain", "Terrain"], ["Maison", "Maison"], ["Appartement", "Appartement"], ["Studio", "Studio"], ["Local commercial", "Local commercial"], ["Bureau", "Bureau"]]),
       select("transaction", [["", "Vente et location"], ["Vente", "Vente"], ["Location", "Location"]]),
       select("status", [["", "Tous statuts"], ["PUBLISHED", "Publiée"], ["SCHEDULED", "Programmée"], ["EXPIRED", "Expirée"], ["SOLD", "Vendue"], ["RENTED", "Louée"], ["ARCHIVED", "Archivée"]]),
       h("label", { class: "row" }, f("expired", h("input", { type: "checkbox" })), h("span", null, "Expirées")),
