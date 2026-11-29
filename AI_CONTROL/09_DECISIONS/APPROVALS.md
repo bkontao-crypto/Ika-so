@@ -29,6 +29,7 @@ Une autorisation ne s'étend pas automatiquement à une autre tâche, à la prod
 - Exclusions explicites : aucune fusion ; aucune suppression de fichier (le second fichier de reprise est conservé tel quel) ; aucune modification de `ci.yml`, du code, des migrations, de la production, de Neon ou de Render.
 - Condition : aucun autre agent actif. Vérifié : la branche principale était inchangée au commit `1251a2e` à la création de la branche, et aucune autre PR n'était ouverte.
 - Expiration : à la fusion ou à la fermeture de la PR de TASK-005.
+- État : expirée le 2026-11-29 (PR n°46 fusionnée à 18h45 UTC).
 
 ### TASK-006 : carte de relais, fiche de reprise allégée, niveaux d'accord A/B/C
 - Date : 2026-11-29.
@@ -38,3 +39,13 @@ Une autorisation ne s'étend pas automatiquement à une autre tâche, à la prod
 - Exclusions explicites : aucune fusion ; le niveau B n'est accordé à aucune tâche par cette autorisation (il se donnera tâche par tâche) ; aucun réglage GitHub (protections, jeton, suppression automatique des branches : à faire par le propriétaire) ; aucune modification de `ci.yml`, du code, des migrations, de la production, de Neon ou de Render ; aucune suppression de fichier.
 - Condition : branche empilée sur celle de TASK-005, car la PR n°46 n'est pas fusionnée ; aucun autre agent actif (vérifié : seule la PR n°46 était ouverte).
 - Expiration : à la fusion ou à la fermeture de la PR de TASK-006.
+- État : expirée le 2026-11-29 (PR n°47 fusionnée à 18h52 UTC).
+
+### TASK-007 : corrections des fiches de suivi
+- Date : 2026-11-29.
+- Formulation : « CORRIGER TASK-007 », après la proposition de l'agent (état courant, phrase sur le jeton, avertissement Render).
+- Niveau : C (modification de fichiers de règles d'AI_CONTROL).
+- Opérations autorisées : créer la branche dédiée, corriger la documentation de suivi et de règles concernée, ouvrir une PR, lire l'état du CI.
+- Exclusions explicites : aucune fusion ; aucune suppression de branche ou de fichier ; aucune modification de `ci.yml`, du code, des migrations, de la production, de Neon ou de Render.
+- Condition : aucun autre agent actif. Vérifié : aucune PR ouverte, branche principale au commit `4279726`.
+- Expiration : à la fusion ou à la fermeture de la PR de TASK-007.

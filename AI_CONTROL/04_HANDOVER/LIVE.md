@@ -5,14 +5,14 @@ Premier fichier à lire pour reprendre une tâche interrompue, même en fin de t
 - Tâche : TASK-007, corrections des fiches de suivi
 - Niveau d'accord : C (voir `02_RULES/AUTONOMY_LEVELS.md`)
 - Agent et session : Claude (claude.ai, projet « Ika So »)
-- Branche, PR, dernier commit poussé : `docs/task-007-corrections-suivi`, PR à ouvrir, commit du verrou
+- Branche, PR, dernier commit poussé : `docs/task-007-corrections-suivi`, PR vers `main`, commit des corrections
 - Lot en cours : 1 sur 1
 - Étapes :
   - [x] verrou
-  - [ ] corrections et suivi
+  - [x] corrections et suivi
   - [ ] PR et contrôle `test`
-- Prochaine action exacte : modifier `AI_CONTROL/02_RULES/AUTONOMY_LEVELS.md`
+- Prochaine action exacte : vérifier la PR et son contrôle `test` ; l'utilisateur fusionne
 - Modifications locales non poussées : aucune
-- Tests : non exécutés
-- Blocage ou décision attendue de l'utilisateur : aucun
+- Tests : lire le résultat sur la PR
+- Blocage ou décision attendue de l'utilisateur : fusion de la PR
 - Dernière mise à jour (UTC) : 2026-11-29

@@ -16,13 +16,13 @@
 14. Conflit dans un fichier de suivi : ne pas le résoudre dans l'éditeur web GitHub ; mettre la branche à jour depuis la branche principale (voir règle 15 de `WORKING_RULES.md`).
 
 ## Protections recommandées (à régler par le propriétaire)
-À configurer dans Settings → Rules du dépôt. Un agent ne peut ni les lire ni les poser : état actuel non vérifié le 2026-11-29. Des commits ont été poussés directement sur la branche principale par le propriétaire, ce qui suggère qu'aucune règle ne l'empêche aujourd'hui.
+À configurer dans Settings → Rules du dépôt. Le 2026-11-29 (TASK-007), la branche principale est signalée comme protégée ; le détail des règles actives n'a pas été vérifié par un agent.
 - Exiger une PR pour modifier la branche principale.
 - Exiger le contrôle `test` avant fusion.
 - Interdire le force-push et la suppression de la branche principale.
 - Activer « Automatically delete head branches » : la branche fusionnée est supprimée par GitHub lui-même.
 - Ne pas exiger l'approbation d'un second relecteur : le propriétaire est seul, et l'auteur d'une PR ne peut pas approuver la sienne. Son clic sur « Merge » est l'approbation.
-- Si les agents poussent avec les identifiants du propriétaire, ces protections ne les distinguent pas de lui. Pour que « pas de fusion sans accord » soit aussi technique, donner aux agents un jeton limité (contenu et PR, sans droit de fusion) ; le niveau B demande alors un droit de fusion pour les agents concernés.
+- Si les agents agissent sous l'identité du propriétaire, ces protections ne les distinguent pas de lui. Un jeton limité restreint l'accès (dépôts, réglages, secrets, workflows) mais n'empêche pas la fusion : GitHub n'a pas de droit de fusion séparé. Un blocage technique demanderait un compte distinct pour les agents et une approbation exigée avant fusion.
 
 ## CI actuel
 `.github/workflows/ci.yml` lance `npm ci`, `stamp-sw:check` et `npm test` sur un PostgreSQL de service jetable (`DATABASE_URL_TEST`), à chaque push et chaque PR. Aucun secret, aucun accès à la production. Amélioration proposée, non appliquée : `permissions: contents: read` (TASK-003, autorisation distincte).
