@@ -1,6 +1,6 @@
 # Backlog et tableau de bord
 
-État initial établi le 2026-11-29, mis à jour le même jour par TASK-005, TASK-006, TASK-007, TASK-008 et TASK-009. Rien n'est inventé : chaque ligne cite sa source. Une tâche du backlog n'est pas autorisée tant que la colonne Autorisation ne le dit pas.
+État initial établi le 2026-11-29, mis à jour le même jour par TASK-005, TASK-006, TASK-007, TASK-008, TASK-009, TASK-010 et TASK-011. Rien n'est inventé : chaque ligne cite sa source. Une tâche du backlog n'est pas autorisée tant que la colonne Autorisation ne le dit pas.
 
 ## Tâches
 | ID | Tâche | Statut | Autorisation | Branche / PR | Source et notes |
@@ -13,16 +13,19 @@
 | TASK-005 | Clôture de TASK-000 et alignement des fiches de suivi (documentation) | `FUSIONNÉE` | Accordée le 2026-11-29 (expirée à la fusion) | PR n°46, fusionnée le 2026-11-29 à 18h45 UTC | Voir `APPROVALS.md` |
 | TASK-006 | Carte de relais `LIVE.md`, fiche de reprise allégée, niveaux d'accord A/B/C (documentation) | `FUSIONNÉE` | Accordée le 2026-11-29 (expirée à la fusion) | PR n°47, fusionnée le 2026-11-29 à 18h52 UTC | 2 contrôles `test` réussis sur la PR |
 | TASK-007 | Corrections des fiches de suivi (jeton, Render, état courant) | `FUSIONNÉE` | « CORRIGER TASK-007 » le 2026-11-29, niveau C (expirée à la fusion) | PR n°48, fusionnée le 2026-11-29 à 19h36 UTC | Historique Git (commit de fusion `e321c2a`). Contrôle `test` de la PR : non relu par TASK-009 |
-| TASK-008 | TASK-002 lot 2 : lecture du journal financier et écran Owner Center (sans migration) | `FUSIONNÉE` (pas `VÉRIFIÉE` : recette navigateur non faite) | « CORRIGER TASK-008 » puis « CONTINUER TASK-008 » le 2026-11-29, niveau A (expire à la fusion de la PR de clôture) | PR n°52 (verrou), n°53 (serveur), n°54 (écran), fusionnées le 2026-11-29 à 20h35, 20h49 et 20h58 UTC ; clôture documentaire : branche `docs/task-008-cloture` | Fiche `AI_CONTROL/03_TASKS/TASK-008_JOURNAL_LECTURE.md` ; `docs/JOURNAL_FINANCIER.md`. Contrôle `test` de la PR n°54 réussi, déclaré par le propriétaire (non relu par l'agent) |
+| TASK-008 | TASK-002 lot 2 : lecture du journal financier et écran Owner Center (sans migration) | `VÉRIFIÉE` (avec le correctif de TASK-010) | « CORRIGER TASK-008 » puis « CONTINUER TASK-008 » le 2026-11-29, niveau A (expire à la fusion de la PR de clôture) | PR n°52 (verrou), n°53 (serveur), n°54 (écran), fusionnées le 2026-11-29 à 20h35, 20h49 et 20h58 UTC ; clôture documentaire : branche `docs/task-008-cloture` | Fiche `AI_CONTROL/03_TASKS/TASK-008_JOURNAL_LECTURE.md` ; `docs/JOURNAL_FINANCIER.md`. Contrôle `test` de la PR n°54 réussi, déclaré par le propriétaire (non relu par l'agent). Vérification : recette navigateur du 2026-11-29 (Claude Code, base jetable PostgreSQL 16, paiements d'essai) : clair, sombre, ordinateur, mobile iPhone 13, état vide, pagination 50 puis 65 sans doublon, filtre devise, réinitialisation, 0 erreur console ; débordement en largeur trouvé et corrigé par TASK-010 ; `npm test` 730/730 en local. Production non vérifiée |
 | TASK-009 | Resynchronisation des fiches de suivi après les PR n°48 à 50 (retours arrière 103 et 102, `LIVE.md`, `CURRENT_TASK.md`, backlog) | `FUSIONNÉE` | « CORRIGER TASK-009 » le 2026-11-29, niveau A (expirée à la fusion) | PR n°51, fusionnée le 2026-11-29 à 20h31 UTC | Voir `APPROVALS.md` |
+| TASK-010 | Correctif : l'écran Journal financier débordait en largeur (bloc du tableau sans `min-width: 0` dans la grille) | `FUSIONNÉE` | Formulaire du 2026-11-29 (« Corriger maintenant »), niveau A (expire à la fusion) | Branche `fix/task-010-journal-debordement` | `public/js/owner/v-journal.js`, `test/journal-ecran.test.js` ; `npm test` 731/731 en local (PostgreSQL 16) ; navigateur : débordement 0 en clair, sombre, ordinateur et mobile |
+| TASK-011 | TASK-002 lot 3 : moteur de répartition (§21), migration 107 | `À PROPOSER` (fiche en PR de documentation) | Préparation de la fiche : formulaire du 2026-11-29 (« Fiche À PROPOSER »), niveau A. Exécution : non autorisée (niveau C) | Branche `docs/task-011-fiche-repartition` | Fiche `AI_CONTROL/03_TASKS/TASK-011_REPARTITION.md` |
 
 Statuts autorisés : `À FAIRE`, `À PROPOSER`, `EN ATTENTE D'AUTORISATION`, `EN COURS`, `EN PAUSE`, `EN RELAIS`, `EN REVUE`, `EN ATTENTE D'APPROBATION`, `FUSIONNÉE`, `VÉRIFIÉE`, `BLOQUÉE`, `ABANDONNÉE` (définitions dans `00_START_HERE.md`).
 
 ## Agents
 | Agent | État | Tâche | Dernière activité connue |
 |---|---|---|---|
-| Claude (claude.ai, projet « Ika So ») | En attente de la fusion de la PR de clôture documentaire de TASK-008 | TASK-008 | 2026-11-29 |
+| Claude (claude.ai, projet « Ika So ») | PR de clôture de TASK-008 fusionnée (n°55, par Claude Code à la demande du propriétaire) ; pause non déclarée | TASK-008 | 2026-11-29 |
 | Claude Code (session du 2026-11-29) | Premier commit de la PR n°49 à 19h47 UTC, puis reprise de la PR par Claude (claude.ai) ; PR fusionnée à 20h04 UTC ; pause non déclarée, à confirmer par l'utilisateur | TASK-001, TASK-002 lot 1 | 19h47 UTC |
+| Claude Code (session du 2026-11-29 soir) | Fin de tâche : PR de TASK-010 et de la fiche TASK-011 à fusionner par le propriétaire | TASK-010, TASK-011 | 2026-11-29 |
 | Autres comptes (ChatGPT/Codex, etc.) | Aucun déclaré | Aucune | Aucune |
 
 Un agent ajoute ou met à jour sa ligne à la prise de tâche et à la pause. L'utilisateur peut corriger ce tableau à tout moment.

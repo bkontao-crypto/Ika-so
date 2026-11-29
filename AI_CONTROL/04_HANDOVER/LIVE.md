@@ -2,17 +2,17 @@
 
 Premier fichier à lire pour reprendre une tâche interrompue, même en fin de tâche. L'agent l'écrase (aucun historique ici, 25 lignes au plus), puis commit et push, après chaque étape terminée et avant de lancer la suivante.
 
-- Tâche : aucune tâche active. TASK-008 (lecture du journal financier et écran Owner Center) est fusionnée (PR n°53 et n°54) ; sa clôture documentaire est la PR de la branche `docs/task-008-cloture`.
-- Niveau d'accord : A (documentation seule pour la clôture)
-- Agent et session : Claude (claude.ai, projet « Ika So »)
-- Branche, PR, dernier commit poussé : `docs/task-008-cloture` (depuis `main` au commit `21baddc`), PR à ouvrir
+
+- Tâche : aucune tâche active. TASK-010 (débordement de l'écran Journal financier) est fusionnée ; TASK-008 est `VÉRIFIÉE`.
+- Niveau d'accord : sans objet
+- Agent et session : Claude Code (session du 2026-11-29 soir), fin de tâche déclarée
+- Branche, PR, dernier commit poussé : `fix/task-010-journal-debordement` (depuis `main` au commit `b2c5472`) ; fiche TASK-011 sur `docs/task-011-fiche-repartition`
 - Étapes :
-  - [x] TASK-008 : serveur (PR n°53) et écran (PR n°54) fusionnés par le propriétaire ; contrôle `test` de la PR n°54 réussi (déclaré par le propriétaire, non relu par l'agent)
-  - [x] clôture documentaire : `APPROVALS.md`, backlog, `SUIVI_EXECUTION.md`, `ETAT_REPRISE_AGENT.md`, fiche TASK-008, `docs/JOURNAL_FINANCIER.md`, ce fichier et `CURRENT_TASK.md`
-  - [ ] fusion de la PR de clôture par le propriétaire
-  - [ ] recette navigateur de l'écran du journal (clair, sombre, mobile) : non faite
-- Prochaine action exacte : aucune sans autorisation du propriétaire. Proposition : lot 3 de la Phase 5 (moteur de répartition, migration, niveau C), à proposer par une fiche `À PROPOSER` avant tout code.
+  - [x] correctif `public/js/owner/v-journal.js` et test `test/journal-ecran.test.js`
+  - [x] `npm test` 731/731 sur PostgreSQL 16 local ; navigateur : débordement 0 en clair, sombre, ordinateur et mobile
+  - [x] fiches : `APPROVALS.md`, backlog, `SUIVI_EXECUTION.md`, `ETAT_REPRISE_AGENT.md`, `docs/JOURNAL_FINANCIER.md`, fiche TASK-008
+  - [ ] fusion des deux PR par le propriétaire
+- Prochaine action exacte : aucune sans autorisation du propriétaire. Fiche TASK-011 : réponses aux questions, puis autorisation de niveau C.
 - Modifications locales non poussées : aucune
-- Tests : aucun exécuté par l'agent (pas d'accès à PostgreSQL ni à `npm test`)
-- Blocage ou décision attendue de l'utilisateur : fusion de la PR de clôture ; recette navigateur du journal ; choix du lot suivant
+- Blocage ou décision attendue de l'utilisateur : fusion des PR de TASK-010 et de la fiche TASK-011 ; décisions de la fiche TASK-011
 - Dernière mise à jour (UTC) : 2026-11-29
