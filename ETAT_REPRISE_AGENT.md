@@ -9,7 +9,9 @@
 - **Fait sur `feature/apporteurs-serveur`** (contient la PR #40, à fusionner après elle) : étapes 2 et 3 de `docs/PHASE_4_APPORTEURS.md` (service, routes, catégorie Partenaire, code à l'inscription, commissions, contestations, **migration 105**). `npm test` 701/701 sur PostgreSQL 16 local, `stamp-sw:check` à jour. Non exécuté : navigateur, production, fournisseur réel.
 - **Prochaine tâche : étape 4, les écrans** (Owner Center « Apporteurs » dont la saisie du règlement et des barèmes ; espace apporteur ; capture de `?ref=CODE` à l'inscription). Ajouter toute nouvelle page à `PAGE_PATHS` et au plan du site.
 - **Prochaine migration libre : 106.** Retours arrière du plus récent au plus ancien : 105, 104, 103, 102, 101, 100, 099, 098, 097.
-- À confirmer par le propriétaire : validité par défaut (socle de `main` : 30 jours ; la PR #37 notait une réponse « 90 jours ») ; texte du règlement ; pièces justificatives ; barème appliqué (pays de l'apporteur pour un propriétaire, de la commande pour une agence).
+- **DÉCISION (29/11, formulaire) : validité d'une attribution = 30 jours par défaut** (déjà la valeur du code ; la mention « 90 jours » de la PR #37 est écartée).
+- **PR #41 ouverte** (`feature/apporteurs-serveur` → `main`) à la demande du propriétaire ; à fusionner APRÈS la PR #40. Non fusionnée.
+- À confirmer par le propriétaire : texte du règlement ; pièces justificatives ; barème appliqué (pays de l'apporteur pour un propriétaire, de la commande pour une agence).
 - Vérifications locales (PostgreSQL 16) : `main` 699/699 (première exécution locale du socle 104) ; branche 700/700 ; retour arrière 104 puis réapplication OK ; `stamp-sw:check` à jour. Non exécuté : navigateur, production.
 - À décider : un crédit d'abonnement UTILISÉ garde sa durée entière depuis la validation (il peut dépasser la fin de l'abonnement) et n'est pas rendu si l'annonce est retirée. Constaté dans le code, non modifié.
 - Doublon évité : une seconde version des annonces par formule (non envoyée) est abandonnée au profit de celle de `main` (PR #30 et #31).

@@ -6,7 +6,7 @@ Ce programme est **distinct** de l'annuaire des partenaires commerciaux (`ika_pa
 ## Décisions du propriétaire (29/11/2026, par formulaire)
 - Première livraison : deux activités rémunérées seulement — **Propriétaire vérifié apporté** (`OWNER_REFERRED`) et **Agence cliente apportée** (`AGENCY_CLIENT`). Location, vente et acheteur qualifié dépendent de modules non encore construits (phases 5 et 6).
 - Deux apporteurs pour le même prospect : **le premier apporteur gagne** tant que son attribution court. La contestation passe par l'équipe.
-- Validité d'une attribution : **30 jours** par défaut, réglable (réglage Superadmin `referral` : `attributionDays`, 1 à 365).
+- Validité d'une attribution : **30 jours** par défaut (reconfirmé le 29/11 face à la PR #37 qui notait 90), réglable (réglage Superadmin `referral` : `attributionDays`, 1 à 365).
 
 ## Règles retenues (non ambiguës dans le cahier)
 - Inscription : demande d'un compte existant (nom, téléphone, pays, ville, adresse, activité, moyen de paiement souhaité, acceptation du règlement) ; **validation manuelle** par l'équipe. Statuts : en attente, actif, suspendu, refusé.
