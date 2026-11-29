@@ -1,6 +1,6 @@
 # Durées de publication et annonces expirées — documentation technique
 
-Branche : `feature/expiration-annonces` (non fusionnée). Spécification fonctionnelle : cahier du 27 novembre 2026 (validée ; développement autorisé par le propriétaire le 28 novembre 2026).
+Documentation du système d'expiration intégré à `main`. Les corrections de cohérence sont préparées sur `fix/corrections-expiration-annonces`, branche issue de la version actuelle de `main`.
 
 ## 1. Principe
 
@@ -41,36 +41,30 @@ Superadmin : `GET /api/superadmin/expirations`, `GET|PUT /api/superadmin/expirat
 
 ## 5. Retour arrière
 
-1. Retirer la branche / `git revert` de la fusion.
-2. Base (si la migration 099 a été appliquée) :
-```sql
-update ika_listings set status = 'PENDING' where status = 'SCHEDULED';
-alter table ika_listings drop constraint if exists ika_listings_status_check;
-alter table ika_listings add constraint ika_listings_status_check
-  check (status in ('DRAFT','PENDING','PUBLISHED','REJECTED','EXPIRED','SOLD','RENTED','ARCHIVED'));
-drop table if exists ika_expiry_warnings;
-drop table if exists ika_listing_events;
-drop index if exists ika_listings_expiry_idx, ika_listings_starts_idx, ika_listings_archive_idx;
-alter table ika_listings drop constraint if exists ika_listings_archived_mode_check;
-alter table ika_listings drop column if exists starts_at, drop column if exists expired_at,
-  drop column if exists archived_at, drop column if exists archived_mode;
-delete from ika_superadmin_settings where key = 'listing_expiry';
-```
-Ne pas exécuter sans sauvegarde. Les annonces passées en `EXPIRED` / `ARCHIVED` par la tâche resteraient dans cet état.
+Le script de référence est `scripts/rollback/099_expiration_annonces_down.sql`. Il doit être exécuté uniquement après sauvegarde, sur décision explicite et après analyse des données qui seraient perdues.
 
-## 6. Risques et décisions en attente
+Points de sécurité impératifs :
 
-1. **`server/lib/retention.js`** purge à la demande les annonces `EXPIRED` / `ARCHIVED` de plus de 12 mois : contraire à « aucune suppression définitive » si lancé. Non modifié ; décision du propriétaire requise.
-2. **Annonces déjà publiées** : la modération leur a déjà donné `expires_at = validation + 45 jours`. À la première exécution, celles dont la date est passée (déjà invisibles) passent en `EXPIRED` et leurs propriétaires voient la fenêtre d'alerte, puis archivage automatique 30 jours plus tard. Aucune donnée n'est perdue. À valider avant fusion.
-3. **Durée initiale non plafonnée** : avant mise en ligne, un propriétaire peut choisir une date de fin lointaine. Décision requise (ex. plafond réglable).
-4. **Annonce `SCHEDULED`** : non modifiable via « Modifier » (l'existant ne l'autorise pas) ; ses dates ne se changent donc pas depuis l'interface.
-5. **Interprétation du « jour J »** : l'option envoie un message au moment de l'expiration ; la fenêtre d'alerte à la connexion s'affiche dans tous les cas.
-6. **Affichage « Archivée automatiquement »** : visible dans l'historique et le tableau Superadmin ; la liste « Mes annonces » affiche « Archivée » (la carte annonce ne porte pas encore le mode).
-7. **Contrôle Service Worker** : `npm run stamp-sw` à lancer (fichiers de `public/` modifiés), sinon la CI échoue.
-8. **Notification et transaction** : les messages partent après validation de la transaction ; un arrêt entre les deux perd le message (la fenêtre à la connexion reste).
-9. **Analytics** : `listing_archived` est émis via `analytics.emit` (à comparer avec l'ancien `track`).
-10. **Fuseau** : jours calculés en UTC (Mali = UTC+0).
-11. **Branche en retard sur `main`** : fusionner `main` dans la branche avant la Pull Request (conflits possibles sur `app.js`, `account.js`, `index.js`).
+- La colonne `expires_at` préexistait à la migration 099 : **ne jamais la supprimer**.
+- La migration 099 ajoute uniquement `starts_at`, `expired_at`, `archived_at` et `archived_mode`, ainsi que ses contraintes, index, tables et réglage.
+- Le rollback supprime les tables `ika_listing_events` et `ika_expiry_warnings` : leur contenu historique serait perdu.
+- Les annonces `SCHEDULED` repassent en `PENDING`.
+- Les annonces `EXPIRED` et `ARCHIVED` conservent leur statut, mais certaines métadonnées associées à l'expiration sont retirées.
+- Ne pas exécuter ce script en production pendant une correction ordinaire. Tester d'abord sur une base jetable et exporter les historiques à préserver.
+
+Le script SQL de rollback ne doit jamais contenir de suppression de la colonne `expires_at`.
+
+## 6. Décisions et points de vigilance validés
+
+1. **Conservation** : aucune annonce `EXPIRED` ou `ARCHIVED` ne peut être supprimée définitivement, ni par la commande de rétention, ni par un autre traitement.
+2. **Délai initial** : l'archivage automatique intervient après 30 jours par défaut. Le Superadmin peut régler ce délai. L'archivage ne supprime pas l'annonce ni son historique.
+3. **Anciennes annonces** : les lignes avec `expires_at` nul, passé ou futur doivent être recensées en lecture seule avant toute régularisation. Aucun UPDATE massif n'est autorisé sans validation explicite.
+4. **Annonces programmées** : leurs dates doivent pouvoir être modifiées par le propriétaire depuis son espace, avec validation côté serveur.
+5. **Historique** : la soumission, l'approbation, le refus, les transitions automatiques et les actions du propriétaire doivent être traçables.
+6. **Service Worker** : après toute modification de fichiers publics, exécuter `npm run stamp-sw` puis vérifier `npm run stamp-sw:check`.
+7. **Notifications** : les notifications sont émises après validation de la transaction ; le risque de perte en cas d'arrêt entre transaction et envoi reste à documenter.
+8. **Fuseau** : les calculs de jours utilisent UTC, cohérent avec le Mali (UTC+0).
+9. **Branche de correction** : elle est créée depuis le `main` actuel ; aucun rebasage aveugle sur les anciennes branches d'audit.
 
 ## 7. Tests
 
