@@ -1,0 +1,19 @@
+# Instructions pour les agents IA (Ika Sô)
+
+Ce dépôt est travaillé successivement par plusieurs agents IA généralistes (Claude, ChatGPT/Codex, autres). GitHub est la mémoire commune.
+
+## À faire avant toute action
+1. Lire `AI_CONTROL/00_START_HERE.md` (ordre de lecture, statuts, verrou, précédence des documents).
+2. Lire `AI_CONTROL/03_TASKS/CURRENT_TASK.md`, puis `ETAT_REPRISE_AGENT.md`.
+3. Vérifier qu'aucun autre agent n'est actif : branches de tâche, PR ouvertes, commits récents.
+4. Ne rien modifier sans autorisation de l'utilisateur pour le périmètre concerné.
+
+## Règles non négociables
+- Un seul agent écrit à la fois sur une tâche et sa branche. Aucun relais automatique : l'utilisateur choisit le prochain agent.
+- Aucune fusion sans approbation explicite de l'utilisateur. Une PR par tâche, depuis une branche dédiée.
+- Aucun reset ni suppression de données, aucune réinitialisation de Neon, aucun force-push, aucune modification de production sans autorisation.
+- Migrations additives ; vérifier le prochain numéro libre avant d'en créer une.
+- Rapporter honnêtement les tests : réussi, échoué, non exécuté.
+- À la pause ou à la fin : mettre à jour `CURRENT_TASK.md` et `ETAT_REPRISE_AGENT.md`, indiquer la prochaine action exacte.
+
+Style de travail et économie de tokens : `DIRECTIVE_GENERALE_AGENT_IA_ECONOME_EN_TOKENS.md`. Démarrage d'un nouvel agent : `PROMPTS/PROMPT_DEMARRAGE_AGENT.md`.

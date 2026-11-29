@@ -1,9 +1,15 @@
 # Journal des décisions
 
+Les décisions ci-dessous sont celles de l'utilisateur, énoncées dans la mission d'initialisation du 2026-11-29 (le pack lui-même a été ajouté au dépôt ce jour-là). La date exacte de la décision d'origine n'est pas connue.
+
 | Date | Décision | Décideur | Portée |
 |---|---|---|---|
-| À compléter | Tous les agents sont généralistes ; aucun rôle spécialisé | Utilisateur | Organisation des agents |
-| À compléter | Relais uniquement après pause explicite ou fin de session | Utilisateur | Continuité |
-| À compléter | Prochain agent choisi manuellement | Utilisateur | Contrôle des relais |
-| À compléter | Un seul agent actif/écrivain à la fois par tâche/branche | Utilisateur | Prévention des conflits |
-| À compléter | Fusion contrôlée après approbation explicite | Utilisateur | GitHub |
+| 2026-11-29 | Tous les agents sont généralistes ; aucun rôle spécialisé | Utilisateur | Organisation des agents |
+| 2026-11-29 | Relais uniquement après pause explicite ou fin de session | Utilisateur | Continuité |
+| 2026-11-29 | Prochain agent choisi manuellement | Utilisateur | Contrôle des relais |
+| 2026-11-29 | Un seul agent actif/écrivain à la fois par tâche/branche | Utilisateur | Prévention des conflits |
+| 2026-11-29 | Fusion contrôlée après approbation explicite | Utilisateur | GitHub |
+| 2026-11-29 | GitHub est la mémoire commune ; pas de dépendance à l'historique d'une conversation | Utilisateur | Mémoire de travail |
+| 2026-11-29 | Fiche de relais active = `ETAT_REPRISE_AGENT.md` ; verrou = `CURRENT_TASK.md` ; `CURRENT_HANDOVER.md` = pointeur (recommandation de l'agent, acceptée par « faites toutes vos recommandations ») | Utilisateur | Relais et verrou |
+| 2026-11-29 | Priorité : sécurité et données, décisions validées, AI_CONTROL pour le processus, directive générale pour le style (recommandation de l'agent, acceptée) | Utilisateur | Précédence des documents |
+| 2026-11-29 | Workflows et production hors périmètre de TASK-000 | Utilisateur (périmètre énoncé avant accord) | Périmètre |

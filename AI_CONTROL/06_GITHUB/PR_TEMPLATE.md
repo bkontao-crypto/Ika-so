@@ -1,21 +1,5 @@
-## Objectif
-## Périmètre réalisé
-## Éléments volontairement non modifiés
-## Risques / impact données
-## Migrations
-- [ ] Aucune
-- [ ] Additive
-- [ ] Autre (expliquer)
+# Modèle de PR
 
-## Tests
-| Commande | Résultat |
-|---|---|
+Le modèle unique est `.github/PULL_REQUEST_TEMPLATE.md` : GitHub l'applique automatiquement aux nouvelles PR. Ce fichier ne le duplique plus, pour éviter deux versions divergentes.
 
-## Vérifications
-- [ ] Aucun secret ajouté
-- [ ] Aucune donnée supprimée
-- [ ] Documentation mise à jour
-- [ ] Relais / suivi mis à jour si nécessaire
-
-## Approbation
-Cette PR ne doit pas être fusionnée sans approbation explicite de l'utilisateur.
+Une PR ouverte par un agent doit remplir toutes les rubriques du modèle, dont les migrations, le tableau de tests (réussi, échoué, non exécuté) et la mention d'approbation requise avant fusion.

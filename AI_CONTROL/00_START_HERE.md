@@ -1,27 +1,79 @@
-# Point d'entrée obligatoire
+# Point d'entrée obligatoire (tout agent IA)
+
+Révision du 2026-11-29 (TASK-000). Cette page dit quoi lire, qui fait foi et comment plusieurs agents se succèdent sans se marcher dessus.
 
 ## Modèle de collaboration
 Chaque compte IA est un agent généraliste, de même niveau et sans spécialisation attribuée. Un agent peut analyser, concevoir, coder, tester, auditer, documenter ou intégrer selon la tâche restante.
 
-## Cycle d'une tâche
-`À FAIRE` → `EN COURS` → éventuellement `EN PAUSE` → `EN RELAIS` → `EN COURS` → `EN REVUE` → `EN ATTENTE D'APPROBATION` → `FUSIONNÉE` → `VÉRIFIÉE`.
+## Ordre de lecture (minimum utile)
+1. Cette page.
+2. `AI_CONTROL/03_TASKS/CURRENT_TASK.md` : le verrou (agent actif, branche, statut, autorisation, périmètre).
+3. `ETAT_REPRISE_AGENT.md` (racine) : la fiche de reprise active, au format imposé par `DIRECTIVE_GENERALE_AGENT_IA_ECONOME_EN_TOKENS.md`.
+4. `AI_CONTROL/02_RULES/WORKING_RULES.md` et `AI_CONTROL/02_RULES/DATA_SAFETY.md`.
+5. Les fichiers que la fiche de reprise désigne. Ne pas relire toute la conversation ni tout le dépôt.
 
-Un relais n'est possible que si l'agent en cours a explicitement déclaré sa pause ou sa fin de session. L'utilisateur désigne ensuite manuellement l'agent suivant.
+À la première intervention seulement : `AI_CONTROL/01_PROJECT/PROJECT_CONTEXT.md`.
 
-## Avant de commencer
-- Vérifier que personne d'autre ne travaille sur la même tâche/branche.
-- Lire l'état Git, les derniers commits, le diff, les tests et les notes de relais.
-- Ne pas recommencer une étape déjà validée.
-- Ne pas supposer qu'une tâche est autorisée parce qu'elle figure dans le backlog : vérifier l'autorisation.
+## Qui fait foi
+| Besoin | Fichier |
+|---|---|
+| Qui travaille, sur quelle branche, avec quelle autorisation | `AI_CONTROL/03_TASKS/CURRENT_TASK.md` |
+| Relais : ce qui est fait, ce qui reste, prochaine action | `ETAT_REPRISE_AGENT.md` (`CURRENT_HANDOVER.md` n'est qu'un pointeur) |
+| Backlog et tableau de bord | `AI_CONTROL/03_TASKS/TASK_BACKLOG.md` |
+| Historique des tâches et preuves de tests | `SUIVI_EXECUTION.md` |
+| Journal détaillé, anomalies BUG-xxx, décisions DEC-xxx | `Important/SUIVI.md` et le classeur de suivi (voir `Dossier_Suivi/00_INDEX.md`) |
+| Décisions et autorisations | `AI_CONTROL/09_DECISIONS/` |
+| Exigences métier, architecture | `CAHIER_DES_CHARGES.md`, `ARCHITECTURE_TECHNIQUE.md` |
+| Style de travail, économie de tokens, commandes courtes | `DIRECTIVE_GENERALE_AGENT_IA_ECONOME_EN_TOKENS.md` |
 
-## Avant une pause
-Mettre à jour `CURRENT_TASK.md` et `CURRENT_HANDOVER.md` avec :
-- ce qui est terminé et vérifié ;
-- ce qui reste à faire ;
-- fichiers touchés ;
-- branche, dernier commit et état du push ;
-- tests exécutés et résultats ;
-- erreurs, risques et décisions en attente ;
-- prochaine action exacte.
+## Priorité entre documents
+1. Sécurité et intégrité des données.
+2. Décisions déjà validées par l'utilisateur.
+3. `AI_CONTROL` : processus (autorisation, verrou, relais, GitHub).
+4. La directive générale : style, concision, commandes courtes.
+5. Le code réel prime sur toute note de suivi : vérifier avant de s'y fier.
 
-Faire un commit intermédiaire et pousser la branche si cela est possible et autorisé. Si ce n'est pas possible, expliquer pourquoi et préserver les modifications locales sans les écraser.
+Une demande explicite de l'utilisateur dans la conversation (par exemple `CONTINUER` ou `CORRIGER` suivi d'un sujet) vaut autorisation pour le périmètre qu'elle désigne ; l'agent la consigne dans `CURRENT_TASK.md` et `APPROVALS.md`. Une tâche présente dans le backlog n'est pas autorisée pour autant.
+
+## Statuts d'une tâche
+`À PROPOSER` → `EN ATTENTE D'AUTORISATION` → `À FAIRE` → `EN COURS` ⇄ `EN PAUSE` → `EN RELAIS` → `EN COURS` → `EN REVUE` → `EN ATTENTE D'APPROBATION` → `FUSIONNÉE` → `VÉRIFIÉE`. `BLOQUÉE` et `ABANDONNÉE` sont possibles à tout moment.
+
+- `EN RELAIS` : pause déclarée et nouvel agent désigné par l'utilisateur.
+- `EN ATTENTE D'APPROBATION` : PR ouverte, en attente de l'utilisateur.
+- `FUSIONNÉE` : fusion approuvée et effectuée. `VÉRIFIÉE` : résultat contrôlé après fusion.
+
+Correspondance avec les statuts de `SUIVI_EXECUTION.md` :
+| Statut de tâche | Statut dans le suivi |
+|---|---|
+| `À PROPOSER`, `EN ATTENTE D'AUTORISATION`, `À FAIRE` | À FAIRE |
+| `EN COURS`, `EN PAUSE`, `EN RELAIS` | EN COURS |
+| `EN REVUE`, `EN ATTENTE D'APPROBATION` | RÉALISÉ, NON VÉRIFIÉ, ou TERMINÉ ET VÉRIFIÉ si des tests réussis sont consignés |
+| `FUSIONNÉE` | RÉALISÉ, NON VÉRIFIÉ |
+| `VÉRIFIÉE` | TERMINÉ ET VÉRIFIÉ |
+| `BLOQUÉE` | BLOQUÉ |
+| `ABANDONNÉE` | pas d'équivalent : noter le motif |
+
+## Prise de tâche (verrou)
+1. Lire `CURRENT_TASK.md` et la fiche de reprise.
+2. Chercher un autre agent actif : branches de tâche, PR ouvertes (brouillons compris) et commits des dernières 24 h. En cas d'activité récente sans pause déclarée, s'arrêter et demander à l'utilisateur.
+3. Vérifier l'autorisation (`APPROVALS.md` ou demande explicite dans la conversation). Ne pas supposer.
+4. Créer ou reprendre la branche de tâche. Le premier commit renseigne `CURRENT_TASK.md` (agent actif, statut `EN COURS`, branche, autorisation, périmètre). Ouvrir tôt une PR en brouillon : c'est le signal visible pour les autres agents.
+5. Un seul agent écrit sur la branche.
+
+Sur la branche principale, `CURRENT_TASK.md` ne change que par fusion de PR. Pendant le travail, la version de la branche de tâche et la PR en brouillon font foi. En cas de doute, l'utilisateur arbitre.
+
+## Avant une pause ou une fin de session
+Déclarer `EN PAUSE` ou `SESSION TERMINÉE`, puis mettre à jour :
+- `CURRENT_TASK.md` (statut, prochaine action exacte) ;
+- `ETAT_REPRISE_AGENT.md` (sections de la directive : dernière tâche, fichiers modifiés, vérifications, points ouverts, prochaine tâche, instructions) ;
+- `SUIVI_EXECUTION.md` si une entrée avance.
+
+Indiquer : terminé et vérifié, reste à faire, fichiers touchés, branche, dernier commit, état du push, tests exécutés et résultats (réussi, échoué, non exécuté), risques, décisions en attente. Commit intermédiaire et push si possible et autorisé. Sinon, expliquer pourquoi et préserver les modifications locales.
+
+## Reprise
+L'utilisateur choisit l'agent entrant. Celui-ci applique la checklist de `AI_CONTROL/04_HANDOVER/CURRENT_HANDOVER.md`, ne refait pas les étapes vérifiées et ne reprend que le reste, dans le périmètre autorisé.
+
+## Rappels
+- Migrations : voir `DATA_SAFETY.md` (numérotation, retour arrière).
+- Fusion : jamais sans approbation explicite de l'utilisateur.
+- Démarrer un nouvel agent : `PROMPTS/PROMPT_DEMARRAGE_AGENT.md`.
