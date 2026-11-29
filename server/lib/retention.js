@@ -34,7 +34,7 @@ const rules = (r = RETENTION) => [
   { key: "visits", label: `Demandes de visite closes depuis ${r.visitMonths} mois`,
     from: "ika_visit_requests", where: `status <> 'PENDING' and created_at < now() - interval '${r.visitMonths} months'` },
   { key: "rejected_listings", label: "Annonces refusées depuis plus de 12 mois, sans paiement",
-    from: "ika_listings l", where: "l.status = 'REJECTED' and l.updated_at < now() - interval '12 months' and not exists (select 1 from ika_payments p where p.listing_id = l.id)" },
+    from: "ika_listings l", where: "l.status = 'REJECTED' and l.updated_at < now() - interval '12 months' and not exists (select 1 from ika_payments p where p.listing_id = l.id) and not exists (select 1 from ika_listing_events e where e.listing_id = l.id and e.action in ('EXPIRE','ARCHIVE_AUTO','ARCHIVE_MANUAL'))" },
   { key: "preserved_closed_listings", label: "Annonces expirées ou archivées (conservées définitivement)",
     from: "ika_listings l", where: "l.status in ('EXPIRED','ARCHIVED')", reportOnly: true },
   { key: "audit", label: `Journal d'actions de l'équipe de plus de ${r.auditMonths} mois`,
