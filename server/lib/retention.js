@@ -2,7 +2,7 @@
  * Durées de conservation PAR DÉFAUT (décision prise pour le propriétaire le 03/11/2026, révisable ; à faire valider par un juriste malien).
  * Commande MANUELLE uniquement (jamais de minuterie) : simulation par défaut, suppression avec --apply --confirm=PURGER.
  * Jamais supprimés ici : factures et paiements (obligation comptable, 10 ans proposés), liste noire, journal des demandes de droits,
- * annonces vendues ou louées (elles nourrissent l'« expérience » du profil), comptes.
+ * annonces expirées ou archivées (conservées définitivement), annonces vendues ou louées (elles nourrissent l'« expérience » du profil), comptes.
  */
 export const RETENTION = {
   otpDays: 7,               // codes SMS : inutiles après quelques jours
@@ -13,7 +13,6 @@ export const RETENTION = {
   notificationAnyDays: 365,
   threadMonths: 24,         // conversations sans message depuis 24 mois
   visitMonths: 24,
-  closedListingMonths: 12,  // annonces refusées, expirées ou archivées depuis 12 mois (sans paiement)
   loginHistoryMonths: 13,   // historique de connexion (centre Utilisateurs)
   auditMonths: 36,          // journal d'actions de l'équipe
   inactiveAccountMonths: 24 // SIGNALÉ seulement : jamais supprimé automatiquement
@@ -34,8 +33,10 @@ const rules = (r = RETENTION) => [
     from: "ika_threads", where: `last_message_at < now() - interval '${r.threadMonths} months'` },
   { key: "visits", label: `Demandes de visite closes depuis ${r.visitMonths} mois`,
     from: "ika_visit_requests", where: `status <> 'PENDING' and created_at < now() - interval '${r.visitMonths} months'` },
-  { key: "listings", label: `Annonces refusées, expirées ou archivées depuis ${r.closedListingMonths} mois, sans paiement`,
-    from: "ika_listings l", where: `l.status in ('REJECTED','EXPIRED','ARCHIVED') and l.updated_at < now() - interval '${r.closedListingMonths} months' and not exists (select 1 from ika_payments p where p.listing_id = l.id)` },
+  { key: "rejected_listings", label: "Annonces refusées depuis plus de 12 mois, sans paiement",
+    from: "ika_listings l", where: "l.status = 'REJECTED' and l.updated_at < now() - interval '12 months' and not exists (select 1 from ika_payments p where p.listing_id = l.id)" },
+  { key: "preserved_closed_listings", label: "Annonces expirées ou archivées (conservées définitivement)",
+    from: "ika_listings l", where: "l.status in ('EXPIRED','ARCHIVED')", reportOnly: true },
   { key: "audit", label: `Journal d'actions de l'équipe de plus de ${r.auditMonths} mois`,
     from: "ika_audit", where: `created_at < now() - interval '${r.auditMonths} months'` },
 ];
@@ -48,7 +49,7 @@ export async function planRetention(db, r = RETENTION) {
   const out = [];
   for (const rule of rules(r)) {
     const n = (await db.query(`select count(*)::int as n from ${rule.from} where ${rule.where}`))[0].n;
-    out.push({ key: rule.key, label: rule.label, count: n });
+    out.push({ key: rule.key, label: rule.label, count: n, ...(rule.reportOnly ? { reportOnly: true } : {}) });
   }
   const files = (await db.query(`select count(*)::int as n ${proofFiles(r)}`))[0].n;
   out.push({ key: "proof_files", label: `Pièces justificatives décidées depuis plus de ${r.proofFileDays} jours (fichier effacé, décision conservée)`, count: files });
@@ -83,10 +84,13 @@ export async function applyRetention(db, { actor = "cli", r = RETENTION } = {}) 
     }
     done.push({ key: "application_documents", count: appFiles });
     for (const rule of rules(r)) {
-      const alias = rule.from.split(" ")[1];
+      if (rule.reportOnly) {
+        const rows = await tx.query(`select count(*)::int as n from ${rule.from} where ${rule.where}`);
+        done.push({ key: rule.key, count: rows[0].n, preserved: true });
+        continue;
+      }
       const rows = await tx.query(`with d as (delete from ${rule.from} where ${rule.where} returning 1) select count(*)::int as n from d`);
       done.push({ key: rule.key, count: rows[0].n });
-      void alias;
     }
     await tx.query("insert into ika_audit (id, actor_id, action, listing_id, note) values ($1,$2,'RETENTION_PURGE',null,$3)",
       [`aud-ret-${Date.now()}`, actor, done.map((d) => `${d.key}:${d.count}`).join(" ").slice(0, 480)]);
