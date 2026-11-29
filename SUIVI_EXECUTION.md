@@ -171,3 +171,32 @@ Décision du 27 novembre 2026 (après audit) : tout reste activé par défaut et
 
 **Règle de planification :** cette fonctionnalité est réservée à une phase post-lancement. Depuis le Owner Center, le Superadmin active d’abord la fonctionnalité avec un interrupteur général. La liste des quatre catégories (Compte standard, Compte annonceur, Compte agence, Compte premium) apparaît avec un interrupteur indépendant sur chaque ligne pour choisir précisément les comptes couverts. L’interrupteur général et tous les interrupteurs de catégories sont désactivés par défaut ; aucune catégorie n’est couverte avant activation explicite du Superadmin. Le routage centralisé des appels, WhatsApp et messages internes ne s'applique qu'aux catégories activées ; les autres conservent le contact et le routage normaux vers le propriétaire. Aucun développement, changement de code, migration, modification de base de données ou déploiement n'est autorisé par son inscription dans cette feuille de route. Un cahier des charges détaillé et un audit ciblé de l'existant devront précéder toute demande de développement.
 - 28 novembre 2026 : **RÉALISÉ, VÉRIFIÉ EN LOCAL** — réunion des PR #19, #20 et #21 (`integration/pr-19-20-21`) : restes de conflit retirés, migration des expirations renumérotée 099, confidentialité des conversations centralisées corrigée, interrupteur Messagerie appliqué à la boîte commune, garde-fou du dépôt ajouté. Parcours navigateur local (écrans publics, vendeur, Owner ; bureau et mobile) et PostgreSQL local. Non vérifié sur le serveur en ligne.
+
+## Lot — Corrections expiration et archivage (29/11/2026)
+
+**Branche :** `fix/corrections-expiration-annonces`  
+**Pull Request :** #27 — brouillon, non fusionné  
+**Périmètre :** E1 à E8 ciblés, A1 à A4, documentation et tests.
+
+### Réalisé
+- Contrôles d'échéance harmonisés dans partage, géolocalisation, interactions, contacts et indicateurs.
+- Historique complété pour soumission, approbation, refus et transition d'expiration.
+- Ancien gestionnaire de prolongation/archivage neutralisé.
+- Distinction de l'archivage manuel et automatique dans l'espace propriétaire.
+- Modification des annonces programmées et validation de date future dans l'interface.
+- Catégories Local commercial et Bureau ajoutées au filtre.
+- Rétention et suppression de compte adaptées pour préserver les annonces expirées/archivées.
+- Rollback documenté sans suppression de `expires_at`.
+- Outil d'audit en lecture seule des anciennes échéances ajouté.
+
+### Validation technique
+- `npm ci` : réussi en CI.
+- `npm run stamp-sw:check` : réussi en CI.
+- `npm test` : **674 tests réussis, 0 échec**, PostgreSQL 16 de test fourni par GitHub Actions.
+- Tests ciblés ajoutés : conservation des annonces expirées/archivées et ancien statut réel lors de l'expiration d'une annonce programmée.
+
+### Restant avant clôture
+- Exécuter `npm run audit:listing-expiry` avec une base de données autorisée pour produire les volumes réels des anciennes annonces.
+- Recette visuelle mobile/ordinateur et modes clair/sombre.
+- Revue finale de la PR par le propriétaire.
+- Aucune fusion dans `main`, migration de production ou déploiement effectué.
