@@ -91,3 +91,10 @@ test("menu : « Journal financier » dans Gestion économique, branché sur jour
   assert.match(group, /"journal"/);
   assert.doesNotMatch(main.match(/const MODULE_OF = \{[^}]*\}/s)?.[0] ?? "", /journal/);
 });
+
+test("le bloc du tableau ne fait pas déborder la page : il a « min-width: 0 » dans la grille (classe « grow »)", () => {
+  assert.match(view, /const listBox = h\("div", \{ class: "grow" \}\)/);
+  const css = read("public/css/owner.css");
+  assert.match(css, /\.grow\{[^}]*min-width:0/);
+  assert.match(css, /\.tablewrap\{[^}]*overflow:auto/);
+});

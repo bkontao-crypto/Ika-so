@@ -11,7 +11,8 @@ export function journalView() {
   view.style.setProperty("grid-template-columns", "minmax(0,1fr)"); // colonne bornée : le tableau défile au lieu d'élargir la page
   const filters = {};
   const inputs = [];
-  const totalsBox = h("div"); const listBox = h("div"); const moreBox = h("div");
+  // « grow » (min-width: 0) : dans la grille « .stack », le bloc du tableau ne s'élargit pas à la taille du tableau ; le tableau défile dans son cadre (« .tablewrap »).
+  const totalsBox = h("div"); const listBox = h("div", { class: "grow" }); const moreBox = h("div");
   let rows = []; let cursor = null; let ticket = 0;
 
   const line = (label, value) => h("div", { class: "row" }, h("span", { class: "muted" }, label), h("b", null, value));
