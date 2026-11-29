@@ -69,9 +69,10 @@ export function createGeo({ db }, accounts) {
       return { geo: await read(listingId) };
     },
 
-    /** Lecture publique : uniquement si l'annonceur a choisi d'afficher la position exacte, sur une annonce publiée et visible. */
+    /** Lecture publique : uniquement si l'annonceur a choisi d'afficher la position exacte, sur une annonce publiée, visible et non échue. */
     async getPublic(listingId) {
-      const rows = await db.query(`${SELECT} where g.listing_id = $1 and g.is_public = true and l.status = 'PUBLISHED' and l.visibility = 'NORMAL'`, [listingId]);
+      // Une annonce échue n'est plus visible publiquement, sans attendre le passage de la tâche d'expiration.
+      const rows = await db.query(`${SELECT} where g.listing_id = $1 and g.is_public = true and l.status = 'PUBLISHED' and l.visibility = 'NORMAL' and (l.expires_at is null or l.expires_at > now())`, [listingId]);
       return { geo: rows[0] ? view(rows[0]) : null };
     },
 
