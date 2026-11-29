@@ -1,6 +1,6 @@
 # Backlog et tableau de bord
 
-État initial établi le 2026-11-29, mis à jour le même jour par TASK-005, TASK-006, TASK-007 et TASK-008. Rien n'est inventé : chaque ligne cite sa source. Une tâche du backlog n'est pas autorisée tant que la colonne Autorisation ne le dit pas.
+État initial établi le 2026-11-29, mis à jour le même jour par TASK-005, TASK-006, TASK-007, TASK-008 et TASK-009. Rien n'est inventé : chaque ligne cite sa source. Une tâche du backlog n'est pas autorisée tant que la colonne Autorisation ne le dit pas.
 
 ## Tâches
 | ID | Tâche | Statut | Autorisation | Branche / PR | Source et notes |
@@ -12,15 +12,16 @@
 | TASK-004 | Renvoi vers `AI_CONTROL/00_START_HERE.md` dans `ETAT_REPRISE_AGENT.md` et dans `README.md` | Fiche de reprise : fait dans TASK-005 ; `README.md` : `À PROPOSER` | Fiche de reprise : couverte par TASK-005 ; `README.md` : en attente | PR n°46 | Audit TASK-000 |
 | TASK-005 | Clôture de TASK-000 et alignement des fiches de suivi (documentation) | `FUSIONNÉE` | Accordée le 2026-11-29 (expirée à la fusion) | PR n°46, fusionnée le 2026-11-29 à 18h45 UTC | Voir `APPROVALS.md` |
 | TASK-006 | Carte de relais `LIVE.md`, fiche de reprise allégée, niveaux d'accord A/B/C (documentation) | `FUSIONNÉE` | Accordée le 2026-11-29 (expirée à la fusion) | PR n°47, fusionnée le 2026-11-29 à 18h52 UTC | 2 contrôles `test` réussis sur la PR |
-| TASK-007 | Corrections des fiches de suivi (jeton, Render, état courant) | `EN ATTENTE D'APPROBATION` (statut non revérifié : plus aucune PR ouverte au 2026-11-29 à 20h04 UTC, fusion probable à confirmer) | « CORRIGER TASK-007 » le 2026-11-29, niveau C | Branche `docs/task-007-corrections-suivi` | Voir `APPROVALS.md` |
-| TASK-008 | TASK-002 lot 2 : lecture du journal financier et écran Owner Center (sans migration) | `À PROPOSER` | En attente : autorisation de l'utilisateur (niveau A proposé) | À définir | Fiche `AI_CONTROL/03_TASKS/TASK-008_JOURNAL_LECTURE.md`. Préparation (fiche seule) : PR de documentation de la branche `docs/task-008-fiche-journal-lecture` |
+| TASK-007 | Corrections des fiches de suivi (jeton, Render, état courant) | `FUSIONNÉE` | « CORRIGER TASK-007 » le 2026-11-29, niveau C (expirée à la fusion) | PR n°48, fusionnée le 2026-11-29 à 19h36 UTC | Historique Git (commit de fusion `e321c2a`). Contrôle `test` de la PR : non relu par TASK-009 |
+| TASK-008 | TASK-002 lot 2 : lecture du journal financier et écran Owner Center (sans migration) | `À PROPOSER` | En attente : autorisation de l'utilisateur (niveau A proposé) pour l'exécution. Préparation de la fiche : accordée le 2026-11-29 (expirée à la fusion) | Fiche seule : PR n°50, fusionnée le 2026-11-29 à 20h16 UTC | Fiche `AI_CONTROL/03_TASKS/TASK-008_JOURNAL_LECTURE.md`. Aucun code écrit |
+| TASK-009 | Resynchronisation des fiches de suivi après les PR n°48 à 50 (retours arrière 103 et 102, `LIVE.md`, `CURRENT_TASK.md`, backlog) | `EN ATTENTE D'APPROBATION` | « CORRIGER TASK-009 » le 2026-11-29, niveau A | Branche `docs/task-009-resync-fiches`, PR de documentation | Constats de l'audit de vérification du 2026-11-29. Voir `APPROVALS.md` |
 
 Statuts autorisés : `À FAIRE`, `À PROPOSER`, `EN ATTENTE D'AUTORISATION`, `EN COURS`, `EN PAUSE`, `EN RELAIS`, `EN REVUE`, `EN ATTENTE D'APPROBATION`, `FUSIONNÉE`, `VÉRIFIÉE`, `BLOQUÉE`, `ABANDONNÉE` (définitions dans `00_START_HERE.md`).
 
 ## Agents
 | Agent | État | Tâche | Dernière activité connue |
 |---|---|---|---|
-| Claude (claude.ai, projet « Ika So ») | En attente de l'approbation de la PR de documentation | TASK-008 (fiche) et clôture du lot 1 de TASK-002 | 2026-11-29 |
+| Claude (claude.ai, projet « Ika So ») | En attente de l'approbation de la PR de documentation | TASK-009 | 2026-11-29 |
 | Claude Code (session du 2026-11-29) | Premier commit de la PR n°49 à 19h47 UTC, puis reprise de la PR par Claude (claude.ai) ; PR fusionnée à 20h04 UTC ; pause non déclarée, à confirmer par l'utilisateur | TASK-001, TASK-002 lot 1 | 19h47 UTC |
 | Autres comptes (ChatGPT/Codex, etc.) | Aucun déclaré | Aucune | Aucune |
 
