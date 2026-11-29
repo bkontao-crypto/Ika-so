@@ -1,5 +1,8 @@
 # ÉTAT DE REPRISE AGENT — IKA SÔ
 
+#Objectif: [main/CAHIER D'ORDONNANCE TECHNIQUE_Refonte complète du système économique, commercial et financier](https://github.com/bkontao-crypto/Ika-so/blob/main/CAHIER%20D'ORDONNANCE%20TECHNIQUE_Refonte%20complète%20du%20système%20économique%2C%20commercial%20et%20financier)
+
+
 ## 0. DERNIÈRE INTERVENTION — 29/11/2026, vers 16 h (Africa/Bamako = UTC)
 - **Phase 4, étape 4 (écrans) faite** sur `feature/apporteurs-ecrans` (depuis `main` `47dc675`), non fusionnée, sans migration. Prochaine migration libre : toujours **106**.
 - Owner Center → Gestion économique → « Apporteurs d'affaires » (`public/js/owner/v-economy.js`, `referralView` ; entrée et vue dans `public/js/owner/main.js`) : réglages, barèmes, inscriptions, commissions, contestations, selon l'API de `main`.
