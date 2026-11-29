@@ -16,6 +16,7 @@
     "stamp-sw:check": "node scripts/stamp-sw.mjs --check",
     "files:orphans": "node scripts/cleanup-orphan-files.mjs",
     "retention": "node scripts/retention.mjs",
+    "audit:listing-expiry": "node scripts/audit-listing-expiry.mjs",
     "test": "node --test --test-concurrency=1 \"test/**/*.test.js\"",
     "test:rules": "node --test test/rules.test.js",
     "test:integration": "node --test test/integration-pg.test.js",
