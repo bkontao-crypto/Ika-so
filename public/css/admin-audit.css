@@ -1,0 +1,4 @@
+
+    table th, table td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+    .table { font-size: 14px; }
+  

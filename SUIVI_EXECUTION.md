@@ -1,0 +1,179 @@
+# SUIVI D’EXÉCUTION — IKA SÔ
+
+- Version : 1.0 — 27 novembre 2026
+- Référence audit : branche `main`, commit `734dd2910da9ccce23112bdc09d960b49512a6c0`
+- Portée : état du code et des preuves accessibles dans GitHub ; aucune vérification de production n'est revendiquée ici.
+
+## 1. Légende obligatoire
+
+- **TERMINÉ ET VÉRIFIÉ** : implémentation et vérifications adaptées démontrées par des preuves.
+- **RÉALISÉ NON VÉRIFIÉ** : éléments présents, mais parcours complet ou conditions réelles non vérifiés.
+- **EN COURS** : travail commencé, éléments incomplets.
+- **BLOQUÉ** : dépend d'un prérequis, d'un fournisseur, d'une validation ou d'une décision.
+- **À FAIRE** : non identifié comme réalisé ou non commencé.
+
+Ne pas attribuer le statut TERMINÉ ET VÉRIFIÉ à partir d'une simple présence de route, d'écran, de migration ou d'un test isolé.
+
+## 2. État de référence
+
+| Élément | Statut | Preuve / limite |
+|---|---|---|
+| Suite de tests CI du commit de référence | TERMINÉ ET VÉRIFIÉ | GitHub Actions : 565 réussis, 0 échec, 0 ignoré ; PostgreSQL 16 en service de test |
+| Installation CI et contrôle Service Worker | TERMINÉ ET VÉRIFIÉ | Étapes correspondantes du workflow du commit |
+| Architecture serveur/API et migrations | TERMINÉ ET VÉRIFIÉ | Inspection du dépôt : Express 5, PostgreSQL, 95 migrations, routes et services |
+| Market / annonces | RÉALISÉ NON VÉRIFIÉ | Annonces, recherche, filtres, brouillons, photos, favoris, modération, historique des prix et SEO identifiés ; parcours production non vérifié |
+| Durées de publication / expirations d'annonces | RÉALISÉ NON VÉRIFIÉ | Branche `feature/expiration-annonces` (non fusionnée) : migration 097, service, tâche, routes, interfaces ; 21 tests ciblés réussis en local, suite complète et PostgreSQL non exécutés (voir journal) |
+| Map | RÉALISÉ NON VÉRIFIÉ | Mapbox et solution de secours identifiés ; couverture, quotas et usage réel à valider |
+| Trust / vérification | RÉALISÉ NON VÉRIFIÉ | Justificatifs, demandes, historique et signalements présents ; audit complet des parcours et accès à poursuivre |
+| Comptes et profils | RÉALISÉ NON VÉRIFIÉ | E-mail/mot de passe, Google, vérification téléphone et demandes annonceurs identifiés ; Facebook/X et connexion autonome par téléphone non confirmés |
+| Réseau communautaire | RÉALISÉ NON VÉRIFIÉ | Publications, réactions, commentaires, abonnés/abonnements identifiés ; recette de bout en bout à poursuivre |
+| Messagerie interne | RÉALISÉ NON VÉRIFIÉ | Messages texte, conversations, lecture, blocage et signalement ; pièces jointes et vocaux non identifiés |
+| Mes alertes | RÉALISÉ NON VÉRIFIÉ | Programmation, dates, pause, prolongation et notifications identifiées ; boost payant indisponible (« Bientôt disponible ») |
+| IKA SÔ Pro / CRM | RÉALISÉ NON VÉRIFIÉ | Leads, pipeline, scoring, équipes et statistiques identifiés ; isolation multi-organisation et parcours complets à valider |
+| Owner Center | RÉALISÉ NON VÉRIFIÉ | Gestion et tableaux de bord présents ; recette locale récente documentée dans `Important/SUIVI.md`, production non vérifiée |
+| Observatoire du site (`#/observatory`) | RÉALISÉ NON VÉRIFIÉ | Lecture seule, Super Administrateur ; recette locale avec données fictives (voir journal) ; production et gros volumes non vérifiés |
+| Superadmin / permissions | RÉALISÉ NON VÉRIFIÉ | Gestion des comptes, permissions, délégations et espaces Superadmin identifiés ; contrôle exhaustif des droits à poursuivre |
+| MFA | EN COURS | TOTP, codes de secours et canaux e-mail/SMS selon configuration ; récupération Superadmin à finaliser |
+| Premium / paiements | EN COURS | Demandes, décisions, remboursements et socle fournisseur identifiés ; fournisseurs et paiements réels non vérifiés |
+| Analytics | EN COURS | Événements et tableaux de bord présents ; identifiants visiteurs/sessions nuls et désaccord sur activation par défaut |
+| Location / transaction complète | À FAIRE | Demandes de visite présentes ; cycle complet de location/transaction non démontré |
+| IKA SÔ Invest | À FAIRE | Module métier dédié non identifié |
+| IKA SÔ Intelligence | À FAIRE | Assistant immobilier IA dédié non identifié |
+| Production Render / Neon | BLOQUÉ | Accès aux configurations, secrets et journaux de production non disponible dans cet audit |
+| Sauvegarde et restauration de production | BLOQUÉ | Procédures décrites, mais exécution réelle et restauration prouvée non disponibles |
+
+## 3. Anomalies et risques à traiter
+
+| Priorité | Constat | Action attendue |
+|---|---|---|
+| Critique avant lancement | Fonctionnalités activées par défaut pendant le développement (décision du 27/11/2026) ; consentement à l’inscription sans refus distinct (audit) | Vérifier que chaque fonctionnalité est désactivable ; avant lancement, désactiver ce qui n’est pas autorisé |
+| Haute | Récupération MFA Superadmin inachevée | Définir et tester récupération, codes de secours, verrouillage et journalisation |
+| Haute | Sauvegardes hors serveur/restauration non prouvées | Exécuter sauvegarde chiffrée et restauration sur base jetable ; consigner les preuves |
+| Haute (avant fusion des expirations) | Contrôle Service Worker : des fichiers de `public/` ont changé sans `npm run stamp-sw` ; `server/lib/retention.js` purge encore les annonces expirées/archivées après 12 mois ; branche en retard sur `main` | Fusionner `main` dans la branche ; lancer `npm run stamp-sw` ; décider du sort de `retention.js` (décision du propriétaire) |
+| Moyenne | Test de nettoyage `stored_files` : `content_type` au lieu de `mime_type`, erreur absorbée | Corriger le nettoyage et ajouter une assertion garantissant l'absence de fichiers résiduels |
+| Moyenne | Documents historiques périmés ou contradictoires | Conserver les historiques, dater les en-têtes et pointer vers les référentiels canoniques |
+| Moyenne | Facebook/X et pièces jointes/vocaux de messagerie non confirmés | Confirmer exigences, puis implémenter/tester seulement si validé |
+| Moyenne | Visiteurs uniques et sessions indisponibles tant que les identifiants sont nuls | Ne pas afficher ces indicateurs comme réels ; valider juridiquement le dispositif |
+| Moyenne | Boost d'alerte non disponible | Garder masqué ou clairement indisponible jusqu'à parcours de paiement complet |
+
+## 4. Tests et vérifications connus
+
+### Vérifiés dans CI au commit de référence
+- 565 tests réussis ;
+- 0 échec ;
+- 0 test ignoré ;
+- durée d'environ 42 secondes ;
+- installation `npm ci` réussie ;
+- contrôle Service Worker réussi ;
+- PostgreSQL 16 utilisé pour les tests.
+
+Workflow : [GitHub Actions — exécution 45983243122](https://github.com/bkontao-crypto/Ika-so/actions/runs/45983243122).
+
+### Vérifications locales documentées dans le suivi existant
+`Important/SUIVI.md` rapporte notamment :
+- recette de l'Owner Center sur environnement local avec Chromium et PostgreSQL ;
+- contrôles clair/sombre et responsive sur les écrans concernés ;
+- tests de régression 565/565 pour la fusion Owner Center du 27 novembre ;
+- tests de régression et contrôles visuels sur les lots de design précédents.
+
+Ces preuves sont des comptes rendus consignés dans le dépôt ; elles ne remplacent pas une recette indépendante de la production.
+
+### Non vérifiés dans le présent audit
+- site Render réellement accessible et stable ;
+- variables et secrets de production ;
+- appels réels SMS, e-mail, WhatsApp, paiements et Mapbox ;
+- persistance des fichiers après redémarrage ;
+- restauration réelle de sauvegarde ;
+- parcours réels sur appareils mobiles ;
+- conformité juridique finale et validation APDP.
+
+## 5. Référentiels et historique
+
+- Ordonnance détaillée : `docs/ordonnance/IKA_SO_CAHIER_ORDONNANCE_TRANSFORMATION_AGENT_IA.txt`.
+- Ancien suivi détaillé : `Important/SUIVI.md` (historique conservé ; son en-tête doit être harmonisé avec les entrées récentes).
+- Architecture Analytics : `Important/ARCHITECTURE_ANALYTICS.md`.
+- Exploitation : `docs/exploitation.md`.
+- Expirations d'annonces : `docs/EXPIRATIONS_ANNONCES.md` (périmètre, décisions, retour arrière, tests).
+- Ancienne fiche de reprise : `Dossier_Suivi/ETAT_REPRISE_AGENT.md`.
+
+Ne pas supprimer les historiques. Les référentiels à la racine deviennent les documents actifs de pilotage.
+
+## 6. Prochaines tâches recommandées
+
+1. **VALIDER** les expirations d'annonces : fusionner `main` dans la branche, lancer `npm run stamp-sw`, `npm test` (CI avec PostgreSQL 16), puis recette locale (voir `docs/EXPIRATIONS_ANNONCES.md` §7), avant toute fusion.
+2. **AUDITER** le code Analytics ciblé : variable d'activation, middleware, routes, consentement et tests. Aucun changement avant rapport et autorisation.
+3. **CORRIGER** le test de nettoyage des fichiers, après confirmation du schéma exact et sur branche dédiée.
+4. **VALIDER** le parcours MFA Superadmin et documenter le mécanisme de récupération.
+5. **VALIDER** la sauvegarde chiffrée hors serveur et une restauration sur base jetable.
+6. **RECETTER** les parcours prioritaires de bout en bout sur un environnement de préproduction.
+7. **PRÉPARER** la vérification Render/Neon avec le propriétaire, sans exposer de secrets dans les documents.
+
+## 7. Journal des mises à jour documentaires
+
+- 28 novembre 2026 : **RÉALISÉ, NON VÉRIFIÉ (suite complète, PostgreSQL, navigateur)** — durées de publication et expirations d'annonces, sur la branche `feature/expiration-annonces` (non fusionnée, autorisation de développement donnée par le propriétaire le 28/11). Migration `099_expiration_annonces.sql` (additive ; numéro 096 déjà pris sur `main` par `096_visites_reporter_archive.sql`, tables et colonnes créées non trouvées sur `main`) : `starts_at`, `expired_at`, `archived_at`, `archived_mode`, statut `SCHEDULED`, tables `ika_listing_events` et `ika_expiry_warnings` ; `server/lib/expiry.js`, `server/services/listing-expiry.js`, `server/routes/expirations.js` (montées dans `server/app.js`), tâche chaque minute dans `server/index.js` ; `moderation.js` (début programmé, date de fin conservée) ; `listings.js` (favoris et commentaires refusent une annonce échue) ; interfaces : `public/js/components/expiry-alert.js`, `public/js/pages/account.js`, `public/js/pages/publish.js`, `public/js/app.js`, `public/js/owner/v-expirations.js`, `public/js/owner/main.js`. Tests exécutés en local : `test/expiry-rules.test.js` 10/10 sur le fichier exact ; `test/listing-expiry.test.js` 11/11 sur une copie allégée du service (SQL abrégé, même logique), non rejoué sur le fichier exact. Non exécutés : `npm test` complet, `npm run stamp-sw:check`, migration sur PostgreSQL, parcours navigateur mobile/ordinateur, redémarrage serveur réel. Risques : voir `docs/EXPIRATIONS_ANNONCES.md` §6. `CAHIER_DES_CHARGES.md` et `ARCHITECTURE_TECHNIQUE.md` pas encore mis à jour.
+- 27 novembre 2026 : revue finale des quatre référentiels sur la branche `docs/referentiels-projet-ika-so`. Correction de la règle métier des alertes à portée globale lorsque la zone est vide ; clarification du niveau de preuve de l'architecture ; actualisation de la fiche de reprise. Modifications documentaires uniquement. Aucun test applicatif relancé, aucun code métier, migration, base de données ou déploiement modifié.
+- 27 novembre 2026 (soir) : **RÉALISÉ, NON VÉRIFIÉ EN PRODUCTION** — refonte de la fiche annonce selon la maquette fournie (galerie mosaïque + signet favori, onglets Détails / Localisation / Galerie, tuiles de caractéristiques, barre fixe « Prix / Programmer une visite »). Fichiers : `public/js/pages/listing.js`, `public/css/fiche-annonce.css` (nouveau), `public/index.html`, `public/sw.js`, `public/js/app.js`. Bouton « Retour » de la maquette volontairement omis (décision du 16/11). Vérifs : `npm test` 540 réussis / 0 échec ; captures Playwright mobile 390 px et bureau 1280 px avec API simulée, aucune erreur JS. Reste : contrôle visuel sur https://ika-so.onrender.com.
+
+- 27 novembre 2026 : fusion de `feature/observatoire` (`f688d9e`) dans `main` (base `3e7a5fa`), sur accord du propriétaire, sans conflit ni migration. Fichiers : `server/services/observatory.js`, `public/js/owner/v-observatory.js`, `public/css/owner-observatory.css`, `test/observatory.test.js`, routes, services, menu, matrice des droits (45 segments). `npm test` : 570 réussis, 0 échec sur le code fusionné ; contrôle Service Worker réussi. Recette Chromium sur la branche (données fictives) : détail dans `Important/SUIVI.md`. Non vérifiés : production, performance sur gros volumes, vrais téléphones. Aucun réglage de collecte modifié. Retour arrière : `git revert -m 1 <commit de fusion>`.
+
+- 27 novembre 2026 : audit de la collecte d’audience (`docs/audit/AUDIT_ANALYTICS_2026-11-27.md`), branche `docs/audit-analytics` depuis `36ac9f8`. Essais HTTP sur base jetable ; aucun code, réglage ou migration modifié ; suite complète : 570/570 réussis. Constat principal : collecte active par défaut. Déclaration du propriétaire sur la conformité juridique ajoutée au cahier des charges.
+
+Décision du 27 novembre 2026 (après audit) : tout reste activé par défaut et désactivable pendant le développement ; désactivation avant lancement de ce qui n’est pas autorisé. Principe 8 réécrit. Documents seuls.
+
+- 27 novembre 2026 : recensement des activations (`docs/audit/RECENSEMENT_ACTIVATIONS_2026-11-27.md`) ; essais d’API sur base jetable, aucun code modifié. Constat : plusieurs fonctions éteintes par défaut ; les coupures « Module CRM / Premium » ne ferment pas les API.
+
+- 28 novembre 2026 : coupures CRM et Premium rendues réelles côté serveur (branche `fix/modules-crm-premium`, depuis `docs/audit-analytics`, non fusionnée). Activées par défaut ; aucune migration ni donnée modifiée. Premium coupé : bloque nouvelles demandes, achats et centre ; conserve historique, factures, retrait, webhook, traitement par l’équipe, droits acquis et dossier d’un client ayant déjà payé. Test `test/modules-coupure.test.js` ; suite 571/571 ; recette navigateur Chromium des deux états. Production non touchée.
+
+- 28 novembre 2026 : fusion de `fix/modules-crm-premium` (`4dbe64f`, documents d’audit inclus) dans `main` (base `aad948f`, refonte de la fiche annonce conservée), sur accord du propriétaire. Conflits : fiche de reprise (réunie) et version du Service Worker (régénérée). Sans migration. Production non vérifiée.
+
+- 28 novembre 2026 : centre des activations (branche `feature/centre-activations`, depuis `main` `8bbaf6f`, non fusionnée). Super Admin seul ; 12 interrupteurs existants repris sans nouvelle règle, ajout d’un bouton pour la collecte d’audience ; historique des changements faits depuis le centre (journal existant) ; aucune migration ; aucune valeur par défaut modifiée. `npm test` 572/572 ; recette Chromium ordinateur et mobile sur base jetable. Production non vérifiée.
+
+- 28 novembre 2026 : fusion de `feature/centre-activations` (`942a4ca`) dans `main` (base `8bbaf6f`), sans conflit, sur accord du propriétaire. Sans migration. Production non vérifiée.
+
+- 28 novembre 2026 : interrupteurs commentaires, avis, messagerie (branche `feature/interrupteurs-communaute`, depuis `main` `50bec85`, non fusionnée). Activés par défaut ; seules la publication et l’envoi sont bloqués côté serveur ; aucune migration ni suppression. Fichiers : `server/lib/modules.js`, `server/routes/index.js`, `server/services/{activations,superadmin-settings}.js`, `public/js/bootstrap-settings.js`, `public/js/components/{module-notice,social}.js`, `public/js/pages/{listing,advertiser,inbox,decouvrir}.js`, `public/css/ika.css`, tests. `npm test` 573/573 et `stamp-sw:check` ; recette Chromium des deux états. Production non vérifiée.
+
+- 28 novembre 2026 : fusion de `feature/interrupteurs-communaute` (`5f8fca2`) dans `main` (base `50bec85`), sans conflit, sur accord du propriétaire. Sans migration. Production non vérifiée.
+
+- 28 novembre 2026 : note `docs/audit/OPTIONS_CONSENTEMENT_2026-11-28.md` (branche `docs/options-consentement`, depuis `main` `eff3d40`). Documents seuls, aucun code modifié. Défaut relevé : « Continuer » et « Continuer avec Google » (même en connexion) remplacent un refus enregistré sur l’appareil. Décision attendue.
+
+- 28 novembre 2026 : corrections de l’audit d’audience, écarts 2 à 7 (branche `fix/corrections-audit`, `main` `2866749` intégré, **non fusionnée**), à la demande « Mettre toutes les corrections proposées ». Fenêtre d’inscription inchangée ; aucune migration ; aucune purge exécutée sur des données réelles. `npm test` 579/579, témoins négatifs, parcours Chromium mobile. Production non vérifiée.
+
+- 28 novembre 2026 : fusion de `fix/corrections-audit` (`e839b4c`) dans `main` (base `2866749`), sans conflit, sur accord du propriétaire. Sans migration ; aucune purge exécutée sur des données réelles. Production non vérifiée.
+
+## 8. Règles de mise à jour
+
+À chaque intervention significative :
+- ajouter date, périmètre, branche et commit ;
+- indiquer fichiers modifiés et migrations éventuelles ;
+- inscrire commandes exactes et résultats ;
+- séparer réussis, échoués et non exécutés ;
+- citer les preuves disponibles ;
+- mettre à jour `ETAT_REPRISE_AGENT.md` ;
+- ne jamais transformer une hypothèse en fait vérifié.
+
+
+## Système économique (cahier d'ordonnance v1.0, 28/11/2026)
+
+| Phase | Statut | Preuve / limite |
+|---|---|---|
+| 0 — Audit | TERMINÉ ET VÉRIFIÉ | `AUDIT_SYSTEME_ECONOMIQUE.md` ; lecture du code sur `eff3d40` ; `npm test` 544/0/29 ignorés |
+| 1 — Architecture (Monetization Manager, configuration OFF, catalogue, écran) | TERMINÉ ET VÉRIFIÉ | `ARCHITECTURE_MONETISATION.md` ; `npm test` 582/582 sur PostgreSQL local ; écran vérifié au navigateur (ordinateur, mobile Pixel 7 sans débordement, clair et sombre, aucune erreur console) |
+| 2 — Commandes (statuts §17.2, photographie, paiement, facture, écran) | TERMINÉ ET VÉRIFIÉ (local) | Réunion avec la « première partie » d'un autre agent (PR #23, migration 100 conservée telle quelle) : migration 101, service unique `server/services/orders.js`, statuts alignés sur le §17.2 ; `npm test` 669/669 sur PostgreSQL 16 local (base de test recréée) ; `stamp-sw:check` à jour ; navigateur : commande → paiement d'essai signé → webhook 200 → « Paiement confirmé », facture, mobile sans débordement, aucune erreur console. Non vérifiés : CI GitHub, production, CinetPay/PayDunya réels |
+| Catégorie « Propriétaire professionnel » dans les contacts centralisés (décision B) | TERMINÉ ET VÉRIFIÉ (local) | `server/lib/contact-central.js` (clé `PRO_OWNER`, désactivée par défaut), `server/services/contact-central.js` (détection par le rôle affiché, rang après Agence) ; nouveau test d'indépendance de l'interrupteur ; `npm test` 670/670. Écran des contacts centralisés toujours absent (réglage par l'API) |
+| 3A — Sponsoring et abonnements activés au paiement | TERMINÉ ET VÉRIFIÉ (local) | `server/services/economy-activators.js` (mise à la une et Premium existants, sans doublon) ; expiration automatique ; catalogue utilisateur `GET /api/orders/catalog/:module` ; `test/activateurs-pg.test.js` ; `npm test` 671/671. Non faits : écran client d'achat, emplacements §6.2, avantages agences §5.2 |
+| 3B — Publication payante | TERMINÉ ET VÉRIFIÉ (local) | Branche `feature/publication-payante`, non fusionnée ; migration 102 ; `test/publication-payante-pg.test.js` ; `npm test` 677/677 sur PostgreSQL 16 local ; `stamp-sw:check` à jour ; Chromium : catalogue fermé puis ouvert, conditions obligatoires, achat, webhook d’essai signé, solde, mobile sans débordement, aucune erreur console. Non vérifiés : envoi d’une annonce depuis le formulaire (renvoi vers les formules), achat de mise en avant et d’abonnement au navigateur (couverts par tests serveur), thème sombre, CI GitHub, production, fournisseurs réels |
+| 3B (suite) — Nombre d'annonces par formule | TERMINÉ ET VÉRIFIÉ (local) | Branche `feature/annonces-par-formule`, non fusionnée ; migration 103 (`ika_order_items.listings_included`) ; `server/lib/publication-credits.js`, `economy-activators.js`, `orders.js` ; champ « Annonces incluses » du produit (Centre propriétaire) et affichage sur `#/formules` ; `test/annonces-par-formule-{rules,pg}.test.js` ; `npm test` 680/680 sur PostgreSQL 16 local. Navigateur et CI GitHub non exécutés. Décisions du propriétaire du 29/11/2026 : abonnement = annonces en plus du gratuit pendant toute la durée achetée (validé) ; remboursement sans reprise des crédits utilisés (validé) ; autres choix de conception 3B non validés (voir la fiche de reprise). |
+| 3B — Correctifs des formules (29/11) | TERMINÉ ET VÉRIFIÉ (local) | Branche `fix/formules-defauts` (depuis `main` `e8f3556`), non fusionnée ; deux défauts reproduits puis corrigés (crédits d'abonnement utilisables après sa fin ; commande impossible à activer envoyée au paiement) ; `test/formules-defauts-pg.test.js` ; `npm test` 700/700 sur PostgreSQL 16 local ; `main` seul : 699/699 ; retour arrière 104 puis réapplication réussis. Non vérifiés : GitHub Actions, navigateur, production |
+| Paiements — remboursement confirmé par le fournisseur (29/11) | TERMINÉ ET VÉRIFIÉ (local) | Branche `fix/formules-defauts`, PR #40. Défaut présent sur `main` : le webhook « remboursé » d'une commande répondait 500 (« provider » écrit comme identifiant d'utilisateur), la commande restait payée et le service actif. Corrigé dans `server/services/orders.js` ; étape 10 bis de `test/commandes-pg.test.js` (échoue avant, réussit après) ; `npm test` 700/700 sur PostgreSQL 16 local. Non vérifié : fournisseur réel, production |
+| 4 — Apporteurs : serveur sur le socle de `main` (29/11) | TERMINÉ ET VÉRIFIÉ (local) pour le serveur ; interfaces À FAIRE | Branche `feature/apporteurs-serveur` (depuis `fix/formules-defauts`), décision du propriétaire « garder main » ; service, routes, catégorie Partenaire, code à l'inscription, commissions sur résultat vérifiable, contestations, migration 105 ; `test/apporteurs-pg.test.js` (dont commande, paiement d'essai et webhook signé, retours arrière 105 puis 104 et réapplication) ; `npm test` 701/701 sur PostgreSQL 16 local. Non vérifiés : navigateur, production, fournisseur réel |
+| 4 — Apporteurs : écrans (étape 4, 29/11) | TERMINÉ ET VÉRIFIÉ (local) | Branche `feature/apporteurs-ecrans` (depuis `main` `47dc675`). Owner Center « Apporteurs d'affaires » (`public/js/owner/v-economy.js` `referralView`) : réglages (validité, règlement versionné), barèmes par activité et pays (activation confirmée), inscriptions (valider/refuser/suspendre/rétablir, motif), commissions (valider/bloquer/annuler/remettre en attente), contestations. Site `#/apporteur` (`public/js/pages/apporteur.js`) : règlement et barème, inscription, saisie d'un code reçu, espace §14.7 (code, lien, compteurs, commissions, prospects sans identité, contestations, historique). Lien `/?ref=CODE` gardé dans le navigateur (`public/js/core/referral-link.js`) et envoyé à l'inscription. Plan du site S48, `PAGE_PATHS`. `npm test` 716/716 ; recette navigateur : inscription → validation → code → lien → inscription du prospect → 1 dossier en cours ; mobile sombre sans débordement ; 0 erreur console. Non vérifiés : production, GitHub Actions |
+| 3B (décision) — Un abonnement actif ouvre la publication | RÉALISÉ NON VÉRIFIÉ | Branche `feature/abonnement-ouvre-publication` (PR #34, non fusionnée) ; `server/services/publication-credits.js` (`open` : module ouvert, OU monétisation allumée en général ET `premium_until` en cours ; la coupure générale reste prioritaire) ; `test/publication-abonnement-ouvre.test.js` (5 cas, sans PostgreSQL) ; `ARCHITECTURE_MONETISATION.md` §11. GitHub Actions : 2 checks `test` réussis sur la PR #34 (29/11/2026). Non faits : scénario PostgreSQL de bout en bout (abonné, module fermé, annonce au-delà du quota), navigateur, `npm test` local. |
+| 4 à 7 | À FAIRE | — |
+## 9. Feuille de route post-lancement
+
+| Fonctionnalité | Statut | Décision validée / périmètre |
+|---|---|---|
+| Gestion centralisée des contacts et du routage des messages | À FAIRE — POST-LANCEMENT | Dans le Owner Center, le Superadmin dispose d’abord d’un interrupteur général pour activer/désactiver la fonctionnalité. Lorsque la fonctionnalité est activée, une liste affiche une ligne par catégorie — **Compte standard, Compte annonceur, Compte agence, Compte premium** — avec un interrupteur indépendant sur chaque ligne pour inclure ou exclure cette catégorie. À la première configuration, l’interrupteur général et les quatre interrupteurs de catégories sont désactivés par défaut. Seules les catégories dont l’interrupteur est activé sont couvertes ; les catégories désactivées conservent le fonctionnement normal. Pour chaque catégorie activée, les modes de contact sont : coordonnées du propriétaire, coordonnées centralisées IKA SÔ ou contact personnalisé par annonce. Les boutons « Appeler » et « WhatsApp » utilisent le contact du mode actif. La messagerie interne liée aux demandes de contact des annonces de ces catégories est dirigée vers les comptes Superadmin et Admin désignés, et non directement vers le propriétaire. Les catégories non couvertes gardent le routage normal vers le propriétaire. Les droits d'accès, destinataires, règles de réponse et traces des échanges seront précisés dans le cahier des charges détaillé. |
+
+**Règle de planification :** cette fonctionnalité est réservée à une phase post-lancement. Depuis le Owner Center, le Superadmin active d’abord la fonctionnalité avec un interrupteur général. La liste des quatre catégories (Compte standard, Compte annonceur, Compte agence, Compte premium) apparaît avec un interrupteur indépendant sur chaque ligne pour choisir précisément les comptes couverts. L’interrupteur général et tous les interrupteurs de catégories sont désactivés par défaut ; aucune catégorie n’est couverte avant activation explicite du Superadmin. Le routage centralisé des appels, WhatsApp et messages internes ne s'applique qu'aux catégories activées ; les autres conservent le contact et le routage normaux vers le propriétaire. Aucun développement, changement de code, migration, modification de base de données ou déploiement n'est autorisé par son inscription dans cette feuille de route. Un cahier des charges détaillé et un audit ciblé de l'existant devront précéder toute demande de développement.
+- 28 novembre 2026 : **RÉALISÉ, VÉRIFIÉ EN LOCAL** — réunion des PR #19, #20 et #21 (`integration/pr-19-20-21`) : restes de conflit retirés, migration des expirations renumérotée 099, confidentialité des conversations centralisées corrigée, interrupteur Messagerie appliqué à la boîte commune, garde-fou du dépôt ajouté. Parcours navigateur local (écrans publics, vendeur, Owner ; bureau et mobile) et PostgreSQL local. Non vérifié sur le serveur en ligne.

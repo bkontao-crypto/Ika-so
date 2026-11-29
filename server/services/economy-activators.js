@@ -1,0 +1,115 @@
+// Système économique, Phase 3 : effets des commandes payées, branchés sur les mécanismes EXISTANTS (aucun doublon, §6.3) :
+//   * SPONSORED     → mise à la une de l'annonce (ika_listings.featured_until), même plafond de places que le parcours historique ;
+//   * SUBSCRIPTIONS → statut Premium du compte (ika_profiles.premium_until + ika_premium_grants), soumis à l'interrupteur du module Premium ;
+//   * PUBLICATION   → crédits de publication (ika_publication_credits) : une annonce au-delà du quota gratuit en consomme un (listings.create).
+// Durée accordée = durée du produit figée dans la commande × quantité. Un remboursement retire exactement ces jours-là.
+// Une annonce sponsorisée n'obtient jamais de badge de vérification (aucun champ de confiance n'est touché ici).
+import { badRequest, conflict, forbidden, notFound } from "../lib/errors.js";
+import { newId } from "../lib/security.js";
+import { creditsFromItems, creditsFromSubscriptionItems } from "../lib/publication-credits.js";
+
+/** Jours accordés par la commande (lignes figées). Sans durée, aucun effet temporaire n'est possible. */
+function daysOf(items) {
+  const days = items.reduce((sum, i) => sum + (Number(i.duration_days) || 0) * i.quantity, 0);
+  if (!Number.isSafeInteger(days) || days <= 0) throw conflict("Produit sans durée : activation impossible.");
+  if (days > 3660) throw conflict("Durée totale trop longue (10 ans au plus).");
+  return days;
+}
+
+export function registerEconomyActivators({ orders, payments }) {
+  orders.registerActivator("SPONSORED", {
+    async validate(q, userId, target, product) {
+      if (!product.durationDays) throw conflict("Ce produit de mise en avant n'a pas de durée.");
+      if (target?.type !== "listing" || !target.id) throw badRequest("Choisissez l'annonce à mettre en avant.");
+      const [l] = await q.query("select id, owner_id, status, visibility, featured_until from ika_listings where id = $1", [target.id]);
+      if (!l || l.owner_id !== userId) throw notFound("Annonce introuvable.");
+      if (l.status !== "PUBLISHED" || l.visibility === "HIDDEN") throw badRequest("Seule une annonce publiée et visible peut être mise en avant.");
+      // Plafond des places « à la une » (même réglage que le parcours historique) ; une annonce déjà à la une peut être prolongée.
+      if (!(l.featured_until && new Date(l.featured_until) > new Date())) {
+        const cap = await payments.featuredCap();
+        const [{ n }] = await q.query(
+          `select count(*)::int as n from (
+             select id from ika_listings where featured_until > now() and id <> $1
+             union
+             select listing_id from ika_payments where status = 'PENDING' and kind = 'BOOST' and created_at > now() - interval '30 minutes' and listing_id <> $1
+             union
+             select target_id from ika_commercial_orders where module_code = 'SPONSORED' and status = 'PAYMENT_INITIATED'
+               and updated_at > now() - interval '30 minutes' and target_id <> $1
+           ) t`, [l.id]);
+        if (n >= cap) throw conflict("Les places « à la une » sont toutes prises pour le moment. Réessayez plus tard.");
+      }
+    },
+    async activate(tx, order, items) {
+      const [l] = await tx.query(
+        `update ika_listings set featured_until = greatest(coalesce(featured_until, now()), now()) + ($2 || ' days')::interval, updated_at = now()
+          where id = $1 returning featured_until`, [order.target_id, String(daysOf(items))]);
+      if (!l) throw notFound("Annonce de la commande introuvable.");
+      return { expiresAt: l.featured_until };
+    },
+    async deactivate(tx, order, items) {
+      await tx.query(
+        `update ika_listings set updated_at = now(),
+           featured_until = case when featured_until - ($2 || ' days')::interval > now() then featured_until - ($2 || ' days')::interval else null end
+          where id = $1 and featured_until is not null`, [order.target_id, String(daysOf(items))]);
+    },
+  });
+
+  orders.registerActivator("SUBSCRIPTIONS", {
+    async validate(_q, _userId, target, product) {
+      if (target) throw badRequest("Un abonnement concerne le compte, pas une annonce.");
+      if (!product.durationDays) throw conflict("Cet abonnement n'a pas de durée.");
+      if (!(await payments.premiumModuleOpen())) throw forbidden("Le module Premium est désactivé.");
+    },
+    async activate(tx, order, items) {
+      const days = daysOf(items);
+      const [p] = await tx.query(
+        "update ika_profiles set premium_until = greatest(coalesce(premium_until, now()), now()) + ($2 || ' days')::interval where user_id = $1 returning premium_until",
+        [order.user_id, String(days)]);
+      if (!p) throw notFound("Profil introuvable pour activer l'abonnement.");
+      await tx.query(
+        "insert into ika_premium_grants (id, user_id, granted_by, days, reason, payment_id) values ($1, $2, null, $3, $4, $5) on conflict do nothing",
+        [newId("pg"), order.user_id, days, `Commande ${order.reference}`, order.payment_id]);
+      // Annonces incluses dans la formule (en plus du quota gratuit) : crédits valables pendant toute la durée achetée.
+      let lots;
+      try { lots = creditsFromSubscriptionItems(items); } catch (error) { throw conflict(error.message); }
+      for (const { count, days: creditDays } of lots) {
+        await tx.query(
+          `insert into ika_publication_credits (id, user_id, order_id, duration_days)
+           select 'pcr-' || gen_random_uuid()::text, $1::text, $2::text, $3::int from generate_series(1, $4::int)`,
+          [order.user_id, order.id, creditDays, count]);
+      }
+      return { expiresAt: p.premium_until };
+    },
+    async deactivate(tx, order, items) {
+      await tx.query(
+        `update ika_profiles set premium_until = case when premium_until - ($2 || ' days')::interval > now() then premium_until - ($2 || ' days')::interval else null end
+          where user_id = $1 and premium_until is not null`, [order.user_id, String(daysOf(items))]);
+      await tx.query("delete from ika_premium_grants where user_id = $1 and reason = $2", [order.user_id, `Commande ${order.reference}`]);
+      await tx.query("delete from ika_publication_credits where order_id = $1 and listing_id is null and used_at is null", [order.id]);
+    },
+  });
+
+  // Publication payante : la commande donne des CRÉDITS (le compte, pas une annonce). L'annonce est créée ensuite par le parcours normal
+  // (brouillon, vérifications, modération) ; elle consomme un crédit seulement si elle dépasse le quota gratuit (listings.create).
+  // Rien n'est publié par le paiement : la modération décide toujours. Remboursement : seuls les crédits encore libres sont retirés.
+  orders.registerActivator("PUBLICATION", {
+    async validate(_q, _userId, target, product) {
+      if (target) throw badRequest("Une formule de publication concerne le compte : l'annonce se crée ensuite, à sa soumission.");
+      if (!product.durationDays) throw conflict("Cette formule de publication n'a pas de durée.");
+    },
+    async activate(tx, order, items) {
+      let lots;
+      try { lots = creditsFromItems(items); } catch (error) { throw conflict(error.message); }
+      for (const { count, days } of lots) {
+        await tx.query(
+          `insert into ika_publication_credits (id, user_id, order_id, duration_days)
+           select 'pcr-' || gen_random_uuid()::text, $1::text, $2::text, $3::int from generate_series(1, $4::int)`,
+          [order.user_id, order.id, days, count]);
+      }
+      return {};
+    },
+    async deactivate(tx, order) {
+      await tx.query("delete from ika_publication_credits where order_id = $1 and listing_id is null and used_at is null", [order.id]);
+    },
+  });
+}
