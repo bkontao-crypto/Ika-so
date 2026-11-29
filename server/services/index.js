@@ -52,6 +52,8 @@ import { createPlaces } from "./places.js";
 import { createBackupRunner } from "../lib/backup.js";
 import { createContactCentral } from "./contact-central.js";
 import { createCentralDesk } from "./contact-central-desk.js";
+import { createCentralVisits } from "./contact-central-visits.js";
+import { createListingContact } from "./contact-central-listing.js";
 
 /**
 - Assemble les services métier. `db` doit offrir query(texte, paramètres) -> lignes.
@@ -114,6 +116,24 @@ export function createServices({ db, config, sendSms, paymentProvider, notifiers
   engagement.thread = (userId, threadId) => centralDesk.personalThread(threadBase, userId, threadId);
   const unreadCountsBase = engagement.unreadCounts.bind(engagement);
   engagement.unreadCounts = (userId) => centralDesk.personalUnread(unreadCountsBase, userId);
+  // Demandes de visite : même règle que la messagerie. Leads CRM automatiques : créés côté IKA SÔ pour un contact centralisé.
+  const centralVisits = createCentralVisits({ db, accounts, contactCentral, notify: (userId, note) => engagement.notify(userId, note) });
+  const requestVisitBase = engagement.requestVisit.bind(engagement);
+  engagement.requestVisit = (userId, listingId, input) => centralVisits.requestVisit(requestVisitBase, userId, listingId, input);
+  const answerVisitBase = engagement.answerVisit.bind(engagement);
+  engagement.answerVisit = (userId, visitId, input) => centralVisits.answerVisit(answerVisitBase, userId, visitId, input);
+  const visitsBase = engagement.visits.bind(engagement);
+  engagement.visits = (userId) => centralVisits.personalVisits(visitsBase, userId);
+  const unreadWithDesk = engagement.unreadCounts;
+  engagement.unreadCounts = (userId) => centralVisits.personalUnread(unreadWithDesk, userId);
+  centralDesk.deskVisits = centralVisits.deskVisits;
+  centralDesk.deskAnswerVisit = centralVisits.deskAnswerVisit;
+  const crmCreateBase = crm.create.bind(crm);
+  crm.create = (advertiserId, input) => contactCentral.wrapLeadCreate(crmCreateBase, advertiserId, input);
+  // Mode de contact par annonce (Superadmin et admin habilité) : méthodes ajoutées à `contactCentral` pour les routes.
+  const listingContact = createListingContact({ db, accounts, contactCentral, moderationAudit });
+  contactCentral.getListingContact = listingContact.getListingContact;
+  contactCentral.setListingContact = listingContact.setListingContact;
   const phoneRequired = async (userId) => (await ruleExceptions.official()).phoneConfirmedForPremium && !(await ruleExceptions.activeKeys(userId)).has("phone");
   const monetization = createMonetization({ db, accounts, superadminSettings, moderationAudit });
   const payments = createPayments(ctx, accounts, ctx.paymentProvider !== undefined ? ctx.paymentProvider : selectProvider(config), (fields) => analytics.emit("payment_completed", fields), () => superadminSettings.get(POLICY_KEY), phoneRequired, () => modules.isOpen("premium"), monetization);
