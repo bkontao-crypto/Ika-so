@@ -140,3 +140,12 @@ Activer exige `confirm: true` (sinon 400). Chaque changement est inscrit dans `i
   - Remboursement : seuls les crédits libres de la commande sont retirés, pour les deux modules.
 - Garde-fous (correctif du 29/11) : un crédit d'abonnement non utilisé ne compte plus dès que la commande a expiré (filtre `USABLE`, rien n'est supprimé) ; une commande de plus de 1 000 annonces, ou un abonnement avec annonces incluses de plus de 3 660 jours, est refusée avant paiement.
 - Retour arrière de 103 : `scripts/rollback/103_annonces_par_formule_down.sql`, avant celui de 102.
+
+## 12. Apporteurs d'affaires (Phase 4, serveur)
+
+- Socle : migrations 104 et 105 (contestations), règles `server/lib/referral-rules.js`, service `server/services/referral.js`. Distinct de l'annuaire `ika_partners`.
+- Ouverture : monétisation générale + module `REFERRAL` + catégorie « Partenaire » (apporteur au statut `ACTIVE`). Inscriptions fermées tant que le règlement n'est pas saisi.
+- Commission : créée par le serveur seulement (demande annonceur « particulier » approuvée ; première commande payante confirmée d'une agence), en attente, montant copié du barème actif, puis validée par l'équipe. Remboursement de la commande : commission bloquée. Aucun versement (Phase 5), aucun multiniveau.
+- Barème appliqué : pays de l'apporteur pour un propriétaire, pays de la commande pour une agence.
+- Un raccord en échec ne bloque jamais l'inscription, l'approbation ou le paiement : il est journalisé (`referral_*_failed`). La commission manquée n'est alors pas rejouée automatiquement.
+- L'apporteur ne reçoit aucune identité ni coordonnée de ses prospects.

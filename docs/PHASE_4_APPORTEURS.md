@@ -19,11 +19,19 @@ Ce programme est **distinct** de l'annuaire des partenaires commerciaux (`ika_pa
 
 ## Livraison par étapes
 1. **Socle (cette étape)** : migration 104 (`ika_referral_partners`, `_attributions`, `_rates`, `_commissions`, `_events`), règles pures `server/lib/referral-rules.js`, test `test/referral-rules.test.js`.
-2. Service et routes : demande, décision de l'équipe, revendication par code, contestation, barèmes, tableau de bord du partenaire ; catégorie `PARTNER` dans `monetization.categoriesOf` ; permissions à définir ; tests PostgreSQL.
-3. Raccord : capture du code à l'inscription ; commission à l'approbation de la demande annonceur et à la première commande payée d'une agence.
+2. **Fait (29/11)** — Service et routes : demande, décision de l'équipe, revendication par code, contestation, barèmes, tableau de bord du partenaire ; catégorie `PARTNER` dans `monetization.categoriesOf` ; permissions à définir ; tests PostgreSQL.
+3. **Fait (29/11)** — Raccord : capture du code à l'inscription ; commission à l'approbation de la demande annonceur et à la première commande payée d'une agence.
 4. Interfaces : écran « Apporteurs » du Owner Center et espace partenaire.
 
 ## Points ouverts
 - Pièces justificatives de l'inscription (§14.2) : téléversement non prévu à l'étape 1.
 - Texte du règlement des apporteurs et sa version : à fournir par le propriétaire.
 - Suppression d'un compte : les partenaires, attributions et commissions du compte sont supprimés avec lui (clés étrangères en cascade) ; les écritures définitives viendront du journal financier (Phase 5).
+
+## Étapes 2 et 3 réalisées (29/11/2026), reprises de la PR #37 sur ce socle
+Décision du propriétaire : garder le socle de `main` ; la PR #37 n'est pas à fusionner.
+- API : `GET /api/referral/rules`, `GET /api/me/referral`, `POST /api/referral/apply|claim|disputes` ; équipe : `GET /api/staff/economy/referral`, `PUT …/settings`, `PUT …/rates`, `POST …/partners|commissions|disputes/:id/decision`. Inscription : `referralCode` facultatif dans `POST /api/auth/register`.
+- Permissions : `economie.partenaires` (inscriptions, réglages), `economie.tarifs` (barèmes), `economie.commissions` (commissions, contestations).
+- Code après inscription : seulement par le prospect lui-même, et tant qu'il n'est ni annonceur approuvé ni client payant.
+- Contestation acceptée d'une revendication : le prospect change d'apporteur (origine `STAFF`) ; les commissions en attente de l'ancien sont bloquées, les validées restent. Aucune commission n'est recréée pour un résultat antérieur.
+- Non repris de la PR #37 : prospects déclarés par téléphone, déclarations d'activité par l'apporteur (le socle ne crée de commission que sur résultat vérifiable), activités acheteur / location / vente, détails de paiement et pièces justificatives (point ouvert), texte de règlement préécrit.

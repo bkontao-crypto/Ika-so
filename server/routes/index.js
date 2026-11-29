@@ -89,6 +89,8 @@ export function buildRoutes({ services, config, limiter, logger, counters, requi
     limiter.hit(`auth:${req.ip}`, 10, 10 * 60_000);
     const { token, user } = await accounts.register(req.body ?? {});
     track(req, "user_registered", { userId: user.id });
+    // Lien ou code d'un apporteur d'affaires (Phase 4) : au mieux, jamais bloquant pour l'inscription.
+    if (req.body?.referralCode) await services.referrals.claimAtSignup(user.id, req.body.referralCode, req.body.referralOrigin);
     ownerCenter?.recordSecurity("REGISTER", { userId: user.id }, req);
     setSession(res, token);
     res.status(201).json({ user });
@@ -1347,6 +1349,24 @@ router.get("/staff/owner/places", async (req, res) => { res.setHeader("Cache-Con
   router.post("/orders/:id/cancel", async (req, res) => res.json(await services.orders.cancel(requireUser(req), id(req))));
   router.post("/orders/:id/refund-request", async (req, res) => res.json(await services.orders.requestRefund(requireUser(req), id(req), clean(req.body?.reason, 300))));
   router.get("/me/orders", async (req, res) => { res.setHeader("Cache-Control", "no-store"); res.json(await services.orders.mine(requireUser(req), { page: req.query.page })); });
+  // Apporteurs d'affaires (Phase 4) : aucun montant, statut ni commission n'est lu depuis le navigateur d'un apporteur.
+  router.get("/referral/rules", async (_req, res) => { res.setHeader("Cache-Control", "no-store"); res.json(await services.referrals.rules()); });
+  router.get("/me/referral", async (req, res) => { res.setHeader("Cache-Control", "no-store"); res.json(await services.referrals.me(requireUser(req))); });
+  router.post("/referral/apply", async (req, res) => res.status(201).json(await services.referrals.apply(requireUser(req), req.body ?? {})));
+  router.post("/referral/claim", async (req, res) => {
+    const userId = requireUser(req);
+    limiter.hit(`referral-claim:${userId}`, 10, 60 * 60_000);
+    res.json(await services.referrals.claim(userId, clean(req.body?.code, 20)));
+  });
+  router.post("/referral/disputes", async (req, res) => res.status(201).json(await services.referrals.dispute(requireUser(req), {
+    claimId: req.body?.claimId ? clean(req.body.claimId, 80) : null, commissionId: req.body?.commissionId ? clean(req.body.commissionId, 80) : null, reason: clean(req.body?.reason, 2000) })));
+  router.get("/staff/economy/referral", async (req, res) => { res.setHeader("Cache-Control", "no-store"); res.json(await services.referrals.adminOverview(requireUser(req))); });
+  router.put("/staff/economy/referral/settings", async (req, res) => res.json(await services.referrals.saveSettings(requireUser(req), { attributionDays: req.body?.attributionDays, rulesText: req.body?.rulesText })));
+  router.put("/staff/economy/referral/rates", async (req, res) => res.json(await services.referrals.saveRate(requireUser(req), {
+    activity: clean(req.body?.activity, 40), country: clean(req.body?.country, 2), amount: req.body?.amount, active: req.body?.active, confirm: req.body?.confirm === true })));
+  router.post("/staff/economy/referral/partners/:id/decision", async (req, res) => res.json(await services.referrals.decidePartner(requireUser(req), id(req), { action: clean(req.body?.action, 20), note: clean(req.body?.note, 500) })));
+  router.post("/staff/economy/referral/commissions/:id/decision", async (req, res) => res.json(await services.referrals.decideCommission(requireUser(req), id(req), { to: clean(req.body?.to, 20), note: clean(req.body?.note, 500) })));
+  router.post("/staff/economy/referral/disputes/:id/decision", async (req, res) => res.json(await services.referrals.decideDispute(requireUser(req), id(req), { accept: req.body?.accept === true, note: clean(req.body?.note, 500) })));
   router.get("/me/publication-credits", async (req, res) => { res.setHeader("Cache-Control", "no-store"); res.json(await services.publicationCredits.balance(requireUser(req))); });
   router.get("/orders/catalog/:module", async (req, res) => { res.setHeader("Cache-Control", "no-store"); res.json(await services.orders.available(requireUser(req), { module: req.params.module, country: req.query.country ?? null })); });
   router.get("/staff/economy/orders", async (req, res) => { res.setHeader("Cache-Control", "no-store"); res.json(await services.orders.adminList(requireUser(req), { status: req.query.status ? clean(req.query.status, 20) : null, page: req.query.page })); });

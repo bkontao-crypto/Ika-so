@@ -5,7 +5,11 @@
 - Branche `fix/formules-defauts` (depuis `main` `e8f3556`), non fusionnée, sans migration : (A) les crédits non utilisés d'un abonnement terminé ne comptent plus ; (B) commande trop grande refusée avant paiement. Fichiers : `server/services/{orders,publication-credits}.js`, `test/formules-defauts-pg.test.js`, docs.
 - PR #40 ouverte vers `main` à la demande du propriétaire (29/11, 11 h 55) ; GitHub Actions : 2 contrôles `test` réussis sur `ca369af`. Non fusionnée.
 - **Ajout à la PR #40 : correctif d'un défaut de `main`** — le webhook de remboursement d'une commande répondait 500 et la commande restait « payée » avec son service actif. Corrigé et testé (700/700 en local). À fusionner en priorité.
-- **DÉCISION du propriétaire (29/11, formulaire) : garder le socle apporteurs de `main` (PR #38, migration 104) et y reporter ce qui manque depuis la PR #37.** La PR #37 ne doit pas être fusionnée. Portage EN COURS sur `feature/apporteurs-serveur` (depuis `fix/formules-defauts`) : aucun autre agent ne doit travailler sur la Phase 4 en même temps.
+- **DÉCISION du propriétaire (29/11, formulaire) : garder le socle apporteurs de `main` (PR #38, migration 104).** La PR #37 ne doit pas être fusionnée (sa fermeture n'a pas été demandée).
+- **Fait sur `feature/apporteurs-serveur`** (contient la PR #40, à fusionner après elle) : étapes 2 et 3 de `docs/PHASE_4_APPORTEURS.md` (service, routes, catégorie Partenaire, code à l'inscription, commissions, contestations, **migration 105**). `npm test` 701/701 sur PostgreSQL 16 local, `stamp-sw:check` à jour. Non exécuté : navigateur, production, fournisseur réel.
+- **Prochaine tâche : étape 4, les écrans** (Owner Center « Apporteurs » dont la saisie du règlement et des barèmes ; espace apporteur ; capture de `?ref=CODE` à l'inscription). Ajouter toute nouvelle page à `PAGE_PATHS` et au plan du site.
+- **Prochaine migration libre : 106.** Retours arrière du plus récent au plus ancien : 105, 104, 103, 102, 101, 100, 099, 098, 097.
+- À confirmer par le propriétaire : validité par défaut (socle de `main` : 30 jours ; la PR #37 notait une réponse « 90 jours ») ; texte du règlement ; pièces justificatives ; barème appliqué (pays de l'apporteur pour un propriétaire, de la commande pour une agence).
 - Vérifications locales (PostgreSQL 16) : `main` 699/699 (première exécution locale du socle 104) ; branche 700/700 ; retour arrière 104 puis réapplication OK ; `stamp-sw:check` à jour. Non exécuté : navigateur, production.
 - À décider : un crédit d'abonnement UTILISÉ garde sa durée entière depuis la validation (il peut dépasser la fin de l'abonnement) et n'est pas rendu si l'annonce est retirée. Constaté dans le code, non modifié.
 - Doublon évité : une seconde version des annonces par formule (non envoyée) est abandonnée au profit de celle de `main` (PR #30 et #31).
@@ -49,7 +53,7 @@ Le propriétaire a fourni le cahier d'ordonnance complet (28/11/2026) et répond
 ## 7. Instructions au prochain agent
 - Avant toute modification, vérifier les fichiers de suivi et les mises à jour des autres (`main`, PR ouvertes, branches). Mettre cette fiche à jour à chaque tâche.
 - Si cette branche et la PR #35 touchent la fiche : une fois `main` mis à jour, fusionner `main` dans la branche avec l'outil de mise à jour de branche, puis réécrire la fiche en conservant le contenu des deux ; ne pas résoudre dans l'éditeur web GitHub.
-- Toujours lire `migrations/` avant de nommer une migration. Prochaine migration libre : 105. Retours arrière du plus récent au plus ancien : 104, 103, 102, 101, 100, 099, 098, 097.
+- Toujours lire `migrations/` avant de nommer une migration. Prochaine migration libre : 106 (voir la section 0). Retours arrière du plus récent au plus ancien : 105, 104, 103, 102, 101, 100, 099, 098, 097.
 - Rien sur `main`, la base de production ou Render sans autorisation.
 - Après toute modification de `public/` : `npm run stamp-sw` puis `stamp-sw:check`.
 - Toute monétisation reste désactivée par défaut. Ne jamais présenter un paiement d'essai comme réel. Distinguer tests réussis, échoués, non exécutés.
