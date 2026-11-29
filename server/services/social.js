@@ -7,7 +7,7 @@ const iso = (v) => (v instanceof Date ? v.toISOString() : String(v ?? ""));
 
 export function createSocial({ db, accounts, notify = null }) {
   const SQL = {
-    LISTING: "select id, owner_id as author, title as label from ika_listings where id = $1 and status = 'PUBLISHED' and visibility <> 'HIDDEN'",
+    LISTING: "select id, owner_id as author, title as label from ika_listings where id = $1 and status = 'PUBLISHED' and visibility <> 'HIDDEN' and (starts_at is null or starts_at <= now()) and (expires_at is null or expires_at > now())",
     PUBLICATION: "select id, user_id as author, left(content, 60) as label from ika_publications where id = $1 and status = 'PUBLISHED'",
     COMMENT: "select id, user_id as author, left(body, 60) as label from ika_comments where id = $1 and status = 'VISIBLE'",
   };
