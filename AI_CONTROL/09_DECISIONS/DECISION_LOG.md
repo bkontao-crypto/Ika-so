@@ -15,4 +15,5 @@ Les décisions ci-dessous sont celles de l'utilisateur, énoncées dans la missi
 | 2026-11-29 | Workflows et production hors périmètre de TASK-000 | Utilisateur (périmètre énoncé avant accord) | Périmètre |
 | 2026-11-29 | TASK-000 fusionnée (PR n°45, 18h28 UTC) | Utilisateur | Activation du système |
 | 2026-11-29 | Plan de clôture de TASK-000 accepté en entier, documentation uniquement (TASK-005) | Utilisateur | Suivi |
-| 2026-11-29 | Souhait exprimé : après accord sur une tâche, les agents codent, testent, ouvrent la PR, fusionnent et suppriment la branche fusionnée. Pas encore une règle : à cadrer (voir TASK-006 dans le backlog) | Utilisateur | Autonomie des agents |
+| 2026-11-29 | Souhait exprimé : après accord sur une tâche, les agents codent, testent, ouvrent la PR, fusionnent et suppriment la branche fusionnée | Utilisateur | Autonomie des agents |
+| 2026-11-29 | Autonomie cadrée en trois niveaux : A (PR, l'utilisateur fusionne), B `CORRIGER+FUSIONNER` (fusion après contrôle `test` réussi, suppression de la branche de la tâche), C (migrations, production, workflows, dépendances : clic personnel) ; carte de relais `LIVE.md` ; fiche de reprise allégée (TASK-006) | Utilisateur (choix du formulaire « Relais + niveaux A/B/C ») | Autonomie et relais |

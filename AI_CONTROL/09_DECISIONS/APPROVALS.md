@@ -3,11 +3,12 @@
 Consigner chaque autorisation importante avec :
 - tâche et périmètre exact ;
 - date et formulation de l'accord ;
+- niveau d'accord (A, B ou C, voir `AI_CONTROL/02_RULES/AUTONOMY_LEVELS.md`) ;
 - opérations autorisées ;
 - exclusions explicites ;
 - éventuelle date d'expiration ou condition.
 
-Une autorisation ne s'étend pas automatiquement à une autre tâche, à la production, à une migration destructive ou à une fusion.
+Une autorisation ne s'étend pas automatiquement à une autre tâche, à la production ou à une migration. Elle ne vaut fusion que pour une tâche accordée au niveau B.
 
 ## Autorisations accordées
 
@@ -23,7 +24,17 @@ Une autorisation ne s'étend pas automatiquement à une autre tâche, à la prod
 ### TASK-005 : clôture de TASK-000 et alignement des fiches de suivi
 - Date : 2026-11-29.
 - Formulation : après le rapport d'audit de la session, réponse de l'utilisateur au formulaire : « Plan complet (points 1 à 6) », confirmée ensuite par « je choisis votre plan de correction proposé (documentation uniquement) ».
+- Niveau : A.
 - Opérations autorisées : créer la branche dédiée, modifier `CURRENT_TASK.md`, `TASK_BACKLOG.md`, `APPROVALS.md`, `DECISION_LOG.md` et `ETAT_REPRISE_AGENT.md`, ouvrir une PR, lire l'état du CI.
 - Exclusions explicites : aucune fusion ; aucune suppression de fichier (le second fichier de reprise est conservé tel quel) ; aucune modification de `ci.yml`, du code, des migrations, de la production, de Neon ou de Render.
 - Condition : aucun autre agent actif. Vérifié : la branche principale était inchangée au commit `1251a2e` à la création de la branche, et aucune autre PR n'était ouverte.
 - Expiration : à la fusion ou à la fermeture de la PR de TASK-005.
+
+### TASK-006 : carte de relais, fiche de reprise allégée, niveaux d'accord A/B/C
+- Date : 2026-11-29.
+- Formulation : réponse de l'utilisateur au formulaire : « Relais (points 1, 2, 4) + niveaux A/B/C », après la proposition détaillée de l'agent (carte de relais, commits fréquents, fiche allégée, trois niveaux d'accord dont la fusion par l'agent après contrôle `test`).
+- Niveau : A. Cette autorisation vise explicitement la modification de la règle de fusion pour y introduire le niveau B.
+- Opérations autorisées : créer la branche dédiée ; créer `AI_CONTROL/04_HANDOVER/LIVE.md` et `AI_CONTROL/02_RULES/AUTONOMY_LEVELS.md` ; modifier `00_START_HERE.md`, `WORKING_RULES.md`, `GITHUB_WORKFLOW.md`, `CURRENT_HANDOVER.md`, `AGENTS.md`, `PROMPT_DEMARRAGE_AGENT.md` ; alléger `ETAT_REPRISE_AGENT.md` (le détail reste dans l'historique Git) ; mettre à jour le suivi ; ouvrir une PR.
+- Exclusions explicites : aucune fusion ; le niveau B n'est accordé à aucune tâche par cette autorisation (il se donnera tâche par tâche) ; aucun réglage GitHub (protections, jeton, suppression automatique des branches : à faire par le propriétaire) ; aucune modification de `ci.yml`, du code, des migrations, de la production, de Neon ou de Render ; aucune suppression de fichier.
+- Condition : branche empilée sur celle de TASK-005, car la PR n°46 n'est pas fusionnée ; aucun autre agent actif (vérifié : seule la PR n°46 était ouverte).
+- Expiration : à la fusion ou à la fermeture de la PR de TASK-006.
