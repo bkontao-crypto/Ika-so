@@ -9,7 +9,7 @@ const url = process.env.DATABASE_URL_TEST;
 const skip = url ? false : "DATABASE_URL_TEST absent : test d'intégration PostgreSQL ignoré.";
 const SECRET = "essai-formules";
 
-test("Annonces par formule : nombre figé dans la commande, crédits de publication et d'abonnement, remboursement", { skip }, async () => {
+test("Annonces par formule : nombre figé dans la commande, crédits de publication et d'abonnement, remboursement, abonné avec module fermé", { skip }, async () => {
   assert.match(new URL(url).pathname, /test/i);
   const { createDb } = await import("../server/db.js");
   const { migrate } = await import("../server/migrate.js");
@@ -66,7 +66,7 @@ test("Annonces par formule : nombre figé dans la commande, crédits de publicat
     const row = async (id) => (await db.query("select status, expires_at from ika_listings where id = $1", [id]))[0];
     const credits = () => db.query("select listing_id, period_ends_at from ika_publication_credits where user_id = $1 order by created_at, id", [seller.id]);
     let n = 0;
-    const submit = () => { n += 1; return call(seller.cookie, "/listings", "POST", {
+    const submit = (who = seller) => { n += 1; return call(who.cookie, "/listings", "POST", {
       title: `Maison essai publication ${n}`, description: `Description complète de l'annonce d'essai numéro ${n}, assez longue.`, category: "Terrain",
       transactionType: "Vente", roadAccess: "Goudronné", declaredDocument: "Titre Foncier", price: 1000000 * n, neighborhood: "ACI 2000", surfaceLabel: `${100 + n} m²`, surfaceM2: 100 + n, imageUrls: ["/media/essai.jpg"], fullName: "Essai vendeur", countryCode: "ML" }); };
     await db.query("update ika_profiles set phone = '+22376000001', phone_verified_at = now() where user_id = $1", [seller.id]);
@@ -142,6 +142,27 @@ test("Annonces par formule : nombre figé dans la commande, crédits de publicat
     await ok(call(boss.cookie, `/staff/payments/${pay4}/refund`, "POST", { reason: "Geste commercial" }));
     assert.deepEqual(await bal(), { free: 9, used: 0 });
     assert.equal((await db.query("select 1 from ika_publication_credits where order_id = $1", [o4.id])).length, 0);
+
+    // 10. Décision du 29/11 : module PUBLICATION fermé, l'abonné Premium (crédits libres) publie au-delà du quota gratuit ;
+    //     un non-abonné avec un crédit est refusé (plafond) ; la coupure générale l'emporte, même pour l'abonné.
+    assert.ok(new Date((await db.query("select premium_until from ika_profiles where user_id = $1", [seller.id]))[0].premium_until) > new Date(), "abonnement encore actif (achats 7 et 8)");
+    await econ("/modules/PUBLICATION", { enabled: false });
+    await ok(submit(), 201); // dans le quota gratuit (1)
+    await ok(submit(), 201); // au-delà : un crédit libre est consommé grâce à l'abonnement
+    assert.deepEqual(await bal(), { free: 8, used: 1 });
+    await db.query("update ika_profiles set phone = '+22376000002', phone_verified_at = now() where user_id = $1", [other.id]);
+    await db.query("insert into ika_publication_credits (id, user_id, duration_days) values ('pc_autre', $1, 30)", [other.id]);
+    await ok(submit(other), 201);
+    const denied = await submit(other);
+    assert.equal(denied.status, 403, JSON.stringify(denied.body));
+    assert.match(denied.body.error ?? denied.body.message ?? JSON.stringify(denied.body), /Plafond atteint/);
+    assert.doesNotMatch(JSON.stringify(denied.body), /Formules/, "non-abonné : publication payante fermée, pas une simple absence de crédit");
+    assert.equal((await db.query("select used_at from ika_publication_credits where id = 'pc_autre'"))[0].used_at, null, "crédit du non-abonné intact");
+    await econ("/global", { enabled: false });
+    const cut = await submit();
+    assert.equal(cut.status, 403, JSON.stringify(cut.body));
+    assert.doesNotMatch(JSON.stringify(cut.body), /Formules/);
+    assert.deepEqual(await bal(), { free: 8, used: 1 }, "coupure générale : aucun crédit consommé");
   } finally {
     server?.closeAllConnections?.();
     server?.close();

@@ -1,21 +1,27 @@
 # ÉTAT DE REPRISE AGENT — IKA SÔ
 
-- Dernière mise à jour : 29 novembre 2026 (UTC) — décisions du propriétaire sur les annonces par formule ; un abonnement actif ouvre la publication ; documents mis à jour
-- Branche : `feature/abonnement-ouvre-publication` (depuis `main` `1dbe71b`). PR #34 ouverte, non fusionnée.
-- Statut général : réalisé ; GitHub Actions : 2 checks `test` réussis sur la PR #34 (avant la mise à jour des documents) ; `npm test` local non exécuté par l'agent (pas de Node ni PostgreSQL dans son environnement).
+- Dernière mise à jour : 29 novembre 2026, ~10 h 40 (Africa/Bamako = UTC) — scénario PostgreSQL « abonné + module fermé » ajouté et vérifié
+- Branche : `test/publication-abonne-pg` (depuis `main` `304bbc0`, PR #34 déjà fusionnée). Non fusionnée.
+- Statut général : tâche 2 de la fiche précédente terminée et vérifiée en local ; tâche 3 (recette navigateur) en cours.
 - Les fiches précédentes sont dans l'historique git de ce fichier.
 
 ## 1. Dernière tâche
-Décisions du propriétaire (29/11/2026, répondues par formulaire) : (1) abonnement = annonces EN PLUS du gratuit, pendant toute la durée achetée : **validé** tel que déjà codé ; (2) un abonnement actif doit OUVRIR la publication même si le module PUBLICATION est fermé : **modifié** dans `server/services/publication-credits.js` (`open` : module ouvert OU monétisation allumée en général ET `ika_profiles.premium_until > now()` ; la coupure générale reste prioritaire) ; (3) remboursement : crédits déjà utilisés non repris, seuls les crédits libres sont retirés : **validé** tel que déjà codé. Documents mis à jour : `ARCHITECTURE_MONETISATION.md` §11 et `SUIVI_EXECUTION.md` (tableau « Système économique »).
+Étape 10 ajoutée à `test/annonces-par-formule-pg.test.js` (décision du 29/11 : un abonnement actif ouvre la publication) :
+- module PUBLICATION fermé, abonné Premium avec crédits libres : l'annonce au-delà du quota gratuit est acceptée et consomme un crédit ;
+- non-abonné possédant un crédit : refus « Plafond atteint » (sans renvoi vers « Formules »), crédit intact ;
+- coupure générale de la monétisation : refus même pour l'abonné, aucun crédit consommé.
+Étape 1 de la fiche précédente : PR #34 déjà fusionnée dans `main` (`304bbc0`).
 
 ## 2. Fichiers modifiés
-- Code : `server/services/publication-credits.js`. Nouveau test : `test/publication-abonnement-ouvre.test.js` (sans PostgreSQL).
-- Documents : `ARCHITECTURE_MONETISATION.md`, `SUIVI_EXECUTION.md`, cette fiche.
+- `test/annonces-par-formule-pg.test.js` — étape 10, `submit(who)` paramétré.
+- `SUIVI_EXECUTION.md` — ligne « 3B (décision) » passée à TERMINÉ ET VÉRIFIÉ (local).
+- Cette fiche.
 
 ## 3. Vérifications
-- GitHub Actions, PR #34 : 2 checks `test` réussis (suite complète avec PostgreSQL 16, nouveau test inclus), sur le commit du code ; à relire sur le dernier commit (documents).
-- Dernière exécution locale documentée : `npm test` 680 réussis, 0 échec, 0 ignoré sur `main` `0a5b492` (avant cette tâche).
-- Non exécuté : scénario PostgreSQL de bout en bout (abonné + module fermé + création d'annonce au-delà du quota) ; navigateur ; production. Rien dans `public/` n'a été modifié : pas de `stamp-sw`.
+- `node --test test/annonces-par-formule-pg.test.js` (PostgreSQL 16 local) — réussi.
+- `npm test` avec `DATABASE_URL_TEST` (base `ika_test` recréée) — 687 réussis, 0 échec, 0 ignoré.
+- `npm run stamp-sw:check` — à jour (rien dans `public/` modifié).
+- Non exécuté : GitHub Actions de la branche, navigateur, production.
 
 ## 4. Points ouverts / décisions à confirmer par le propriétaire
 - Précision à valider : « abonnement actif » = Premium en cours (`premium_until`), y compris un Premium accordé à la main ; une annonce au-delà du quota n'est possible que s'il reste un crédit libre (crédits des abonnements avec annonces incluses, ou crédits d'une formule de publication déjà payée). Un abonné sans crédit libre voit toujours le message de plafond.
@@ -27,10 +33,8 @@ Décisions du propriétaire (29/11/2026, répondues par formulaire) : (1) abonne
 - Antérieurs : écran des contacts centralisés absent ; `retention.js` contre « aucune suppression définitive » ; `docs/EXPIRATIONS_ANNONCES.md` §6 ; `docs/` des écarts d'annonces expirées (PR #29).
 
 ## 5. Prochaine tâche exacte
-1. Relire GitHub Actions sur le dernier commit de la PR #34 ; au vert, le propriétaire fusionne.
-2. Ajouter un scénario PostgreSQL de bout en bout dans `test/annonces-par-formule-pg.test.js` (module PUBLICATION fermé, abonné avec annonces incluses : l'annonce au-delà du quota passe ; non-abonné : refus ; coupure générale : refus même pour l'abonné).
-3. Recette navigateur du formulaire du produit et de `#/formules`.
-4. Phase 4 : apporteurs d'affaires. Les règles ne sont pas dans le dépôt (une ligne dans `AUDIT_SYSTEME_ECONOMIQUE.md`) : demander au propriétaire la section du cahier d'ordonnance avant de coder.
+1. Recette navigateur (serveur local, fournisseur d'essai) du formulaire produit du Centre propriétaire (champ « Annonces incluses ») et de la page `#/formules` : ordinateur, mobile, clair et sombre, console sans erreur.
+2. Phase 4 : apporteurs d'affaires. Le texte du cahier d'ordonnance (v1.0 du 28/11) est disponible dans la session de l'agent du 28-29/11 (pièce jointe du propriétaire) : en extraire la section dans `docs/` avant de coder, puis questions au propriétaire par formulaire si nécessaire.
 
 ## 6. Fichiers que le prochain agent doit consulter
 1. Cette fiche.
