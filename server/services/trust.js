@@ -199,7 +199,7 @@ export function createTrust(ctx, accounts) {
       const perM2 = Number(l.surface_m2) > 0;
       const comps = await db.query(
         `select ${perM2 ? "price::float8 / surface_m2" : "price::float8"} as v from ika_listings
-         where status = 'PUBLISHED' and id <> $1 and category = $2 and transaction_type = $3 and neighborhood = $4
+         where status = 'PUBLISHED' and id <> $1 and category = $2 and transaction_type = $3 and neighborhood = $4 and (starts_at is null or starts_at <= now()) and (expires_at is null or expires_at > now())
            ${perM2 ? "and surface_m2 > 0" : ""} limit 100`,
         [l.id, l.category, l.transaction_type, l.neighborhood],
       );
