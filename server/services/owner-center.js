@@ -237,7 +237,7 @@ export function createOwnerCenter({ db, accounts, logger = null, clock = () => n
         const r = rows[0];
         const counts = await safe(db.query(
           `select (select count(*)::int from ika_listings where owner_id = $1) as listings,
-                  (select count(*)::int from ika_listings where owner_id = $1 and status = 'PUBLISHED') as published,
+                  (select count(*)::int from ika_listings where owner_id = $1 and status = 'PUBLISHED' and (starts_at is null or starts_at <= now()) and (expires_at is null or expires_at > now())) as published,
                   (select count(*)::int from ika_payments where user_id = $1) as payments,
                   (select count(*)::int from ika_favorites where user_id = $1) as favorites`, [target]), [{}]);
         const lastLogin = await safe(db.query("select max(occurred_at) as at from ika_security_log where user_id = $1 and event = 'LOGIN'", [target]), [{}]);
@@ -277,7 +277,7 @@ export function createOwnerCenter({ db, accounts, logger = null, clock = () => n
       const t0 = Date.now();
       const main = await safe(db.query(
         `select
-          (select count(*)::int from ika_listings where status = 'PUBLISHED') as listings_published,
+          (select count(*)::int from ika_listings where status = 'PUBLISHED' and (starts_at is null or starts_at <= now()) and (expires_at is null or expires_at > now())) as listings_published,
           (select count(*)::int from ika_listings where published_at >= now() - make_interval(days => $1::int)) as listings_new,
           (select count(*)::int from ika_listings where published_at >= now() - make_interval(days => $1::int * 2) and published_at < now() - make_interval(days => $1::int)) as listings_prev,
           (select count(*)::int from ika_listings where status = 'PENDING') as listings_pending,
