@@ -139,3 +139,12 @@ test("alerte à la connexion : la liste vient du serveur, annonce échue marqué
   assert.deepEqual(a.actions, ["RENTED", "ARCHIVED", "RENEW"]);
   assert.equal(a.autoArchiveAt, new Date(NOW - 2 * DAY + 30 * DAY).toISOString());
 });
+
+test("expiration d'une annonce programmée : l'historique conserve le véritable ancien statut", async () => {
+  const { db, svc } = make({ expired: [{ id: "L-SCHEDULED", owner_id: "U", title: "Annonce programmée", expires_at: new Date(NOW - 1000), expired_status: "SCHEDULED" }] });
+  await svc.runDue();
+  const ev = db.log.find((q) => /insert into ika_listing_events/.test(q.sql) && q.params[3] === "EXPIRE");
+  assert.ok(ev);
+  assert.equal(ev.params[4], "SCHEDULED");
+  assert.equal(ev.params[5], "EXPIRED");
+});
