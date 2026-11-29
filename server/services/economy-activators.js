@@ -6,7 +6,7 @@
 // Une annonce sponsorisée n'obtient jamais de badge de vérification (aucun champ de confiance n'est touché ici).
 import { badRequest, conflict, forbidden, notFound } from "../lib/errors.js";
 import { newId } from "../lib/security.js";
-import { creditsFromItems } from "../lib/publication-credits.js";
+import { creditsFromItems, creditsFromSubscriptionItems } from "../lib/publication-credits.js";
 
 /** Jours accordés par la commande (lignes figées). Sans durée, aucun effet temporaire n'est possible. */
 function daysOf(items) {
@@ -69,6 +69,15 @@ export function registerEconomyActivators({ orders, payments }) {
       await tx.query(
         "insert into ika_premium_grants (id, user_id, granted_by, days, reason, payment_id) values ($1, $2, null, $3, $4, $5) on conflict do nothing",
         [newId("pg"), order.user_id, days, `Commande ${order.reference}`, order.payment_id]);
+      // Annonces incluses dans la formule (en plus du quota gratuit) : crédits valables pendant toute la durée achetée.
+      let lots;
+      try { lots = creditsFromSubscriptionItems(items); } catch (error) { throw conflict(error.message); }
+      for (const { count, days: creditDays } of lots) {
+        await tx.query(
+          `insert into ika_publication_credits (id, user_id, order_id, duration_days)
+           select 'pcr-' || gen_random_uuid()::text, $1::text, $2::text, $3::int from generate_series(1, $4::int)`,
+          [order.user_id, order.id, creditDays, count]);
+      }
       return { expiresAt: p.premium_until };
     },
     async deactivate(tx, order, items) {
@@ -76,6 +85,7 @@ export function registerEconomyActivators({ orders, payments }) {
         `update ika_profiles set premium_until = case when premium_until - ($2 || ' days')::interval > now() then premium_until - ($2 || ' days')::interval else null end
           where user_id = $1 and premium_until is not null`, [order.user_id, String(daysOf(items))]);
       await tx.query("delete from ika_premium_grants where user_id = $1 and reason = $2", [order.user_id, `Commande ${order.reference}`]);
+      await tx.query("delete from ika_publication_credits where order_id = $1 and listing_id is null and used_at is null", [order.id]);
     },
   });
 

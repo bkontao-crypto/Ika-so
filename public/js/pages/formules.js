@@ -52,6 +52,7 @@ export async function formulesPage() {
     return h("article", { class: "card pad stack" },
       h("h3", null, p.name),
       h("p", null, h("strong", null, price(p.amount, p.currency)), p.durationDays ? ` · ${p.durationDays} jours` : ""),
+      (p.module === "PUBLICATION" || p.module === "SUBSCRIPTIONS") && p.quantity ? h("p", { class: "small" }, `${p.quantity} annonce${p.quantity > 1 ? "s" : ""} ${p.module === "SUBSCRIPTIONS" ? "en plus du quota gratuit" : "par achat"}`) : null,
       p.description ? h("p", { class: "small muted" }, p.description) : null,
       p.conditions ? h("details", null, h("summary", null, "Conditions"), h("p", { class: "small" }, p.conditions)) : null,
       accept ? h("label", { class: "row small" }, accept, " J'accepte les conditions de cette formule") : null,
