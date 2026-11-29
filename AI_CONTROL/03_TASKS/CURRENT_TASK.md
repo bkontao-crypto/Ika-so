@@ -1,13 +1,13 @@
 # Tâche en cours
 
-- ID et titre : aucune tâche active. Dernière tâche : TASK-010, correctif du débordement de l'écran Journal financier, `FUSIONNÉE` (branche `fix/task-010-journal-debordement`). TASK-008 est `VÉRIFIÉE`.
-- Statut : aucune tâche `EN COURS`
-- Agent actif : aucun
-- Branche : aucune (la fiche du lot 3, TASK-011, est en PR de documentation sur la branche `docs/task-011-fiche-repartition`)
-- Autorisation : aucune pour une nouvelle tâche. Une tâche du backlog n'est pas autorisée tant que l'utilisateur ne l'a pas dit.
-- Niveau d'accord : sans objet
-- Périmètre : néant
-- Prochaine action exacte : attendre la décision du propriétaire sur la fiche TASK-011 (réponses aux questions, puis autorisation de niveau C).
+- ID et titre : TASK-011 étape 1, règles pures du moteur de répartition (sans migration)
+- Statut : `EN COURS`
+- Agent actif : Claude Code (session du 2026-11-29 soir)
+- Branche : `feature/task-011-regles-repartition` (depuis la branche principale au commit `8cb12e5`)
+- Autorisation : « CONTINUER TASK-011 étape 1 » (2026-11-29, 21h52 UTC). Voir `AI_CONTROL/09_DECISIONS/APPROVALS.md`.
+- Niveau d'accord : A (aucune migration, aucun workflow, aucune dépendance) ; l'utilisateur fusionne.
+- Périmètre : `server/lib/split-rules.js`, `test/split-rules.test.js`, fiches de suivi. Hors périmètre : base de données, migration 107, service, routes, écran, `ci.yml`, production, Neon, Render.
+- Prochaine action exacte : écrire les règles pures et leurs tests, lancer `npm test`.
 
 ## Pour démarrer une tâche
 1. Lire `AI_CONTROL/00_START_HERE.md`, `AI_CONTROL/04_HANDOVER/LIVE.md` et `ETAT_REPRISE_AGENT.md`.
