@@ -10,6 +10,9 @@ import { loadConsentServices } from "/js/core/services.js";
 import { showExpiryAlert } from "/js/components/expiry-alert.js";
 import "/js/bootstrap-settings.js";
 import { brand, brandUpper, setBrand } from "./core/brand.js";
+import { captureReferral } from "./core/referral-link.js";
+
+captureReferral(); // lien « /?ref=CODE » d'un apporteur : code gardé jusqu'à l'inscription
 
 document.getElementById("consent-open")?.addEventListener("click", openConsentPanel);
 // Lien « Gérer mes choix » des pages rendues par le serveur : /?choix=1 ouvre le panneau puis retire le paramètre de l'adresse.
@@ -49,6 +52,7 @@ const routes = [
   [/^\/agence$/, "agency", "agencyPage"],
   [/^\/paiements$/, "payments", "paymentsPage"],
   [/^\/formules$/, "formules", "formulesPage"],
+  [/^\/apporteur$/, "apporteur", "apporteurPage"],
   [/^\/whatsapp$/, "whatsapp", "whatsappPage"],
   [/^\/boite$/, "inbox", "inboxPage"],
   [/^\/boite\/([^/]+)$/, "inbox", "threadPage", dec],

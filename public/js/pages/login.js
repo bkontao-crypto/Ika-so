@@ -5,6 +5,7 @@ import { field, passwordField } from "/js/components/ui.js";
 import { askDataConsent } from "/js/components/data-consent.js";
 import { acceptAllIfNoChoice } from "/js/core/consent.js";
 import { trackConversion } from "/js/core/marketing.js";
+import { clearReferral, pendingReferral } from "/js/core/referral-link.js";
 
 // Logo « G » officiel de Google (SVG fixe, sans donnée extérieure), construit sans innerHTML.
 const googleLogo = () => new DOMParser().parseFromString(
@@ -46,11 +47,13 @@ export async function loginPage() {
             if (!choice) return toast("Inscription annulée.", true);
             acceptAllIfNoChoice(); // sans choix enregistré, « Continuer » accepte tout ; un choix existant est conservé
             body = { ...form, acceptTerms: true, dataConsent: choice };
+            const ref = pendingReferral(); // lien d'apporteur : le serveur décide seul de l'attribution
+            if (ref) body = { ...body, referralCode: ref, referralOrigin: "LINK" };
           }
           await api(reg ? "/auth/register" : "/auth/login", { method: "POST", body });
           await refreshSession();
           if (!reg && !S.user && (await api("/mfa/pending").catch(() => ({ pending: false }))).pending) return go(`/verification?next=${encodeURIComponent(next)}`);
-          if (reg) trackConversion("registration");
+          if (reg) { trackConversion("registration"); clearReferral(); }
           toast(reg ? "Compte créé." : "Connecté.");
           go(next.startsWith("/") ? next : "/");
         } catch (error) { fail(error); }

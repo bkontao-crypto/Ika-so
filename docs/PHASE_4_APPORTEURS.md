@@ -21,7 +21,7 @@ Ce programme est **distinct** de l'annuaire des partenaires commerciaux (`ika_pa
 1. **Socle (cette étape)** : migration 104 (`ika_referral_partners`, `_attributions`, `_rates`, `_commissions`, `_events`), règles pures `server/lib/referral-rules.js`, test `test/referral-rules.test.js`.
 2. **Fait (29/11)** — Service et routes : demande, décision de l'équipe, revendication par code, contestation, barèmes, tableau de bord du partenaire ; catégorie `PARTNER` dans `monetization.categoriesOf` ; permissions à définir ; tests PostgreSQL.
 3. **Fait (29/11)** — Raccord : capture du code à l'inscription ; commission à l'approbation de la demande annonceur et à la première commande payée d'une agence.
-4. Interfaces : écran « Apporteurs » du Owner Center et espace partenaire.
+4. **Fait (29/11, branche `feature/apporteurs-ecrans`)** — Interfaces : écran « Apporteurs d'affaires » du Owner Center (`referralView`), page `#/apporteur` (inscription, code reçu, espace §14.7), lien `/?ref=CODE` gardé jusqu'à l'inscription. Aucune entrée de menu du site n'est ajoutée : le propriétaire choisit où placer le lien (onglets réglables).
 
 ## Points ouverts
 - Pièces justificatives de l'inscription (§14.2) : téléversement non prévu à l'étape 1.
