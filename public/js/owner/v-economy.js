@@ -68,11 +68,12 @@ async function editProduct(modules, countries, p, reload) {
     { name: "amount", label: "Prix (entier, dans la devise du pays)", type: "number", value: p ? String(p.amount) : "0" },
     { name: "rateBp", label: "Taux en points de base (500 = 5 %), mode pourcentage uniquement", type: "number", value: p?.rateBp ?? "" },
     { name: "durationDays", label: "Durée en jours (obligatoire pour un prix par période)", type: "number", value: p?.durationDays ?? "" },
+    { name: "quantity", label: "Annonces incluses par achat (formules de publication et d'abonnement ; vide = 1 pour la publication, aucune pour l'abonnement)", type: "number", value: p?.quantity ?? "" },
     { name: "conditions", label: "Conditions commerciales", type: "textarea", value: p?.conditions ?? "", max: 4000, hint: "Changer ce texte crée une nouvelle version que l’acheteur devra accepter." },
   ], { submit: "Enregistrer", intro: "Le produit est enregistré désactivé. Son activation se fait ensuite, avec confirmation." });
   if (!v) return;
   const currency = countries.find((c) => c.code === v.country)?.currency;
-  const body = { ...v, currency, amount: Number(v.amount || 0), rateBp: v.rateBp === "" ? null : Number(v.rateBp), durationDays: v.durationDays === "" ? null : Number(v.durationDays), categories: p?.categories ?? [] };
+  const body = { ...v, currency, amount: Number(v.amount || 0), rateBp: v.rateBp === "" ? null : Number(v.rateBp), durationDays: v.durationDays === "" ? null : Number(v.durationDays), quantity: v.quantity === "" ? null : Number(v.quantity), categories: p?.categories ?? [] };
   act(() => api("/staff/economy/products", { method: "PUT", body }), `Produit ${v.code.toUpperCase()} enregistré.`, reload);
 }
 

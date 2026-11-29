@@ -1,36 +1,34 @@
 # ÉTAT DE REPRISE AGENT — IKA SÔ
 
-- Dernière mise à jour : 29 novembre 2026, 01 h 10 (Africa/Bamako = UTC) — Phase 3B terminée en local
-- Branche : `feature/publication-payante` (depuis `main` `9d12aa9`, 3A comprise : PR #26). Non fusionnée : fusion seulement après vérification du propriétaire (décision C).
+- Dernière mise à jour : 29 novembre 2026 (UTC) — nombre d'annonces par formule terminé en local, poussé sur GitHub
+- Branche : `feature/annonces-par-formule` (depuis `main` `5b5b146`, qui contient la Phase 3B : PR #28 et #29). Non fusionnée : fusion seulement après vérification du propriétaire (décision C).
 - Statut général : prêt à valider.
 - Les fiches précédentes sont dans l'historique git de ce fichier.
 
-## 0. EN COURS (29/11, 01 h 10) — nombre d'annonces par formule
-Demande du propriétaire : nombre d'annonces réglable par formule. Décisions : abonnement = annonces EN PLUS du gratuit ; mise à la une = une annonce par achat. Plan : champ produit `quantity` figé dans la commande (migration 103), activateurs, Owner Center, page Formules, tests.
-
 ## 1. Dernière tâche
-Phase 3B, publication payante, commencée par un agent (`7f831b1`, `531dc63`) et terminée ensuite : crédits branchés (création, modération, dates), bug corrigé (le module paraissait toujours fermé), écran client `#/formules`. Règles : `ARCHITECTURE_MONETISATION.md` §11.
+Demande du propriétaire : nombre d'annonces réglable par formule. Réalisé : le champ `quantity` du produit (migration 098) devient « annonces incluses par achat » ; la commande le fige (migration 103, `ika_order_items.listings_included`). PUBLICATION : crédits = annonces incluses × achats (vide = 1 par achat, comme avant). SUBSCRIPTIONS : annonces en plus du quota gratuit, valables toute la durée achetée (vide = Premium seul). SPONSORED : une annonce par achat, champ ignoré. Remboursement : crédits libres de la commande retirés. Règles : `ARCHITECTURE_MONETISATION.md` §11.
 
 ## 2. Fichiers modifiés
-- Nouveaux : migration 102 et retour arrière, `server/lib/publication-credits.js`, `server/services/publication-credits.js`, `public/js/pages/formules.js`, `test/publication-credits-rules.test.js`, `test/publication-payante-pg.test.js`.
-- Modifiés : `server/services/{index,listings,moderation,listing-expiry,monetization,economy-activators}.js`, `server/routes/index.js`, `public/js/app.js`, `public/js/pages/{account,payments,publish}.js`, `public/sw.js`, `test/commandes-pg.test.js` (module VERIFICATION, sans activateur), docs.
+- Nouveaux : `migrations/103_annonces_par_formule.sql`, `scripts/rollback/103_annonces_par_formule_down.sql`, `test/annonces-par-formule-rules.test.js`, `test/annonces-par-formule-pg.test.js`.
+- Modifiés : `server/lib/publication-credits.js`, `server/services/{orders,economy-activators,monetization}.js`, `public/js/owner/v-economy.js` (champ « Annonces incluses »), `public/js/pages/formules.js` (affichage), `SUIVI_EXECUTION.md`, `ARCHITECTURE_MONETISATION.md`, cette fiche.
 
 ## 3. Vérifications
-- `npm test` avec PostgreSQL 16 local : 677 réussis, 0 échec, 0 ignoré. `npm run stamp-sw:check` : à jour.
-- Chromium (serveur local, paiement d'essai) : catalogue fermé puis ouvert, mise en avant désactivée sans annonce publiée, conditions obligatoires, achat → webhook 200 → « Service activé », solde, mobile sans débordement, aucune erreur console.
-- Non exécuté : formulaire de publication au navigateur (renvoi vers les formules), achat de mise en avant et d'abonnement au navigateur, thème sombre, CI GitHub, production, CinetPay/PayDunya réels.
+- `npm test` avec PostgreSQL 16 local : 680 réussis, 0 échec, 0 ignoré. `npm run stamp-sw:check` : à jour.
+- Scénarios PostgreSQL : validation 1 à 1000, nombre exposé au catalogue, nombre figé (changer le produit ne touche pas une commande payée), achats multiples, abonnement 30 et 60 jours, remboursement de publication et d'abonnement.
+- Non exécuté : navigateur (formulaire du produit et page `#/formules`), CI GitHub (à lire sur la branche), production, CinetPay/PayDunya réels.
 
 ## 4. Points ouverts / décisions à confirmer par le propriétaire
-- Choix de conception (crédits, période à partir de la validation, retour dans le quota après la période, crédit gardé si refus, crédits utilisés non repris au remboursement) : non encore validés.
-- La prolongation gratuite existante (30 jours) s'applique aussi aux annonces payées.
-- Le texte du formulaire de publication annonce « 45 jours sans date de fin » : pour une annonce payée, c'est la durée de la formule.
+- Décisions prises par l'agent, non validées : abonnement = annonces EN PLUS du gratuit, valables toute la durée achetée (durée × achats) ; mise à la une = une annonce par achat ; champ vide = comportement d'avant.
+- Un crédit d'abonnement se consomme comme les autres : seulement si le module PUBLICATION et la catégorie du compte sont ouverts. À décider : lier ou non cette ouverture à l'abonnement.
+- Choix de conception 3B (crédits, période à partir de la validation, retour dans le quota après la période, crédit gardé si refus, crédits utilisés non repris au remboursement) : non encore validés.
+- La prolongation gratuite existante (30 jours) s'applique aussi aux annonces payées ; le texte du formulaire annonce « 45 jours sans date de fin » même pour une annonce payée.
 - Constaté, non modifié : le plafond ne compte pas les annonces programmées et n'est pas revérifié au renvoi ou à la prolongation ; deux envois simultanés peuvent passer sur la dernière place gratuite.
 - Paiement des commandes en XOF seulement. Abonnements : avantages agences (§5.2) et états « Suspendu », « Résilié », « Expirant prochainement » non gérés. Emplacements de sponsoring (§6.2) non gérés.
-- Antérieurs : écran des contacts centralisés absent ; `retention.js` contre « aucune suppression définitive » ; `docs/EXPIRATIONS_ANNONCES.md` §6.
+- Antérieurs : écran des contacts centralisés absent ; `retention.js` contre « aucune suppression définitive » ; `docs/EXPIRATIONS_ANNONCES.md` §6 ; `docs/` des écarts d'annonces expirées (PR #29).
 
 ## 5. Prochaine tâche exacte
-1. Faire valider la 3B par le propriétaire (points du §4), puis fusion sur son accord.
-2. Ensuite, Phase 4 : apporteurs d'affaires. Lire d'abord `AUDIT_SYSTEME_ECONOMIQUE.md` (entrée correspondante) ; demander le texte du cahier d'ordonnance si les règles manquent dans le dépôt.
+1. Lire la CI GitHub de `feature/annonces-par-formule` ; ouvrir la Pull Request si elle est verte ; faire valider cette fonctionnalité et la 3B par le propriétaire (points du §4), puis fusion sur son accord.
+2. Ensuite, Phase 4 : apporteurs d'affaires. Les règles ne sont pas dans le dépôt (une ligne dans `AUDIT_SYSTEME_ECONOMIQUE.md`) : demander au propriétaire la section du cahier d'ordonnance avant de coder.
 
 ## 6. Fichiers que le prochain agent doit consulter
 1. Cette fiche.
@@ -39,7 +37,7 @@ Phase 3B, publication payante, commencée par un agent (`7f831b1`, `531dc63`) et
 
 ## 7. Instructions au prochain agent
 - Avant toute modification, vérifier les fichiers de suivi et les mises à jour des autres (`git fetch`, `main` et la branche). Mettre cette fiche à jour à chaque tâche.
-- Prochaine migration libre : 103. Retours arrière du plus récent au plus ancien : 102, 101, 100, 099, 098, 097.
+- Toujours lire `migrations/` avant de nommer une migration. Prochaine migration libre : 104. Retours arrière du plus récent au plus ancien : 103, 102, 101, 100, 099, 098, 097.
 - Rien sur `main`, la base de production ou Render sans autorisation. Ne pas résoudre un conflit dans l'éditeur web GitHub.
 - Après toute modification de `public/` : `npm run stamp-sw` puis `stamp-sw:check`.
 - Toute monétisation reste désactivée par défaut. Ne jamais présenter un paiement d'essai comme réel. Distinguer tests réussis, échoués, non exécutés.
