@@ -76,10 +76,18 @@ export function createListingExpiry({ db, accounts, settings, engagement = null,
 
         // 2. Expiration : retrait immédiat de tout espace public (le statut sort de PUBLISHED), à la une retirée, données conservées.
         const expired = await tx.query(
-          `update ika_listings set status = 'EXPIRED', expired_at = now(), featured_until = null, updated_at = now()
-           where status in ('PUBLISHED', 'SCHEDULED') and expires_at is not null and expires_at <= now()
-             and (status = 'PUBLISHED' or starts_at <= now())
-           returning id, owner_id, title, expires_at, status as expired_status`,
+          `with due as (
+             select id, status as previous_status from ika_listings
+             where status in ('PUBLISHED', 'SCHEDULED') and expires_at is not null and expires_at <= now()
+               and (status = 'PUBLISHED' or starts_at <= now())
+             for update
+           ), updated as (
+             update ika_listings l set status = 'EXPIRED', expired_at = now(), featured_until = null, updated_at = now()
+             from due d where l.id = d.id
+             returning l.id, l.owner_id, l.title, l.expires_at
+           )
+           select updated.*, due.previous_status as expired_status
+           from updated join due using (id)`,
         );
         for (const l of expired) {
           await event(tx, l.id, SYSTEM, "EXPIRE", l.expired_status, "EXPIRED");
