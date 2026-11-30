@@ -1,13 +1,13 @@
 # Tâche en cours
 
-- ID et titre : aucune tâche active. Dernière tâche : TASK-011 étape 4 (routes et écran « Règles de répartition »), `FUSIONNÉE` (PR n°65, commit de fusion `9bd5c0f`). TASK-011 est terminée (PR n°59, 60, 62, 64, 65).
-- Statut : aucune tâche `EN COURS`
-- Agent actif : aucun
-- Branche : aucune
-- Autorisation : aucune pour une nouvelle tâche. Une tâche du backlog n'est pas autorisée tant que l'utilisateur ne l'a pas dit.
-- Niveau d'accord : sans objet
-- Périmètre : néant
-- Prochaine action exacte : attendre la décision du propriétaire (fiche `À PROPOSER` TASK-012, lot 4 de la Phase 5, portefeuilles : décisions prises le 2026-11-30, étape 1 à autoriser). Production : l'Auto-Deploy de Render est désactivé (déclaré par le propriétaire le 2026-11-30, 11h41 UTC) ; la migration 107 et les étapes 3 et 4 de TASK-011 ne sont donc pas en ligne tant qu'un déploiement manuel n'a pas eu lieu. Avant ce déploiement : sauvegarde ou branche Neon (la 107 s'applique au démarrage du serveur).
+- ID et titre : TASK-012 étape 1 — portefeuilles de suivi des commissions, LECTURE DES SOLDES (Phase 5, lot 4, cahier d'ordonnance §20, sans les retraits)
+- Statut : `EN COURS`
+- Agent actif : Claude (session claude.ai, sans exécution locale : aucun `npm test` possible)
+- Branche : `feature/task-012-portefeuilles-lecture` (depuis `main` au commit `42ccc93`)
+- Autorisation : « CONTINUER TASK-012 étape 1 » (propriétaire, conversation du 2026-11-30) ; mode choisi : coder depuis le chat, PR brouillon, `RÉALISÉ, NON VÉRIFIÉ`
+- Niveau d'accord : A (lecture seule, sans migration)
+- Périmètre : `server/services/wallets.js`, `server/routes/economy-wallets.js`, montage dans `server/app.js`, `test/wallet-lecture-pg.test.js`, `docs/PORTEFEUILLES.md`, fiches de suivi. Hors périmètre : migration, écriture au journal, retraits, écrans, reprise de l'historique (étapes 2 à 4 de la fiche TASK-012).
+- Prochaine action exacte : lancer `npm test` sur PostgreSQL 16 local (aucun test n'a été exécuté), corriger si besoin, puis sortir la PR du brouillon sur approbation du propriétaire.
 
 ## Pour démarrer une tâche
 1. Lire `AI_CONTROL/00_START_HERE.md`, `AI_CONTROL/04_HANDOVER/LIVE.md` et `ETAT_REPRISE_AGENT.md`.
