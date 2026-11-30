@@ -1,13 +1,13 @@
 # Tâche en cours
 
-- ID et titre : aucune tâche active. Dernière tâche : TASK-011 étape 3 (service du moteur de répartition, parts au journal), `FUSIONNÉE` (branche `feature/task-011-etape3-service`).
+- ID et titre : aucune tâche active. Dernière tâche : TASK-011 étape 4 (routes et écran « Règles de répartition »), `FUSIONNÉE` (branche `feature/task-011-etape4-ecran`). TASK-011 est terminée.
 - Statut : aucune tâche `EN COURS`
 - Agent actif : aucun
 - Branche : aucune
 - Autorisation : aucune pour une nouvelle tâche. Une tâche du backlog n'est pas autorisée tant que l'utilisateur ne l'a pas dit.
 - Niveau d'accord : sans objet
 - Périmètre : néant
-- Prochaine action exacte : étape 4 de TASK-011 (routes et écran Owner Center « Règles de répartition » : créer une version, activer, désactiver, simuler, ouvrir ou couper l'interrupteur `revenue_split`) `À PROPOSER` : attendre l'autorisation du propriétaire.
+- Prochaine action exacte : attendre la décision du propriétaire (proposition : lot 4 de la Phase 5, portefeuilles, par une fiche `À PROPOSER`). Rappel : état de la production à confirmer par le propriétaire (Auto-Deploy Render, sauvegarde Neon) pour la migration 107.
 
 ## Pour démarrer une tâche
 1. Lire `AI_CONTROL/00_START_HERE.md`, `AI_CONTROL/04_HANDOVER/LIVE.md` et `ETAT_REPRISE_AGENT.md`.

@@ -32,3 +32,4 @@
 - Ces parts ventilent un encaissement déjà compté : les totaux les excluent des entrées, sorties et net et les présentent à part (`split`).
 - Remboursement : reprise au prorata, écritures négatives liées par `reverses_id` aux parts d'origine.
 - Par défaut : interrupteur coupé, aucune règle, donc aucune écriture « SPLIT ».
+- Écran Owner Center « Règles de répartition » (TASK-011 étape 4) : ouvrir ou couper l'interrupteur, créer une version (inactive), la simuler, l'activer ou la désactiver. Routes sous `/api/staff/economy/split`, permission « economie.commissions », actions inscrites au journal d'audit. L'écran du journal affiche la ventilation sous chaque groupe de totaux, hors des entrées, sorties et net.

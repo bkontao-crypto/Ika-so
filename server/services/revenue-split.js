@@ -103,6 +103,42 @@ export function createRevenueSplit({ db, accounts = null }) {
       return { written, target };
     },
 
+    /** Interrupteur et toutes les versions de règles (les plus récentes d'abord), pour l'écran « Règles de répartition ». */
+    async list(actorId) {
+      await accounts.requirePermission(actorId, "economie.commissions");
+      const rows = await db.query("select * from ika_split_rules order by rule_key, version desc");
+      return { enabled: await enabled(db), rules: rows.map((r) => ({ ...toRule(r), ruleKey: r.rule_key, version: r.version, active: r.active, activatedAt: r.activated_at, createdAt: r.created_at, createdBy: r.created_by })) };
+    },
+
+    /** Ouvre ou coupe l'interrupteur « revenue_split ». Confirmation explicite exigée ; inscrit au journal d'audit. */
+    async setEnabled(actorId, value, { confirm = false } = {}) {
+      await accounts.requirePermission(actorId, "economie.commissions");
+      if (typeof value !== "boolean") throw badRequest("Valeur attendue : vrai ou faux.");
+      if (!confirm) throw badRequest("Confirmation requise.");
+      await db.query(
+        `insert into ika_superadmin_settings (key, value, updated_by) values ($1, $2, $3)
+         on conflict (key) do update set value = excluded.value, updated_at = now(), updated_by = excluded.updated_by`,
+        [SETTINGS_KEY, JSON.stringify({ enabled: value }), actorId],
+      );
+      await accounts.audit(actorId, value ? "SPLIT_ENABLED" : "SPLIT_DISABLED", null, `Répartition des revenus ${value ? "ouverte" : "coupée"}`);
+      return { enabled: value };
+    },
+
+    /**
+     * Simulation sans aucune écriture : applique les règles ACTIVES (ou la seule version demandée) à un montant fictif.
+     * Sert à vérifier une règle avant de l'activer.
+     */
+    async simulate(actorId, input = {}) {
+      await accounts.requirePermission(actorId, "economie.commissions");
+      const amount = Number(input.amount);
+      const currency = String(input.currency ?? "XOF").trim().toUpperCase();
+      const context = { productCode: input.productCode || null, module: input.module || null, country: input.country ? String(input.country).toUpperCase() : null, category: input.category || null };
+      let rows;
+      if (input.ruleKey && input.version) rows = await db.query("select * from ika_split_rules where rule_key = $1 and version = $2", [String(input.ruleKey).trim().toUpperCase(), Number(input.version)]);
+      else rows = await db.query("select * from ika_split_rules where active order by priority, rule_key, version");
+      try { return computeSplit({ amount, currency, rules: rows.map(toRule), context }); } catch (e) { throw badRequest(e.message); }
+    },
+
     /** Nouvelle version (inactive) d'une règle. Une version existante n'est jamais modifiée (déclencheur de la migration 107). */
     async createVersion(actorId, input = {}) {
       await accounts.requirePermission(actorId, "economie.commissions");
@@ -120,6 +156,7 @@ export function createRevenueSplit({ db, accounts = null }) {
            values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12) returning *`,
           [ruleKey, next, rule.beneficiary, rule.kind, rule.bps ?? null, rule.amount ?? null, rule.currency ?? null, rule.priority, rule.cap, rule.threshold, JSON.stringify(rule.conditions), actorId],
         );
+        await accounts.audit(actorId, "SPLIT_RULE_CREATED", null, `Règle ${ruleKey} v${next} créée (inactive)`, tx);
         return row;
       });
     },
@@ -138,6 +175,7 @@ export function createRevenueSplit({ db, accounts = null }) {
         if (target.active) throw conflict("Cette version est déjà active.");
         await tx.query("update ika_split_rules set active = false, updated_by = $2 where rule_key = $1 and active", [key, actorId]);
         const [row] = await tx.query("update ika_split_rules set active = true, activated_at = now(), updated_by = $2 where id = $1 returning *", [target.id, actorId]);
+        await accounts.audit(actorId, "SPLIT_RULE_ACTIVATED", null, `Règle ${key} v${Number(version)} activée`, tx);
         return row;
       });
     },
@@ -145,7 +183,9 @@ export function createRevenueSplit({ db, accounts = null }) {
     /** Désactive la version active d'une règle (aucune répartition future ; les répartitions passées restent figées). */
     async deactivate(actorId, ruleKey) {
       await accounts.requirePermission(actorId, "economie.commissions");
-      const rows = await db.query("update ika_split_rules set active = false, updated_by = $2 where rule_key = $1 and active returning id", [String(ruleKey ?? "").trim().toUpperCase(), actorId]);
+      const key = String(ruleKey ?? "").trim().toUpperCase();
+      const rows = await db.query("update ika_split_rules set active = false, updated_by = $2 where rule_key = $1 and active returning id", [key, actorId]);
+      if (rows.length) await accounts.audit(actorId, "SPLIT_RULE_DEACTIVATED", null, `Règle ${key} désactivée`);
       return { deactivated: rows.length };
     },
   };

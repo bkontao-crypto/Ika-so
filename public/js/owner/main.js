@@ -13,6 +13,7 @@ import { expirationsView } from "./v-expirations.js";
 import { activationsView } from "./v-activations.js";
 import { catalogView, monetizationView, ordersView, referralView } from "./v-economy.js";
 import { journalView } from "./v-journal.js";
+import { splitView } from "./v-split.js";
 import { brand, brandUpper } from "../core/brand.js";
 
 // Menu rangé par fonction : chaque groupe se replie (celui de la page en cours reste ouvert). Les adresses « #/… » ne changent pas.
@@ -24,7 +25,7 @@ const NAV = [
   ["Paiements & Premium", "wallet", [
     ["requests", "list", "Demandes & validations", { count: "pendingRequests" }], ["payments", "wallet", "Paiements & finances", { count: "pendingPayments" }], ["subscriptions", "clock", "Abonnements & formules"], ["premium-funnel", "funnel", "Entonnoir Premium"], ["payment-settings", "gear", "Réglages paiement"], ["star-requests", "shield", "Demandes Étoile"], ["star-settings", "shield", "Badge Étoile"]]],
   ["Gestion économique", "wallet", [
-    ["economy", "gear", "Configuration de la monétisation", { tag: "NOUVEAU" }], ["catalog", "list", "Catalogue commercial", { tag: "NOUVEAU" }], ["orders", "wallet", "Commandes", { tag: "NOUVEAU" }], ["referral", "users", "Apporteurs d'affaires", { tag: "NOUVEAU" }], ["journal", "scroll", "Journal financier", { tag: "NOUVEAU" }]]],
+    ["economy", "gear", "Configuration de la monétisation", { tag: "NOUVEAU" }], ["catalog", "list", "Catalogue commercial", { tag: "NOUVEAU" }], ["orders", "wallet", "Commandes", { tag: "NOUVEAU" }], ["referral", "users", "Apporteurs d'affaires", { tag: "NOUVEAU" }], ["journal", "scroll", "Journal financier", { tag: "NOUVEAU" }], ["split", "swap", "Règles de répartition", { tag: "NOUVEAU" }]]],
   ["Annonces & modération", "list", [
     ["listings", "list", "Annonces & modération", { count: "pendingListings" }], ["expirations", "clock", "Durées & expirations", { tag: "NOUVEAU" }], ["discover", "flag", "Publications Découvrir"], ["alerts", "bell", "Alertes programmées"], ["complaints", "flag", "Signalements & réclamations", { count: "openComplaints" }]]],
   ["Clients & croissance", "funnel", [
@@ -42,7 +43,7 @@ const whatsappView = () => h("div", { class: "view" }, panel("WhatsApp", "Messag
     h("p", null, "Ouvrez la boîte WhatsApp pour lire les messages reçus, répondre et écrire à un numéro. L'adresse du webhook et le jeton à saisir chez Meta s'y trouvent aussi (bloc « Configuration Meta »)."),
     h("div", null, h("a", { class: "btn primary", href: "/#/whatsapp" }, "Ouvrir la boîte WhatsApp")))));
 
-const VIEWS = { economy: monetizationView, catalog: catalogView, orders: ordersView, referral: referralView, journal: journalView, activations: activationsView, observatory: observatoryView, whatsapp: whatsappView, expirations: expirationsView, charts: chartsView, health: healthView, "premium-funnel": premiumFunnelView, overview: overviewView, requests: M.requestsView, activity: (c) => activityView(c), audit: (c) => activityView(c, { preset: "audit" }), "payment-settings": M.paymentSettingsView, "star-settings": M.starBadgeSettingsView, "star-requests": M.starBadgeRequestsView, rules: M.rulesView, discover: M.discoverView, alerts: M.alertsView, listings: M.listingsView, users: usersView, permissions: M.permissionsView, delegations: M.delegationsView, agencies: M.agenciesView, trust: M.trustView, complaints: M.complaintsView, payments: M.paymentsView,
+const VIEWS = { economy: monetizationView, catalog: catalogView, orders: ordersView, referral: referralView, journal: journalView, split: splitView, activations: activationsView, observatory: observatoryView, whatsapp: whatsappView, expirations: expirationsView, charts: chartsView, health: healthView, "premium-funnel": premiumFunnelView, overview: overviewView, requests: M.requestsView, activity: (c) => activityView(c), audit: (c) => activityView(c, { preset: "audit" }), "payment-settings": M.paymentSettingsView, "star-settings": M.starBadgeSettingsView, "star-requests": M.starBadgeRequestsView, rules: M.rulesView, discover: M.discoverView, alerts: M.alertsView, listings: M.listingsView, users: usersView, permissions: M.permissionsView, delegations: M.delegationsView, agencies: M.agenciesView, trust: M.trustView, complaints: M.complaintsView, payments: M.paymentsView,
   stats: M.statsView, subscriptions: M.subscriptionsView, crm: M.crmView, contacts: M.contactsView, marketing: M.marketingView, newsletters: M.newslettersView, regions: M.regionsView, ai: M.aiView, reports: M.reportsView, monitoring: M.monitoringView,
   backups: M.backupsView, customize: (c) => customizeView(c, "identity"), settings: (c) => customizeView(c, "identity"), homepage: (c) => customizeView(c, "homepage"), seo: (c) => customizeView(c, "seo"), i18n: M.i18nView, places: M.placesView, mfa: mfaView };
 
