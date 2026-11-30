@@ -138,6 +138,35 @@ test("Répartition des revenus (étape 3) : interrupteur, journal, rejeu, totaux
     await rs.deactivate(boss.id, "PART_1");
     const p5 = await buyAndPay(1);
     assert.deepEqual(await splitRows(p5.id), [], "aucune règle active");
+
+    // 8. Routes de l'écran (étape 4) : droits, interrupteur avec confirmation, création, activation, simulation, journal d'audit.
+    const S = "/staff/economy/split";
+    assert.equal((await call("", S)).status, 401);
+    assert.equal((await call(buyer.cookie, S)).status, 403);
+    const listed = await ok(call(boss.cookie, S));
+    assert.equal(listed.enabled, true);
+    assert.deepEqual(listed.rules.filter((r) => r.ruleKey === "PART_1").map((r) => [r.version, r.active]), [[2, false], [1, false]]);
+    assert.equal((await call(boss.cookie, `${S}/enabled`, "PUT", { enabled: false })).status, 400, "confirmation exigée");
+    assert.equal((await ok(call(boss.cookie, `${S}/enabled`, "PUT", { enabled: false, confirm: true }))).enabled, false);
+    assert.equal(await rs.enabled(), false);
+    const created = await ok(call(boss.cookie, `${S}/rules`, "POST", { ruleKey: "agence_ml", beneficiary: "agence-ml", kind: "FIXED", amount: 1500, currency: "XOF", priority: 1, conditions: { countries: ["ML"] } }), 201);
+    assert.deepEqual(created.rule, { ruleKey: "AGENCE_ML", version: 1, active: false });
+    assert.equal((await call(boss.cookie, `${S}/rules`, "POST", { ruleKey: "X1", beneficiary: "IKA", kind: "PERCENT", bps: 10 })).status, 400);
+    assert.equal((await call(buyer.cookie, `${S}/rules`, "POST", { ruleKey: "X2", beneficiary: "b", kind: "PERCENT", bps: 10 })).status, 403);
+    const one = await ok(call(boss.cookie, `${S}/simulate`, "POST", { amount: 10000, currency: "XOF", country: "ML", ruleKey: "AGENCE_ML", version: 1 }));
+    assert.deepEqual([one.shares.map((x) => x.amount), one.platform], [[1500], 8500], "simulation d'une version inactive");
+    assert.deepEqual((await ok(call(boss.cookie, `${S}/simulate`, "POST", { amount: 10000, currency: "XOF" }))).shares, [], "aucune règle active");
+    assert.equal((await call(boss.cookie, `${S}/simulate`, "POST", { amount: -1, currency: "XOF" })).status, 400);
+    await ok(call(boss.cookie, `${S}/rules/AGENCE_ML/versions/1/activate`, "POST", {}));
+    assert.equal((await call(boss.cookie, `${S}/rules/AGENCE_ML/versions/1/activate`, "POST", {})).status, 409);
+    assert.equal((await call(boss.cookie, `${S}/rules/AGENCE_ML/versions/9/activate`, "POST", {})).status, 404);
+    const sim = await ok(call(boss.cookie, `${S}/simulate`, "POST", { amount: 10000, currency: "XOF", country: "SN" }));
+    assert.equal(sim.skipped[0].reason, "conditions non remplies");
+    const p6 = await buyAndPay(1);
+    assert.deepEqual(await splitRows(p6.id), [], "interrupteur coupé par la route");
+    assert.equal((await ok(call(boss.cookie, `${S}/rules/AGENCE_ML/deactivate`, "POST", {}))).deactivated, 1);
+    const audits = await db.query("select action from ika_audit where action like 'SPLIT_%' order by id");
+    for (const a of ["SPLIT_RULE_CREATED", "SPLIT_RULE_ACTIVATED", "SPLIT_RULE_DEACTIVATED", "SPLIT_DISABLED"]) assert.ok(audits.some((r) => r.action === a), a);
   } finally {
     server?.closeAllConnections?.();
     server?.close();

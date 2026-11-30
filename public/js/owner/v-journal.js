@@ -23,7 +23,10 @@ export function journalView() {
       h("div", { class: "row" }, h("strong", null, g.currency), g.test ? pill("warn", "Essai") : pill("neutral", "Hors essai")),
       h("small", { class: "tiny muted" }, `${nf(g.count)} écriture${g.count > 1 ? "s" : ""}`),
       line("Entrées", signed(g.inflow, g.currency)), line("Sorties", money(g.outflow, g.currency)), line("Net", signed(g.net, g.currency)),
-      h("ul", { class: "stack" }, g.byType.map((t) => h("li", { class: "small" }, `${TYPE_LABEL[t.type] ?? t.type} · ${nf(t.count)} · ${signed(t.net, g.currency)}`))))));
+      h("ul", { class: "stack" }, g.byType.map((t) => h("li", { class: "small" }, `${TYPE_LABEL[t.type] ?? t.type} · ${nf(t.count)} · ${signed(t.net, g.currency)}`))),
+      // Ventilation du moteur de répartition (origine « SPLIT ») : hors des entrées, sorties et net, pour ne pas compter deux fois un encaissement.
+      g.split?.length ? h("div", { class: "stack" }, h("small", { class: "tiny muted" }, "Ventilation (répartition, hors totaux)"),
+        h("ul", { class: "stack" }, g.split.map((t) => h("li", { class: "small" }, `${TYPE_LABEL[t.type] ?? t.type} · ${nf(t.count)} · ${signed(t.net, g.currency)}`)))) : null)));
   }
 
   function entriesTable() {
