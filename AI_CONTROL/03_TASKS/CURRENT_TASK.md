@@ -1,6 +1,9 @@
 # Tâche en cours
 
+docs/task-011-backlog-cloture
 - ID et titre : aucune tâche active. Dernière tâche : TASK-011 correctifs de l'étape 1 (validation des clés de condition, tri binaire, motif « plafond nul »), PR n°60, `FUSIONNÉE` le 2026-11-30 à 00h31 UTC par le propriétaire ; clôture du backlog : branche `docs/task-011-backlog-cloture`.
+- ID et titre : aucune tâche active. Dernière tâche : TASK-012 étape 1 (portefeuilles, lecture des soldes, sans migration), `FUSIONNÉE` avec l'accord du propriétaire le 2026-11-30 (PR n°68). Statut de vérification : RÉALISÉ, VÉRIFIÉ EN BAC À SABLE le 2026-11-30 (`npm test` 751/751 sur PostgreSQL 16.15, voir `ETAT_REPRISE_AGENT.md`) ; production non vérifiée.
+ main
 - Statut : aucune tâche `EN COURS`
 - Agent actif : aucun
 - Branche : aucune
