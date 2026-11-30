@@ -86,3 +86,34 @@ test("remboursement au prorata : reprises arrondies à l'unité inférieure, res
   assert.throws(() => refundSplit(s, 10_001), /supérieur/);
   assert.throws(() => refundSplit(s, 0), /entier positif/);
 });
+
+// Correctifs de la revue de l'étape 1 (TASK-011, 30/11/2026).
+
+test("conditions : clé inconnue ou valeurs non listées refusées dès la validation de la règle, quel que soit le contexte", () => {
+  assert.match(ruleErrors(pct("p", 100, { conditions: { inconnue: ["x"] } })).join(), /condition inconnue : inconnue/);
+  assert.match(ruleErrors(pct("p", 100, { conditions: { toString: ["x"] } })).join(), /condition inconnue : toString/, "une clé héritée de l'objet n'est pas une condition");
+  assert.match(ruleErrors(pct("p", 100, { conditions: { countries: "ML" } })).join(), /liste de valeurs attendue/);
+  assert.deepEqual(ruleErrors(pct("p", 100, { conditions: { productCodes: ["A"], modules: ["M"], countries: ["ML"], categories: ["C"] } })), []);
+  // Une règle écartée par son seuil ne doit pas cacher une condition invalide : l'erreur ne dépend pas du déroulement du calcul.
+  assert.throws(() => computeSplit({ amount: 500, currency: "XOF", rules: [pct("p", 100, { threshold: 1_000, conditions: { inconnue: ["x"] } })] }), /condition inconnue/);
+});
+
+test("ordre déterministe : départage binaire (identifiant puis bénéficiaire), indépendant de la langue du serveur", () => {
+  const rule = (beneficiary) => ({ beneficiary, kind: "PERCENT", bps: 5_000 });
+  const rules = [rule("b"), rule("B"), rule("a")];
+  const s = computeSplit({ amount: 1_000, currency: "XOF", rules });
+  // Ordre des points de code : « B » (66) avant « a » (97) avant « b » (98) ; la troisième règle ne trouve plus rien à répartir.
+  assert.deepEqual(s.shares.map((x) => [x.beneficiary, x.amount]), [["B", 500], ["a", 500]]);
+  assert.equal(s.skipped[0].beneficiary, "b");
+  assert.equal(s.platform, 0);
+  assert.deepEqual(computeSplit({ amount: 1_000, currency: "XOF", rules: [...rules].reverse() }), s, "l'ordre de saisie ne change rien");
+});
+
+test("plafond nul : règle ignorée avec un motif explicite ; le motif « plus rien à répartir » reste réservé au reste épuisé", () => {
+  const s = computeSplit({ amount: 1_000, currency: "XOF", rules: [pct("p", 5_000, { cap: 0 })] });
+  assert.deepEqual(s.shares, []);
+  assert.equal(s.skipped[0].reason, "plafond nul");
+  assert.equal(s.platform, 1_000);
+  const exhausted = computeSplit({ amount: 1_000, currency: "XOF", rules: [pct("a", 10_000, { priority: 1 }), pct("b", 5_000, { priority: 2, cap: 300 })] });
+  assert.equal(exhausted.skipped[0].reason, "plus rien à répartir");
+});

@@ -1,13 +1,13 @@
 # Tâche en cours
 
-- ID et titre : aucune tâche active. Dernière tâche : TASK-011 étape 1, règles pures du moteur de répartition, `FUSIONNÉE` (branche `feature/task-011-regles-repartition`).
+- ID et titre : aucune tâche active. Dernière tâche : TASK-011 correctifs de l'étape 1 (validation des clés de condition, tri binaire, motif « plafond nul »), PR n°60, `FUSIONNÉE` une fois cette PR fusionnée (branche `fix/task-011-regles-validation`).
 - Statut : aucune tâche `EN COURS`
 - Agent actif : aucun
 - Branche : aucune
 - Autorisation : aucune pour une nouvelle tâche. Une tâche du backlog n'est pas autorisée tant que l'utilisateur ne l'a pas dit.
 - Niveau d'accord : sans objet
 - Périmètre : néant
-- Prochaine action exacte : attendre l'autorisation de niveau C du propriétaire pour TASK-011 étape 2 (migration 107, sauvegarde ou branche Neon avant déploiement).
+- Prochaine action exacte : attendre l'autorisation de niveau C du propriétaire pour TASK-011 étape 2 (migration 107, sauvegarde ou branche Neon avant déploiement). À traiter dans cette étape ou la suivante : suivre le cumul des remboursements dans le service de l'étape 3 ; normaliser (casse, espaces) la détection des bénéficiaires en double.
 
 ## Pour démarrer une tâche
 1. Lire `AI_CONTROL/00_START_HERE.md`, `AI_CONTROL/04_HANDOVER/LIVE.md` et `ETAT_REPRISE_AGENT.md`.
