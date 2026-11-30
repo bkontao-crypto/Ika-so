@@ -163,3 +163,12 @@ Une autorisation ne s'étend pas automatiquement à une autre tâche, à la prod
 - Exclusions explicites : aucune fusion sans accord ; aucune migration, route ni écran (étape 4) ; aucune modification de `ci.yml`, de la production, de Neon ou de Render.
 - Condition : aucun autre agent actif. Vérifié : aucune PR ouverte, verrou « aucune tâche active », branche principale au commit `eb9a47b`.
 - Expiration : à la fusion ou à la fermeture de la PR de l'étape 3.
+
+### TASK-011 étape 4 : routes et écran Owner Center « Règles de répartition »
+- Date : 2026-11-30, 11h27 UTC.
+- Formulation : « fusion et j'autorise l'étape 4 » (fusion de la PR n°64 faite par l'agent sur cet accord).
+- Niveau : A (aucune migration, aucun workflow, aucune dépendance) : l'utilisateur fusionne.
+- Opérations autorisées : branche `feature/task-011-etape4-ecran` ; routes `server/routes/economy-split.js` et montage ; compléments de `revenue-split.js` ; écran `public/js/owner/v-split.js`, menu, ventilation dans l'écran du journal ; tests ; fiches ; PR ; lecture du CI.
+- Exclusions explicites : aucune fusion sans accord ; aucune migration ; aucune modification de `ci.yml`, de la production, de Neon ou de Render.
+- Condition : aucun autre agent actif. Vérifié : aucune PR ouverte, verrou « aucune tâche active », branche principale au commit `894c06f`.
+- Expiration : à la fusion ou à la fermeture de la PR de l'étape 4.

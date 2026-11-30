@@ -1,13 +1,13 @@
 # Tâche en cours
 
-- ID et titre : TASK-011 étape 4, routes et écran Owner Center « Règles de répartition »
-- Statut : `EN COURS`
-- Agent actif : Claude Code (reprise du 2026-11-30)
-- Branche : `feature/task-011-etape4-ecran` (depuis la branche principale au commit `894c06f`)
-- Autorisation : « fusion et j'autorise l'étape 4 » (2026-11-30, 11h27 UTC). Voir `AI_CONTROL/09_DECISIONS/APPROVALS.md`.
-- Niveau d'accord : A (aucune migration, aucun workflow, aucune dépendance) ; l'utilisateur fusionne.
-- Périmètre : `server/routes/economy-split.js` (nouveau), montage dans `server/app.js`, compléments de `server/services/revenue-split.js` (liste, simulation, interrupteur, journal d'audit), `public/js/owner/v-split.js` (nouveau), menu Owner Center, ventilation dans l'écran du journal, tests, fiches. Hors périmètre : migration, `ci.yml`, production, Neon, Render.
-- Prochaine action exacte : écrire les routes, l'écran et leurs tests.
+- ID et titre : aucune tâche active. Dernière tâche : TASK-011 étape 4 (routes et écran « Règles de répartition »), `FUSIONNÉE` (branche `feature/task-011-etape4-ecran`). TASK-011 est terminée.
+- Statut : aucune tâche `EN COURS`
+- Agent actif : aucun
+- Branche : aucune
+- Autorisation : aucune pour une nouvelle tâche. Une tâche du backlog n'est pas autorisée tant que l'utilisateur ne l'a pas dit.
+- Niveau d'accord : sans objet
+- Périmètre : néant
+- Prochaine action exacte : attendre la décision du propriétaire (proposition : lot 4 de la Phase 5, portefeuilles, par une fiche `À PROPOSER`). Rappel : état de la production à confirmer par le propriétaire (Auto-Deploy Render, sauvegarde Neon) pour la migration 107.
 
 ## Pour démarrer une tâche
 1. Lire `AI_CONTROL/00_START_HERE.md`, `AI_CONTROL/04_HANDOVER/LIVE.md` et `ETAT_REPRISE_AGENT.md`.
