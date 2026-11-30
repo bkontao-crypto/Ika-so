@@ -28,7 +28,7 @@ export const orderView = (o, items = []) => ({
   items: items.map(itemView),
 });
 
-export function createOrders({ db, accounts = null, monetization, payments = null, notify = null, referrals = null }) {
+export function createOrders({ db, accounts = null, monetization, payments = null, notify = null, referrals = null, revenueSplit = null }) {
   /**
    * Activateurs par module (Phase 3 et suivantes) : { validate?(q, userId, target, product), activate(tx, order, items) → { expiresAt? }, deactivate?(tx, order, items) }.
    * `validate` est rejoué à la création ET au paiement (l'annonce visée a pu changer entre-temps).
@@ -84,9 +84,14 @@ export function createOrders({ db, accounts = null, monetization, payments = nul
       const paid = ["PAID", "ACTIVATED", "EXPIRED", "REFUND_REQUESTED", "REFUNDED"].includes(o.status) ? o
         : await move(tx, o.id, "PAID", null, `Fournisseur : paiement ${payment.id} confirmé`, { payment_id: payment.id });
       if (paid.status === "PAID") await activateIfPossible(tx, paid);
-      return `${o.reference} — ${nameOf(await itemsOf(tx, o.id))}`;
+      const items = await itemsOf(tx, o.id);
+      // Répartition des revenus (TASK-011) : sans effet tant que l'interrupteur « revenue_split » est coupé ou qu'aucune règle n'est active.
+      await revenueSplit?.onPaid(tx, payment, o, items);
+      return `${o.reference} — ${nameOf(items)}`;
     },
     async onRefunded(tx, payment, { by, reason }) {
+      // Reprise au prorata des parts déjà réparties (sans effet si ce paiement n'a pas été réparti).
+      await revenueSplit?.onRefunded(tx, payment);
       const [o] = await tx.query("select * from ika_commercial_orders where id = $1 for update", [payment.order_id]);
       if (!o || !["PAID", "ACTIVATED", "EXPIRED", "REFUND_REQUESTED"].includes(o.status)) return;
       const activator = activators.get(o.module_code);

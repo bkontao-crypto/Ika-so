@@ -10,6 +10,8 @@ export const SPLIT_KINDS = Object.freeze(["PERCENT", "FIXED"]);
 export const BPS_MAX = 10_000; // 100 % en points de base (1 point = 0,01 %)
 
 const CURRENCY = /^[A-Z]{3}$/;
+/** Clé de comparaison d'un bénéficiaire : espaces de bord retirés, espaces internes réduits, majuscules. */
+export const beneficiaryKey = (b) => String(b ?? "").trim().replace(/\s+/g, " ").toUpperCase();
 const isAmount = (n) => Number.isSafeInteger(n) && n >= 0;
 
 // Conditions de déclenchement : chaque clé renseignée (liste de valeurs admises) doit correspondre au contexte de la transaction.
@@ -69,8 +71,10 @@ export function computeSplit({ amount, currency, rules = [], context = {} }) {
   for (const r of rules) {
     const errs = ruleErrors(r);
     if (errs.length) throw new Error(`règle ${r?.id ?? "?"} invalide : ${errs.join(", ")}`);
-    if (seen.has(r.beneficiary)) throw new Error(`bénéficiaire en double : ${r.beneficiary}`);
-    seen.add(r.beneficiary);
+    // Doublon détecté sans tenir compte de la casse ni des espaces (« Agence-1 » et « agence-1  » = même bénéficiaire).
+    const key = beneficiaryKey(r.beneficiary);
+    if (seen.has(key)) throw new Error(`bénéficiaire en double : ${r.beneficiary}`);
+    seen.add(key);
   }
   const shares = []; const skipped = [];
   let remaining = amount;

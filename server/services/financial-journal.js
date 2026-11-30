@@ -5,7 +5,7 @@
 import { badRequest, conflict } from "../lib/errors.js";
 
 export const ENTRY_TYPES = Object.freeze(["COLLECTION", "PLATFORM_REVENUE", "PARTNER_COMMISSION", "AGENCY_COMMISSION", "THIRD_PARTY_DUE", "REFUND", "PAYOUT", "ADJUSTMENT", "PROVIDER_FEE", "OTHER"]);
-export const ORIGINS = Object.freeze(["PAYMENT", "BACKFILL", "MANUAL"]);
+export const ORIGINS = Object.freeze(["PAYMENT", "BACKFILL", "MANUAL", "SPLIT"]);
 const PAGE_DEFAULT = 50;
 const PAGE_MAX = 100;
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
@@ -99,26 +99,32 @@ export function createFinancialJournal({ db, accounts }) {
       return { entries: page.map(entryView), nextCursor: more ? encodeCursor(page[page.length - 1]) : null, limit };
     },
 
-    /** Totaux sous les mêmes filtres : un groupe par devise ET par nature (réelle ou essai), jamais de somme entre groupes. */
+    /**
+     * Totaux sous les mêmes filtres : un groupe par devise ET par nature (réelle ou essai), jamais de somme entre groupes.
+     * Les parts du moteur de répartition (origine « SPLIT ») ventilent un encaissement déjà compté : elles sont exclues des
+     * entrées, sorties et net, et présentées à part dans « split » (décision du propriétaire du 29/11/2026, pas de double comptage).
+     */
     async totals(actorId, input = {}) {
       await accounts.requirePermission(actorId, "economie.revenus");
       const { clauses, params } = filtersOf(input);
       const rows = await db.query(
-        `select e.currency::text as currency, (coalesce(e.provider, '') = 'fake') as test, e.entry_type, count(*)::int as n,
+        `select e.currency::text as currency, (coalesce(e.provider, '') = 'fake') as test, e.entry_type, (e.origin = 'SPLIT') as split, count(*)::int as n,
                 coalesce(sum(e.amount) filter (where e.amount > 0), 0)::text as inflow,
                 coalesce(sum(e.amount) filter (where e.amount < 0), 0)::text as outflow,
                 coalesce(sum(e.amount), 0)::text as net
            from ika_financial_entries e ${clauses.length ? `where ${clauses.join(" and ")}` : ""}
-          group by 1, 2, 3 order by 1, 2, 3`, params);
+          group by 1, 2, 3, 4 order by 1, 2, 4, 3`, params);
       const groups = new Map();
       for (const r of rows) {
         const key = `${r.currency}|${r.test}`;
-        const g = groups.get(key) ?? { currency: r.currency, test: r.test, count: 0, inflow: 0n, outflow: 0n, net: 0n, byType: [] };
+        const g = groups.get(key) ?? { currency: r.currency, test: r.test, count: 0, inflow: 0n, outflow: 0n, net: 0n, byType: [], split: [] };
+        groups.set(key, g);
+        if (r.split) { g.split.push({ type: r.entry_type, count: r.n, inflow: safe(r.inflow), outflow: safe(r.outflow), net: safe(r.net) }); continue; }
         g.count += r.n; g.inflow += BigInt(r.inflow); g.outflow += BigInt(r.outflow); g.net += BigInt(r.net);
         g.byType.push({ type: r.entry_type, count: r.n, inflow: safe(r.inflow), outflow: safe(r.outflow), net: safe(r.net) });
         groups.set(key, g);
       }
-      return { totals: [...groups.values()].map((g) => ({ currency: g.currency, test: g.test, count: g.count, inflow: safe(g.inflow), outflow: safe(g.outflow), net: safe(g.net), byType: g.byType })) };
+      return { totals: [...groups.values()].map((g) => ({ currency: g.currency, test: g.test, count: g.count, inflow: safe(g.inflow), outflow: safe(g.outflow), net: safe(g.net), byType: g.byType, split: g.split })) };
     },
   };
 }
