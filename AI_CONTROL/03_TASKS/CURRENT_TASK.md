@@ -1,6 +1,6 @@
 # Tâche en cours
 
-- ID et titre : aucune tâche active. Dernière tâche : TASK-012 étape 1 (portefeuilles, lecture des soldes, sans migration), `FUSIONNÉE` avec l'accord du propriétaire le 2026-11-30 (PR n°68). Statut de vérification : RÉALISÉ, NON VÉRIFIÉ par l'agent (voir `ETAT_REPRISE_AGENT.md`).
+- ID et titre : aucune tâche active. Dernière tâche : TASK-012 étape 1 (portefeuilles, lecture des soldes, sans migration), `FUSIONNÉE` avec l'accord du propriétaire le 2026-11-30 (PR n°68). Statut de vérification : RÉALISÉ, VÉRIFIÉ EN BAC À SABLE le 2026-11-30 (`npm test` 751/751 sur PostgreSQL 16.15, voir `ETAT_REPRISE_AGENT.md`) ; production non vérifiée.
 - Statut : aucune tâche `EN COURS`
 - Agent actif : aucun
 - Branche : aucune
