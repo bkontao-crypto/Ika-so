@@ -3,19 +3,16 @@
 Premier fichier à lire pour reprendre une tâche interrompue, même en fin de tâche. L'agent l'écrase (aucun historique ici, 25 lignes au plus), puis commit et push, après chaque étape terminée et avant de lancer la suivante.
 
 
-- Tâche : TASK-012 étape 1 (portefeuilles, lecture des soldes, sans migration), `RÉALISÉ, NON VÉRIFIÉ` (PR brouillon)
-- Niveau d'accord : A
-- Agent et session : Claude (chat claude.ai, 2026-11-30), sans exécution locale
-- Branche, PR, dernier commit poussé : `feature/task-012-portefeuilles-lecture` (depuis `main` `42ccc93`), PR brouillon ouverte
+- Tâche : aucune tâche active. TASK-012 étape 1 (portefeuilles, lecture des soldes) fusionnée (PR n°68), `RÉALISÉ, NON VÉRIFIÉ` par l'agent
+- Niveau d'accord : sans objet
+- Agent et session : Claude (chat claude.ai, 2026-11-30), session terminée après fusion
+- Branche, PR, dernier commit poussé : `main` après fusion de la PR n°68 (branche `feature/task-012-portefeuilles-lecture`)
 - Étapes :
-  - [x] verrou pris, aucun autre agent actif (0 PR ouverte, dernier commit sur `main` à 12h20 UTC)
-  - [x] `server/services/wallets.js`, `server/routes/economy-wallets.js`, montage dans `server/app.js`
-  - [x] `test/wallet-lecture-pg.test.js` (écrit, jamais exécuté) et `docs/PORTEFEUILLES.md`
-  - [ ] `npm test` local sur PostgreSQL 16 : à lancer, corriger si besoin (colonnes des tables apporteurs, contraintes du journal)
-  - [ ] `stamp-sw:check` (aucun fichier de `public/` touché : sans effet attendu)
-  - [ ] mettre à jour `ETAT_REPRISE_AGENT.md` et `SUIVI_EXECUTION.md` après les tests, puis sortir la PR du brouillon sur approbation
-- Prochaine action exacte : exécuter `npm test` en local sur cette branche et rapporter le résultat ; ne pas fusionner avant.
+  - [x] TASK-012 étape 1 : service, routes, test PostgreSQL, documentation, fusion (accord du propriétaire)
+  - [ ] consigner le résultat chiffré de `npm test` local sur `main` (propriétaire : « déjà fait », nombre non communiqué)
+  - [ ] TASK-012 étape 2 (migration 108 éventuelle, niveau C) ou étape 3 (écrans) : à autoriser
+- Prochaine action exacte : aucune sans autorisation du propriétaire (étape 2 ou 3 de la fiche `AI_CONTROL/03_TASKS/TASK-012_PORTEFEUILLES.md`).
 - Modifications locales non poussées : aucune
-- Blocage ou décision attendue de l'utilisateur : exécution des tests en local (Claude Code ou machine du propriétaire) ; approbation de la fusion
-- Points d'attention pour l'agent entrant : code écrit sans avoir été lancé ; colonnes de `ika_referral_commissions`, `ika_referral_partners`, `ika_referral_attributions` tirées de `server/services/referral.js` ; le test insère directement en SQL et peut heurter une contrainte non vue ; montants des commissions castés en bigint (hypothèse : entiers).
+- Blocage ou décision attendue de l'utilisateur : choix entre étape 2 et étape 3 ; résultat chiffré des tests ; déploiement manuel Render (migrations 106 et 107, routes de portefeuille non en ligne)
+- Points d'attention pour l'agent entrant : le test `test/wallet-lecture-pg.test.js` a été écrit sans exécution par l'agent (insertions SQL directes dans les tables des apporteurs et du journal) ; les commissions validées des apporteurs n'entrent pas dans le « disponible » avant l'étape 2 ; prochaine migration libre : 108.
 - Dernière mise à jour (UTC) : 2026-11-30

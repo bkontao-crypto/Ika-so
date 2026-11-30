@@ -1,13 +1,13 @@
 # Tâche en cours
 
-- ID et titre : TASK-012 étape 1 — portefeuilles de suivi des commissions, LECTURE DES SOLDES (Phase 5, lot 4, cahier d'ordonnance §20, sans les retraits)
-- Statut : `EN COURS`
-- Agent actif : Claude (session claude.ai, sans exécution locale : aucun `npm test` possible)
-- Branche : `feature/task-012-portefeuilles-lecture` (depuis `main` au commit `42ccc93`)
-- Autorisation : « CONTINUER TASK-012 étape 1 » (propriétaire, conversation du 2026-11-30) ; mode choisi : coder depuis le chat, PR brouillon, `RÉALISÉ, NON VÉRIFIÉ`
-- Niveau d'accord : A (lecture seule, sans migration)
-- Périmètre : `server/services/wallets.js`, `server/routes/economy-wallets.js`, montage dans `server/app.js`, `test/wallet-lecture-pg.test.js`, `docs/PORTEFEUILLES.md`, fiches de suivi. Hors périmètre : migration, écriture au journal, retraits, écrans, reprise de l'historique (étapes 2 à 4 de la fiche TASK-012).
-- Prochaine action exacte : lancer `npm test` sur PostgreSQL 16 local (aucun test n'a été exécuté), corriger si besoin, puis sortir la PR du brouillon sur approbation du propriétaire.
+- ID et titre : aucune tâche active. Dernière tâche : TASK-012 étape 1 (portefeuilles, lecture des soldes, sans migration), `FUSIONNÉE` avec l'accord du propriétaire le 2026-11-30 (PR n°68). Statut de vérification : RÉALISÉ, NON VÉRIFIÉ par l'agent (voir `ETAT_REPRISE_AGENT.md`).
+- Statut : aucune tâche `EN COURS`
+- Agent actif : aucun
+- Branche : aucune
+- Autorisation : aucune pour une nouvelle tâche. Une tâche du backlog n'est pas autorisée tant que l'utilisateur ne l'a pas dit.
+- Niveau d'accord : sans objet
+- Périmètre : néant
+- Prochaine action exacte : attendre l'autorisation du propriétaire pour TASK-012 étape 2 (migration 108 éventuelle, niveau C) ou étape 3 (écrans), fiche `AI_CONTROL/03_TASKS/TASK-012_PORTEFEUILLES.md`. Production : l'Auto-Deploy de Render est désactivé (déclaré le 2026-11-30) ; les migrations 106 et 107 et les routes de portefeuille ne sont pas en ligne tant qu'un déploiement manuel n'a pas eu lieu. Avant ce déploiement : sauvegarde ou branche Neon.
 
 ## Pour démarrer une tâche
 1. Lire `AI_CONTROL/00_START_HERE.md`, `AI_CONTROL/04_HANDOVER/LIVE.md` et `ETAT_REPRISE_AGENT.md`.
