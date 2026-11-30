@@ -1,11 +1,11 @@
 # Tâche en cours
 
-- ID et titre : aucune (verrou libre). Dernière tâche terminée : TASK-012 étape 4 (reprise des commissions d'apporteurs), PR n°74 fusionnée le 2026-11-30 à 22h09 UTC.
+- ID et titre : aucune (verrou libre). Dernière tâche terminée : TASK-013 (resynchronisation des fiches de suivi sur l'état réel et proposition de la suite de l'ordonnance, documentation seule), PR n°76 à fusionner par le propriétaire.
 - Statut : `LIBRE`
 - Agent actif : aucun
 - Branche : aucune
-- Autorisation : aucune tâche de code autorisée ; en attendre une du propriétaire (backlog : `AI_CONTROL/03_TASKS/TASK_BACKLOG.md`)
-- Prochaine action exacte : aucune ; lire `ETAT_REPRISE_AGENT.md` §4 pour ce que le propriétaire doit confirmer (résultat de `npm test`, exécution du script de reprise).
+- Autorisation : aucune tâche de code autorisée ; en attendre une du propriétaire (backlog : `AI_CONTROL/03_TASKS/TASK_BACKLOG.md`, tâches proposées TASK-014 à TASK-018)
+- Prochaine action exacte : aucune ; lire `ETAT_REPRISE_AGENT.md` §4 pour ce que le propriétaire doit décider (exécution du script de reprise, choix du lot suivant).
 
 ## Pour démarrer une tâche
 1. Lire `AI_CONTROL/00_START_HERE.md`, `AI_CONTROL/04_HANDOVER/LIVE.md` et `ETAT_REPRISE_AGENT.md`.
