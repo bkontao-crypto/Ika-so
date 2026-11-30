@@ -1,13 +1,13 @@
 # Tâche en cours
 
-- ID et titre : aucune tâche active. Dernière tâche : TASK-011 correctifs de l'étape 1 (validation des clés de condition, tri binaire, motif « plafond nul »), PR n°60, `FUSIONNÉE` une fois cette PR fusionnée (branche `fix/task-011-regles-validation`).
-- Statut : aucune tâche `EN COURS`
-- Agent actif : aucun
-- Branche : aucune
-- Autorisation : aucune pour une nouvelle tâche. Une tâche du backlog n'est pas autorisée tant que l'utilisateur ne l'a pas dit.
-- Niveau d'accord : sans objet
-- Périmètre : néant
-- Prochaine action exacte : attendre l'autorisation de niveau C du propriétaire pour TASK-011 étape 2 (migration 107, sauvegarde ou branche Neon avant déploiement). À traiter dans cette étape ou la suivante : suivre le cumul des remboursements dans le service de l'étape 3 ; normaliser (casse, espaces) la détection des bénéficiaires en double.
+- ID et titre : clôture documentaire de TASK-011 (correctifs de l'étape 1, PR n°60 fusionnée)
+- Statut : `EN COURS`
+- Agent actif : Claude (claude.ai, projet « Ika So »)
+- Branche : `docs/task-011-cloture`
+- Autorisation : « Prochaine tâche » du propriétaire, le 2026-11-30, niveau A (documentation seulement ; expire à la fusion)
+- Niveau d'accord : A
+- Périmètre : `LIVE.md`, `CURRENT_TASK.md`, ligne TASK-011 et tableau « Agents » du backlog, `ETAT_REPRISE_AGENT.md`. Aucun code, aucune migration.
+- Prochaine action exacte : corriger les lignes périmées, remettre ce fichier et `LIVE.md` à « aucune tâche active », puis PR.
 
 ## Pour démarrer une tâche
 1. Lire `AI_CONTROL/00_START_HERE.md`, `AI_CONTROL/04_HANDOVER/LIVE.md` et `ETAT_REPRISE_AGENT.md`.
