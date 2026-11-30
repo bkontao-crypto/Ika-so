@@ -1,13 +1,13 @@
 # Tâche en cours
 
-- ID et titre : aucune tâche active. Dernière tâche : TASK-010, correctif du débordement de l'écran Journal financier, `FUSIONNÉE` (branche `fix/task-010-journal-debordement`). TASK-008 est `VÉRIFIÉE`.
+- ID et titre : aucune tâche active. Dernière tâche : TASK-011 étape 1, règles pures du moteur de répartition, `FUSIONNÉE` (branche `feature/task-011-regles-repartition`).
 - Statut : aucune tâche `EN COURS`
 - Agent actif : aucun
-- Branche : aucune (la fiche du lot 3, TASK-011, est en PR de documentation sur la branche `docs/task-011-fiche-repartition`)
+- Branche : aucune
 - Autorisation : aucune pour une nouvelle tâche. Une tâche du backlog n'est pas autorisée tant que l'utilisateur ne l'a pas dit.
 - Niveau d'accord : sans objet
 - Périmètre : néant
-- Prochaine action exacte : attendre la décision du propriétaire sur la fiche TASK-011 (réponses aux questions, puis autorisation de niveau C).
+- Prochaine action exacte : attendre l'autorisation de niveau C du propriétaire pour TASK-011 étape 2 (migration 107, sauvegarde ou branche Neon avant déploiement).
 
 ## Pour démarrer une tâche
 1. Lire `AI_CONTROL/00_START_HERE.md`, `AI_CONTROL/04_HANDOVER/LIVE.md` et `ETAT_REPRISE_AGENT.md`.

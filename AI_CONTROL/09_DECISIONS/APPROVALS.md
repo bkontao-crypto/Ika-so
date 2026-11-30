@@ -113,3 +113,12 @@ Une autorisation ne s'étend pas automatiquement à une autre tâche, à la prod
 - Formulation : réponses du propriétaire au formulaire des 6 questions de la fiche TASK-011 : 1) restes d'arrondi à IKA SÔ ; 2) répartition sur le montant brut ; 3) remboursement : parts reprises au prorata ; 4) parts affichées en ventilation à part, totaux du journal calculés sur encaissements et remboursements ; 5) commissions d'apporteurs : circuit propre, journal au lot 4 ; 6) aucun produit activé par défaut, activation produit par produit par le Superadmin.
 - Portée : décisions de conception seulement. **L'exécution de TASK-011 reste non autorisée** (niveau C à accorder pour l'étape 1, puis pour l'étape 2 avec la migration 107).
 - Report dans le dépôt : PR de documentation de la branche `docs/task-011-decisions`, sur demande du propriétaire (« tu peux le faire ? »).
+
+### TASK-011 étape 1 : règles pures du moteur de répartition
+- Date : 2026-11-29, 21h52 UTC.
+- Formulation : « CONTINUER TASK-011 étape 1 : je code les règles de calcul et leurs tests, puis j'ouvre une PR que vous fusionnerez ».
+- Niveau : A (aucune migration, aucun workflow, aucune dépendance) : l'utilisateur fusionne.
+- Opérations autorisées : branche `feature/task-011-regles-repartition` ; créer `server/lib/split-rules.js` et `test/split-rules.test.js` ; mettre à jour les fiches de suivi ; ouvrir une PR ; lire l'état du CI.
+- Exclusions explicites : aucune fusion sans accord ; aucune base de données, migration, service, route ni écran ; aucune modification de `ci.yml`, de la production, de Neon ou de Render.
+- Condition : aucun autre agent actif. Vérifié : aucune PR ouverte, verrou « aucune tâche active », branche principale au commit `8cb12e5`.
+- Expiration : à la fusion ou à la fermeture de la PR de l'étape 1.
