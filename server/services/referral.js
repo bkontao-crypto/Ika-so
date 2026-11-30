@@ -30,7 +30,7 @@ const commissionView = (c) => ({
   sourceType: c.source_type, amount: num(c.amount), currency: c.currency, status: c.status, note: c.note, decidedAt: iso(c.decided_at), createdAt: iso(c.created_at),
 });
 
-export function createReferrals({ db, accounts, monetization, superadminSettings, moderationAudit = null, notify = null, logger = null }) {
+export function createReferrals({ db, accounts, monetization, superadminSettings, moderationAudit = null, notify = null, logger = null, journal = null }) {
   async function settings() {
     const v = (await superadminSettings.get(SETTINGS_KEY)) ?? {};
     const version = Number(v.rulesVersion);
@@ -267,7 +267,11 @@ export function createReferrals({ db, accounts, monetization, superadminSettings
     async onOrderRefunded(tx, orderId) {
       const rows = await tx.query(
         "update ika_referral_commissions set status = 'BLOCKED', note = 'Commande remboursée' where source_type = 'ORDER' and source_id = $1 and status in ('PENDING', 'VALIDATED') returning id, partner_id, attribution_id", [orderId]);
-      for (const c of rows) await event(tx, { partnerId: c.partner_id, attributionId: c.attribution_id, kind: "COMMISSION_BLOCKED", note: "Commande remboursée" });
+      for (const c of rows) {
+        await event(tx, { partnerId: c.partner_id, attributionId: c.attribution_id, kind: "COMMISSION_BLOCKED", note: "Commande remboursée" });
+        // Commission déjà versée au solde (TASK-012 étape 2) : reprise par écriture négative liée, dans la transaction du remboursement.
+        await journal?.sync(tx, c.id, { note: "Commande remboursée" });
+      }
     },
 
     /** Contestation d'une revendication refusée ou d'une commission bloquée ou annulée. */
@@ -398,6 +402,9 @@ export function createReferrals({ db, accounts, monetization, superadminSettings
           }
           const [r] = await tx.query("update ika_referral_commissions set status = $2, decided_by = $3, decided_at = now(), note = $4 where id = $1 returning *", [c.id, to, actorId, why]);
           await event(tx, { partnerId: c.partner_id, attributionId: c.attribution_id, kind: `COMMISSION_${to}`, actorId, note: why });
+          // Journal financier (TASK-012 étape 2) : validation = versement au solde si l'interrupteur « referral_journal » est ouvert ;
+          // blocage après versement = reprise liée. Même transaction : une erreur annule la décision.
+          await journal?.sync(tx, r.id, { actorId, note: why });
           return r;
         });
       } catch (error) {

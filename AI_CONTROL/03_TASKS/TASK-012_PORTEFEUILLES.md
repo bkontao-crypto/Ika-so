@@ -67,13 +67,17 @@ Retraits et versements (lot 5, §20.1) ; transactions immobilières (lot 6) ; to
 
 ## Étapes
 - [x] Décisions du propriétaire (questions 1 à 6, 2026-11-30)
-- [ ] Autorisation de l'étape 1 (niveau A)
-- [ ] Étapes 2 à 4, chacune après son autorisation
+- [x] Étape 1 (lecture des soldes) : PR n°68, fusionnée le 2026-11-30
+- [x] Étape 2 (commissions au journal, migration 108) : autorisée le 2026-11-30, réalisée sur `feature/task-012-etape2-journal`, PR n°71, fusion par le propriétaire (niveau C)
+- [ ] Étapes 3 (écrans) et 4 (reprise de l'historique), chacune après son autorisation
 
 ## Résultats de tests
 | Commande | Résultat | Date | Notes |
 |---|---|---|---|
 | Aucune | Non exécuté | 2026-11-30 | Fiche seule, aucun code |
+| `npm test` (étape 1, `main` `7bebd12`) | 751/751 | 2026-11-30 | PostgreSQL 16, bac à sable |
+| `npm test` (étape 2) | 752/752 | 2026-11-30 | PostgreSQL 16, bac à sable ; `test/referral-journal-pg.test.js` 1/1 |
+| Migration 108 : application, retour arrière, réapplication, relance | Réussi | 2026-11-30 | écriture conservée au retour arrière, colonnes retirées |
 
 ## Terminé et vérifié
 Rien. Lecture du dépôt faite le 2026-11-30 : `AGENTS.md`, `00_START_HERE.md`, `LIVE.md`, `CURRENT_TASK.md`, `ETAT_REPRISE_AGENT.md`, fiche TASK-011, backlog, cahier d'ordonnance §19 à §21, migrations 104 à 107 (extraits), `revenue-split.js`, `referral.js`. Aucune PR ouverte et aucun commit récent hors la PR n°66 : pas d'agent actif.
