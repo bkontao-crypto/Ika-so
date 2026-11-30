@@ -7,7 +7,7 @@
 - Autorisation : aucune pour une nouvelle tâche. Une tâche du backlog n'est pas autorisée tant que l'utilisateur ne l'a pas dit.
 - Niveau d'accord : sans objet
 - Périmètre : néant
-- Prochaine action exacte : attendre la décision du propriétaire (proposition : lot 4 de la Phase 5, portefeuilles, par une fiche `À PROPOSER`). Production : l'Auto-Deploy de Render est désactivé (déclaré par le propriétaire le 2026-11-30, 11h41 UTC) ; la migration 107 et les étapes 3 et 4 de TASK-011 ne sont donc pas en ligne tant qu'un déploiement manuel n'a pas eu lieu. Avant ce déploiement : sauvegarde ou branche Neon (la 107 s'applique au démarrage du serveur).
+- Prochaine action exacte : attendre la décision du propriétaire (fiche `À PROPOSER` TASK-012, lot 4 de la Phase 5, portefeuilles : décisions prises le 2026-11-30, étape 1 à autoriser). Production : l'Auto-Deploy de Render est désactivé (déclaré par le propriétaire le 2026-11-30, 11h41 UTC) ; la migration 107 et les étapes 3 et 4 de TASK-011 ne sont donc pas en ligne tant qu'un déploiement manuel n'a pas eu lieu. Avant ce déploiement : sauvegarde ou branche Neon (la 107 s'applique au démarrage du serveur).
 
 ## Pour démarrer une tâche
 1. Lire `AI_CONTROL/00_START_HERE.md`, `AI_CONTROL/04_HANDOVER/LIVE.md` et `ETAT_REPRISE_AGENT.md`.
