@@ -122,3 +122,14 @@ Une autorisation ne s'étend pas automatiquement à une autre tâche, à la prod
 - Exclusions explicites : aucune fusion sans accord ; aucune base de données, migration, service, route ni écran ; aucune modification de `ci.yml`, de la production, de Neon ou de Render.
 - Condition : aucun autre agent actif. Vérifié : aucune PR ouverte, verrou « aucune tâche active », branche principale au commit `8cb12e5`.
 - Expiration : à la fusion ou à la fermeture de la PR de l'étape 1.
+- État : expirée le 2026-11-30 (PR n°59 fusionnée, commit de fusion `ae69d81`, par Claude (claude.ai) sur demande explicite du propriétaire : « Faites la fusion toi-même ». Vérifié avant la fusion : 2 contrôles `test` réussis sur le SHA de tête `283b353`, diff sans migration, workflow ni dépendance, branche à jour avec `main`, aucune autre PR ouverte ; fusion en commit de fusion avec `expectedHeadSha`).
+
+### TASK-011 correctifs de l'étape 1 : validation des conditions, tri binaire, motif « plafond nul »
+- Date : 2026-11-30.
+- Formulation : réponse du propriétaire au formulaire « Que décidez-vous pour TASK-011 ? » : « Vous fusionnez la PR n°59, puis je corrige les points 1 à 3 sur une nouvelle branche (niveau A) » ; fusion de la PR n°59 à sa demande explicite ; création de la PR n°60 validée par lui (bouton « Submit »).
+- Niveau : A (aucune migration, aucun workflow, aucune dépendance).
+- Opérations autorisées : branche `fix/task-011-regles-validation` ; modifier `server/lib/split-rules.js` et `test/split-rules.test.js` (3 correctifs, 3 tests) ; mettre à jour les fiches de suivi ; ouvrir une PR ; lire l'état du CI.
+- Exclusions explicites : aucune fusion de la PR n°60 par l'agent sans nouvel accord explicite ; hors périmètre : étape 2 (migration 107, niveau C), suivi du cumul des remboursements et normalisation des doublons de bénéficiaires (à traiter avec le service de l'étape 3) ; aucune modification de `ci.yml`, de la production, de Neon ou de Render.
+- Condition : aucun autre agent actif. Vérifié : aucune PR ouverte à la création de la branche, branche principale au commit `ae69d81`.
+- Preuves : 2 contrôles `test` réussis sur le commit `19cb8f6` (code et tests), relus par l'agent ; l'agent n'a pas lancé `npm test` lui-même ; les commits suivants ne touchent que des fiches de suivi.
+- Expiration : à la fusion ou à la fermeture de la PR n°60.
