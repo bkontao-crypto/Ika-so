@@ -2,10 +2,12 @@
 // Aucune écriture, correction ni suppression n'est possible ici. Chaque méthode vérifie d'abord la permission « economie.revenus ».
 // Les montants sont des entiers dans la plus petite unité de la devise. Les totaux ne mélangent JAMAIS deux devises (§24),
 // ni les écritures d'essai (fournisseur « fake ») avec les réelles : un paiement d'essai n'est jamais présenté comme réel.
+// Répartition des revenus (TASK-011) : les écritures d'origine SPLIT ventilent un encaissement déjà compté. Les totaux les excluent
+// (décision du propriétaire du 2026-11-29), sauf si l'origine SPLIT est demandée expressément ; la liste, elle, les affiche.
 import { badRequest, conflict } from "../lib/errors.js";
 
 export const ENTRY_TYPES = Object.freeze(["COLLECTION", "PLATFORM_REVENUE", "PARTNER_COMMISSION", "AGENCY_COMMISSION", "THIRD_PARTY_DUE", "REFUND", "PAYOUT", "ADJUSTMENT", "PROVIDER_FEE", "OTHER"]);
-export const ORIGINS = Object.freeze(["PAYMENT", "BACKFILL", "MANUAL"]);
+export const ORIGINS = Object.freeze(["PAYMENT", "BACKFILL", "MANUAL", "SPLIT"]);
 const PAGE_DEFAULT = 50;
 const PAGE_MAX = 100;
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
@@ -99,10 +101,11 @@ export function createFinancialJournal({ db, accounts }) {
       return { entries: page.map(entryView), nextCursor: more ? encodeCursor(page[page.length - 1]) : null, limit };
     },
 
-    /** Totaux sous les mêmes filtres : un groupe par devise ET par nature (réelle ou essai), jamais de somme entre groupes. */
+    /** Totaux sous les mêmes filtres : un groupe par devise ET par nature (réelle ou essai), jamais de somme entre groupes. Écritures SPLIT exclues (ventilation à part). */
     async totals(actorId, input = {}) {
       await accounts.requirePermission(actorId, "economie.revenus");
       const { clauses, params } = filtersOf(input);
+      if (str(input.origin, 20).toUpperCase() !== "SPLIT") clauses.push("e.origin <> 'SPLIT'");
       const rows = await db.query(
         `select e.currency::text as currency, (coalesce(e.provider, '') = 'fake') as test, e.entry_type, count(*)::int as n,
                 coalesce(sum(e.amount) filter (where e.amount > 0), 0)::text as inflow,
