@@ -172,3 +172,12 @@ Une autorisation ne s'étend pas automatiquement à une autre tâche, à la prod
 - Exclusions explicites : aucune fusion sans accord ; aucune migration ; aucune modification de `ci.yml`, de la production, de Neon ou de Render.
 - Condition : aucun autre agent actif. Vérifié : aucune PR ouverte, verrou « aucune tâche active », branche principale au commit `894c06f`.
 - Expiration : à la fusion ou à la fermeture de la PR de l'étape 4.
+
+### TASK-012 : fiche À PROPOSER du lot 4 de la Phase 5 (portefeuilles), documentation seule
+- Date : 2026-11-30.
+- Formulation : « Ouvre le PR de documentation et fusionne » (après le formulaire de décisions : découpage lecture seule d'abord, commissions d'apporteurs au journal à la validation avec migration 108, reprise unique de l'historique, « oui aux propositions » pour les autres questions).
+- Niveau : A (documentation seule : aucune migration, aucun workflow, aucune dépendance) ; fusion demandée explicitement par le propriétaire.
+- Opérations autorisées : branche `docs/task-012-fiche-portefeuilles` ; fiche `TASK-012_PORTEFEUILLES.md`, `APPROVALS.md`, `LIVE.md`, `CURRENT_TASK.md` ; PR ; fusion de cette PR seule. La ligne du backlog n'est pas dans cette PR.
+- Exclusions explicites : aucun code, aucune migration (la 108 n'est pas créée), aucune autorisation de l'étape 1 ni des suivantes ; aucune modification de `ci.yml`, de la production, de Neon ou de Render.
+- Condition : aucun autre agent actif. Vérifié : aucune PR ouverte, verrou « aucune tâche active », branche principale au commit `5b31902`.
+- Expiration : à la fusion de cette PR. L'étape 1 de TASK-012 reste à autoriser séparément.
