@@ -1,13 +1,11 @@
 # Tâche en cours
 
-- ID et titre : TASK-012 étape 4 — reprise unique et rejouable des commissions d'apporteurs déjà validées sans écriture au journal (script manuel, simulation par défaut)
-- Statut : `EN COURS`
-- Agent actif : Claude (session claude.ai, sans exécution locale : aucun `npm test` possible)
-- Branche : `feature/task-012-etape4-reprise` (depuis `main` au commit `8c74fae`)
-- Autorisation : demande explicite du propriétaire dans la conversation, 2026-11-30 (prompt de l'étape 4 : script de reprise, tests PostgreSQL d'idempotence, aucune exécution en production, PR en brouillon)
-- Niveau d'accord : C pour l'opération de données (le code seul ne touche aucune base) ; aucune migration ; fusion et toute exécution réelle par le propriétaire seulement
-- Périmètre : `server/lib/referral-backfill.js`, `scripts/reprise-commissions-journal.mjs`, `test/referral-backfill-pg.test.js`, `docs/REPRISE_COMMISSIONS_JOURNAL.md`, fiches de suivi. Hors périmètre : migration, serveur, écrans, retraits (lot 5), production, Render, Neon, exécution du script.
-- Prochaine action exacte : écrire le module, le script, le test et la documentation, ouvrir la PR en brouillon, lire le contrôle `test`.
+- ID et titre : aucune (verrou libre). Dernière tâche terminée : TASK-012 étape 4 (reprise des commissions d'apporteurs), PR n°74 fusionnée le 2026-11-30 à 22h09 UTC.
+- Statut : `LIBRE`
+- Agent actif : aucun
+- Branche : aucune
+- Autorisation : aucune tâche de code autorisée ; en attendre une du propriétaire (backlog : `AI_CONTROL/03_TASKS/TASK_BACKLOG.md`)
+- Prochaine action exacte : aucune ; lire `ETAT_REPRISE_AGENT.md` §4 pour ce que le propriétaire doit confirmer (résultat de `npm test`, exécution du script de reprise).
 
 ## Pour démarrer une tâche
 1. Lire `AI_CONTROL/00_START_HERE.md`, `AI_CONTROL/04_HANDOVER/LIVE.md` et `ETAT_REPRISE_AGENT.md`.
