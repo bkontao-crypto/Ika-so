@@ -154,3 +154,12 @@ Une autorisation ne s'étend pas automatiquement à une autre tâche, à la prod
 - Condition : aucun autre agent actif. Vérifié : aucune PR ouverte, branche principale au commit `0be8804`, dernière migration 106, 107 libre.
 - Preuves : voir `LIVE.md` et la fiche TASK-011 (essais locaux sur PostgreSQL 16 ; contrôle `test` de la PR à lire).
 - Expiration : à la fusion ou à la fermeture de la PR de l'étape 2.
+
+### TASK-011 étape 3 : service du moteur de répartition et écriture des parts au journal
+- Date : 2026-11-30, 11h07 UTC.
+- Formulation : « Fusion et je vous autorise l'étape 3 » (fusion de la PR n°63 faite par l'agent sur cet accord).
+- Niveau : A (aucune migration : l'origine du journal est un texte libre ; aucun workflow ; aucune dépendance) : l'utilisateur fusionne.
+- Opérations autorisées : branche `feature/task-011-etape3-service` ; créer `server/services/revenue-split.js` ; le brancher dans `orders.js` et `services/index.js` ; adapter les totaux du journal ; normaliser les doublons dans `split-rules.js` ; libellé « Répartition » ; tests ; fiches ; ouvrir une PR ; lire le CI.
+- Exclusions explicites : aucune fusion sans accord ; aucune migration, route ni écran (étape 4) ; aucune modification de `ci.yml`, de la production, de Neon ou de Render.
+- Condition : aucun autre agent actif. Vérifié : aucune PR ouverte, verrou « aucune tâche active », branche principale au commit `eb9a47b`.
+- Expiration : à la fusion ou à la fermeture de la PR de l'étape 3.

@@ -1,13 +1,13 @@
 # Tâche en cours
 
-- ID et titre : TASK-011 étape 3, service du moteur de répartition et écriture des parts au journal
-- Statut : `EN COURS`
-- Agent actif : Claude Code (reprise du 2026-11-30)
-- Branche : `feature/task-011-etape3-service` (depuis la branche principale au commit `eb9a47b`)
-- Autorisation : « Fusion et je vous autorise l'étape 3 » (2026-11-30, 11h07 UTC). Voir `AI_CONTROL/09_DECISIONS/APPROVALS.md`.
-- Niveau d'accord : A (aucune migration : l'origine du journal est un texte libre ; aucun workflow ; aucune dépendance) ; l'utilisateur fusionne.
-- Périmètre : `server/services/revenue-split.js` (nouveau), branchement dans `server/services/orders.js` et `server/services/index.js`, totaux du journal (`server/services/financial-journal.js`), `server/lib/split-rules.js` (doublons normalisés), tests, fiches. Hors périmètre : migration, routes, écran (étape 4), `ci.yml`, production, Neon, Render.
-- Prochaine action exacte : écrire le service et ses tests PostgreSQL.
+- ID et titre : aucune tâche active. Dernière tâche : TASK-011 étape 3 (service du moteur de répartition, parts au journal), `FUSIONNÉE` (branche `feature/task-011-etape3-service`).
+- Statut : aucune tâche `EN COURS`
+- Agent actif : aucun
+- Branche : aucune
+- Autorisation : aucune pour une nouvelle tâche. Une tâche du backlog n'est pas autorisée tant que l'utilisateur ne l'a pas dit.
+- Niveau d'accord : sans objet
+- Périmètre : néant
+- Prochaine action exacte : étape 4 de TASK-011 (routes et écran Owner Center « Règles de répartition » : créer une version, activer, désactiver, simuler, ouvrir ou couper l'interrupteur `revenue_split`) `À PROPOSER` : attendre l'autorisation du propriétaire.
 
 ## Pour démarrer une tâche
 1. Lire `AI_CONTROL/00_START_HERE.md`, `AI_CONTROL/04_HANDOVER/LIVE.md` et `ETAT_REPRISE_AGENT.md`.
