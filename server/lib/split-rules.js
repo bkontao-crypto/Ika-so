@@ -12,7 +12,12 @@ export const BPS_MAX = 10_000; // 100 % en points de base (1 point = 0,01 %)
 const CURRENCY = /^[A-Z]{3}$/;
 const isAmount = (n) => Number.isSafeInteger(n) && n >= 0;
 
-// Erreurs de validation d'une règle (tableau vide = règle valable). Indépendant du montant à répartir.
+// Conditions de déclenchement : chaque clé renseignée (liste de valeurs admises) doit correspondre au contexte de la transaction.
+// Clés reconnues : productCodes, modules, countries, categories. Clé inconnue = règle refusée (pas de condition ignorée en silence).
+const CONDITION_KEYS = Object.freeze({ productCodes: "productCode", modules: "module", countries: "country", categories: "category" });
+
+// Erreurs de validation d'une règle (tableau vide = règle valable). Indépendant du montant à répartir et du contexte :
+// une condition inconnue est donc refusée dès la validation de la règle, jamais au moment d'un encaissement.
 export function ruleErrors(rule) {
   const e = [];
   if (!rule || typeof rule !== "object") return ["règle absente"];
@@ -27,23 +32,31 @@ export function ruleErrors(rule) {
   if (rule.priority !== undefined && !Number.isInteger(rule.priority)) e.push("priorité entière");
   if (rule.cap !== undefined && rule.cap !== null && !isAmount(rule.cap)) e.push("plafond entier positif ou nul");
   if (rule.threshold !== undefined && rule.threshold !== null && !isAmount(rule.threshold)) e.push("seuil entier positif ou nul");
-  if (rule.conditions !== undefined && (typeof rule.conditions !== "object" || rule.conditions === null || Array.isArray(rule.conditions))) e.push("conditions : objet attendu");
+  if (rule.conditions !== undefined) {
+    if (typeof rule.conditions !== "object" || rule.conditions === null || Array.isArray(rule.conditions)) e.push("conditions : objet attendu");
+    else {
+      for (const [key, values] of Object.entries(rule.conditions)) {
+        if (!Object.hasOwn(CONDITION_KEYS, key)) e.push(`condition inconnue : ${key}`);
+        else if (!Array.isArray(values)) e.push(`condition ${key} : liste de valeurs attendue`);
+      }
+    }
+  }
   return e;
 }
 
-// Conditions de déclenchement : chaque clé renseignée (liste de valeurs admises) doit correspondre au contexte de la transaction.
-// Clés reconnues : productCodes, modules, countries, categories. Clé inconnue = règle refusée (pas de condition ignorée en silence).
-const CONDITION_KEYS = Object.freeze({ productCodes: "productCode", modules: "module", countries: "country", categories: "category" });
+// Les clés ont déjà été validées par ruleErrors ; la vérification reste ici comme garde-fou si la fonction est appelée seule.
 function conditionsMet(conditions = {}, context = {}) {
   for (const [key, values] of Object.entries(conditions)) {
+    if (!Object.hasOwn(CONDITION_KEYS, key)) throw new Error(`condition inconnue : ${key}`);
     const field = CONDITION_KEYS[key];
-    if (!field) throw new Error(`condition inconnue : ${key}`);
     if (!Array.isArray(values) || !values.includes(context[field])) return false;
   }
   return true;
 }
 
-const byPriority = (a, b) => (a.priority ?? 0) - (b.priority ?? 0) || String(a.id ?? "").localeCompare(String(b.id ?? "")) || a.beneficiary.localeCompare(b.beneficiary);
+// Comparaison binaire (ordre des points de code) : indépendante de la langue et des réglages du serveur, donc identique sur toutes les instances.
+const cmp = (x, y) => (x < y ? -1 : x > y ? 1 : 0);
+const byPriority = (a, b) => (a.priority ?? 0) - (b.priority ?? 0) || cmp(String(a.id ?? ""), String(b.id ?? "")) || cmp(a.beneficiary, b.beneficiary);
 
 // Répartit un encaissement. Règles appliquées par priorité croissante (puis identifiant, puis bénéficiaire : ordre déterministe).
 // Une règle dont la part dépasserait le reste disponible est ramenée à ce reste (le total ne dépasse jamais le montant, §21).
@@ -72,7 +85,7 @@ export function computeSplit({ amount, currency, rules = [], context = {} }) {
     if (share > remaining) { share = remaining; truncated = true; }
     remaining -= share;
     if (share > 0) shares.push({ beneficiary: r.beneficiary, amount: share, ruleId: r.id ?? null, kind: r.kind, capped, truncated });
-    else skipped.push({ ruleId: r.id ?? null, beneficiary: r.beneficiary, reason: "plus rien à répartir" });
+    else skipped.push({ ruleId: r.id ?? null, beneficiary: r.beneficiary, reason: r.cap === 0 ? "plafond nul" : "plus rien à répartir" });
   }
   return { amount, currency, shares, platform: remaining, applied: shares.length, skipped };
 }
