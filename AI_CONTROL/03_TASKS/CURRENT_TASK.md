@@ -1,13 +1,13 @@
 # Tâche en cours
 
-- ID et titre : TASK-012 étape 3 (écrans des portefeuilles : espace de l'apporteur, rubrique « Portefeuilles » et interrupteur `referral_journal` de l'Owner Center)
-- Statut : `EN COURS`
-- Agent actif : Claude (claude.ai, chat), session du 2026-11-30
-- Branche : `feature/task-012-etape3-ecrans` (depuis `main` au commit `2488985`, PR n°71 fusionnée)
-- Autorisation : demande explicite du propriétaire dans la conversation, 2026-11-30 (« Étape 3 », puis « Fait le toi »)
-- Niveau d'accord : A (aucune migration, aucune écriture de données, aucune production) ; fusion par le propriétaire seulement
-- Périmètre : `public/js/owner/v-wallets.js`, `public/js/owner/wallet-format.js`, entrée de menu dans `public/js/owner/main.js`, bloc portefeuille dans `public/js/pages/apporteur.js`, test `test/portefeuilles-ecran.test.js`, documentation. Hors périmètre : migration, serveur, reprise de l'historique (étape 4), retraits (lot 5), production, Render, Neon.
-- Prochaine action exacte : écrire les écrans et le test, ouvrir la PR en brouillon, lire le résultat du contrôle `test`.
+- ID et titre : aucune tâche active. Dernière tâche : TASK-012 étape 3 (écrans des portefeuilles et de l'interrupteur `referral_journal`), `FUSIONNÉE` le 2026-11-30 (PR n°72, commit `1d75119`). Mise à jour du verrou resté « EN COURS » après la fusion : correction documentaire seule.
+- Statut : aucune tâche `EN COURS`
+- Agent actif : aucun
+- Branche : aucune (branche documentaire `docs/task-012-etat-apres-etape3` pour cette correction)
+- Autorisation : aucune pour une nouvelle tâche. Une tâche du backlog n'est pas autorisée tant que l'utilisateur ne l'a pas dit.
+- Niveau d'accord : sans objet
+- Périmètre : néant
+- Prochaine action exacte : attendre l'autorisation du propriétaire pour TASK-012 étape 4 (reprise unique des commissions déjà validées, script contrôlé, après sauvegarde ; opération de données, à traiter comme niveau C) ; fiche `AI_CONTROL/03_TASKS/TASK-012_PORTEFEUILLES.md`.
 
 ## Pour démarrer une tâche
 1. Lire `AI_CONTROL/00_START_HERE.md`, `AI_CONTROL/04_HANDOVER/LIVE.md` et `ETAT_REPRISE_AGENT.md`.
