@@ -1,13 +1,13 @@
 # Tâche en cours
 
-- ID et titre : aucune tâche active. Dernière tâche : TASK-012 étape 2 (commissions d'apporteurs au journal, migration 108), PR n°71, niveau C : `PRÊTE À VALIDER`, fusion par le propriétaire seulement. Vérifiée en bac à sable le 2026-11-30 (`npm test` 752/752, migration 108 aller-retour-aller).
-- Statut : aucune tâche `EN COURS`
-- Agent actif : aucun
-- Branche : aucune (si la PR n°71 n'est pas encore fusionnée : `feature/task-012-etape2-journal`)
-- Autorisation : aucune pour une nouvelle tâche. Une tâche du backlog n'est pas autorisée tant que l'utilisateur ne l'a pas dit.
-- Niveau d'accord : sans objet
-- Périmètre : néant
-- Prochaine action exacte : le propriétaire relit et fusionne la PR n°71 ; puis attendre l'autorisation de TASK-012 étape 3 (écrans) ou étape 4 (reprise de l'historique), fiche `AI_CONTROL/03_TASKS/TASK-012_PORTEFEUILLES.md`. Production : Auto-Deploy de Render désactivé ; migrations 106, 107 et 108 non en ligne tant qu'un déploiement manuel n'a pas eu lieu, précédé d'une sauvegarde ou d'une branche Neon.
+- ID et titre : TASK-012 étape 3 (écrans des portefeuilles : espace de l'apporteur, rubrique « Portefeuilles » et interrupteur `referral_journal` de l'Owner Center)
+- Statut : `EN COURS`
+- Agent actif : Claude (claude.ai, chat), session du 2026-11-30
+- Branche : `feature/task-012-etape3-ecrans` (depuis `main` au commit `2488985`, PR n°71 fusionnée)
+- Autorisation : demande explicite du propriétaire dans la conversation, 2026-11-30 (« Étape 3 », puis « Fait le toi »)
+- Niveau d'accord : A (aucune migration, aucune écriture de données, aucune production) ; fusion par le propriétaire seulement
+- Périmètre : `public/js/owner/v-wallets.js`, `public/js/owner/wallet-format.js`, entrée de menu dans `public/js/owner/main.js`, bloc portefeuille dans `public/js/pages/apporteur.js`, test `test/portefeuilles-ecran.test.js`, documentation. Hors périmètre : migration, serveur, reprise de l'historique (étape 4), retraits (lot 5), production, Render, Neon.
+- Prochaine action exacte : écrire les écrans et le test, ouvrir la PR en brouillon, lire le résultat du contrôle `test`.
 
 ## Pour démarrer une tâche
 1. Lire `AI_CONTROL/00_START_HERE.md`, `AI_CONTROL/04_HANDOVER/LIVE.md` et `ETAT_REPRISE_AGENT.md`.
