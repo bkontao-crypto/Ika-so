@@ -30,6 +30,7 @@ import { createModules } from "../lib/modules.js";
 import { createActivations } from "./activations.js";
 import { createMonetization } from "./monetization.js";
 import { createOrders } from "./orders.js";
+import { createRevenueSplit } from "./revenue-split.js";
 import { createReferrals } from "./referral.js";
 import { createPublicationCredits } from "./publication-credits.js";
 import { registerEconomyActivators } from "./economy-activators.js";
@@ -139,7 +140,8 @@ export function createServices({ db, config, sendSms, paymentProvider, notifiers
   const payments = createPayments(ctx, accounts, ctx.paymentProvider !== undefined ? ctx.paymentProvider : selectProvider(config), (fields) => analytics.emit("payment_completed", fields), () => superadminSettings.get(POLICY_KEY), phoneRequired, () => modules.isOpen("premium"), monetization);
   // Apporteurs d'affaires (Phase 4). Les commissions naissent d'un résultat vérifiable, jamais d'une déclaration du navigateur.
   const referrals = createReferrals({ db, accounts, monetization, superadminSettings, moderationAudit, logger, notify: (userId, note) => engagement.notify(userId, note) });
-  const orders = createOrders({ db, accounts, monetization, payments, notify: (userId, note) => engagement.notify(userId, note), referrals });
+  const revenueSplit = createRevenueSplit({ db, accounts });
+  const orders = createOrders({ db, accounts, monetization, payments, notify: (userId, note) => engagement.notify(userId, note), referrals, revenueSplit });
   registerEconomyActivators({ orders, payments });
   const ownerDelegations = createOwnerDelegations({ db, accounts });
   const requestsHub = createRequestsHub({ db, ownerDelegations, notify: (userId, note) => engagement.notify(userId, note) });
@@ -167,7 +169,7 @@ export function createServices({ db, config, sendSms, paymentProvider, notifiers
   const featuredRequests = createFeaturedRequests({ db, accounts, moderation, notify: (userId, note) => engagement.notify(userId, note), getPolicy: () => superadminSettings.get(POLICY_KEY) });
   const activations = createActivations({ db, config, accounts, superadminSettings, ruleExceptions, ownerCenter, starBadge, analytics, consentServices, moderationAudit });
 
-  return { monetization, orders, referrals, publicationCredits, activations, social, alerts, discover, ruleExceptions, userCenter, requestsHub, featuredRequests, premiumRequests, starBadge, superadminSettings, consentServices, modules, db, whatsapp, crm, moderationAudit, accounts, listings, listingExpiry, properties, moderation, trust, engagement, imports, seo, payments, rights, reviews, notifier, geo, advertiserProfiles, analytics, stats, homepageSettings, siteHeader, homeForms, partners, places, ownerCenter, observatory, ownerDelegations, permissionGrants, advertiserCenter, advertiserApplications, contactCentral, centralDesk };
+  return { monetization, orders, revenueSplit, referrals, publicationCredits, activations, social, alerts, discover, ruleExceptions, userCenter, requestsHub, featuredRequests, premiumRequests, starBadge, superadminSettings, consentServices, modules, db, whatsapp, crm, moderationAudit, accounts, listings, listingExpiry, properties, moderation, trust, engagement, imports, seo, payments, rights, reviews, notifier, geo, advertiserProfiles, analytics, stats, homepageSettings, siteHeader, homeForms, partners, places, ownerCenter, observatory, ownerDelegations, permissionGrants, advertiserCenter, advertiserApplications, contactCentral, centralDesk };
 }
 
 export { createTwilioSender } from "../lib/sms.js";

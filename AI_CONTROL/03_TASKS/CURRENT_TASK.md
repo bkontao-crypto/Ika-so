@@ -1,13 +1,13 @@
 # Tâche en cours
 
-- ID et titre : aucune tâche active. Dernière tâche : TASK-011 étape 2 (migration 107 : règles et répartitions du moteur de répartition), `FUSIONNÉE` (PR n°62, commit de fusion `e4fba2d`, vérification après fusion (Claude Code, 2026-11-30) : `npm test` 743/743 sur PostgreSQL 16 local au commit de fusion `e4fba2d`, `stamp-sw:check` à jour ; 2 contrôles `test` réussis sur la PR n°62). Migration 107 en production : non vérifiée (si l'Auto-Deploy de Render est actif, elle s'applique au démarrage du serveur ; sauvegarde ou branche Neon à confirmer par le propriétaire).
+- ID et titre : aucune tâche active. Dernière tâche : TASK-011 étape 3 (service du moteur de répartition, parts au journal), `FUSIONNÉE` (branche `feature/task-011-etape3-service`).
 - Statut : aucune tâche `EN COURS`
 - Agent actif : aucun
 - Branche : aucune
 - Autorisation : aucune pour une nouvelle tâche. Une tâche du backlog n'est pas autorisée tant que l'utilisateur ne l'a pas dit.
 - Niveau d'accord : sans objet
 - Périmètre : néant
-- Prochaine action exacte : l'étape 3 de TASK-011 (service et écriture des parts au journal, tests PostgreSQL) est `À PROPOSER` : attendre l'autorisation du propriétaire et son niveau. À traiter dans l'étape 3 : suivre le cumul des remboursements ; normaliser (casse, espaces) la détection des bénéficiaires en double ; ajouter l'origine `SPLIT` au journal ; désactiver l'ancienne version avant d'activer la suivante (un seul index d'activation unique, pas d'activation simultanée dans une même instruction).
+- Prochaine action exacte : étape 4 de TASK-011 (routes et écran Owner Center « Règles de répartition » : créer une version, activer, désactiver, simuler, ouvrir ou couper l'interrupteur `revenue_split`) `À PROPOSER` : attendre l'autorisation du propriétaire.
 
 ## Pour démarrer une tâche
 1. Lire `AI_CONTROL/00_START_HERE.md`, `AI_CONTROL/04_HANDOVER/LIVE.md` et `ETAT_REPRISE_AGENT.md`.

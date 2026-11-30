@@ -100,10 +100,10 @@ test("conditions : clé inconnue ou valeurs non listées refusées dès la valid
 
 test("ordre déterministe : départage binaire (identifiant puis bénéficiaire), indépendant de la langue du serveur", () => {
   const rule = (beneficiary) => ({ beneficiary, kind: "PERCENT", bps: 5_000 });
-  const rules = [rule("b"), rule("B"), rule("a")];
+  const rules = [rule("b"), rule("C"), rule("a")]; // « b » et « B » seraient un doublon (casse ignorée, TASK-011 étape 3)
   const s = computeSplit({ amount: 1_000, currency: "XOF", rules });
-  // Ordre des points de code : « B » (66) avant « a » (97) avant « b » (98) ; la troisième règle ne trouve plus rien à répartir.
-  assert.deepEqual(s.shares.map((x) => [x.beneficiary, x.amount]), [["B", 500], ["a", 500]]);
+  // Ordre des points de code : « C » (67) avant « a » (97) avant « b » (98) ; la troisième règle ne trouve plus rien à répartir.
+  assert.deepEqual(s.shares.map((x) => [x.beneficiary, x.amount]), [["C", 500], ["a", 500]]);
   assert.equal(s.skipped[0].beneficiary, "b");
   assert.equal(s.platform, 0);
   assert.deepEqual(computeSplit({ amount: 1_000, currency: "XOF", rules: [...rules].reverse() }), s, "l'ordre de saisie ne change rien");
@@ -116,4 +116,13 @@ test("plafond nul : règle ignorée avec un motif explicite ; le motif « plus r
   assert.equal(s.platform, 1_000);
   const exhausted = computeSplit({ amount: 1_000, currency: "XOF", rules: [pct("a", 10_000, { priority: 1 }), pct("b", 5_000, { priority: 2, cap: 300 })] });
   assert.equal(exhausted.skipped[0].reason, "plus rien à répartir");
+});
+
+test("doublons de bénéficiaires détectés sans tenir compte de la casse ni des espaces (TASK-011 étape 3)", async () => {
+  const { beneficiaryKey } = await import("../server/lib/split-rules.js");
+  assert.equal(beneficiaryKey("  Agence  Une "), "AGENCE UNE");
+  const r = (id, beneficiary) => ({ id, beneficiary, kind: "PERCENT", bps: 100 });
+  assert.throws(() => computeSplit({ amount: 1000, currency: "XOF", rules: [r("a", "Agence-1"), r("b", " agence-1  ")] }), /en double/);
+  assert.throws(() => computeSplit({ amount: 1000, currency: "XOF", rules: [r("a", "Agence  Une"), r("b", "agence une")] }), /en double/);
+  assert.equal(computeSplit({ amount: 1000, currency: "XOF", rules: [r("a", "agence-1"), r("b", "agence-2")] }).shares.length, 2);
 });

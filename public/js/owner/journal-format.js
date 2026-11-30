@@ -5,7 +5,7 @@ export const TYPE_LABEL = Object.freeze({
   COLLECTION: "Encaissement", PLATFORM_REVENUE: "Revenu de la plateforme", PARTNER_COMMISSION: "Commission partenaire", AGENCY_COMMISSION: "Commission agence",
   THIRD_PARTY_DUE: "Somme due à un tiers", REFUND: "Remboursement", PAYOUT: "Retrait", ADJUSTMENT: "Ajustement", PROVIDER_FEE: "Frais du fournisseur", OTHER: "Autre",
 });
-export const ORIGIN_LABEL = Object.freeze({ PAYMENT: "Paiement", BACKFILL: "Reprise de l'historique", MANUAL: "Saisie manuelle" });
+export const ORIGIN_LABEL = Object.freeze({ PAYMENT: "Paiement", BACKFILL: "Reprise de l'historique", MANUAL: "Saisie manuelle", SPLIT: "Répartition" });
 
 const fractionDigits = (currency) => {
   try { return new Intl.NumberFormat("fr-FR", { style: "currency", currency }).resolvedOptions().maximumFractionDigits; } catch { return 0; }

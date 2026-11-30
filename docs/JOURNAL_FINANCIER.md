@@ -26,3 +26,9 @@
 - Aucun index sur `entry_type`, `currency` ni `beneficiary` : acceptable tant que le journal est petit ; sinon index dans un lot à part (migration, niveau C).
 - Recette navigateur faite le 2026-11-29 en local (clair, sombre, mobile, état vide, pagination, filtres) ; le débordement en largeur constaté a été corrigé (TASK-010 : bloc du tableau en `min-width: 0`). Migration 106 en production : non vérifiée.
 - Retour arrière : annuler la fusion des PR n°53 et n°54 ne touche aucune donnée (aucune migration dans ce lot).
+
+## Répartition des revenus (TASK-011 étape 3)
+- Quand l'interrupteur Superadmin `revenue_split` est ouvert ET qu'au moins une règle est active (`ika_split_rules`), chaque encaissement confirmé d'une commande est réparti : parts des bénéficiaires en `PARTNER_COMMISSION`, solde de la plateforme en `PLATFORM_REVENUE`, origine « SPLIT » (libellé « Répartition »). Copie figée dans `ika_split_allocations`.
+- Ces parts ventilent un encaissement déjà compté : les totaux les excluent des entrées, sorties et net et les présentent à part (`split`).
+- Remboursement : reprise au prorata, écritures négatives liées par `reverses_id` aux parts d'origine.
+- Par défaut : interrupteur coupé, aucune règle, donc aucune écriture « SPLIT ».
