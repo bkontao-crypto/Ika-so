@@ -154,3 +154,14 @@ Une autorisation ne s'étend pas automatiquement à une autre tâche, à la prod
 - Condition : aucun autre agent actif. Vérifié : aucune PR ouverte, branche principale au commit `0be8804`, dernière migration 106, 107 libre.
 - Preuves : voir `LIVE.md` et la fiche TASK-011 (essais locaux sur PostgreSQL 16 ; contrôle `test` de la PR à lire).
 - Expiration : à la fusion ou à la fermeture de la PR de l'étape 2.
+- État : expirée le 2026-11-30 (PR n°62 fusionnée, commit de fusion `e4fba2d`, par Claude (claude.ai) sur demande explicite du propriétaire : « Fusionne toi meme ». Relue avant la fusion : diff de 6 fichiers sans code applicatif ni workflow, 2 contrôles `test` réussis sur le SHA de tête `1718d44`, aucune autre PR ouverte ; fusion en commit de fusion avec `expectedHeadSha`).
+
+### TASK-011 étape 3 : service de répartition et écriture des parts au journal (migration 108)
+- Date : 2026-11-30.
+- Formulation : « Vous avez mon autorisation de niveau C » (portant, selon sa réponse au formulaire, sur la relecture de la PR n°62), puis « Fusionne toi meme et commencez l'étape 3 ». Décisions de conception en réponse au formulaire : « Ajouter un type de bénéficiaire à la règle (migration 108) » et « Ne pas bloquer le paiement (erreur tracée, reprise ensuite) ».
+- Niveau : C par prudence (chemin d'argent, une migration) : fusion de la PR de l'étape 3 seulement sur accord explicite ; sauvegarde ou branche Neon avant tout déploiement.
+- Opérations autorisées : branche `feature/task-011-service-repartition` ; créer `migrations/108_repartition_type_beneficiaire.sql`, son retour arrière, `server/services/revenue-split.js` et `test/repartition-pg.test.js` ; brancher le service dans `server/services/index.js` ; ajouter l'origine `SPLIT` et exclure ces écritures des totaux dans `server/services/financial-journal.js` ; mettre à jour les fiches de suivi et ce registre ; ouvrir une PR ; lire l'état du CI.
+- Exclusions explicites : aucune modification de `server/services/payments.js` ; aucun écran, aucune route (étape 4) ; aucun déploiement ; aucune modification de `ci.yml`, de la production, de Neon ou de Render ; aucune règle ni réglage inséré (tout inactif par défaut).
+- Condition : aucun autre agent actif. Vérifié : aucune PR ouverte après la fusion de la PR n°62, branche principale au commit `e4fba2d`, migration 108 libre.
+- Preuves : **aucun test exécuté par l'agent** (pas d'accès à PostgreSQL ni à `npm test` dans la session) ; le diff du journal et de `services/index.js` a été relu commit par commit ; seul le contrôle `test` de la PR fera foi.
+- Expiration : à la fusion ou à la fermeture de la PR de l'étape 3.
