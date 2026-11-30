@@ -14,10 +14,12 @@ import { buildContactCentralRoutes } from "./routes/contact-central.js";
 import { buildExpirationRoutes } from "./routes/expirations.js";
 import { buildJournalRoutes } from "./routes/economy-journal.js";
 import { buildSplitRoutes } from "./routes/economy-split.js";
+import { buildWalletRoutes, buildStaffWalletRoutes } from "./routes/economy-wallets.js";
 import { buildContactRoutes } from "./routes/contact.js";
 import { buildVisitRoutes } from "./routes/visits.js";
 import { createContactMessages } from "./services/contact-messages.js";
 import { createFinancialJournal } from "./services/financial-journal.js";
+import { createWallets } from "./services/wallets.js";
 import { createVisitPlanning } from "./services/visit-planning.js";
 import { createEmailSender } from "./lib/email.js";
 import { readFile } from "node:fs/promises";
@@ -125,6 +127,13 @@ export function createApp({ services, config, logger = createLogger({ level: "er
   if (services.db && services.accounts) app.use("/api/staff/economy/journal", buildJournalRoutes({ journal: createFinancialJournal({ db: services.db, accounts: services.accounts }), requireUser, limiter }));
   // Moteur de répartition (TASK-011 étape 4) : règles versionnées, simulation, interrupteur ; permission « economie.commissions » revérifiée par le service.
   if (services.revenueSplit) app.use("/api/staff/economy/split", buildSplitRoutes({ split: services.revenueSplit, requireUser, limiter }));
+  // Portefeuilles de suivi (TASK-012 étape 1) : LECTURE SEULE, soldes issus du journal et des commissions d'apporteurs ; aucune route d'écriture ni de retrait.
+  // L'apporteur ne voit que le sien ; l'équipe voit tous les portefeuilles (permission « economie.commissions » revérifiée par le service).
+  if (services.db && services.accounts) {
+    const wallets = createWallets({ db: services.db, accounts: services.accounts });
+    app.use("/api/me/wallet", buildWalletRoutes({ wallets, requireUser, limiter }));
+    app.use("/api/staff/economy/wallets", buildStaffWalletRoutes({ wallets, requireUser, limiter }));
+  }
   // Formulaire de contact du bas de page : enregistré pour le personnel (même boîte que les formulaires de l'accueil),
   // avec un e-mail d'alerte en plus quand le fournisseur d'e-mail et CONTACT_EMAIL_TO sont configurés.
   if (services.db) {
