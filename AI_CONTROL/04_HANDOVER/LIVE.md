@@ -3,17 +3,16 @@
 Premier fichier à lire pour reprendre une tâche interrompue, même en fin de tâche. L'agent l'écrase (aucun historique ici, 25 lignes au plus), puis commit et push, après chaque étape terminée et avant de lancer la suivante.
 
 
-- Tâche : aucune tâche active. TASK-011 étape 1 (PR n°59) et ses correctifs (PR n°60, commit de fusion `024a7ca`, 2026-11-30) fusionnés ; clôture documentaire fusionnée avec cette PR.
-- Niveau d'accord : sans objet
-- Agent et session : Claude (claude.ai, projet « Ika So »), fin de tâche déclarée
-- Branche, PR, dernier commit poussé : `docs/task-011-cloture` (depuis `main` au commit `024a7ca`), PR de clôture documentaire
+- Tâche : TASK-011 étape 2, migration 107 (règles et répartitions)
+- Niveau d'accord : C
+- Agent et session : Claude (claude.ai, projet « Ika So »)
+- Branche, PR, dernier commit poussé : `feature/task-011-migration-107` (depuis `main` au commit `0be8804`), PR non créée
 - Étapes :
-  - [x] correctifs et 3 tests dans `server/lib/split-rules.js` et `test/split-rules.test.js` (PR n°60)
-  - [x] contrôle `test` de la PR n°60 : 2 contrôles réussis sur le commit `b2a6212` (tête fusionnée), conclusion relue par l'agent ; l'agent n'a pas lancé `npm test` lui-même ; contrôle sur `main` après fusion : non lu
-  - [x] fiches : `APPROVALS.md`, backlog, `ETAT_REPRISE_AGENT.md`
-  - [x] fusion de la PR n°60 (accord explicite du propriétaire)
-  - [ ] étape 2 (migration 107) : autorisation de niveau C attendue
-- Prochaine action exacte : aucune sans autorisation du propriétaire
-- Modifications locales non poussées : aucune
-- Blocage ou décision attendue de l'utilisateur : autorisation de niveau C pour l'étape 2
+  - [x] verrou posé (ce commit)
+  - [ ] migration 107, retour arrière 107, test `test/split-rules-pg.test.js`
+  - [ ] fiches : `APPROVALS.md`, backlog, fiche TASK-011, `ETAT_REPRISE_AGENT.md`, `LIVE.md`, `CURRENT_TASK.md`
+  - [ ] PR créée par le propriétaire, contrôle `test` lu
+- Prochaine action exacte : pousser la migration, le retour arrière et le test
+- Modifications locales non poussées : migration, retour arrière et test écrits et essayés dans le bac à sable de l'agent (PostgreSQL 16), pas encore poussés
+- Blocage ou décision attendue de l'utilisateur : aucun pour l'instant ; sauvegarde ou branche Neon avant tout déploiement de la 107
 - Dernière mise à jour (UTC) : 2026-11-30
