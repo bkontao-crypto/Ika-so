@@ -1,6 +1,6 @@
 # Tâche en cours
 
-- ID et titre : aucune tâche active. Dernière tâche : TASK-011 correctifs de l'étape 1 (validation des clés de condition, tri binaire, motif « plafond nul »), PR n°60, `FUSIONNÉE` une fois cette PR fusionnée (branche `fix/task-011-regles-validation`).
+- ID et titre : aucune tâche active. Dernière tâche : TASK-011 correctifs de l'étape 1 (validation des clés de condition, tri binaire, motif « plafond nul »), PR n°60, `FUSIONNÉE` le 2026-11-30 (commit `024a7ca`), puis clôture documentaire (branche `docs/task-011-cloture`), `FUSIONNÉE` une fois sa PR fusionnée.
 - Statut : aucune tâche `EN COURS`
 - Agent actif : aucun
 - Branche : aucune
