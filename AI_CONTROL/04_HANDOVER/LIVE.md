@@ -3,16 +3,16 @@
 Premier fichier à lire pour reprendre une tâche interrompue, même en fin de tâche. L'agent l'écrase (aucun historique ici, 25 lignes au plus), puis commit et push, après chaque étape terminée et avant de lancer la suivante.
 
 
-- Tâche : aucune tâche active. TASK-011 étape 4 (routes et écran) est fusionnée ; TASK-011 terminée.
+- Tâche : aucune tâche active. TASK-011 (moteur de répartition) terminée et fusionnée : étapes 1 à 4 (PR n°59, 60, 62, 64, 65 ; `main` au commit `9bd5c0f`).
 - Niveau d'accord : sans objet
-- Agent et session : Claude Code (reprise du 2026-11-30), fin de tâche déclarée
-- Branche, PR, dernier commit poussé : `feature/task-011-etape4-ecran` (depuis `main` au commit `894c06f`)
+- Agent et session : Claude Code (reprise du 2026-11-30), **pause déclarée** (limite de tokens), passation faite
+- Branche, PR, dernier commit poussé : `docs/passation-2026-11-30` (fiches seules)
 - Étapes :
-  - [x] routes `server/routes/economy-split.js`, compléments du service, journal d'audit
-  - [x] écran `public/js/owner/v-split.js`, menu, ventilation dans l'écran du journal
-  - [x] tests ; `npm test` 750/750 ; recette navigateur (clair, sombre, mobile)
-  - [x] fiches
-- Prochaine action exacte : aucune sans autorisation du propriétaire
+  - [x] TASK-011 étapes 1 à 4 fusionnées ; `npm test` 750/750 en local ; recette navigateur de l'écran « Règles de répartition »
+  - [ ] déploiement manuel sur Render, après sauvegarde ou branche Neon (décision du propriétaire)
+  - [ ] prochaine tâche : à autoriser par le propriétaire
+- Prochaine action exacte : aucune sans autorisation du propriétaire. Proposition : fiche `À PROPOSER` du lot 4 de la Phase 5 (portefeuilles, cahier d'ordonnance §20), sans code.
 - Modifications locales non poussées : aucune
-- Blocage ou décision attendue de l'utilisateur : fusion de la PR de l'étape 4 ; prochaine tâche ; état de la production (Auto-Deploy Render, sauvegarde Neon)
+- Blocage ou décision attendue de l'utilisateur : prochaine tâche ; date du déploiement manuel (migration 107 et moteur de répartition non en ligne : Auto-Deploy Render désactivé, déclaré le 2026-11-30)
+- Points d'attention pour l'agent entrant : moteur de répartition inactif par défaut (interrupteur `revenue_split` coupé, aucune règle) ; toutes les parts des bénéficiaires sont en `PARTNER_COMMISSION` (un type de bénéficiaire demanderait une migration 108) ; seuls les paiements de commandes sont répartis ; prochaine migration libre : 108.
 - Dernière mise à jour (UTC) : 2026-11-30
