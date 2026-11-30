@@ -1365,6 +1365,9 @@ router.get("/staff/owner/places", async (req, res) => { res.setHeader("Cache-Con
   router.put("/staff/economy/referral/rates", async (req, res) => res.json(await services.referrals.saveRate(requireUser(req), {
     activity: clean(req.body?.activity, 40), country: clean(req.body?.country, 2), amount: req.body?.amount, active: req.body?.active, confirm: req.body?.confirm === true })));
   router.post("/staff/economy/referral/partners/:id/decision", async (req, res) => res.json(await services.referrals.decidePartner(requireUser(req), id(req), { action: clean(req.body?.action, 20), note: clean(req.body?.note, 500) })));
+  // Interrupteur « referral_journal » (TASK-012 étape 2) : écriture des commissions validées au journal financier ; coupé par défaut.
+  router.get("/staff/economy/referral/journal", async (req, res) => { res.setHeader("Cache-Control", "no-store"); res.json(await services.referralJournal.status(requireUser(req))); });
+  router.put("/staff/economy/referral/journal", async (req, res) => res.json(await services.referralJournal.setEnabled(requireUser(req), req.body?.enabled, { confirm: req.body?.confirm === true })));
   router.post("/staff/economy/referral/commissions/:id/decision", async (req, res) => res.json(await services.referrals.decideCommission(requireUser(req), id(req), { to: clean(req.body?.to, 20), note: clean(req.body?.note, 500) })));
   router.post("/staff/economy/referral/disputes/:id/decision", async (req, res) => res.json(await services.referrals.decideDispute(requireUser(req), id(req), { accept: req.body?.accept === true, note: clean(req.body?.note, 500) })));
   router.get("/me/publication-credits", async (req, res) => { res.setHeader("Cache-Control", "no-store"); res.json(await services.publicationCredits.balance(requireUser(req))); });

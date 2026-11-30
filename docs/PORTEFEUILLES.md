@@ -7,7 +7,7 @@ Un portefeuille est un **suivi** de ce qui est dû à un apporteur. Ce n'est ni 
 
 ## Sources (jamais mélangées)
 - **Journal** (`ika_financial_entries`) : `journal[]`, une ligne par devise ET par nature (essai `fake` ou réel). Pour le bénéficiaire = identifiant du partenaire : `commissions` (écritures `PARTNER_COMMISSION`), `payouts` (écritures `PAYOUT`, négatives, aucune écrite à ce jour), `available` = commissions + payouts, `paid` = opposé des payouts.
-- **Commissions d'apporteurs** (`ika_referral_commissions`) : `referral[]`, une ligne par devise avec `pending`, `validated`, `blocked`, `cancelled`. Ce circuit ne passe pas encore par le journal (décision du 2026-11-29) : une commission validée n'entre dans le « disponible » qu'après l'étape 2.
+- **Commissions d'apporteurs** (`ika_referral_commissions`) : `referral[]`, une ligne par devise avec `pending`, `validated`, `blocked`, `cancelled`. Depuis l'étape 2 (migration 108), une commission **validée** est écrite au journal (`PARTNER_COMMISSION`, origine `REFERRAL`) si l'interrupteur `referral_journal` est ouvert, et entre alors dans le « disponible ». Les commissions validées avant, ou pendant que l'interrupteur était coupé, n'y entrent qu'avec la reprise de l'étape 4.
 - Aucune somme entre devises, ni entre essai et réel.
 
 ## Routes (lecture seule, montées dans `server/app.js`)
@@ -19,4 +19,4 @@ Un portefeuille est un **suivi** de ce qui est dû à un apporteur. Ce n'est ni 
 ## Limites connues
 - Les parts de répartition d'un bénéficiaire dont le texte libre n'est pas un identifiant de partenaire restent visibles dans le journal mais n'ont pas de portefeuille.
 - Pas de pagination de l'historique (50 dernières, `historyTruncated`), pas d'index sur `beneficiary` (index = migration, niveau C, seulement si la lenteur apparaît).
-- Pas d'écran : étape 3. Écriture des commissions validées au journal : étape 2 (migration 108 éventuelle, niveau C).
+- Pas d'écran : étape 3. Écriture des commissions validées au journal : étape 2, voir `docs/COMMISSIONS_APPORTEURS_JOURNAL.md`.

@@ -181,3 +181,11 @@ Une autorisation ne s'étend pas automatiquement à une autre tâche, à la prod
 - Exclusions explicites : aucun code, aucune migration (la 108 n'est pas créée), aucune autorisation de l'étape 1 ni des suivantes ; aucune modification de `ci.yml`, de la production, de Neon ou de Render.
 - Condition : aucun autre agent actif. Vérifié : aucune PR ouverte, verrou « aucune tâche active », branche principale au commit `5b31902`.
 - Expiration : à la fusion de cette PR. L'étape 1 de TASK-012 reste à autoriser séparément.
+
+### TASK-012 étape 2 : commissions d'apporteurs au journal (migration 108)
+- Date : 2026-11-30.
+- Formulation : réponse au formulaire « Quelle tâche autorisez-vous ? » : « TASK-012 étape 2 (migration 108 éventuelle, niveau C) ».
+- Niveau : C (migration) : le propriétaire fusionne ; sauvegarde ou branche Neon avant tout déploiement.
+- Opérations autorisées : branche `feature/task-012-etape2-journal` ; migration 108 et son retour arrière ; service, route d'interrupteur, tests, documentation, fiches ; PR ; lecture du CI.
+- Exclusions : aucune fusion par l'agent ; aucun déploiement ; ni écran de portefeuille (étape 3) ni reprise d'historique (étape 4) ; aucune modification de `ci.yml`, de la production, de Neon ou de Render.
+- Condition : aucun autre agent actif. Vérifié : aucune PR ouverte, verrou libre, branche principale au commit `0f4f944`, dernière migration 107.

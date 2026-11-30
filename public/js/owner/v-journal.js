@@ -26,7 +26,10 @@ export function journalView() {
       h("ul", { class: "stack" }, g.byType.map((t) => h("li", { class: "small" }, `${TYPE_LABEL[t.type] ?? t.type} · ${nf(t.count)} · ${signed(t.net, g.currency)}`))),
       // Ventilation du moteur de répartition (origine « SPLIT ») : hors des entrées, sorties et net, pour ne pas compter deux fois un encaissement.
       g.split?.length ? h("div", { class: "stack" }, h("small", { class: "tiny muted" }, "Ventilation (répartition, hors totaux)"),
-        h("ul", { class: "stack" }, g.split.map((t) => h("li", { class: "small" }, `${TYPE_LABEL[t.type] ?? t.type} · ${nf(t.count)} · ${signed(t.net, g.currency)}`)))) : null)));
+        h("ul", { class: "stack" }, g.split.map((t) => h("li", { class: "small" }, `${TYPE_LABEL[t.type] ?? t.type} · ${nf(t.count)} · ${signed(t.net, g.currency)}`)))) : null,
+      // Commissions d'apporteurs (origine « REFERRAL », TASK-012 étape 2) : sommes dues aux apporteurs, hors des entrées, sorties et net.
+      g.referral?.length ? h("div", { class: "stack" }, h("small", { class: "tiny muted" }, "Commissions d'apporteurs (hors totaux)"),
+        h("ul", { class: "stack" }, g.referral.map((t) => h("li", { class: "small" }, `${TYPE_LABEL[t.type] ?? t.type} · ${nf(t.count)} · ${signed(t.net, g.currency)}`)))) : null)));
   }
 
   function entriesTable() {

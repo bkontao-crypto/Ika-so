@@ -2,17 +2,16 @@
 
 Premier fichier à lire pour reprendre une tâche interrompue, même en fin de tâche. L'agent l'écrase (aucun historique ici, 25 lignes au plus), puis commit et push, après chaque étape terminée et avant de lancer la suivante.
 
-
-- Tâche : aucune tâche active. TASK-012 étape 1 (portefeuilles, lecture des soldes) fusionnée (PR n°68), `RÉALISÉ, NON VÉRIFIÉ` par l'agent
+- Tâche : aucune tâche active. TASK-012 étape 2 (migration 108) réalisée, PR n°71 `PRÊTE À VALIDER` (niveau C : fusion par le propriétaire)
 - Niveau d'accord : sans objet
-- Agent et session : Claude (chat claude.ai, 2026-11-30), session terminée après fusion
-- Branche, PR, dernier commit poussé : `main` après fusion de la PR n°68 (branche `feature/task-012-portefeuilles-lecture`)
+- Agent et session : Claude (claude.ai, 2026-11-30), session terminée après ouverture de la PR
+- Branche : `feature/task-012-etape2-journal` (PR n°71)
 - Étapes :
-  - [x] TASK-012 étape 1 : service, routes, test PostgreSQL, documentation, fusion (accord du propriétaire)
-  - [ ] consigner le résultat chiffré de `npm test` local sur `main` (propriétaire : « déjà fait », nombre non communiqué)
-  - [ ] TASK-012 étape 2 (migration 108 éventuelle, niveau C) ou étape 3 (écrans) : à autoriser
-- Prochaine action exacte : aucune sans autorisation du propriétaire (étape 2 ou 3 de la fiche `AI_CONTROL/03_TASKS/TASK-012_PORTEFEUILLES.md`).
+  - [x] Étape 2 : migration 108 et retour arrière, `server/services/referral-journal.js`, interrupteur, test PostgreSQL, documentation
+  - [ ] Fusion de la PR n°71 par le propriétaire
+  - [ ] Étape 3 (écrans) ou étape 4 (reprise de l'historique) : à autoriser
+- Prochaine action exacte : aucune sans autorisation du propriétaire.
 - Modifications locales non poussées : aucune
-- Blocage ou décision attendue de l'utilisateur : choix entre étape 2 et étape 3 ; résultat chiffré des tests ; déploiement manuel Render (migrations 106 et 107, routes de portefeuille non en ligne)
-- Points d'attention pour l'agent entrant : le test `test/wallet-lecture-pg.test.js` a été écrit sans exécution par l'agent (insertions SQL directes dans les tables des apporteurs et du journal) ; les commissions validées des apporteurs n'entrent pas dans le « disponible » avant l'étape 2 ; prochaine migration libre : 108.
+- Blocage ou décision attendue de l'utilisateur : fusion de la PR n°71 ; déploiement manuel Render (106, 107, 108) précédé d'une sauvegarde Neon
+- Points d'attention pour l'agent entrant : interrupteur `referral_journal` coupé par défaut ; une reprise est écrite même interrupteur coupé si la commission a un solde ; prochaine migration libre : 109.
 - Dernière mise à jour (UTC) : 2026-11-30
