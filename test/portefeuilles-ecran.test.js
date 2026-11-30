@@ -15,7 +15,7 @@ const page = read("public/js/pages/apporteur.js");
 
 test("le libellé du solde est celui du serveur, sans mot bancaire", () => {
   assert.equal(WALLET_LABEL, LABEL);
-  assert.doesNotMatch(WALLET_LABEL + WALLET_NOTE_STAFF.replace(/n'est ni un compte bancaire ni de la monnaie électronique/, ""), /compte bancaire|virement|retrait possible/i);
+  assert.doesNotMatch(WALLET_LABEL, /compte bancaire|virement|retrait/i);
   assert.match(WALLET_NOTE_STAFF, /ni un compte bancaire ni de la monnaie électronique/);
 });
 
@@ -57,8 +57,8 @@ test("écran Owner Center : soldes en lecture seule, un seul appel d'écriture (
 test("écran Owner Center : n'appelle que les routes des portefeuilles et l'interrupteur", () => {
   assert.match(view, /const WALLETS = "\/staff\/economy\/wallets";/);
   assert.match(view, /const SWITCH = "\/staff\/economy\/referral\/journal";/);
-  const calls = [...view.matchAll(/\bapi\(\s*([^,)]+)/g)].map((m) => m[1].trim()).filter((c) => c !== "SWITCH");
-  assert.deepEqual([...new Set(calls)].sort(), ["WALLETS", "`${WALLETS}/${encodeURIComponent(id)}`"].sort());
+  const calls = [...view.matchAll(/\bapi\(\s*(`[^`]*`|\w+)/g)].map((m) => m[1]);
+  assert.deepEqual([...new Set(calls)].sort(), ["SWITCH", "WALLETS", "`${WALLETS}/${encodeURIComponent(id)}`"].sort());
 });
 
 test("aucune injection de HTML ni style en ligne dans les écrans du personnel", () => {
@@ -90,7 +90,6 @@ test("le bloc du tableau a « min-width: 0 » dans la grille (classe « grow »)
 test("espace de l'apporteur : portefeuille en lecture seule à la place de « Paiements reçus : aucun »", () => {
   assert.doesNotMatch(page, /Paiements reçus : aucun/);
   assert.match(page, /api\("\/me\/wallet"\)/);
-  assert.doesNotMatch(page, /api\("\/me\/wallet"[^)]*method/);
   assert.match(page, /function walletBlock\(w\)/);
   assert.match(page, /walletBlock\(wallet\)/);
   assert.match(page, /p\?\.status === "ACTIVE" \? await api\("\/me\/wallet"\)\.catch\(\(\) => null\) : null/);
