@@ -189,3 +189,13 @@ Une autorisation ne s'étend pas automatiquement à une autre tâche, à la prod
 - Opérations autorisées : branche `feature/task-012-etape2-journal` ; migration 108 et son retour arrière ; service, route d'interrupteur, tests, documentation, fiches ; PR ; lecture du CI.
 - Exclusions : aucune fusion par l'agent ; aucun déploiement ; ni écran de portefeuille (étape 3) ni reprise d'historique (étape 4) ; aucune modification de `ci.yml`, de la production, de Neon ou de Render.
 - Condition : aucun autre agent actif. Vérifié : aucune PR ouverte, verrou libre, branche principale au commit `0f4f944`, dernière migration 107.
+
+### TASK-013 : resynchronisation des fiches de suivi et proposition de la suite de l'ordonnance
+- Date : 2026-11-30.
+- Formulation : « ok fait les 2 », après l'état des lieux comparé au cahier d'ordonnance et la proposition de l'agent de mettre les fiches de suivi en ordre et de proposer la suite.
+- Niveau : A (documentation seule : aucun code, aucune migration, aucun workflow, aucune dépendance) : le propriétaire fusionne.
+- Opérations autorisées : branche `docs/task-013-resync-ordonnance` ; corriger `ETAT_REPRISE_AGENT.md`, `SUIVI_EXECUTION.md` (tableau « Système économique »), `TASK_BACKLOG.md` (ligne TASK-012, lignes TASK-013 à TASK-018), `CURRENT_TASK.md`, `LIVE.md` et ce registre ; ouvrir une PR ; lire l'état du CI.
+- Exclusions explicites : aucune fusion par l'agent ; aucun code, aucune migration, aucune modification de `ci.yml`, de la production, de Neon ou de Render ; fiches TASK-011 et TASK-012 inchangées ; script de reprise non exécuté ; TASK-014 à TASK-018 non autorisées (statut `À PROPOSER`) ; formulations d'accord de TASK-012 étapes 1, 3 et 4 non consignées ici : à confirmer par le propriétaire.
+- Condition : aucun autre agent actif. Vérifié : aucune autre PR ouverte, branche principale au commit `4b081ac` à la création de la branche.
+- Preuves : 2 contrôles `test` réussis sur le SHA de tête `9ff4cca` de la PR n°76 (conclusion relue via l'API, détail non lu) ; aucun `npm test` lancé par l'agent ; les résultats chiffrés repris du backlog et de `SUIVI_EXECUTION.md` ne sont pas revus par l'agent.
+- Expiration : à la fusion ou à la fermeture de la PR n°76.
