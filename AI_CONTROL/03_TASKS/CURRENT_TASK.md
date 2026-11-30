@@ -1,6 +1,6 @@
 # Tâche en cours
 
-- ID et titre : aucune tâche active. Dernière tâche : TASK-011 étape 2 (migration 107 : règles et répartitions du moteur de répartition), `FUSIONNÉE` une fois sa PR fusionnée par le propriétaire (branche `feature/task-011-migration-107`). Migration 107 non déployée.
+- ID et titre : aucune tâche active. Dernière tâche : TASK-011 étape 2 (migration 107 : règles et répartitions du moteur de répartition), `FUSIONNÉE` (PR n°62, commit de fusion `e4fba2d`, vérification après fusion (Claude Code, 2026-11-30) : `npm test` 743/743 sur PostgreSQL 16 local au commit de fusion `e4fba2d`, `stamp-sw:check` à jour ; 2 contrôles `test` réussis sur la PR n°62). Migration 107 en production : non vérifiée (si l'Auto-Deploy de Render est actif, elle s'applique au démarrage du serveur ; sauvegarde ou branche Neon à confirmer par le propriétaire).
 - Statut : aucune tâche `EN COURS`
 - Agent actif : aucun
 - Branche : aucune
