@@ -1,13 +1,13 @@
 # Tâche en cours
 
-- ID et titre : aucune tâche active. Dernière tâche : TASK-012 étape 1 (portefeuilles, lecture des soldes, sans migration), `FUSIONNÉE` avec l'accord du propriétaire le 2026-11-30 (PR n°68). Statut de vérification : RÉALISÉ, NON VÉRIFIÉ par l'agent (voir `ETAT_REPRISE_AGENT.md`).
+- ID et titre : aucune tâche active. Dernière tâche : TASK-011 correctifs de l'étape 1 (validation des clés de condition, tri binaire, motif « plafond nul »), PR n°60, `FUSIONNÉE` le 2026-11-30 à 00h31 UTC par le propriétaire ; clôture du backlog : branche `docs/task-011-backlog-cloture`.
 - Statut : aucune tâche `EN COURS`
 - Agent actif : aucun
 - Branche : aucune
 - Autorisation : aucune pour une nouvelle tâche. Une tâche du backlog n'est pas autorisée tant que l'utilisateur ne l'a pas dit.
 - Niveau d'accord : sans objet
 - Périmètre : néant
-- Prochaine action exacte : attendre l'autorisation du propriétaire pour TASK-012 étape 2 (migration 108 éventuelle, niveau C) ou étape 3 (écrans), fiche `AI_CONTROL/03_TASKS/TASK-012_PORTEFEUILLES.md`. Production : l'Auto-Deploy de Render est désactivé (déclaré le 2026-11-30) ; les migrations 106 et 107 et les routes de portefeuille ne sont pas en ligne tant qu'un déploiement manuel n'a pas eu lieu. Avant ce déploiement : sauvegarde ou branche Neon.
+- Prochaine action exacte : attendre l'autorisation de niveau C du propriétaire pour TASK-011 étape 2 (migration 107, sauvegarde ou branche Neon avant déploiement). À traiter dans l'étape 3 : suivre le cumul des remboursements ; normaliser (casse, espaces) la détection des bénéficiaires en double.
 
 ## Pour démarrer une tâche
 1. Lire `AI_CONTROL/00_START_HERE.md`, `AI_CONTROL/04_HANDOVER/LIVE.md` et `ETAT_REPRISE_AGENT.md`.
@@ -19,4 +19,4 @@
 - Réglages GitHub : confirmer les règles de la branche principale et la suppression automatique des branches fusionnées.
 - Confirmer que « Auto-Deploy » est sur Off dans Render.
 - Adresse e-mail Git à corriger (signalée par l'audit de TASK-000).
-- Sauvegarde ou branche Neon avant le déploiement des migrations 106 et 107.
+- Sauvegarde ou branche Neon avant le déploiement de la migration 106.
