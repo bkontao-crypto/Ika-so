@@ -133,3 +133,24 @@ Une autorisation ne s'étend pas automatiquement à une autre tâche, à la prod
 - Condition : aucun autre agent actif. Vérifié : aucune PR ouverte à la création de la branche, branche principale au commit `ae69d81`.
 - Preuves : 2 contrôles `test` réussis sur le commit `19cb8f6` (code et tests), relus par l'agent ; l'agent n'a pas lancé `npm test` lui-même ; les commits suivants ne touchent que des fiches de suivi.
 - Expiration : à la fusion ou à la fermeture de la PR n°60.
+- État : expirée le 2026-11-30 (PR n°60 fusionnée, commit de fusion `024a7ca`, par Claude (claude.ai) sur demande explicite du propriétaire : « Continuez et fusionne ». Vérifié avant la fusion : 2 contrôles `test` réussis sur le SHA de tête `b2a6212`, aucune autre PR ouverte ; fusion en commit de fusion avec `expectedHeadSha`).
+
+### TASK-011 clôture documentaire (après la PR n°60)
+- Date : 2026-11-30.
+- Formulation : « Prochaine tâche » après la proposition de l'agent (fiches périmées : `LIVE.md`, backlog, `ETAT_REPRISE_AGENT.md`) ; création de la PR n°61 par le propriétaire, qui a demandé la fusion (« C'est fait et fusionne »).
+- Niveau : A (documentation seule).
+- Opérations autorisées : branche `docs/task-011-cloture` ; corriger `LIVE.md`, `CURRENT_TASK.md`, la ligne TASK-011 et le tableau « Agents » du backlog, `ETAT_REPRISE_AGENT.md` ; ouvrir une PR ; lire l'état du CI.
+- Exclusions explicites : aucun code, aucune migration ; aucune modification de `ci.yml`, de la production, de Neon ou de Render.
+- Condition : aucun autre agent actif. Vérifié : aucune PR ouverte, branche principale au commit `024a7ca`.
+- Expiration : à la fusion de la PR n°61.
+- État : expirée le 2026-11-30 (PR n°61 fusionnée, commit de fusion `0be8804`, par Claude (claude.ai) sur demande explicite ; 2 contrôles `test` réussis sur le SHA de tête `8012b3d`).
+
+### TASK-011 étape 2 : migration 107 (règles et répartitions)
+- Date : 2026-11-30.
+- Formulation : « Prochaine tâche je vous autorise », puis réponse au formulaire de confirmation « Autorisez-vous TASK-011 étape 2 : migration 107 (tables ika_split_rules et ika_split_allocations, retour arrière, interrupteur désactivé par défaut), sans déploiement ni fusion par moi ? » : « Oui, niveau C accordé ».
+- Niveau : C (la PR porte une migration) : le propriétaire fusionne ; sauvegarde ou branche Neon avant tout déploiement.
+- Opérations autorisées : branche `feature/task-011-migration-107` ; créer `migrations/107_repartition_revenus.sql`, `scripts/rollback/107_repartition_revenus_down.sql` et `test/split-rules-pg.test.js` ; mettre à jour les fiches de suivi et ce registre ; ouvrir une PR ; lire l'état du CI.
+- Exclusions explicites : aucune fusion par l'agent sans nouvel accord explicite ; aucun déploiement ; aucun service, route, écran ni écriture au journal (étapes 3 et 4) ; aucune modification de `ci.yml`, de la production, de Neon ou de Render ; aucune règle insérée (tout inactif par défaut).
+- Condition : aucun autre agent actif. Vérifié : aucune PR ouverte, branche principale au commit `0be8804`, dernière migration 106, 107 libre.
+- Preuves : voir `LIVE.md` et la fiche TASK-011 (essais locaux sur PostgreSQL 16 ; contrôle `test` de la PR à lire).
+- Expiration : à la fusion ou à la fermeture de la PR de l'étape 2.
