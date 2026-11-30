@@ -2,10 +2,10 @@
 
 - ID : TASK-011
 - Titre : TASK-002 lot 3 : moteur de répartition des revenus (cahier d'ordonnance §21)
-- Statut : étape 1 `FUSIONNÉE` (règles pures, branche `feature/task-011-regles-repartition`) ; étapes 2 à 4 `À PROPOSER`
+- Statut : étape 1 `FUSIONNÉE` (PR n°59, correctifs PR n°60) ; étape 2 `FUSIONNÉE` (migration 107, PR n°62, commit de fusion `e4fba2d`) ; étapes 3 et 4 `À PROPOSER`
 - Agent actif : aucun
 - Préparation : Claude Code, 2026-11-29 (formulaire « Fiche À PROPOSER »). Voir `AI_CONTROL/09_DECISIONS/APPROVALS.md`.
-- Autorisation d'exécution : étape 1 accordée (« CONTINUER TASK-011 étape 1 », 2026-11-29, niveau A, sans migration). Étapes 2 à 4 : **non accordées** ; l'étape 2 (migration 107) est de niveau C : accord explicite du propriétaire, fusion par lui, sauvegarde ou branche Neon avant déploiement.
+- Autorisation d'exécution : étape 1 accordée (« CONTINUER TASK-011 étape 1 », 2026-11-29, niveau A, sans migration). Étape 2 accordée puis fusionnée (voir `APPROVALS.md`, « TASK-011 étape 2 ») ; étapes 3 et 4 : **non accordées**. Rappel historique : l'étape 2 (migration 107) est de niveau C : accord explicite du propriétaire, fusion par lui, sauvegarde ou branche Neon avant déploiement.
 
 ## Objectif
 Répartir chaque encaissement entre IKA SÔ et un ou plusieurs bénéficiaires (partenaire, agence, tiers), selon des règles configurables, figées au moment de la transaction, et écrire le résultat dans le journal financier en ajout seul. Exemple du cahier : commission de 10 000 FCFA, IKA SÔ 60 % = 6 000, partenaire 40 % = 4 000.
@@ -17,7 +17,7 @@ Montant fixe ; pourcentage ; plusieurs bénéficiaires ; priorité des règles ;
 - Journal `ika_financial_entries` (migration 106) : ajout seul (déclencheurs), types déjà prévus `PLATFORM_REVENUE`, `PARTNER_COMMISSION`, `AGENCY_COMMISSION`, `THIRD_PARTY_DUE`, `ADJUSTMENT` ; champ `beneficiary` (`IKA` ou identifiant) ; `reverses_id` ; encaissement `COLLECTION` et `REFUND` écrits par déclencheur sur `ika_payments`.
 - Lecture du journal et écran Owner Center : TASK-008, `VÉRIFIÉE`.
 - Commissions des apporteurs (migrations 104 et 105) : barème copié dans `rate_snapshot` au moment de l'apport, validation manuelle par l'équipe, statuts `PENDING` / `VALIDATED` / `BLOCKED` / `CANCELLED`. Elles ne passent pas encore par le journal (lot 4 prévu).
-- Dernière migration : 106. Prochaine libre : 107 (à revérifier dans `migrations/` et les PR ouvertes avant de la nommer).
+- Dernière migration : 107 (`migrations/107_repartition_revenus.sql`, PR n°62). Prochaine libre : 108, à revérifier avant de la nommer.
 - Toute monétisation est désactivée par défaut ; chaque fonctionnalité a son propre interrupteur (règle du propriétaire).
 
 ## Proposition de découpage (chaque étape en PR distincte)
@@ -54,4 +54,4 @@ Portefeuilles et soldes (lot 4), retraits et versements (lot 5), transactions im
 - Paiements en XOF seulement aujourd'hui : le multidevise est testé, pas exercé en réel.
 
 ## Prochaine action exacte
-Questions tranchées (voir « Décisions du propriétaire »). Étape 1 faite (`server/lib/split-rules.js`, `test/split-rules.test.js`, `npm test` 739/739 en local). Suite : le propriétaire accorde, ou non, le niveau C pour l'étape 2 (migration 107). Aucun code de l'étape 2 avant cela. Correction : une version antérieure de cette fiche indiquait à tort « niveau C » pour l'étape 1, qui est de niveau A (aucune migration).
+Questions tranchées (voir « Décisions du propriétaire »). Étape 1 faite (`server/lib/split-rules.js`, `test/split-rules.test.js`, `npm test` 739/739 en local). Étape 2 fusionnée (PR n°62) ; vérification après fusion (Claude Code, 2026-11-30) : `npm test` 743/743 sur PostgreSQL 16 local au commit de fusion `e4fba2d`, `stamp-sw:check` à jour ; 2 contrôles `test` réussis sur la PR n°62. Migration 107 en production : non vérifiée (si l'Auto-Deploy de Render est actif, elle s'applique au démarrage du serveur ; sauvegarde ou branche Neon à confirmer par le propriétaire). Suite : étape 3 (service et écriture des parts au journal) `À PROPOSER`, en attente de l'autorisation du propriétaire. Aucun code de l'étape 2 avant cela. Correction : une version antérieure de cette fiche indiquait à tort « niveau C » pour l'étape 1, qui est de niveau A (aucune migration).

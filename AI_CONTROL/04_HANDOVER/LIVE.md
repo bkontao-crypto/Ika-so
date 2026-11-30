@@ -11,9 +11,9 @@ Premier fichier à lire pour reprendre une tâche interrompue, même en fin de t
   - [x] migration 107, retour arrière 107, test `test/split-rules-pg.test.js`
   - [x] essais locaux de l'agent (PostgreSQL 16) : `npm test` 743/743, `stamp-sw:check` à jour ; 107 appliquée deux fois, retour arrière deux fois, réappliquée
   - [x] fiches : `APPROVALS.md`, backlog, fiche TASK-011, `ETAT_REPRISE_AGENT.md`
-  - [ ] contrôle `test` de la PR : à lire après sa création
-  - [ ] déploiement de la 107 : non fait ; sauvegarde ou branche Neon avant
+  - [x] contrôle `test` de la PR n°62 : 2 réussis ; PR fusionnée par le propriétaire (commit `e4fba2d`) ; vérification après fusion (Claude Code, 2026-11-30) : `npm test` 743/743 sur PostgreSQL 16 local au commit de fusion `e4fba2d`, `stamp-sw:check` à jour ; 2 contrôles `test` réussis sur la PR n°62
+  - [ ] déploiement de la 107 : non vérifié depuis les agents ; sauvegarde ou branche Neon à confirmer par le propriétaire
 - Prochaine action exacte : aucune sans autorisation du propriétaire (étape 3 de TASK-011 `À PROPOSER`)
 - Modifications locales non poussées : aucune
-- Blocage ou décision attendue de l'utilisateur : fusion de la PR de l'étape 2 (niveau C, par lui) ; autorisation pour l'étape 3
+- Blocage ou décision attendue de l'utilisateur : confirmer l'état de la production (Auto-Deploy Render, sauvegarde Neon) ; autorisation pour l'étape 3
 - Dernière mise à jour (UTC) : 2026-11-30
