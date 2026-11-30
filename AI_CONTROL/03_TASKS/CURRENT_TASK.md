@@ -1,13 +1,13 @@
 # Tâche en cours
 
-- ID et titre : TASK-011 étape 2 — migration 107 (règles et répartitions du moteur de répartition des revenus)
-- Statut : `EN COURS`
-- Agent actif : Claude (claude.ai, projet « Ika So »)
-- Branche : `feature/task-011-migration-107`
-- Autorisation : formulaire du 2026-11-30 (« Oui, niveau C accordé » : migration 107, sans déploiement ni fusion par l'agent), niveau C (expire à la fusion)
-- Niveau d'accord : C
-- Périmètre : `migrations/107_repartition_revenus.sql`, `scripts/rollback/107_repartition_revenus_down.sql`, `test/split-rules-pg.test.js`, fiches de suivi. Aucun service, aucune route, aucun écran (étapes 3 et 4), aucun déploiement.
-- Prochaine action exacte : écrire la migration, le retour arrière et le test, puis PR (fusion par le propriétaire).
+- ID et titre : aucune tâche active. Dernière tâche : TASK-011 étape 2 (migration 107 : règles et répartitions du moteur de répartition), `FUSIONNÉE` une fois sa PR fusionnée par le propriétaire (branche `feature/task-011-migration-107`). Migration 107 non déployée.
+- Statut : aucune tâche `EN COURS`
+- Agent actif : aucun
+- Branche : aucune
+- Autorisation : aucune pour une nouvelle tâche. Une tâche du backlog n'est pas autorisée tant que l'utilisateur ne l'a pas dit.
+- Niveau d'accord : sans objet
+- Périmètre : néant
+- Prochaine action exacte : l'étape 3 de TASK-011 (service et écriture des parts au journal, tests PostgreSQL) est `À PROPOSER` : attendre l'autorisation du propriétaire et son niveau. À traiter dans l'étape 3 : suivre le cumul des remboursements ; normaliser (casse, espaces) la détection des bénéficiaires en double ; ajouter l'origine `SPLIT` au journal ; désactiver l'ancienne version avant d'activer la suivante (un seul index d'activation unique, pas d'activation simultanée dans une même instruction).
 
 ## Pour démarrer une tâche
 1. Lire `AI_CONTROL/00_START_HERE.md`, `AI_CONTROL/04_HANDOVER/LIVE.md` et `ETAT_REPRISE_AGENT.md`.
@@ -19,4 +19,4 @@
 - Réglages GitHub : confirmer les règles de la branche principale et la suppression automatique des branches fusionnées.
 - Confirmer que « Auto-Deploy » est sur Off dans Render.
 - Adresse e-mail Git à corriger (signalée par l'audit de TASK-000).
-- Sauvegarde ou branche Neon avant le déploiement de la migration 106.
+- Sauvegarde ou branche Neon avant le déploiement des migrations 106 et 107.
