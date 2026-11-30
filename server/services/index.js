@@ -33,6 +33,7 @@ import { createOrders } from "./orders.js";
 import { createReferrals } from "./referral.js";
 import { createPublicationCredits } from "./publication-credits.js";
 import { registerEconomyActivators } from "./economy-activators.js";
+import { createRevenueSplit } from "./revenue-split.js";
 import { createPremiumRequests } from "./premium-requests.js";
 import { createStarBadge } from "./star-badge.js";
 import { createRuleExceptions } from "./rule-exceptions.js";
@@ -137,6 +138,11 @@ export function createServices({ db, config, sendSms, paymentProvider, notifiers
   const phoneRequired = async (userId) => (await ruleExceptions.official()).phoneConfirmedForPremium && !(await ruleExceptions.activeKeys(userId)).has("phone");
   const monetization = createMonetization({ db, accounts, superadminSettings, moderationAudit });
   const payments = createPayments(ctx, accounts, ctx.paymentProvider !== undefined ? ctx.paymentProvider : selectProvider(config), (fields) => analytics.emit("payment_completed", fields), () => superadminSettings.get(POLICY_KEY), phoneRequired, () => modules.isOpen("premium"), monetization);
+  // Répartition des revenus (TASK-011, étape 3) : s'ajoute aux crochets des commandes de payments.js, qui n'est pas modifié.
+  // Doit être installée AVANT createOrders, qui enregistre ses crochets. Désactivée par défaut (réglage « revenue_split » + règle active requis).
+  const revenueSplit = createRevenueSplit({ db, accounts });
+  const setOrderHooksBase = payments.setOrderHooks.bind(payments);
+  payments.setOrderHooks = (hooks) => setOrderHooksBase(revenueSplit.wrapHooks(hooks));
   // Apporteurs d'affaires (Phase 4). Les commissions naissent d'un résultat vérifiable, jamais d'une déclaration du navigateur.
   const referrals = createReferrals({ db, accounts, monetization, superadminSettings, moderationAudit, logger, notify: (userId, note) => engagement.notify(userId, note) });
   const orders = createOrders({ db, accounts, monetization, payments, notify: (userId, note) => engagement.notify(userId, note), referrals });
@@ -167,7 +173,7 @@ export function createServices({ db, config, sendSms, paymentProvider, notifiers
   const featuredRequests = createFeaturedRequests({ db, accounts, moderation, notify: (userId, note) => engagement.notify(userId, note), getPolicy: () => superadminSettings.get(POLICY_KEY) });
   const activations = createActivations({ db, config, accounts, superadminSettings, ruleExceptions, ownerCenter, starBadge, analytics, consentServices, moderationAudit });
 
-  return { monetization, orders, referrals, publicationCredits, activations, social, alerts, discover, ruleExceptions, userCenter, requestsHub, featuredRequests, premiumRequests, starBadge, superadminSettings, consentServices, modules, db, whatsapp, crm, moderationAudit, accounts, listings, listingExpiry, properties, moderation, trust, engagement, imports, seo, payments, rights, reviews, notifier, geo, advertiserProfiles, analytics, stats, homepageSettings, siteHeader, homeForms, partners, places, ownerCenter, observatory, ownerDelegations, permissionGrants, advertiserCenter, advertiserApplications, contactCentral, centralDesk };
+  return { monetization, orders, referrals, revenueSplit, publicationCredits, activations, social, alerts, discover, ruleExceptions, userCenter, requestsHub, featuredRequests, premiumRequests, starBadge, superadminSettings, consentServices, modules, db, whatsapp, crm, moderationAudit, accounts, listings, listingExpiry, properties, moderation, trust, engagement, imports, seo, payments, rights, reviews, notifier, geo, advertiserProfiles, analytics, stats, homepageSettings, siteHeader, homeForms, partners, places, ownerCenter, observatory, ownerDelegations, permissionGrants, advertiserCenter, advertiserApplications, contactCentral, centralDesk };
 }
 
 export { createTwilioSender } from "../lib/sms.js";
