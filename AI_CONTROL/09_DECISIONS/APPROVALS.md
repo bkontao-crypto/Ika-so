@@ -252,3 +252,15 @@ Une autorisation ne s'étend pas automatiquement à une autre tâche, à la prod
 - Règle d'argent : aucun statut `PENDING` ou `CREATED` ne crée d'écriture `PAYOUT`. Seul un statut `SUCCESS` confirmé par interrogation serveur PayDunya peut déclencher l'exécution financière, une seule fois, avec référence fournisseur unique. Une notification callback seule ne suffit jamais.
 - Condition : branche dédiée créée depuis `main` au commit `f918303a85a3b4531dec1499cc67ba27a4e586fd`, aucune PR ouverte ni autre agent actif constaté.
 - Expiration : à la fusion ou à la fermeture de la PR.
+
+
+### TASK-015 — transactions immobilières et commissions (développement)
+- Date : 2026-12-01 (UTC).
+- Formulation : après autorisation initiale du cadrage documentaire uniquement, le propriétaire a ensuite indiqué : « Commencez le développement ».
+- Niveau : C pour toute migration ; le propriétaire fusionne la PR par son clic.
+- Opérations autorisées : branche dédiée `feature/task-015-transactions` ; développement des dossiers de location/vente, règles métier, statuts, justificatifs, historique, tests, documentation et préparation d'une PR.
+- Décisions consignées : payeur = agence ou propriétaire (modèle A) ; bénéficiaire prévu = IKA SÔ ; barème en attente (« pending »), aucun taux à inventer.
+- Restrictions : aucune commission calculée, exigible, journalisée ou payable avant avis juridique professionnel préalable au Mali, conformément à `docs/juridique/note-cadre-juridique-mali.md` ; aucun changement au journal financier ou aux retraits ; retraits toujours désactivés ; aucun paiement réel, déploiement, Neon ou Render ; aucune fusion par l'agent.
+- Migration : code SQL éventuel dans une PR seulement ; aucune exécution de migration tant que la sauvegarde chiffrée et la restauration sur base jetable ne sont pas démontrées.
+- Condition : aucune PR ouverte constatée avant le démarrage ; branche dédiée créée depuis `main`.
+- Expiration : à la fusion ou fermeture de la PR.
