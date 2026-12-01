@@ -1,11 +1,12 @@
 # Tâche en cours
 
-- ID et titre : aucune (verrou libre). Dernière tâche : resynchronisation des fiches après la fusion de TASK-014 étape 1 (demandes de retrait et contrôle du solde, migration 109, PR n°79 fusionnée le 2026-12-01 à 00h57 UTC).
-- Statut : `LIBRE`
-- Agent actif : aucun
-- Branche : aucune
-- Autorisation : aucune tâche de code autorisée au-delà de TASK-014 étape 1 ; l'étape 2 (validation et exécution manuelle) reste à autoriser.
-- Prochaine action exacte : aucune pour l'agent ; le propriétaire fusionne la PR de documentation `docs/task-014-etape1-fusionnee`, puis décide de l'étape 2 (voir la fiche TASK-014 et `ETAT_REPRISE_AGENT.md` §4).
+- ID et titre : TASK-014 étape 2, retraits : validation, exécution manuelle, écriture PAYOUT liée, frais du fournisseur, régularisation (cahier d'ordonnance §20.1, §19, §26)
+- Statut : `EN COURS`
+- Agent actif : Claude (chat claude.ai, projet « Ika So », session du 2026-12-01), via le connecteur GitHub ; aucune exécution locale possible (pas de `npm test` par l'agent)
+- Branche : `feature/task-014-etape2-validation-execution` (depuis `main` `4ad12f1`)
+- Autorisation : « CONTINUER TASK-014 étape 2 » (propriétaire, 2026-12-01), niveau C probable (migration 110) : fusion par le clic du propriétaire
+- Périmètre : migration 110 additive, retour arrière 110, règles, service, routes, interrupteur `payout_manual` coupé par défaut, tests, documentation. Hors périmètre : mode via l'API du fournisseur (étape 4), écrans (étape 3), production, Neon, Render, exécution de la reprise des commissions, ouverture réelle des retraits
+- Prochaine action exacte : terminer le code et les tests sur la branche, ouvrir la PR (niveau C), lire le contrôle `test` de GitHub, puis remettre ce fichier et `LIVE.md` à l'état « verrou libre » avant la fusion
 
 ## Pour démarrer une tâche
 1. Lire `AI_CONTROL/00_START_HERE.md`, `AI_CONTROL/04_HANDOVER/LIVE.md` et `ETAT_REPRISE_AGENT.md`.
@@ -17,4 +18,4 @@
 - Réglages GitHub : confirmer les règles de la branche principale et la suppression automatique des branches fusionnées.
 - Confirmer que « Auto-Deploy » est sur Off dans Render.
 - Adresse e-mail Git à corriger (signalée par l'audit de TASK-000).
-- Sauvegarde ou branche Neon avant le déploiement des migrations 106 à 109.
+- Sauvegarde ou branche Neon avant le déploiement des migrations 106 à 109 (et 110 après fusion).
