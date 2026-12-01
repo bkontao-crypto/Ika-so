@@ -142,7 +142,7 @@ export function createApp({ services, config, logger = createLogger({ level: "er
     app.use("/api/me/payouts", buildPayoutRoutes({ payouts, requireUser, limiter }));
     app.use("/api/staff/economy/payouts", buildStaffPayoutRoutes({ payouts, requireUser, limiter }));
     // Callback PayDunya : authentifier le hash puis interroger l'API de statut. Le callback seul ne déclenche jamais d'écriture financière.
-    app.post("/api/webhooks/paydunya/payouts", async (req, res, next) => {
+    app.post("/api/webhooks/paydunya/payouts", express.urlencoded({ extended: false }), async (req, res, next) => {
       try {
         if (!payoutProvider.configured || !payoutProvider.verifyCallbackHash(req.body?.hash)) return res.status(401).json({ error: "Notification PayDunya non authentifiée." });
         limiter.hit("paydunya-payout-callback", 60, 60_000);
