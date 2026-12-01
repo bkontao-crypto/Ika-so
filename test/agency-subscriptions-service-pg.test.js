@@ -81,7 +81,7 @@ test("TASK-016 : achat agence, prix mensuel × mois, avantages figés et transit
 
     // Dès l'échéance contractuelle atteinte, le changement devient possible, même pendant la grâce.
     await db.query(
-      "update ika_agency_subscriptions set ends_at = now() - interval '1 second', grace_ends_at = now() + interval '2 days' where agency_user_id = $1",
+      "update ika_agency_subscriptions set starts_at = now() - interval '1 month', ends_at = now() - interval '1 second', grace_ends_at = now() + interval '2 days' where agency_user_id = $1",
       [agency.id],
     );
     const afterExpiryOrder = await services.agencySubscriptions.createOrder(agency.id, {
