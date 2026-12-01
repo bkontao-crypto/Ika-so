@@ -111,11 +111,11 @@ create index if not exists ika_agency_subscription_events_type_idx
 
 -- Protection SQL de l'historique : aucune modification, suppression ou troncature.
 create or replace function ika_agency_subscription_events_guard() returns trigger
-language plpgsql as $
+language plpgsql as '
 begin
-  raise exception 'ika_agency_subscription_events est un journal append-only (opération % refusée)', tg_op;
+  raise exception ''ika_agency_subscription_events est un journal append-only (opération % refusée)'', tg_op;
 end;
-$;
+';
 drop trigger if exists ika_agency_subscription_events_no_change on ika_agency_subscription_events;
 create trigger ika_agency_subscription_events_no_change
   before update or delete on ika_agency_subscription_events
