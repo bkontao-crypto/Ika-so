@@ -62,6 +62,7 @@ export const transactionsView = (ctx) => {
         return h("article", { class: "card panel stack" },
           h("div", { class: "row" }, h("div", { class: "grow" }, h("b", null, `${item.type} · ${money(item.declaredAmount, item.currency)}`),
             h("small", { class: "muted" }, `Dossier ${item.id} · annonce ${item.listingId}`)), statusPill(item.status)),
+          h("div", { class: "muted small" }, `Date de conclusion : ${item.concludedAt || "Non renseignée"} · Référence contractuelle : ${item.contractReference || "—"}`),
           h("div", { class: "cols2" },
             panel("Parties", null, h("div", { class: "stack small" },
               h("div", null, h("b", null, "Propriétaire / vendeur"), h("div", null, item.ownerId)),
