@@ -463,7 +463,9 @@ export function createAgencySubscriptions({ db, accounts, monetization, orders, 
     if (!nextBenefits) throw badRequest("Les avantages doivent être un objet JSON.");
     const all = await planRows();
     const proposed = all.map((p) => ({ code: p.code, rank: p.rank, benefits: p.code === key ? nextBenefits : p.benefits ?? {} }));
-    try { assertProgressiveAgencyBenefits(proposed); } catch (error) { throw badRequest(error.message); }
+    try { assertProgressiveAgencyBenefits(proposed); } catch (error) {
+      throw badRequest("Progression des formules invalide. Configurez d'abord Entreprise, puis Professionnelle, puis Standard. " + error.message);
+    }
     const nextPrice = input.monthlyAmount === undefined ? Number(current.amount) : amount(input.monthlyAmount);
     const nextActive = input.active === undefined ? current.active === true : input.active;
     if (typeof nextActive !== "boolean") throw badRequest("Indiquez active : true ou false.");
