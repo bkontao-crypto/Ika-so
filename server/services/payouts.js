@@ -137,7 +137,7 @@ export function createPayouts({ db, accounts, provider: providerClient = null })
       const txId = result.transactionId || r.provider_transaction_id || null;
       const providerRef = result.providerReference || r.provider_reference || null;
       if (status === "SUCCESS") {
-        if (r.test || r.currency !== "XOF" || r.operator !== "ORANGE_MONEY" || !/^\\+223[0-9]{8}$/.test(r.phone)) {
+        if (r.test || r.currency !== "XOF" || r.operator !== "ORANGE_MONEY" || !/^\+223[0-9]{8}$/.test(r.phone)) {
           throw conflict("Cette demande ne correspond pas au périmètre PayDunya autorisé.");
         }
         const amountText = String(result.amount ?? "").trim();
@@ -403,7 +403,7 @@ export function createPayouts({ db, accounts, provider: providerClient = null })
         if (!partner || partner.status !== "ACTIVE") throw conflict("Apporteur absent ou inactif.");
         requireStaffNotOwner(actorId, partner, r);
         if (r.status !== "APPROVED") throw conflict("Seule une demande validée peut être envoyée à PayDunya.");
-        if (r.test || r.currency !== "XOF" || r.operator !== "ORANGE_MONEY" || !/^\\+223[0-9]{8}$/.test(r.phone)) {
+        if (r.test || r.currency !== "XOF" || r.operator !== "ORANGE_MONEY" || !/^\+223[0-9]{8}$/.test(r.phone)) {
           throw conflict("PayDunya automatique est réservé au solde réel XOF et à Orange Money Mali (+223).");
         }
         if (r.second_required === true && !r.second_approved_by) throw conflict("La seconde validation du Superadmin est requise.");
