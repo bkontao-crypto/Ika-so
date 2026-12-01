@@ -50,7 +50,7 @@ Retour arrière : `scripts/rollback/110_retraits_validation_execution_down.sql` 
 | `POST /api/me/payouts/requests` | apporteur `ACTIVE`, retraits ouverts | `{ amount, currency, test? }` → 201 |
 | `POST /api/me/payouts/requests/:id/cancel` | apporteur (la sienne) | `{ note? }` |
 | `GET /api/staff/economy/payouts?status=` | `economie.retraits` | 200 dernières demandes |
-| `GET /api/staff/economy/payouts/settings` | `economie.retraits` | `{ enabled, limits, manual: false, provider: false }` |
+| `GET /api/staff/economy/payouts/settings` | `economie.retraits` | `{ enabled, limits, manual, provider, providerConfigured }` |
 | `PUT /api/staff/economy/payouts/settings/switch` | `economie.modules` (Superadmin, non délégable) | `{ enabled, confirm: true }`, journal d'audit `PAYOUTS_ENABLED` / `PAYOUTS_DISABLED` |
 | `PUT /api/staff/economy/payouts/settings/limits/:currency` | `economie.modules` | `{ min, max, secondApproval, confirm: true }`, audit `PAYOUT_LIMITS` (avant et après) |
 
