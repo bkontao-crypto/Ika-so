@@ -188,9 +188,6 @@ export function createAgencySubscriptions({ db, accounts, monetization, orders, 
       "select * from ika_agency_subscriptions where agency_user_id = $1 and status <> 'CANCELLED' order by created_at desc limit 1 for update",
       [order.user_id],
     );
-    const currentStatus = current
-      ? agencySubscriptionStatus({ startsAt: current.starts_at, endsAt: current.ends_at, status: current.status, now: now() })
-      : null;
     if (current && current.plan_code !== planCode && !agencyPlanChangeAllowed({ currentEndsAt: current.ends_at, now: now() })) {
       throw conflict("Changement de formule refusé pendant une période active.");
     }
