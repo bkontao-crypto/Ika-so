@@ -241,3 +241,14 @@ Une autorisation ne s'étend pas automatiquement à une autre tâche, à la prod
 - Exclusions explicites : aucune fusion par l'agent ; aucune modification de `server/`, aucune migration, aucun changement de `public/sw.js`, `.github/workflows/`, `package.json` ou `package-lock.json` ; aucune activation des retraits, aucun paiement réel, aucune action sur la production, Neon ou Render ; étape 4 (API fournisseur) non autorisée.
 - Condition : branche dédiée déjà ouverte en PR n°90 ; poursuivre exclusivement cette branche et vérifier l'absence d'autre agent écrivain avant les prochains commits.
 - Expiration : à la fusion ou à la fermeture de la PR n°90.
+
+
+### TASK-014 étape 4 : intégration API PayDunya — Orange Money Mali
+- Date : 2026-12-01 (UTC).
+- Formulation : « oui », en réponse à la proposition de retenir PayDunya, avec Orange Money Mali en automatique et Wave/Moov en manuel.
+- Niveau : C (modification serveur et migration additive probable) ; préparation d'une PR, fusion réservée au propriétaire.
+- Opérations autorisées : branche `feature/task-014-etape4-paydunya` ; adaptateur PayDunya PUSH côté serveur ; initiation, soumission et vérification du statut ; stockage des identifiants fournisseur et de l'état de traitement ; routes staff sécurisées ; tests automatisés simulant l'API ; documentation et fiches de suivi ; ouvrir une PR et lire le CI.
+- Restrictions : Orange Money Mali uniquement via API ; Wave et Moov restent en exécution manuelle ; `payout_provider` et `payouts` restent coupés par défaut ; aucun secret dans le dépôt ; aucun paiement réel ni appel réseau de paiement réel ; aucun déploiement, aucune modification de Render, Neon ou production ; aucune fusion par l'agent.
+- Règle d'argent : aucun statut `PENDING` ou `CREATED` ne crée d'écriture `PAYOUT`. Seul un statut `SUCCESS` confirmé par interrogation serveur PayDunya peut déclencher l'exécution financière, une seule fois, avec référence fournisseur unique. Une notification callback seule ne suffit jamais.
+- Condition : branche dédiée créée depuis `main` au commit `f918303a85a3b4531dec1499cc67ba27a4e586fd`, aucune PR ouverte ni autre agent actif constaté.
+- Expiration : à la fusion ou à la fermeture de la PR.
