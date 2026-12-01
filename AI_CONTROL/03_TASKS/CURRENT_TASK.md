@@ -1,11 +1,12 @@
 # Tâche en cours
 
-- ID et titre : aucune (verrou libre). Dernière tâche : resynchronisation des fiches après la fusion de TASK-014 étape 1 (demandes de retrait et contrôle du solde, migration 109, PR n°79 fusionnée le 2026-12-01 à 00h57 UTC).
-- Statut : `LIBRE`
-- Agent actif : aucun
-- Branche : aucune
-- Autorisation : aucune tâche de code autorisée au-delà de TASK-014 étape 1 ; l'étape 2 (validation et exécution manuelle) reste à autoriser.
-- Prochaine action exacte : aucune pour l'agent ; le propriétaire fusionne la PR de documentation `docs/task-014-etape1-fusionnee`, puis décide de l'étape 2 (voir la fiche TASK-014 et `ETAT_REPRISE_AGENT.md` §4).
+- ID et titre : TASK-014 étape 2, retraits : validation et exécution manuelle
+- Statut : `EN COURS`
+- Agent actif : Claude (session cloud Claude Code, 2026-12-01)
+- Branche : `feature/task-014-etape2-execution` (depuis la branche principale, commit `4ad12f1`)
+- Autorisation : « CONTINUER TASK-014 étape 2 » (2026-12-01), niveau C (migration 110) ; voir `APPROVALS.md`
+- Périmètre : migration 110 et retour arrière, vérification du moyen de paiement, validation, rejet, seconde validation, exécution manuelle, écritures `PAYOUT` et `PROVIDER_FEE`, régularisation, interrupteur `payout_manual`, tests, documentation. Hors périmètre : écrans (étape 3), API fournisseur (étape 4), production.
+- Prochaine action exacte : voir `AI_CONTROL/04_HANDOVER/LIVE.md`.
 
 ## Pour démarrer une tâche
 1. Lire `AI_CONTROL/00_START_HERE.md`, `AI_CONTROL/04_HANDOVER/LIVE.md` et `ETAT_REPRISE_AGENT.md`.

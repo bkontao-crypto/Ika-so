@@ -226,3 +226,12 @@ Une autorisation ne s'étend pas automatiquement à une autre tâche, à la prod
 - Exclusions explicites : aucune fusion par l'agent ; aucun versement, aucune écriture au journal financier (étape 2) ; aucun écran (étape 3) ; aucun mode via l'API (étape 4) ; aucune modification de la production, de Neon, de Render ni de `ci.yml` ; aucune dépendance ajoutée.
 - Condition : aucun autre agent actif. Vérifié : aucune PR ouverte, branche principale au commit `90c2d58`.
 - Expiration : à la fusion ou à la fermeture de la PR.
+
+### TASK-014 étape 2 : validation et exécution manuelle des retraits
+- Date : 2026-12-01 (UTC).
+- Formulation : « CONTINUER TASK-014 étape 2 ».
+- Niveau : C (migration 110) : l'agent prépare la PR, le propriétaire fusionne par son clic.
+- Opérations autorisées : branche `feature/task-014-etape2-execution` ; migration 110 additive et son retour arrière ; service et routes de vérification, validation, rejet, exécution manuelle et régularisation ; écritures au journal ; interrupteur `payout_manual` coupé par défaut ; tests ; documentation ; fiches de suivi ; ouvrir la PR ; lire le CI.
+- Exclusions explicites : aucune fusion par l'agent ; aucun écran de retraits (étape 3) ; aucun mode via l'API (étape 4) ; aucun paiement réel ; aucune modification de la production, de Neon, de Render ni de `ci.yml` ; aucune dépendance ajoutée.
+- Condition : aucun autre agent actif. Vérifié : aucune PR ouverte, verrou libre, branche principale au commit `4ad12f1`.
+- Expiration : à la fusion ou à la fermeture de la PR.
