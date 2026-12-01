@@ -1,13 +1,16 @@
 # Tâche en cours
 
-- ID et titre : aucune tâche active. Dernière réalisation : TASK-014 étape 3, écrans des retraits.
-- Statut : `LIBRE`
-- Agent actif : aucun
-- Branche : aucune
+- ID et titre : TASK-014 étape 4 — intégration API de déboursement PayDunya (Orange Money Mali uniquement).
+- Statut : `EN COURS`
+- Agent actif : ChatGPT (session de chat, écriture via API GitHub ; tests locaux et navigateur non exécutés ici)
+- Branche : `feature/task-014-etape4-paydunya`
+- Autorisation : « oui », réponse du propriétaire du 2026-12-01 après proposition PayDunya, Orange Money Mali automatique, Wave/Moov manuel. Niveau C si migration additive ; PR proposée, fusion réservée au propriétaire.
+- Périmètre : adaptateur PayDunya PUSH, mode fournisseur derrière `payout_provider`, Orange Money Mali seulement ; Wave/Moov restent manuels ; stockage durable de l'état fournisseur, idempotence, vérification serveur des statuts et tests simulés.
+- Exclusions : aucun paiement réel, aucune activation d'interrupteur, aucun secret dans Git, aucun changement Render/Neon/production, aucune fusion de PR.
 - Dernière réalisation : PR n°90 fusionnée dans `main` le 2026-12-01 ; commit de fusion `7d3523a`.
 - Vérification CI : workflow GitHub n°1087 sur le SHA `976659d` réussi : `npm ci`, `npm run stamp-sw:check`, `npm test` (796/796, 0 échec, 0 ignoré).
 - Limite restante : recette navigateur (clair/sombre, ordinateur/mobile, état vide) non effectuée dans cette session. Aucun déploiement ni paiement réel.
-- Prochaine décision : le propriétaire effectue/valide la recette visuelle, puis décide séparément s'il autorise TASK-014 étape 4 (API fournisseur). Étape 4 non autorisée à ce jour.
+- Prochaine action exacte : auditer le schéma des retraits et le service d'exécution manuelle, puis implémenter l'adaptateur PayDunya et les tests simulés.
 
 ## Pour démarrer une tâche
 1. Lire `AI_CONTROL/00_START_HERE.md`, `AI_CONTROL/04_HANDOVER/LIVE.md` et `ETAT_REPRISE_AGENT.md`.
