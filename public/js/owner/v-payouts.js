@@ -259,7 +259,7 @@ export function payoutsView(ctx) {
   view.append(
     panel("Retraits : interrupteurs", "Fermés par défaut. Un retrait est le suivi du paiement d'une somme due, pas un service bancaire : le portefeuille n'est ni un compte bancaire ni de la monnaie électronique.", settingsBox),
     panel("Seuils par devise", "Minimum et maximum par demande, et seuil de seconde validation. Appliqués par le serveur, jamais lus dans le navigateur.", limitsBox),
-    panel("Demandes de retrait", "Chaque décision est confirmée, inscrite avec son auteur dans un historique en ajout seul et revérifiée par le serveur. Aucune somme ne se paie depuis cet écran, et aucun total ne mélange deux devises ni un solde d'essai avec un solde réel.",
+    panel("Demandes de retrait", "Chaque décision est confirmée, inscrite avec son auteur dans un historique en ajout seul et revérifiée par le serveur. Un versement manuel exige une référence ; PayDunya ne paie que Orange Money Mali après confirmation du statut par l'API. Aucun total ne mélange deux devises ni un solde d'essai avec un solde réel.",
       h("div", { class: "stack" }, h("div", { class: "row" }, filterSelect, h("button", { class: "btn", type: "button", onClick: loadSettings }, "Actualiser")), listBox)));
   loadSettings();
   return view;
