@@ -70,7 +70,7 @@ export async function transactionsPage() {
     const form = h("form", { class: "tx-form" },
       h("label", { class: "tx-control" }, h("span", null, "Annonce d'origine"), listingSelect),
       h("label", { class: "tx-control" }, h("span", null, "Identifiant du locataire / acheteur"), party),
-      h("p", { class: "tx-help" }, "L'autre partie doit vous communiquer son identifiant de compte IKA SÔ. Le serveur vérifiera que ce compte existe."),
+      h("p", { class: "tx-help" }, "L'autre partie doit vous communiquer son identifiant de compte ${brand()}. Le serveur vérifiera que ce compte existe."),
       h("div", { class: "tx-form-grid" },
         h("label", { class: "tx-control" }, h("span", null, "Montant déclaré"), amount),
         h("label", { class: "tx-control" }, h("span", null, "Devise (code ISO)"), currency)),
