@@ -28,7 +28,11 @@ async function decide(item, reload) {
   ], { submit: "Enregistrer la décision", intro: `Dossier ${item.id} · ${LABEL[item.status] ?? item.status}. Le serveur contrôle les transitions et les justificatifs.` });
   if (!selected) return;
   if (selected.status === "VALIDATED" && String(selected.contractReference ?? "").trim().length < 3) {
-    return decide(item, reload);
+    const reference = await formDialog("Référence contractuelle obligatoire", [
+      { name: "contractReference", label: "Référence contractuelle", required: true, min: 3, max: 120 },
+    ], { submit: "Confirmer la référence", intro: "La validation exige une référence contractuelle de 3 à 120 caractères." });
+    if (!reference) return;
+    selected.contractReference = reference.contractReference;
   }
   act(() => api(`/staff/transactions/${encodeURIComponent(item.id)}/status`, { method: "POST", body: selected }),
     `Dossier mis à jour : ${LABEL[selected.status] ?? selected.status}.`, reload);
