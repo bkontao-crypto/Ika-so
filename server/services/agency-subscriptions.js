@@ -7,6 +7,7 @@ import {
 } from "../lib/agency-subscriptions.js";
 import { badRequest, conflict, forbidden, notFound } from "../lib/errors.js";
 import { newId } from "../lib/security.js";
+import { brandUpper } from "../lib/brand.js";
 
 const DAY_MS = 86_400_000;
 const iso = (value) => value instanceof Date ? value.toISOString() : value ?? null;
@@ -340,7 +341,7 @@ export function createAgencySubscriptions({ db, accounts, monetization, orders, 
       let validExternal = false;
       try { validExternal = new URL(linkUrl).protocol === "https:"; } catch { /* lien non externe */ }
       if (!validImage || (!validInternal && !validExternal)) {
-        throw badRequest("Ajoutez un visuel IKA SÔ et un lien interne ou HTTPS valide.");
+        throw badRequest("Ajoutez un visuel " + brandUpper() + " et un lien interne ou HTTPS valide.");
       }
     }
     const content = String(input.content ?? "").trim().slice(0, 500);
