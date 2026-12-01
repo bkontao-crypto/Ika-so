@@ -132,7 +132,7 @@ export function createPayouts({ db, accounts, provider: providerClient = null })
       const { partner, r } = await lockPair(tx, requestId);
       if (!partner) throw conflict("Apporteur introuvable : rapprochement fournisseur impossible.");
       if (r.provider_name !== "paydunya" || !r.provider_invoice_token) throw conflict("Aucun déboursement PayDunya initialisé pour cette demande.");
-      if (r.status === "PAID") return staffRequestView(r); // callback/rejeu : aucun doublon
+      if (r.status === "PAID" || (r.status === "FAILED" && r.provider_status === "FAILED")) return staffRequestView(r); // callback/rejeu : aucun doublon
       if (r.status !== "APPROVED") throw conflict("La demande n'est plus validée : rapprochement refusé.");
       if (partner.status !== "ACTIVE") throw conflict("L'inscription de cet apporteur n'est pas active.");
       requireStaffNotOwner(actorId, partner, r);
@@ -577,6 +577,7 @@ export function createPayouts({ db, accounts, provider: providerClient = null })
       needConfirm(body);
       return db.transaction(async (tx) => {
         const { r } = await lockPair(tx, requestId);
+        if (r.provider_name) throw conflict("Cette demande a été confiée à PayDunya : vérifiez d'abord son statut avant toute décision.");
         requireTransition(r, "REJECTED");
         const [row] = await tx.query(
           "update ika_payout_requests set status = 'REJECTED', closed_at = now(), decision_note = $2, updated_at = now() where id = $1 returning *", [r.id, reason.reason]);
@@ -606,6 +607,7 @@ export function createPayouts({ db, accounts, provider: providerClient = null })
         if (partner.status !== "ACTIVE") throw conflict("L'inscription de cet apporteur n'est pas active.");
         requireStaffNotOwner(actorId, partner, r);
         if (r.status !== "APPROVED") throw conflict("Seule une demande validée peut être exécutée.");
+        if (r.provider_name) throw conflict("Cette demande a déjà été confiée à PayDunya : terminez d'abord le rapprochement fournisseur.");
         requireTransition(r, "PAID");
         if (r.second_required === true && !r.second_approved_by) throw conflict("La seconde validation du Superadmin est requise avant le versement.");
         await requireUsableMethod(tx, r);
@@ -662,6 +664,9 @@ export function createPayouts({ db, accounts, provider: providerClient = null })
       needConfirm(body);
       return db.transaction(async (tx) => {
         const { r } = await lockPair(tx, requestId);
+        if (r.provider_name === "paydunya" && r.status === "APPROVED" && r.provider_status !== "FAILED") {
+          throw conflict("PayDunya n'a pas encore confirmé l'échec : vérifiez le statut avant de libérer le solde.");
+        }
         requireTransition(r, "FAILED");
         if (r.status === "PAID") await accounts.requirePermission(actorId, "economie.modules");
         let reversalId = null;
