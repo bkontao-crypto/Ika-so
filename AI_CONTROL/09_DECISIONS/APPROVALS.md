@@ -208,3 +208,12 @@ Une autorisation ne s'étend pas automatiquement à une autre tâche, à la prod
 - Exclusions explicites : aucune fusion par l'agent ; **l'exécution de TASK-014 n'est pas autorisée** (aucun code, aucune route, aucun écran, aucune migration : la 109 n'est pas créée ; aucune écriture `PAYOUT`) ; la ligne TASK-014 du backlog n'est pas modifiée par cette PR ; aucune modification de `ci.yml`, de la production, de Neon ou de Render ; les 9 questions de la fiche restent sans réponse.
 - Condition : aucun autre agent actif. Vérifié : aucune PR ouverte, branche principale au commit `cf8f1a0` (PR n°76 fusionnée) à la création de la branche.
 - Expiration : à la fusion ou à la fermeture de la PR de la fiche. L'étape 1 de TASK-014 (niveau C probable) reste à autoriser séparément.
+
+### Suivi de TASK-014 : resynchronisation des fiches après la fusion de la PR n°77, documentation seule
+- Date : 2026-12-01 (UTC).
+- Formulation : « CORRIGER suivi TASK-014 : une petite PR de documentation seule (niveau A) pour mettre ces fiches à jour ».
+- Niveau : A (documentation seule) : le propriétaire fusionne.
+- Opérations autorisées : branche `docs/task-014-suivi` ; mettre à jour la fiche TASK-014, le backlog, `ETAT_REPRISE_AGENT.md`, `SUIVI_EXECUTION.md`, `CURRENT_TASK.md`, `LIVE.md` et ce registre ; ouvrir une PR ; lire l'état du CI.
+- Exclusions explicites : aucune fusion par l'agent ; aucun code, aucune migration, aucune modification de `ci.yml`, de la production, de Neon ou de Render ; l'étape 1 de TASK-014 n'est pas autorisée ; réponses aux 9 questions inchangées.
+- Condition : aucun autre agent actif. Vérifié : aucune PR ouverte, branche principale au commit `223ad44` à la création de la branche.
+- Expiration : à la fusion ou à la fermeture de la PR.

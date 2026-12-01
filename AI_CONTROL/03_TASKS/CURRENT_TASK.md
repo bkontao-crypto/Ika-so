@@ -1,11 +1,11 @@
 # Tâche en cours
 
-- ID et titre : aucune (verrou libre). Dernière tâche terminée : TASK-014 (préparation), fiche de tâche des retraits `AI_CONTROL/03_TASKS/TASK-014_RETRAITS.md` (statut `À PROPOSER`, documentation seule), PR de documentation à fusionner par le propriétaire.
+- ID et titre : aucune (verrou libre). Dernières tâches : fiche TASK-014 des retraits `AI_CONTROL/03_TASKS/TASK-014_RETRAITS.md` fusionnée (PR n°77, 2026-12-01), 9 questions répondues ; resynchronisation des fiches de suivi (branche `docs/task-014-suivi`, documentation seule).
 - Statut : `LIBRE`
 - Agent actif : aucun
 - Branche : aucune
-- Autorisation : aucune tâche de code autorisée ; en attendre une du propriétaire (backlog : `AI_CONTROL/03_TASKS/TASK_BACKLOG.md`). Pour TASK-014 : répondre d'abord aux 9 questions de la fiche, puis autoriser l'étape 1 (niveau C probable).
-- Prochaine action exacte : aucune ; lire `ETAT_REPRISE_AGENT.md` §4 et la fiche TASK-014 pour ce que le propriétaire doit décider.
+- Autorisation : aucune tâche de code autorisée ; en attendre une du propriétaire (backlog : `AI_CONTROL/03_TASKS/TASK_BACKLOG.md`). Pour TASK-014 : autoriser l'étape 1 (« CONTINUER TASK-014 étape 1 », niveau C probable, migration 109 à revérifier).
+- Prochaine action exacte : aucune ; lire `ETAT_REPRISE_AGENT.md` §4 et la fiche TASK-014 (questions 7 et 8 : actions du propriétaire avant l'ouverture des retraits).
 
 ## Pour démarrer une tâche
 1. Lire `AI_CONTROL/00_START_HERE.md`, `AI_CONTROL/04_HANDOVER/LIVE.md` et `ETAT_REPRISE_AGENT.md`.

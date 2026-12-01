@@ -2,12 +2,12 @@
 
 - ID : TASK-014 (numéro proposé dans le backlog)
 - Titre : TASK-002 lot 5 : retraits des bénéficiaires (cahier d'ordonnance §20.1)
-- Statut : `À PROPOSER` (les 9 questions ont reçu réponse le 2026-12-01 ; aucune autorisation d'exécution, aucun code ; seule la fiche est sur une branche de documentation)
+- Statut : fiche fusionnée (PR n°77, 2026-12-01 à 00h27 UTC, commit de fusion `223ad44`) ; les 9 questions ont reçu réponse le 2026-12-01 ; étape 1 `EN ATTENTE D'AUTORISATION` ; aucun code
 - Agent actif : aucun
 - Date de préparation : 2026-12-01 (UTC), sur la branche principale au commit `cf8f1a0` (fusion de la PR n°76) ; réponses consignées le même jour
-- Branche : `docs/task-014-fiche-retraits` (fiche seule)
-- PR : n°77 (documentation)
-- Autorisation explicite (référence/date) : documentation seule, réponse au formulaire « Écrire la fiche TASK-014 (PR de documentation, niveau A, sans code) » (2026-12-01), puis « je valide tout » pour les réponses recommandées aux 9 questions (2026-12-01) ; voir `APPROVALS.md`. Aucune pour l'exécution : une tâche du backlog n'est pas autorisée tant que le propriétaire ne l'a pas dit.
+- Branche : aucune active. Fiche : `docs/task-014-fiche-retraits` ; suivi : `docs/task-014-suivi`
+- PR : n°77 (fiche, fusionnée) ; PR de suivi des fiches (documentation)
+- Autorisation explicite (référence/date) : documentation seule (expirée à la fusion de la PR n°77), réponse au formulaire « Écrire la fiche TASK-014 (PR de documentation, niveau A, sans code) » (2026-12-01), puis « je valide tout » pour les réponses recommandées aux 9 questions (2026-12-01) ; voir `APPROVALS.md`. Aucune pour l'exécution : une tâche du backlog n'est pas autorisée tant que le propriétaire ne l'a pas dit.
 - Périmètre autorisé : néant
 
 ## Objectif
