@@ -7,11 +7,11 @@ Premier fichier à lire pour reprendre une tâche interrompue, même en fin de t
 - Branche, PR : `feature/task-014-etape1-demandes` (depuis `main` `90c2d58`), PR en brouillon
 - Étapes :
   - [x] verrou pris ; aucune PR ouverte ; `main` au commit `90c2d58` (PR n°78 fusionnée) ; migration 109 libre ; `economie.retraits` existe (098) ; `PAYOUT` et `PROVIDER_FEE` acceptés par la 106
-  - [ ] migration 109 et retour arrière
+  - [x] migration 109 et retour arrière (appliquée, retirée, réappliquée, relancée sans effet, PostgreSQL 16)
   - [ ] service, routes, interrupteur, seuils
   - [ ] tests PostgreSQL, `npm test`, 109 appliquée, retirée, réappliquée
   - [ ] documentation et fiches de suivi ; PR prête pour le clic du propriétaire
-- Prochaine action exacte : écrire `migrations/109_demandes_retrait.sql`.
+- Prochaine action exacte : écrire `server/services/payouts.js` et `server/routes/economy-payouts.js`.
 - Modifications locales non poussées : aucune
 - Blocage ou décision attendue de l'utilisateur : aucun pour l'étape 1 ; avant d'ouvrir les retraits : questions 7 et 8 de la fiche
 - Dernière mise à jour (UTC) : 2026-12-01
