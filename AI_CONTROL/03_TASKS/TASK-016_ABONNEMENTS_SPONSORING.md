@@ -83,7 +83,9 @@
 - Limites inchangées : aucune migration exécutée sur une base réelle ; aucun accès/changement Neon ou Render ; aucune activation commerciale réelle ; aucune fusion dans `main` ; aucun déploiement.
 
 ### Décision complémentaire confirmée par le propriétaire — 1er décembre 2026
-- Changement de formule : strictement interdit tant que l'abonnement en cours n'a pas expiré. Aucun changement immédiat, prorata ou dérogation Superadmin. Le renouvellement de la même formule reste possible selon les règles d'achat existantes.
-- Le contrôle est appliqué côté service lors de la création de commande et lors de la validation de commande, afin d'éviter le contournement par une commande déjà créée ou soumise au paiement.
-- Message utilisateur : « Le changement de formule est interdit jusqu'à l'expiration de votre abonnement actuel. »
-- Test PostgreSQL ajouté : une agence en formule Standard active ne peut pas créer une commande Entreprise avant expiration.
+- Changement de formule (montée ou baisse) strictement interdit avant l'échéance contractuelle exacte. Aucun changement immédiat, prorata ni dérogation Superadmin.
+- Dès que l'échéance est atteinte, une autre formule peut être commandée ; la période de grâce de 3 jours commence après l'expiration et ne prolonge pas le blocage.
+- Le renouvellement de la même formule reste possible pendant la période en cours selon les règles existantes ; il prend effet à la suite de la période déjà payée.
+- Le contrôle est appliqué côté service lors de la création de commande, de la validation et de l'activation, afin d'éviter le contournement par une commande créée ou payée avant l'échéance.
+- Message utilisateur avant échéance : « Le changement de formule est interdit jusqu'à l'expiration de votre abonnement actuel. »
+- Tests : règle unitaire sur l'échéance exacte ; test PostgreSQL refusant une commande Entreprise pendant Standard actif puis l'autorisant dès l'expiration, même pendant la grâce.
