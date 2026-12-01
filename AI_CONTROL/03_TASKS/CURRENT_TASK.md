@@ -7,4 +7,4 @@
 - Niveau : C autorisé le 2026-12-01 pour créer la migration additive 113 et son rollback uniquement sur la branche dédiée ; exécution sur base réelle, production, Neon, Render, activation commerciale, fusion et déploiement restent exclus.
 - Périmètre : avantages agences (§5.2), états et transitions d'abonnement (§5.3), emplacements sponsoring (§6.2), écran client d'achat ; décisions dans AI_CONTROL/03_TASKS/TASK-016_ABONNEMENTS_SPONSORING.md.
 - Garde-fous : migration 113 et rollback préparés dans la branche ; aucune exécution sur base réelle, aucun changement de production, aucune activation commerciale, aucune fusion ni aucun déploiement.
-- Prochaine action : vérifier la CI de la migration 113 et corriger les écarts ; ensuite intégrer les services/API et tests isolés, sans activer les produits ni toucher aux bases réelles.
+- Prochaine action : lire la CI du HEAD courant ; corriger les écarts éventuels ; terminer l'affichage des emplacements contextuels et la recette navigateur, sans exécuter de migration réelle ni activer les produits.
