@@ -133,7 +133,7 @@ test("TASK-016 : achat agence, prix mensuel × mois, avantages figés et transit
     assert.equal((await services.agencySubscriptions.benefitsFor(agency.id)).listingCap, 5);
 
     await db.query(
-      "update ika_agency_subscriptions set ends_at = now() - interval '4 days', grace_ends_at = now() - interval '1 day', status = 'GRACE' where agency_user_id = $1",
+      "update ika_agency_subscriptions set starts_at = now() - interval '5 days', ends_at = now() - interval '4 days', grace_ends_at = now() - interval '1 day', status = 'GRACE' where agency_user_id = $1",
       [agency.id],
     );
     await services.agencySubscriptions.runDue();
