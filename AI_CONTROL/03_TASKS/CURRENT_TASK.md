@@ -1,12 +1,11 @@
 # Tâche en cours
 
-- ID et titre : TASK-014 étape 1 : demandes de retrait et contrôle du solde (Phase 5 lot 5, §20.1)
-- Statut : `EN COURS`
-- Agent actif : Claude (Claude Code, session cloud du 2026-12-01)
-- Branche : `feature/task-014-etape1-demandes` (depuis `main` `90c2d58`)
-- Autorisation : « CONTINUER TASK-014 étape 1 » (2026-12-01) ; niveau C (migration 109) : le propriétaire fusionne par son clic
-- Périmètre : migration 109 (demandes de retrait et moyens de paiement) et son retour arrière ; service, routes, interrupteur général `payouts` coupé par défaut, seuils par devise, permission `economie.retraits` (existante, migration 098) ; tests PostgreSQL ; documentation. Exclu : versement, écriture au journal, écrans, interrupteurs `payout_manual` et `payout_provider` (étapes 2 à 4), production, Neon, Render, `ci.yml`
-- Prochaine action exacte : écrire la migration 109, puis le service et les routes.
+- ID et titre : aucune (verrou libre). Dernière tâche : TASK-014 étape 1, demandes de retrait et contrôle du solde (migration 109), PR n°79 au niveau C, à fusionner par le clic du propriétaire.
+- Statut : `LIBRE`
+- Agent actif : aucun
+- Branche : aucune
+- Autorisation : aucune tâche de code autorisée au-delà de TASK-014 étape 1 ; l'étape 2 (validation et exécution manuelle) reste à autoriser.
+- Prochaine action exacte : aucune pour l'agent ; le propriétaire fusionne la PR n°79 puis décide de l'étape 2 (voir la fiche TASK-014 et `ETAT_REPRISE_AGENT.md` §4).
 
 ## Pour démarrer une tâche
 1. Lire `AI_CONTROL/00_START_HERE.md`, `AI_CONTROL/04_HANDOVER/LIVE.md` et `ETAT_REPRISE_AGENT.md`.

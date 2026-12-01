@@ -29,6 +29,7 @@ psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f scripts/rollback/065_permissions_cont
 Ces dépendances ne bloquent pas le script ; elles cassent l'application si l'ordre n'est pas respecté.
 | Migration | Dépend de | Conséquence si on annule l'autre d'abord |
 |---|---|---|
+| 109 (demandes de retrait) | `ika_referral_partners` (migration 104) : clé étrangère de `ika_payout_methods` | le retour arrière de la 104 échoue tant que la 109 est en place : annuler la 109 **avant** la 104 (et avant la 108, ordre normal). Le script 109 refuse s'il reste des demandes ouvertes ou payées ; retirer d'abord `server/services/payouts.js` et `server/routes/economy-payouts.js`. |
 | 108 (commissions d'apporteurs au journal) | colonnes ajoutées à `ika_financial_entries` (migration 106) | annuler la 108 **avant** la 107 et la 106 ; les écritures « REFERRAL » restent dans le journal mais perdent leur lien vers la commission (les exporter avant, voir l'en-tête du script). Retirer d'abord `server/services/referral-journal.js`. |
 | 106 (journal financier) | colonnes `ika_payments.currency` et `order_id` (migrations 100 et 101) | le déclencheur de la 106 lit ces colonnes : tout changement de statut d'un paiement échoue. Annuler la 106 **avant** la 101 et la 100. |
 
