@@ -157,12 +157,22 @@ async function listingsPage(mode) {
     if (!isHome) setPref("filters", { transaction: f.transaction, category: f.category, zone: f.zone, maxPrice: f.maxPrice });
     mount(results, h("div", { class: "listing-grid" }, [0, 1, 2].map(() => h("div", { class: "skeleton" }))));
     try {
-      // Campagnes SPONSORED (route publique) : une panne ici ne doit jamais empêcher l'affichage des annonces.
-      const placement = isHome ? "home" : "annonces";
+      // Les campagnes sont servies dans leur emplacement et leur contexte ; chaque réponse comptabilise les impressions réellement renvoyées.
+      const sidebarPlacement = isHome ? "home" : "annonces";
+      const campaignTarget = isHome
+        ? { placement: "HOMEPAGE" }
+        : f.zone === "Kati"
+          ? { placement: "CITY", city: "Kati", category: f.category }
+          : f.zone
+            ? { placement: "NEIGHBORHOOD", city: "Bamako", neighborhood: f.zone, category: f.category }
+            : f.category
+              ? { placement: "CATEGORY", category: f.category }
+              : { placement: "RECOMMENDATIONS" };
+      const campaignParams = new URLSearchParams(Object.entries(campaignTarget).filter(([, value]) => value));
       const [list, camp, side] = await Promise.all([
         api(`/listings?${query()}`),
-        isHome ? api("/campaigns/sponsored").catch(() => []) : Promise.resolve([]),
-        api(`/campaigns/sidebar?placement=${placement}`).catch(() => []),
+        api("/campaigns/sponsored?" + campaignParams.toString()).catch(() => []),
+        api(`/campaigns/sidebar?placement=${sidebarPlacement}`).catch(() => []),
       ]);
       items = list;
       campaigns = Array.isArray(camp) ? camp : [];
@@ -243,6 +253,11 @@ async function listingsPage(mode) {
     }));
   }
 
+  function drawContextSponsored() {
+    const posts = campaigns.filter((c) => c.linkUrl).map(campaignPost);
+    mount(sponsoredHost, posts.length ? h("div", { class: "sponsored-feed-list" }, posts) : null);
+  }
+
   function draw() {
     const shown = onlyFav ? items.filter((i) => favorites.has(i.id)) : items;
     drawSidebar();
@@ -253,6 +268,7 @@ async function listingsPage(mode) {
       if (!six.length) return mount(results, h("div", { class: "empty-state" }, h("strong", null, "Aucune annonce publiée pour le moment."), "Revenez bientôt ou publiez la vôtre."));
       return mount(results, h("div", { class: "listing-grid" }, six.map((item) => listingCard(item, favorites))));
     }
+    drawContextSponsored();
     count.textContent = `${shown.length} bien${shown.length > 1 ? "s" : ""} trouvé${shown.length > 1 ? "s" : ""}`;
     if (!shown.length) {
       return mount(results, h("div", { class: "card empty-state" },
@@ -344,7 +360,7 @@ async function listingsPage(mode) {
       h("div", { class: "row" }, chip("Terrains à vendre", { transaction: "Vente", category: "Terrain" }), chip("Appartements à louer", { transaction: "Location", category: "Appartement" }),
         h("button", { class: "btn btn-small", type: "button", onClick: saveSearch }, "Enregistrer cette recherche"), S.user ? favButton : null),
       h("div", { class: "row" }, viewBar, filtersButton)),
-    savedHost, activeHost, count, h("div", { class: "with-sidebar" }, sidebarHost, results)));
+    savedHost, activeHost, count, h("div", { class: "with-sidebar" }, sidebarHost, sponsoredHost, results)));
   sync();
   load();
   loadSaved();
