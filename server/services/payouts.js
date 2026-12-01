@@ -1,21 +1,30 @@
-// Retraits des apporteurs, lot 5 étape 1 (TASK-014, cahier d'ordonnance §20.1 ; migration 109) : DEMANDE et CONTRÔLE DU SOLDE seulement.
-// Aucun versement et aucune écriture au journal financier ici : validation, exécution et écriture PAYOUT viendront à l'étape 2.
+// Retraits des apporteurs (TASK-014, cahier d'ordonnance §20.1 ; migrations 109 et 110).
+// Étape 1 : DEMANDE et CONTRÔLE DU SOLDE. Étape 2 : vérification du moyen de paiement, validation (seconde validation du Superadmin au-dessus du
+// seuil), rejet, EXÉCUTION MANUELLE (l'équipe paie hors plateforme, puis saisit la référence de transaction), écriture PAYOUT liée au journal,
+// frais du fournisseur écrits à part, régularisation en cas d'échec constaté. Aucun appel à un fournisseur de paiement (mode via l'API : étape 4).
 // Décisions du propriétaire (01/12/2026) : apporteurs seuls ; Orange Money, Wave, Moov Money sur un numéro au nom de l'apporteur, vérifié par
-// l'équipe avant le premier retrait ; changement de numéro = retour en vérification ; seuils par devise réglables par le Superadmin.
-// Fermé par défaut : sans le réglage « payouts » à { enabled: true }, aucun moyen de paiement ni aucune demande ne s'enregistre.
-// Une annulation par l'apporteur reste possible interrupteur coupé (elle libère le solde, elle n'engage rien).
+// l'équipe avant le premier retrait ; changement de numéro = retour en vérification ; seuils par devise réglables par le Superadmin ;
+// validation simple avec confirmation, seconde validation du Superadmin au-dessus du seuil ; référence de transaction obligatoire ;
+// frais absorbés par IKA SÔ avec une écriture « frais fournisseur » séparée ; mode manuel et mode API chacun derrière son interrupteur.
+// Fermé par défaut : sans le réglage « payouts » à { enabled: true }, aucun moyen de paiement ni aucune demande ne s'enregistre ; sans « payout_manual »
+// à { enabled: true } EN PLUS, aucun versement ne s'exécute. Une annulation par l'apporteur et un rejet par l'équipe restent possibles interrupteur coupé
+// (ils libèrent le solde, ils n'engagent rien).
 // Solde : disponible du journal (PARTNER_COMMISSION + PAYOUT du bénéficiaire, par devise, essai et réel séparés) moins les demandes ouvertes.
-// Le calcul et l'enregistrement se font dans une transaction qui verrouille l'apporteur : deux demandes simultanées ne dépassent pas le solde.
+// Verrous : toute opération verrouille d'abord l'apporteur, puis la demande (même ordre partout, pas d'interblocage). Le journal reste en ajout seul :
+// l'écriture PAYOUT (négative) n'existe qu'à l'exécution confirmée, une seule par demande (index unique) ; un échec constaté après versement se
+// corrige par une écriture PAYOUT positive liée (reverses_id), jamais par une modification.
 import { newId } from "../lib/security.js";
 import { badRequest, conflict, forbidden, notFound } from "../lib/errors.js";
 import { normalizePhone } from "../lib/rules.js";
 import {
-  SWITCH_KEY, LIMITS_KEY, OPERATORS, OPEN_STATUSES, STATUSES, CURRENCY,
-  switchOpen, validLimit, normalizeLimits, checkRequest, checkMethod, methodChanged,
+  SWITCH_KEY, MANUAL_KEY, LIMITS_KEY, OPERATORS, OPEN_STATUSES, STATUSES, CURRENCY, NOTE_MAX,
+  switchOpen, manualOpen, validLimit, normalizeLimits, checkRequest, checkMethod, methodChanged,
+  canTransition, needsSecondApproval, checkVerification, checkReason, checkReference, checkFee, checkExecutionBalance,
 } from "../lib/payout-rules.js";
 
 const HISTORY_MAX = 50;
 const LIST_MAX = 200;
+const EVENTS_MAX = 200;
 const DUPLICATE_SECONDS = 60;
 const MAX_SAFE = BigInt(Number.MAX_SAFE_INTEGER);
 const iso = (d) => (d instanceof Date ? d.toISOString() : d ?? null);
@@ -35,7 +44,14 @@ const methodView = (m) => m && ({
 const requestView = (r) => ({
   id: r.id, reference: r.reference, amount: safe(r.amount), currency: r.currency, test: r.test, status: r.status,
   operator: r.operator, operatorLabel: OPERATORS[r.operator] ?? r.operator, phone: r.phone, holderName: r.holder_name,
-  createdAt: iso(r.created_at), closedAt: iso(r.closed_at),
+  secondRequired: r.second_required === true, paymentReference: r.payment_reference ?? null, decisionNote: r.decision_note ?? "",
+  paidAt: iso(r.paid_at), createdAt: iso(r.created_at), closedAt: iso(r.closed_at),
+});
+/** Vue de l'équipe : en plus, qui a validé, qui a payé, les frais. Jamais montrée à l'apporteur. */
+const staffRequestView = (r) => ({
+  ...requestView(r),
+  approvedBy: r.approved_by ?? null, approvedAt: iso(r.approved_at), secondApprovedBy: r.second_approved_by ?? null, secondApprovedAt: iso(r.second_approved_at),
+  fee: safe(r.fee ?? 0), paidBy: r.paid_by ?? null, failedBy: r.failed_by ?? null, failedAt: iso(r.failed_at),
 });
 
 export function createPayouts({ db, accounts }) {
@@ -44,6 +60,7 @@ export function createPayouts({ db, accounts }) {
     return row?.value ?? null;
   }
   const isOpen = async (q = db) => switchOpen(await setting(q, SWITCH_KEY));
+  const manualIsOpen = async (q = db) => manualOpen(await setting(q, SWITCH_KEY), await setting(q, MANUAL_KEY));
   const limitsOf = async (q = db) => normalizeLimits(await setting(q, LIMITS_KEY));
 
   /** Soldes d'un apporteur, par devise et par nature (essai/réel) : disponible du journal, réservé par les demandes ouvertes. */
@@ -78,8 +95,34 @@ export function createPayouts({ db, accounts }) {
     `insert into ika_payout_events (partner_id, request_id, kind, from_status, to_status, actor_id, note, data) values ($1,$2,$3,$4,$5,$6,$7,$8)`,
     [e.partnerId, e.requestId ?? null, e.kind, e.from ?? null, e.to ?? null, e.actorId, str(e.note, 500), JSON.stringify(e.data ?? {})]);
 
+  /** Étape 2 : verrouille l'apporteur PUIS la demande (même ordre que `request` et `cancel`), et rend les deux lignes à jour. */
+  async function lockPair(tx, requestId) {
+    const id = str(requestId, 80);
+    const [head] = await tx.query("select partner_id from ika_payout_requests where id = $1", [id]);
+    if (!head) throw notFound("Demande de retrait introuvable.");
+    const [partner] = await tx.query("select id, full_name, status, user_id from ika_referral_partners where id = $1 for update", [head.partner_id]);
+    const [r] = await tx.query("select * from ika_payout_requests where id = $1 for update", [id]);
+    if (!r) throw notFound("Demande de retrait introuvable.");
+    return { partner: partner ?? null, r };
+  }
+  const requireStaffNotOwner = (actorId, partner, r) => {
+    if (r.user_id === actorId || partner?.user_id === actorId) throw forbidden("Vous ne pouvez pas traiter votre propre demande de retrait.");
+  };
+  /** Le moyen de paiement doit être vérifié ET identique à la copie gardée par la demande. */
+  async function requireUsableMethod(tx, r) {
+    const [m] = await tx.query("select * from ika_payout_methods where partner_id = $1", [r.partner_id]);
+    if (!m || m.status !== "VERIFIED") throw conflict("Le moyen de paiement de l'apporteur n'est pas vérifié.");
+    if (m.id !== r.method_id || m.operator !== r.operator || m.phone !== r.phone || m.holder_name !== r.holder_name) {
+      throw conflict("Le moyen de paiement a changé depuis la demande : refaire examiner le nouveau moyen.");
+    }
+  }
+  const requireTransition = (r, to) => {
+    if (!canTransition(r.status, to)) throw conflict(`Cette demande est « ${r.status} » : passage à « ${to} » impossible.`);
+  };
+  const needConfirm = (body) => { if (body?.confirm !== true) throw badRequest("Confirmation requise."); };
+
   return {
-    SWITCH_KEY, LIMITS_KEY,
+    SWITCH_KEY, MANUAL_KEY, LIMITS_KEY,
     enabled: () => isOpen(db),
 
     /** Vue de l'apporteur connecté : interrupteur, seuils, moyen de paiement, soldes réclamables, 50 dernières demandes. */
@@ -186,15 +229,16 @@ export function createPayouts({ db, accounts }) {
            left join ika_referral_partners p on p.id = r.partner_id left join ika_payout_methods m on m.id = r.method_id
           where ($1 = '' or r.status = $1) order by r.created_at desc, r.id desc limit $2`, [s, LIST_MAX]);
       return {
-        requests: rows.map((r) => ({ ...requestView(r), partner: { id: r.partner_id, name: r.full_name ?? null }, methodStatus: r.method_status ?? null })),
+        requests: rows.map((r) => ({ ...staffRequestView(r), partner: { id: r.partner_id, name: r.full_name ?? null }, methodStatus: r.method_status ?? null })),
         limit: LIST_MAX,
       };
     },
 
-    /** Interrupteur et seuils, pour l'équipe (permission « economie.retraits »). */
+    /** Interrupteurs et seuils, pour l'équipe (permission « economie.retraits »). `manual` : réglage brut (il ne vaut que si `enabled` l'est aussi). */
     async settings(actorId) {
       await accounts.requirePermission(actorId, "economie.retraits");
-      return { enabled: await isOpen(), limits: await limitsOf(), manual: false, provider: false };
+      const manual = (await setting(db, MANUAL_KEY))?.enabled === true;
+      return { enabled: await isOpen(), limits: await limitsOf(), manual, provider: false };
     },
 
     /** Ouvre ou coupe les demandes de retrait. Superadmin seul (« economie.modules », non délégable), confirmation, journal d'audit. */
@@ -209,6 +253,21 @@ export function createPayouts({ db, accounts }) {
           [SWITCH_KEY, JSON.stringify({ enabled: value }), actorId]);
         await accounts.audit(actorId, value ? "PAYOUTS_ENABLED" : "PAYOUTS_DISABLED", null, `Demandes de retrait ${value ? "ouvertes" : "coupées"}`, tx);
         return { enabled: value };
+      });
+    },
+
+    /** Étape 2 : ouvre ou coupe l'exécution MANUELLE des retraits. Superadmin seul, confirmation, journal d'audit. Ne vaut que si les retraits sont ouverts. */
+    async setManualEnabled(actorId, value, { confirm = false } = {}) {
+      await accounts.requirePermission(actorId, "economie.modules");
+      if (typeof value !== "boolean") throw badRequest("Valeur attendue : vrai ou faux.");
+      if (confirm !== true) throw badRequest("Confirmation requise.");
+      return db.transaction(async (tx) => {
+        await tx.query(
+          `insert into ika_superadmin_settings (key, value, updated_by) values ($1, $2, $3)
+           on conflict (key) do update set value = excluded.value, updated_at = now(), updated_by = excluded.updated_by`,
+          [MANUAL_KEY, JSON.stringify({ enabled: value }), actorId]);
+        await accounts.audit(actorId, value ? "PAYOUT_MANUAL_ENABLED" : "PAYOUT_MANUAL_DISABLED", null, `Exécution manuelle des retraits ${value ? "ouverte" : "coupée"}`, tx);
+        return { manual: value };
       });
     },
 
@@ -231,6 +290,207 @@ export function createPayouts({ db, accounts }) {
         await accounts.audit(actorId, "PAYOUT_LIMITS", null, JSON.stringify({ currency: cur, before: current[cur] ?? null, after: next }), tx);
         return { limits: after };
       });
+    },
+
+    // -----------------------------------------------------------------------------------------------------------------------------
+    // Étape 2 : validation et exécution manuelle. Permission « economie.retraits » revérifiée à chaque appel ; la seconde validation et la
+    // régularisation d'un versement déjà écrit sont réservées au Superadmin (« economie.modules », non délégable). Chaque décision exige une
+    // confirmation explicite et laisse un événement en ajout seul avec son auteur.
+
+    /** L'équipe examine le moyen de paiement d'un apporteur : VERIFIED ou REJECTED (motif obligatoire). Un moyen déjà examiné ne se rejuge pas. */
+    async verifyMethod(actorId, partnerId, body = {}) {
+      await accounts.requirePermission(actorId, "economie.retraits");
+      const check = checkVerification(body);
+      if (!check.ok) throw badRequest(check.reason);
+      needConfirm(body);
+      return db.transaction(async (tx) => {
+        const [p] = await tx.query("select id, user_id from ika_referral_partners where id = $1 for update", [str(partnerId, 80)]);
+        if (!p) throw notFound("Apporteur introuvable.");
+        if (p.user_id === actorId) throw forbidden("Vous ne pouvez pas vérifier votre propre moyen de paiement.");
+        const [m] = await tx.query("select * from ika_payout_methods where partner_id = $1 for update", [p.id]);
+        if (!m) throw notFound("Aucun moyen de paiement enregistré pour cet apporteur.");
+        if (m.status !== "PENDING") throw conflict("Ce moyen de paiement a déjà été examiné : l'apporteur doit en enregistrer un nouveau pour le faire examiner.");
+        const [row] = await tx.query(
+          `update ika_payout_methods set status = $2::text, verified_by = $3, verified_at = case when $2::text = 'VERIFIED' then now() else null end,
+                  verification_note = $4, updated_at = now() where id = $1 returning *`, [m.id, check.decision, actorId, check.note]);
+        await event(tx, { partnerId: p.id, kind: check.decision === "VERIFIED" ? "METHOD_VERIFIED" : "METHOD_REJECTED", from: m.status, to: check.decision,
+          actorId, note: check.note, data: { operator: m.operator } });
+        return { method: methodView(row) };
+      });
+    },
+
+    /** Valide une demande (REQUESTED -> APPROVED). Moyen de paiement vérifié et inchangé exigé ; la seconde validation est fixée ici selon le seuil du moment. */
+    async approve(actorId, requestId, body = {}) {
+      await accounts.requirePermission(actorId, "economie.retraits");
+      needConfirm(body);
+      const note = str(body.note, NOTE_MAX);
+      return db.transaction(async (tx) => {
+        if (!(await isOpen(tx))) throw forbidden("Les retraits ne sont pas ouverts.");
+        const { partner, r } = await lockPair(tx, requestId);
+        if (!partner) throw conflict("Apporteur introuvable : demande non validable.");
+        if (partner.status !== "ACTIVE") throw conflict("L'inscription de cet apporteur n'est pas active.");
+        requireStaffNotOwner(actorId, partner, r);
+        requireTransition(r, "APPROVED");
+        await requireUsableMethod(tx, r);
+        const limit = (await limitsOf(tx))[r.currency];
+        if (!limit) throw conflict("Les retraits ne sont pas configurés pour cette devise.");
+        const second = needsSecondApproval(safe(r.amount), limit);
+        const [row] = await tx.query(
+          `update ika_payout_requests set status = 'APPROVED', approved_by = $2, approved_at = now(), second_required = $3, decision_note = $4,
+                  updated_at = now() where id = $1 returning *`, [r.id, actorId, second, note]);
+        await event(tx, { partnerId: r.partner_id, requestId: r.id, kind: "APPROVED", from: r.status, to: "APPROVED", actorId, note,
+          data: { secondRequired: second, amount: safe(r.amount), currency: r.currency, test: r.test } });
+        return staffRequestView(row);
+      });
+    },
+
+    /** Seconde validation du Superadmin, exigée au-dessus du seuil. Elle ne peut pas venir de la personne qui a donné la première. */
+    async secondApprove(actorId, requestId, body = {}) {
+      await accounts.requirePermission(actorId, "economie.modules");
+      needConfirm(body);
+      const note = str(body.note, NOTE_MAX);
+      return db.transaction(async (tx) => {
+        const { partner, r } = await lockPair(tx, requestId);
+        requireStaffNotOwner(actorId, partner, r);
+        if (r.status !== "APPROVED") throw conflict("Seule une demande déjà validée peut recevoir la seconde validation.");
+        if (r.second_required !== true) throw conflict("Cette demande n'exige pas de seconde validation.");
+        if (r.second_approved_by) throw conflict("La seconde validation est déjà donnée.");
+        if (r.approved_by === actorId) throw conflict("La seconde validation doit venir d'une autre personne que la première.");
+        const [row] = await tx.query(
+          "update ika_payout_requests set second_approved_by = $2, second_approved_at = now(), updated_at = now() where id = $1 returning *", [r.id, actorId]);
+        await event(tx, { partnerId: r.partner_id, requestId: r.id, kind: "SECOND_APPROVED", from: "APPROVED", to: "APPROVED", actorId, note });
+        return staffRequestView(row);
+      });
+    },
+
+    /** Rejette une demande ouverte (REQUESTED ou APPROVED) avec un motif obligatoire. Possible interrupteur coupé : cela libère le solde. */
+    async reject(actorId, requestId, body = {}) {
+      await accounts.requirePermission(actorId, "economie.retraits");
+      const reason = checkReason(body.reason);
+      if (!reason.ok) throw badRequest(reason.reason);
+      needConfirm(body);
+      return db.transaction(async (tx) => {
+        const { r } = await lockPair(tx, requestId);
+        requireTransition(r, "REJECTED");
+        const [row] = await tx.query(
+          "update ika_payout_requests set status = 'REJECTED', closed_at = now(), decision_note = $2, updated_at = now() where id = $1 returning *", [r.id, reason.reason]);
+        await event(tx, { partnerId: r.partner_id, requestId: r.id, kind: "REJECTED", from: r.status, to: "REJECTED", actorId, note: reason.reason });
+        return staffRequestView(row);
+      });
+    },
+
+    /**
+     * Exécution MANUELLE (APPROVED -> PAID) : l'équipe a payé hors plateforme et saisit la référence de transaction, OBLIGATOIRE. Exige l'interrupteur
+     * général ET l'interrupteur du mode manuel, la seconde validation si elle est requise, un moyen de paiement toujours vérifié et un solde qui couvre
+     * encore le montant. Écrit, dans la même transaction, le versement (PAYOUT négatif) et, si des frais sont déclarés, l'écriture de frais
+     * (PROVIDER_FEE, bénéficiaire IKA). Un rejeu échoue (statut, puis index uniques) : jamais deux versements pour une demande.
+     */
+    async execute(actorId, requestId, body = {}) {
+      await accounts.requirePermission(actorId, "economie.retraits");
+      needConfirm(body);
+      const ref = checkReference(body.reference);
+      if (!ref.ok) throw badRequest(ref.reason);
+      const fee = checkFee(body.fee);
+      if (!fee.ok) throw badRequest(fee.reason);
+      const note = str(body.note, NOTE_MAX);
+      return db.transaction(async (tx) => {
+        if (!(await manualIsOpen(tx))) throw forbidden("L'exécution manuelle des retraits n'est pas ouverte.");
+        const { partner, r } = await lockPair(tx, requestId);
+        if (!partner) throw conflict("Apporteur introuvable : versement impossible.");
+        if (partner.status !== "ACTIVE") throw conflict("L'inscription de cet apporteur n'est pas active.");
+        requireStaffNotOwner(actorId, partner, r);
+        if (r.status !== "APPROVED") throw conflict("Seule une demande validée peut être exécutée.");
+        requireTransition(r, "PAID");
+        if (r.second_required === true && !r.second_approved_by) throw conflict("La seconde validation du Superadmin est requise avant le versement.");
+        await requireUsableMethod(tx, r);
+        const amount = safe(r.amount);
+        const [journal] = await tx.query(
+          `select coalesce(sum(amount), 0)::text as s from ika_financial_entries
+            where beneficiary = $1 and currency = $2 and entry_type in ('PARTNER_COMMISSION', 'PAYOUT') and (coalesce(provider, '') = 'fake') = $3`,
+          [r.partner_id, r.currency, r.test]);
+        const [others] = await tx.query(
+          `select coalesce(sum(amount), 0)::text as s from ika_payout_requests
+            where partner_id = $1 and currency = $2 and test = $3 and status = any($4::text[]) and id <> $5`,
+          [r.partner_id, r.currency, r.test, OPEN_STATUSES, r.id]);
+        const balance = checkExecutionBalance({ amount, available: safe(journal.s), reservedOthers: safe(others.s) });
+        if (!balance.ok) throw conflict(balance.reason);
+        let row;
+        try {
+          [row] = await tx.query(
+            `update ika_payout_requests set status = 'PAID', payment_reference = $2, fee = $3, paid_by = $4, paid_at = now(), closed_at = now(),
+                    updated_at = now() where id = $1 returning *`, [r.id, ref.reference, fee.fee, actorId]);
+        } catch (error) {
+          if (error?.code === "23505") throw conflict("Cette référence de transaction est déjà utilisée pour un autre retrait.");
+          throw error;
+        }
+        const provider = r.test ? "fake" : "manual"; // « fake » = essai, jamais présenté comme un versement réel
+        const [payout] = await tx.query(
+          `insert into ika_financial_entries (entry_type, amount, currency, origin, beneficiary, provider, provider_ref, author, justification,
+                                              occurred_at, payout_request_id, payout_seq)
+           values ('PAYOUT', $1, $2, 'PAYOUT', $3, $4, $5, $6, $7, now(), $8, 1) returning id`,
+          [-amount, r.currency, r.partner_id, provider, ref.reference, actorId, note || null, r.id]);
+        let feeEntryId = null;
+        if (fee.fee > 0) {
+          const [feeRow] = await tx.query(
+            `insert into ika_financial_entries (entry_type, amount, currency, origin, beneficiary, provider, provider_ref, author, justification,
+                                                occurred_at, payout_request_id, payout_seq)
+             values ('PROVIDER_FEE', $1, $2, 'PAYOUT', 'IKA', $3, $4, $5, $6, now(), $7, 3) returning id`,
+            [-fee.fee, r.currency, provider, ref.reference, actorId, note || null, r.id]);
+          feeEntryId = String(feeRow.id);
+        }
+        await event(tx, { partnerId: r.partner_id, requestId: r.id, kind: "PAID", from: "APPROVED", to: "PAID", actorId, note,
+          data: { reference: ref.reference, fee: fee.fee, journalEntryId: String(payout.id), feeEntryId, test: r.test } });
+        return { ...staffRequestView(row), journalEntryId: String(payout.id), feeEntryId };
+      });
+    },
+
+    /**
+     * Échec constaté (APPROVED ou PAID -> FAILED), motif obligatoire. Depuis APPROVED : rien n'a été écrit au journal, le solde est simplement libéré.
+     * Depuis PAID : le versement est déjà au journal (ajout seul), donc une écriture PAYOUT POSITIVE liée (reverses_id) rend la somme au solde ;
+     * réservé au Superadmin. Les frais du fournisseur déjécrits ne sont pas repris (ils ont été réellement payés).
+     */
+    async markFailed(actorId, requestId, body = {}) {
+      await accounts.requirePermission(actorId, "economie.retraits");
+      const reason = checkReason(body.reason);
+      if (!reason.ok) throw badRequest(reason.reason);
+      needConfirm(body);
+      return db.transaction(async (tx) => {
+        const { r } = await lockPair(tx, requestId);
+        requireTransition(r, "FAILED");
+        if (r.status === "PAID") await accounts.requirePermission(actorId, "economie.modules");
+        let reversalId = null;
+        if (r.status === "PAID") {
+          const [payout] = await tx.query(
+            "select id, provider, provider_ref from ika_financial_entries where payout_request_id = $1 and payout_seq = 1", [r.id]);
+          if (!payout) throw conflict("Écriture du versement introuvable : régularisation impossible.");
+          const [rev] = await tx.query(
+            `insert into ika_financial_entries (entry_type, amount, currency, origin, beneficiary, provider, provider_ref, author, justification,
+                                                reverses_id, occurred_at, payout_request_id, payout_seq)
+             values ('PAYOUT', $1, $2, 'PAYOUT', $3, $4, $5, $6, $7, $8, now(), $9, 2) returning id`,
+            [safe(r.amount), r.currency, r.partner_id, payout.provider, payout.provider_ref, actorId, reason.reason, payout.id, r.id]);
+          reversalId = String(rev.id);
+        }
+        const [row] = await tx.query(
+          `update ika_payout_requests set status = 'FAILED', failed_by = $2, failed_at = now(), decision_note = $3, closed_at = coalesce(closed_at, now()),
+                  updated_at = now() where id = $1 returning *`, [r.id, actorId, reason.reason]);
+        await event(tx, { partnerId: r.partner_id, requestId: r.id, kind: "FAILED", from: r.status, to: "FAILED", actorId, note: reason.reason,
+          data: { reversalEntryId: reversalId, wasPaid: r.status === "PAID" } });
+        return { ...staffRequestView(row), reversalEntryId: reversalId };
+      });
+    },
+
+    /** Historique d'une demande (ajout seul), pour l'équipe : qui a fait quoi, quand. 200 événements au plus. */
+    async history(actorId, requestId) {
+      await accounts.requirePermission(actorId, "economie.retraits");
+      const id = str(requestId, 80);
+      const [r] = await db.query("select id from ika_payout_requests where id = $1", [id]);
+      if (!r) throw notFound("Demande de retrait introuvable.");
+      const rows = await db.query(
+        "select id, kind, from_status, to_status, actor_id, note, data, created_at from ika_payout_events where request_id = $1 order by id limit $2", [id, EVENTS_MAX]);
+      return {
+        events: rows.map((e) => ({ id: String(e.id), kind: e.kind, from: e.from_status, to: e.to_status, actorId: e.actor_id, note: e.note, data: e.data, createdAt: iso(e.created_at) })),
+        limit: EVENTS_MAX,
+      };
     },
   };
 }
