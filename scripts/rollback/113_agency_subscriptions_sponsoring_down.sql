@@ -56,6 +56,7 @@ alter table ika_campaigns drop column if exists sponsorship_order_id;
 alter table ika_campaigns drop column if exists sponsored_category;
 alter table ika_campaigns drop column if exists sponsored_neighborhood;
 alter table ika_campaigns drop column if exists sponsored_city;
+drop index if exists ika_commercial_orders_campaign_pending_uq;
 alter table ika_campaigns drop column if exists sponsored_placement;
 
 drop trigger if exists ika_agency_subscription_events_no_change on ika_agency_subscription_events;
