@@ -23,7 +23,7 @@ alter table ika_payout_requests drop constraint if exists ika_payout_requests_pr
 alter table ika_payout_requests add constraint ika_payout_requests_provider_fee check (provider_fee >= 0);
 alter table ika_payout_requests drop constraint if exists ika_payout_requests_provider_token_pair;
 alter table ika_payout_requests add constraint ika_payout_requests_provider_token_pair
-  check ((provider_invoice_token is null) = (provider_name is null));
+  check (provider_invoice_token is null or provider_name is not null);
 
 create unique index if not exists ika_payout_requests_provider_token_idx
   on ika_payout_requests (provider_name, provider_invoice_token) where provider_invoice_token is not null;
