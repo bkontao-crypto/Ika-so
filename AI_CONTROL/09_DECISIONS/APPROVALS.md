@@ -199,3 +199,12 @@ Une autorisation ne s'étend pas automatiquement à une autre tâche, à la prod
 - Condition : aucun autre agent actif. Vérifié : aucune autre PR ouverte, branche principale au commit `4b081ac` à la création de la branche.
 - Preuves : 2 contrôles `test` réussis sur le SHA de tête `9ff4cca` de la PR n°76 (conclusion relue via l'API, détail non lu) ; aucun `npm test` lancé par l'agent ; les résultats chiffrés repris du backlog et de `SUIVI_EXECUTION.md` ne sont pas revus par l'agent.
 - Expiration : à la fusion ou à la fermeture de la PR n°76.
+
+### TASK-014 (préparation) : fiche de tâche du lot 5 de la Phase 5 (retraits), documentation seule
+- Date : 2026-12-01 (UTC).
+- Formulation : « Je choisir le lot suivant TASK-014 (retraits) », puis « les 2 avec interupteur » (mode de paiement : manuel contrôlé et via l'API du fournisseur, chacun avec son interrupteur), puis réponses au formulaire : « Écrire la fiche TASK-014 (PR de documentation, niveau A, sans code) » et découpage « Étape 1 : demande et contrôle du solde ; étape 2 : validation et exécution ».
+- Niveau : A (documentation seule : aucun code, aucune migration, aucun workflow, aucune dépendance) : le propriétaire fusionne.
+- Opérations autorisées : branche `docs/task-014-fiche-retraits` ; créer `AI_CONTROL/03_TASKS/TASK-014_RETRAITS.md` ; mettre à jour `CURRENT_TASK.md`, `LIVE.md` et ce registre ; ouvrir une PR ; lire l'état du CI.
+- Exclusions explicites : aucune fusion par l'agent ; **l'exécution de TASK-014 n'est pas autorisée** (aucun code, aucune route, aucun écran, aucune migration : la 109 n'est pas créée ; aucune écriture `PAYOUT`) ; la ligne TASK-014 du backlog n'est pas modifiée par cette PR ; aucune modification de `ci.yml`, de la production, de Neon ou de Render ; les 9 questions de la fiche restent sans réponse.
+- Condition : aucun autre agent actif. Vérifié : aucune PR ouverte, branche principale au commit `cf8f1a0` (PR n°76 fusionnée) à la création de la branche.
+- Expiration : à la fusion ou à la fermeture de la PR de la fiche. L'étape 1 de TASK-014 (niveau C probable) reste à autoriser séparément.
