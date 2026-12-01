@@ -15,12 +15,13 @@ test("catalogue initial agence : trois formules indicatives et durées autorisé
     ["STANDARD", 5000], ["PROFESSIONNELLE", 15000], ["ENTREPRISE", 30000],
   ]);
   assert.deepEqual(AGENCY_DURATIONS_MONTHS, [1, 3, 6, 12]);
-  assert.deepEqual(AGENCY_SUBSCRIPTION_STATUSES, ["ACTIVE", "EXPIRING", "GRACE", "SUSPENDED", "CANCELLED"]);
+  assert.deepEqual(AGENCY_SUBSCRIPTION_STATUSES, ["SCHEDULED", "ACTIVE", "EXPIRING", "GRACE", "SUSPENDED", "CANCELLED"]);
   assert.equal(AGENCY_WARNING_DAYS, 7);
   assert.equal(AGENCY_GRACE_DAYS, 3);
 });
 
 test("états : actif, expirant à J-7, grâce de trois jours, puis suspendu", () => {
+  assert.equal(agencySubscriptionStatus({ startsAt: "2026-12-02T12:00:00Z", endsAt: "2027-01-02T12:00:00Z", now }), "SCHEDULED");
   assert.equal(agencySubscriptionStatus({ endsAt: "2026-12-20T12:00:00Z", now }), "ACTIVE");
   assert.equal(agencySubscriptionStatus({ endsAt: "2026-12-08T12:00:00Z", now }), "EXPIRING");
   assert.equal(agencySubscriptionStatus({ endsAt: "2026-12-01T12:00:00Z", now }), "GRACE");
@@ -29,6 +30,7 @@ test("états : actif, expirant à J-7, grâce de trois jours, puis suspendu", ()
 });
 
 test("avantages : restent actifs pendant la grâce, coupés après suspension ou résiliation", () => {
+  assert.equal(agencySubscriptionAllowsBenefits("SCHEDULED"), false);
   assert.equal(agencySubscriptionAllowsBenefits("ACTIVE"), true);
   assert.equal(agencySubscriptionAllowsBenefits("EXPIRING"), true);
   assert.equal(agencySubscriptionAllowsBenefits("GRACE"), true);
