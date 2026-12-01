@@ -28,7 +28,7 @@ Un retrait est le **suivi du paiement d'une somme due**, pas un service bancaire
 | `ika_payout_requests` | Demandes : référence `RT-AAAA-nnnnnnnn`, montant entier (plus petite unité de la devise), devise, `test` (solde d'essai, fournisseur `fake`), statut, copie du moyen de paiement au moment de la demande. Sans clé étrangère (trace financière qui survit à la suppression d'un compte). |
 | `ika_payout_events` | Historique en **ajout seul** (mise à jour, suppression et vidage refusés par la base) : moyen enregistré ou changé, demande créée, annulée. |
 
-Statuts : `REQUESTED` et `APPROVED` sont **ouverts** (ils réservent le solde) ; `REJECTED`, `CANCELLED`, `PAID`, `FAILED` sont clos (`closed_at` renseigné, contrôlé par la base). À l'étape 1, seuls `REQUESTED` et `CANCELLED` sont produits.
+Statuts : `REQUESTED` et `APPROVED` sont **ouverts** (ils réservent le solde) ; `REJECTED`, `CANCELLED`, `PAID`, `FAILED` sont clos (`closed_at` renseigné, contrôlé par la base). À l'étape 1, les statuts produits étaient `REQUESTED` et `CANCELLED` ; l'étape 2 ajoute `APPROVED`, `REJECTED`, `PAID` et `FAILED`.
 
 Retour arrière : `scripts/rollback/110_retraits_validation_execution_down.sql` avant `scripts/rollback/109_demandes_retrait_down.sql`, puis avant 108 et 104 ; chaque script possède ses propres garde-fous.
 
