@@ -60,6 +60,23 @@ test("TASK-015 : création, confirmations, preuve privée, validation staff et c
       [listingId, owner.id],
     );
     const journalBefore = (await db.query("select count(*)::int as n from ika_financial_entries"))[0].n;
+
+    // Refus des opérations staff pour un compte ordinaire et refus d'utiliser l'annonce d'un tiers.
+    assert.equal((await call(owner.cookie, "/staff/transactions")).status, 403);
+    assert.equal((await call(owner.cookie, "/staff/transactions/00000000-0000-4000-8000-000000000001/status", "POST", { status: "UNDER_REVIEW" })).status, 403);
+    assert.equal((await call(outsider.cookie, "/me/transactions", "POST", {
+      type: "LOCATION", listingId, counterpartyId: counterparty.id, declaredAmount: 100000, currency: "XOF",
+    })).status, 403);
+
+    const wrongType = await call(owner.cookie, "/me/transactions", "POST", {
+      type: "VENTE", listingId, counterpartyId: counterparty.id, declaredAmount: 100000, currency: "XOF",
+    });
+    assert.equal(wrongType.status, 400);
+    const invalidAmount = await call(owner.cookie, "/me/transactions", "POST", {
+      type: "LOCATION", listingId, counterpartyId: counterparty.id, declaredAmount: 0, currency: "XOF",
+    });
+    assert.equal(invalidAmount.status, 400);
+
     const created = await call(owner.cookie, "/me/transactions", "POST", {
       type: "LOCATION", listingId, counterpartyId: counterparty.id, declaredAmount: 100000, currency: "XOF",
     });
@@ -82,6 +99,10 @@ test("TASK-015 : création, confirmations, preuve privée, validation staff et c
 
     assert.equal((await call(owner.cookie, `/me/transactions/${id}/confirm`, "POST", {})).status, 200);
     assert.equal((await call(counterparty.cookie, `/me/transactions/${id}/confirm`, "POST", {})).status, 200);
+    const rejectedProof = await call(counterparty.cookie, `/me/transactions/${id}/proofs`, "POST", {
+      kind: "CONTRACT", originalName: "note.txt", dataUrl: "data:text/plain;base64,SGVsbG8=",
+    });
+    assert.equal(rejectedProof.status, 400);
     const proof = await call(counterparty.cookie, `/me/transactions/${id}/proofs`, "POST", {
       kind: "CONTRACT", originalName: "contrat.pdf", dataUrl: "data:application/pdf;base64,JVBERi0xLjQK",
     });
@@ -108,6 +129,14 @@ test("TASK-015 : création, confirmations, preuve privée, validation staff et c
     assert.equal(persisted.commission_due, false);
     assert.equal(persisted.commission_payable, false);
     assert.equal((await db.query("select count(*)::int as n from ika_financial_entries"))[0].n, journalBefore);
+
+    // Le serveur doit aussi bloquer les actions, même si un client contourne l'interface.
+    assert.equal((await call(owner.cookie, `/me/transactions/${id}/confirm`, "POST", {})).status, 400);
+    const lateProof = await call(owner.cookie, `/me/transactions/${id}/proofs`, "POST", {
+      kind: "CONTRACT", originalName: "apres-validation.pdf", dataUrl: "data:application/pdf;base64,JVBERi0xLjQK",
+    });
+    assert.equal(lateProof.status, 400);
+
     const staffQueue = await call(staff.cookie, "/staff/transactions");
     assert.equal(staffQueue.status, 200);
     assert.equal(staffQueue.body.length, 1);
