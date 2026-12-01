@@ -79,6 +79,16 @@ test("TASK-016 : achat agence, prix mensuel × mois, avantages figés et transit
       "une formule différente ne doit pas être achetable avant l'expiration",
     );
 
+    // Dès l'échéance contractuelle atteinte, le changement devient possible, même pendant la grâce.
+    await db.query(
+      "update ika_agency_subscriptions set ends_at = now() - interval '1 second', grace_ends_at = now() + interval '2 days' where agency_user_id = $1",
+      [agency.id],
+    );
+    const afterExpiryOrder = await services.agencySubscriptions.createOrder(agency.id, {
+      planCode: "ENTREPRISE", months: 1, termsVersion: 1,
+    });
+    assert.equal(afterExpiryOrder.items[0].productCode, "AGENCY_ENTREPRISE");
+
     // Une modification ultérieure du catalogue ne réécrit pas les avantages déjà achetés.
     await services.agencySubscriptions.updatePlan(staff.id, "STANDARD", {
       benefits: { listingCap: 8 }, active: true, confirm: true,
