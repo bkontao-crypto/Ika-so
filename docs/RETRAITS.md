@@ -74,7 +74,7 @@ Retour arrière : `scripts/rollback/110_retraits_validation_execution_down.sql` 
 
 ### Sécurité et configuration
 - Interrupteurs `payouts` et `payout_provider` coupés par défaut ; l'ouverture du mode fournisseur exige une configuration PayDunya complète et une confirmation du Superadmin.
-- Variables : `PAYDUNYA_MASTER_KEY`, `PAYDUNYA_PRIVATE_KEY`, `PAYDUNYA_TOKEN`, `PUBLIC_URL` en HTTPS, `PAYDUNYA_PAYOUT_MODE=live` et facultativement `PAYDUNYA_PAYOUT_API_BASE_URL`. Aucun secret n'est versionné.
+- Variables : `PAYDUNYA_PAYOUT_MASTER_KEY`, `PAYDUNYA_PAYOUT_PRIVATE_KEY`, `PAYDUNYA_PAYOUT_TOKEN`, `PUBLIC_URL` en HTTPS, `PAYDUNYA_PAYOUT_MODE=live` et facultativement `PAYDUNYA_PAYOUT_API_BASE_URL`. Aucun secret n'est versionné.
 - `PAYDUNYA_PAYOUT_MODE` est indépendant de `PAYDUNYA_MODE` (paiements entrants). En mode test, l'URL de déboursement reste vide.
 - La documentation publique consultée documente le mode `orange-money-mali` et les endpoints v2 de production, mais ne décrit pas clairement de sandbox v2 pour l'API PUSH. Aucun test externe ni paiement réel n'est donc lancé par cette tâche.
 - Migration additive 111 : jeton, statut, identifiants de transaction, frais et horodatages fournisseur ; interrupteur non inséré. Retour arrière : `scripts/rollback/111_paydunya_payouts_down.sql`, refusé si une opération fournisseur existe.
