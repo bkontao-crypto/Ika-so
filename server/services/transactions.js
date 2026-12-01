@@ -53,7 +53,7 @@ export function createTransactions({ db, accounts }) {
   return {
     async create(userId, input = {}) {
       await accounts.requireActive(userId);
-      const listingId = clean(input.listingId, 80);
+      const listingId = clean(input.listingId, 200);
       const listing = (await db.query(
         "select id, owner_id, transaction_type, status from ika_listings where id = $1",
         [listingId],
@@ -65,8 +65,8 @@ export function createTransactions({ db, accounts }) {
       const expectedType = listing.transaction_type === "Location" ? "LOCATION" : listing.transaction_type === "Vente" ? "VENTE" : null;
       const draft = {
         type: input.type, listingId, ownerId: listing.owner_id,
-        counterpartyId: clean(input.counterpartyId, 80),
-        declaredAmount: input.declaredAmount, currency: clean(input.currency, 3).toUpperCase(),
+        counterpartyId: clean(input.counterpartyId, 200),
+        declaredAmount: input.declaredAmount, currency: clean(input.currency, 8).toUpperCase(),
         concludedAt: input.concludedAt || null,
       };
       const errors = transactionDraftErrors(draft);
