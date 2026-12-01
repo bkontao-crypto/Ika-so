@@ -267,7 +267,7 @@ export const agencyPlansView = (ctx) => page(ctx, {
   build(plans, reload) {
     const ordered = [...plans].sort((a, b) => a.rank - b.rank);
     return h("div", { class: "stack" },
-      panel("Progression obligatoire", "Standard ≤ Professionnelle ≤ Entreprise. Les avantages achetés sont figés dans la période : une modification future ne change pas rétroactivement un abonnement déjà payé.",
+      panel("Progression obligatoire", "Standard ≤ Professionnelle ≤ Entreprise. Pour ajouter ou modifier un quota sur les trois formules, configurez d'abord Entreprise, puis Professionnelle, puis Standard. Les avantages achetés sont figés dans la période : une modification future ne change pas rétroactivement un abonnement déjà payé.",
         h("p", { class: "small muted" }, "Le quota d'annonces est actuellement le premier avantage appliqué. Les autres avantages seront ajoutés avec les modules correspondants, sans afficher de fonctions non encore disponibles.")),
       ...ordered.map((p) => panel(p.label, "Formule " + p.code + " · prix mensuel indicatif et configurable.",
         h("div", { class: "stack" },
