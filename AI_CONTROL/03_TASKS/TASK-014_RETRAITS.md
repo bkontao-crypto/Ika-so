@@ -2,13 +2,13 @@
 
 - ID : TASK-014 (numéro proposé dans le backlog)
 - Titre : TASK-002 lot 5 : retraits des bénéficiaires (cahier d'ordonnance §20.1)
-- Statut : fiche fusionnée (PR n°77) ; étape 1 (migration 109) fusionnée (PR n°79) ; étape 2 (migration 110) fusionnée via PR n°83 et n°85 ; étape 3 (écrans) fusionnée (PR n°90) ; étape 4 (API fournisseur) non autorisée
-- Agent actif : aucun
+- Statut : fiche fusionnée (PR n°77) ; étapes 1 (109), 2 (110) et 3 (écrans, PR n°90) fusionnées ; étape 4 PayDunya en cours sur `feature/task-014-etape4-paydunya`
+- Agent actif : ChatGPT (écriture via API GitHub ; tests locaux et navigateur non exécutés)
 - Date de préparation : 2026-12-01 (UTC), sur la branche principale au commit `cf8f1a0` (fusion de la PR n°76) ; réponses consignées le même jour
-- Branche : aucune active. Fiche : `docs/task-014-fiche-retraits` ; suivi : `docs/task-014-suivi`
+- Branche active : `feature/task-014-etape4-paydunya`. Fiche : `docs/task-014-fiche-retraits` ; suivi : `docs/task-014-suivi`
 - PR : n°77 (fiche) ; n°79 (étape 1) ; n°83 et n°85 (étape 2) ; n°90 (étape 3, fusionnée le 2026-12-01) ; n°81 fermée sans fusion comme doublon documentaire
-- Autorisation explicite (référence/date) : fiche documentaire niveau A (PR n°77) ; étape 1 autorisée par « CONTINUER TASK-014 étape 1 » ; étape 2 autorisée par « CONTINUER TASK-014 étape 2 » le 2026-12-01, niveau C (migration 110) ; étape 3 autorisée par « CONTINUER TASK-014 étape 3 (écrans) » le 2026-12-01, niveau A ; voir `APPROVALS.md`. Étape 4 non autorisée.
-- Périmètre exécuté : étapes 1, 2 et 3. Étape 4 (API fournisseur) non autorisée.
+- Autorisation explicite : étapes 1, 2 et 3 selon `APPROVALS.md` ; étape 4 autorisée par « oui » le 2026-12-01 après proposition PayDunya, Orange Money Mali automatique, Wave/Moov manuel. Niveau C ; fusion réservée au propriétaire.
+- Périmètre étape 4 : adaptateur PayDunya PUSH, Orange Money Mali, mode fournisseur derrière interrupteur, migration additive 111, routes, callback authentifié, suivi de statut et tests simulés. Aucun paiement réel ni activation.
 
 ## État d'exécution au 01/12/2026
 
@@ -19,7 +19,7 @@
 - CI étape 2 : contrôles des PR n°83 et n°85 réussis ; CI de `main` réussie sur `169530ab` à 03:48 UTC.
 - Étape 3 : écrans Owner Center « Retraits » et apporteur « Mes retraits », formats et branchements livrés par PR n°90, fusionnée le 2026-12-01 (commit `7d3523a`). Aucun fichier serveur, aucune migration, aucune dépendance ajoutée.
 - CI après fusion étape 3 : workflow GitHub n°1087 sur le SHA `976659d` réussi ; `npm ci`, `npm run stamp-sw:check`, `npm test` 796/796, 0 échec, 0 ignoré.
-- Limites : recette navigateur (clair/sombre, ordinateur/mobile, état vide) non exécutée ici ; aucun paiement réel, déploiement ou changement de production.
+- Limites : recette navigateur non exécutée ; aucun paiement réel, déploiement ou changement de production. API PUSH sandbox v2 non documentée publiquement ; aucun appel réel effectué.
 - PR n°81 : brouillon redondant limité aux trois fichiers de suivi ; fermée sans fusion car l'implémentation a été fusionnée par les PR n°83 et n°85.
 
 ## Objectif
@@ -107,7 +107,7 @@ Tout code et toute migration avant autorisation ; paiement réel ; transactions 
 - [x] Étape 1 (demande et contrôle du solde) : « CONTINUER TASK-014 étape 1 » (2026-12-01, niveau C) ; réalisée sur `feature/task-014-etape1-demandes`, PR n°79 fusionnée par le propriétaire ; `npm test` 771/771 sur PostgreSQL 16 et migration 109 appliquée/retirée/réappliquée sont des résultats consignés par l'agent précédent, non réexécutés dans cette session. Détail : `docs/RETRAITS.md`
 - [x] Étape 2 (validation et exécution manuelle) : autorisée le 2026-12-01 ; réalisée et fusionnée via les PR n°83 et n°85 (migration 110, CI réussie).
 - [x] Étape 3 (écrans) : autorisée le 2026-12-01, niveau A ; réalisée sur `feature/task-014-etape3-ecrans`, PR n°90 fusionnée dans `main` (commit `7d3523a`). CI après fusion réussie sur `976659d` : `npm ci`, `stamp-sw:check`, `npm test` 796/796. Recette navigateur non exécutée ; à faire avant ouverture fonctionnelle.
-- [ ] Étape 4 (API fournisseur) : non autorisée ; reste séparée et conditionnée à des tests réels du fournisseur.
+- [~] Étape 4 (API PayDunya) : autorisée le 2026-12-01 ; branche `feature/task-014-etape4-paydunya` ; migration additive 111, client PUSH, routes, callback SHA-512, statut durable, écrans Owner Center et tests simulés en cours. CI et tests locaux non encore exécutés. Aucun paiement réel.
 
 ## Résultats de tests
 | Commande | Résultat | Date | Notes |
@@ -124,8 +124,9 @@ Tout code et toute migration avant autorisation ; paiement réel ; transactions 
 
 ## Reste à faire
 - Recette navigateur de l'étape 3 : clair/sombre, ordinateur/mobile, état vide ; non effectuée dans cette session.
-- Étape 4 (API fournisseur) : non autorisée ; choix du fournisseur et tests réels requis avant toute proposition.
+- Terminer la revue de l'étape 4, ajouter les tests d'intégration avec client PayDunya simulé, puis CI GitHub ; aucun test réel fournisseur n'est effectué ici.
+- Confirmer auprès de PayDunya l'accès au déboursement Mali et la disponibilité d'un environnement de test avant tout essai externe.
 - Avant ouverture réelle des retraits : confirmation réglementaire au Mali et exécution de la reprise des commissions.
 
 ## Prochaine action exacte
-Le propriétaire effectue/valide la recette navigateur de l'étape 3. Ensuite seulement, il décide s'il autorise séparément l'étape 4 (API fournisseur). Avant d'ouvrir les retraits : confirmation réglementaire (question 7) et reprise des commissions (question 8).
+Terminer la revue et les tests de l'étape 4 sur la branche dédiée, puis ouvrir une PR pour revue et CI ; fusion réservée au propriétaire. Avant toute ouverture réelle : confirmation réglementaire au Mali, reprise des commissions, validation du compte PayDunya et essais fournisseur supervisés.
