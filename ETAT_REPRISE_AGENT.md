@@ -74,3 +74,8 @@ Aucune nouvelle tâche de code n'est autorisée par cette clôture documentaire.
 - CI finale avant fusion : workflow n°1191 sur le HEAD `bfb20c38062e58f244fcde0acce1e9cadaac7556`, `npm ci`, `stamp-sw:check`, `npm test` 813/813, 0 échec, 0 ignoré.
 - Aucun secret dans Git, appel API réel, paiement, activation d'interrupteur, recette navigateur ou modification Neon/Render/production. La migration 111 n'est pas déclarée déployée.
 - Le mode test n'a aucun endpoint PUSH configuré ; `PAYDUNYA_PAYOUT_MODE=live` reste distinct de `PAYDUNYA_MODE` et exige les clés dédiées et un callback HTTPS. Le fournisseur n'est pas déclaré opérationnel ; la disponibilité d'une sandbox v2 PUSH reste à confirmer auprès de PayDunya.
+
+## Addendum — TASK-015 étape 2 fusionnée (2026-12-01)
+- PR n°96 fusionnée par le propriétaire à 16h39 UTC (commit `e22662d`) : migration additive 112 (dossiers, historique, justificatifs), service et API des transactions. CI `main` réussie (run 46693810043). Migration 112 non déployée ; prochaine migration libre : 113.
+- Correctif `fix/task-015-test-nettoyage` : échec intermittent de `test/transactions-pg.test.js` (nettoyage de la base temporaire) corrigé ; `npm test` 819/819 sur PostgreSQL 16 en bac à sable.
+- Prochaine tâche : TASK-015 étape 3 (interfaces agence/propriétaire et Owner Center), à autoriser. Ordre de priorité proposé par le propriétaire le 01/12 : TASK-015, expirations des annonces, sécurité et sauvegardes, système économique, modules complémentaires, recette finale.
