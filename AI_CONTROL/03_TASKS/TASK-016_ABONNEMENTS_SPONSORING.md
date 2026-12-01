@@ -20,6 +20,7 @@
 - Tarifs mensuels indicatifs : 5 000, 15 000 et 30 000 FCFA, modifiables par le Superadmin.
 - Durées : 1, 3, 6 et 12 mois ; calcul proportionnel sans remise automatique.
 - Notification à J-7 ; grâce de 3 jours ; ensuite état SUSPENDED.
+- **Décision confirmée par le propriétaire le 1er décembre 2026 : aucun changement de formule avant l'expiration exacte de la formule en cours.** Le renouvellement de la même formule reste possible ; une formule différente devient commandable dès l'échéance, même pendant les 3 jours de grâce qui suivent. La règle est appliquée côté service à la création, à la validation et à l'activation de la commande.
 - À la suspension : avantages désactivés, profil d'agence et annonces conservés. Le renouvellement restaure les avantages.
 - Résiliation et remboursement examinés au cas par cas par le Superadmin, avec motif et historique.
 - Interface client unifiée : « Mes formules et promotions ».
