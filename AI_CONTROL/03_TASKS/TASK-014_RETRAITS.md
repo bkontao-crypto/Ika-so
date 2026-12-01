@@ -6,9 +6,9 @@
 - Agent actif : aucun
 - Date de préparation : 2026-12-01 (UTC), sur la branche principale au commit `cf8f1a0` (fusion de la PR n°76) ; réponses consignées le même jour
 - Branche : aucune active. Fiche : `docs/task-014-fiche-retraits` ; suivi : `docs/task-014-suivi`
-- PR : n°77 (fiche, fusionnée) ; PR de suivi des fiches (documentation)
-- Autorisation explicite (référence/date) : documentation seule (expirée à la fusion de la PR n°77), réponse au formulaire « Écrire la fiche TASK-014 (PR de documentation, niveau A, sans code) » (2026-12-01), puis « je valide tout » pour les réponses recommandées aux 9 questions (2026-12-01) ; voir `APPROVALS.md`. Aucune pour l'exécution : une tâche du backlog n'est pas autorisée tant que le propriétaire ne l'a pas dit.
-- Périmètre autorisé : néant
+- PR : n°77 (fiche) ; n°79 (étape 1) ; n°83 et n°85 (étape 2) ; n°81 fermée sans fusion comme doublon documentaire ; n°89 (resynchronisation du suivi, en revue)
+- Autorisation explicite (référence/date) : fiche documentaire niveau A (PR n°77) ; étape 1 autorisée par « CONTINUER TASK-014 étape 1 » ; étape 2 autorisée par « CONTINUER TASK-014 étape 2 » le 2026-12-01, niveau C (migration 110), fusion par le clic du propriétaire. Étapes 3 et 4 non autorisées ; voir `APPROVALS.md`.
+- Périmètre exécuté : étapes 1 et 2 uniquement ; aucune autorisation pour les écrans de l'étape 3 ni l'API fournisseur de l'étape 4.
 
 ## État d'exécution au 01/12/2026
 
@@ -102,7 +102,7 @@ Tout code et toute migration avant autorisation ; paiement réel ; transactions 
 ## Étapes
 - [x] Fiche rédigée (2026-12-01), décisions de découpage et de mode de paiement du propriétaire consignées
 - [x] Réponses aux questions 1 à 9 (2026-12-01, « je valide tout ») ; questions 7 et 8 : actions du propriétaire en attente (conditions d'ouverture des retraits)
-- [x] Étape 1 (demande et contrôle du solde) : « CONTINUER TASK-014 étape 1 » (2026-12-01, niveau C) ; réalisée sur `feature/task-014-etape1-demandes`, PR n°79 à fusionner par le clic du propriétaire ; `npm test` 771/771 sur PostgreSQL 16 dans le bac à sable de l'agent (0 échec, 0 ignoré), `stamp-sw:check` à jour, migration 109 appliquée, retirée, réappliquée et relancée sans effet. Détail : `docs/RETRAITS.md`
+- [x] Étape 1 (demande et contrôle du solde) : « CONTINUER TASK-014 étape 1 » (2026-12-01, niveau C) ; réalisée sur `feature/task-014-etape1-demandes`, PR n°79 fusionnée par le propriétaire ; `npm test` 771/771 sur PostgreSQL 16 et migration 109 appliquée/retirée/réappliquée sont des résultats consignés par l'agent précédent, non réexécutés dans cette session. Détail : `docs/RETRAITS.md`
 - [x] Étape 2 (validation et exécution manuelle) : autorisée le 2026-12-01 ; réalisée et fusionnée via les PR n°83 et n°85 (migration 110, CI réussie).
 - [ ] Étapes 3 et 4 : à confirmer puis à autoriser
 
