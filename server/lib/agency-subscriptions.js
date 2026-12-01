@@ -10,7 +10,7 @@ export const AGENCY_PLAN_DEFAULTS = Object.freeze([
 export const AGENCY_DURATIONS_MONTHS = Object.freeze([1, 3, 6, 12]);
 export const AGENCY_WARNING_DAYS = 7;
 export const AGENCY_GRACE_DAYS = 3;
-export const AGENCY_SUBSCRIPTION_STATUSES = Object.freeze(["ACTIVE", "EXPIRING", "GRACE", "SUSPENDED", "CANCELLED"]);
+export const AGENCY_SUBSCRIPTION_STATUSES = Object.freeze(["SCHEDULED", "ACTIVE", "EXPIRING", "GRACE", "SUSPENDED", "CANCELLED"]);
 export const SPONSORSHIP_DURATIONS_DAYS = Object.freeze([3, 7, 15, 30]);
 export const SPONSORSHIP_DEFAULT_PRICES_XOF = Object.freeze({ 3: 1000, 7: 2000, 15: 3500, 30: 5000 });
 export const SPONSORSHIP_PLACEMENTS = Object.freeze(["HOMEPAGE", "CITY", "NEIGHBORHOOD", "CATEGORY", "RECOMMENDATIONS"]);
@@ -29,12 +29,12 @@ const safeMoney = (value, label = "Prix") => {
 
 export function agencySubscriptionStatus({ startsAt, endsAt, status = "ACTIVE", now = new Date(), warningDays = AGENCY_WARNING_DAYS, graceDays = AGENCY_GRACE_DAYS } = {}) {
   if (status === "CANCELLED") return "CANCELLED";
-  if (!["ACTIVE", "EXPIRING", "GRACE", "SUSPENDED"].includes(status)) throw new TypeError("Statut d'abonnement inconnu.");
+  if (!["SCHEDULED", "ACTIVE", "EXPIRING", "GRACE", "SUSPENDED"].includes(status)) throw new TypeError("Statut d'abonnement inconnu.");
   const current = safeDate(now, "Date courante").getTime();
   const start = startsAt == null ? null : safeDate(startsAt, "Date de début").getTime();
   const end = safeDate(endsAt, "Date de fin").getTime();
   if (!Number.isInteger(warningDays) || warningDays < 0 || !Number.isInteger(graceDays) || graceDays < 0) throw new RangeError("Délais d'abonnement invalides.");
-  if (start !== null && current < start) return "ACTIVE";
+  if (start !== null && current < start) return "SCHEDULED";
   if (current >= end + graceDays * DAY_MS) return "SUSPENDED";
   if (current >= end) return "GRACE";
   if (end - current <= warningDays * DAY_MS) return "EXPIRING";
