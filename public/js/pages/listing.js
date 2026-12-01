@@ -58,13 +58,23 @@ export async function listingPage(id) {
     if (needLogin()) return;
     try {
       const { phone } = await api(`/listings/${encodeURIComponent(id)}/contact`, { method: "POST", body: { kind } });
-      const clean = phone.replace(/\s/g, "");
-      if (kind === "CALL") location.href = `tel:${clean}`;
-      else {
+      if (!phone) { toast("Aucun numéro disponible pour ce contact.", true); return; }
+      // Nettoyage robuste : garde le + initial et les chiffres seulement
+      const digits = String(phone).replace(/[^\d+]/g, "");
+      const clean = digits.startsWith("+") ? digits : digits.replace(/^\+/, "");
+      if (!clean || clean.replace(/\D/g, "").length < 6) { toast("Numéro de téléphone invalide.", true); return; }
+      if (kind === "CALL") {
+        location.href = `tel:${clean}`;
+      } else {
         const text = encodeURIComponent(`Bonjour, je vous contacte depuis ${brand()} au sujet de « ${item.title} ». Est-elle toujours disponible ?`);
-        window.open(`https://wa.me/${clean.replace("+", "")}?text=${text}`, "_blank", "noopener,noreferrer");
+        const wa = clean.replace(/^\+/, "");
+        const opened = window.open(`https://wa.me/${wa}?text=${text}`, "_blank", "noopener,noreferrer");
+        if (!opened) toast("Autorisez les fenêtres pop-up pour ouvrir WhatsApp.", true);
       }
-    } catch (error) { fail(error); }
+    } catch (error) {
+      const msg = error?.message || "Impossible de récupérer le numéro. Réessayez.";
+      toast(msg, true);
+    }
   }
 
   async function share() {
