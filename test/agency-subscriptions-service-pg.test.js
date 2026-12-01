@@ -87,7 +87,7 @@ test("TASK-016 : achat agence, prix mensuel × mois, avantages figés et transit
     const afterExpiryOrder = await services.agencySubscriptions.createOrder(agency.id, {
       planCode: "ENTREPRISE", months: 1, termsVersion: 1,
     });
-    assert.equal(afterExpiryOrder.items[0].productCode, "AGENCY_ENTREPRISE");
+    assert.equal(afterExpiryOrder.total, 30000); // tarif mensuel Entreprise : 30 000 FCFA
 
     // Une modification ultérieure du catalogue ne réécrit pas les avantages déjà achetés.
     await services.agencySubscriptions.updatePlan(staff.id, "STANDARD", {
