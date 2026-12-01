@@ -36,7 +36,7 @@ Ne pas attribuer le statut TERMINÉ ET VÉRIFIÉ à partir d'une simple présenc
 | MFA | EN COURS | TOTP, codes de secours et canaux e-mail/SMS selon configuration ; récupération Superadmin à finaliser |
 | Premium / paiements | EN COURS | Demandes, décisions, remboursements et socle fournisseur identifiés ; fournisseurs et paiements réels non vérifiés |
 | Analytics | EN COURS | Événements et tableaux de bord présents ; identifiants visiteurs/sessions nuls et désaccord sur activation par défaut |
-| Dossiers de transactions immobilières (TASK-015) | EN COURS | Règles métier et API fusionnées (PR n°95/#96), correctif PostgreSQL fusionné (PR n°97), interfaces participant et Owner Center en développement sur `feature/task-015-interfaces` ; PR n°98 en brouillon ; aucun workflow CI associé au head visible ; migration 112 non déployée, commissions verrouillées |
+| Dossiers de transactions immobilières (TASK-015) | EN COURS | Règles métier et API fusionnées (PR n°95/#96), correctif PostgreSQL fusionné (PR n°97), interfaces participant et Owner Center en développement sur `feature/task-015-interfaces` ; PR n°98 en brouillon ; corrections de syntaxe, marque, sitemap, analytics et empreinte Service Worker appliquées après les premiers contrôles ; nouvelle CI complète en attente ; migration 112 non déployée, commissions verrouillées |
 | IKA SÔ Invest | À FAIRE | Module métier dédié non identifié |
 | IKA SÔ Intelligence | À FAIRE | Assistant immobilier IA dédié non identifié |
 | Production Render / Neon | BLOQUÉ | Accès aux configurations, secrets et journaux de production non disponible dans cet audit |
