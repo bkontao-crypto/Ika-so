@@ -87,12 +87,12 @@ export function rowActions(r, { enabled = false, manual = false, provider = fals
   if (r.status === "APPROVED") {
     const waiting = r.secondRequired === true && !r.secondApprovedBy;
     if (waiting && superadmin && r.approvedBy !== userId) out.push("second");
-    if (!waiting && enabled && manual && !r.providerName) out.push("execute");
-    if (!waiting && enabled && provider && providerConfigured && !r.test && r.currency === "XOF" &&
-        r.operator === "ORANGE_MONEY" && !r.providerName) out.push("providerExecute");
-    if (r.providerName === "paydunya" && r.providerCheckable &&
-        ["CREATED", "PENDING", "UNKNOWN"].includes(r.providerStatus)) out.push("providerCheck");
-    out.push("reject", "fail");
+    const automaticOrange = !r.test && r.currency === "XOF" && r.operator === "ORANGE_MONEY";
+    if (!waiting && enabled && manual && !r.providerName && !(provider && providerConfigured && automaticOrange)) out.push("execute");
+    if (!waiting && enabled && provider && providerConfigured && automaticOrange && !r.providerName) out.push("providerExecute");
+    const providerInFlight = r.providerName === "paydunya" && !["FAILED"].includes(r.providerStatus);
+    if (providerInFlight && r.providerCheckable && ["CREATED", "PENDING", "UNKNOWN", "SUCCESS"].includes(r.providerStatus)) out.push("providerCheck");
+    if (!providerInFlight) out.push("reject", "fail");
   }
   if (r.status === "PAID" && superadmin) out.push("fail");
   return out;
