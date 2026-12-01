@@ -1,12 +1,13 @@
 # Tâche en cours
 
-- ID et titre : TASK-014 étape 3, écrans des retraits (espace de l'apporteur et rubrique « Retraits » de l'Owner Center).
-- Statut : `EN COURS`
-- Agent actif : Claude (session de chat, écriture via l'API GitHub, sans exécution locale ni navigateur)
-- Branche : `feature/task-014-etape3-ecrans` (depuis `main` au commit `fe7df4a`)
-- Autorisation : « CONTINUER TASK-014 étape 3 (écrans) », réponse du propriétaire du 2026-12-01. Niveau A (aucune migration, aucune route serveur nouvelle, aucun changement de `public/sw.js`). Fusion par le clic du propriétaire. Étape 4 (API fournisseur) non autorisée.
-- Périmètre : `public/js/core/payout-format.js`, `public/js/owner/v-payouts.js`, menu et routage de `public/js/owner/main.js`, `public/js/pages/apporteur-retraits.js`, branchement dans `public/js/pages/apporteur.js`, tests, documentation. Aucun changement de `server/`.
-- Prochaine action exacte : recette navigateur par le propriétaire (clair, sombre, mobile, état vide), puis décision de fusion. CI réussie sur le SHA `424f714` : 796/796 tests ; commits suivants limités aux fiches de suivi.
+- ID et titre : aucune tâche active. Dernière réalisation : TASK-014 étape 3, écrans des retraits.
+- Statut : `LIBRE`
+- Agent actif : aucun
+- Branche : aucune
+- Dernière réalisation : PR n°90 fusionnée dans `main` le 2026-12-01 ; commit de fusion `7d3523a`.
+- Vérification CI : workflow GitHub n°1087 sur le SHA `976659d` réussi : `npm ci`, `npm run stamp-sw:check`, `npm test` (796/796, 0 échec, 0 ignoré).
+- Limite restante : recette navigateur (clair/sombre, ordinateur/mobile, état vide) non effectuée dans cette session. Aucun déploiement ni paiement réel.
+- Prochaine décision : le propriétaire effectue/valide la recette visuelle, puis décide séparément s'il autorise TASK-014 étape 4 (API fournisseur). Étape 4 non autorisée à ce jour.
 
 ## Pour démarrer une tâche
 1. Lire `AI_CONTROL/00_START_HERE.md`, `AI_CONTROL/04_HANDOVER/LIVE.md` et `ETAT_REPRISE_AGENT.md`.
