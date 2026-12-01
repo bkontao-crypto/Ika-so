@@ -360,7 +360,7 @@ async function listingsPage(mode) {
       h("div", { class: "row" }, chip("Terrains à vendre", { transaction: "Vente", category: "Terrain" }), chip("Appartements à louer", { transaction: "Location", category: "Appartement" }),
         h("button", { class: "btn btn-small", type: "button", onClick: saveSearch }, "Enregistrer cette recherche"), S.user ? favButton : null),
       h("div", { class: "row" }, viewBar, filtersButton)),
-    savedHost, activeHost, count, h("div", { class: "with-sidebar" }, sidebarHost, sponsoredHost, results)));
+    savedHost, activeHost, count, sponsoredHost, h("div", { class: "with-sidebar" }, sidebarHost, results)));
   sync();
   load();
   loadSaved();
