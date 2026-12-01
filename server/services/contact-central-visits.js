@@ -42,9 +42,11 @@ export function createCentralVisits({ db, accounts, contactCentral, notify }) {
       if (!route.central) return base(userId, listingId, input);
       const profile = await accounts.ensureProfile(userId);
       accounts.assertCanPublish(profile);
-      const rows = await db.query("select id, owner_id, title, status, visibility from ika_listings where id = $1", [String(listingId ?? "").slice(0, 80)]);
+      const rows = await db.query("select id, owner_id, title, status, visibility, expires_at from ika_listings where id = $1", [String(listingId ?? "").slice(0, 80)]);
       const l = rows[0];
-      if (!l || l.status !== "PUBLISHED" || l.visibility === "HIDDEN") throw notFound("Annonce introuvable.");
+      // Une annonce échue n'accepte plus de demande de visite, sans attendre le passage de la tâche d'expiration.
+      const expired = Boolean(l?.expires_at) && new Date(l.expires_at).getTime() <= Date.now();
+      if (!l || l.status !== "PUBLISHED" || l.visibility === "HIDDEN" || expired) throw notFound("Annonce introuvable.");
       if (l.owner_id === userId) throw badRequest("C'est votre propre annonce.");
       const members = await contactCentral.deskMembers();
       if (!members.length) throw badRequest(UNAVAILABLE);
