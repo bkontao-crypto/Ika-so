@@ -60,3 +60,11 @@ Aucune tâche de code sans autorisation. TASK-011 étapes 1 à 4, TASK-012 étap
 - Toute monétisation reste désactivée par défaut. Ne jamais présenter un paiement d'essai comme réel. Distinguer tests réussis, échoués, non exécutés.
 - Conflit dans cette fiche : ne pas le résoudre dans l'éditeur web ; mettre la branche à jour depuis la branche principale puis réécrire en gardant le contenu des deux côtés.
 - Questions au propriétaire : formulaire à choix avec des réponses suggérées.
+
+
+## Addendum — TASK-014 étape 4 (2026-12-01, branche de travail)
+- Le propriétaire a autorisé l'intégration PayDunya : Orange Money Mali automatique ; Wave et Moov restent manuels. La branche dédiée est `feature/task-014-etape4-paydunya` ; ce travail n'est pas fusionné dans `main`.
+- Migration 111 préparée sur la branche uniquement : colonnes de suivi PayDunya, jeton, statut, identifiants de transaction, frais et dates ; rollback avec garde-fou dans `scripts/rollback/111_paydunya_payouts_down.sql`. La migration 111 n'est pas appliquée en production.
+- Fichiers préparés : `server/lib/paydunya-payouts.js`, extension de `server/services/payouts.js`, routes `server/routes/economy-payouts.js`, callback signé dans `server/app.js`, configuration dédiée `PAYDUNYA_PAYOUT_*`, UI Owner Center et tests simulés.
+- Le mode test n'a aucun endpoint PUSH configuré ; `PAYDUNYA_PAYOUT_MODE=live` est indépendant de `PAYDUNYA_MODE` et exige des clés dédiées `PAYDUNYA_PAYOUT_MASTER_KEY`, `PAYDUNYA_PAYOUT_PRIVATE_KEY`, `PAYDUNYA_PAYOUT_TOKEN`, ainsi qu'un `PUBLIC_URL` HTTPS. Aucun secret n'est dans Git.
+- Aucun appel API réel, aucune opération d'argent, aucune activation d'interrupteur, aucune modification Neon/Render/production. Tests locaux et CI de cette branche non exécutés au moment de cet addendum. Le fournisseur n'est pas déclaré testé.
