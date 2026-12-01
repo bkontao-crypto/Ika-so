@@ -81,3 +81,9 @@
 - Tests ajoutés : migration/idempotence/rollback isolé ; achat agence, prix et transitions ; campagne payée, approbation et rotation. CI complète réussie sur le HEAD `8569f86` (workflow 1518) : `npm run stamp-sw:check` et `npm test` réussis. Workflow 1520 sur la mise à jour documentaire suivante en cours.
 - Restent à faire : lire la CI finale ; finaliser les vues d'emplacements ville/quartier/catégorie/recommandations dans les pages correspondantes ; contrôle responsive navigateur ; tests de remboursement/renouvellement avancés ; mise à jour des documents de recette.
 - Limites inchangées : aucune migration exécutée sur une base réelle ; aucun accès/changement Neon ou Render ; aucune activation commerciale réelle ; aucune fusion dans `main` ; aucun déploiement.
+
+### Décision complémentaire confirmée par le propriétaire — 1er décembre 2026
+- Changement de formule : strictement interdit tant que l'abonnement en cours n'a pas expiré. Aucun changement immédiat, prorata ou dérogation Superadmin. Le renouvellement de la même formule reste possible selon les règles d'achat existantes.
+- Le contrôle est appliqué côté service lors de la création de commande et lors de la validation de commande, afin d'éviter le contournement par une commande déjà créée ou soumise au paiement.
+- Message utilisateur : « Le changement de formule est interdit jusqu'à l'expiration de votre abonnement actuel. »
+- Test PostgreSQL ajouté : une agence en formule Standard active ne peut pas créer une commande Entreprise avant expiration.
