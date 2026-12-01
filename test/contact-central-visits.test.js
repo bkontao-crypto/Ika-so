@@ -6,11 +6,11 @@ import { createContactCentral } from "../server/services/contact-central.js";
 import { brand } from "../server/lib/brand.js";
 
 const inDays = (n) => new Date(Date.now() + n * 86400000).toISOString();
-function make({ central = true, members = ["adm1", "sup1"], blocked = false, pending = 0, same = false, listing = { id: "l1", owner_id: "owner1", title: "Villa Bamako", status: "PUBLISHED", visibility: "PUBLIC" }, visits = [] } = {}) {
+function make({ central = true, members = ["adm1", "sup1"], blocked = false, pending = 0, same = false, listing = { id: "l1", owner_id: "owner1", title: "Villa Bamako", status: "PUBLISHED", visibility: "PUBLIC", expires_at: null }, visits = [] } = {}) {
   const state = { visits: [...visits], notes: [], baseCalls: [], updates: [] };
   const db = { async query(sql, params) {
     const s = sql.replace(/\s+/g, " ");
-    if (/select id, owner_id, title, status, visibility from ika_listings/.test(s)) return listing && listing.id === params[0] ? [listing] : [];
+    if (/select id, owner_id, title, status, visibility, expires_at from ika_listings/.test(s)) return listing && listing.id === params[0] ? [listing] : [];
     if (/from ika_user_blocks where blocker_id = any/.test(s)) return blocked ? [{ x: 1 }] : [];
     if (/count\(\*\)::int as n from ika_visit_requests where requester_id/.test(s)) return [{ n: pending }];
     if (/select 1 from ika_visit_requests where requester_id/.test(s)) return same ? [{ x: 1 }] : [];
@@ -56,7 +56,8 @@ test("mêmes règles que l'original : date, limites, doublon, blocage, propre an
   await assert.rejects(() => make({ same: true }).v.requestVisit(f, "vis1", "l1", input()), (e) => e.status === 409);
   await assert.rejects(() => make({ blocked: true }).v.requestVisit(f, "vis1", "l1", input()), (e) => e.status === 403);
   await assert.rejects(() => make().v.requestVisit(f, "owner1", "l1", input()), (e) => e.status === 400);
-  await assert.rejects(() => make({ listing: { id: "l1", owner_id: "o", title: "t", status: "DRAFT", visibility: "PUBLIC" } }).v.requestVisit(f, "vis1", "l1", input()), (e) => e.status === 404);
+  await assert.rejects(() => make({ listing: { id: "l1", owner_id: "o", title: "t", status: "DRAFT", visibility: "PUBLIC", expires_at: null } }).v.requestVisit(f, "vis1", "l1", input()), (e) => e.status === 404);
+  await assert.rejects(() => make({ listing: { id: "l1", owner_id: "o", title: "t", status: "PUBLISHED", visibility: "PUBLIC", expires_at: new Date(Date.now() - 1000).toISOString() } }).v.requestVisit(f, "vis1", "l1", input()), (e) => e.status === 404);
   const empty = make({ members: [] });
   await assert.rejects(() => empty.v.requestVisit(f, "vis1", "l1", input()), (e) => e.status === 400);
   assert.equal(empty.state.visits.length, 0);
