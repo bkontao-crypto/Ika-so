@@ -17,9 +17,13 @@ function harness({ configured = false } = {}) {
     async transaction(fn) {
       const tx = {
         async query(sql, params = []) {
+          if (sql.includes("select value from ika_superadmin_settings")) {
+            const value = settings.get(params[0]);
+            return value === undefined ? [] : [{ value }];
+          }
           writes.push({ sql, params });
           if (sql.includes("insert into ika_superadmin_settings")) {
-            settings.set(params[0], JSON.parse(params[1]));
+            settings.set("payout_provider", JSON.parse(params[0]));
             return [];
           }
           throw new Error("Écriture non prévue dans le test : " + sql);
