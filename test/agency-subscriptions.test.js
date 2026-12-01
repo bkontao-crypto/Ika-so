@@ -4,7 +4,7 @@ import {
   AGENCY_PLAN_DEFAULTS, AGENCY_DURATIONS_MONTHS, AGENCY_WARNING_DAYS, AGENCY_GRACE_DAYS,
   AGENCY_SUBSCRIPTION_STATUSES, SPONSORSHIP_DURATIONS_DAYS, SPONSORSHIP_DEFAULT_PRICES_XOF,
   SPONSORSHIP_PLACEMENTS, agencySubscriptionStatus, agencySubscriptionAllowsBenefits,
-  agencySubscriptionPrice, sponsorshipPrice, renewedAgencyEnd, assertProgressiveAgencyBenefits,
+  agencySubscriptionPrice, sponsorshipPrice, renewedAgencyEnd, agencyPlanChangeAllowed, assertProgressiveAgencyBenefits,
   nextFairSponsorshipCampaign, incrementSponsorshipImpressions,
 } from "../server/lib/agency-subscriptions.js";
 
@@ -36,6 +36,13 @@ test("avantages : restent actifs pendant la grâce, coupés après suspension ou
   assert.equal(agencySubscriptionAllowsBenefits("GRACE"), true);
   assert.equal(agencySubscriptionAllowsBenefits("SUSPENDED"), false);
   assert.equal(agencySubscriptionAllowsBenefits("CANCELLED"), false);
+});
+
+test("changement de formule : bloqué jusqu'à l'échéance exacte, y compris pendant la grâce", () => {
+  assert.equal(agencyPlanChangeAllowed({ currentEndsAt: "2026-12-20T12:00:00Z", now }), false);
+  assert.equal(agencyPlanChangeAllowed({ currentEndsAt: "2026-12-01T12:00:00Z", now }), true);
+  assert.equal(agencyPlanChangeAllowed({ currentEndsAt: "2026-11-30T12:00:00Z", now }), true);
+  assert.equal(agencyPlanChangeAllowed({ currentEndsAt: null, now }), true);
 });
 
 test("prix agence : tarif mensuel multiplié par la durée, sans remise automatique", () => {
