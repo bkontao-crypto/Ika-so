@@ -88,4 +88,6 @@ Retour arrière : `scripts/rollback/110_retraits_validation_execution_down.sql` 
 | `POST /api/webhooks/paydunya/payouts` | callback public authentifié | Vérifie le hash, puis déclenche un Check Status serveur |
 
 ## Tests
+CI GitHub PR n°92, workflow n°1180 : `npm ci` réussi, `npm run stamp-sw:check` réussi, `npm test` 813/813, 0 échec, 0 ignoré. Aucun appel réel à PayDunya. `test/paydunya-payouts.test.js`, `test/paydunya-payout-config.test.js`, `test/paydunya-payout-service.test.js`, `test/paydunya-payout-ui.test.js` couvrent le client et les garde-fous simulés.
+
 `test/payout-rules.test.js` (règles pures) et `test/payouts-pg.test.js` (PostgreSQL et Express réels) : coupé par défaut, droits, délégation sans l'interrupteur, confirmation et audit, moyen de paiement, seuils, solde par devise et essai/réel, doublon, cinq demandes simultanées (une seule passe), annulation, apporteur suspendu, aucune écriture au journal, historique en ajout seul, contraintes de la base.
