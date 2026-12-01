@@ -45,6 +45,12 @@ export function buildTransactionRoutes({ transactions, requireUser, limiter }) {
 
 export function buildStaffTransactionRoutes({ transactions, requireUser, limiter }) {
   const router = Router();
+  router.get("/", async (req, res) => {
+    const userId = requireUser(req);
+    limiter.hit(`transactions-staff:${userId}`, 60, 60_000);
+    res.setHeader("Cache-Control", "no-store");
+    res.json(await transactions.listForStaff(userId, String(req.query.status ?? "")));
+  });
   router.post("/:id/status", async (req, res) => {
     const userId = requireUser(req);
     limiter.hit(`transactions-staff:${userId}`, 20, 60_000);
