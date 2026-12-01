@@ -116,7 +116,8 @@ Tout code et toute migration avant autorisation ; paiement réel ; transactions 
 | `npm test` (PostgreSQL 16.x, bac à sable de l'agent) | 771/771, 0 échec, 0 ignoré | 2026-12-01 | Étape 1 ; `test/payout-rules.test.js` 4/4 et `test/payouts-pg.test.js` 1/1 non ignorés |
 | Migration 109 : appliquée, retour arrière, réappliquée, relancée | Réussi | 2026-12-01 | `scripts/rollback/109_demandes_retrait_down.sql` |
 | `npm run stamp-sw:check` | Non exécuté sur l'étape 4 | 2026-12-01 | Fichiers `public/js/owner/` modifiés ; contrôle à faire dans la CI |
-| Tests PayDunya simulés | Ajoutés, non exécutés ici | 2026-12-01 | `test/paydunya-payouts.test.js`, `test/paydunya-payout-config.test.js`, `test/paydunya-payout-service.test.js`, `test/paydunya-payout-ui.test.js` |
+| GitHub Actions — PR n°92, workflow n°1180 | Réussi : 813/813, 0 échec, 0 ignoré | 2026-12-01 | `npm ci`, `npm run stamp-sw:check`, `npm test` ; SHA `5bd7378a85f8f17432b5b0fc6ca65e20509aaa3b` |
+| Tests PayDunya simulés | Réussis en CI | 2026-12-01 | `test/paydunya-payouts.test.js`, `test/paydunya-payout-config.test.js`, `test/paydunya-payout-service.test.js`, `test/paydunya-payout-ui.test.js` ; intégration PostgreSQL incluse dans `npm test` |
 | GitHub Actions — PR n°83 et n°85 | Réussi | 2026-12-01 | Contrôles `test` réussis ; nombre de tests non consigné dans cette fiche |
 | GitHub Actions — `main` (`169530ab`) | Réussi | 2026-12-01 | Dernier workflow CI consulté, 03:48 UTC ; détail des tests non comptabilisé ici |
 
@@ -125,9 +126,9 @@ Tout code et toute migration avant autorisation ; paiement réel ; transactions 
 
 ## Reste à faire
 - Recette navigateur de l'étape 3 : clair/sombre, ordinateur/mobile, état vide ; non effectuée dans cette session.
-- Terminer la revue de l'étape 4, ajouter les tests d'intégration avec client PayDunya simulé, puis CI GitHub ; aucun test réel fournisseur n'est effectué ici.
+- Revue du propriétaire et fusion éventuelle de la PR n°92 ; aucune fusion par l'agent. Recette navigateur et tests réels supervisés PayDunya restent à faire.
 - Confirmer auprès de PayDunya l'accès au déboursement Mali et la disponibilité d'un environnement de test avant tout essai externe.
 - Avant ouverture réelle des retraits : confirmation réglementaire au Mali et exécution de la reprise des commissions.
 
 ## Prochaine action exacte
-Terminer la revue et les tests de l'étape 4 sur la branche dédiée, puis ouvrir une PR pour revue et CI ; fusion réservée au propriétaire. Avant toute ouverture réelle : confirmation réglementaire au Mali, reprise des commissions, validation du compte PayDunya et essais fournisseur supervisés.
+Le propriétaire examine la PR n°92, puis décide de la fusion. La CI est réussie (813/813) ; fusion réservée au propriétaire. Avant toute ouverture réelle : confirmation réglementaire au Mali, reprise des commissions, validation du compte PayDunya et essais fournisseur supervisés.
