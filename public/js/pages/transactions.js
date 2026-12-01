@@ -20,7 +20,7 @@ export async function transactionsPage() {
   const root = h("div", { class: "tx-page" });
   const notice = h("div", { class: "tx-notice" },
     h("strong", null, "Suivi déclaratif des transactions"),
-    h("p", null, "Les montants et dates sont déclarés par les parties. Une validation du dossier par IKA SÔ ne constitue pas une certification foncière ni une garantie juridique du bien."),
+    h("p", null, "Les montants et dates sont déclarés par les parties. Une validation du dossier par ${brand()} ne constitue pas une certification foncière ni une garantie juridique du bien."),
     h("p", null, "Aucune commission n'est calculée ou exigible à ce stade. Aucun paiement du prix du bien, acompte ou séquestre n'est traité ici."),
     h("p", null, "Pour une agence, cet écran ne montre que les dossiers auxquels le compte connecté participe directement. L'accès global aux dossiers des agents n'est pas ouvert sans rattachement d'équipe et permission dédiés."));
   const list = h("div", { class: "tx-list" });
