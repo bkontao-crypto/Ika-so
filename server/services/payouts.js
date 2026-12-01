@@ -52,7 +52,7 @@ const staffRequestView = (r) => ({
   ...requestView(r),
   approvedBy: r.approved_by ?? null, approvedAt: iso(r.approved_at), secondApprovedBy: r.second_approved_by ?? null, secondApprovedAt: iso(r.second_approved_at),
   fee: safe(r.fee ?? 0), paidBy: r.paid_by ?? null, failedBy: r.failed_by ?? null, failedAt: iso(r.failed_at),
-  providerName: r.provider_name ?? null, providerStatus: r.provider_status ?? null,
+  providerName: r.provider_name ?? null, providerStatus: r.provider_status ?? null, providerInvoiceToken: r.provider_invoice_token ?? null,
   providerTransactionId: r.provider_transaction_id ?? null, providerReference: r.provider_reference ?? null,
   providerFee: safe(r.provider_fee ?? 0), providerStartedAt: iso(r.provider_started_at), providerCheckedAt: iso(r.provider_checked_at),
 });
