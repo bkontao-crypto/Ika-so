@@ -2,6 +2,7 @@
 import { api, fail, formatDate, h, mount, toast } from "/js/dom.js";
 import { app } from "/js/core/state.js";
 import { needLogin } from "/js/core/router.js";
+import { brand } from "../core/brand.js";
 
 const STATUS = {
   DECLARED: ["Déclarée", "pending"], UNDER_REVIEW: ["En vérification", "info"],
