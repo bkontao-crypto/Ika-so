@@ -1,19 +1,13 @@
 # Carte de relais (à écraser après chaque étape)
 
-Premier fichier à lire pour reprendre une tâche interrompue, même en fin de tâche. L'agent l'écrase (aucun historique ici, 25 lignes au plus), puis commit et push, après chaque étape terminée et avant de lancer la suivante.
-
-- Tâche : TASK-014 étape 2 (validation, exécution manuelle, écriture PAYOUT liée), EN COURS, niveau C probable (migration 110)
-- Agent et session : Claude (chat claude.ai, 2026-12-01), connecteur GitHub, aucun `npm test` possible depuis cette session
-- Branche, PR : `feature/task-014-etape2-validation-execution` (depuis `main` `4ad12f1`) ; PR pas encore ouverte
-- Étapes :
-  - [x] verrou pris ; aucune PR ouverte ; `main` au commit `4ad12f1` (PR n°80 fusionnée) ; migration 109 relue, dernière sur `main`
-  - [ ] migration 110 et retour arrière 110
-  - [ ] règles pures, service, routes, interrupteur `payout_manual`
-  - [ ] lecture du journal : origine `PAYOUT` et groupe `payout` hors du net
-  - [ ] tests (règles sans base, PostgreSQL de bout en bout)
-  - [ ] documentation (`docs/RETRAITS.md`, fiches, backlog, SUIVI) puis PR
-- Prochaine action exacte : écrire les fichiers ci-dessus sur la branche, puis ouvrir la PR (niveau C) et lire son contrôle `test`.
-- Modifications locales non poussées : aucune (tout est écrit directement sur la branche)
-- Blocage ou décision attendue de l'utilisateur : aucun pour l'instant ; la fusion de la PR sera son clic ; questions 7 (réglementation Mali) et 8 (reprise des commissions) toujours à sa charge avant d'ouvrir les retraits
-- Points d'attention pour l'agent entrant : rien n'a pu être exécuté par cet agent ; seule la CI GitHub fera tourner les tests. Si la branche existe sans PR, relire les fichiers poussés avant de continuer.
+- Tâche : aucune active ; verrou libre après TASK-014 étape 2
+- Dernière réalisation : validation et exécution manuelle des retraits, migration 110
+- Code : PR n°83 fusionnée à 01:48 UTC ; correctif PR n°85 fusionné à 01:58 UTC
+- Fichiers : migration 110 + rollback ; règles, service, routes, tests ; documentation
+- CI : PR n°83 et PR n°85 réussies ; CI de `main` réussie sur `169530ab` (03:48 UTC)
+- Vérification locale indépendante : non exécutée dans cette session
+- Production / Neon / Render : non touchés ; migration 110 non déclarée déployée
+- PR n°81 : fermée sans fusion, brouillon redondant limité à 3 fichiers de suivi
+- Prochaine action : décision du propriétaire pour l'étape 3 (écrans). Étape 4 (API fournisseur) séparée.
+- Conditions avant ouverture réelle des retraits : confirmation réglementaire au Mali et reprise des commissions exécutée
 - Dernière mise à jour (UTC) : 2026-12-01
