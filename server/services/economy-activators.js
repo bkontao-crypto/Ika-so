@@ -16,7 +16,7 @@ function daysOf(items) {
   return days;
 }
 
-export function registerEconomyActivators({ orders, payments }) {
+export function registerEconomyActivators({ orders, payments, agencySubscriptions = null }) {
   orders.registerActivator("SPONSORED", {
     async validate(q, userId, target, product) {
       if (!product.durationDays) throw conflict("Ce produit de mise en avant n'a pas de durée.");
@@ -55,12 +55,20 @@ export function registerEconomyActivators({ orders, payments }) {
   });
 
   orders.registerActivator("SUBSCRIPTIONS", {
-    async validate(_q, _userId, target, product) {
+    async validate(q, userId, target, product) {
+      if (String(product?.code ?? "").startsWith("AGENCY_")) {
+        if (!agencySubscriptions) throw conflict("Le service des abonnements agences n'est pas disponible.");
+        return agencySubscriptions.validateOrder(q, userId, target, product);
+      }
       if (target) throw badRequest("Un abonnement concerne le compte, pas une annonce.");
       if (!product.durationDays) throw conflict("Cet abonnement n'a pas de durée.");
       if (!(await payments.premiumModuleOpen())) throw forbidden("Le module Premium est désactivé.");
     },
     async activate(tx, order, items) {
+      if (items.some((item) => String(item.product_code).startsWith("AGENCY_"))) {
+        if (!agencySubscriptions) throw conflict("Le service des abonnements agences n'est pas disponible.");
+        return agencySubscriptions.activateOrder(tx, order, items);
+      }
       const days = daysOf(items);
       const [p] = await tx.query(
         "update ika_profiles set premium_until = greatest(coalesce(premium_until, now()), now()) + ($2 || ' days')::interval where user_id = $1 returning premium_until",
@@ -81,6 +89,10 @@ export function registerEconomyActivators({ orders, payments }) {
       return { expiresAt: p.premium_until };
     },
     async deactivate(tx, order, items) {
+      if (items.some((item) => String(item.product_code).startsWith("AGENCY_"))) {
+        if (!agencySubscriptions) throw conflict("Le service des abonnements agences n'est pas disponible.");
+        return agencySubscriptions.deactivateOrder(tx, order, items);
+      }
       await tx.query(
         `update ika_profiles set premium_until = case when premium_until - ($2 || ' days')::interval > now() then premium_until - ($2 || ' days')::interval else null end
           where user_id = $1 and premium_until is not null`, [order.user_id, String(daysOf(items))]);
