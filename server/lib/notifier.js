@@ -60,8 +60,8 @@ export function createNotifier({ db, config, sendEmail = null, sendSms = null, s
       }
       // WhatsApp : uniquement la décision finale Premium, si le superadmin l'a activé, si la personne a consenti et si son numéro est confirmé.
       if (sendWhatsapp && ["PREMIUM", "AGENCY_SUBSCRIPTION"].includes(note.kind) && u.whatsapp_enabled && u.phone && u.phone_verified_at && await whatsappOn()) {
-        await sendWhatsapp(u.phone, note.kind);
-        out.whatsapp = true;
+        const sent = await sendWhatsapp(u.phone, note.kind);
+        if (!sent?.skipped) out.whatsapp = true;
       }
       return out;
     } catch (error) {
