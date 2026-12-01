@@ -58,9 +58,11 @@ test("CSRF : même origine + JSON acceptés ; corps non JSON refusé", async () 
   assert.equal(empty.error, undefined, "un POST sans corps (déconnexion) reste possible");
 });
 
-test("CSRF : seule exception = notification de paiement en formulaire, sans Origin", async () => {
+test("CSRF : exceptions = callbacks de paiement signés en formulaire, sans Origin", async () => {
   const hook = await run(sameOriginOnly, { originalUrl: "/api/payments/webhook?x=1", headers: { host: "ikaso.example", "content-type": "application/x-www-form-urlencoded", "content-length": "20" } });
   assert.equal(hook.error, undefined);
+  const payoutHook = await run(sameOriginOnly, { originalUrl: "/api/webhooks/paydunya/payouts", headers: { host: "ikaso.example", "content-type": "application/x-www-form-urlencoded", "content-length": "80" } });
+  assert.equal(payoutHook.error, undefined);
   const other = await run(sameOriginOnly, { originalUrl: "/api/me/delete", headers: { host: "ikaso.example", "content-type": "application/x-www-form-urlencoded", "content-length": "20" } });
   assert.equal(other.error?.status, 403);
   const withOrigin = await run(sameOriginOnly, { originalUrl: "/api/payments/webhook", headers: { origin: "https://evil.example", host: "ikaso.example", "content-type": "application/x-www-form-urlencoded", "content-length": "20" } });
