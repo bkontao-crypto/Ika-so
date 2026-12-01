@@ -170,7 +170,7 @@ export function createTransactions({ db, accounts }) {
       if (!UUID.test(String(id ?? ""))) throw notFound("Dossier introuvable.");
       const to = clean(input.status, 30);
       const note = clean(input.note, 500);
-      return db.transaction(async (tx) => {
+      const updatedRow = await db.transaction(async (tx) => {
         const rows = await tx.query("select * from ika_transactions where id = $1 for update", [id]);
         const row = rows[0];
         if (!row) throw notFound("Dossier introuvable.");
@@ -183,6 +183,7 @@ export function createTransactions({ db, accounts }) {
             proofs,
           },
         });
+      return view(updatedRow, userId);
         if (!check.ok) throw badRequest(check.reason);
         const contractReference = to === TRANSACTION_STATUS.VALIDATED
           ? clean(input.contractReference ?? row.contract_reference, 120) : row.contract_reference;
@@ -195,7 +196,7 @@ export function createTransactions({ db, accounts }) {
           "insert into ika_transaction_history (transaction_id, actor_id, from_status, to_status, note) values ($1,$2,$3,$4,$5)",
           [id, userId, row.status, to, note],
         );
-        return view(updated[0], userId);
+        return updated[0];
       });
     },
   };
