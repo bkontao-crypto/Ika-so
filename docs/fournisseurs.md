@@ -25,7 +25,7 @@ Sans SMS : personne ne peut vérifier son numéro, donc personne ne peut publier
 | Choix | Variables |
 |---|---|
 | CinetPay | `PAYMENT_PROVIDER=cinetpay`, `CINETPAY_API_KEY`, `CINETPAY_SITE_ID` |
-| PayDunya | `PAYMENT_PROVIDER=paydunya`, `PAYDUNYA_MASTER_KEY`, `PAYDUNYA_PRIVATE_KEY`, `PAYDUNYA_TOKEN`, `PAYDUNYA_MODE=test` (puis `live`) |
+| PayDunya | `PAYMENT_PROVIDER=paydunya`, `PAYDUNYA_PAYOUT_MASTER_KEY`, `PAYDUNYA_PAYOUT_PRIVATE_KEY`, `PAYDUNYA_PAYOUT_TOKEN`, `PAYDUNYA_MODE=test` (puis `live`) |
 
 Option : `PAYMENT_CHANNELS` (défaut `MOBILE_MONEY`). `PUBLIC_URL` doit être en **https** (adresse de notification et de retour).
 Sécurité : une notification reçue n'est **jamais crue telle quelle** ; le serveur interroge le fournisseur pour confirmer l'état et le montant. Notification rejouée = sans effet. Montant différent = rien n'est activé.
