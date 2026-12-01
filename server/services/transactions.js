@@ -145,7 +145,7 @@ export function createTransactions({ db, accounts }) {
         if (!locked[0]) throw notFound("Dossier introuvable.");
         if (["VALIDATED", "CANCELLED"].includes(locked[0].status)) throw badRequest("Ce dossier n’accepte plus de justificatif.");
         await tx.query(
-          "insert into stored_files (id, storage_key, mime_type, file_size, content) values ($1,$1,$2,$3,$4)",
+          "insert into stored_files (id, storage_key, mime_type, file_size, content) values ($1,$1::text,$2,$3,$4)",
           [proofId, file.mimeType, file.fileSize, file.content],
         );
         await tx.query(
