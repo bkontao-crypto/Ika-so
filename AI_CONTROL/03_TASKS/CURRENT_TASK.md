@@ -4,7 +4,7 @@
 - Agent écrivain : ChatGPT (session du 2026-12-01).
 - Branche dédiée : feature/task-016-abonnements-sponsoring, créée depuis main.
 - Autorisation : « Commencez le développement » ; priorité TASK-016 confirmée par « Oui » à la mise en pause de la recette TASK-015.
-- Niveau : A pour travaux sans migration ; niveau C obligatoire pour toute migration, dépendance, production ou fusion selon AUTONOMY_LEVELS.md.
+- Niveau : C autorisé le 2026-12-01 pour créer la migration additive 113 et son rollback uniquement sur la branche dédiée ; exécution sur base réelle, production, Neon, Render, activation commerciale, fusion et déploiement restent exclus.
 - Périmètre : avantages agences (§5.2), états et transitions d'abonnement (§5.3), emplacements sponsoring (§6.2), écran client d'achat ; décisions dans AI_CONTROL/03_TASKS/TASK-016_ABONNEMENTS_SPONSORING.md.
-- Garde-fous : aucune migration créée/exécutée, aucun changement de production, aucune activation commerciale, aucune fusion.
-- Prochaine action : audit ciblé du schéma et des activateurs, puis règles pures/testées sans migration ; demander une autorisation niveau C avant toute migration.
+- Garde-fous : migration 113 et rollback préparés dans la branche ; aucune exécution sur base réelle, aucun changement de production, aucune activation commerciale, aucune fusion ni aucun déploiement.
+- Prochaine action : vérifier la CI de la migration 113 et corriger les écarts ; ensuite intégrer les services/API et tests isolés, sans activer les produits ni toucher aux bases réelles.
