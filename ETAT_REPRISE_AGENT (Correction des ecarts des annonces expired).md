@@ -1,7 +1,7 @@
 # ÉTAT DE REPRISE — Correction des écarts des annonces expirées
 
 - Créé le : 29 novembre 2026
-- Dernière mise à jour : 1er décembre 2026, ~01 h 50 (UTC) — lot 3 : constat de la PR n°43 fusionnée, E3 avancé (visites centralisées corrigées, 4 services signalés pour décision)
+- Dernière mise à jour : 1er décembre 2026, ~02 h 00 (UTC) — lot 3 : constat de la PR n°43 fusionnée, E3 avancé (visites centralisées corrigées, 3 services signalés pour décision)
 - Branche de suivi courante : `fix/ecarts-annonces-expirees-lot3` (issue de `main` au commit `4ad12f1` ; PR à ouvrir). Les branches `fix/ecarts-annonces-expirees` (PR n°33) et `fix/ecarts-annonces-expirees-lot2` (PR n°43, fusionnée le 29/11 à 15:25) sont fusionnées : ne plus les utiliser.
 - Fonctionnalité suivie : durées de publication et annonces expirées (cahier du 27/11/2026), dans `main` depuis la PR n°21 (28/11 à 20:57)
 - Statut général : en cours — E1, E2, E3 (partiel) sur `main` ou sur la branche lot 3, tous non vérifiés par exécution ; E4 à re-vérifier (code modifié par un autre agent) ; 1 bloqué ; 3 décisions du propriétaire en attente
@@ -38,14 +38,14 @@
 |---|---|---|
 | D1 | `server/lib/retention.js` : exclure `EXPIRED` et `ARCHIVED` de la purge à 12 mois, ou la garder à la demande seulement ? | La commande manuelle `--apply --confirm=PURGER` peut supprimer des annonces archivées, contraire à « aucune suppression définitive » |
 | D2 | Plafond de la durée initiale d'une annonce (avant mise en ligne) : oui (valeur ?) ou non ? | Un propriétaire peut choisir une date de fin très lointaine avant la modération |
-| D3 | Actions payantes ou de mise en avant sur une annonce échue (`payments.js` mise à la une, `economy-activators.js` mise en avant, `featured-requests.js` demande à la une) : refuser quand `expires_at` est dépassé ? | Un propriétaire peut, jusqu'au passage de la tâche (≤ 1 min), payer ou demander une mise en avant pour une annonce déjà échue (constat du 01/12 : ces trois contrôles testent le statut seul) |
+| D3 | Actions payantes ou de mise en avant sur une annonce échue (`payments.js` mise à la une, `economy-activators.js` mise en avant, `featured-requests.js` demande à la une) : refuser quand `expires_at` est dépassé ? | Un propriétaire peut, jusqu'au passage de la tâche (≤ 1 min), payer ou demander une mise en avant pour une annonce déjà échue (constat du 01/12 : ces trois contrôles testent le statut seul, d'après les extraits de recherche ; fichiers complets non relus) |
 
 ## 3. Écarts
 
 | Réf. | Cahier | Écart constaté (preuve) | Action de correction | Fichiers | Statut |
 |---|---|---|---|---|---|
-| E1 | §7, §13 | `discover.js` : carte de republication et contrôle de republication sans `expires_at` (lu le 29/11) | Condition d'échéance ajoutée aux 2 requêtes | `server/services/discover.js` | RÉALISÉ NON VÉRIFIÉ — sur `main` (PR n°33, relu sur `main` le 01/12 : condition présente) |
-| E2 | §7, §13 | `geo.js` `getPublic` sans `expires_at` | Même condition | `server/services/geo.js` | RÉALISÉ NON VÉRIFIÉ — sur `main` (PR n°33, relu le 01/12 : condition présente) |
+| E1 | §7, §13 | `discover.js` : carte de republication et contrôle de republication sans `expires_at` (lu le 29/11) | Condition d'échéance ajoutée aux 2 requêtes | `server/services/discover.js` | RÉALISÉ NON VÉRIFIÉ — sur `main` (PR n°33, extrait relu le 01/12 : condition présente) |
+| E2 | §7, §13 | `geo.js` `getPublic` sans `expires_at` | Même condition | `server/services/geo.js` | RÉALISÉ NON VÉRIFIÉ — sur `main` (PR n°33, extrait relu le 01/12 : condition présente) |
 | E3 | §7, §13 | Services filtrant `PUBLISHED` : voir le détail ci-dessous | Lire chacun ; corriger ou consigner « sans objet » avec preuve | voir détail | EN COURS |
 | E4 | §11 | La création de l'annonce n'est pas dans `ika_listing_events` (reste dans `ika_audit`) ; la validation par la modération non plus. **`listings.js` et `moderation.js` ont changé sur `main` : relire avant de corriger** | Ajouter les événements création, validation et refus à l'historique | `server/services/listings.js`, `server/services/moderation.js` | À FAIRE (re-vérifier sur `main`) |
 | E5 | §9 | Filtre « type de bien » du tableau Superadmin écrit en dur (Terrain, Maison, Appartement, Studio) ; la migration 052 laisse supposer « Commercial » et « Bureau » (non lu dans le code) | Lire `CATEGORIES` dans `server/lib/rules.js` et l'utiliser | `public/js/owner/v-expirations.js` | À FAIRE |
@@ -56,31 +56,33 @@
 | E10 | §16 | `CAHIER_DES_CHARGES.md` et `ARCHITECTURE_TECHNIQUE.md` non mis à jour avec la fonctionnalité (`ARCHITECTURE_MONETISATION.md` et `AUDIT_SYSTEME_ECONOMIQUE.md` existent depuis, à relire pour éviter les doublons) | Ajouter une section courte dans chacun | les deux fichiers racine | À FAIRE |
 | E11 | §16 | `ETAT_REPRISE_AGENT.md` : la fusion de la PR n°21 y a inséré mon texte avec des lignes parasites et supprimé des sections. **État actuel sur `main` non relu** (SHA `c9ca6da`) | Relire le fichier sur `main` ; **à corriger seulement avec l'accord du propriétaire et en coordination avec l'autre agent** | `ETAT_REPRISE_AGENT.md`, `SUIVI_EXECUTION.md`, `docs/EXPIRATIONS_ANNONCES.md` | BLOQUÉ (accord requis) |
 
-### Détail E3 — un service à la fois (lu sur `main` au commit `4ad12f1` le 01/12)
+### Détail E3 — un service à la fois
+
+Source du 01/12 : recherche « PUBLISHED » dans `server/services` sur `main` (commit `4ad12f1`) ; « extrait » = fragment renvoyé par la recherche, fichier non relu en entier, sauf mention « lu ».
 
 | Service | Constat | Décision | Statut |
 |---|---|---|---|
-| `engagement.js` | `listingForThread` (message, demande de visite) refuse déjà une annonce échue ; `onPublished` ne concerne que la mise en ligne | Corrigé | RÉALISÉ NON VÉRIFIÉ — sur `main` (PR n°33) |
-| `social.js` | `SQL.LISTING` (j'aime, commentaire) contient l'échéance | Corrigé | RÉALISÉ NON VÉRIFIÉ — sur `main` (PR n°43, relu le 01/12) |
-| `contact-central-visits.js` | `requestVisit` : contrôle `status = PUBLISHED` et visibilité, sans échéance (lu le 01/12) | Échéance ajoutée (même schéma que `engagement.js`) | RÉALISÉ NON VÉRIFIÉ — branche lot 3 (commit `94ba8ae`), PR à ouvrir |
-| `contact-central-desk.js` | `requestMessage` contient déjà l'échéance (`expires_at <= now`) | Sans objet | TERMINÉ (lu) |
-| `seo.js` | constante `LIVE` contient l'échéance | Sans objet | TERMINÉ (lu) |
+| `engagement.js` | `listingForThread` (message, demande de visite) refuse déjà une annonce échue (extrait) ; `onPublished` ne concerne que la mise en ligne | Corrigé | RÉALISÉ NON VÉRIFIÉ — sur `main` (PR n°33) |
+| `social.js` | `SQL.LISTING` (j'aime, commentaire) contient l'échéance (fichier lu le 01/12) | Corrigé | RÉALISÉ NON VÉRIFIÉ — sur `main` (PR n°43) |
+| `contact-central-visits.js` | `requestVisit` : contrôle `status = PUBLISHED` et visibilité, sans échéance (fichier lu le 01/12) | Échéance ajoutée (même schéma que `engagement.js`) | RÉALISÉ NON VÉRIFIÉ — branche lot 3 (commit `94ba8ae`), PR à ouvrir |
+| `contact-central-desk.js` | le contrôle d'annonce contient déjà l'échéance (extrait) | Sans objet | TERMINÉ (extrait) |
+| `seo.js` | constante `LIVE` contient l'échéance (extrait) | Sans objet | TERMINÉ (extrait) |
 | `discover.js`, `geo.js` | voir E1, E2 | — | voir E1, E2 |
-| `server/lib/file-storage.js` | `PUBLIC_LISTING` contient déjà l'échéance | Sans objet | TERMINÉ (lu) |
+| `server/lib/file-storage.js` | `PUBLIC_LISTING` contient déjà l'échéance | Sans objet | TERMINÉ (lu le 29/11) |
 | `reviews.js` | constante `LIVE` contient l'échéance (profil public, annonces) | Sans objet | TERMINÉ (lu) |
 | `advertiser-center.js` | `LIVE` contient l'échéance (annuaire) ; tableaux de bord privés du titulaire (compteur « en ligne » basé sur le statut seul : privé, ≤ 1 min d'écart) ; sous-requête « quartier principal » basée sur le statut seul (affichage annuaire, effet négligeable) | Sans objet | TERMINÉ (lu) |
 | `premium-requests.js` | `isCertified` et la file équipe contiennent déjà l'échéance | Sans objet | TERMINÉ (lu) |
 | `rule-exceptions.js` | `LIVE` contient l'échéance | Sans objet | TERMINÉ (lu) |
 | `trust.js` | seul usage public sans objet : comparables de prix pour des alertes réservées à l'équipe | Sans objet | TERMINÉ (lu) |
 | `user-center.js` | annuaire des comptes pour l'équipe (compteur « publiées » basé sur le statut) | Sans objet (équipe) | TERMINÉ (lu) |
-| `stats.js`, `observatory.js` | agrégats historiques ou réservés à l'équipe | Sans objet | TERMINÉ (lu) |
-| `contact-central.js`, `contact-central-listing.js`, `visit-planning.js` | enveloppe de `listings.recordContact` (filtre l'échéance), réglage équipe, demandes existantes | Sans objet | TERMINÉ (lu) |
-| `owner-center.js` | fiche d'une annonce par identifiant, réservée à l'équipe | Sans objet | TERMINÉ (lu) |
-| `duplicates.js`, `imports.js` | détection de doublons et import du propriétaire sur `PENDING`/`PUBLISHED` : l'écart d'une annonce échue dure ≤ 1 min (tâche) | Sans objet | TERMINÉ (lu) |
-| `payments.js` (mise à la une), `economy-activators.js` (mise en avant), `featured-requests.js` (demande à la une) | contrôle du statut `PUBLISHED` seul, sans échéance | **Décision D3** (périmètre financier) | BLOQUÉ (D3) |
-| `publication-credits.js` | `usedActive` compte `PENDING`/`PUBLISHED` selon la période du crédit, pas l'échéance de l'annonce | À traiter avec E8 (crédits) | À FAIRE |
-| `moderation.js` | liste « en ligne » de l'équipe basée sur le statut seul | Sans objet (équipe) ; fichier relu avec E4 | TERMINÉ (lu) |
-| `contact-messages.js`, `referral.js`, `orders.js`, `monetization.js`, `activations.js` | non retrouvés par la recherche « PUBLISHED » (aucun contrôle de statut d'annonce) ; lecture complète non faite | — | À FAIRE (lecture ciblée) |
+| `stats.js`, `observatory.js` | agrégats historiques ou réservés à l'équipe (extraits) | Sans objet | TERMINÉ (extrait) |
+| `contact-central.js`, `contact-central-listing.js`, `visit-planning.js` | enveloppe de `listings.recordContact` (filtre l'échéance), réglage équipe, demandes existantes | Sans objet | TERMINÉ (lu le 29/11) |
+| `owner-center.js` | fiche d'une annonce par identifiant, réservée à l'équipe (extrait : pas de contrôle de statut public) | Sans objet | TERMINÉ (extrait) |
+| `duplicates.js`, `imports.js` | détection de doublons et import du propriétaire sur `PENDING`/`PUBLISHED` : l'écart d'une annonce échue dure ≤ 1 min (tâche) (extraits) | Sans objet | TERMINÉ (extrait) |
+| `payments.js` (mise à la une), `economy-activators.js` (mise en avant), `featured-requests.js` (demande à la une) | contrôle du statut `PUBLISHED` seul, sans échéance (extraits) | **Décision D3** (périmètre financier) | BLOQUÉ (D3) |
+| `publication-credits.js` | `usedActive` compte `PENDING`/`PUBLISHED` selon la période du crédit, pas l'échéance de l'annonce (extrait) | À traiter avec E8 (crédits) | À FAIRE |
+| `moderation.js` | liste « en ligne » de l'équipe basée sur le statut seul (extrait) | Sans objet (équipe) ; fichier à relire avec E4 | TERMINÉ (extrait) |
+| `contact-messages.js`, `referral.js`, `orders.js`, `monetization.js`, `activations.js` | non retrouvés par la recherche « PUBLISHED » (aucun contrôle de ce statut relevé) ; lecture complète non faite | — | À FAIRE (lecture ciblée) |
 
 ## 4. Points à confirmer
 
@@ -100,9 +102,9 @@
 | 29/11/2026 | E3 (engagement) | `listingForThread` refuse une annonce échue | `server/services/engagement.js` | Lecture avant et après ; aucun test exécuté | `ef2e720` (fusionné) |
 | 29/11/2026 | E3 (file-storage) | Lecture : déjà conforme | — | Lecture du fichier | — |
 | 29/11/2026 | E3 (social) | `SQL.LISTING` refuse une annonce échue (j'aime, commentaire) | `server/services/social.js` | Lecture avant et après ; aucun test exécuté | `f856746` (fusionné, PR n°43) |
-| 29/11/2026 | E3 | Lecture, « sans objet » : reviews, advertiser-center, premium-requests, rule-exceptions, trust, user-center, stats, contact-central, contact-central-listing, visit-planning | — | Lecture des fichiers sur `main` | `ab4b62d` environ (fusionné, PR n°43) |
+| 29/11/2026 | E3 | Lecture, « sans objet » : reviews, advertiser-center, premium-requests, rule-exceptions, trust, user-center, stats, contact-central, contact-central-listing, visit-planning | — | Lecture des fichiers sur `main` | commit de la PR n°43 (hash non relevé) |
 | 01/12/2026 | — | Constat : PR n°43 fusionnée le 29/11 à 15:25 (la fiche indiquait « à ouvrir ») ; `social.js` relu sur `main` : correctif présent | — | Lecture de `social.js` sur `main` (SHA `399d6f4`), liste des PR | — |
-| 01/12/2026 | E3 | Recherche `PUBLISHED` dans `server/services` (28 résultats) puis tri : 8 services déjà conformes, 4 sans objet, 3 en décision D3, `contact-central-visits.js` corrigé | `server/services/contact-central-visits.js` | Lecture avant et après (SHA `7e3e131` → `6b70bc1`) ; aucun test exécuté (pas de dépôt local ni d'exécution possible dans cette session) | `94ba8ae` |
+| 01/12/2026 | E3 | Recherche `PUBLISHED` dans `server/services` (28 résultats), tri service par service (voir le détail E3) ; `contact-central-visits.js` corrigé | `server/services/contact-central-visits.js` | Lecture avant et après (SHA `7e3e131` → `6b70bc1`) ; aucun test exécuté (pas de dépôt local ni d'exécution possible dans cette session) | `94ba8ae` |
 
 ## 6. Prochaine tâche exacte
 
