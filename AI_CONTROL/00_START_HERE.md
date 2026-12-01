@@ -1,6 +1,6 @@
 # Point d'entrée obligatoire (tout agent IA)
 
-Révision du 2026-11-29 (TASK-000, puis TASK-006). Cette page dit quoi lire, qui fait foi et comment plusieurs agents se succèdent sans se marcher dessus.
+Révision du 2026-12-01 (ordre permanent d'exécution accélérée ajouté), après celle du 2026-11-29 (TASK-000, puis TASK-006). Cette page dit quoi lire, qui fait foi et comment plusieurs agents se succèdent sans se marcher dessus.
 
 ## Modèle de collaboration
 Chaque compte IA est un agent généraliste, de même niveau et sans spécialisation attribuée. Un agent peut analyser, concevoir, coder, tester, auditer, documenter ou intégrer selon la tâche restante.
@@ -10,8 +10,9 @@ Chaque compte IA est un agent généraliste, de même niveau et sans spécialisa
 2. `AI_CONTROL/04_HANDOVER/LIVE.md` : la carte de relais (tâche interrompue, étapes faites, prochaine action exacte).
 3. `AI_CONTROL/03_TASKS/CURRENT_TASK.md` : le verrou (agent actif, branche, statut, autorisation, périmètre).
 4. `ETAT_REPRISE_AGENT.md` (racine) : l'état durable du projet, au format imposé par `DIRECTIVE_GENERALE_AGENT_IA_ECONOME_EN_TOKENS.md`.
-5. `AI_CONTROL/02_RULES/WORKING_RULES.md`, `AI_CONTROL/02_RULES/DATA_SAFETY.md` et `AI_CONTROL/02_RULES/AUTONOMY_LEVELS.md`.
-6. Les fichiers que ces documents désignent. Ne pas relire toute la conversation ni tout le dépôt.
+5. **`AI_CONTROL/02_RULES/ORDRE_PERMANENT_EXECUTION_ACCELEREE.md` : ordre permanent du propriétaire (méthode de travail, priorités des lots, exigences de qualité, livraison de session). À appliquer à chaque session.**
+6. `AI_CONTROL/02_RULES/WORKING_RULES.md`, `AI_CONTROL/02_RULES/DATA_SAFETY.md` et `AI_CONTROL/02_RULES/AUTONOMY_LEVELS.md`.
+7. Les fichiers que ces documents désignent. Ne pas relire toute la conversation ni tout le dépôt.
 
 À la première intervention seulement : `AI_CONTROL/01_PROJECT/PROJECT_CONTEXT.md`.
 
@@ -21,6 +22,7 @@ Chaque compte IA est un agent généraliste, de même niveau et sans spécialisa
 | Où en est la tâche interrompue, prochaine action exacte | `AI_CONTROL/04_HANDOVER/LIVE.md` |
 | Qui travaille, sur quelle branche, avec quelle autorisation | `AI_CONTROL/03_TASKS/CURRENT_TASK.md` |
 | État durable, décisions à prendre, prochaine tâche | `ETAT_REPRISE_AGENT.md` (`CURRENT_HANDOVER.md` n'est qu'un pointeur) |
+| Méthode d'exécution, ordre des lots, qualité exigée, rapport de fin de session | `AI_CONTROL/02_RULES/ORDRE_PERMANENT_EXECUTION_ACCELEREE.md` |
 | Backlog et tableau de bord | `AI_CONTROL/03_TASKS/TASK_BACKLOG.md` |
 | Niveau d'accord (A, B, C) : ce que l'agent peut faire seul | `AI_CONTROL/02_RULES/AUTONOMY_LEVELS.md` |
 | Historique des tâches et preuves de tests | `SUIVI_EXECUTION.md` |
@@ -32,7 +34,7 @@ Chaque compte IA est un agent généraliste, de même niveau et sans spécialisa
 ## Priorité entre documents
 1. Sécurité et intégrité des données.
 2. Décisions déjà validées par l'utilisateur.
-3. `AI_CONTROL` : processus (autorisation, verrou, relais, GitHub).
+3. `AI_CONTROL` : processus (autorisation, verrou, relais, GitHub) et ordre permanent d'exécution accélérée.
 4. La directive générale : style, concision, commandes courtes.
 5. Le code réel prime sur toute note de suivi : vérifier avant de s'y fier.
 
@@ -73,7 +75,7 @@ Avant une pause ou une fin de session, déclarer `EN PAUSE` ou `SESSION TERMINÉ
 - `ETAT_REPRISE_AGENT.md` seulement si l'état durable change (décision, point ouvert, prochaine tâche) ;
 - `SUIVI_EXECUTION.md` si une entrée avance.
 
-Indiquer : terminé et vérifié, reste à faire, fichiers touchés, branche, dernier commit, état du push, tests exécutés et résultats (réussi, échoué, non exécuté), risques, décisions en attente. Commit intermédiaire et push si possible et autorisé. Sinon, expliquer pourquoi et préserver les modifications locales.
+Indiquer : terminé et vérifié, reste à faire, fichiers touchés, branche, dernier commit, état du push, tests exécutés et résultats (réussi, échoué, non exécuté), risques, décisions en attente. Commit intermédiaire et push si possible et autorisé. Sinon, expliquer pourquoi et préserver les modifications locales. Le rapport de fin de session suit la liste du §7 de l'ordre permanent (fonctionnalités terminées et partielles, fichiers, migrations, tests, problèmes, prochaine tâche, avancement).
 
 ## Reprise
 L'utilisateur choisit l'agent entrant. Celui-ci applique la checklist de `AI_CONTROL/04_HANDOVER/CURRENT_HANDOVER.md`, part de `LIVE.md`, ne refait pas les étapes cochées et ne reprend que le reste, dans le périmètre autorisé.
@@ -81,4 +83,5 @@ L'utilisateur choisit l'agent entrant. Celui-ci applique la checklist de `AI_CON
 ## Rappels
 - Migrations : voir `DATA_SAFETY.md` (numérotation, retour arrière). Toute migration relève du niveau C.
 - Fusion : jamais sans approbation explicite de l'utilisateur, c'est-à-dire son clic, ou son accord `CORRIGER+FUSIONNER` pour la tâche (voir `AUTONOMY_LEVELS.md`).
+- Ne jamais déclarer une fonctionnalité terminée sans preuve technique : présence du code, fonctionnalité opérationnelle et fonctionnalité testée sont trois choses distinctes.
 - Démarrer un nouvel agent : `PROMPTS/PROMPT_DEMARRAGE_AGENT.md`.
