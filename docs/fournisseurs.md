@@ -25,7 +25,7 @@ Sans SMS : personne ne peut vérifier son numéro, donc personne ne peut publier
 | Choix | Variables |
 |---|---|
 | CinetPay | `PAYMENT_PROVIDER=cinetpay`, `CINETPAY_API_KEY`, `CINETPAY_SITE_ID` |
-| PayDunya | `PAYMENT_PROVIDER=paydunya`, `PAYDUNYA_MASTER_KEY`, `PAYDUNYA_PRIVATE_KEY`, `PAYDUNYA_TOKEN`, `PAYDUNYA_MODE=test` (puis `live`) |
+| PayDunya | `PAYMENT_PROVIDER=paydunya`, `PAYDUNYA_PAYOUT_MASTER_KEY`, `PAYDUNYA_PAYOUT_PRIVATE_KEY`, `PAYDUNYA_PAYOUT_TOKEN`, `PAYDUNYA_MODE=test` (puis `live`) |
 
 Option : `PAYMENT_CHANNELS` (défaut `MOBILE_MONEY`). `PUBLIC_URL` doit être en **https** (adresse de notification et de retour).
 Sécurité : une notification reçue n'est **jamais crue telle quelle** ; le serveur interroge le fournisseur pour confirmer l'état et le montant. Notification rejouée = sans effet. Montant différent = rien n'est activé.
@@ -49,3 +49,12 @@ Sécurité : une notification reçue n'est **jamais crue telle quelle** ; le ser
 
 ## Pas encore codé (volontairement)
 Web Push · WhatsApp Business · messages vocaux et photos dans la messagerie · temps réel par connexion permanente.
+
+
+## Déboursements PayDunya (retraits sortants)
+
+L'API PUSH de déboursement est distincte des paiements entrants. Pour IKA SÔ, le périmètre autorisé est Orange Money Mali (`orange-money-mali`) en XOF ; Wave et Moov restent en exécution manuelle.
+
+Variables dédiées : `PAYDUNYA_PAYOUT_MODE` (doit être explicitement `live` pour configurer le point d'accès de production), `PAYDUNYA_PAYOUT_API_BASE_URL` (facultatif, hôte et chemin PayDunya strictement validés), les trois clés PayDunya existantes et `PUBLIC_URL` en HTTPS pour le callback. `PAYDUNYA_PAYOUT_MODE` ne modifie pas `PAYDUNYA_MODE` des paiements entrants.
+
+La documentation publique consultée ne décrit pas clairement de sandbox v2 pour l'API PUSH. L'endpoint reste donc absent en mode test ; les tests automatisés utilisent un client réseau simulé. Aucun déboursement réel n'est autorisé par cette configuration seule : les interrupteurs Superadmin `payouts` et `payout_provider` restent fermés par défaut.

@@ -62,9 +62,12 @@ export const EVENT_LABEL = Object.freeze({
   METHOD_SET: "Moyen de paiement enregistré", METHOD_CHANGED: "Moyen de paiement changé", METHOD_VERIFIED: "Moyen de paiement vérifié", METHOD_REJECTED: "Moyen de paiement refusé",
   REQUESTED: "Demande envoyée", CANCELLED: "Demande annulée", APPROVED: "Demande validée", SECOND_APPROVED: "Seconde validation donnée",
   REJECTED: "Demande rejetée", PAID: "Versement enregistré", FAILED: "Échec constaté",
+  PROVIDER_STARTED: "Déboursement PayDunya préparé", PROVIDER_UNKNOWN: "Statut fournisseur incertain", PROVIDER_STATUS: "Statut PayDunya vérifié",
+  PROVIDER_PAID: "Déboursement PayDunya confirmé", PROVIDER_FAILED: "Échec PayDunya confirmé",
 });
 export const ACTION_LABEL = Object.freeze({
-  history: "Historique", verify: "Vérifier le moyen", approve: "Valider", second: "Seconde validation", reject: "Rejeter", execute: "Enregistrer le versement", fail: "Signaler un échec",
+  history: "Historique", verify: "Vérifier le moyen", approve: "Valider", second: "Seconde validation", reject: "Rejeter", execute: "Enregistrer le versement",
+  providerExecute: "Payer via PayDunya", providerCheck: "Vérifier PayDunya", fail: "Signaler un échec",
 });
 /** Filtre de la liste de l'équipe : [valeur envoyée au serveur, libellé]. */
 export const FILTERS = Object.freeze([["", "Toutes les demandes"], ...Object.entries(STATUS_LABEL)]);
@@ -73,7 +76,7 @@ export const FILTERS = Object.freeze([["", "Toutes les demandes"], ...Object.ent
  * Boutons à montrer pour une demande de la liste de l'équipe. C'est de l'affichage : le serveur revérifie permission, interrupteurs, statut,
  * moyen de paiement, seconde validation et auteur à chaque appel, et refuse ce qui n'est pas permis.
  */
-export function rowActions(r, { enabled = false, manual = false, superadmin = false, userId = null } = {}) {
+export function rowActions(r, { enabled = false, manual = false, provider = false, providerConfigured = false, superadmin = false, userId = null } = {}) {
   const out = ["history"];
   const open = OPEN_STATUSES.includes(r.status);
   if (open && r.methodStatus === "PENDING") out.push("verify");
@@ -84,8 +87,12 @@ export function rowActions(r, { enabled = false, manual = false, superadmin = fa
   if (r.status === "APPROVED") {
     const waiting = r.secondRequired === true && !r.secondApprovedBy;
     if (waiting && superadmin && r.approvedBy !== userId) out.push("second");
-    if (!waiting && enabled && manual) out.push("execute");
-    out.push("reject", "fail");
+    const automaticOrange = !r.test && r.currency === "XOF" && r.operator === "ORANGE_MONEY";
+    if (!waiting && enabled && manual && !r.providerName && !(provider && providerConfigured && automaticOrange)) out.push("execute");
+    if (!waiting && enabled && provider && providerConfigured && automaticOrange && !r.providerName) out.push("providerExecute");
+    const providerInFlight = r.providerName === "paydunya" && !["FAILED"].includes(r.providerStatus);
+    if (providerInFlight && r.providerCheckable && ["CREATED", "PENDING", "UNKNOWN", "SUCCESS"].includes(r.providerStatus)) out.push("providerCheck");
+    if (!providerInFlight) out.push("reject", "fail");
   }
   if (r.status === "PAID" && superadmin) out.push("fail");
   return out;

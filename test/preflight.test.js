@@ -43,3 +43,15 @@ test("modèle .env.example : valeurs par défaut sûres pour un poste local", as
   assert.ok(!("SESSION_SECRET" in env), "variable inutilisée par le code");
   assert.ok(!/[0-9a-f]{32}-[0-9a-f]{8}-/.test(readFileSync(new URL("../.env.example", import.meta.url), "utf8")), "aucune clé réelle dans le modèle");
 });
+
+test("PayDunya déboursement en live : clés dédiées et callback HTTPS exigés", () => {
+  const found = codes({
+    NODE_ENV: "production",
+    DATABASE_URL: "postgresql://u:p@localhost/x",
+    TRUST_PROXY: "1",
+    PAYDUNYA_PAYOUT_MODE: "live",
+    PUBLIC_URL: "http://ika-so.example",
+  });
+  assert.ok(found.includes("bloquant:PAYDUNYA_PAYOUT_CLES"));
+  assert.ok(found.includes("bloquant:PAYDUNYA_PAYOUT_URL"));
+});

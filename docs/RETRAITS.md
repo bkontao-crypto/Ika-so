@@ -4,7 +4,7 @@ Cahier d'ordonnance §20.1, §3.4, §18 à §20, §26. Fiche : `AI_CONTROL/03_TA
 
 Un retrait est le **suivi du paiement d'une somme due**, pas un service bancaire. Le portefeuille n'est ni un compte bancaire ni de la monnaie électronique.
 
-## État : étapes 1 et 2 fusionnées (demandes, validation et exécution manuelle)
+## État : étapes 1 à 3 fusionnées ; étape 4 PayDunya en cours
 - **Étape 2 livrée derrière interrupteur** : vérification du moyen de paiement, validation, seconde validation du Superadmin au-dessus du seuil, rejet, exécution manuelle avec référence obligatoire, écriture `PAYOUT` négative liée, frais `PROVIDER_FEE` séparés et régularisation par écriture liée en cas d'échec. Aucun appel fournisseur : le mode API reste à l'étape 4.
 - **Coupé par défaut** : réglage `payouts` de `ika_superadmin_settings` absent = aucune demande ni moyen de paiement enregistrable. Rien ne s'ouvre seul après migration, redémarrage ou nouvelle installation.
 - **Avant d'ouvrir les retraits** (décisions du propriétaire du 01/12/2026) : confirmation réglementaire au Mali par un comptable ou un juriste, et reprise des commissions exécutée (`docs/REPRISE_COMMISSIONS_JOURNAL.md`), sinon les soldes sont incomplets.
@@ -50,11 +50,44 @@ Retour arrière : `scripts/rollback/110_retraits_validation_execution_down.sql` 
 | `POST /api/me/payouts/requests` | apporteur `ACTIVE`, retraits ouverts | `{ amount, currency, test? }` → 201 |
 | `POST /api/me/payouts/requests/:id/cancel` | apporteur (la sienne) | `{ note? }` |
 | `GET /api/staff/economy/payouts?status=` | `economie.retraits` | 200 dernières demandes |
-| `GET /api/staff/economy/payouts/settings` | `economie.retraits` | `{ enabled, limits, manual: false, provider: false }` |
+| `GET /api/staff/economy/payouts/settings` | `economie.retraits` | `{ enabled, limits, manual, provider, providerConfigured }` |
 | `PUT /api/staff/economy/payouts/settings/switch` | `economie.modules` (Superadmin, non délégable) | `{ enabled, confirm: true }`, journal d'audit `PAYOUTS_ENABLED` / `PAYOUTS_DISABLED` |
 | `PUT /api/staff/economy/payouts/settings/limits/:currency` | `economie.modules` | `{ min, max, secondApproval, confirm: true }`, audit `PAYOUT_LIMITS` (avant et après) |
 
-`economie.retraits` existait déjà (migration 098, « Valider les retraits », délégable). Les interrupteurs `payout_manual` est ajouté à l'étape 2 et `payout_provider` reste réservé à l'étape 4 ; les deux restent `false` par défaut.
+`economie.retraits` existait déjà (migration 098, « Valider les retraits », délégable). Les interrupteurs `payout_manual` et `payout_provider` restent `false` par défaut. Le réglage `payout_provider` est géré à l'étape 4.
+
+## Étape 4 — API fournisseur PayDunya (en cours, 2026-12-01)
+
+### Périmètre autorisé
+- Fournisseur retenu : PayDunya PUSH.
+- Automatique : **Orange Money Mali uniquement**, mode `orange-money-mali`, devise XOF, numéro malien `+223XXXXXXXX`.
+- Wave et Moov Money restent en exécution manuelle hors plateforme.
+- Le fournisseur n'est pas considéré comme opérationnel tant que les tests réels supervisés ne sont pas réalisés et consignés.
+
+### Cycle de déboursement
+1. Le personnel déclenche une demande déjà validée, après seconde validation éventuelle.
+2. Le serveur crée une facture de déboursement PayDunya et conserve le jeton retourné.
+3. Le serveur soumet le jeton avec la référence IKA SÔ.
+4. Le serveur interroge `Check Status`. Les callbacks sont authentifiés par comparaison constante du SHA-512 du Master Key, puis le serveur interroge à nouveau PayDunya ; le contenu du callback seul n'est jamais considéré comme preuve de paiement.
+5. Seul `SUCCESS` confirmé, avec montant exact en XOF, peut créer l'écriture `PAYOUT` et les frais `PROVIDER_FEE` dans la même transaction SQL. `CREATED`, `PENDING` et `UNKNOWN` ne débitent jamais le portefeuille. `FAILED` confirmé clôt la demande sans écriture de paiement.
+6. Une tentative existante ne peut pas être relancée aveuglément. En cas de timeout ou d'état ambigu, le jeton est conservé et le statut doit être rapproché.
+
+### Sécurité et configuration
+- Interrupteurs `payouts` et `payout_provider` coupés par défaut ; l'ouverture du mode fournisseur exige une configuration PayDunya complète et une confirmation du Superadmin.
+- Variables : `PAYDUNYA_PAYOUT_MASTER_KEY`, `PAYDUNYA_PAYOUT_PRIVATE_KEY`, `PAYDUNYA_PAYOUT_TOKEN`, `PUBLIC_URL` en HTTPS, `PAYDUNYA_PAYOUT_MODE=live` et facultativement `PAYDUNYA_PAYOUT_API_BASE_URL`. Aucun secret n'est versionné.
+- `PAYDUNYA_PAYOUT_MODE` est indépendant de `PAYDUNYA_MODE` (paiements entrants). En mode test, l'URL de déboursement reste vide.
+- La documentation publique consultée documente le mode `orange-money-mali` et les endpoints v2 de production, mais ne décrit pas clairement de sandbox v2 pour l'API PUSH. Aucun test externe ni paiement réel n'est donc lancé par cette tâche.
+- Migration additive 111 : jeton, statut, identifiants de transaction, frais et horodatages fournisseur ; interrupteur non inséré. Retour arrière : `scripts/rollback/111_paydunya_payouts_down.sql`, refusé si une opération fournisseur existe.
+
+### Routes ajoutées
+| Méthode et chemin | Droit | Effet |
+|---|---|---|
+| `PUT /api/staff/economy/payouts/settings/provider` | `economie.modules` | Ouvre/ferme le mode PayDunya avec confirmation et audit |
+| `POST /api/staff/economy/payouts/:id/provider-execute` | `economie.retraits` | Initie et soumet le déboursement éligible |
+| `POST /api/staff/economy/payouts/:id/provider-check` | `economie.retraits` | Interroge le statut sans créer un nouvel ordre |
+| `POST /api/webhooks/paydunya/payouts` | callback public authentifié | Vérifie le hash, puis déclenche un Check Status serveur |
 
 ## Tests
+CI GitHub PR n°92, workflow n°1180 : `npm ci` réussi, `npm run stamp-sw:check` réussi, `npm test` 813/813, 0 échec, 0 ignoré. Aucun appel réel à PayDunya. `test/paydunya-payouts.test.js`, `test/paydunya-payout-config.test.js`, `test/paydunya-payout-service.test.js`, `test/paydunya-payout-ui.test.js` couvrent le client et les garde-fous simulés.
+
 `test/payout-rules.test.js` (règles pures) et `test/payouts-pg.test.js` (PostgreSQL et Express réels) : coupé par défaut, droits, délégation sans l'interrupteur, confirmation et audit, moyen de paiement, seuils, solde par devise et essai/réel, doublon, cinq demandes simultanées (une seule passe), annulation, apporteur suspendu, aucune écriture au journal, historique en ajout seul, contraintes de la base.

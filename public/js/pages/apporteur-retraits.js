@@ -7,6 +7,7 @@ import { METHOD_STATUS_LABEL, STATUS_LABEL, claimableBalances, limitText, money,
 
 const OPEN_NOTE = "Un retrait est le paiement d'une somme qui vous est due, après vérification par l'équipe : ce n'est pas un service bancaire, et aucun délai n'est garanti. Une demande en attente réserve la somme sur votre solde.";
 const CLOSED_NOTE = "Les retraits ne sont pas ouverts pour le moment : aucune demande ne peut être envoyée. Votre solde reste visible dans « Mon portefeuille ».";
+const PROVIDER_STATUS = { CREATED: "Demande transmise à PayDunya, en attente de soumission", PENDING: "Paiement en cours chez l'opérateur", SUCCESS: "Paiement confirmé par PayDunya", FAILED: "Échec confirmé par PayDunya", UNKNOWN: "Statut à vérifier par l'équipe" };
 
 const input = (attrs = {}) => h("input", { class: "input", ...attrs });
 const field = (label, node, hint) => h("div", null, uiField(label, node), hint ? h("p", { class: "small muted" }, hint) : null);
@@ -90,7 +91,7 @@ function historyBlock(p, reload) {
     p.requests.map((r) => h("article", { class: "card pad row-between" },
       h("div", null,
         h("strong", null, `${r.reference} · ${money(r.amount, r.currency)}${r.test ? " (essai)" : ""}`),
-        h("p", { class: "small muted" }, `${STATUS_LABEL[r.status] ?? r.status} · ${formatDate(r.createdAt)}${r.paymentReference ? ` · référence de paiement : ${r.paymentReference}` : ""}${note(r)}`)),
+        h("p", { class: "small muted" }, (STATUS_LABEL[r.status] ?? r.status) + (r.providerStatus ? " · PayDunya : " + (PROVIDER_STATUS[r.providerStatus] ?? r.providerStatus) : "") + " · " + formatDate(r.createdAt) + (r.paymentReference ? " · référence de paiement : " + r.paymentReference : "") + note(r))),
       r.status === "REQUESTED" ? cancelButton(r, reload) : null)));
 }
 

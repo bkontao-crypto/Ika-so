@@ -60,7 +60,9 @@ export function sameOriginOnly(req, res, next) {
   }
   const length = Number(req.get("content-length") ?? 0);
   // Seule exception : la notification des agrégateurs de paiement (formulaire, sans en-tête Origin), dont la vérité vient du fournisseur interrogé ensuite.
-  const isWebhookForm = !origin && req.originalUrl?.split("?")[0] === "/api/payments/webhook" && /application\/x-www-form-urlencoded/i.test(String(req.headers?.["content-type"] ?? ""));
+  const webhookPath = req.originalUrl?.split("?")[0];
+  const isWebhookForm = !origin && ["/api/payments/webhook", "/api/webhooks/paydunya/payouts"].includes(webhookPath) &&
+    /application\/x-www-form-urlencoded/i.test(String(req.headers?.["content-type"] ?? ""));
   if (length > 0 && !req.is("application/json") && !isWebhookForm) return next(forbidden("Format refusé."));
   next();
 }

@@ -54,6 +54,10 @@ export function buildStaffPayoutRoutes({ payouts, requireUser, limiter }) {
     const staffId = me(req);
     res.json(await payouts.setManualEnabled(staffId, req.body?.enabled, { confirm: req.body?.confirm === true }));
   });
+  router.put("/settings/provider", async (req, res) => {
+    const staffId = me(req);
+    res.json(await payouts.setProviderEnabled(staffId, req.body?.enabled, { confirm: req.body?.confirm === true }));
+  });
   router.put("/settings/limits/:currency", async (req, res) => {
     const staffId = me(req);
     res.json(await payouts.setLimit(staffId, req.params.currency, req.body ?? {}, { confirm: req.body?.confirm === true }));
@@ -83,6 +87,14 @@ export function buildStaffPayoutRoutes({ payouts, requireUser, limiter }) {
   router.post("/:id/execute", async (req, res) => {
     const staffId = decide(req);
     res.json(await payouts.execute(staffId, req.params.id, body(req)));
+  });
+  router.post("/:id/provider-execute", async (req, res) => {
+    const staffId = decide(req);
+    res.json(await payouts.executeProvider(staffId, req.params.id, body(req)));
+  });
+  router.post("/:id/provider-check", async (req, res) => {
+    const staffId = decide(req);
+    res.json(await payouts.checkProviderStatus(staffId, req.params.id, body(req)));
   });
   router.post("/:id/fail", async (req, res) => {
     const staffId = decide(req);

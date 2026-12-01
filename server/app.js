@@ -22,6 +22,7 @@ import { createContactMessages } from "./services/contact-messages.js";
 import { createFinancialJournal } from "./services/financial-journal.js";
 import { createWallets } from "./services/wallets.js";
 import { createPayouts } from "./services/payouts.js";
+import { createPayDunyaPayoutProvider } from "./lib/paydunya-payouts.js";
 import { createVisitPlanning } from "./services/visit-planning.js";
 import { createEmailSender } from "./lib/email.js";
 import { readFile } from "node:fs/promises";
@@ -136,9 +137,19 @@ export function createApp({ services, config, logger = createLogger({ level: "er
     app.use("/api/me/wallet", buildWalletRoutes({ wallets, requireUser, limiter }));
     app.use("/api/staff/economy/wallets", buildStaffWalletRoutes({ wallets, requireUser, limiter }));
     // Retraits (TASK-014 étape 1) : demandes et contrôle du solde, coupés par défaut (réglage « payouts ») ; aucun versement, aucune écriture au journal.
-    const payouts = createPayouts({ db: services.db, accounts: services.accounts });
+    const payoutProvider = createPayDunyaPayoutProvider(config.payments?.paydunyaPayout ?? {});
+    const payouts = createPayouts({ db: services.db, accounts: services.accounts, provider: payoutProvider });
     app.use("/api/me/payouts", buildPayoutRoutes({ payouts, requireUser, limiter }));
     app.use("/api/staff/economy/payouts", buildStaffPayoutRoutes({ payouts, requireUser, limiter }));
+    // Callback PayDunya : authentifier le hash puis interroger l'API de statut. Le callback seul ne déclenche jamais d'écriture financière.
+    app.post("/api/webhooks/paydunya/payouts", express.urlencoded({ extended: false }), async (req, res, next) => {
+      try {
+        if (!payoutProvider.configured || !payoutProvider.verifyCallbackHash(req.body?.hash)) return res.status(401).json({ error: "Notification PayDunya non authentifiée." });
+        limiter.hit("paydunya-payout-callback", 60, 60_000);
+        await payouts.providerCallback(req.body ?? {});
+        res.status(200).json({ ok: true });
+      } catch (error) { next(error); }
+    });
   }
   // Formulaire de contact du bas de page : enregistré pour le personnel (même boîte que les formulaires de l'accueil),
   // avec un e-mail d'alerte en plus quand le fournisseur d'e-mail et CONTACT_EMAIL_TO sont configurés.

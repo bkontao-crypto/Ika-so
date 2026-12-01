@@ -2,7 +2,7 @@
 // Rien ne se décide dans le navigateur : montant, statut, solde, droits, seconde validation et auteur sont revérifiés par le serveur à chaque appel.
 // Chaque écriture passe par une boîte de confirmation et part avec la confirmation explicite attendue par le serveur. Aucun paiement ne part d'ici :
 // le versement manuel ENREGISTRE un paiement que l'équipe a déjà fait hors plateforme (référence de transaction obligatoire).
-// Le mode via le fournisseur (étape 4) n'existe pas.
+// PayDunya PUSH est réservé à Orange Money Mali ; aucune requête réseau n'est possible en mode test.
 import { api, h, panel, pill, errorBox, table, skeletons, toast, fail, confirmDialog, formDialog, openDrawer } from "./ui.js";
 import { whenText } from "./journal-format.js";
 import { brand } from "../core/brand.js";
@@ -15,13 +15,15 @@ const OPEN_GENERAL = "Les apporteurs actifs pourront enregistrer un moyen de pai
 const CLOSE_GENERAL = "Plus aucun moyen de paiement ni aucune demande ne pourra être enregistré, et plus aucun versement ne pourra être enregistré. Les demandes en cours restent visibles ; l'annulation par l'apporteur et le rejet par l'équipe restent possibles.";
 const OPEN_MANUAL = "L'équipe pourra enregistrer un versement qu'elle a effectué elle-même hors de la plateforme (Orange Money, Wave ou Moov Money), avec la référence de la transaction. La plateforme ne paie rien : elle écrit le versement au journal financier, en ajout seul. Ce mode ne fonctionne que si les retraits sont ouverts aussi.";
 const CLOSE_MANUAL = "Plus aucun versement ne pourra être enregistré. Les demandes validées restent en attente ; les rejets et les annulations restent possibles.";
+const OPEN_PROVIDER = "Après validation complète, le serveur déclenchera un déboursement PayDunya vers Orange Money Mali. En mode production, il s'agit de fonds réels. Wave et Moov restent manuels. N'ouvrez ce mode qu'après les essais et la validation du compte marchand.";
+const CLOSE_PROVIDER = "Aucun nouveau déboursement PayDunya ne sera lancé. Les opérations déjà soumises restent à rapprocher par Check Status.";
 
 export function payoutsView(ctx) {
   const view = h("div", { class: "view stack" });
   const settingsBox = h("div", { class: "stack" });
   const limitsBox = h("div", { class: "grow" });
   const listBox = h("div", { class: "grow" }); // « grow » (min-width: 0) : le tableau défile dans son cadre
-  let settings = { enabled: false, manual: false, limits: {} };
+  let settings = { enabled: false, manual: false, provider: false, providerConfigured: false, limits: {} };
   let filter = "";
 
   const post = (r, action, body) => api(`/staff/economy/payouts/${encodeURIComponent(r.id)}/${action}`, { method: "POST", body: { ...body, confirm: true } });
@@ -38,6 +40,8 @@ export function payoutsView(ctx) {
     const superadmin = ctx.isSuperadmin();
     const general = settings.enabled === true;
     const manual = settings.manual === true;
+    const provider = settings.provider === true;
+    const providerConfigured = settings.providerConfigured === true;
     const generalButton = superadmin ? h("button", { class: general ? "btn" : "btn primary", type: "button", onClick: async () => {
       const ok = await confirmDialog(general ? "Fermer les retraits" : "Ouvrir les retraits", general ? CLOSE_GENERAL : OPEN_GENERAL, general ? "Fermer" : "Ouvrir");
       if (!ok) return;
@@ -51,11 +55,19 @@ export function payoutsView(ctx) {
       loadSettings();
     } }, manual ? "Fermer l'exécution manuelle" : "Ouvrir l'exécution manuelle") : null;
     const manualState = manual && general ? pill("ok", "Exécution manuelle ouverte") : manual ? pill("warn", "Réglée sur ouvert, sans effet : les retraits sont fermés") : pill("neutral", "Exécution manuelle fermée (par défaut)");
+    const providerButton = superadmin && (providerConfigured || provider) ? h("button", { class: provider ? "btn" : "btn primary", type: "button", onClick: async () => {
+      const ok = await confirmDialog(provider ? "Fermer PayDunya" : "Ouvrir PayDunya", provider ? CLOSE_PROVIDER : OPEN_PROVIDER, provider ? "Fermer" : "Ouvrir");
+      if (!ok) return;
+      try { await api("/staff/economy/payouts/settings/provider", { method: "PUT", body: { enabled: !provider, confirm: true } }); toast(provider ? "Mode PayDunya fermé." : "Mode PayDunya ouvert."); } catch (e) { fail(e); }
+      loadSettings();
+    } }, provider ? "Fermer PayDunya" : "Ouvrir PayDunya") : null;
+    const providerState = provider && general ? pill("ok", "PayDunya ouvert") : provider ? pill("warn", "Réglé sur ouvert, retraits généraux fermés") :
+      providerConfigured ? pill("neutral", "PayDunya fermé (par défaut)") : pill("neutral", "PayDunya non configuré — mode test ou clés absentes");
     settingsBox.replaceChildren(...[
       switchRow("Demandes de retrait", general ? pill("ok", "Retraits ouverts") : pill("neutral", "Retraits fermés (par défaut)"),
         "Fermés, aucun moyen de paiement ni aucune demande ne s'enregistre. Rien ne s'ouvre seul après une mise à jour ou un redémarrage.", generalButton),
       switchRow("Exécution manuelle", manualState, "Permet d'enregistrer un versement que l'équipe a fait hors plateforme. Il faut que les retraits soient ouverts aussi.", manualButton),
-      switchRow("Mode via le fournisseur de paiement", pill("neutral", "Non disponible"), "Pas encore construit (étape 4). Il exigera des tests réels avec le fournisseur retenu et un réglage explicite du Superadmin.", null),
+      switchRow("PayDunya — Orange Money Mali", providerState, "Déboursement automatique réservé à Orange Money Mali en XOF. Wave et Moov restent en mode manuel. L'interrupteur général des retraits doit aussi être ouvert.", providerButton),
       superadmin ? null : h("p", { class: "tiny muted" }, "Seul le Superadmin ouvre ou ferme les interrupteurs et règle les seuils."),
     ].filter(Boolean));
   }
@@ -120,6 +132,12 @@ export function payoutsView(ctx) {
         r.approvedBy ? row("Validée par", at(r.approvedBy, r.approvedAt)) : null,
         r.secondApprovedBy ? row("Seconde validation par", at(r.secondApprovedBy, r.secondApprovedAt)) : null,
         r.paidBy ? row("Versement enregistré par", at(r.paidBy, r.paidAt)) : null,
+        r.providerName ? row("Fournisseur", "PayDunya") : null,
+        r.providerStatus ? row("Statut fournisseur", r.providerStatus) : null,
+        r.providerTransactionId ? row("Transaction fournisseur", r.providerTransactionId) : null,
+        r.providerReference ? row("Référence fournisseur", r.providerReference) : null,
+        r.providerFee > 0 ? row("Frais PayDunya", money(r.providerFee, r.currency)) : null,
+        r.providerLastError ? row("Dernier message fournisseur", r.providerLastError) : null,
         r.failedBy ? row("Échec signalé par", at(r.failedBy, r.failedAt)) : null,
         r.decisionNote ? row("Note de décision", r.decisionNote) : null,
         h("h3", null, "Historique (ajout seul)"),
@@ -199,7 +217,19 @@ export function payoutsView(ctx) {
     await decide(() => post(r, "fail", { reason: v.reason }), paid ? "Échec signalé : somme rendue au solde." : "Échec signalé.");
   }
 
-  const HANDLERS = { history: openHistory, verify, approve, second, reject, execute, fail: markFailed };
+  async function providerExecute(r) {
+    const message = "Vous allez demander à PayDunya de verser " + money(r.amount, r.currency) + " à " + who(r) + " sur " + means(r) +
+      ". Cette action peut envoyer de l'argent réel et ne doit être lancée qu'une fois. Si la réponse est incertaine, vérifiez le statut ; ne recommencez pas le paiement.";
+    const ok = await confirmDialog("Déclencher le paiement PayDunya ?", message, "Déclencher le paiement");
+    if (!ok) return;
+    await decide(() => post(r, "provider-execute", {}), "Ordre PayDunya transmis ; statut à confirmer par l'API.");
+  }
+
+  async function providerCheck(r) {
+    await decide(() => post(r, "provider-check", {}), "Statut PayDunya vérifié auprès du fournisseur.");
+  }
+
+  const HANDLERS = { history: openHistory, verify, approve, second, reject, execute, providerExecute, providerCheck, fail: markFailed };
 
   // ---------- Liste ----------
   const filterSelect = h("select", { class: "input", "aria-label": "Filtrer par statut", onChange: (e) => { filter = e.target.value; loadList(); } },
@@ -209,7 +239,7 @@ export function payoutsView(ctx) {
     listBox.replaceChildren(skeletons(2, 60));
     try {
       const data = await api(`/staff/economy/payouts?status=${encodeURIComponent(filter)}`);
-      const flags = { enabled: settings.enabled === true, manual: settings.manual === true, superadmin: ctx.isSuperadmin(), userId: ctx.userId };
+      const flags = { enabled: settings.enabled === true, manual: settings.manual === true, provider: settings.provider === true, providerConfigured: settings.providerConfigured === true, superadmin: ctx.isSuperadmin(), userId: ctx.userId };
       listBox.replaceChildren(h("div", { class: "stack" },
         table([
           { label: "Demande", render: (r) => h("span", null, h("b", null, r.reference), h("small", { class: "muted" }, ` · ${whenText(r.createdAt)}`)) },
@@ -218,7 +248,8 @@ export function payoutsView(ctx) {
           { label: "Moyen de paiement", render: (r) => h("div", { class: "stack" }, h("span", null, `${r.operatorLabel} · ${r.phone}`), h("small", { class: "muted" }, `Titulaire : ${r.holderName}`),
             r.methodStatus ? pill(METHOD_STATUS_TONE[r.methodStatus] ?? "neutral", METHOD_STATUS_LABEL[r.methodStatus] ?? r.methodStatus) : null) },
           { label: "Statut", render: (r) => h("div", { class: "stack" }, pill(STATUS_TONE[r.status] ?? "neutral", STATUS_LABEL[r.status] ?? r.status),
-            r.secondRequired ? h("small", { class: "muted" }, r.secondApprovedBy ? "Seconde validation donnée" : "Seconde validation requise") : null) },
+            r.secondRequired ? h("small", { class: "muted" }, r.secondApprovedBy ? "Seconde validation donnée" : "Seconde validation requise") : null,
+            r.providerStatus ? h("small", { class: "muted" }, "PayDunya : " + r.providerStatus) : null) },
           { label: "Actions", render: (r) => h("div", { class: "row" }, rowActions(r, flags).map((a) => h("button", { class: a === "approve" || a === "execute" ? "btn primary" : "btn", type: "button", onClick: () => HANDLERS[a](r) }, ACTION_LABEL[a]))) },
         ], data.requests, { emptyText: filter ? "Aucune demande avec ce statut." : "Aucune demande de retrait pour le moment." }),
         data.requests.length >= data.limit ? h("p", { class: "tiny muted" }, `Les ${data.limit} demandes les plus récentes sont affichées.`) : null));
@@ -228,7 +259,7 @@ export function payoutsView(ctx) {
   view.append(
     panel("Retraits : interrupteurs", "Fermés par défaut. Un retrait est le suivi du paiement d'une somme due, pas un service bancaire : le portefeuille n'est ni un compte bancaire ni de la monnaie électronique.", settingsBox),
     panel("Seuils par devise", "Minimum et maximum par demande, et seuil de seconde validation. Appliqués par le serveur, jamais lus dans le navigateur.", limitsBox),
-    panel("Demandes de retrait", "Chaque décision est confirmée, inscrite avec son auteur dans un historique en ajout seul et revérifiée par le serveur. Aucune somme ne se paie depuis cet écran, et aucun total ne mélange deux devises ni un solde d'essai avec un solde réel.",
+    panel("Demandes de retrait", "Chaque décision est confirmée, inscrite avec son auteur dans un historique en ajout seul et revérifiée par le serveur. Un versement manuel exige une référence ; PayDunya ne paie que Orange Money Mali après confirmation du statut par l'API. Aucun total ne mélange deux devises ni un solde d'essai avec un solde réel.",
       h("div", { class: "stack" }, h("div", { class: "row" }, filterSelect, h("button", { class: "btn", type: "button", onClick: loadSettings }, "Actualiser")), listBox)));
   loadSettings();
   return view;

@@ -71,6 +71,13 @@ export function checkEnvironment(config, env = {}) {
   } else if (pay.provider && !pay.webhookSecret) add("bloquant", "PAIEMENT_SECRET", "PAYMENT_PROVIDER est posé sans PAYMENT_WEBHOOK_SECRET.");
   else if (!pay.provider) add("attention", "PAIEMENT", "Paiements fermés (aucun fournisseur) : normal tant que l'agrégateur n'est pas choisi.");
   if (pay.webhookSecret && pay.webhookSecret.length < 24) add("attention", "PAIEMENT_SECRET_COURT", "PAYMENT_WEBHOOK_SECRET fait moins de 24 caractères.");
+  const payout = pay.paydunyaPayout ?? {};
+  if (payout.mode === "live") {
+    const keys = [payout.masterKey, payout.privateKey, payout.token];
+    if (!keys.every(Boolean)) add("bloquant", "PAYDUNYA_PAYOUT_CLES", "PAYDUNYA_PAYOUT_MODE=live sans les trois clés dédiées : les déboursements restent fermés.");
+    if (!String(payout.callbackUrl ?? "").startsWith("https://")) add("bloquant", "PAYDUNYA_PAYOUT_URL", "Le callback PayDunya exige PUBLIC_URL en HTTPS.");
+    if (payout.apiBaseUrl !== "https://app.paydunya.com/api/v2/disburse") add("bloquant", "PAYDUNYA_PAYOUT_API", "Endpoint PayDunya PUSH non reconnu : utilisez l'endpoint HTTPS officiel.");
+  }
 
   // Fond de carte Mapbox : rien à signaler tant que MAPBOX_TOKEN est vide.
   if (config.mapbox?.rejected) add("bloquant", "MAPBOX_JETON", "MAPBOX_TOKEN n'est pas un jeton public « pk. » valide : il est ignoré (un jeton secret « sk. » ne doit JAMAIS être posé ici).");

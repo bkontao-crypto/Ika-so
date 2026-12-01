@@ -70,7 +70,9 @@ test("Retraits : interrupteur, droits, moyen de paiement, seuils, solde, doublon
 
     // 1. Coupé par défaut ; seuils de départ posés par la migration.
     const s0 = await ok(call(boss.cookie, `${ST}/settings`));
-    assert.deepEqual(s0, { enabled: false, limits: { XOF: { min: 5000, max: 200000, secondApproval: 100000 } }, manual: false, provider: false });
+    assert.deepEqual(s0, { enabled: false, limits: { XOF: { min: 5000, max: 200000, secondApproval: 100000 } }, manual: false, provider: false, providerConfigured: false });
+    await is(call(boss.cookie, `${ST}/settings/provider`, "PUT", { enabled: true, confirm: true }), 409, /pas configuré/);
+    assert.equal((await ok(call(boss.cookie, `${ST}/settings`))).provider, false, "PayDunya reste fermé sans configuration production");
     const m0 = await ok(call(alice.cookie, ME));
     assert.equal(m0.enabled, false); assert.equal(m0.method, null); assert.deepEqual(m0.requests, []); assert.deepEqual(m0.balances, []);
     await is(method(alice, { operator: "WAVE", phone: "70000001", holderName: "Apporteuse A" }), 403, /pas ouverts/);
@@ -88,6 +90,7 @@ test("Retraits : interrupteur, droits, moyen de paiement, seuils, solde, doublon
     await ok(call(dana.cookie, `${ST}/settings`));
     await ok(call(dana.cookie, ST));
     assert.equal((await call(dana.cookie, `${ST}/settings/switch`, "PUT", { enabled: true, confirm: true })).status, 403, "interrupteur : Superadmin seul");
+    assert.equal((await call(dana.cookie, `${ST}/settings/provider`, "PUT", { enabled: true, confirm: true })).status, 403, "PayDunya : Superadmin seul");
     assert.equal((await call(dana.cookie, `${ST}/settings/limits/XOF`, "PUT", { min: 1, max: 2, secondApproval: 2, confirm: true })).status, 403);
 
     // 3. Ouverture : confirmation exigée, valeur booléenne, trace d'audit.

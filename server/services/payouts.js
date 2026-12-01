@@ -1,11 +1,11 @@
 // Retraits des apporteurs (TASK-014, cahier d'ordonnance §20.1 ; migrations 109 et 110).
 // Étape 1 : DEMANDE et CONTRÔLE DU SOLDE. Étape 2 : vérification du moyen de paiement, validation (seconde validation du Superadmin au-dessus du
 // seuil), rejet, EXÉCUTION MANUELLE (l'équipe paie hors plateforme, puis saisit la référence de transaction), écriture PAYOUT liée au journal,
-// frais du fournisseur écrits à part, régularisation en cas d'échec constaté. Aucun appel à un fournisseur de paiement (mode via l'API : étape 4).
+// frais du fournisseur écrits à part, régularisation en cas d'échec constaté. Étape 4 : intégration PayDunya PUSH, Orange Money Mali uniquement, derrière `payout_provider`.
 // Décisions du propriétaire (01/12/2026) : apporteurs seuls ; Orange Money, Wave, Moov Money sur un numéro au nom de l'apporteur, vérifié par
 // l'équipe avant le premier retrait ; changement de numéro = retour en vérification ; seuils par devise réglables par le Superadmin ;
 // validation simple avec confirmation, seconde validation du Superadmin au-dessus du seuil ; référence de transaction obligatoire ;
-// frais absorbés par IKA SÔ avec une écriture « frais fournisseur » séparée ; mode manuel et mode API chacun derrière son interrupteur.
+// frais absorbés par la plateforme avec une écriture « frais fournisseur » séparée ; mode manuel et mode API chacun derrière son interrupteur.
 // Fermé par défaut : sans le réglage « payouts » à { enabled: true }, aucun moyen de paiement ni aucune demande ne s'enregistre ; sans « payout_manual »
 // à { enabled: true } EN PLUS, aucun versement ne s'exécute. Une annulation par l'apporteur et un rejet par l'équipe restent possibles interrupteur coupé
 // (ils libèrent le solde, ils n'engagent rien).
@@ -45,22 +45,26 @@ const requestView = (r) => ({
   id: r.id, reference: r.reference, amount: safe(r.amount), currency: r.currency, test: r.test, status: r.status,
   operator: r.operator, operatorLabel: OPERATORS[r.operator] ?? r.operator, phone: r.phone, holderName: r.holder_name,
   secondRequired: r.second_required === true, paymentReference: r.payment_reference ?? null, decisionNote: r.decision_note ?? "",
-  paidAt: iso(r.paid_at), createdAt: iso(r.created_at), closedAt: iso(r.closed_at),
+  paidAt: iso(r.paid_at), createdAt: iso(r.created_at), closedAt: iso(r.closed_at), providerStatus: r.provider_status ?? null,
 });
 /** Vue de l'équipe : en plus, qui a validé, qui a payé, les frais. Jamais montrée à l'apporteur. */
 const staffRequestView = (r) => ({
   ...requestView(r),
   approvedBy: r.approved_by ?? null, approvedAt: iso(r.approved_at), secondApprovedBy: r.second_approved_by ?? null, secondApprovedAt: iso(r.second_approved_at),
   fee: safe(r.fee ?? 0), paidBy: r.paid_by ?? null, failedBy: r.failed_by ?? null, failedAt: iso(r.failed_at),
+  providerName: r.provider_name ?? null, providerStatus: r.provider_status ?? null, providerCheckable: Boolean(r.provider_invoice_token),
+  providerTransactionId: r.provider_transaction_id ?? null, providerReference: r.provider_reference ?? null,
+  providerFee: safe(r.provider_fee ?? 0), providerStartedAt: iso(r.provider_started_at), providerCheckedAt: iso(r.provider_checked_at), providerLastError: r.provider_last_error ?? "",
 });
 
-export function createPayouts({ db, accounts }) {
+export function createPayouts({ db, accounts, provider: providerClient = null }) {
   async function setting(q, key) {
     const [row] = await q.query("select value from ika_superadmin_settings where key = $1", [key]);
     return row?.value ?? null;
   }
   const isOpen = async (q = db) => switchOpen(await setting(q, SWITCH_KEY));
   const manualIsOpen = async (q = db) => manualOpen(await setting(q, SWITCH_KEY), await setting(q, MANUAL_KEY));
+  const providerIsOpen = async (q = db) => switchOpen(await setting(q, "payout_provider"));
   const limitsOf = async (q = db) => normalizeLimits(await setting(q, LIMITS_KEY));
 
   /** Soldes d'un apporteur, par devise et par nature (essai/réel) : disponible du journal, réservé par les demandes ouvertes. */
@@ -120,6 +124,116 @@ export function createPayouts({ db, accounts }) {
     if (!canTransition(r.status, to)) throw conflict(`Cette demande est « ${r.status} » : passage à « ${to} » impossible.`);
   };
   const needConfirm = (body) => { if (body?.confirm !== true) throw badRequest("Confirmation requise."); };
+
+  /** N'écrit PAYOUT qu'après un Check Status serveur PayDunya en SUCCESS et contrôle montant/devise/bénéficiaire. */
+  async function applyProviderStatus(actorId, requestId, result) {
+    const status = result.status;
+    return db.transaction(async (tx) => {
+      const { partner, r } = await lockPair(tx, requestId);
+      if (!partner) throw conflict("Apporteur introuvable : rapprochement fournisseur impossible.");
+      if (r.provider_name !== "paydunya" || !r.provider_invoice_token) throw conflict("Aucun déboursement PayDunya initialisé pour cette demande.");
+      if (r.status === "PAID") {
+        if (status === "SUCCESS") return staffRequestView(r); // callback/rejeu : aucun doublon
+        throw conflict("Statut PayDunya contradictoire après un versement déjà inscrit : rapprochement manuel requis.");
+      }
+      if (r.status === "FAILED") {
+        if (status === "FAILED") return staffRequestView(r);
+        throw conflict("Statut PayDunya contradictoire après clôture en échec : rapprochement manuel requis.");
+      }
+      if (r.status !== "APPROVED") throw conflict("La demande n'est plus validée : rapprochement refusé.");
+      if (partner.status !== "ACTIVE") throw conflict("L'inscription de cet apporteur n'est pas active.");
+      requireStaffNotOwner(actorId, partner, r);
+
+      const txId = result.transactionId || r.provider_transaction_id || null;
+      const providerRef = result.providerReference || r.provider_reference || null;
+      if (status === "SUCCESS") {
+        if (r.test || r.currency !== "XOF" || r.operator !== "ORANGE_MONEY" || !/^\+223[0-9]{8}$/.test(r.phone)) {
+          throw conflict("Cette demande ne correspond pas au périmètre PayDunya autorisé.");
+        }
+        const amountText = String(result.amount ?? "").trim();
+        if (!/^[0-9]+(?:\\.0+)?$/.test(amountText) || Number(amountText) !== safe(r.amount)) {
+          throw conflict("Le montant confirmé par PayDunya ne correspond pas à la demande : rapprochement manuel requis.");
+        }
+        if (r.second_required === true && !r.second_approved_by) throw conflict("La seconde validation du Superadmin est requise.");
+        await requireUsableMethod(tx, r);
+        const referenceCheck = [providerRef, txId, r.provider_invoice_token].filter(Boolean).map(checkReference).find((candidate) => candidate.ok);
+        if (!referenceCheck) throw conflict("Référence PayDunya absente ou invalide : rapprochement manuel requis.");
+        const fee = checkFee(result.fee);
+        if (!fee.ok) throw conflict(fee.reason);
+        const [journal] = await tx.query(
+          `select coalesce(sum(amount), 0)::text as s from ika_financial_entries
+            where beneficiary = $1 and currency = $2 and entry_type in ('PARTNER_COMMISSION', 'PAYOUT') and (coalesce(provider, '') = 'fake') = false`,
+          [r.partner_id, r.currency]);
+        const [others] = await tx.query(
+          `select coalesce(sum(amount), 0)::text as s from ika_payout_requests
+            where partner_id = $1 and currency = $2 and test = false and status = any($3::text[]) and id <> $4`,
+          [r.partner_id, r.currency, OPEN_STATUSES, r.id]);
+        const balance = checkExecutionBalance({ amount: safe(r.amount), available: safe(journal.s), reservedOthers: safe(others.s) });
+        if (!balance.ok) throw conflict(balance.reason);
+        let row;
+        try {
+          [row] = await tx.query(
+            `update ika_payout_requests set status = 'PAID', payment_reference = $2, fee = $3, provider_fee = $3,
+                    provider_status = 'SUCCESS', provider_transaction_id = $4, provider_reference = $5,
+                    paid_by = $6, paid_at = now(), closed_at = now(), provider_checked_at = now(), provider_last_error = '',
+                    updated_at = now() where id = $1 returning *`,
+            [r.id, referenceCheck.reference, fee.fee, txId, providerRef, actorId]);
+        } catch (error) {
+          if (error?.code === "23505") throw conflict("Cette référence PayDunya est déjà utilisée pour un autre retrait.");
+          throw error;
+        }
+        const [payout] = await tx.query(
+          `insert into ika_financial_entries (entry_type, amount, currency, origin, beneficiary, provider, provider_ref, author, justification,
+                                              occurred_at, payout_request_id, payout_seq)
+           values ('PAYOUT', $1, $2, 'PAYOUT', $3, 'paydunya', $4, $5, $6, now(), $7, 1) returning id`,
+          [-safe(r.amount), r.currency, r.partner_id, referenceCheck.reference, actorId, "Déboursement PayDunya confirmé par Check Status", r.id]);
+        let feeEntryId = null;
+        if (fee.fee > 0) {
+          const [feeRow] = await tx.query(
+            `insert into ika_financial_entries (entry_type, amount, currency, origin, beneficiary, provider, provider_ref, author, justification,
+                                                occurred_at, payout_request_id, payout_seq)
+             values ('PROVIDER_FEE', $1, $2, 'PAYOUT', 'IKA', 'paydunya', $3, $4, $5, now(), $6, 3) returning id`,
+            [-fee.fee, r.currency, referenceCheck.reference, actorId, "Frais PayDunya absorbés par la plateforme", r.id]);
+          feeEntryId = String(feeRow.id);
+        }
+        await event(tx, { partnerId: r.partner_id, requestId: r.id, kind: "PROVIDER_PAID", from: "APPROVED", to: "PAID", actorId,
+          data: { provider: "paydunya", providerStatus: status, transactionId: txId, providerReference: providerRef,
+            reference: referenceCheck.reference, fee: fee.fee, journalEntryId: String(payout.id), feeEntryId } });
+        return { ...staffRequestView(row), journalEntryId: String(payout.id), feeEntryId, providerStatus: status };
+      }
+
+      if (status === "FAILED") {
+        const [row] = await tx.query(
+          `update ika_payout_requests set status = 'FAILED', provider_status = 'FAILED', provider_transaction_id = $2,
+                  provider_reference = $3, failed_by = $4, failed_at = now(), decision_note = 'Échec confirmé par PayDunya',
+                  closed_at = now(), provider_checked_at = now(), provider_last_error = '', updated_at = now()
+            where id = $1 returning *`, [r.id, txId, providerRef, actorId]);
+        await event(tx, { partnerId: r.partner_id, requestId: r.id, kind: "PROVIDER_FAILED", from: "APPROVED", to: "FAILED", actorId,
+          note: "Échec confirmé par l'API de statut PayDunya", data: { provider: "paydunya", transactionId: txId } });
+        return staffRequestView(row);
+      }
+
+      const [row] = await tx.query(
+        `update ika_payout_requests set provider_status = $2, provider_transaction_id = coalesce($3, provider_transaction_id),
+                provider_reference = coalesce($4, provider_reference), provider_checked_at = now(), provider_last_error = '',
+                updated_at = now() where id = $1 returning *`,
+        [r.id, status, txId, providerRef]);
+      await event(tx, { partnerId: r.partner_id, requestId: r.id, kind: "PROVIDER_STATUS", from: r.status, to: r.status, actorId,
+        data: { provider: "paydunya", providerStatus: status, transactionId: txId } });
+      return { ...staffRequestView(row), providerStatus: status };
+    });
+  }
+
+  async function refreshProviderStatus(actorId, requestId, { internal = false } = {}) {
+    if (!internal) {
+      await accounts.requirePermission(actorId, "economie.retraits");
+      if (!providerClient?.configured) throw forbidden("PayDunya n'est pas configuré : aucune requête envoyée.");
+    }
+    const [r] = await db.query("select id, provider_invoice_token, provider_name from ika_payout_requests where id = $1", [str(requestId, 80)]);
+    if (!r || r.provider_name !== "paydunya" || !r.provider_invoice_token) throw notFound("Jeton PayDunya introuvable pour cette demande.");
+    const result = await providerClient.checkStatus({ token: r.provider_invoice_token });
+    return applyProviderStatus(actorId, r.id, result);
+  }
 
   return {
     SWITCH_KEY, MANUAL_KEY, LIMITS_KEY,
@@ -238,7 +352,7 @@ export function createPayouts({ db, accounts }) {
     async settings(actorId) {
       await accounts.requirePermission(actorId, "economie.retraits");
       const manual = (await setting(db, MANUAL_KEY))?.enabled === true;
-      return { enabled: await isOpen(), limits: await limitsOf(), manual, provider: false };
+      return { enabled: await isOpen(), limits: await limitsOf(), manual, provider: await providerIsOpen(), providerConfigured: providerClient?.configured === true };
     },
 
     /** Ouvre ou coupe les demandes de retrait. Superadmin seul (« economie.modules », non délégable), confirmation, journal d'audit. */
@@ -269,6 +383,105 @@ export function createPayouts({ db, accounts }) {
         await accounts.audit(actorId, value ? "PAYOUT_MANUAL_ENABLED" : "PAYOUT_MANUAL_DISABLED", null, `Exécution manuelle des retraits ${value ? "ouverte" : "coupée"}`, tx);
         return { manual: value };
       });
+    },
+
+    /** Étape 4 : interrupteur PayDunya. Superadmin seul ; refus d'ouverture sans clés, URL et callback HTTPS valides. */
+    async setProviderEnabled(actorId, value, { confirm = false } = {}) {
+      await accounts.requirePermission(actorId, "economie.modules");
+      if (typeof value !== "boolean") throw badRequest("Valeur attendue : vrai ou faux.");
+      if (confirm !== true) throw badRequest("Confirmation requise.");
+      if (value && providerClient?.configured !== true) throw conflict("PayDunya n'est pas configuré en mode production. L'interrupteur reste fermé.");
+      return db.transaction(async (tx) => {
+        await tx.query(
+          `insert into ika_superadmin_settings (key, value, updated_by) values ('payout_provider', $1, $2)
+           on conflict (key) do update set value = excluded.value, updated_at = now(), updated_by = excluded.updated_by`,
+          [JSON.stringify({ enabled: value }), actorId]);
+        await accounts.audit(actorId, value ? "PAYOUT_PROVIDER_ENABLED" : "PAYOUT_PROVIDER_DISABLED", null,
+          `API PayDunya des retraits ${value ? "ouverte" : "coupée"}`, tx);
+        return { provider: value };
+      });
+    },
+
+    /** Exécution PayDunya : une seule initiation par demande ; toute ambiguïté devient UNKNOWN et impose une vérification, jamais un retry aveugle. */
+    async executeProvider(actorId, requestId, body = {}) {
+      await accounts.requirePermission(actorId, "economie.retraits");
+      needConfirm(body);
+      if (providerClient?.configured !== true) throw forbidden("PayDunya n'est pas configuré : aucune requête envoyée.");
+      const prepared = await db.transaction(async (tx) => {
+        if (!(await isOpen(tx)) || !(await providerIsOpen(tx))) throw forbidden("Les retraits via API PayDunya ne sont pas ouverts.");
+        const { partner, r } = await lockPair(tx, requestId);
+        if (!partner || partner.status !== "ACTIVE") throw conflict("Apporteur absent ou inactif.");
+        requireStaffNotOwner(actorId, partner, r);
+        if (r.status !== "APPROVED") throw conflict("Seule une demande validée peut être envoyée à PayDunya.");
+        if (r.test || r.currency !== "XOF" || r.operator !== "ORANGE_MONEY" || !/^\+223[0-9]{8}$/.test(r.phone)) {
+          throw conflict("PayDunya automatique est réservé au solde réel XOF et à Orange Money Mali (+223).");
+        }
+        if (r.second_required === true && !r.second_approved_by) throw conflict("La seconde validation du Superadmin est requise.");
+        await requireUsableMethod(tx, r);
+        if (r.provider_name || r.provider_invoice_token || r.provider_started_at) throw conflict("Une tentative PayDunya existe déjà : vérifiez son statut, ne relancez pas le paiement.");
+        const [row] = await tx.query(
+          `update ika_payout_requests set provider_name = 'paydunya', provider_status = 'UNKNOWN', provider_started_at = now(),
+                  provider_last_error = '', updated_at = now() where id = $1 returning *`, [r.id]);
+        await event(tx, { partnerId: r.partner_id, requestId: r.id, kind: "PROVIDER_STARTED", from: "APPROVED", to: "APPROVED", actorId,
+          data: { provider: "paydunya", operator: r.operator, currency: r.currency, amount: safe(r.amount) } });
+        return row;
+      });
+
+      let invoice;
+      try {
+        invoice = await providerClient.createInvoice({ phone: prepared.phone, amount: safe(prepared.amount) });
+      } catch (error) {
+        const message = String(error?.message ?? "Erreur PayDunya").slice(0, 300);
+        await db.query("update ika_payout_requests set provider_last_error = $2, provider_status = 'UNKNOWN', updated_at = now() where id = $1", [prepared.id, message]);
+        await db.query(
+          "insert into ika_payout_events (partner_id, request_id, kind, actor_id, note, data) values ($1,$2,'PROVIDER_UNKNOWN',$3,$4,$5)",
+          [prepared.partner_id, prepared.id, actorId, "Résultat de création incertain : aucune relance automatique", JSON.stringify({ provider: "paydunya" })]);
+        throw conflict("Réponse PayDunya incertaine. Ne relancez pas le versement ; vérifiez le tableau de bord fournisseur.");
+      }
+      await db.query(
+        "update ika_payout_requests set provider_invoice_token = $2, provider_status = 'CREATED', updated_at = now() where id = $1",
+        [prepared.id, invoice.token]);
+
+      let submit;
+      try {
+        submit = await providerClient.submitInvoice({ token: invoice.token, reference: prepared.reference });
+      } catch {
+        // La doc PayDunya impose de consulter Check Status après une réponse d'erreur à Submit.
+        try {
+          const checked = await providerClient.checkStatus({ token: invoice.token });
+          if (checked.status === "CREATED") submit = await providerClient.submitInvoice({ token: invoice.token, reference: prepared.reference });
+          else return await applyProviderStatus(actorId, prepared.id, checked);
+        } catch {
+          await db.query("update ika_payout_requests set provider_status = 'UNKNOWN', provider_last_error = 'Soumission incertaine ; statut à rapprocher', updated_at = now() where id = $1", [prepared.id]);
+          throw conflict("Soumission PayDunya incertaine. Le jeton est conservé ; utilisez Vérifier le statut avant toute autre action.");
+        }
+      }
+      await db.query(
+        `update ika_payout_requests set provider_status = $2, provider_transaction_id = coalesce($3, provider_transaction_id),
+                provider_reference = coalesce($4, provider_reference), provider_submitted_at = now(), updated_at = now() where id = $1`,
+        [prepared.id, submit.status, submit.transactionId, submit.providerReference]);
+      try {
+        const checked = await providerClient.checkStatus({ token: invoice.token });
+        return await applyProviderStatus(actorId, prepared.id, checked);
+      } catch (error) {
+        if (error?.statusCode) throw error;
+        return { id: prepared.id, status: "APPROVED", providerStatus: submit.status, message: "Déboursement soumis ; statut final à vérifier." };
+      }
+    },
+
+    /** Vérification manuelle du statut PayDunya : aucun nouvel ordre de paiement n'est créé. */
+    async checkProviderStatus(actorId, requestId, body = {}) {
+      needConfirm(body);
+      return refreshProviderStatus(actorId, requestId);
+    },
+
+    /** Callback public : le hash est vérifié dans la route, puis l'API PayDunya est interrogée avec le jeton stocké. */
+    async providerCallback(body = {}) {
+      const token = String(body.token ?? "").trim();
+      if (!token) throw badRequest("Jeton PayDunya manquant.");
+      const [r] = await db.query("select id from ika_payout_requests where provider_name = 'paydunya' and provider_invoice_token = $1", [token]);
+      if (!r) throw notFound("Notification PayDunya inconnue.");
+      return refreshProviderStatus("system:paydunya", r.id, { internal: true });
     },
 
     /** Règle les seuils d'une devise. Superadmin seul, confirmation, journal d'audit (avant et après). */
@@ -371,6 +584,7 @@ export function createPayouts({ db, accounts }) {
       needConfirm(body);
       return db.transaction(async (tx) => {
         const { r } = await lockPair(tx, requestId);
+        if (r.provider_name) throw conflict("Cette demande a été confiée à PayDunya : vérifiez d'abord son statut avant toute décision.");
         requireTransition(r, "REJECTED");
         const [row] = await tx.query(
           "update ika_payout_requests set status = 'REJECTED', closed_at = now(), decision_note = $2, updated_at = now() where id = $1 returning *", [r.id, reason.reason]);
@@ -400,6 +614,7 @@ export function createPayouts({ db, accounts }) {
         if (partner.status !== "ACTIVE") throw conflict("L'inscription de cet apporteur n'est pas active.");
         requireStaffNotOwner(actorId, partner, r);
         if (r.status !== "APPROVED") throw conflict("Seule une demande validée peut être exécutée.");
+        if (r.provider_name) throw conflict("Cette demande a déjà été confiée à PayDunya : terminez d'abord le rapprochement fournisseur.");
         requireTransition(r, "PAID");
         if (r.second_required === true && !r.second_approved_by) throw conflict("La seconde validation du Superadmin est requise avant le versement.");
         await requireUsableMethod(tx, r);
@@ -456,6 +671,9 @@ export function createPayouts({ db, accounts }) {
       needConfirm(body);
       return db.transaction(async (tx) => {
         const { r } = await lockPair(tx, requestId);
+        if (r.provider_name === "paydunya" && r.status === "APPROVED" && r.provider_status !== "FAILED") {
+          throw conflict("PayDunya n'a pas encore confirmé l'échec : vérifiez le statut avant de libérer le solde.");
+        }
         requireTransition(r, "FAILED");
         if (r.status === "PAID") await accounts.requirePermission(actorId, "economie.modules");
         let reversalId = null;
