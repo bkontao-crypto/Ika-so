@@ -276,6 +276,25 @@ export function createAgencySubscriptions({ db, accounts, monetization, orders, 
     );
   }
 
+  async function myCampaigns(userId) {
+    const categories = await monetization.categoriesOf(userId);
+    if (!categories.includes("AGENCY") && !categories.includes("ADVERTISER")) {
+      throw forbidden("Le sponsoring est réservé aux comptes agence ou annonceur autorisés.");
+    }
+    const rows = await db.query(
+      `select id, name, status, sponsored_placement, sponsored_city, sponsored_neighborhood,
+              sponsored_category, sponsorship_order_id, starts_at, ends_at, created_at
+         from ika_campaigns where created_by = $1 and kind = 'SPONSORED'
+        order by created_at desc limit 50`,
+      [userId],
+    );
+    return rows.map((c) => ({
+      id: c.id, name: c.name, status: c.status, placement: c.sponsored_placement,
+      city: c.sponsored_city, neighborhood: c.sponsored_neighborhood, category: c.sponsored_category,
+      orderId: c.sponsorship_order_id, startsAt: iso(c.starts_at), endsAt: iso(c.ends_at), createdAt: iso(c.created_at),
+    }));
+  }
+
   async function createCampaign(userId, input = {}) {
     const categories = await monetization.categoriesOf(userId);
     if (!categories.includes("AGENCY") && !categories.includes("ADVERTISER")) {
@@ -477,6 +496,6 @@ export function createAgencySubscriptions({ db, accounts, monetization, orders, 
 
   return {
     availablePlans, mine, createOrder, validateOrder, activateOrder, deactivateOrder,
-    benefitsFor, runDue, adminPlans, updatePlan, cancel, createCampaign, createSponsorshipOrder,
+    benefitsFor, runDue, adminPlans, updatePlan, cancel, myCampaigns, createCampaign, createSponsorshipOrder,
   };
 }
