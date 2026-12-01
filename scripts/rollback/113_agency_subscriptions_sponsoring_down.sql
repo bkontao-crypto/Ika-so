@@ -27,10 +27,21 @@ begin
   if exists (select 1 from ika_agency_plans where active or benefits <> '{}'::jsonb or updated_by is not null) then
     raise exception 'Rollback 113 refusé : des formules agence ont été configurées.';
   end if;
-  if exists (select 1 from ika_commercial_products where code in ('AGENCY_STANDARD','AGENCY_PROFESSIONNELLE','AGENCY_ENTREPRISE',
-               'SPONSOR_CAMPAIGN_3D','SPONSOR_CAMPAIGN_7D','SPONSOR_CAMPAIGN_15D','SPONSOR_CAMPAIGN_30D')
-             and (active or updated_by is not null or terms_version <> 1
-               or amount not in (1000,2000,3500,5000,15000,30000))) then
+  if exists (
+    select 1
+      from ika_commercial_products p
+      join (values
+        ('AGENCY_STANDARD', 5000::bigint, null::integer),
+        ('AGENCY_PROFESSIONNELLE', 15000::bigint, null::integer),
+        ('AGENCY_ENTREPRISE', 30000::bigint, null::integer),
+        ('SPONSOR_CAMPAIGN_3D', 1000::bigint, 3),
+        ('SPONSOR_CAMPAIGN_7D', 2000::bigint, 7),
+        ('SPONSOR_CAMPAIGN_15D', 3500::bigint, 15),
+        ('SPONSOR_CAMPAIGN_30D', 5000::bigint, 30)
+      ) as expected(code, amount, duration_days) on expected.code = p.code
+     where p.active or p.updated_by is not null or p.terms_version <> 1
+        or p.amount <> expected.amount or p.duration_days is distinct from expected.duration_days
+  ) then
     raise exception 'Rollback 113 refusé : un produit TASK-016 a été activé ou personnalisé.';
   end if;
 end;
