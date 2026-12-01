@@ -242,7 +242,7 @@ export function createOrders({ db, accounts = null, monetization, payments = nul
         const d = await monetization.check(userId, { module: mod, productCode: r.code, country: r.country_code, termsVersion: r.terms_version });
         if (d.allowed) {
           const p = d.product;
-          out.push({ code: p.code, name: p.name, description: p.description ?? "", module: p.module, country: p.country, currency: p.currency, amount: p.amount, pricingMode: p.pricingMode, durationDays: p.durationDays, durationMonthsOptions: /^AGENCY_(STANDARD|PROFESSIONNELLE|ENTREPRISE)$/.test(p.code) ? [...AGENCY_DURATIONS_MONTHS] : [], quantity: p.quantity ?? null, conditions: p.conditions ?? "", termsVersion: p.termsVersion ?? 0 });
+          out.push({ code: p.code, name: p.name, description: p.description ?? "", module: p.module, country: p.country, currency: p.currency, amount: p.amount, pricingMode: p.pricingMode, durationDays: p.durationDays, durationMonthsOptions: /^AGENCY_(STANDARD|PROFESSIONNELLE|ENTREPRISE)$/.test(p.code) ? [...AGENCY_DURATIONS_MONTHS] : [], campaignSponsorship: /^SPONSOR_CAMPAIGN_/.test(p.code), quantity: p.quantity ?? null, conditions: p.conditions ?? "", termsVersion: p.termsVersion ?? 0 });
         }
       }
       return out;
