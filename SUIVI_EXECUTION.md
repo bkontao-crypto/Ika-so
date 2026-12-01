@@ -238,7 +238,7 @@ Décision du 27 novembre 2026 (après audit) : tout reste activé par défaut et
 ### Tests et preuves
 - Workflow GitHub Actions 1494 : succès complet sur commit `6afee81`.
 - Workflow 1511 : succès complet sur commit `74d7e1d`, y compris `npm run stamp-sw:check` et `npm test`.
-- Workflow 1518 : en cours sur le HEAD `8569f86` au moment de cette mise à jour.
+- Workflow 1518 : succès complet sur le HEAD `8569f86`, y compris `npm run stamp-sw:check` et `npm test`. Workflow 1520 sur la mise à jour documentaire : en cours.
 - Les tests PostgreSQL dédiés couvrent migration/idempotence/rollback, achat agence, montant et durée, photographie des avantages, échéance/grâce/suspension, commande campagne, validation Superadmin et rotation d'impressions.
 - Les workflows précédents ont révélé puis permis de corriger : apostrophe SQL, déclencheur d'audit trop strict lors des suppressions, dates incohérentes dans le test de grâce, nom de marque codé en dur, empreinte service worker.
 
