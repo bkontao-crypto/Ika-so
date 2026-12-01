@@ -73,6 +73,11 @@ test("TASK-016 : achat agence, prix mensuel × mois, avantages figés et transit
     assert.equal(mine.current.planCode, "STANDARD");
     assert.deepEqual(mine.current.benefits, { listingCap: 5 });
     assert.equal((await services.agencySubscriptions.benefitsFor(agency.id)).listingCap, 5);
+    await assert.rejects(
+      services.agencySubscriptions.createOrder(agency.id, { planCode: "ENTREPRISE", months: 1, termsVersion: 1 }),
+      (error) => error.status === 409 && /interdit jusqu'à l'expiration/.test(error.message),
+      "une formule différente ne doit pas être achetable avant l'expiration",
+    );
 
     // Une modification ultérieure du catalogue ne réécrit pas les avantages déjà achetés.
     await services.agencySubscriptions.updatePlan(staff.id, "STANDARD", {
