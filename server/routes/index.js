@@ -1140,9 +1140,14 @@ router.get("/listings/:id", async (req, res) => {
   router.post("/staff/payments/:id/refund", async (req, res) => res.json(await payments.markRefunded(await requireOwnerGate(req, "payments"), id(req), clean(req.body?.reason, 300), { refundRef: clean(req.body?.refundRef, 120) })));
 
   // ---------- Campagnes sponsorisées (public, sans compte) ----------
-  router.get("/campaigns/sponsored", async (_req, res) => {
-    res.setHeader("Cache-Control", "public, max-age=60");
-    res.json(await stats.publicSponsored());
+  router.get("/campaigns/sponsored", async (req, res) => {
+    // Pas de cache HTTP : chaque réponse correspond à une diffusion comptabilisée dans la rotation.
+    res.setHeader("Cache-Control", "no-store");
+    res.json(await stats.publicSponsored({
+      placement: clean(req.query.placement, 30) || "HOMEPAGE",
+      city: clean(req.query.city, 120), neighborhood: clean(req.query.neighborhood, 120),
+      category: clean(req.query.category, 80),
+    }));
   });
   router.get("/campaigns/sidebar", async (req, res) => {
     res.setHeader("Cache-Control", "public, max-age=60");
