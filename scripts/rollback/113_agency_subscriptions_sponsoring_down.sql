@@ -58,6 +58,9 @@ alter table ika_campaigns drop column if exists sponsored_neighborhood;
 alter table ika_campaigns drop column if exists sponsored_city;
 alter table ika_campaigns drop column if exists sponsored_placement;
 
+drop trigger if exists ika_agency_subscription_events_no_change on ika_agency_subscription_events;
+drop trigger if exists ika_agency_subscription_events_no_truncate on ika_agency_subscription_events;
+drop function if exists ika_agency_subscription_events_guard();
 drop table if exists ika_agency_subscription_events;
 drop table if exists ika_agency_subscription_periods;
 drop table if exists ika_agency_subscriptions;
