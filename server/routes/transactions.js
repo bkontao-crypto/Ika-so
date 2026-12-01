@@ -1,0 +1,54 @@
+// TASK-015 — API des dossiers de transactions. Les justificatifs restent privés ; aucune écriture financière.
+import { Router } from "express";
+
+export function buildTransactionRoutes({ transactions, requireUser, limiter }) {
+  const router = Router();
+  const user = (req, cost = 60) => {
+    const id = requireUser(req);
+    limiter.hit(`transactions:${id}`, cost, 60_000);
+    return id;
+  };
+  const write = (req) => {
+    const id = user(req, 30);
+    limiter.hit(`transactions-write:${id}`, 20, 60_000);
+    return id;
+  };
+
+  router.get("/", async (req, res) => {
+    res.setHeader("Cache-Control", "no-store");
+    res.json(await transactions.mine(user(req)));
+  });
+  router.post("/", async (req, res) => {
+    res.status(201).json(await transactions.create(write(req), req.body ?? {}));
+  });
+  router.get("/:id", async (req, res) => {
+    res.setHeader("Cache-Control", "no-store");
+    res.json(await transactions.get(user(req), req.params.id));
+  });
+  router.post("/:id/confirm", async (req, res) => {
+    res.json(await transactions.confirm(write(req), req.params.id));
+  });
+  router.post("/:id/proofs", async (req, res) => {
+    res.status(201).json(await transactions.addProof(write(req), req.params.id, req.body ?? {}));
+  });
+  router.get("/:id/proofs/:proofId", async (req, res) => {
+    const file = await transactions.readProof(user(req), req.params.id, req.params.proofId);
+    if (!file) return res.status(404).json({ error: "Justificatif introuvable." });
+    res.setHeader("Cache-Control", "private, no-store");
+    res.setHeader("X-Content-Type-Options", "nosniff");
+    res.setHeader("Content-Type", file.mime_type);
+    res.setHeader("Content-Disposition", `attachment; filename="justificatif"`);
+    res.end(file.content);
+  });
+  return router;
+}
+
+export function buildStaffTransactionRoutes({ transactions, requireUser, limiter }) {
+  const router = Router();
+  router.post("/:id/status", async (req, res) => {
+    const userId = requireUser(req);
+    limiter.hit(`transactions-staff:${userId}`, 20, 60_000);
+    res.json(await transactions.transition(userId, req.params.id, req.body ?? {}));
+  });
+  return router;
+}
