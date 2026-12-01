@@ -137,6 +137,7 @@ export function payoutsView(ctx) {
         r.providerTransactionId ? row("Transaction fournisseur", r.providerTransactionId) : null,
         r.providerReference ? row("Référence fournisseur", r.providerReference) : null,
         r.providerFee > 0 ? row("Frais PayDunya", money(r.providerFee, r.currency)) : null,
+        r.providerLastError ? row("Dernier message fournisseur", r.providerLastError) : null,
         r.failedBy ? row("Échec signalé par", at(r.failedBy, r.failedAt)) : null,
         r.decisionNote ? row("Note de décision", r.decisionNote) : null,
         h("h3", null, "Historique (ajout seul)"),
