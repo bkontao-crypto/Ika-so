@@ -117,6 +117,7 @@ export function createTransactions({ db, accounts }) {
       await accounts.requireActive(userId);
       const row = await rowForParticipant(userId, id);
       if (!row) throw notFound("Dossier introuvable.");
+      if (["VALIDATED", "CANCELLED"].includes(row.status)) throw badRequest("Ce dossier est déjà clôturé.");
       const column = row.owner_id === userId ? "owner_confirmed_at" : "counterparty_confirmed_at";
       const updated = await db.query(
         `update ika_transactions set ${column} = coalesce(${column}, now()), updated_at = now() where id = $1 returning *`,
