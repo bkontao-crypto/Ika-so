@@ -1,21 +1,18 @@
-# Relais : pointeur et contrôle d'entrée
+# Relais — pointeur
 
-Deux fichiers portent le relais, chacun avec un rôle distinct :
-- **`AI_CONTROL/04_HANDOVER/LIVE.md`** : la carte de relais d'une tâche en cours, mise à jour après chaque étape. À lire en premier.
-- **`ETAT_REPRISE_AGENT.md`** (racine) : l'état durable du projet (décisions, points ouverts, prochaine tâche), au format de `DIRECTIVE_GENERALE_AGENT_IA_ECONOME_EN_TOKENS.md`.
+Ce fichier ne contient aucun état de tâche. Ne rien y recopier.
 
-Ce fichier ne contient aucun état : ne rien y recopier, pour éviter plusieurs vérités.
+- `LIVE.md` : état temporaire et prochaine action exacte.
+- `AI_CONTROL/03_TASKS/CURRENT_TASK.md` : verrou, agent, branche, autorisation et périmètre.
+- `ETAT_REPRISE_AGENT.md` : décisions et état durable, à lire seulement si nécessaire.
+- `HANDOVER_TEMPLATE.md` : format de passation si une nouvelle fiche est nécessaire.
 
-- Statut du relais : voir `LIVE.md` et `AI_CONTROL/03_TASKS/CURRENT_TASK.md`.
-- Agent suivant : choisi manuellement par l'utilisateur, jamais automatiquement.
-- Modèle des éléments à retrouver : `HANDOVER_TEMPLATE.md`.
+## Contrôle de reprise
+1. Vérifier que l'agent précédent a déclaré sa pause ou sa fin de session.
+2. Vérifier branche, PR, dernier commit et changements déjà poussés.
+3. Relire uniquement les fichiers touchés et les preuves des étapes non cochées.
+4. Confirmer l'autorisation et le niveau dans CURRENT_TASK/APPROVALS.
+5. Reprendre à la prochaine action exacte ; ne pas refaire les étapes cochées.
+6. Mettre à jour LIVE après l'étape, puis CURRENT_TASK à la pause/fin.
 
-## Vérification obligatoire par l'agent entrant
-- [ ] Lire `LIVE.md`, puis le dernier commit de la branche de la tâche.
-- [ ] Confirmer que l'agent précédent est bien en pause ou en fin de session.
-- [ ] Vérifier la branche, `git status`, le diff, les derniers commits, les PR ouvertes.
-- [ ] Lire les changements déjà réalisés avant de modifier.
-- [ ] Vérifier les tests et résultats annoncés (réussi, échoué, non exécuté).
-- [ ] Confirmer le périmètre, le niveau d'accord et les autorisations (`CURRENT_TASK.md`, `APPROVALS.md`).
-- [ ] Reprendre uniquement les étapes non cochées, à partir de la prochaine action exacte.
-- [ ] Mettre à jour la ligne de l'agent dans le tableau de bord de `TASK_BACKLOG.md`.
+L'utilisateur choisit manuellement l'agent suivant. Aucun relais automatique.

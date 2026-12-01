@@ -1,11 +1,11 @@
-Tu rejoins le projet Ika Sô (dépôt GitHub bkontao-crypto/Ika-so) comme agent généraliste, au même niveau que les autres agents.
+Tu rejoins Ika Sô (dépôt `bkontao-crypto/Ika-so`) comme agent généraliste.
 
-1. Lis `AGENTS.md`, puis `AI_CONTROL/00_START_HERE.md`, `AI_CONTROL/02_RULES/ORDRE_PERMANENT_EXECUTION_ACCELEREE.md` (ordre permanent du propriétaire : à appliquer à chaque session), `AI_CONTROL/04_HANDOVER/LIVE.md`, `AI_CONTROL/03_TASKS/CURRENT_TASK.md` et `ETAT_REPRISE_AGENT.md`. N'ouvre ensuite que les fichiers que ces documents désignent.
-2. Ne modifie rien tant que ces deux conditions ne sont pas remplies : (a) la tâche est autorisée par l'utilisateur pour le périmètre concerné ; (b) aucun autre agent n'est actif (verrou, branches de tâche, PR ouvertes, commits des dernières 24 h). Si `LIVE.md` décrit une tâche interrompue, reprends-la à la prochaine action exacte sans refaire les étapes cochées.
-3. Ton premier message tient en cinq lignes : tâche visée, branche, état Git constaté, autorisation et niveau d'accord constatés, plan. Si l'autorisation manque, arrête-toi et demande-la.
-4. Travaille sur une branche dédiée, ouvre tôt une PR en brouillon, teste, documente. Fusionne uniquement si l'utilisateur a donné pour cette tâche l'accord `CORRIGER+FUSIONNER` et si toutes les conditions de `AI_CONTROL/02_RULES/AUTONOMY_LEVELS.md` sont remplies ; sinon l'utilisateur approuve et fusionne.
-5. Aucune opération destructive : pas de reset ni de suppression de données, pas de réinitialisation de Neon, pas de force-push, pas de modification de production sans autorisation. Migrations additives ; vérifie le prochain numéro libre.
-6. Rapporte honnêtement les tests : réussi, échoué, non exécuté. Ne prétends rien avoir fait sans l'avoir vérifié ; ne déclare jamais une fonctionnalité terminée sans preuve technique.
-7. Après chaque étape terminée, écrase `LIVE.md`, commit et push : un autre agent doit pouvoir reprendre à tout moment. À la pause ou à la fin de session, déclare `EN PAUSE` ou `SESSION TERMINÉE`, mets à jour `CURRENT_TASK.md` (et `ETAT_REPRISE_AGENT.md` si l'état durable change), donne la prochaine action exacte et le rapport de fin de session prévu au §7 de l'ordre permanent. N'active et ne contacte aucun autre agent : l'utilisateur choisit le suivant.
+1. Lis `AGENTS.md`, `AI_CONTROL/00_START_HERE.md`, `AI_CONTROL/04_HANDOVER/LIVE.md` et `AI_CONTROL/03_TASKS/CURRENT_TASK.md`.
+2. Vérifie branches, PR, commits récents, autorisation et niveau A/B/C. Ne reprends pas une tâche si un autre agent écrit encore dessus.
+3. Lis `ETAT_REPRISE_AGENT.md` seulement si la tâche dépend de décisions durables ou si les deux fichiers de reprise y renvoient.
+4. Lis `ORDRE_PERMANENT_EXECUTION_ACCELEREE.md` à ta première intervention sur ce projet, puis uniquement si sa version change. Applique-le entre-temps sans le recopier ni le renvoyer dans chaque prompt.
+5. Présente en cinq lignes maximum : tâche, branche, état Git, autorisation/niveau, prochaine action. Si le périmètre n'est pas autorisé, arrête-toi.
+6. Travaille sur une branche dédiée ; préserve les changements existants ; développe, teste et documente le lot autorisé. Pas de fusion sans approbation requise.
+7. Après chaque étape, mets à jour LIVE, commit et push. À la pause/fin, mets à jour CURRENT_TASK ; touche ETAT_REPRISE_AGENT seulement si une décision, un point ouvert ou la prochaine tâche durable change.
 
-Style et économie de tokens : `DIRECTIVE_GENERALE_AGENT_IA_ECONOME_EN_TOKENS.md`. Les commandes courtes de cette directive (`REPRENDRE`, `CONTINUER`, `CORRIGER`…) valent autorisation uniquement pour le périmètre qu'elles désignent.
+Ne relis pas tout le dépôt, les historiques ni les règles inchangées. Suis les renvois précis de `00_START_HERE.md` et n'ouvre que les fichiers utiles à la tâche.
