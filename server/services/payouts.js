@@ -1,7 +1,7 @@
 // Retraits des apporteurs (TASK-014, cahier d'ordonnance §20.1 ; migrations 109 et 110).
 // Étape 1 : DEMANDE et CONTRÔLE DU SOLDE. Étape 2 : vérification du moyen de paiement, validation (seconde validation du Superadmin au-dessus du
 // seuil), rejet, EXÉCUTION MANUELLE (l'équipe paie hors plateforme, puis saisit la référence de transaction), écriture PAYOUT liée au journal,
-// frais du fournisseur écrits à part, régularisation en cas d'échec constaté. Aucun appel à un fournisseur de paiement (mode via l'API : étape 4).
+// frais du fournisseur écrits à part, régularisation en cas d'échec constaté. Étape 4 : intégration PayDunya PUSH, Orange Money Mali uniquement, derrière `payout_provider`.
 // Décisions du propriétaire (01/12/2026) : apporteurs seuls ; Orange Money, Wave, Moov Money sur un numéro au nom de l'apporteur, vérifié par
 // l'équipe avant le premier retrait ; changement de numéro = retour en vérification ; seuils par devise réglables par le Superadmin ;
 // validation simple avec confirmation, seconde validation du Superadmin au-dessus du seuil ; référence de transaction obligatoire ;
