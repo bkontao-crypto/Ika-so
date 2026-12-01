@@ -509,6 +509,7 @@ export function createAgencySubscriptions({ db, accounts, monetization, orders, 
       if (!s) throw notFound("Abonnement agence introuvable.");
       if (s.status === "CANCELLED") return { id: s.id, status: "CANCELLED", changed: false };
       await tx.query("update ika_agency_subscriptions set status = 'CANCELLED', updated_at = now() where id = $1", [s.id]);
+      await tx.query("update ika_agency_subscription_periods set status = 'CANCELLED' where subscription_id = $1 and status = 'ACTIVE'", [s.id]);
       await tx.query(
         `insert into ika_agency_subscription_events (subscription_id, actor_id, event_type, from_status, to_status, reason)
          values ($1,$2,'CANCELLED',$3,'CANCELLED',$4)`,
