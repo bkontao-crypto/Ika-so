@@ -125,6 +125,11 @@ create trigger ika_agency_subscription_events_no_truncate
   before truncate on ika_agency_subscription_events
   for each statement execute function ika_agency_subscription_events_guard();
 
+-- Une seule commande de sponsoring peut être en attente par campagne, même en cas de double clic.
+create unique index if not exists ika_commercial_orders_campaign_pending_uq
+  on ika_commercial_orders(target_id)
+  where target_type = 'campaign' and status in ('PENDING', 'PAYMENT_INITIATED');
+
 -- Extension des campagnes existantes : une campagne conserve un seul emplacement principal et un compteur réel d'impressions.
 alter table ika_campaigns add column if not exists sponsored_placement text
   check (sponsored_placement is null or sponsored_placement in ('HOMEPAGE', 'CITY', 'NEIGHBORHOOD', 'CATEGORY', 'RECOMMENDATIONS'));
