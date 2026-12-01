@@ -1,3 +1,4 @@
+import { createHash, timingSafeEqual } from "node:crypto";
 // Client PayDunya PUSH pour les déboursements. Aucun retry automatique : un timeout peut cacher une opération acceptée.
 const PATHS = Object.freeze({
   create: "/get-invoice",
@@ -57,6 +58,11 @@ export function createPayDunyaPayoutProvider({ masterKey = "", privateKey = "", 
 
   return Object.freeze({
     configured,
+    verifyCallbackHash(value) {
+      const received = Buffer.from(clean(value), "hex");
+      const expected = createHash("sha512").update(clean(masterKey)).digest();
+      return received.length === expected.length && timingSafeEqual(received, expected);
+    },
     async createInvoice({ phone, amount }) {
       const number = clean(phone).replace(/^\+223/, "");
       if (!/^\d{8}$/.test(number)) throw new Error("Numéro Orange Money Mali invalide.");
