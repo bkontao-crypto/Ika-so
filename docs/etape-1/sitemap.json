@@ -460,5 +460,27 @@
   "source": "whatsapp.js, whatsapp.css · GET /whatsapp/status, GET /whatsapp/messages, POST /whatsapp/send",
   "rights": "Personnel autorisé (le serveur refuse tout autre compte) ; l'ancienne adresse /whatsapp redirige vers #/whatsapp",
   "step": "E07"
+ },
+ {
+  "id": "S49",
+  "title": "Dossiers de transactions immobilières",
+  "route": "#/transactions",
+  "status": "Existant",
+  "need": "Déclarer et suivre un dossier de vente ou de location rattaché à une annonce, avec confirmations et justificatifs privés.",
+  "journey": "Annonce appartenant au compte → création du dossier → confirmation des deux parties → dépôt des justificatifs → historique et statut.",
+  "source": "public/js/pages/transactions.js · GET/POST /me/transactions, POST /me/transactions/:id/confirm, /proofs",
+  "rights": "Compte connecté : propriétaire de l'annonce ou contrepartie ; accès limité aux deux participants",
+  "step": "E06"
+ },
+ {
+  "id": "S50",
+  "title": "Owner Center · Dossiers de transactions",
+  "route": "/owner (module dossiers de transactions)",
+  "status": "Existant",
+  "need": "Examiner les déclarations de vente/location, les confirmations, les justificatifs et décider d'une transition de statut motivée.",
+  "journey": "Personnel habilité → liste et filtre → contrôle des parties et pièces → décision avec note → historique auditable.",
+  "source": "public/js/owner/v-transactions.js · GET/POST /staff/transactions ; permission trust.proof_review",
+  "rights": "Personnel autorisé avec trust.proof_review ; vérification obligatoire côté serveur",
+  "step": "E06"
  }
 ]
