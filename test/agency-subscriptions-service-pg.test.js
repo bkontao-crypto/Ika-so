@@ -80,6 +80,42 @@ test("TASK-016 : achat agence, prix mensuel × mois, avantages figés et transit
     });
     assert.equal((await services.agencySubscriptions.benefitsFor(agency.id)).listingCap, 5);
 
+    // Sponsoring : achat d'une campagne, validation Superadmin puis rotation réelle par impressions.
+    await services.monetization.setModule(staff.id, "SPONSORED", { enabled: true, confirm: true });
+    await services.monetization.setCategory(staff.id, "SPONSORED", "AGENCY", { enabled: true, confirm: true });
+    await services.monetization.setCountry(staff.id, "SPONSORED", "ML", { enabled: true, confirm: true });
+    await services.monetization.setProductActive(staff.id, "SPONSOR_CAMPAIGN_7D", { active: true, confirm: true });
+    const campaignIds = [];
+    for (let n = 1; n <= 4; n += 1) {
+      const campaign = await services.agencySubscriptions.createCampaign(agency.id, {
+        name: `Campagne test ${n}`, placement: "HOMEPAGE",
+        imageUrl: `/media/test-campaign-${n}.jpg`, linkUrl: `https://example.com/campaign-${n}`,
+        content: "Campagne de test pour la rotation équitable.",
+      });
+      campaignIds.push(campaign.id);
+      const sponsorOrder = await services.agencySubscriptions.createSponsorshipOrder(agency.id, {
+        campaignId: campaign.id, durationDays: 7, termsVersion: 1,
+      });
+      assert.equal(sponsorOrder.total, 2000);
+      await services.orders.transition(sponsorOrder.id, "PAID", null, "Paiement de test confirmé");
+      const [sponsorRow] = await db.query("select * from ika_commercial_orders where id = $1", [sponsorOrder.id]);
+      const sponsorItems = await db.query("select * from ika_order_items where order_id = $1", [sponsorOrder.id]);
+      await db.transaction((tx) => services.orders.activators.get("SPONSORED").activate(tx, sponsorRow, sponsorItems));
+      await services.orders.transition(sponsorOrder.id, "ACTIVATED", null, "Activation de test");
+      assert.equal((await db.query("select status from ika_campaigns where id = $1", [campaign.id]))[0].status, "DRAFT");
+      await services.stats.setCampaignStatus(staff.id, campaign.id, "ACTIVE");
+    }
+    const firstDisplay = await services.stats.publicSponsored({ placement: "HOMEPAGE" });
+    assert.equal(firstDisplay.length, 3);
+    const secondDisplay = await services.stats.publicSponsored({ placement: "HOMEPAGE" });
+    assert.equal(secondDisplay.length, 3);
+    const impressionRows = await db.query(
+      "select impressions_count from ika_campaigns where id = any($1::text[])",
+      [campaignIds],
+    );
+    assert.equal(impressionRows.length, 4);
+    assert.ok(impressionRows.every((row) => Number(row.impressions_count) >= 1), "les quatre campagnes doivent avoir reçu une impression après deux affichages");
+
     // Les transitions sont déduites des dates et inscrites dans le journal une seule fois.
     await db.query(
       "update ika_agency_subscriptions set ends_at = now() + interval '6 days', grace_ends_at = now() + interval '9 days', status = 'ACTIVE' where agency_user_id = $1",
