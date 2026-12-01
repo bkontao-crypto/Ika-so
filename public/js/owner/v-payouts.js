@@ -116,7 +116,7 @@ export function payoutsView(ctx) {
         row("Apporteur", `${who(r)} · ${r.partner?.id ?? "—"}`),
         row("Moyen de paiement", means(r)),
         r.paymentReference ? row("Référence de la transaction", r.paymentReference) : null,
-        r.fee > 0 ? row("Frais du fournisseur (absorbés par ${brand()})", money(r.fee, r.currency)) : null,
+        r.fee > 0 ? row(`Frais du fournisseur (absorbés par ${brand()})`, money(r.fee, r.currency)) : null,
         r.approvedBy ? row("Validée par", at(r.approvedBy, r.approvedAt)) : null,
         r.secondApprovedBy ? row("Seconde validation par", at(r.secondApprovedBy, r.secondApprovedAt)) : null,
         r.paidBy ? row("Versement enregistré par", at(r.paidBy, r.paidAt)) : null,
