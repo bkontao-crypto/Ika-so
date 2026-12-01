@@ -230,9 +230,11 @@ async function showGeo(id, box, item) {
     h("p", { class: "small" }, geo.areaM2 ? `Parcelle délimitée : ${g.fmtM2(geo.areaM2)} (${g.fmtHa(geo.areaM2)}), périmètre ${Math.round(geo.perimeterM)} m. ` : `Position : ${geo.point.lat.toFixed(5)}, ${geo.point.lng.toFixed(5)}. `),
     h("p", { class: "notice" }, "Mesure indicative, déclarée par l'annonceur à partir de points placés sur un plan. Ce n'est pas un bornage et elle ne remplace pas le titre foncier."));
   const map = await createMap(mapBox, { center: geo.point, mode: "view" });
-  map.setShape({ point: geo.polygon ? null : geo.point, vertices: geo.polygon ? geo.polygon : null });
+  map.setShape({ point: geo.polygon ? null : geo.point, vertices: geo.polygon ? g.fromPolygon(geo.polygon) : [] });
 }
 
+
+/** Position exacte non publiée : on affiche seulement le quartier déclaré. */
 function geoFallback(item) {
   return h("div", { class: "ld-nogeo" }, icon("pin"),
     h("div", null, h("strong", null, `${item.neighborhood}, ${item.city}`),
@@ -240,6 +242,7 @@ function geoFallback(item) {
       item.roadAccess ? h("p", { class: "small" }, `Accès : ${item.roadAccess}`) : null));
 }
 
+/** Historique du prix : visible seulement si le prix a changé depuis la première publication. */
 function priceHistoryBlock(item) {
   const points = item.priceHistory ?? [];
   if (points.length < 2) return null;
@@ -256,3 +259,4 @@ function priceHistoryBlock(item) {
     h("ul", { class: "stack" }, points.map((p) => h("li", { class: "small" },
       h("strong", null, formatPrice(p.price, item.transactionType)), ` · ${date(p.at)}`,
       p.change ? h("span", { class: "muted" }, ` · ${p.change < 0 ? "−" : "+"}${fmt(p.change)} FCFA`) : h("span", { class: "muted" }, " · prix d'origine")))));
+}
