@@ -92,7 +92,7 @@ create table if not exists ika_agency_subscription_events (
   id uuid primary key default gen_random_uuid(),
   subscription_id uuid not null references ika_agency_subscriptions(id) on delete restrict,
   period_id uuid references ika_agency_subscription_periods(id) on delete restrict,
-  actor_id text references ika_users(id) on delete set null,
+  actor_id text,
   event_type text not null check (event_type in (
     'CREATED', 'RENEWED', 'EXPIRING_WARNING', 'GRACE_STARTED', 'SUSPENDED',
     'REACTIVATED', 'PLAN_CHANGED', 'CANCELLED', 'REFUND_REQUESTED',
@@ -119,7 +119,7 @@ end;
 drop trigger if exists ika_agency_subscription_events_no_change on ika_agency_subscription_events;
 create trigger ika_agency_subscription_events_no_change
   before update or delete on ika_agency_subscription_events
-  for each statement execute function ika_agency_subscription_events_guard();
+  for each row execute function ika_agency_subscription_events_guard();
 drop trigger if exists ika_agency_subscription_events_no_truncate on ika_agency_subscription_events;
 create trigger ika_agency_subscription_events_no_truncate
   before truncate on ika_agency_subscription_events
