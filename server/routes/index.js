@@ -1344,11 +1344,21 @@ router.get("/staff/owner/places", async (req, res) => { res.setHeader("Cache-Con
   // Commandes du catalogue (Phase 2). Le client n'envoie ni prix ni devise : tout est lu en base par le service.
   router.post("/orders", async (req, res) => res.status(201).json(await services.orders.create(requireUser(req), {
     productCode: clean(req.body?.productCode, 40), country: clean(req.body?.country, 2), quantity: req.body?.quantity ?? 1,
-    termsVersion: req.body?.termsVersion ?? null, target: req.body?.target ? { type: clean(req.body.target.type, 30), id: clean(req.body.target.id, 80) } : null })));
+    durationMonths: req.body?.durationMonths ?? null, termsVersion: req.body?.termsVersion ?? null,
+    target: req.body?.target ? { type: clean(req.body.target.type, 30), id: clean(req.body.target.id, 80) } : null })));
   router.post("/orders/:id/pay", async (req, res) => res.json(await services.orders.pay(requireUser(req), id(req))));
   router.post("/orders/:id/cancel", async (req, res) => res.json(await services.orders.cancel(requireUser(req), id(req))));
   router.post("/orders/:id/refund-request", async (req, res) => res.json(await services.orders.requestRefund(requireUser(req), id(req), clean(req.body?.reason, 300))));
   router.get("/me/orders", async (req, res) => { res.setHeader("Cache-Control", "no-store"); res.json(await services.orders.mine(requireUser(req), { page: req.query.page })); });
+  // Abonnements agences : le serveur contrôle le statut d'agence, les avantages et la durée facturée.
+  router.get("/me/agency-plans", async (req, res) => { res.setHeader("Cache-Control", "no-store"); res.json(await services.agencySubscriptions.availablePlans(requireUser(req))); });
+  router.get("/me/agency-subscription", async (req, res) => { res.setHeader("Cache-Control", "no-store"); res.json(await services.agencySubscriptions.mine(requireUser(req))); });
+  router.post("/me/agency-subscription/orders", async (req, res) => res.status(201).json(await services.agencySubscriptions.createOrder(requireUser(req), {
+    planCode: clean(req.body?.planCode, 30), months: req.body?.months, termsVersion: req.body?.termsVersion ?? null,
+  })));
+  router.get("/staff/economy/agency-plans", async (req, res) => { res.setHeader("Cache-Control", "no-store"); res.json(await services.agencySubscriptions.adminPlans(requireUser(req))); });
+  router.put("/staff/economy/agency-plans/:code", async (req, res) => res.json(await services.agencySubscriptions.updatePlan(requireUser(req), clean(req.params.code, 30), req.body ?? {})));
+  router.post("/staff/economy/agency-subscriptions/:id/cancel", async (req, res) => res.json(await services.agencySubscriptions.cancel(requireUser(req), id(req), clean(req.body?.reason, 500))));
   // Apporteurs d'affaires (Phase 4) : aucun montant, statut ni commission n'est lu depuis le navigateur d'un apporteur.
   router.get("/referral/rules", async (_req, res) => { res.setHeader("Cache-Control", "no-store"); res.json(await services.referrals.rules()); });
   router.get("/me/referral", async (req, res) => { res.setHeader("Cache-Control", "no-store"); res.json(await services.referrals.me(requireUser(req))); });
