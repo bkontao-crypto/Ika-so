@@ -68,3 +68,16 @@
 - Étape 3 : migration 113 et rollback ajoutés ; produits AGENCY_* et SPONSOR_CAMPAIGN_* initialisés inactifs ; plans Standard/Professionnelle/Entreprise créés avec avantages configurables vides ; abonnements, périodes, événements et données de rotation sponsoring ajoutés.
 - Test d'intégration : test/agency-subscriptions-pg.test.js couvre application, valeurs fermées par défaut, idempotence, rollback protégé puis réapplication ; résultat CI du dernier commit à vérifier.
 - Aucune exécution sur base réelle, aucune activation, aucune fusion, aucun déploiement.
+
+
+## Avancement technique — 1er décembre 2026
+- Migration `113_agency_subscriptions_sponsoring.sql` et rollback protégé créés dans la branche. Le journal d'événements est append-only sans bloquer les suppressions de comptes sans historique ; les périodes et événements conservent leurs références.
+- Catalogue initial : 3 produits agence et 4 produits de sponsoring, tous inactifs par défaut. Les tarifs restent modifiables dans le catalogue commercial.
+- Service agence : achat 1/3/6/12 mois, calcul serveur prix mensuel × mois, renouvellement calendaire, photographie des avantages par période, historique, J-7, grâce de 3 jours, suspension sans suppression de profil/annonces, restauration prudente après remboursement.
+- Contrôle des avantages : progression Standard ≤ Professionnelle ≤ Entreprise ; quota `listingCap` raccordé à la limite de publication et figé dans la période achetée.
+- Interface : page client « Mes formules et promotions » ; choix de durée en mois ; affichage de l'abonnement ; création/suivi de campagnes liées à une annonce publiée ; écran Superadmin « Formules agences » pour tarif, quota et activation.
+- Sponsoring : création de campagne en brouillon, paiement avant examen, démarrage de la durée uniquement à l'approbation Superadmin ; une campagne = un emplacement principal ; rotation par nombre d'impressions, date de dernière diffusion puis identifiant ; compteur incrémenté uniquement pour les 3 campagnes renvoyées ; endpoint sans cache HTTP.
+- Notifications : interne, email, SMS et WhatsApp selon préférences/consentement ; WhatsApp agence exige `WHATSAPP_TEMPLATE_AGENCY_SUBSCRIPTION` configuré et approuvé.
+- Tests ajoutés : migration/idempotence/rollback isolé ; achat agence, prix et transitions ; campagne payée, approbation et rotation. CI complète du commit `b505fb7` en cours au dernier contrôle.
+- Restent à faire : lire la CI finale ; finaliser les vues d'emplacements ville/quartier/catégorie/recommandations dans les pages correspondantes ; contrôle responsive navigateur ; tests de remboursement/renouvellement avancés ; mise à jour des documents de recette.
+- Limites inchangées : aucune migration exécutée sur une base réelle ; aucun accès/changement Neon ou Render ; aucune activation commerciale réelle ; aucune fusion dans `main` ; aucun déploiement.
