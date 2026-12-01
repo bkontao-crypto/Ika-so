@@ -1,6 +1,6 @@
 // Gestion économique (cahier d'ordonnance du 28/11/2026, §22 et §23) : configuration de la monétisation et catalogue commercial.
 // Aucun prix ni aucune règle n'est décidé ici : l'écran lit et modifie l'état du serveur, qui contrôle tout (Monetization Manager).
-import { act, api, closeDrawer, confirmDialog, dateTime, formDialog, h, openDrawer, panel, pill, table } from "./ui.js";
+import { act, api, closeDrawer, confirmDialog, dateTime, formDialog, h, openDrawer, panel, pill, table, toast } from "./ui.js";
 import { mini, minis, page } from "./v-modules.js";
 
 const CONSEQUENCE = "Activer peut rendre des services payants accessibles aux comptes concernés. Le service ne fonctionne que si TOUS les niveaux sont activés : général, module, catégorie de compte, pays et produit. Le changement est inscrit dans l’historique.";
@@ -285,7 +285,7 @@ export const agencyPlansView = (ctx) => page(ctx, {
             if (!value) return;
             const listingCap = value.listingCap === "" ? undefined : Number(value.listingCap);
             if (listingCap !== undefined && (!Number.isSafeInteger(listingCap) || listingCap < 0)) {
-              return act(() => Promise.reject(new Error("Le quota doit être un entier positif.")), "", reload);
+              return toast("Le quota doit être un entier positif.", true);
             }
             const active = value.active === "true";
             if (active) {
