@@ -1346,14 +1346,16 @@ export function createStats({ db, accounts, analytics = null, clock = () => new 
       if (slot === "NEIGHBORHOOD" && (!cityKey || !neighborhoodKey)) return [];
       if (slot === "CATEGORY" && !categoryKey) return [];
 
-      // Les nouvelles campagnes payées tournent dans le même emplacement/contexte :
+      // Une campagne CITY peut aussi être visible sur une page de quartier de cette ville.
+      const eligiblePlacements = slot === "NEIGHBORHOOD" ? [slot, "CITY"] : [slot];
+      // Les nouvelles campagnes payées tournent dans le même contexte :
       // moins d'impressions d'abord, puis dernière diffusion la plus ancienne, puis identifiant stable.
       // La sélection et l'incrément sont atomiques ; seuls les trois éléments retournés sont comptés.
       const paid = await db.transaction(async (tx) => {
         const rows = await tx.query(
           "select c.id, c.name, c.content, c.listing_id, c.image_url, c.link_url, c.cta_label " +
           "from ika_campaigns c where c.kind = 'SPONSORED' and c.status = 'ACTIVE' " +
-          "and c.sponsorship_order_id is not null and c.sponsored_placement = $1 " +
+          "and c.sponsorship_order_id is not null and c.sponsored_placement = any($1::text[]) " +
           "and (c.starts_at is null or c.starts_at <= now()) and (c.ends_at is null or c.ends_at > now()) " +
           "and (c.sponsored_city is null or c.sponsored_city = $2) " +
           "and (c.sponsored_neighborhood is null or c.sponsored_neighborhood = $3) " +
@@ -1361,7 +1363,7 @@ export function createStats({ db, accounts, analytics = null, clock = () => new 
           "and (c.listing_id is null or exists (select 1 from ika_listings l where l.id = c.listing_id " +
           "and l.status = 'PUBLISHED' and l.visibility <> 'HIDDEN' and (l.expires_at is null or l.expires_at > now()))) " +
           "order by c.impressions_count asc, c.last_shown_at asc nulls first, c.id asc limit 3 for update skip locked",
-          [slot, cityKey || null, neighborhoodKey || null, categoryKey || null],
+          [eligiblePlacements, cityKey || null, neighborhoodKey || null, categoryKey || null],
         );
         if (rows.length) {
           await tx.query(
