@@ -52,7 +52,7 @@ export const transactionsView = (ctx) => {
           h("a", { class: "btn sm", href: `/api/me/transactions/${encodeURIComponent(item.id)}/proofs/${encodeURIComponent(p.id)}` },
             `${p.kind} · ${p.original_name || p.originalName || "Justificatif"}`))) : h("span", { class: "muted small" }, "Aucun justificatif");
         const history = item.history?.length ? h("ol", { class: "stack small" }, item.history.map((e) =>
-          h("li", null, `${LABEL[e.toStatus] ?? e.toStatus} · ${dateTime(e.createdAt)}${e.note ? ` — ${e.note}` : ""}`))) : empty("Aucun événement.");
+          h("li", null, `${LABEL[e.to_status ?? e.toStatus] ?? e.to_status ?? e.toStatus} · ${dateTime(e.created_at ?? e.createdAt)}${e.note ? ` — ${e.note}` : ""}`))) : empty("Aucun événement.");
         const next = NEXT[item.status] ?? [];
         return h("article", { class: "card panel stack" },
           h("div", { class: "row" }, h("div", { class: "grow" }, h("b", null, `${item.type} · ${money(item.declaredAmount, item.currency)}`),
