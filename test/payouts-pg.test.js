@@ -90,6 +90,7 @@ test("Retraits : interrupteur, droits, moyen de paiement, seuils, solde, doublon
     await ok(call(dana.cookie, `${ST}/settings`));
     await ok(call(dana.cookie, ST));
     assert.equal((await call(dana.cookie, `${ST}/settings/switch`, "PUT", { enabled: true, confirm: true })).status, 403, "interrupteur : Superadmin seul");
+    assert.equal((await call(dana.cookie, `${ST}/settings/provider`, "PUT", { enabled: true, confirm: true })).status, 403, "PayDunya : Superadmin seul");
     assert.equal((await call(dana.cookie, `${ST}/settings/limits/XOF`, "PUT", { min: 1, max: 2, secondApproval: 2, confirm: true })).status, 403);
 
     // 3. Ouverture : confirmation exigée, valeur booléenne, trace d'audit.
