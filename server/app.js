@@ -18,6 +18,7 @@ import { buildWalletRoutes, buildStaffWalletRoutes } from "./routes/economy-wall
 import { buildPayoutRoutes, buildStaffPayoutRoutes } from "./routes/economy-payouts.js";
 import { buildContactRoutes } from "./routes/contact.js";
 import { buildVisitRoutes } from "./routes/visits.js";
+import { buildTransactionRoutes, buildStaffTransactionRoutes } from "./routes/transactions.js";
 import { createContactMessages } from "./services/contact-messages.js";
 import { createFinancialJournal } from "./services/financial-journal.js";
 import { createWallets } from "./services/wallets.js";
@@ -156,6 +157,11 @@ export function createApp({ services, config, logger = createLogger({ level: "er
   if (services.db) {
     const contactTo = String(config.contactEmailTo ?? process.env.CONTACT_EMAIL_TO ?? "").trim();
     app.use("/api/contact", buildContactRoutes({ contact: createContactMessages({ db: services.db, sendEmail: createEmailSender(config), to: contactTo, logger }), limiter }));
+  }
+  // TASK-015 : dossiers LOCATION / VENTE et justificatifs privés ; aucune commission ni écriture financière.
+  if (services.transactions) {
+    app.use("/api/me/transactions", buildTransactionRoutes({ transactions: services.transactions, requireUser, limiter }));
+    app.use("/api/staff/transactions", buildStaffTransactionRoutes({ transactions: services.transactions, requireUser, limiter }));
   }
   // Planning des visites (Boîte > Visites) : liste complète + reporter, répondre au report, archiver. Les autres routes de visite restent celles de routes/index.js.
   if (services.db && services.accounts && services.engagement?.notify) {
