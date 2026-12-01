@@ -273,3 +273,15 @@ Une autorisation ne s'étend pas automatiquement à une autre tâche, à la prod
 - Restrictions : aucune fusion par l'agent ; aucun déploiement ; aucune migration ni opération Neon/Render/production ; aucune commission calculée, exigible, journalisée ou payable ; aucun paiement ni retrait ; aucun élargissement de l'accès agence aux dossiers des agents sans rattachement d'équipe et permission serveur explicites.
 - Condition : PR n°96 et PR n°97 fusionnées dans `main` ; branche dédiée créée depuis `main`.
 - Expiration : à la fusion ou fermeture de la PR de l'étape 3.
+
+
+### TASK-016 : migration 113 — abonnements agences et sponsoring
+- Date : 2026-12-01.
+- Formulation : après demande explicite de confirmation limitée à la migration et au schéma dans la branche TASK-016, le propriétaire a répondu : « Oui vous avez mes autorisation ».
+- Niveau : C (migration SQL).
+- Opérations autorisées : créer uniquement dans la branche dédiée `feature/task-016-abonnements-sponsoring` la migration additive 113 et son retour arrière ; ajouter les tests PostgreSQL isolés et mettre à jour les fichiers de suivi ; ouvrir/mettre à jour la PR n°101.
+- Périmètre : tables de formules et d'abonnements agences, périodes et événements d'audit ; extension de `ika_order_items` pour figer la durée en mois ; extension des campagnes existantes avec emplacement, ciblage et compteur d'impressions ; produits de catalogue initiaux tous inactifs.
+- Exclusions explicites : aucune exécution de la migration sur une base réelle ou de production ; aucun accès/modification Neon ou Render ; aucune activation commerciale ou de produit ; aucune fusion dans `main` ; aucun déploiement. Le retour arrière est préparé et testé uniquement sur base temporaire isolée.
+- Condition : vérifier les migrations de `main`, les branches et les PR ouvertes avant d'attribuer le numéro. Dernière migration de `main` constatée : 112 ; migration 113 choisie après contrôle de la PR ouverte et des branches référencées.
+- Expiration : à la fusion ou à la fermeture de la PR n°101 ; toute exécution en base réelle exige une autorisation distincte.
+- État : accord consigné ; PR n°101 reste en brouillon et non fusionnée.
