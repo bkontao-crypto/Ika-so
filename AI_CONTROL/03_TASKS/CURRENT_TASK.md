@@ -9,3 +9,5 @@
 - Garde-fous : migration 113 et rollback préparés dans la branche ; aucune exécution sur base réelle, aucun changement de production, aucune activation commerciale, aucune fusion ni aucun déploiement.
 - CI : workflow 1518 réussi sur le HEAD `8569f86` (`stamp-sw:check` et `npm test` réussis) ; workflow 1520 déclenché par les mises à jour documentaires.
 - Prochaine action : recette réelle navigateur/Android de la page client, de l'écran Superadmin et des campagnes ; ajouter l'interface de téléversement du visuel/lien externe ; clarifier avant livraison la règle de changement de formule en cours d'abonnement et l'effet d'une résiliation. Aucune migration réelle, activation commerciale, fusion ou mise en production sans autorisation distincte.
+
+- Décision propriétaire reçue : aucun changement de formule (montée ou baisse) avant expiration de l'abonnement actuel ; renouvellement de la formule identique autorisé selon les règles d'achat. Contrôle service et test PostgreSQL ajoutés.
