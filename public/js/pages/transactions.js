@@ -127,9 +127,11 @@ export async function transactionsPage() {
         h("li", null, h("span", null, `${KIND[p.kind] ?? p.kind} · ${text(p.original_name ?? p.originalName, "Justificatif")}`),
           h("a", { href: `/api/me/transactions/${encodeURIComponent(id)}/proofs/${encodeURIComponent(p.id)}`, class: "tx-link" }, "Télécharger"))))
         : h("p", { class: "tx-muted" }, "Aucun justificatif ajouté.");
-      const history = item.history?.length ? h("ol", { class: "tx-history" }, item.history.map((e) =>
-        h("li", null, h("strong", null, STATUS[e.toStatus]?.[0] ?? e.toStatus),
-          h("time", null, dateTime(e.createdAt)), e.note ? h("p", null, e.note) : null)))
+      const history = item.history?.length ? h("ol", { class: "tx-history" }, item.history.map((e) => {
+        const nextStatus = e.to_status ?? e.toStatus;
+        return h("li", null, h("strong", null, STATUS[nextStatus]?.[0] ?? nextStatus),
+          h("time", null, dateTime(e.created_at ?? e.createdAt)), e.note ? h("p", null, e.note) : null);
+      }))
         : h("p", { class: "tx-muted" }, "Aucun historique disponible.");
       const proofForm = ["VALIDATED", "CANCELLED"].includes(item.status) ? null : proofUploader(id);
       const confirmButton = item.canConfirm ? h("button", { class: "btn btn-primary", type: "button", onClick: async (event) => {
