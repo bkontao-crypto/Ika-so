@@ -1,12 +1,11 @@
 # Tâche en cours
 
-- ID et titre : TASK-014 étape 2, retraits : validation, exécution manuelle, écriture PAYOUT liée, frais du fournisseur, régularisation (cahier d'ordonnance §20.1, §19, §26)
-- Statut : `EN COURS`
-- Agent actif : Claude (chat claude.ai, projet « Ika So », session du 2026-12-01), via le connecteur GitHub ; aucune exécution locale possible (pas de `npm test` par l'agent)
-- Branche : `feature/task-014-etape2-validation-execution` (depuis `main` `4ad12f1`)
-- Autorisation : « CONTINUER TASK-014 étape 2 » (propriétaire, 2026-12-01), niveau C probable (migration 110) : fusion par le clic du propriétaire
-- Périmètre : migration 110 additive, retour arrière 110, règles, service, routes, interrupteur `payout_manual` coupé par défaut, tests, documentation. Hors périmètre : mode via l'API du fournisseur (étape 4), écrans (étape 3), production, Neon, Render, exécution de la reprise des commissions, ouverture réelle des retraits
-- Prochaine action exacte : terminer le code et les tests sur la branche, ouvrir la PR (niveau C), lire le contrôle `test` de GitHub, puis remettre ce fichier et `LIVE.md` à l'état « verrou libre » avant la fusion
+- ID et titre : aucune (verrou libre). Dernière tâche : TASK-014 étape 2, validation et exécution manuelle des retraits.
+- Statut : `LIBRE`
+- Agent actif : aucun
+- Branche : aucune
+- Autorisation : TASK-014 étape 2 exécutée sur `main` via les PR n°83 et n°85 (migration 110). Étapes 3 (écrans) et 4 (API fournisseur) non autorisées.
+- Prochaine action exacte : le propriétaire décide s'il autorise l'étape 3. Avant toute ouverture réelle des retraits : confirmation réglementaire au Mali et reprise des commissions (voir fiche TASK-014, questions 7 et 8).
 
 ## Pour démarrer une tâche
 1. Lire `AI_CONTROL/00_START_HERE.md`, `AI_CONTROL/04_HANDOVER/LIVE.md` et `ETAT_REPRISE_AGENT.md`.

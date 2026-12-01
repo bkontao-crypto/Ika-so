@@ -226,3 +226,9 @@ Une autorisation ne s'étend pas automatiquement à une autre tâche, à la prod
 - Exclusions explicites : aucune fusion par l'agent ; aucun versement, aucune écriture au journal financier (étape 2) ; aucun écran (étape 3) ; aucun mode via l'API (étape 4) ; aucune modification de la production, de Neon, de Render ni de `ci.yml` ; aucune dépendance ajoutée.
 - Condition : aucun autre agent actif. Vérifié : aucune PR ouverte, branche principale au commit `90c2d58`.
 - Expiration : à la fusion ou à la fermeture de la PR.
+
+### Clôture d'exécution — TASK-014 étape 2
+- Réalisation : code livré et fusionné dans `main` par les PR n°83 (migration 110, service et règles) et n°85 (routes complémentaires et correctif de transition).
+- Contrôles : CI des PR n°83 et n°85 réussie ; CI de `main` réussie sur le commit `169530ab35a2323f2172d51c5869d69446627fc7` (2026-12-01 03:48 UTC). Aucun nombre de tests n'est avancé ici ; aucun test local n'a été exécuté dans cette session.
+- PR n°81 : brouillon redondant limité aux fichiers de verrou/relais/autorisation ; fermée sans fusion.
+- Exclusions respectées : aucun paiement réel, aucune activation, aucun déploiement ni changement de production.

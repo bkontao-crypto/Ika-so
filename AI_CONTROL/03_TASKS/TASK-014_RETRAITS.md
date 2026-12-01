@@ -2,13 +2,23 @@
 
 - ID : TASK-014 (numéro proposé dans le backlog)
 - Titre : TASK-002 lot 5 : retraits des bénéficiaires (cahier d'ordonnance §20.1)
-- Statut : fiche fusionnée (PR n°77, 2026-12-01 à 00h27 UTC, commit de fusion `223ad44`) ; les 9 questions ont reçu réponse le 2026-12-01 ; étape 1 réalisée, PR n°79 (niveau C) à fusionner par le propriétaire ; étapes 2 à 4 non autorisées
+- Statut : fiche fusionnée (PR n°77) ; étape 1 (migration 109) fusionnée (PR n°79) ; étape 2 (migration 110, validation et exécution manuelle) fusionnée via PR n°83 et n°85 ; étapes 3 et 4 non autorisées
 - Agent actif : aucun
 - Date de préparation : 2026-12-01 (UTC), sur la branche principale au commit `cf8f1a0` (fusion de la PR n°76) ; réponses consignées le même jour
 - Branche : aucune active. Fiche : `docs/task-014-fiche-retraits` ; suivi : `docs/task-014-suivi`
-- PR : n°77 (fiche, fusionnée) ; PR de suivi des fiches (documentation)
-- Autorisation explicite (référence/date) : documentation seule (expirée à la fusion de la PR n°77), réponse au formulaire « Écrire la fiche TASK-014 (PR de documentation, niveau A, sans code) » (2026-12-01), puis « je valide tout » pour les réponses recommandées aux 9 questions (2026-12-01) ; voir `APPROVALS.md`. Aucune pour l'exécution : une tâche du backlog n'est pas autorisée tant que le propriétaire ne l'a pas dit.
-- Périmètre autorisé : néant
+- PR : n°77 (fiche) ; n°79 (étape 1) ; n°83 et n°85 (étape 2) ; n°81 fermée sans fusion comme doublon documentaire ; n°89 (resynchronisation du suivi, en revue)
+- Autorisation explicite (référence/date) : fiche documentaire niveau A (PR n°77) ; étape 1 autorisée par « CONTINUER TASK-014 étape 1 » ; étape 2 autorisée par « CONTINUER TASK-014 étape 2 » le 2026-12-01, niveau C (migration 110), fusion par le clic du propriétaire. Étapes 3 et 4 non autorisées ; voir `APPROVALS.md`.
+- Périmètre exécuté : étapes 1 et 2 uniquement ; aucune autorisation pour les écrans de l'étape 3 ni l'API fournisseur de l'étape 4.
+
+## État d'exécution au 01/12/2026
+
+- Étape 1 : PR n°79 fusionnée ; migration 109.
+- Étape 2 : PR n°83 fusionnée à 01:48 UTC (migration 110, règles, service et tests) ; PR n°85 fusionnée à 01:58 UTC (routes complémentaires et correctif de sécurité sur `canTransition`).
+- Migration 110 : additive ; colonnes d'approbation/exécution et liens vers le journal ; retour arrière avec garde-fous dans `scripts/rollback/110_retraits_validation_execution_down.sql`.
+- Interrupteurs : `payouts` et `payout_manual` restent coupés par défaut. Le mode manuel ne peut fonctionner que si les deux sont activés explicitement par le Superadmin.
+- CI : contrôles des PR n°83 et n°85 réussis ; CI de `main` réussie sur le commit `169530ab` à 03:48 UTC. Aucun nombre de tests n'est indiqué faute de lecture du détail ; aucun test local indépendant dans cette session.
+- Hors réalisation : écrans (étape 3), API fournisseur (étape 4), paiements réels, déploiement et ouverture en production.
+- PR n°81 : brouillon redondant limité aux trois fichiers de suivi ; fermée sans fusion car l'implémentation a été fusionnée par les PR n°83 et n°85.
 
 ## Objectif
 Permettre à un bénéficiaire (apporteur d'affaires au début, puis éventuellement partenaire ou agence) de **demander le versement** de son « solde disponible à réclamer », avec contrôle du solde, validation par l'équipe, exécution du paiement, référence et preuve, et historique complet. Un retrait est un **suivi de paiement d'une somme due**, pas un service bancaire : le portefeuille n'est ni un compte bancaire ni de la monnaie électronique.
@@ -20,7 +30,7 @@ Permettre à un bénéficiaire (apporteur d'affaires au début, puis éventuelle
 - §19 et §20 : journal en ajout seul ; correction par une écriture liée ; le solde provient du journal ; aucune modification directe d'un solde par un administrateur.
 - §26 : permission distincte pour valider les retraits ; opérations financières sensibles avec confirmation supplémentaire et journalisation.
 
-## Contexte vérifié (2026-12-01, lecture du dépôt ; le code n'a pas été relu pour cette fiche)
+## Contexte initial avant exécution (2026-12-01 ; conservé comme historique de préparation)
 - Le journal `ika_financial_entries` (migration 106) est en ajout seul ; le portefeuille (TASK-012, `docs/PORTEFEUILLES.md`) lit déjà des écritures `PAYOUT` négatives : `payouts`, `paid` = opposé des payouts, `available` = commissions + payouts. **Aucune écriture `PAYOUT` n'est écrite à ce jour.** Que le type `PAYOUT` soit accepté par les contraintes de la migration 106, et qu'un type « frais fournisseur » (§19) existe ou demande une extension, sont à vérifier dans `migrations/` avant de nommer quoi que ce soit.
 - Le portefeuille donne le « disponible » par devise et par nature (essai `fake` ou réel), sans jamais mélanger devises ni essai et réel.
 - Les commissions d'apporteurs validées avant la migration 108, ou pendant que l'interrupteur `referral_journal` était coupé, n'entrent pas dans le « disponible » tant que la reprise de TASK-012 étape 4 n'a pas été exécutée. Cette exécution n'est pas confirmée : **tant qu'elle n'est pas faite, les soldes sont incomplets** et un retrait calculé dessus le serait aussi.
@@ -92,8 +102,8 @@ Tout code et toute migration avant autorisation ; paiement réel ; transactions 
 ## Étapes
 - [x] Fiche rédigée (2026-12-01), décisions de découpage et de mode de paiement du propriétaire consignées
 - [x] Réponses aux questions 1 à 9 (2026-12-01, « je valide tout ») ; questions 7 et 8 : actions du propriétaire en attente (conditions d'ouverture des retraits)
-- [x] Étape 1 (demande et contrôle du solde) : « CONTINUER TASK-014 étape 1 » (2026-12-01, niveau C) ; réalisée sur `feature/task-014-etape1-demandes`, PR n°79 à fusionner par le clic du propriétaire ; `npm test` 771/771 sur PostgreSQL 16 dans le bac à sable de l'agent (0 échec, 0 ignoré), `stamp-sw:check` à jour, migration 109 appliquée, retirée, réappliquée et relancée sans effet. Détail : `docs/RETRAITS.md`
-- [ ] Étape 2 (validation et exécution manuelle) : autorisation à donner
+- [x] Étape 1 (demande et contrôle du solde) : « CONTINUER TASK-014 étape 1 » (2026-12-01, niveau C) ; réalisée sur `feature/task-014-etape1-demandes`, PR n°79 fusionnée par le propriétaire ; `npm test` 771/771 sur PostgreSQL 16 et migration 109 appliquée/retirée/réappliquée sont des résultats consignés par l'agent précédent, non réexécutés dans cette session. Détail : `docs/RETRAITS.md`
+- [x] Étape 2 (validation et exécution manuelle) : autorisée le 2026-12-01 ; réalisée et fusionnée via les PR n°83 et n°85 (migration 110, CI réussie).
 - [ ] Étapes 3 et 4 : à confirmer puis à autoriser
 
 ## Résultats de tests
@@ -102,13 +112,15 @@ Tout code et toute migration avant autorisation ; paiement réel ; transactions 
 | Aucune | Non exécuté | 2026-12-01 | Fiche seule, aucun code |
 | `npm test` (PostgreSQL 16.x, bac à sable de l'agent) | 771/771, 0 échec, 0 ignoré | 2026-12-01 | Étape 1 ; `test/payout-rules.test.js` 4/4 et `test/payouts-pg.test.js` 1/1 non ignorés |
 | Migration 109 : appliquée, retour arrière, réappliquée, relancée | Réussi | 2026-12-01 | `scripts/rollback/109_demandes_retrait_down.sql` |
-| `npm run stamp-sw:check` | À jour | 2026-12-01 | Aucun fichier de `public/` modifié |
+| `npm run stamp-sw:check` | À jour | 2026-12-01 | Aucun fichier de `public/` modifié pour les étapes 1 et 2 |
+| GitHub Actions — PR n°83 et n°85 | Réussi | 2026-12-01 | Contrôles `test` réussis ; nombre de tests non consigné dans cette fiche |
+| GitHub Actions — `main` (`169530ab`) | Réussi | 2026-12-01 | Dernier workflow CI consulté, 03:48 UTC ; détail des tests non comptabilisé ici |
 
 ## Terminé et vérifié
-Rien. Lecture du dépôt faite le 2026-12-01 : cahier d'ordonnance §3.4, §18 à §20 et §26 ; fiche TASK-012 ; `docs/PORTEFEUILLES.md` ; `ETAT_REPRISE_AGENT.md` et backlog tels que fusionnés par la PR n°76. Le code et les migrations n'ont pas été relus. Aucune PR ouverte à la création de la branche et aucun agent actif.
+Étapes 1 et 2 présentes et fusionnées dans `main` : migrations 109 et 110, service et routes des demandes/retraits, règles de validation, exécution manuelle et écritures financières liées. CI des PR n°83 et n°85, puis CI de `main` au commit `169530ab`, réussies. Vérification locale indépendante, recette navigateur, paiements réels et production non exécutés/vérifiés dans cette session.
 
 ## Reste à faire
-Tout, après autorisation.
+Étape 3 (écrans) et étape 4 (API fournisseur) : à confirmer et autoriser séparément. Avant l'ouverture réelle des retraits : confirmation réglementaire au Mali et exécution de la reprise des commissions.
 
 ## Prochaine action exacte
-Le propriétaire fusionne la PR n°79 (étape 1, niveau C). Ensuite, autorisation de l'étape 2 (validation et exécution manuelle ; migration probable pour lier l'écriture `PAYOUT` à la demande, donc niveau C probable). Aucun code de l'étape 2 avant. En parallèle, côté propriétaire : confirmation réglementaire (question 7) et reprise des commissions (question 8) avant d'ouvrir les retraits.
+Aucune action de code active. Le propriétaire décide s'il autorise l'étape 3 (écrans). L'étape 4 (API fournisseur) est distincte et conditionnée à des tests réels du fournisseur retenu. Avant d'ouvrir les retraits : confirmation réglementaire (question 7) et reprise des commissions (question 8).
