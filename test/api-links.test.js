@@ -30,6 +30,11 @@ const payoutSource = fs.readFileSync(path.join(root, "server/routes/economy-payo
 const [payoutMe, payoutStaff] = payoutSource.split("export function buildStaffPayoutRoutes");
 const payoutRoutes = (source, prefix) => [...source.matchAll(/router\.(get|post|put|delete|patch)\(\s*"([^"]+)"/g)].map((m) => [m[1].toUpperCase(), `${prefix}${m[2] === "/" ? "" : m[2]}`]);
 routes.push(...payoutRoutes(payoutMe, "/me/payouts"), ...payoutRoutes(payoutStaff, "/staff/economy/payouts"));
+// Routes des dossiers de transactions (TASK-015) : routeur participant et routeur staff montés sous /api/me/transactions
+// et /api/staff/transactions. Les deux espaces gardent des préfixes et permissions distincts.
+const transactionSource = fs.readFileSync(path.join(root, "server/routes/transactions.js"), "utf8");
+const [transactionMe, transactionStaff] = transactionSource.split("export function buildStaffTransactionRoutes");
+routes.push(...payoutRoutes(transactionMe, "/me/transactions"), ...payoutRoutes(transactionStaff, "/staff/transactions"));
 const seg = (p) => p.split("/").filter(Boolean);
 const exists = (method, p) => routes.some(([rm, rp]) => rm === method && seg(rp).length === seg(p).length && seg(rp).every((s, i) => s.startsWith(":") || seg(p)[i].startsWith(":") || s === seg(p)[i]));
 
