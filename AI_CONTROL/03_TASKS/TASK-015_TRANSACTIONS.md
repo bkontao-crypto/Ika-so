@@ -5,7 +5,7 @@
 - Payeur prévu : agence ou propriétaire (modèle A).
 - Bénéficiaire prévu : IKA SÔ.
 - Barème : PENDING ; aucun taux fixe ou pourcentage ne doit être inventé.
-- Branche : `feature/task-015-transactions`.
+- Branche active : `feature/task-015-persistence-api` (phase 2).
 - Niveau C pour toute migration ; fusion réservée au propriétaire.
 
 ## Périmètre
@@ -29,11 +29,22 @@ Le document `docs/juridique/note-cadre-juridique-mali.md` décrit IKA SÔ comme 
 Les statuts du cahier d'ordonnance sont conservés pour le suivi (déclarée, en vérification, en attente de justificatif, validée, contestée, annulée). Les statuts « commission exigible » et « commission réglée » restent inaccessibles tant que le verrou juridique est actif.
 
 ## Étapes
-- Étape 1 : règles métier pures et tests, sans migration.
-- Étape 2 : modèle PostgreSQL, service et routes, seulement dans une PR de niveau C ; aucune migration exécutée.
-- Étape 3 : interfaces agence/propriétaire et Owner Center.
-- Étape 4 : tests d'intégration, contrôle des permissions, non-régression, clair/sombre et mobile.
-- Étape 5 : PR et CI ; fusion par le propriétaire.
+- Étape 1 : TERMINÉE — règles métier pures et tests dans PR n°95, fusionnée par le propriétaire ; CI après fusion vérifiée (workflow 46665181360).
+- Étape 2 : EN COURS — migration additive 112, service PostgreSQL, API participants/personnel, confirmations bilatérales, justificatifs privés et test d'intégration PostgreSQL préparés sur `feature/task-015-persistence-api`. Migration non exécutée.
+- Étape 3 : À FAIRE — interfaces agence/propriétaire et Owner Center.
+- Étape 4 : À FAIRE — exécution CI, tests PostgreSQL, permissions, non-régression et recette visuelle clair/sombre/mobile.
+- Étape 5 : À FAIRE — PR de phase 2 ; fusion réservée au propriétaire.
 
 ## Interdictions
 Aucune fusion par l'agent, aucun déploiement, aucune modification de production/Neon/Render, aucun paiement réel, aucune écriture financière, aucun retrait ni changement des interrupteurs TASK-014. Les retraits restent désactivés.
+
+
+## État de la phase 2 — 01/12/2026
+- Branche active : `feature/task-015-persistence-api`.
+- Migration préparée : `migrations/112_transactions.sql`, après vérification de la migration 111 (`111_paydunya_payouts.sql`). Elle crée les tables des dossiers, de l'historique et des justificatifs ; elle n'a été exécutée sur aucune base.
+- Service : `server/services/transactions.js` ; création à partir d'une annonce appartenant au déclarant, consultation par les deux parties, confirmations distinctes, pièces jointes PDF/images via `stored_files`, transitions réservées au personnel habilité.
+- Routes : `server/routes/transactions.js`, montées dans `server/app.js`.
+- Test d'intégration préparé : `test/transactions-pg.test.js` (PostgreSQL + Express).
+- Commission : colonnes contraintes à PENDING, taux/montant NULL, due/payable false ; aucune écriture au journal financier ou portefeuille.
+- Sauvegarde/restauration : l'utilisateur a confirmé l'avoir effectuée sur une base de test ; cette déclaration n'a pas été auditée indépendamment dans cette session. Cela n'autorise pas une migration réelle.
+- Limites : tests non exécutés localement par cet agent ; aucune fusion, aucun déploiement, aucune opération Neon/Render/production.
