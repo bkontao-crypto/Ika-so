@@ -1,13 +1,11 @@
 # Tâche en cours
 
-- ID et titre : TASK-014 (préparation) — fiche de tâche du lot 5 de la Phase 5 (retraits, §20.1), documentation seule
-- Statut : `EN COURS`
-- Agent actif : Claude (session claude.ai, sans exécution locale : aucun `npm test` possible)
-- Branche : `docs/task-014-fiche-retraits` (depuis `main` au commit `cf8f1a0`)
-- Autorisation : réponses au formulaire du 2026-11-30/12-01 : « Écrire la fiche TASK-014 (PR de documentation, niveau A, sans code) », découpage « Étape 1 : demande et contrôle du solde ; étape 2 : validation et exécution », paiement « les 2 avec interrupteur »
-- Niveau d'accord : A (documentation seule : aucun code, aucune migration, aucun workflow, aucune dépendance) ; fusion par le propriétaire
-- Périmètre : créer `AI_CONTROL/03_TASKS/TASK-014_RETRAITS.md` ; `APPROVALS.md`, `CURRENT_TASK.md`, `LIVE.md`. Hors périmètre : code, migrations (la 109 n'est pas créée), `ci.yml`, production, Render, Neon, ligne TASK-014 du backlog, exécution de TASK-014.
-- Prochaine action exacte : écrire la fiche, consigner l'autorisation, relâcher ce verrou, ouvrir la PR, lire le contrôle `test`.
+- ID et titre : aucune (verrou libre). Dernière tâche terminée : TASK-014 (préparation), fiche de tâche des retraits `AI_CONTROL/03_TASKS/TASK-014_RETRAITS.md` (statut `À PROPOSER`, documentation seule), PR de documentation à fusionner par le propriétaire.
+- Statut : `LIBRE`
+- Agent actif : aucun
+- Branche : aucune
+- Autorisation : aucune tâche de code autorisée ; en attendre une du propriétaire (backlog : `AI_CONTROL/03_TASKS/TASK_BACKLOG.md`). Pour TASK-014 : répondre d'abord aux 9 questions de la fiche, puis autoriser l'étape 1 (niveau C probable).
+- Prochaine action exacte : aucune ; lire `ETAT_REPRISE_AGENT.md` §4 et la fiche TASK-014 pour ce que le propriétaire doit décider.
 
 ## Pour démarrer une tâche
 1. Lire `AI_CONTROL/00_START_HERE.md`, `AI_CONTROL/04_HANDOVER/LIVE.md` et `ETAT_REPRISE_AGENT.md`.
