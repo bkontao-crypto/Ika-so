@@ -95,10 +95,10 @@ export function getConfig(env = process.env) {
       cinetpay: { apiKey: get("CINETPAY_API_KEY"), siteId: get("CINETPAY_SITE_ID") },
       paydunya: { masterKey: get("PAYDUNYA_MASTER_KEY"), privateKey: get("PAYDUNYA_PRIVATE_KEY"), token: get("PAYDUNYA_TOKEN"), mode: get("PAYDUNYA_MODE") === "live" ? "live" : "test" },
       // L'API PUSH de déboursement n'a pas de sandbox v2 publiquement documenté : URL absente en mode test.
-      // Le point d'accès de production n'est défini qu'après choix explicite PAYDUNYA_MODE=live.
+      // Le point d'accès de production n'est défini qu'après choix explicite PAYDUNYA_PAYOUT_MODE=live (indépendant des paiements entrants).
       paydunyaPayout: {
         masterKey: get("PAYDUNYA_MASTER_KEY"), privateKey: get("PAYDUNYA_PRIVATE_KEY"), token: get("PAYDUNYA_TOKEN"),
-        apiBaseUrl: get("PAYDUNYA_MODE") === "live"
+        apiBaseUrl: get("PAYDUNYA_PAYOUT_MODE") === "live"
           ? get("PAYDUNYA_PAYOUT_API_BASE_URL", "https://app.paydunya.com/api/v2/disburse") : "",
         callbackUrl: get("PUBLIC_URL") ? `${get("PUBLIC_URL").replace(/\/+$/, "")}/api/webhooks/paydunya/payouts` : "",
       },
