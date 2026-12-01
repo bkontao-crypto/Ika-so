@@ -54,7 +54,7 @@ const staffRequestView = (r) => ({
   fee: safe(r.fee ?? 0), paidBy: r.paid_by ?? null, failedBy: r.failed_by ?? null, failedAt: iso(r.failed_at),
   providerName: r.provider_name ?? null, providerStatus: r.provider_status ?? null, providerCheckable: Boolean(r.provider_invoice_token),
   providerTransactionId: r.provider_transaction_id ?? null, providerReference: r.provider_reference ?? null,
-  providerFee: safe(r.provider_fee ?? 0), providerStartedAt: iso(r.provider_started_at), providerCheckedAt: iso(r.provider_checked_at),
+  providerFee: safe(r.provider_fee ?? 0), providerStartedAt: iso(r.provider_started_at), providerCheckedAt: iso(r.provider_checked_at), providerLastError: r.provider_last_error ?? "",
 });
 
 export function createPayouts({ db, accounts, provider: providerClient = null }) {
@@ -132,7 +132,14 @@ export function createPayouts({ db, accounts, provider: providerClient = null })
       const { partner, r } = await lockPair(tx, requestId);
       if (!partner) throw conflict("Apporteur introuvable : rapprochement fournisseur impossible.");
       if (r.provider_name !== "paydunya" || !r.provider_invoice_token) throw conflict("Aucun déboursement PayDunya initialisé pour cette demande.");
-      if (r.status === "PAID" || (r.status === "FAILED" && r.provider_status === "FAILED")) return staffRequestView(r); // callback/rejeu : aucun doublon
+      if (r.status === "PAID") {
+        if (status === "SUCCESS") return staffRequestView(r); // callback/rejeu : aucun doublon
+        throw conflict("Statut PayDunya contradictoire après un versement déjà inscrit : rapprochement manuel requis.");
+      }
+      if (r.status === "FAILED") {
+        if (status === "FAILED") return staffRequestView(r);
+        throw conflict("Statut PayDunya contradictoire après clôture en échec : rapprochement manuel requis.");
+      }
       if (r.status !== "APPROVED") throw conflict("La demande n'est plus validée : rapprochement refusé.");
       if (partner.status !== "ACTIVE") throw conflict("L'inscription de cet apporteur n'est pas active.");
       requireStaffNotOwner(actorId, partner, r);
@@ -149,8 +156,8 @@ export function createPayouts({ db, accounts, provider: providerClient = null })
         }
         if (r.second_required === true && !r.second_approved_by) throw conflict("La seconde validation du Superadmin est requise.");
         await requireUsableMethod(tx, r);
-        const referenceCheck = checkReference(providerRef || txId || r.provider_invoice_token);
-        if (!referenceCheck.ok) throw conflict("Référence PayDunya absente ou invalide : rapprochement manuel requis.");
+        const referenceCheck = [providerRef, txId, r.provider_invoice_token].filter(Boolean).map(checkReference).find((candidate) => candidate.ok);
+        if (!referenceCheck) throw conflict("Référence PayDunya absente ou invalide : rapprochement manuel requis.");
         const fee = checkFee(result.fee);
         if (!fee.ok) throw conflict(fee.reason);
         const [journal] = await tx.query(
