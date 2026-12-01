@@ -2,16 +2,18 @@
 
 Premier fichier à lire pour reprendre une tâche interrompue, même en fin de tâche. L'agent l'écrase (aucun historique ici, 25 lignes au plus), puis commit et push, après chaque étape terminée et avant de lancer la suivante.
 
-- Tâche : aucune en cours. Dernière tâche : resynchronisation des fiches après la fusion de TASK-014 étape 1 (documentation seule, niveau A, autorisée par le propriétaire le 2026-12-01)
-- Agent et session : Claude (chat claude.ai, relève du 2026-12-01), lecture et écriture via le connecteur GitHub ; aucun `npm test` lancé
-- Branche, PR : `docs/task-014-etape1-fusionnee` (depuis `main` `74cdb1d`), PR de documentation à fusionner par le propriétaire
+- Tâche : TASK-014 étape 2 (validation, exécution manuelle, écriture PAYOUT liée), EN COURS, niveau C probable (migration 110)
+- Agent et session : Claude (chat claude.ai, 2026-12-01), connecteur GitHub, aucun `npm test` possible depuis cette session
+- Branche, PR : `feature/task-014-etape2-validation-execution` (depuis `main` `4ad12f1`) ; PR pas encore ouverte
 - Étapes :
-  - [x] PR n°79 (TASK-014 étape 1, migration 109) FUSIONNÉE par le propriétaire le 2026-12-01 à 00h57 UTC (commit de fusion `74cdb1d`) ; 2 contrôles `test` réussis sur `e9b171f` (conclusion relue, détail non lu)
-  - [x] `LIVE.md`, `CURRENT_TASK.md`, `ETAT_REPRISE_AGENT.md` remis à l'état vrai après la fusion
-  - [ ] fusion de cette PR de documentation par le propriétaire
-  - [ ] `SUIVI_EXECUTION.md`, fiche `TASK-014_RETRAITS.md` et `TASK_BACKLOG.md` : non relus par cet agent, à vérifier (mentions « à fusionner » possibles)
-- Prochaine action exacte : le propriétaire fusionne cette PR, puis autorise ou non l'étape 2 de TASK-014 (validation et exécution manuelle, niveau C probable, migration 110 à revérifier) ; l'agent ne code rien avant.
-- Modifications locales non poussées : aucune
-- Blocage ou décision attendue de l'utilisateur : autorisation de l'étape 2 ; sauvegarde ou branche Neon avant tout déploiement (106 à 109 s'appliquent au démarrage) ; questions 7 (confirmation réglementaire au Mali) et 8 (reprise des commissions) avant d'ouvrir les retraits ; formulations d'accord de TASK-012 étapes 1, 3 et 4 à confirmer pour `APPROVALS.md`
-- Points d'attention pour l'agent entrant : la PR n°79 annonce 771/771 sur PostgreSQL 16 dans le bac à sable de l'agent précédent ; non revérifié depuis. Un moyen de paiement en attente de vérification n'empêche pas la demande, il empêchera le versement (étape 2) ; seuil de seconde validation stocké mais appliqué à l'étape 2 ; l'étape 2 demandera probablement une migration (lien écriture `PAYOUT` ↔ demande, unicité).
+  - [x] verrou pris ; aucune PR ouverte ; `main` au commit `4ad12f1` (PR n°80 fusionnée) ; migration 109 relue, dernière sur `main`
+  - [ ] migration 110 et retour arrière 110
+  - [ ] règles pures, service, routes, interrupteur `payout_manual`
+  - [ ] lecture du journal : origine `PAYOUT` et groupe `payout` hors du net
+  - [ ] tests (règles sans base, PostgreSQL de bout en bout)
+  - [ ] documentation (`docs/RETRAITS.md`, fiches, backlog, SUIVI) puis PR
+- Prochaine action exacte : écrire les fichiers ci-dessus sur la branche, puis ouvrir la PR (niveau C) et lire son contrôle `test`.
+- Modifications locales non poussées : aucune (tout est écrit directement sur la branche)
+- Blocage ou décision attendue de l'utilisateur : aucun pour l'instant ; la fusion de la PR sera son clic ; questions 7 (réglementation Mali) et 8 (reprise des commissions) toujours à sa charge avant d'ouvrir les retraits
+- Points d'attention pour l'agent entrant : rien n'a pu être exécuté par cet agent ; seule la CI GitHub fera tourner les tests. Si la branche existe sans PR, relire les fichiers poussés avant de continuer.
 - Dernière mise à jour (UTC) : 2026-12-01
