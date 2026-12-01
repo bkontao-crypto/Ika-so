@@ -2,15 +2,16 @@
 
 Premier fichier à lire pour reprendre une tâche interrompue, même en fin de tâche. L'agent l'écrase (aucun historique ici, 25 lignes au plus), puis commit et push, après chaque étape terminée et avant de lancer la suivante.
 
-- Tâche : aucune en cours. Dernière tâche : suivi de TASK-014, resynchronisation des fiches après la fusion de la fiche des retraits (PR n°77), documentation seule, niveau A
-- Agent et session : Claude (Claude Code, session cloud du 2026-12-01)
-- Branche, PR : `docs/task-014-suivi` (depuis `main` `223ad44`), PR de documentation à fusionner par le propriétaire
+- Tâche : TASK-014 étape 1, demandes de retrait et contrôle du solde, niveau C (migration 109)
+- Agent et session : Claude (Claude Code, session cloud du 2026-12-01), PostgreSQL 16 dans le bac à sable
+- Branche, PR : `feature/task-014-etape1-demandes` (depuis `main` `90c2d58`), PR en brouillon
 - Étapes :
-  - [x] verrou vérifié ; aucune PR ouverte ; `main` au commit `223ad44` (PR n°77 fusionnée)
-  - [x] fiche TASK-014, backlog (TASK-013 et TASK-014), `ETAT_REPRISE_AGENT.md`, `SUIVI_EXECUTION.md`, `CURRENT_TASK.md`, `APPROVALS.md` mis à jour
-  - [ ] fusion par le propriétaire
-- Prochaine action exacte : le propriétaire fusionne cette PR, puis autorise ou non l'étape 1 de TASK-014 (« CONTINUER TASK-014 étape 1 », niveau C probable, migration 109 à revérifier) ; l'agent ne code rien sans cette autorisation.
+  - [x] verrou pris ; aucune PR ouverte ; `main` au commit `90c2d58` (PR n°78 fusionnée) ; migration 109 libre ; `economie.retraits` existe (098) ; `PAYOUT` et `PROVIDER_FEE` acceptés par la 106
+  - [ ] migration 109 et retour arrière
+  - [ ] service, routes, interrupteur, seuils
+  - [ ] tests PostgreSQL, `npm test`, 109 appliquée, retirée, réappliquée
+  - [ ] documentation et fiches de suivi ; PR prête pour le clic du propriétaire
+- Prochaine action exacte : écrire `migrations/109_demandes_retrait.sql`.
 - Modifications locales non poussées : aucune
-- Blocage ou décision attendue de l'utilisateur : autorisation de l'étape 1 ; confirmation réglementaire au Mali (question 7) et reprise des commissions (question 8) avant d'ouvrir les retraits ; formulations d'accord de TASK-012 étapes 1, 3 et 4 à confirmer pour `APPROVALS.md`
-- Points d'attention pour l'agent entrant : documentation seule, ni code ni migration ; aucun `npm test` lancé. Les 9 réponses figuraient déjà dans la fiche (commit `b0aa869`) et concordent avec le message du propriétaire du 2026-12-01 à 00h26 UTC.
+- Blocage ou décision attendue de l'utilisateur : aucun pour l'étape 1 ; avant d'ouvrir les retraits : questions 7 et 8 de la fiche
 - Dernière mise à jour (UTC) : 2026-12-01
