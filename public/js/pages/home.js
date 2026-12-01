@@ -161,12 +161,13 @@ async function listingsPage(mode) {
       const sidebarPlacement = isHome ? "home" : "annonces";
       const campaignTarget = isHome
         ? { placement: "HOMEPAGE" }
-        : f.zone === "Kati"
-          ? { placement: "CITY", city: "Kati", category: f.category }
-          : f.zone
-            ? { placement: "NEIGHBORHOOD", city: "Bamako", neighborhood: f.zone, category: f.category }
-            : f.category
-              ? { placement: "CATEGORY", category: f.category }
+        : f.category
+          ? { placement: "CATEGORY", category: f.category,
+              ...(f.zone === "Kati" ? { city: "Kati" } : f.zone ? { city: "Bamako", neighborhood: f.zone } : {}) }
+          : f.zone === "Kati"
+            ? { placement: "CITY", city: "Kati" }
+            : f.zone
+              ? { placement: "NEIGHBORHOOD", city: "Bamako", neighborhood: f.zone }
               : { placement: "RECOMMENDATIONS" };
       const campaignParams = new URLSearchParams(Object.entries(campaignTarget).filter(([, value]) => value));
       const [list, camp, side] = await Promise.all([
