@@ -2,15 +2,15 @@
 
 - ID : TASK-014 (numéro proposé dans le backlog)
 - Titre : TASK-002 lot 5 : retraits des bénéficiaires (cahier d'ordonnance §20.1)
-- Statut : fiche fusionnée (PR n°77) ; étapes 1 (109), 2 (110) et 3 (écrans, PR n°90) fusionnées ; étape 4 PayDunya en cours sur `feature/task-014-etape4-paydunya`
+- Statut : fiche fusionnée (PR n°77) ; étapes 1 à 4 fusionnées (migrations 109, 110, 111 ; écrans et API fournisseur). PR n°92 fusionnée le 2026-12-01.
 - Agent actif : ChatGPT (écriture via API GitHub ; tests locaux et navigateur non exécutés)
 - Date de préparation : 2026-12-01 (UTC), sur la branche principale au commit `cf8f1a0` (fusion de la PR n°76) ; réponses consignées le même jour
-- Branche active : `feature/task-014-etape4-paydunya`. Fiche : `docs/task-014-fiche-retraits` ; suivi : `docs/task-014-suivi`
+- Branche d'implémentation fusionnée : `feature/task-014-etape4-paydunya` ; PR n°92 ; commit de fusion `496fa62a5bbc87afcc34cba0605f3f83a59833ee`. Suivi : `docs/RETRAITS.md`.
 - PR : n°77 (fiche) ; n°79 (étape 1) ; n°83 et n°85 (étape 2) ; n°90 (étape 3, fusionnée le 2026-12-01) ; n°81 fermée sans fusion comme doublon documentaire
-- Autorisation explicite : étapes 1, 2 et 3 selon `APPROVALS.md` ; étape 4 autorisée par « oui » le 2026-12-01 après proposition PayDunya, Orange Money Mali automatique, Wave/Moov manuel. Niveau C ; fusion réservée au propriétaire.
-- Périmètre étape 4 : adaptateur PayDunya PUSH, Orange Money Mali, mode fournisseur derrière interrupteur, migration additive 111, routes, callback authentifié, suivi de statut et tests simulés. Aucun paiement réel ni activation.
+- Autorisation explicite : étapes 1 à 3 selon les accords précédents ; étape 4 autorisée par « oui » le 2026-12-01 après proposition PayDunya, Orange Money Mali automatique, Wave/Moov manuel. Fusion de la PR n°92 effectuée par le propriétaire.
+- Périmètre étape 4 livré : adaptateur PayDunya PUSH, Orange Money Mali, mode fournisseur derrière interrupteur, migration additive 111, routes, callback authentifié, suivi de statut et tests simulés. Aucun paiement réel ni activation.
 
-## État d'exécution au 01/12/2026
+## État d'exécution au 01/12/2026 — actualisé après fusion de la PR n°92
 
 - Étape 1 : PR n°79 fusionnée ; migration 109.
 - Étape 2 : PR n°83 fusionnée à 01:48 UTC (migration 110, règles, service et tests) ; PR n°85 fusionnée à 01:58 UTC (routes complémentaires et correctif de sécurité sur `canTransition`).
@@ -19,7 +19,7 @@
 - CI étape 2 : contrôles des PR n°83 et n°85 réussis ; CI de `main` réussie sur `169530ab` à 03:48 UTC.
 - Étape 3 : écrans Owner Center « Retraits » et apporteur « Mes retraits », formats et branchements livrés par PR n°90, fusionnée le 2026-12-01 (commit `7d3523a`). Aucun fichier serveur, aucune migration, aucune dépendance ajoutée.
 - CI après fusion étape 3 : workflow GitHub n°1087 sur le SHA `976659d` réussi ; `npm ci`, `npm run stamp-sw:check`, `npm test` 796/796, 0 échec, 0 ignoré.
-- Limites : recette navigateur non exécutée ; aucun paiement réel, déploiement ou changement de production. API PUSH sandbox v2 non documentée publiquement ; aucun appel réel effectué.
+- Étape 4 : PR n°92 fusionnée le 2026-12-01 à 05:43 UTC (commit `496fa62a5bbc87afcc34cba0605f3f83a59833ee`), migration additive 111, client PayDunya PUSH, routes, callback, statut durable, contrôle anti-doublon et UI. CI finale workflow n°1191 sur le HEAD `bfb20c38062e58f244fcde0acce1e9cadaac7556` : `npm ci`, `stamp-sw:check`, `npm test` 813/813, 0 échec, 0 ignoré. Recette navigateur non exécutée ; aucun paiement réel, déploiement ou changement de production. La documentation publique ne confirme pas de sandbox v2 PUSH ; aucun appel réel effectué.
 - PR n°81 : brouillon redondant limité aux trois fichiers de suivi ; fermée sans fusion car l'implémentation a été fusionnée par les PR n°83 et n°85.
 
 ## Objectif
@@ -107,7 +107,7 @@ Tout code et toute migration avant autorisation ; paiement réel ; transactions 
 - [x] Étape 1 (demande et contrôle du solde) : « CONTINUER TASK-014 étape 1 » (2026-12-01, niveau C) ; réalisée sur `feature/task-014-etape1-demandes`, PR n°79 fusionnée par le propriétaire ; `npm test` 771/771 sur PostgreSQL 16 et migration 109 appliquée/retirée/réappliquée sont des résultats consignés par l'agent précédent, non réexécutés dans cette session. Détail : `docs/RETRAITS.md`
 - [x] Étape 2 (validation et exécution manuelle) : autorisée le 2026-12-01 ; réalisée et fusionnée via les PR n°83 et n°85 (migration 110, CI réussie).
 - [x] Étape 3 (écrans) : autorisée le 2026-12-01, niveau A ; réalisée sur `feature/task-014-etape3-ecrans`, PR n°90 fusionnée dans `main` (commit `7d3523a`). CI après fusion réussie sur `976659d` : `npm ci`, `stamp-sw:check`, `npm test` 796/796. Recette navigateur non exécutée ; à faire avant ouverture fonctionnelle.
-- [~] Étape 4 (API PayDunya) : autorisée le 2026-12-01 ; branche `feature/task-014-etape4-paydunya` ; migration additive 111, client PUSH, routes, callback SHA-512, statut durable, écrans Owner Center et tests simulés en cours. CI et tests locaux non encore exécutés. Aucun paiement réel.
+- [x] Étape 4 (API PayDunya) : autorisée le 2026-12-01 ; PR n°92 fusionnée par le propriétaire le 2026-12-01 (commit `496fa62a5bbc87afcc34cba0605f3f83a59833ee`). Migration additive 111, client PUSH, routes, callback SHA-512, statut durable, écrans Owner Center et suivi apporteur. CI finale workflow n°1191 : 813/813, 0 échec, 0 ignoré. Aucun paiement réel.
 
 ## Résultats de tests
 | Commande | Résultat | Date | Notes |
@@ -115,20 +115,20 @@ Tout code et toute migration avant autorisation ; paiement réel ; transactions 
 | Aucune | Non exécuté | 2026-12-01 | Fiche seule, aucun code |
 | `npm test` (PostgreSQL 16.x, bac à sable de l'agent) | 771/771, 0 échec, 0 ignoré | 2026-12-01 | Étape 1 ; `test/payout-rules.test.js` 4/4 et `test/payouts-pg.test.js` 1/1 non ignorés |
 | Migration 109 : appliquée, retour arrière, réappliquée, relancée | Réussi | 2026-12-01 | `scripts/rollback/109_demandes_retrait_down.sql` |
-| `npm run stamp-sw:check` | Non exécuté sur l'étape 4 | 2026-12-01 | Fichiers `public/js/owner/` modifiés ; contrôle à faire dans la CI |
+| `npm run stamp-sw:check` | Réussi en CI sur le HEAD de la PR n°92 | 2026-12-01 | Workflow n°1191 ; branche complète validée avant fusion |
 | GitHub Actions — PR n°92, workflow n°1180 | Réussi : 813/813, 0 échec, 0 ignoré | 2026-12-01 | `npm ci`, `npm run stamp-sw:check`, `npm test` ; SHA `5bd7378a85f8f17432b5b0fc6ca65e20509aaa3b` |
 | Tests PayDunya simulés | Réussis en CI | 2026-12-01 | `test/paydunya-payouts.test.js`, `test/paydunya-payout-config.test.js`, `test/paydunya-payout-service.test.js`, `test/paydunya-payout-ui.test.js` ; intégration PostgreSQL incluse dans `npm test` |
 | GitHub Actions — PR n°83 et n°85 | Réussi | 2026-12-01 | Contrôles `test` réussis ; nombre de tests non consigné dans cette fiche |
 | GitHub Actions — `main` (`169530ab`) | Réussi | 2026-12-01 | Dernier workflow CI consulté, 03:48 UTC ; détail des tests non comptabilisé ici |
 
-## Terminé et vérifié
-Étapes 1 et 2 fusionnées (migrations 109 et 110, service, routes, règles et exécution manuelle). Étape 3 (écrans Owner Center et apporteur) fusionnée par la PR n°90 ; CI après fusion réussie : 796/796, 0 échec, 0 ignoré. Recette navigateur, paiements réels et production non exécutés/vérifiés.
+## Réalisé et vérifié par CI
+Étapes 1 à 4 fusionnées (migrations 109, 110 et 111 ; demandes, validation, exécution manuelle, écrans et intégration PayDunya). PR n°92 fusionnée ; workflow n°1191 réussi : 813/813, 0 échec, 0 ignoré. Recette navigateur, paiements réels et production non exécutés/vérifiés.
 
 ## Reste à faire
 - Recette navigateur de l'étape 3 : clair/sombre, ordinateur/mobile, état vide ; non effectuée dans cette session.
-- Revue du propriétaire et fusion éventuelle de la PR n°92 ; aucune fusion par l'agent. Recette navigateur et tests réels supervisés PayDunya restent à faire.
+- Recette navigateur : clair/sombre, ordinateur/mobile, état vide ; non effectuée.
 - Confirmer auprès de PayDunya l'accès au déboursement Mali et la disponibilité d'un environnement de test avant tout essai externe.
 - Avant ouverture réelle des retraits : confirmation réglementaire au Mali et exécution de la reprise des commissions.
 
 ## Prochaine action exacte
-Le propriétaire examine la PR n°92, puis décide de la fusion. La CI est réussie (813/813) ; fusion réservée au propriétaire. Avant toute ouverture réelle : confirmation réglementaire au Mali, reprise des commissions, validation du compte PayDunya et essais fournisseur supervisés.
+L'implémentation des étapes 1 à 4 est fusionnée (PR n°92) et la CI finale est réussie (813/813). Prochaine action : recette navigateur et clarification avec PayDunya sur l'accès au déboursement Mali et l'environnement de test. Avant toute ouverture réelle : confirmation réglementaire au Mali, reprise des commissions, validation du compte PayDunya et essais fournisseur supervisés.
