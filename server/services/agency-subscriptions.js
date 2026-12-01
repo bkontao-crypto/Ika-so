@@ -130,7 +130,7 @@ export function createAgencySubscriptions({ db, accounts, monetization, orders, 
     if (!plan || !plan.active || !plan.product_active) throw conflict("Cette formule agence n'est pas disponible à l'achat.");
     const current = await currentFor(userId);
     if (current && current.benefitsAvailable && current.planCode !== code) {
-      throw conflict("Le changement de formule pendant une période active doit être validé par le Superadmin. Vous pouvez renouveler votre formule actuelle.");
+      throw conflict("Le changement de formule est interdit jusqu'à l'expiration de votre abonnement actuel. Vous pouvez renouveler la même formule.");
     }
     return orders.createOrder(userId, {
       productCode: plan.product_code, country: plan.country_code, quantity: 1,
@@ -157,7 +157,7 @@ export function createAgencySubscriptions({ db, accounts, monetization, orders, 
     if (current) {
       const status = agencySubscriptionStatus({ startsAt: current.starts_at, endsAt: current.ends_at, status: current.status, now: now() });
       if (agencySubscriptionAllowsBenefits(status) && current.plan_code !== code) {
-        throw conflict("Le changement de formule pendant une période active doit être validé par le Superadmin.");
+        throw conflict("Le changement de formule est interdit jusqu'à l'expiration de votre abonnement actuel.");
       }
     }
   }
