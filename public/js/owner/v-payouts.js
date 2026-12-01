@@ -2,7 +2,7 @@
 // Rien ne se décide dans le navigateur : montant, statut, solde, droits, seconde validation et auteur sont revérifiés par le serveur à chaque appel.
 // Chaque écriture passe par une boîte de confirmation et part avec la confirmation explicite attendue par le serveur. Aucun paiement ne part d'ici :
 // le versement manuel ENREGISTRE un paiement que l'équipe a déjà fait hors plateforme (référence de transaction obligatoire).
-// Le mode via le fournisseur (étape 4) n'existe pas.
+// PayDunya PUSH est réservé à Orange Money Mali ; aucune requête réseau n'est possible en mode test.
 import { api, h, panel, pill, errorBox, table, skeletons, toast, fail, confirmDialog, formDialog, openDrawer } from "./ui.js";
 import { whenText } from "./journal-format.js";
 import { brand } from "../core/brand.js";
@@ -15,6 +15,8 @@ const OPEN_GENERAL = "Les apporteurs actifs pourront enregistrer un moyen de pai
 const CLOSE_GENERAL = "Plus aucun moyen de paiement ni aucune demande ne pourra être enregistré, et plus aucun versement ne pourra être enregistré. Les demandes en cours restent visibles ; l'annulation par l'apporteur et le rejet par l'équipe restent possibles.";
 const OPEN_MANUAL = "L'équipe pourra enregistrer un versement qu'elle a effectué elle-même hors de la plateforme (Orange Money, Wave ou Moov Money), avec la référence de la transaction. La plateforme ne paie rien : elle écrit le versement au journal financier, en ajout seul. Ce mode ne fonctionne que si les retraits sont ouverts aussi.";
 const CLOSE_MANUAL = "Plus aucun versement ne pourra être enregistré. Les demandes validées restent en attente ; les rejets et les annulations restent possibles.";
+const OPEN_PROVIDER = "Après validation complète, le serveur déclenchera un déboursement PayDunya vers Orange Money Mali. En mode production, il s'agit de fonds réels. Wave et Moov restent manuels. N'ouvrez ce mode qu'après les essais et la validation du compte marchand.";
+const CLOSE_PROVIDER = "Aucun nouveau déboursement PayDunya ne sera lancé. Les opérations déjà soumises restent à rapprocher par Check Status.";
 
 export function payoutsView(ctx) {
   const view = h("div", { class: "view stack" });
