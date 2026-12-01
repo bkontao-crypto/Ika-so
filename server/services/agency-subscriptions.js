@@ -59,11 +59,13 @@ export function createAgencySubscriptions({ db, accounts, monetization, orders, 
 
   async function currentFor(userId) {
     const [row] = await db.query(
-      `select s.*, p.label as plan_label, p.rank as plan_rank, p.benefits,
-              cp.amount as monthly_amount, cp.currency
+      `select s.*, p.label as plan_label, p.rank as plan_rank,
+              coalesce(sp.benefits_snapshot, p.benefits) as benefits,
+              coalesce(sp.monthly_amount, cp.amount) as monthly_amount, coalesce(sp.currency, cp.currency) as currency
          from ika_agency_subscriptions s
          join ika_agency_plans p on p.code = s.plan_code
          join ika_commercial_products cp on cp.code = p.product_code
+         left join ika_agency_subscription_periods sp on sp.order_id = s.last_order_id
         where s.agency_user_id = $1 and s.status <> 'CANCELLED'
         order by s.created_at desc limit 1`,
       [userId],
@@ -274,8 +276,9 @@ export function createAgencySubscriptions({ db, accounts, monetization, orders, 
 
   async function benefitsFor(userId) {
     const [row] = await db.query(
-      `select s.status, s.starts_at, s.ends_at, p.benefits
+      `select s.status, s.starts_at, s.ends_at, coalesce(sp.benefits_snapshot, p.benefits) as benefits
          from ika_agency_subscriptions s join ika_agency_plans p on p.code = s.plan_code
+         left join ika_agency_subscription_periods sp on sp.order_id = s.last_order_id
         where s.agency_user_id = $1 and s.status <> 'CANCELLED' order by s.created_at desc limit 1`,
       [userId],
     );
@@ -361,11 +364,11 @@ export function createAgencySubscriptions({ db, accounts, monetization, orders, 
         "update ika_commercial_products set amount = $2, active = $3, updated_by = $4, updated_at = now() where code = $1",
         [current.product_code, nextPrice, nextActive, actorId],
       );
-      await moderationAudit.log(actorId, {
-        action: "AGENCY_PLAN_CHANGE", targetType: "agency_plan", targetId: key,
-        details: { from: { monthlyAmount: Number(current.amount), active: current.active, benefits: current.benefits },
-          to: { monthlyAmount: nextPrice, active: nextActive, benefits: nextBenefits } },
-      }, tx);
+    });
+    await moderationAudit.log(actorId, {
+      action: "AGENCY_PLAN_CHANGE", targetType: "agency_plan", targetId: key,
+      details: { from: { monthlyAmount: Number(current.amount), active: current.active, benefits: current.benefits },
+        to: { monthlyAmount: nextPrice, active: nextActive, benefits: nextBenefits } },
     });
     return { code: key, monthlyAmount: nextPrice, active: nextActive, benefits: nextBenefits };
   }
