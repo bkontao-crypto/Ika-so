@@ -24,7 +24,7 @@ const MOBILE_CATALOG = {
   discover: { href: "#/decouvrir", label: "Découvrir", icon: "sparkles", match: (p) => p === "/decouvrir" },
   publish: { href: "#/publier", label: "Publier", icon: "plus", match: (p) => p === "/publier" || p.startsWith("/modifier/"), publish: true },
   map: { href: "#/carte", label: "Carte", icon: "pin", match: (p) => p === "/carte" || p.startsWith("/localiser") },
-  account: { href: "#/profil", label: "Compte", icon: "user", match: (p) => ["/profil", "/centre", "/favoris", "/connexion", "/paiements", "/agence"].includes(p) || p.startsWith("/boite"), loginHref: "#/connexion" },
+  account: { href: "#/profil", label: "Compte", icon: "user", match: (p) => ["/profil", "/centre", "/favoris", "/connexion", "/paiements", "/agence", "/transactions"].includes(p) || p.startsWith("/boite"), loginHref: "#/connexion" },
   buy: { href: "#/annonces?t=Vente", label: "Acheter", icon: "tag", match: (p, q) => onListings(p) && q?.get("t") === "Vente" },
   rent: { href: "#/annonces?t=Location", label: "Louer", icon: "key", match: (p, q) => onListings(p) && q?.get("t") === "Location" },
   land: { href: "#/annonces?category=Terrain", label: "Terrains", icon: "ruler", match: (p, q) => onListings(p) && q?.get("category") === "Terrain" },
@@ -209,6 +209,7 @@ export function renderChrome() {
           h("a", { href: "#/centre" }, "Mon espace premium"),
           h("a", { href: "#/favoris" }, "Mes favoris"),
           h("a", { href: "#/mes-annonces" }, "Mes annonces"),
+          h("a", { href: "#/transactions" }, "Mes transactions immobilières"),
           h("a", { href: "#/boite" }, "Mes conversations"),
           h("a", { href: "#/alertes" }, "Mes alertes"),
           h("button", { type: "button", class: "profile-logout", onClick: async () => {
