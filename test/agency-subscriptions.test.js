@@ -73,7 +73,7 @@ test("progression des avantages : les valeurs numériques et booléennes ne rég
   assert.throws(() => assertProgressiveAgencyBenefits([
     plans[0], plans[1], { ...plans[2], benefits: { quota: 10, analytics: true, team: true } },
   ]), /non progressif/);
-  assert.throws(() => assertProgressiveAgencyBenefits([plans[1], plans[0], plans[2]]), /Ordre/);
+  assert.equal(assertProgressiveAgencyBenefits([plans[1], plans[0], plans[2]]), true); // le contrôle ordonne par rang, indépendamment de l’ordre reçu
 });
 
 test("rotation équitable : campagne avec moins d'impressions d'abord", () => {
