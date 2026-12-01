@@ -20,7 +20,11 @@ export async function formulesPage() {
     api("/me/listings"),
   ]);
   const published = listings.filter((l) => l.status === "PUBLISHED");
-  const agencySubscription = await api("/me/agency-subscription").catch(() => null);
+  const [agencySubscription, campaigns] = await Promise.all([
+    api("/me/agency-subscription").catch(() => null),
+    api("/me/campaigns").catch(() => []),
+  ]);
+  const sponsorProducts = catalogs[1].filter((p) => p.campaignSponsorship);
 
   /** Paie une commande en attente : redirection vers le fournisseur, ou consignes affichées dans « Paiements ». */
   async function pay(orderId) {
@@ -72,14 +76,100 @@ export async function formulesPage() {
       button);
   }
 
-  const offered = SECTIONS.map((s, i) => ({ ...s, products: catalogs[i] })).filter((s) => s.products.length);
+  const offered = SECTIONS.map((s, i) => ({
+    ...s, products: catalogs[i].filter((p) => !p.campaignSponsorship),
+  })).filter((s) => s.products.length);
   const waiting = orders.filter((o) => ["PENDING", "FAILED"].includes(o.status));
+
+  function campaignPanel() {
+    if (!sponsorProducts.length && !campaigns.length) return null;
+    const name = h("input", { class: "input", placeholder: "Nom de la campagne", maxlength: 80 });
+    const content = h("textarea", { class: "input", placeholder: "Message court de présentation (facultatif)", rows: 3, maxlength: 500 });
+    const placement = h("select", { class: "input", "aria-label": "Emplacement principal" }, [
+      h("option", { value: "HOMEPAGE" }, "Accueil"),
+      h("option", { value: "CITY" }, "Ville"),
+      h("option", { value: "NEIGHBORHOOD" }, "Quartier"),
+      h("option", { value: "CATEGORY" }, "Catégorie"),
+      h("option", { value: "RECOMMENDATIONS" }, "Recommandations"),
+    ]);
+    const city = h("input", { class: "input", placeholder: "Ville (si nécessaire)", maxlength: 120 });
+    const neighborhood = h("input", { class: "input", placeholder: "Quartier (si nécessaire)", maxlength: 120 });
+    const category = h("select", { class: "input", "aria-label": "Catégorie de diffusion" }, [
+      h("option", { value: "" }, "Choisir une catégorie"),
+      ...["Maison", "Appartement", "Terrain", "Studio", "Local commercial", "Bureau"].map((x) => h("option", { value: x }, x)),
+    ]);
+    const listing = published.length
+      ? h("select", { class: "input", "aria-label": "Annonce à présenter" }, published.map((l) => h("option", { value: l.id }, l.title)))
+      : null;
+    const duration = h("select", { class: "input", "aria-label": "Durée du sponsoring" }, sponsorProducts
+      .sort((a, b) => a.durationDays - b.durationDays)
+      .map((p) => h("option", { value: p.durationDays }, `${p.durationDays} jours · ${price(p.amount, p.currency)}`)));
+    const create = h("button", { class: "btn btn-primary", type: "button", disabled: !published.length || !sponsorProducts.length }, "Créer et commander le sponsoring");
+    create.addEventListener("click", async () => {
+      if (!name.value.trim()) { toast("Donnez un nom à votre campagne.", true); return; }
+      if (!listing) { toast("Publiez d'abord une annonce visible pour la présenter.", true); return; }
+      create.disabled = true;
+      try {
+        const campaign = await api("/me/campaigns", { method: "POST", body: {
+          name: name.value, content: content.value, placement: placement.value,
+          city: city.value, neighborhood: neighborhood.value, category: category.value,
+          listingId: listing.value,
+        } });
+        const order = await api(`/me/campaigns/${encodeURIComponent(campaign.id)}/sponsorship-order`, {
+          method: "POST", body: { durationDays: Number(duration.value) },
+        });
+        await pay(order.id);
+      } catch (error) { create.disabled = false; fail(error); }
+    });
+    const campaignCards = campaigns.map((campaign) => {
+      const pending = campaign.pendingOrderId
+        ? h("button", { class: "btn btn-small btn-primary", type: "button", onClick: () => pay(campaign.pendingOrderId).catch(fail) }, "Régler la commande")
+        : null;
+      const sponsorAgain = !campaign.orderId && !campaign.pendingOrderId && campaign.status === "DRAFT" && sponsorProducts.length
+        ? (() => {
+          const choice = h("select", { class: "input", "aria-label": "Durée du sponsoring" }, sponsorProducts
+            .sort((a, b) => a.durationDays - b.durationDays)
+            .map((p) => h("option", { value: p.durationDays }, `${p.durationDays} jours · ${price(p.amount, p.currency)}`)));
+          const button = h("button", { class: "btn btn-small", type: "button" }, "Commander");
+          button.addEventListener("click", async () => {
+            button.disabled = true;
+            try {
+              const order = await api(`/me/campaigns/${encodeURIComponent(campaign.id)}/sponsorship-order`, {
+                method: "POST", body: { durationDays: Number(choice.value) },
+              });
+              await pay(order.id);
+            } catch (error) { button.disabled = false; fail(error); }
+          });
+          return h("div", { class: "row" }, choice, button);
+        })()
+        : null;
+      return h("article", { class: "card pad row-between" },
+        h("div", null, h("strong", null, campaign.name),
+          h("p", { class: "small muted" }, `${campaign.placement || "Emplacement"} · ${campaign.status}`),
+          campaign.orderId ? h("p", { class: "small" }, "Paiement confirmé ; en attente de validation de diffusion.") : null,
+          campaign.endsAt ? h("p", { class: "small muted" }, `Fin : ${new Date(campaign.endsAt).toLocaleDateString("fr-FR")}`) : null),
+        h("div", { class: "row" }, pending, sponsorAgain));
+    });
+    return h("section", { class: "stack" },
+      h("h2", null, "Campagnes sponsorisées"),
+      h("p", { class: "small muted" }, "Une campagne utilise un seul emplacement principal. La diffusion commence après paiement confirmé et validation du Superadmin ; les impressions sont réparties équitablement."),
+      sponsorProducts.length
+        ? h("div", { class: "card pad stack" },
+            h("h3", null, "Créer une campagne"),
+            name, content, placement, city, neighborhood, category,
+            listing,
+            !published.length ? h("p", { class: "small muted" }, "Aucune annonce publiée et visible : publiez d'abord une annonce pour pouvoir créer une campagne.") : null,
+            duration, create)
+        : h("p", { class: "card pad muted" }, "Les durées de sponsoring ne sont pas encore activées par le Superadmin."),
+      campaignCards.length ? h("div", { class: "stack" }, h("h3", null, "Mes campagnes"), ...campaignCards) : null);
+  }
 
   mount(app, h("div", { class: "stack" },
     h("div", { class: "row-between" }, h("h1", { class: "title" }, "Mes formules et promotions"), h("a", { class: "btn", href: "#/paiements" }, "Mes paiements")),
     credits.free || credits.used
       ? h("p", { class: "card pad" }, `Crédits de publication disponibles : ${credits.free} (utilisés : ${credits.used}).`, " ", credits.free ? h("a", { class: "text-link", href: "#/publier" }, "Publier une annonce →") : null)
       : null,
+    campaignPanel(),
     agencySubscription?.current
       ? h("section", { class: "card pad stack" },
           h("h2", null, "Mon abonnement agence"),
