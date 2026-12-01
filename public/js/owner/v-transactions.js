@@ -1,5 +1,6 @@
 // TASK-015 — traitement administratif des dossiers. Le serveur vérifie trust.proof_review à chaque appel.
-import { api, h, panel, empty, pill, statusPill, nf, dateTime, formDialog, act, page } from "./v-modules.js";
+import { api, h, panel, empty, pill, statusPill, nf, dateTime, formDialog, act } from "./ui.js";
+import { page } from "./v-modules.js";
 
 const LABEL = {
   DECLARED: "Déclarée", UNDER_REVIEW: "En vérification", AWAITING_DOCUMENT: "Justificatif attendu",
