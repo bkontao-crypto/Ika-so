@@ -105,9 +105,11 @@ export function nextFairSponsorshipCampaign(campaigns = []) {
     if (typeof c.id !== "string" || !c.id.trim()) throw new TypeError("Identifiant de campagne obligatoire.");
     if (!Number.isSafeInteger(c.impressions) || c.impressions < 0) throw new RangeError("Compteur d'impressions invalide.");
   }
-  eligible.sort((a, b) => a.impressions - b.impressions
-    || (a.lastShownAt == null ? -1 : b.lastShownAt == null ? 1 : String(a.lastShownAt).localeCompare(String(b.lastShownAt)))
-    || a.id.localeCompare(b.id));
+  eligible.sort((a, b) => {
+    const lastA = a.lastShownAt == null ? "" : String(a.lastShownAt);
+    const lastB = b.lastShownAt == null ? "" : String(b.lastShownAt);
+    return a.impressions - b.impressions || lastA.localeCompare(lastB) || a.id.localeCompare(b.id);
+  });
   return eligible[0] ?? null;
 }
 
