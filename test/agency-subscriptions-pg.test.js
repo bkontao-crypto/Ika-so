@@ -47,6 +47,8 @@ test("TASK-016 : migration 113, catalogues fermés par défaut et retour arrièr
       "select count(*)::int as n from pg_trigger where tgrelid = 'ika_agency_subscription_events'::regclass and not tgisinternal",
     );
     assert.equal(guards[0].n, 2, "le journal doit refuser UPDATE/DELETE et TRUNCATE");
+    const pendingIndex = await db.query("select 1 from pg_indexes where indexname = 'ika_commercial_orders_campaign_pending_uq'");
+    assert.equal(pendingIndex.length, 1, "une seule commande campagne doit pouvoir être en attente");
 
     // L'exécution répétée ne duplique ni les formules ni les produits.
     await migrate(db, () => {});
@@ -58,6 +60,8 @@ test("TASK-016 : migration 113, catalogues fermés par défaut et retour arrièr
     assert.equal((await db.query("select to_regclass('ika_agency_plans') as name"))[0].name, null);
     assert.equal((await db.query("select count(*)::int as n from ika_commercial_products where code like 'AGENCY_%' or code like 'SPONSOR_CAMPAIGN_%'"))[0].n, 0);
     assert.equal((await db.query("select count(*)::int as n from _migrations where name = '113_agency_subscriptions_sponsoring.sql'"))[0].n, 0);
+    const removedPendingIndex = await db.query("select 1 from pg_indexes where indexname = 'ika_commercial_orders_campaign_pending_uq'");
+    assert.equal(removedPendingIndex.length, 0, "le rollback doit retirer l'index de commande campagne");
 
     // La migration peut être rejouée après un rollback sans données métier.
     await migrate(db, () => {});
