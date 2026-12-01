@@ -44,7 +44,8 @@ Les statuts du cahier d'ordonnance sont conservés pour le suivi (déclarée, en
 - Styles et cache : `public/css/transactions.css`, `public/index.html`, `public/sw.js` (précache des nouveaux assets et empreinte recalculée).
 - Tests ajoutés : `test/transactions-ui-contract.test.js` ; `test/api-links.test.js` étendu aux routeurs participant et staff.
 - Limite d'accès agence : le schéma et les services actuels exposent les dossiers au propriétaire de l'annonce et à la contrepartie ; aucun rattachement d'équipe d'agence n'est défini dans TASK-015. L'écran n'accorde donc aucun accès transversal aux dossiers des agents.
-- CI de la branche et recette navigateur : en attente ; ne pas déclarer l'étape 3 terminée avant preuves.
+- PR n°98 ouverte en brouillon vers `main` (head `51aeaef8`). Le connecteur ne montre encore aucun workflow CI associé à ce commit ; recette navigateur en attente. Ne pas déclarer l'étape 3 terminée avant preuves.
+- Limites fonctionnelles constatées sans modification de l'API : la création exige l'identifiant IKA SÔ de la contrepartie (aucun annuaire/recherche de contacts n'est exposé par TASK-015) ; aucune contrainte anti-doublon explicite n'a été relevée dans le schéma 112 ou le service ; aucun rattachement multi-agent d'agence n'est défini. Ces points nécessitent un cadrage et une autorisation distincts avant évolution serveur ou schéma.
 
 ## Interdictions
 Aucune fusion par l'agent, aucun déploiement, aucune modification de production/Neon/Render, aucun paiement réel, aucune écriture financière, aucun retrait ni changement des interrupteurs TASK-014. Les retraits restent désactivés.
