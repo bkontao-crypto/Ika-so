@@ -1,10 +1,12 @@
 // Programme des apporteurs d'affaires (Phase 4, cahier §14) : inscription avec règlement, puis espace de l'apporteur (§14.7).
 // Le navigateur n'envoie que des déclarations : statut, attribution, montant et commission sont décidés par le serveur.
-// Aucune identité ni coordonnée de prospect n'est affichée ; aucun versement n'existe encore. Le portefeuille (Phase 5, lot 4) est en lecture seule.
+// Aucune identité ni coordonnée de prospect n'est affichée. Le portefeuille (Phase 5, lot 4) est en lecture seule ; les versements se demandent dans
+// le bloc « Mes retraits » (Phase 5, lot 5, fermé par défaut), construit dans apporteur-retraits.js.
 import { COUNTRIES, api, fail, formatDate, h, loadPlaces, mount, toast } from "/js/dom.js";
 import { app } from "/js/core/state.js";
 import { needLogin } from "/js/core/router.js";
 import { field as uiField } from "/js/components/ui.js";
+import { payoutsBlock } from "/js/pages/apporteur-retraits.js";
 
 const money = (n, c) => `${Number(n).toLocaleString("fr-FR")} ${c === "XOF" ? "FCFA" : c}`;
 const sums = (list) => (list.length ? list.map((s) => money(s.total, s.currency)).join(" + ") : "0");
@@ -55,7 +57,7 @@ function applyForm(rules, previous) {
     field("Ville", bind("city", { required: true, maxlength: "80" })),
     field("Adresse", bind("address", { maxlength: "200" }), "Facultatif"),
     field("Type d'activité", bind("activityType", { required: true, maxlength: "80", placeholder: "Ex. : courtier indépendant, commerçant…" })),
-    field("Moyen de paiement souhaité", bind("payoutMethod", { maxlength: "40", placeholder: "Ex. : Mobile money" }), "Indicatif : aucun versement n'est encore effectué par la plateforme."),
+    field("Moyen de paiement souhaité", bind("payoutMethod", { maxlength: "40", placeholder: "Ex. : Mobile money" }), "Indicatif : le moyen de paiement réel s'enregistre plus tard, dans « Mes retraits », une fois votre compte actif."),
     h("label", { class: "row small" }, accept, ` J'accepte le règlement (version ${rules.rulesVersion})`),
     h("button", { class: "btn btn-primary", type: "submit" }, "Envoyer mon inscription"));
 }
@@ -98,7 +100,7 @@ function walletBlock(w) {
       : h("p", { class: "small muted" }, "Aucune écriture au solde pour le moment."));
 }
 
-function partnerSpace(d, open, wallet) {
+function partnerSpace(d, open, wallet, payouts) {
   const p = d.partner;
   const link = `${location.origin}/?ref=${p.code}`;
   const copy = () => navigator.clipboard?.writeText(link).then(() => toast("Lien copié."), () => toast(link));
@@ -113,6 +115,7 @@ function partnerSpace(d, open, wallet) {
       stat("Propriétaires apportés", String(d.counts.owners)), stat("Agences apportées", String(d.counts.agencies)), stat("Dossiers en cours", String(d.counts.openFiles)),
       stat("Commissions en attente", sums(d.commissions.pending)), stat("Commissions validées", sums(d.commissions.validated)), stat("Commissions bloquées", sums(d.commissions.blocked))),
     walletBlock(wallet),
+    payoutsBlock(payouts, apporteurPage),
     list("Commissions", d.commissionList.map((c) => h("article", { class: "card pad row-between" },
       h("div", null, h("strong", null, c.activityLabel), h("p", { class: "small muted" }, `${money(c.amount, c.currency)} · ${COMM_FR[c.status] ?? c.status} · ${formatDate(c.createdAt)}${c.note ? ` · ${c.note}` : ""}`)),
       ["BLOCKED", "CANCELLED"].includes(c.status) ? h("button", { class: "btn btn-small", type: "button", onClick: () => contest({ commissionId: c.id }) }, "Contester") : null)), "Aucune commission pour le moment."),
@@ -129,12 +132,13 @@ export async function apporteurPage() {
   if (needLogin()) return;
   const [rules, me] = await Promise.all([api("/referral/rules"), api("/me/referral"), loadPlaces()]);
   const p = me.partner;
-  // Portefeuille : seulement pour un apporteur actif ; une erreur ne bloque pas le reste de l'espace.
+  // Portefeuille et retraits : seulement pour un apporteur actif ; une erreur ne bloque pas le reste de l'espace.
   const wallet = p?.status === "ACTIVE" ? await api("/me/wallet").catch(() => null) : null;
+  const payouts = p?.status === "ACTIVE" ? await api("/me/payouts").catch(() => null) : null;
   const head = h("div", { class: "stack" }, h("h1", { class: "title" }, "Apporteurs d'affaires"),
     h("p", { class: "muted" }, "Recommandez la plateforme à des propriétaires et à des agences ; une commission est due seulement pour un résultat vérifié par l'équipe."));
   let body;
-  if (p?.status === "ACTIVE") body = partnerSpace(me, me.open, wallet);
+  if (p?.status === "ACTIVE") body = partnerSpace(me, me.open, wallet, payouts);
   else if (p && p.status !== "REJECTED") body = h("section", { class: "card pad stack" }, h("h2", null, PARTNER_FR[p.status]),
     h("p", { class: "small" }, p.status === "PENDING" ? "Vous recevrez une notification dès la décision de l'équipe." : (p.decisionNote || "Contactez l'équipe pour en savoir plus.")));
   else body = h("div", { class: "stack" },

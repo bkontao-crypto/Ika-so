@@ -3,7 +3,7 @@
 import { TYPE_LABEL, money } from "./journal-format.js";
 
 export const WALLET_LABEL = "Solde disponible à réclamer";
-export const WALLET_NOTE_STAFF = "Suivi des commissions : ce solde n'est ni un compte bancaire ni de la monnaie électronique, et aucun retrait n'est possible pour le moment.";
+export const WALLET_NOTE_STAFF = "Suivi des commissions : ce solde n'est ni un compte bancaire ni de la monnaie électronique. Les retraits se gèrent dans la rubrique « Retraits » et restent fermés tant que le Superadmin ne les ouvre pas.";
 export const PARTNER_STATUS_LABEL = Object.freeze({ PENDING: "Inscription en cours d'examen", ACTIVE: "Actif", SUSPENDED: "Suspendu", REJECTED: "Refusé" });
 
 /** Une ligne par devise (et par nature, essai ou réel) pour un champ donné : jamais deux devises dans un même montant. Aucune ligne : liste vide. */

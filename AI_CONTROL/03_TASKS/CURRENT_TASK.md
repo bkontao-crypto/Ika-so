@@ -1,11 +1,12 @@
 # Tâche en cours
 
-- ID et titre : aucune (verrou libre). Dernière tâche : TASK-014 étape 2, validation et exécution manuelle des retraits.
-- Statut : `LIBRE`
-- Agent actif : aucun
-- Branche : aucune
-- Autorisation : TASK-014 étape 2 exécutée sur `main` via les PR n°83 et n°85 (migration 110). Étapes 3 (écrans) et 4 (API fournisseur) non autorisées.
-- Prochaine action exacte : le propriétaire décide s'il autorise l'étape 3. Avant toute ouverture réelle des retraits : confirmation réglementaire au Mali et reprise des commissions (voir fiche TASK-014, questions 7 et 8).
+- ID et titre : TASK-014 étape 3, écrans des retraits (espace de l'apporteur et rubrique « Retraits » de l'Owner Center).
+- Statut : `EN COURS`
+- Agent actif : Claude (session de chat, écriture via l'API GitHub, sans exécution locale ni navigateur)
+- Branche : `feature/task-014-etape3-ecrans` (depuis `main` au commit `fe7df4a`)
+- Autorisation : « CONTINUER TASK-014 étape 3 (écrans) », réponse du propriétaire du 2026-12-01. Niveau A (aucune migration, aucune route serveur nouvelle, aucun changement de `public/sw.js`). Fusion par le clic du propriétaire. Étape 4 (API fournisseur) non autorisée.
+- Périmètre : `public/js/core/payout-format.js`, `public/js/owner/v-payouts.js`, menu et routage de `public/js/owner/main.js`, `public/js/pages/apporteur-retraits.js`, branchement dans `public/js/pages/apporteur.js`, tests, documentation. Aucun changement de `server/`.
+- Prochaine action exacte : recette navigateur par le propriétaire (clair, sombre, mobile, état vide), puis décision de fusion. CI réussie sur le SHA `424f714` : 796/796 tests ; commits suivants limités aux fiches de suivi.
 
 ## Pour démarrer une tâche
 1. Lire `AI_CONTROL/00_START_HERE.md`, `AI_CONTROL/04_HANDOVER/LIVE.md` et `ETAT_REPRISE_AGENT.md`.

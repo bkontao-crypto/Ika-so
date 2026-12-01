@@ -232,3 +232,12 @@ Une autorisation ne s'étend pas automatiquement à une autre tâche, à la prod
 - Contrôles : CI des PR n°83 et n°85 réussie ; CI de `main` réussie sur le commit `169530ab35a2323f2172d51c5869d69446627fc7` (2026-12-01 03:48 UTC). Aucun nombre de tests n'est avancé ici ; aucun test local n'a été exécuté dans cette session.
 - PR n°81 : brouillon redondant limité aux fichiers de verrou/relais/autorisation ; fermée sans fusion.
 - Exclusions respectées : aucun paiement réel, aucune activation, aucun déploiement ni changement de production.
+
+### TASK-014 étape 3 : écrans des retraits
+- Date : 2026-12-01 (UTC).
+- Formulation : « CONTINUER TASK-014 étape 3 (écrans) ».
+- Niveau : A (aucune migration, aucune route serveur nouvelle, aucune dépendance, aucun changement de workflow).
+- Opérations autorisées : poursuivre la branche `feature/task-014-etape3-ecrans` ; écrans Owner Center « Retraits » et espace de l'apporteur « Mes retraits » ; formats d'affichage ; branchement du menu ; tests ; documentation et fiches de suivi ; ouvrir/mettre à jour la PR et lire le CI.
+- Exclusions explicites : aucune fusion par l'agent ; aucune modification de `server/`, aucune migration, aucun changement de `public/sw.js`, `.github/workflows/`, `package.json` ou `package-lock.json` ; aucune activation des retraits, aucun paiement réel, aucune action sur la production, Neon ou Render ; étape 4 (API fournisseur) non autorisée.
+- Condition : branche dédiée déjà ouverte en PR n°90 ; poursuivre exclusivement cette branche et vérifier l'absence d'autre agent écrivain avant les prochains commits.
+- Expiration : à la fusion ou à la fermeture de la PR n°90.

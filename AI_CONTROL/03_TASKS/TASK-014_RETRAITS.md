@@ -104,7 +104,8 @@ Tout code et toute migration avant autorisation ; paiement réel ; transactions 
 - [x] Réponses aux questions 1 à 9 (2026-12-01, « je valide tout ») ; questions 7 et 8 : actions du propriétaire en attente (conditions d'ouverture des retraits)
 - [x] Étape 1 (demande et contrôle du solde) : « CONTINUER TASK-014 étape 1 » (2026-12-01, niveau C) ; réalisée sur `feature/task-014-etape1-demandes`, PR n°79 fusionnée par le propriétaire ; `npm test` 771/771 sur PostgreSQL 16 et migration 109 appliquée/retirée/réappliquée sont des résultats consignés par l'agent précédent, non réexécutés dans cette session. Détail : `docs/RETRAITS.md`
 - [x] Étape 2 (validation et exécution manuelle) : autorisée le 2026-12-01 ; réalisée et fusionnée via les PR n°83 et n°85 (migration 110, CI réussie).
-- [ ] Étapes 3 et 4 : à confirmer puis à autoriser
+- [~] Étape 3 (écrans) : autorisée le 2026-12-01, niveau A ; écrans Owner Center et apporteur sur `feature/task-014-etape3-ecrans`, PR n°90 ouverte. CI réussie sur le SHA `424f714` : `npm ci`, `stamp-sw:check` et `npm test` (796/796, 0 échec). Les commits ultérieurs ne changent que les fiches de suivi. Recette navigateur non exécutée.
+- [ ] Étape 4 (API fournisseur) : non autorisée ; reste séparée et conditionnée à des tests réels du fournisseur.
 
 ## Résultats de tests
 | Commande | Résultat | Date | Notes |
@@ -120,7 +121,7 @@ Tout code et toute migration avant autorisation ; paiement réel ; transactions 
 Étapes 1 et 2 présentes et fusionnées dans `main` : migrations 109 et 110, service et routes des demandes/retraits, règles de validation, exécution manuelle et écritures financières liées. CI des PR n°83 et n°85, puis CI de `main` au commit `169530ab`, réussies. Vérification locale indépendante, recette navigateur, paiements réels et production non exécutés/vérifiés dans cette session.
 
 ## Reste à faire
-Étape 3 (écrans) et étape 4 (API fournisseur) : à confirmer et autoriser séparément. Avant l'ouverture réelle des retraits : confirmation réglementaire au Mali et exécution de la reprise des commissions.
+Étape 3 : terminer le CI de la PR n°90 puis effectuer la recette navigateur (clair, sombre, mobile, état vide) avant fusion. Étape 4 (API fournisseur) : non autorisée, à traiter séparément après choix et tests réels du fournisseur. Avant l'ouverture réelle des retraits : confirmation réglementaire au Mali et exécution de la reprise des commissions.
 
 ## Prochaine action exacte
-Aucune action de code active. Le propriétaire décide s'il autorise l'étape 3 (écrans). L'étape 4 (API fournisseur) est distincte et conditionnée à des tests réels du fournisseur retenu. Avant d'ouvrir les retraits : confirmation réglementaire (question 7) et reprise des commissions (question 8).
+Effectuer la revue finale et la recette navigateur (clair, sombre, mobile, état vide) de la PR n°90 ; fusion réservée au propriétaire. L'étape 4 reste non autorisée. Avant d'ouvrir les retraits : confirmation réglementaire (question 7) et reprise des commissions (question 8).
