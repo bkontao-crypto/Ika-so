@@ -345,7 +345,10 @@ export function createAgencySubscriptions({ db, accounts, monetization, orders, 
       const validImage = /^\/(?:media|api\/media)\/[A-Za-z0-9._/-]+$/.test(imageUrl) && !imageUrl.includes("..");
       const validInternal = /^#\/[A-Za-z0-9/_?=&.%+-]*$/.test(linkUrl);
       let validExternal = false;
-      try { validExternal = new URL(linkUrl).protocol === "https:"; } catch { /* lien non externe */ }
+      try {
+        const parsed = new URL(linkUrl);
+        validExternal = parsed.protocol === "https:" && Boolean(parsed.hostname) && !parsed.username && !parsed.password;
+      } catch { /* lien non externe */ }
       if (!validImage || (!validInternal && !validExternal)) {
         throw badRequest("Ajoutez un visuel " + brandUpper() + " et un lien interne ou HTTPS valide.");
       }
