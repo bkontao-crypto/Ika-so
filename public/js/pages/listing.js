@@ -58,13 +58,23 @@ export async function listingPage(id) {
     if (needLogin()) return;
     try {
       const { phone } = await api(`/listings/${encodeURIComponent(id)}/contact`, { method: "POST", body: { kind } });
-      const clean = phone.replace(/\s/g, "");
-      if (kind === "CALL") location.href = `tel:${clean}`;
-      else {
+      if (!phone) { toast("Aucun numéro disponible pour ce contact.", true); return; }
+      // Nettoyage robuste : garde le + initial et les chiffres seulement
+      const digits = String(phone).replace(/[^\d+]/g, "");
+      const clean = digits.startsWith("+") ? digits : digits.replace(/^\+/, "");
+      if (!clean || clean.replace(/\D/g, "").length < 6) { toast("Numéro de téléphone invalide.", true); return; }
+      if (kind === "CALL") {
+        location.href = `tel:${clean}`;
+      } else {
         const text = encodeURIComponent(`Bonjour, je vous contacte depuis ${brand()} au sujet de « ${item.title} ». Est-elle toujours disponible ?`);
-        window.open(`https://wa.me/${clean.replace("+", "")}?text=${text}`, "_blank", "noopener,noreferrer");
+        const wa = clean.replace(/^\+/, "");
+        const opened = window.open(`https://wa.me/${wa}?text=${text}`, "_blank", "noopener,noreferrer");
+        if (!opened) toast("Autorisez les fenêtres pop-up pour ouvrir WhatsApp.", true);
       }
-    } catch (error) { fail(error); }
+    } catch (error) {
+      const msg = error?.message || "Impossible de récupérer le numéro. Réessayez.";
+      toast(msg, true);
+    }
   }
 
   async function share() {
@@ -220,33 +230,17 @@ async function showGeo(id, box, item) {
     h("p", { class: "small" }, geo.areaM2 ? `Parcelle délimitée : ${g.fmtM2(geo.areaM2)} (${g.fmtHa(geo.areaM2)}), périmètre ${Math.round(geo.perimeterM)} m. ` : `Position : ${geo.point.lat.toFixed(5)}, ${geo.point.lng.toFixed(5)}. `),
     h("p", { class: "notice" }, "Mesure indicative, déclarée par l'annonceur à partir de points placés sur un plan. Ce n'est pas un bornage et elle ne remplace pas le titre foncier."));
   const map = await createMap(mapBox, { center: geo.point, mode: "view" });
-  map.setShape({ point: geo.polygon ? null : geo.point, vertices: geo.polygon ? g.fromPolygon(geo.polygon) : [] });
+  map.setShape({ point: geo.polygon ? null : geo.point, vertices: geo.polygon ? geo.polygon : null });
 }
 
-
-/** Position exacte non publiée : on affiche seulement le quartier déclaré. */
 function geoFallback(item) {
-  return h("div", { class: "ld-nogeo" }, icon("pin"),
-    h("div", null, h("strong", null, `${item.neighborhood}, ${item.city}`),
-      h("p", { class: "small muted" }, "L'annonceur n'a pas rendu publique la position exacte du bien. Demandez une visite pour la connaître."),
-      item.roadAccess ? h("p", { class: "small" }, `Accès : ${item.roadAccess}`) : null));
+  return h("p", { class: "muted small" }, item.neighborhood ? `${item.neighborhood}, ${item.city}` : "Localisation non disponible.");
 }
 
-/** Historique du prix : visible seulement si le prix a changé depuis la première publication. */
 function priceHistoryBlock(item) {
-  const points = item.priceHistory ?? [];
-  if (points.length < 2) return null;
-  const date = (iso) => new Date(iso).toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" });
-  const latest = points[0];
-  const first = points[points.length - 1];
-  const total = latest.price - first.price;
-  const percent = Math.round((total / first.price) * 1000) / 10;
-  const fmt = (n) => new Intl.NumberFormat("fr-FR").format(Math.abs(n));
-  const summary = total === 0 ? "Prix identique au prix d'origine." : `${total < 0 ? "Baisse" : "Hausse"} de ${fmt(total)} FCFA (${String(Math.abs(percent)).replace(".", ",")} %) depuis le ${date(first.at)}.`;
-  return h("section", { class: "stack" },
-    h("h2", null, "Historique du prix"),
-    h("p", { class: "small" }, summary),
-    h("ul", { class: "stack" }, points.map((p) => h("li", { class: "small" },
-      h("strong", null, formatPrice(p.price, item.transactionType)), ` · ${date(p.at)}`,
-      p.change ? h("span", { class: "muted" }, ` · ${p.change < 0 ? "−" : "+"}${fmt(p.change)} FCFA`) : h("span", { class: "muted" }, " · prix d'origine")))));
+  const pts = item.priceHistory;
+  if (!pts?.length) return null;
+  return h("details", { class: "ld-history" },
+    h("summary", null, "Historique des prix"),
+    h("ul", { class: "stack" }, pts.map((p) => h("li", null, `${new Intl.NumberFormat("fr-FR").format(p.price)} FCFA — ${new Date(p.at).toLocaleDateString("fr-FR")}`))));
 }
