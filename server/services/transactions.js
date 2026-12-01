@@ -59,6 +59,9 @@ export function createTransactions({ db, accounts }) {
         [listingId],
       ))[0];
       if (!listing || listing.owner_id !== userId) throw forbidden("Seul le propriétaire de l’annonce peut ouvrir ce dossier.");
+      if (!["PUBLISHED", "SOLD", "RENTED", "ARCHIVED"].includes(listing.status)) {
+        throw badRequest("Le dossier doit provenir d’une annonce publiée ou clôturée.");
+      }
       const expectedType = listing.transaction_type === "Location" ? "LOCATION" : listing.transaction_type === "Vente" ? "VENTE" : null;
       const draft = {
         type: input.type, listingId, ownerId: listing.owner_id,
