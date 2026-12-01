@@ -55,7 +55,7 @@ export function payoutsView(ctx) {
       loadSettings();
     } }, manual ? "Fermer l'exécution manuelle" : "Ouvrir l'exécution manuelle") : null;
     const manualState = manual && general ? pill("ok", "Exécution manuelle ouverte") : manual ? pill("warn", "Réglée sur ouvert, sans effet : les retraits sont fermés") : pill("neutral", "Exécution manuelle fermée (par défaut)");
-    const providerButton = superadmin && providerConfigured ? h("button", { class: provider ? "btn" : "btn primary", type: "button", onClick: async () => {
+    const providerButton = superadmin && (providerConfigured || provider) ? h("button", { class: provider ? "btn" : "btn primary", type: "button", onClick: async () => {
       const ok = await confirmDialog(provider ? "Fermer PayDunya" : "Ouvrir PayDunya", provider ? CLOSE_PROVIDER : OPEN_PROVIDER, provider ? "Fermer" : "Ouvrir");
       if (!ok) return;
       try { await api("/staff/economy/payouts/settings/provider", { method: "PUT", body: { enabled: !provider, confirm: true } }); toast(provider ? "Mode PayDunya fermé." : "Mode PayDunya ouvert."); } catch (e) { fail(e); }
