@@ -139,7 +139,7 @@ test("écran de l'équipe : toute écriture est confirmée, aucun versement manu
   assert.match(view, /formDialog\(/);
   assert.match(view, /PayDunya ne paie que Orange Money Mali après confirmation du statut par l'API/);
   assert.match(view, /ni de la monnaie électronique/);
-  assert.match(view, /Non disponible/);
+  assert.match(view, /PayDunya non configuré/);
   assert.match(view, /pill\("warn", "Essai"\)/);
 });
 
