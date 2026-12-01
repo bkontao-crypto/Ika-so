@@ -1,11 +1,12 @@
 # TASK-015 — Dossiers de transactions immobilières
 
 ## Autorisation et décisions
-- Développement autorisé le 01/12/2026 par : « Commencez le développement ».
+- Développement initial autorisé le 01/12/2026 par : « Commencez le développement ».
+- Étape 3 autorisée le 01/12/2026 par : « J'autorise l'étape 3 de TASK-015 : développe les interfaces agence, propriétaire et Owner Center, conformément aux règles métier et aux garde-fous existants. » (niveau A, sans migration).
 - Payeur prévu : agence ou propriétaire (modèle A).
 - Bénéficiaire prévu : IKA SÔ.
 - Barème : PENDING ; aucun taux fixe ou pourcentage ne doit être inventé.
-- Branche active : `fix/task-015-test-nettoyage` (correctif de test après fusion de la phase 2).
+- Branche active : `feature/task-015-interfaces` (étape 3, créée depuis `main` après fusion de la PR n°97).
 - Niveau C pour toute migration ; fusion réservée au propriétaire.
 
 ## Périmètre
@@ -31,10 +32,19 @@ Les statuts du cahier d'ordonnance sont conservés pour le suivi (déclarée, en
 ## Étapes
 - Étape 1 : TERMINÉE — règles métier pures et tests dans PR n°95, fusionnée par le propriétaire ; CI après fusion vérifiée (workflow 46665181360).
 - Étape 2 : FUSIONNÉE — PR n°96 fusionnée par le propriétaire le 01/12/2026 à 16h39 UTC (commit `e22662d`) : migration additive 112, service, API, justificatifs privés, test PostgreSQL. CI `main` réussie (run 46693810043). Migration 112 non déployée.
-- Étape 3 : À FAIRE — interfaces agence/propriétaire et Owner Center.
+- Étape 3 : EN COURS — interfaces participant propriétaire/agence et Owner Center ; intégration des routes existantes, confirmations, justificatifs, historique et navigation. Aucun changement de schéma ni de service financier.
 - Étape 4 : À FAIRE — exécution CI, tests PostgreSQL, permissions, non-régression et recette visuelle clair/sombre/mobile.
 - Étape 5 : FAIT — PR de phase 2 = PR n°96 (fusionnée).
-- Correctif 01/12/2026 (branche `fix/task-015-test-nettoyage`) : `test/transactions-pg.test.js` échouait de façon intermittente (≈1 sur 5, « terminating connection due to administrator command ») car le `DROP DATABASE ... WITH (FORCE)` coupait une connexion encore en fermeture. Le nettoyage attend désormais la fermeture réelle et ne force qu'en dernier recours. Vérifié en bac à sable (PostgreSQL 16) : 20 lancements isolés sans échec ; `npm test` 819/819 sur base vide ; `stamp-sw:check` à jour ; aucune base temporaire restante.
+- Correctif 01/12/2026 (branche `fix/task-015-test-nettoyage`, PR n°97 fusionnée, commit `6478d85c`) : `test/transactions-pg.test.js` échouait de façon intermittente (≈1 sur 5, « terminating connection due to administrator command ») car le `DROP DATABASE ... WITH (FORCE)` coupait une connexion encore en fermeture. Le nettoyage attend désormais la fermeture réelle et ne force qu'en dernier recours. Vérifié en bac à sable (PostgreSQL 16) : 20 lancements isolés sans échec ; `npm test` 819/819 sur base vide ; workflow GitHub n°1262 réussi ; aucune base temporaire restante.
+
+## Étape 3 — périmètre d'interface commencé
+- Branche : `feature/task-015-interfaces`.
+- Espace participant : `public/js/pages/transactions.js`, route `#/transactions`, accès depuis le compte, déclaration à partir d'une annonce appartenant au compte, consultation, confirmation et dépôt/téléchargement des justificatifs privés.
+- Owner Center : `public/js/owner/v-transactions.js`, entrée « Dossiers de transactions », rattachée au module `trust` et soumise au contrôle serveur `trust.proof_review`.
+- Styles et cache : `public/css/transactions.css`, `public/index.html`, `public/sw.js` (précache des nouveaux assets et empreinte recalculée).
+- Tests ajoutés : `test/transactions-ui-contract.test.js` ; `test/api-links.test.js` étendu aux routeurs participant et staff.
+- Limite d'accès agence : le schéma et les services actuels exposent les dossiers au propriétaire de l'annonce et à la contrepartie ; aucun rattachement d'équipe d'agence n'est défini dans TASK-015. L'écran n'accorde donc aucun accès transversal aux dossiers des agents.
+- CI de la branche et recette navigateur : en attente ; ne pas déclarer l'étape 3 terminée avant preuves.
 
 ## Interdictions
 Aucune fusion par l'agent, aucun déploiement, aucune modification de production/Neon/Render, aucun paiement réel, aucune écriture financière, aucun retrait ni changement des interrupteurs TASK-014. Les retraits restent désactivés.
