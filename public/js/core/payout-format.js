@@ -90,7 +90,7 @@ export function rowActions(r, { enabled = false, manual = false, provider = fals
     if (!waiting && enabled && manual && !r.providerName) out.push("execute");
     if (!waiting && enabled && provider && providerConfigured && !r.test && r.currency === "XOF" &&
         r.operator === "ORANGE_MONEY" && !r.providerName) out.push("providerExecute");
-    if (r.providerName === "paydunya" && r.providerInvoiceToken &&
+    if (r.providerName === "paydunya" && r.providerCheckable &&
         ["CREATED", "PENDING", "UNKNOWN"].includes(r.providerStatus)) out.push("providerCheck");
     out.push("reject", "fail");
   }
