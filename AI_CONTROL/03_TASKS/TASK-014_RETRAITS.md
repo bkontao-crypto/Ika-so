@@ -115,7 +115,8 @@ Tout code et toute migration avant autorisation ; paiement réel ; transactions 
 | Aucune | Non exécuté | 2026-12-01 | Fiche seule, aucun code |
 | `npm test` (PostgreSQL 16.x, bac à sable de l'agent) | 771/771, 0 échec, 0 ignoré | 2026-12-01 | Étape 1 ; `test/payout-rules.test.js` 4/4 et `test/payouts-pg.test.js` 1/1 non ignorés |
 | Migration 109 : appliquée, retour arrière, réappliquée, relancée | Réussi | 2026-12-01 | `scripts/rollback/109_demandes_retrait_down.sql` |
-| `npm run stamp-sw:check` | À jour | 2026-12-01 | Aucun fichier de `public/` modifié pour les étapes 1 et 2 |
+| `npm run stamp-sw:check` | Non exécuté sur l'étape 4 | 2026-12-01 | Fichiers `public/js/owner/` modifiés ; contrôle à faire dans la CI |
+| Tests PayDunya simulés | Ajoutés, non exécutés ici | 2026-12-01 | `test/paydunya-payouts.test.js`, `test/paydunya-payout-config.test.js`, `test/paydunya-payout-service.test.js`, `test/paydunya-payout-ui.test.js` |
 | GitHub Actions — PR n°83 et n°85 | Réussi | 2026-12-01 | Contrôles `test` réussis ; nombre de tests non consigné dans cette fiche |
 | GitHub Actions — `main` (`169530ab`) | Réussi | 2026-12-01 | Dernier workflow CI consulté, 03:48 UTC ; détail des tests non comptabilisé ici |
 
