@@ -39,6 +39,7 @@ const routes = [
   [/^\/publier$/, "publish", "publishPage"],
   [/^\/modifier\/([^/]+)$/, "publish", "editPage", dec],
   [/^\/mes-annonces$/, "account", "minePage"],
+  [/^\/transactions$/, "transactions", "transactionsPage"],
   [/^\/localiser\/([^/]+)$/, "localisation", "localisationPage", dec],
   [/^\/carte$/, "localisation", "cartePage"],
   [/^\/favoris$/, "account", "favoritesPage"],

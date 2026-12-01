@@ -264,3 +264,12 @@ Une autorisation ne s'étend pas automatiquement à une autre tâche, à la prod
 - Migration : code SQL éventuel dans une PR seulement ; aucune exécution de migration tant que la sauvegarde chiffrée et la restauration sur base jetable ne sont pas démontrées.
 - Condition : aucune PR ouverte constatée avant le démarrage ; branche dédiée créée depuis `main`.
 - Expiration : à la fusion ou fermeture de la PR.
+
+### TASK-015 étape 3 — interfaces agence/propriétaire et Owner Center
+- Date : 2026-12-01 (UTC).
+- Formulation exacte : « J'autorise l'étape 3 de TASK-015 : développe les interfaces agence, propriétaire et Owner Center, conformément aux règles métier et aux garde-fous existants. »
+- Niveau : A — interfaces et intégration front uniquement sur les API déjà fusionnées ; aucun schéma, aucune migration, aucune nouvelle règle financière.
+- Opérations autorisées : branche dédiée `feature/task-015-interfaces` ; espace participant propriétaire/agence, navigation, confirmations, consultation et dépôt des justificatifs ; écran Owner Center de traitement, filtres, historique ; tests de contrat et de correspondance API ; documentation de suivi ; ouvrir une PR et lire le CI.
+- Restrictions : aucune fusion par l'agent ; aucun déploiement ; aucune migration ni opération Neon/Render/production ; aucune commission calculée, exigible, journalisée ou payable ; aucun paiement ni retrait ; aucun élargissement de l'accès agence aux dossiers des agents sans rattachement d'équipe et permission serveur explicites.
+- Condition : PR n°96 et PR n°97 fusionnées dans `main` ; branche dédiée créée depuis `main`.
+- Expiration : à la fusion ou fermeture de la PR de l'étape 3.
