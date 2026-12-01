@@ -4,7 +4,7 @@ Cahier d'ordonnance §20.1, §3.4, §18 à §20, §26. Fiche : `AI_CONTROL/03_TA
 
 Un retrait est le **suivi du paiement d'une somme due**, pas un service bancaire. Le portefeuille n'est ni un compte bancaire ni de la monnaie électronique.
 
-## État : étapes 1 et 2 fusionnées (demandes, validation et exécution manuelle)
+## État : étapes 1 à 3 fusionnées ; étape 4 PayDunya en cours
 - **Étape 2 livrée derrière interrupteur** : vérification du moyen de paiement, validation, seconde validation du Superadmin au-dessus du seuil, rejet, exécution manuelle avec référence obligatoire, écriture `PAYOUT` négative liée, frais `PROVIDER_FEE` séparés et régularisation par écriture liée en cas d'échec. Aucun appel fournisseur : le mode API reste à l'étape 4.
 - **Coupé par défaut** : réglage `payouts` de `ika_superadmin_settings` absent = aucune demande ni moyen de paiement enregistrable. Rien ne s'ouvre seul après migration, redémarrage ou nouvelle installation.
 - **Avant d'ouvrir les retraits** (décisions du propriétaire du 01/12/2026) : confirmation réglementaire au Mali par un comptable ou un juriste, et reprise des commissions exécutée (`docs/REPRISE_COMMISSIONS_JOURNAL.md`), sinon les soldes sont incomplets.
@@ -54,7 +54,7 @@ Retour arrière : `scripts/rollback/110_retraits_validation_execution_down.sql` 
 | `PUT /api/staff/economy/payouts/settings/switch` | `economie.modules` (Superadmin, non délégable) | `{ enabled, confirm: true }`, journal d'audit `PAYOUTS_ENABLED` / `PAYOUTS_DISABLED` |
 | `PUT /api/staff/economy/payouts/settings/limits/:currency` | `economie.modules` | `{ min, max, secondApproval, confirm: true }`, audit `PAYOUT_LIMITS` (avant et après) |
 
-`economie.retraits` existait déjà (migration 098, « Valider les retraits », délégable). Les interrupteurs `payout_manual` est ajouté à l'étape 2 et `payout_provider` reste réservé à l'étape 4 ; les deux restent `false` par défaut.
+`economie.retraits` existait déjà (migration 098, « Valider les retraits », délégable). Les interrupteurs `payout_manual` et `payout_provider` restent `false` par défaut. Le réglage `payout_provider` est géré à l'étape 4.
 
 ## Étape 4 — API fournisseur PayDunya (en cours, 2026-12-01)
 
