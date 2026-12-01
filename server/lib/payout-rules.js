@@ -82,8 +82,8 @@ export const methodChanged = (before, after) =>
 // ---------------------------------------------------------------------------------------------------------------------------------
 // Étape 2 : validation et exécution manuelle.
 
-/** Transition de statut permise ? (un statut final ne change plus ; PAID ne peut que passer à FAILED). */
-export const canTransition = (from, to) => (TRANSITIONS[from] ?? []).includes(to);
+/** Transition de statut permise ? (un statut final ne change plus ; PAID ne peut que passer à FAILED). Un nom hérité de l'objet (« toString ») est refusé. */
+export const canTransition = (from, to) => Object.hasOwn(TRANSITIONS, String(from ?? "")) && TRANSITIONS[from].includes(to);
 
 /** Seconde validation exigée à partir du seuil (seuil INCLUS : le choix le plus prudent). Sans seuil valide pour la devise : exigée. */
 export function needsSecondApproval(amount, limit) {

@@ -1,7 +1,9 @@
-// Routes des retraits (Phase 5, lot 5, TASK-014 étape 1) : demandes et contrôle du solde. Montées dans server/app.js.
+// Routes des retraits (Phase 5, lot 5, TASK-014 étapes 1 et 2). Montées dans server/app.js.
 //  - /api/me/payouts : l'apporteur connecté (lecture, moyen de paiement, demande, annulation de sa propre demande) ;
-//  - /api/staff/economy/payouts : l'équipe (liste : « economie.retraits » ; interrupteur et seuils : Superadmin, « economie.modules »).
-// Aucune route de validation, d'exécution ni de versement (étape 2). Les droits sont revérifiés par le service à chaque appel.
+//  - /api/staff/economy/payouts : l'équipe (liste, historique, vérification du moyen de paiement, validation, rejet, exécution manuelle,
+//    échec : « economie.retraits » ; interrupteurs, seuils et seconde validation : Superadmin, « economie.modules »).
+// Aucun appel à un fournisseur de paiement (mode via l'API : étape 4). Les droits, la confirmation et les états sont revérifiés par le service
+// à chaque appel ; les routes ne font que relayer.
 import { Router } from "express";
 
 export function buildPayoutRoutes({ payouts, requireUser, limiter }) {
@@ -31,6 +33,9 @@ export function buildPayoutRoutes({ payouts, requireUser, limiter }) {
 export function buildStaffPayoutRoutes({ payouts, requireUser, limiter }) {
   const router = Router();
   const me = (req) => { const id = requireUser(req); limiter.hit(`payouts:${id}`, 60, 60_000); return id; };
+  // Décisions financières : limite plus basse que la lecture (une décision = une action humaine).
+  const decide = (req) => { const id = me(req); limiter.hit(`payouts-decide:${id}`, 30, 60_000); return id; };
+  const body = (req) => req.body ?? {};
   router.get("/", async (req, res) => {
     const staffId = me(req);
     res.setHeader("Cache-Control", "no-store");
@@ -45,9 +50,43 @@ export function buildStaffPayoutRoutes({ payouts, requireUser, limiter }) {
     const staffId = me(req);
     res.json(await payouts.setEnabled(staffId, req.body?.enabled, { confirm: req.body?.confirm === true }));
   });
+  router.put("/settings/manual", async (req, res) => {
+    const staffId = me(req);
+    res.json(await payouts.setManualEnabled(staffId, req.body?.enabled, { confirm: req.body?.confirm === true }));
+  });
   router.put("/settings/limits/:currency", async (req, res) => {
     const staffId = me(req);
     res.json(await payouts.setLimit(staffId, req.params.currency, req.body ?? {}, { confirm: req.body?.confirm === true }));
+  });
+  // Étape 2 : vérification du moyen de paiement, validation, exécution manuelle.
+  router.post("/methods/:partnerId/verify", async (req, res) => {
+    const staffId = decide(req);
+    res.json(await payouts.verifyMethod(staffId, req.params.partnerId, body(req)));
+  });
+  router.get("/:id/history", async (req, res) => {
+    const staffId = me(req);
+    res.setHeader("Cache-Control", "no-store");
+    res.json(await payouts.history(staffId, req.params.id));
+  });
+  router.post("/:id/approve", async (req, res) => {
+    const staffId = decide(req);
+    res.json(await payouts.approve(staffId, req.params.id, body(req)));
+  });
+  router.post("/:id/second-approve", async (req, res) => {
+    const staffId = decide(req);
+    res.json(await payouts.secondApprove(staffId, req.params.id, body(req)));
+  });
+  router.post("/:id/reject", async (req, res) => {
+    const staffId = decide(req);
+    res.json(await payouts.reject(staffId, req.params.id, body(req)));
+  });
+  router.post("/:id/execute", async (req, res) => {
+    const staffId = decide(req);
+    res.json(await payouts.execute(staffId, req.params.id, body(req)));
+  });
+  router.post("/:id/fail", async (req, res) => {
+    const staffId = decide(req);
+    res.json(await payouts.markFailed(staffId, req.params.id, body(req)));
   });
   return router;
 }
