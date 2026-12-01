@@ -8,10 +8,10 @@ Premier fichier à lire pour reprendre une tâche interrompue, même en fin de t
 - Étapes :
   - [x] verrou pris ; aucune PR ouverte ; `main` au commit `90c2d58` (PR n°78 fusionnée) ; migration 109 libre ; `economie.retraits` existe (098) ; `PAYOUT` et `PROVIDER_FEE` acceptés par la 106
   - [x] migration 109 et retour arrière (appliquée, retirée, réappliquée, relancée sans effet, PostgreSQL 16)
-  - [ ] service, routes, interrupteur, seuils
+  - [x] service, routes, interrupteur, seuils (`server/lib/payout-rules.js`, `server/services/payouts.js`, `server/routes/economy-payouts.js`, `server/app.js`) ; tests `payout-rules` et `payouts-pg` réussis
   - [ ] tests PostgreSQL, `npm test`, 109 appliquée, retirée, réappliquée
   - [ ] documentation et fiches de suivi ; PR prête pour le clic du propriétaire
-- Prochaine action exacte : écrire `server/services/payouts.js` et `server/routes/economy-payouts.js`.
+- Prochaine action exacte : `npm test` complet, `stamp-sw:check`, puis documentation `docs/RETRAITS.md` et fiches de suivi.
 - Modifications locales non poussées : aucune
 - Blocage ou décision attendue de l'utilisateur : aucun pour l'étape 1 ; avant d'ouvrir les retraits : questions 7 et 8 de la fiche
 - Dernière mise à jour (UTC) : 2026-12-01

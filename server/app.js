@@ -15,11 +15,13 @@ import { buildExpirationRoutes } from "./routes/expirations.js";
 import { buildJournalRoutes } from "./routes/economy-journal.js";
 import { buildSplitRoutes } from "./routes/economy-split.js";
 import { buildWalletRoutes, buildStaffWalletRoutes } from "./routes/economy-wallets.js";
+import { buildPayoutRoutes, buildStaffPayoutRoutes } from "./routes/economy-payouts.js";
 import { buildContactRoutes } from "./routes/contact.js";
 import { buildVisitRoutes } from "./routes/visits.js";
 import { createContactMessages } from "./services/contact-messages.js";
 import { createFinancialJournal } from "./services/financial-journal.js";
 import { createWallets } from "./services/wallets.js";
+import { createPayouts } from "./services/payouts.js";
 import { createVisitPlanning } from "./services/visit-planning.js";
 import { createEmailSender } from "./lib/email.js";
 import { readFile } from "node:fs/promises";
@@ -133,6 +135,10 @@ export function createApp({ services, config, logger = createLogger({ level: "er
     const wallets = createWallets({ db: services.db, accounts: services.accounts });
     app.use("/api/me/wallet", buildWalletRoutes({ wallets, requireUser, limiter }));
     app.use("/api/staff/economy/wallets", buildStaffWalletRoutes({ wallets, requireUser, limiter }));
+    // Retraits (TASK-014 étape 1) : demandes et contrôle du solde, coupés par défaut (réglage « payouts ») ; aucun versement, aucune écriture au journal.
+    const payouts = createPayouts({ db: services.db, accounts: services.accounts });
+    app.use("/api/me/payouts", buildPayoutRoutes({ payouts, requireUser, limiter }));
+    app.use("/api/staff/economy/payouts", buildStaffPayoutRoutes({ payouts, requireUser, limiter }));
   }
   // Formulaire de contact du bas de page : enregistré pour le personnel (même boîte que les formulaires de l'accueil),
   // avec un e-mail d'alerte en plus quand le fournisseur d'e-mail et CONTACT_EMAIL_TO sont configurés.
