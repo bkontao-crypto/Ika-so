@@ -10,8 +10,8 @@
 - Dernière réalisation : PR n°90 fusionnée dans `main` le 2026-12-01 ; commit de fusion `7d3523a`.
 - Vérification CI : workflow GitHub n°1087 sur le SHA `976659d` réussi : `npm ci`, `npm run stamp-sw:check`, `npm test` (796/796, 0 échec, 0 ignoré).
 - Limite restante : recette navigateur (clair/sombre, ordinateur/mobile, état vide) non effectuée dans cette session. Aucun déploiement ni paiement réel.
-- Dernière action : migration 111, adaptateur, routes, callback, contrôles anti-double paiement et écrans Owner Center ajoutés sur la branche. Tests locaux/CI non exécutés.
-- Prochaine action exacte : revue statique complète, compléter les tests d'intégration avec client PayDunya simulé, puis ouvrir une PR et lire le CI.
+- Dernière action : PR n°92 ouverte, CI GitHub n°1180 réussie sur le SHA `5bd7378a85f8f17432b5b0fc6ca65e20509aaa3b` : `npm ci`, `stamp-sw:check`, `npm test` 813/813, 0 échec, 0 ignoré.
+- Prochaine action exacte : revue de la PR n°92 par le propriétaire. Ne pas fusionner sans son accord. Recette navigateur et tests réels PayDunya restent séparés.
 
 ## Pour démarrer une tâche
 1. Lire `AI_CONTROL/00_START_HERE.md`, `AI_CONTROL/04_HANDOVER/LIVE.md` et `ETAT_REPRISE_AGENT.md`.
