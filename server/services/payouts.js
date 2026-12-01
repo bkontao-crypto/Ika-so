@@ -193,7 +193,7 @@ export function createPayouts({ db, accounts, provider: providerClient = null })
             `insert into ika_financial_entries (entry_type, amount, currency, origin, beneficiary, provider, provider_ref, author, justification,
                                                 occurred_at, payout_request_id, payout_seq)
              values ('PROVIDER_FEE', $1, $2, 'PAYOUT', 'IKA', 'paydunya', $3, $4, $5, now(), $6, 3) returning id`,
-            [-fee.fee, r.currency, referenceCheck.reference, actorId, "Frais PayDunya absorbés par IKA SÔ", r.id]);
+            [-fee.fee, r.currency, referenceCheck.reference, actorId, "Frais PayDunya absorbés par la plateforme", r.id]);
           feeEntryId = String(feeRow.id);
         }
         await event(tx, { partnerId: r.partner_id, requestId: r.id, kind: "PROVIDER_PAID", from: "APPROVED", to: "PAID", actorId,
@@ -352,7 +352,7 @@ export function createPayouts({ db, accounts, provider: providerClient = null })
     async settings(actorId) {
       await accounts.requirePermission(actorId, "economie.retraits");
       const manual = (await setting(db, MANUAL_KEY))?.enabled === true;
-      return { enabled: await isOpen(), limits: await limitsOf(), manual, provider: false };
+      return { enabled: await isOpen(), limits: await limitsOf(), manual, provider: await providerIsOpen(), providerConfigured: providerClient?.configured === true };
     },
 
     /** Ouvre ou coupe les demandes de retrait. Superadmin seul (« economie.modules », non délégable), confirmation, journal d'audit. */
