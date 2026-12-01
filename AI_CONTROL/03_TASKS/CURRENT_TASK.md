@@ -1,14 +1,10 @@
 # Tâche en cours
 
-- Statut : TASK-016 — EN COURS ; recette visuelle TASK-015 mise en pause à la demande du propriétaire le 2026-12-01.
-- Agent écrivain : ChatGPT (session du 2026-12-01).
-- Branche dédiée : feature/task-016-abonnements-sponsoring, créée depuis main.
-- Autorisation : « Commencez le développement » ; priorité TASK-016 confirmée par « Oui » à la mise en pause de la recette TASK-015.
-- Niveau : C autorisé le 2026-12-01 pour créer la migration additive 113 et son rollback uniquement sur la branche dédiée ; exécution sur base réelle, production, Neon, Render, activation commerciale, fusion et déploiement restent exclus.
-- Périmètre : avantages agences (§5.2), états et transitions d'abonnement (§5.3), emplacements sponsoring (§6.2), écran client d'achat ; décisions dans AI_CONTROL/03_TASKS/TASK-016_ABONNEMENTS_SPONSORING.md.
-- Garde-fous : migration 113 et rollback préparés dans la branche ; aucune exécution sur base réelle, aucun changement de production, aucune activation commerciale, aucune fusion ni aucun déploiement.
-- CI : workflow 1518 réussi sur le HEAD `8569f86` (`stamp-sw:check` et `npm test` réussis) ; workflow 1520 déclenché par les mises à jour documentaires.
-- Décision du propriétaire confirmée le 2026-12-01 : changement de formule interdit avant l'échéance exacte ; dès l'échéance atteinte, un autre plan peut être commandé, y compris pendant la grâce qui commence après expiration. Renouvellement de la formule actuelle possible avant l'échéance. Contrôle à la création, validation et activation ; tests unitaire et PostgreSQL couvrent le refus avant échéance et l'autorisation à l'échéance.
-- Prochaine action : recette réelle navigateur/Android de la page client, de l'écran Superadmin et des campagnes ; ajouter l'interface de téléversement du visuel/lien externe ; compléter les tests de remboursement et résiliation. Aucune migration réelle, activation commerciale, fusion ou mise en production sans autorisation distincte.
-
-- Décision propriétaire reçue : aucun changement de formule (montée ou baisse) avant expiration de l'abonnement actuel ; renouvellement de la formule identique autorisé selon les règles d'achat. Contrôle service et test PostgreSQL ajoutés.
+- Statut : TASK-016 — intégrée dans `main` ; recette fonctionnelle et vérification de livraison en cours. TASK-015 reste en pause à la demande du propriétaire.
+- Dernière intégration : PR n°101 fusionnée le 2026-12-01 à 22h50 UTC ; commit `14bc98deb4d5ffbf60d67ef1127e1bb811bdd77d`.
+- CI post-fusion : workflow GitHub Actions `46763977829` réussi à 22h53 UTC ; contrôle `test` terminé avec succès, incluant `npm run stamp-sw:check` et `npm test`.
+- Périmètre intégré : migration additive 113 + rollback, service/API abonnements agences, règles de changement de formule, campagnes et placements sponsoring, écran client « Mes formules et promotions », écran Superadmin de configuration.
+- Décision propriétaire : aucun changement de formule avant l'expiration contractuelle exacte ; autre formule commandable dès l'expiration, y compris pendant la grâce ; renouvellement de la formule identique autorisé.
+- Limites : migration 113 non exécutée sur une base réelle ; activation commerciale toujours fermée par défaut ; aucun changement Neon/Render ; aucun déploiement de production vérifié.
+- Prochaine action : recette navigateur/Android des parcours client, Superadmin, abonnement, renouvellement, changement de formule et sponsoring ; relever les anomalies et les corriger sur une branche dédiée.
+- Garde-fous : ne pas exécuter de migration réelle, activer commercialement les produits, modifier Neon/Render ou déployer sans autorisation distincte du propriétaire.
