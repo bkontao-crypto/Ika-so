@@ -18,7 +18,7 @@ export function normalizePayDunyaStatus(value) {
 export function parsePayDunyaFee(value) {
   if (value === undefined || value === null || value === "") return 0;
   const text = clean(value);
-  if (!/^\d+$/.test(text)) throw new Error("Frais PayDunya illisibles : vérification manuelle requise.");
+  if (!/^\d+(?:\.0+)?$/.test(text)) throw new Error("Frais PayDunya illisibles : vérification manuelle requise.");
   const amount = Number(text);
   if (!Number.isSafeInteger(amount) || amount < 0) throw new Error("Frais PayDunya hors limites.");
   return amount;
