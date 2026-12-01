@@ -5,6 +5,6 @@
 - Écrans commencés : espace participant `#/transactions`, accès compte, création depuis annonce propre, confirmations, justificatifs privés, historique ; Owner Center « Dossiers de transactions » avec contrôle `trust`.
 - Fichiers : `public/js/pages/transactions.js`, `public/js/owner/v-transactions.js`, `public/js/app.js`, `public/js/components/chrome.js`, `public/css/transactions.css`, `public/index.html`, `public/sw.js` ; tests `transactions-ui-contract` et `api-links`.
 - Limite agence : accès uniquement au propriétaire/contrepartie et au personnel autorisé ; pas d'accès automatique aux dossiers de tous les agents sans rattachement d'équipe et permission dédiés.
-- Vérification de la branche, CI complète et recette visuelle : en attente.
+- PR n°98 ouverte en brouillon vers `main` (head `51aeaef8`) ; aucun workflow CI associé au head n'est visible pour l'instant ; recette visuelle en attente.
 - Commission : PENDING, taux/montant NULL, `due=false`, `payable=false` ; aucune écriture financière.
 - Interdictions : ne pas exécuter la migration 112 sur une base réelle, ne pas toucher Neon/Render/production, ne pas fusionner, ne pas déployer, ne pas activer les retraits, ne créer aucune commission.
