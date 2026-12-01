@@ -3,8 +3,8 @@
 ## Autorisation
 - Développement autorisé par le propriétaire le 2026-12-01 : « Commencez le développement ».
 - Priorité confirmée : suspendre la recette visuelle TASK-015 et avancer TASK-016.
-- Niveau A pour travaux sans migration ; niveau C explicitement accordé le 2026-12-01 pour créer la migration additive 113 et son rollback uniquement dans la branche dédiée. Production, base réelle, activation commerciale, fusion et déploiement exclus.
-- Aucune fusion, activation commerciale, exécution de migration, modification Neon/Render ou déploiement n'est autorisé par cette demande.
+- Niveau A pour travaux sans migration ; niveau C explicitement accordé le 2026-12-01 pour créer la migration additive 113 et son rollback uniquement dans la branche dédiée. Production, base réelle, activation commerciale et déploiement exclus. La PR n°101 a ensuite été fusionnée par le propriétaire le 2026-12-01 ; cette fusion n'autorise ni migration réelle ni déploiement.
+- La fusion GitHub a été effectuée par le propriétaire le 2026-12-01. Aucune activation commerciale, exécution de migration, modification Neon/Render ou déploiement n'est autorisé.
 
 ## Périmètre
 1. Avantages des agences (§5.2).
@@ -62,7 +62,13 @@
 - Webhooks signés et idempotents ; aucun service activé avant confirmation fournisseur.
 - Aucun jeu de données réel, aucune migration exécutée sur une base réelle, aucune activation commerciale ni déploiement.
 
-## État
+## État après fusion — 1er décembre 2026
+- PR n°101 fusionnée dans `main` à 22h50 UTC ; commit de fusion `14bc98deb4d5ffbf60d67ef1127e1bb811bdd77d`.
+- CI post-fusion : workflow `46763977829` terminé avec succès à 22h53 UTC ; contrôle `test` réussi. `npm run stamp-sw:check` et `npm test` réussis.
+- La migration 113 demeure uniquement préparée dans le dépôt ; aucune exécution sur une base réelle.
+- Aucune activation commerciale réelle, aucun changement Neon/Render et aucun déploiement confirmés.
+
+## État historique avant fusion
 - Branche : feature/task-016-abonnements-sponsoring.
 - Étape 1 : cartographie initiale des mécanismes de commandes, activateurs, Premium historique, boost, campagnes, notifications et catalogue existant.
 - Étape 2 : règles pures ajoutées dans server/lib/agency-subscriptions.js et tests dans test/agency-subscriptions.test.js. CI du commit de correction 14b5e67 : réussite.
