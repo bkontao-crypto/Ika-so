@@ -208,10 +208,11 @@ test("Apporteurs : fermé par défaut, inscription validée, lien, premier appor
     assert.equal((await claim(dora, okB.code)).status, 404);
     assert.ok((await db.query("select 1 from ika_moderation_audit where action like 'REFERRAL_%'")).length >= 5);
 
-    // 12. Supprimer le compte d'un apporteur reste possible (aucune clé étrangère bloquante) ; retours arrière 105 puis 104, puis remigration.
+    // 12. Supprimer le compte d'un apporteur reste possible (aucune clé étrangère bloquante) ; retours arrière 109 (moyens de paiement des
+    // retraits, clé étrangère vers les apporteurs), 105 puis 104, puis remigration.
     await db.query("delete from ika_users where id = $1", [bob.id]);
     assert.equal((await db.query("select 1 from ika_referral_disputes")).length, 0);
-    for (const f of ["105_apporteurs_contestations_down.sql", "104_apporteurs_down.sql"]) await db.query(await readFile(new URL(`../scripts/rollback/${f}`, import.meta.url), "utf8"));
+    for (const f of ["109_demandes_retrait_down.sql", "105_apporteurs_contestations_down.sql", "104_apporteurs_down.sql"]) await db.query(await readFile(new URL(`../scripts/rollback/${f}`, import.meta.url), "utf8"));
     await migrate(db, () => {});
     assert.equal((await db.query("select 1 from ika_referral_disputes")).length, 0);
   } finally {

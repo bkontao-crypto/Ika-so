@@ -2,15 +2,18 @@
 
 Premier fichier à lire pour reprendre une tâche interrompue, même en fin de tâche. L'agent l'écrase (aucun historique ici, 25 lignes au plus), puis commit et push, après chaque étape terminée et avant de lancer la suivante.
 
-- Tâche : aucune en cours. Dernière tâche : suivi de TASK-014, resynchronisation des fiches après la fusion de la fiche des retraits (PR n°77), documentation seule, niveau A
-- Agent et session : Claude (Claude Code, session cloud du 2026-12-01)
-- Branche, PR : `docs/task-014-suivi` (depuis `main` `223ad44`), PR de documentation à fusionner par le propriétaire
+- Tâche : aucune en cours. Dernière tâche : TASK-014 étape 1, demandes de retrait et contrôle du solde, niveau C (migration 109)
+- Agent et session : Claude (Claude Code, session cloud du 2026-12-01), PostgreSQL 16 dans le bac à sable
+- Branche, PR : `feature/task-014-etape1-demandes` (depuis `main` `90c2d58`), PR n°79, à fusionner par le clic du propriétaire
 - Étapes :
-  - [x] verrou vérifié ; aucune PR ouverte ; `main` au commit `223ad44` (PR n°77 fusionnée)
-  - [x] fiche TASK-014, backlog (TASK-013 et TASK-014), `ETAT_REPRISE_AGENT.md`, `SUIVI_EXECUTION.md`, `CURRENT_TASK.md`, `APPROVALS.md` mis à jour
-  - [ ] fusion par le propriétaire
-- Prochaine action exacte : le propriétaire fusionne cette PR, puis autorise ou non l'étape 1 de TASK-014 (« CONTINUER TASK-014 étape 1 », niveau C probable, migration 109 à revérifier) ; l'agent ne code rien sans cette autorisation.
+  - [x] verrou pris ; aucune PR ouverte ; `economie.retraits` existait (098) ; `PAYOUT` et `PROVIDER_FEE` acceptés par la 106
+  - [x] migration 109 et retour arrière : appliquée, retirée, réappliquée, relancée sans effet
+  - [x] règles, service, routes, interrupteur `payouts` coupé par défaut, seuils par devise ; aucun versement, aucune écriture au journal
+  - [x] tests : `npm test` 771/771 (0 échec, 0 ignoré), `stamp-sw:check` à jour ; `test/apporteurs-pg.test.js` adapté (retour arrière 109 avant 104)
+  - [x] `docs/RETRAITS.md`, fiche TASK-014, backlog, `SUIVI_EXECUTION.md`, `ETAT_REPRISE_AGENT.md`, `scripts/rollback/LISEZ-MOI.md` ; verrou relâché
+  - [ ] fusion par le propriétaire (niveau C)
+- Prochaine action exacte : le propriétaire fusionne la PR n°79, puis autorise ou non l'étape 2 (validation et exécution manuelle) ; l'agent ne code rien avant.
 - Modifications locales non poussées : aucune
-- Blocage ou décision attendue de l'utilisateur : autorisation de l'étape 1 ; confirmation réglementaire au Mali (question 7) et reprise des commissions (question 8) avant d'ouvrir les retraits ; formulations d'accord de TASK-012 étapes 1, 3 et 4 à confirmer pour `APPROVALS.md`
-- Points d'attention pour l'agent entrant : documentation seule, ni code ni migration ; aucun `npm test` lancé. Les 9 réponses figuraient déjà dans la fiche (commit `b0aa869`) et concordent avec le message du propriétaire du 2026-12-01 à 00h26 UTC.
+- Blocage ou décision attendue de l'utilisateur : fusion de la PR n°79 ; sauvegarde ou branche Neon avant tout déploiement (106 à 109 s'appliquent au démarrage) ; questions 7 et 8 de la fiche avant d'ouvrir les retraits
+- Points d'attention pour l'agent entrant : un moyen de paiement en attente de vérification n'empêche pas la demande, il empêchera le versement (étape 2) ; seuil de seconde validation stocké mais appliqué à l'étape 2 ; l'étape 2 demandera probablement une migration (lien écriture `PAYOUT` ↔ demande, unicité).
 - Dernière mise à jour (UTC) : 2026-12-01

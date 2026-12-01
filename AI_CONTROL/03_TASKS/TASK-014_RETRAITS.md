@@ -2,7 +2,7 @@
 
 - ID : TASK-014 (numéro proposé dans le backlog)
 - Titre : TASK-002 lot 5 : retraits des bénéficiaires (cahier d'ordonnance §20.1)
-- Statut : fiche fusionnée (PR n°77, 2026-12-01 à 00h27 UTC, commit de fusion `223ad44`) ; les 9 questions ont reçu réponse le 2026-12-01 ; étape 1 `EN ATTENTE D'AUTORISATION` ; aucun code
+- Statut : fiche fusionnée (PR n°77, 2026-12-01 à 00h27 UTC, commit de fusion `223ad44`) ; les 9 questions ont reçu réponse le 2026-12-01 ; étape 1 réalisée, PR n°79 (niveau C) à fusionner par le propriétaire ; étapes 2 à 4 non autorisées
 - Agent actif : aucun
 - Date de préparation : 2026-12-01 (UTC), sur la branche principale au commit `cf8f1a0` (fusion de la PR n°76) ; réponses consignées le même jour
 - Branche : aucune active. Fiche : `docs/task-014-fiche-retraits` ; suivi : `docs/task-014-suivi`
@@ -92,7 +92,7 @@ Tout code et toute migration avant autorisation ; paiement réel ; transactions 
 ## Étapes
 - [x] Fiche rédigée (2026-12-01), décisions de découpage et de mode de paiement du propriétaire consignées
 - [x] Réponses aux questions 1 à 9 (2026-12-01, « je valide tout ») ; questions 7 et 8 : actions du propriétaire en attente (conditions d'ouverture des retraits)
-- [ ] Étape 1 (demande et contrôle du solde) : autorisation à donner
+- [x] Étape 1 (demande et contrôle du solde) : « CONTINUER TASK-014 étape 1 » (2026-12-01, niveau C) ; réalisée sur `feature/task-014-etape1-demandes`, PR n°79 à fusionner par le clic du propriétaire ; `npm test` 771/771 sur PostgreSQL 16 dans le bac à sable de l'agent (0 échec, 0 ignoré), `stamp-sw:check` à jour, migration 109 appliquée, retirée, réappliquée et relancée sans effet. Détail : `docs/RETRAITS.md`
 - [ ] Étape 2 (validation et exécution manuelle) : autorisation à donner
 - [ ] Étapes 3 et 4 : à confirmer puis à autoriser
 
@@ -100,6 +100,9 @@ Tout code et toute migration avant autorisation ; paiement réel ; transactions 
 | Commande | Résultat | Date | Notes |
 |---|---|---|---|
 | Aucune | Non exécuté | 2026-12-01 | Fiche seule, aucun code |
+| `npm test` (PostgreSQL 16.x, bac à sable de l'agent) | 771/771, 0 échec, 0 ignoré | 2026-12-01 | Étape 1 ; `test/payout-rules.test.js` 4/4 et `test/payouts-pg.test.js` 1/1 non ignorés |
+| Migration 109 : appliquée, retour arrière, réappliquée, relancée | Réussi | 2026-12-01 | `scripts/rollback/109_demandes_retrait_down.sql` |
+| `npm run stamp-sw:check` | À jour | 2026-12-01 | Aucun fichier de `public/` modifié |
 
 ## Terminé et vérifié
 Rien. Lecture du dépôt faite le 2026-12-01 : cahier d'ordonnance §3.4, §18 à §20 et §26 ; fiche TASK-012 ; `docs/PORTEFEUILLES.md` ; `ETAT_REPRISE_AGENT.md` et backlog tels que fusionnés par la PR n°76. Le code et les migrations n'ont pas été relus. Aucune PR ouverte à la création de la branche et aucun agent actif.
@@ -108,4 +111,4 @@ Rien. Lecture du dépôt faite le 2026-12-01 : cahier d'ordonnance §3.4, §18 �
 Tout, après autorisation.
 
 ## Prochaine action exacte
-Attendre l'autorisation explicite du propriétaire pour l'étape 1 (niveau C probable, migration 109), par exemple « CONTINUER TASK-014 étape 1 ». Aucun code avant. En parallèle, côté propriétaire : confirmation réglementaire (question 7) et reprise des commissions (question 8) avant d'ouvrir les retraits.
+Le propriétaire fusionne la PR n°79 (étape 1, niveau C). Ensuite, autorisation de l'étape 2 (validation et exécution manuelle ; migration probable pour lier l'écriture `PAYOUT` à la demande, donc niveau C probable). Aucun code de l'étape 2 avant. En parallèle, côté propriétaire : confirmation réglementaire (question 7) et reprise des commissions (question 8) avant d'ouvrir les retraits.

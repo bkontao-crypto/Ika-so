@@ -217,3 +217,12 @@ Une autorisation ne s'étend pas automatiquement à une autre tâche, à la prod
 - Exclusions explicites : aucune fusion par l'agent ; aucun code, aucune migration, aucune modification de `ci.yml`, de la production, de Neon ou de Render ; l'étape 1 de TASK-014 n'est pas autorisée ; réponses aux 9 questions inchangées.
 - Condition : aucun autre agent actif. Vérifié : aucune PR ouverte, branche principale au commit `223ad44` à la création de la branche.
 - Expiration : à la fusion ou à la fermeture de la PR.
+
+### TASK-014 étape 1 : demandes de retrait et contrôle du solde
+- Date : 2026-12-01 (UTC).
+- Formulation : « CONTINUER TASK-014 étape 1 ».
+- Niveau : C (migration 109) : l'agent prépare la PR, le propriétaire fusionne par son clic.
+- Opérations autorisées : branche `feature/task-014-etape1-demandes` ; migration 109 additive et son retour arrière ; service, routes, interrupteur général des retraits coupé par défaut, seuils par devise, permission `economie.retraits` ; tests ; documentation ; fiches de suivi ; ouvrir la PR ; lire le CI.
+- Exclusions explicites : aucune fusion par l'agent ; aucun versement, aucune écriture au journal financier (étape 2) ; aucun écran (étape 3) ; aucun mode via l'API (étape 4) ; aucune modification de la production, de Neon, de Render ni de `ci.yml` ; aucune dépendance ajoutée.
+- Condition : aucun autre agent actif. Vérifié : aucune PR ouverte, branche principale au commit `90c2d58`.
+- Expiration : à la fusion ou à la fermeture de la PR.
