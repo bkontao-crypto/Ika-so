@@ -1361,6 +1361,16 @@ router.get("/staff/owner/places", async (req, res) => { res.setHeader("Cache-Con
   router.post("/me/agency-subscription/orders", async (req, res) => res.status(201).json(await services.agencySubscriptions.createOrder(requireUser(req), {
     planCode: clean(req.body?.planCode, 30), months: req.body?.months, termsVersion: req.body?.termsVersion ?? null,
   })));
+  router.get("/me/campaigns", async (req, res) => { res.setHeader("Cache-Control", "no-store"); res.json(await services.agencySubscriptions.myCampaigns(requireUser(req))); });
+  router.post("/me/campaigns", async (req, res) => res.status(201).json(await services.agencySubscriptions.createCampaign(requireUser(req), {
+    name: clean(req.body?.name, 80), content: clean(req.body?.content, 500), placement: clean(req.body?.placement, 30),
+    city: clean(req.body?.city, 120), neighborhood: clean(req.body?.neighborhood, 120), category: clean(req.body?.category, 80),
+    listingId: clean(req.body?.listingId, 80), imageUrl: clean(req.body?.imageUrl, 500), linkUrl: clean(req.body?.linkUrl, 500),
+    ctaLabel: clean(req.body?.ctaLabel, 40),
+  })));
+  router.post("/me/campaigns/:id/sponsorship-order", async (req, res) => res.status(201).json(await services.agencySubscriptions.createSponsorshipOrder(requireUser(req), {
+    campaignId: id(req), durationDays: req.body?.durationDays, termsVersion: req.body?.termsVersion ?? null,
+  })));
   router.get("/staff/economy/agency-plans", async (req, res) => { res.setHeader("Cache-Control", "no-store"); res.json(await services.agencySubscriptions.adminPlans(requireUser(req))); });
   router.put("/staff/economy/agency-plans/:code", async (req, res) => res.json(await services.agencySubscriptions.updatePlan(requireUser(req), clean(req.params.code, 30), req.body ?? {})));
   router.post("/staff/economy/agency-subscriptions/:id/cancel", async (req, res) => res.json(await services.agencySubscriptions.cancel(requireUser(req), id(req), clean(req.body?.reason, 500))));
