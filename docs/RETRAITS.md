@@ -4,7 +4,8 @@ Cahier d'ordonnance §20.1, §3.4, §18 à §20, §26. Fiche : `AI_CONTROL/03_TA
 
 Un retrait est le **suivi du paiement d'une somme due**, pas un service bancaire. Le portefeuille n'est ni un compte bancaire ni de la monnaie électronique.
 
-## État : étapes 1 à 3 fusionnées ; étape 4 PayDunya en cours
+## État : étapes 1 à 4 fusionnées ; retraits toujours désactivés par défaut
+- **Étape 4 fusionnée (PR n°92)** : PayDunya PUSH est intégré pour Orange Money Mali uniquement en XOF ; Wave et Moov restent manuels. La CI finale n°1191 valide 813/813 tests. Aucun appel fournisseur, paiement réel, test navigateur ni déploiement n'a été réalisé.
 - **Étape 2 livrée derrière interrupteur** : vérification du moyen de paiement, validation, seconde validation du Superadmin au-dessus du seuil, rejet, exécution manuelle avec référence obligatoire, écriture `PAYOUT` négative liée, frais `PROVIDER_FEE` séparés et régularisation par écriture liée en cas d'échec. Aucun appel fournisseur : le mode API reste à l'étape 4.
 - **Coupé par défaut** : réglage `payouts` de `ika_superadmin_settings` absent = aucune demande ni moyen de paiement enregistrable. Rien ne s'ouvre seul après migration, redémarrage ou nouvelle installation.
 - **Avant d'ouvrir les retraits** (décisions du propriétaire du 01/12/2026) : confirmation réglementaire au Mali par un comptable ou un juriste, et reprise des commissions exécutée (`docs/REPRISE_COMMISSIONS_JOURNAL.md`), sinon les soldes sont incomplets.
@@ -56,7 +57,7 @@ Retour arrière : `scripts/rollback/110_retraits_validation_execution_down.sql` 
 
 `economie.retraits` existait déjà (migration 098, « Valider les retraits », délégable). Les interrupteurs `payout_manual` et `payout_provider` restent `false` par défaut. Le réglage `payout_provider` est géré à l'étape 4.
 
-## Étape 4 — API fournisseur PayDunya (en cours, 2026-12-01)
+## Étape 4 — API fournisseur PayDunya (fusionnée par PR n°92, 2026-12-01)
 
 ### Périmètre autorisé
 - Fournisseur retenu : PayDunya PUSH.
@@ -88,6 +89,6 @@ Retour arrière : `scripts/rollback/110_retraits_validation_execution_down.sql` 
 | `POST /api/webhooks/paydunya/payouts` | callback public authentifié | Vérifie le hash, puis déclenche un Check Status serveur |
 
 ## Tests
-CI GitHub PR n°92, workflow n°1180 : `npm ci` réussi, `npm run stamp-sw:check` réussi, `npm test` 813/813, 0 échec, 0 ignoré. Aucun appel réel à PayDunya. `test/paydunya-payouts.test.js`, `test/paydunya-payout-config.test.js`, `test/paydunya-payout-service.test.js`, `test/paydunya-payout-ui.test.js` couvrent le client et les garde-fous simulés.
+CI GitHub PR n°92 : workflow n°1180 réussi sur le SHA de code `5bd7378a85f8f17432b5b0fc6ca65e20509aaa3b`, puis workflow n°1191 réussi sur le HEAD final `bfb20c38062e58f244fcde0acce1e9cadaac7556` après les mises à jour documentaires. Sur le workflow n°1191 : `npm ci`, `npm run stamp-sw:check`, `npm test` 813/813, 0 échec, 0 ignoré. PR n°92 fusionnée le 2026-12-01 à 05:43 UTC, commit `496fa62a5bbc87afcc34cba0605f3f83a59833ee`. Aucun appel réel à PayDunya ; la fusion ne vaut pas validation opérationnelle du fournisseur. `test/paydunya-payouts.test.js`, `test/paydunya-payout-config.test.js`, `test/paydunya-payout-service.test.js`, `test/paydunya-payout-ui.test.js` couvrent le client et les garde-fous simulés.
 
 `test/payout-rules.test.js` (règles pures) et `test/payouts-pg.test.js` (PostgreSQL et Express réels) : coupé par défaut, droits, délégation sans l'interrupteur, confirmation et audit, moyen de paiement, seuils, solde par devise et essai/réel, doublon, cinq demandes simultanées (une seule passe), annulation, apporteur suspendu, aucune écriture au journal, historique en ajout seul, contraintes de la base.
