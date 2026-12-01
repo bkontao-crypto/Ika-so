@@ -1320,7 +1320,7 @@ export function createStats({ db, accounts, analytics = null, clock = () => new 
           "select coalesce(sum(duration_days * quantity), 0)::int as days from ika_order_items where order_id = $1",
           [c.sponsorship_order_id],
         );
-        if (!period?.days || period.days < 1) throw conflict("La durée payée de cette campagne est introuvable.");
+        if (!period?.days || period.days < 1) throw badRequest("La durée payée de cette campagne est introuvable.");
         await db.query(
           "update ika_campaigns set status = 'ACTIVE', starts_at = now(), ends_at = now() + ($2::text || ' days')::interval where id = $1",
           [campaignId, period.days],
