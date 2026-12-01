@@ -3,6 +3,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
+import { spawnSync } from "node:child_process";
 
 const root = path.resolve(import.meta.dirname, "..");
 const read = (p) => fs.readFileSync(path.join(root, p), "utf8");
@@ -32,4 +33,11 @@ test("les interfaces n'activent aucun flux de commission, portefeuille ou retrai
   }
   assert.match(page, /Aucune commission n'est calculée ou exigible/);
   assert.match(admin, /aucun calcul ni paiement de commission/i);
+});
+
+test("les nouveaux modules et leurs points d'entrée sont syntaxiquement valides", () => {
+  for (const file of ["public/js/pages/transactions.js", "public/js/owner/v-transactions.js", "public/js/owner/main.js", "public/js/app.js"]) {
+    const result = spawnSync(process.execPath, ["--check", path.join(root, file)], { encoding: "utf8" });
+    assert.equal(result.status, 0, `${file}: ${result.stderr || result.stdout}`);
+  }
 });
