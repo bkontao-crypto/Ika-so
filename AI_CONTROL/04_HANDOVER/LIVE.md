@@ -9,5 +9,6 @@
 - Notifications : canaux internes/email/SMS ; WhatsApp uniquement avec modèle Meta dédié configuré et consentement utilisateur.
 - Produits initiaux : Standard 5 000, Professionnelle 15 000, Entreprise 30 000 FCFA/mois ; sponsoring 3/7/15/30 jours à 1 000/2 000/3 500/5 000 FCFA. Tous inactifs par défaut.
 - CI : workflow 1518 réussi sur HEAD `8569f86` : `stamp-sw:check` et `npm test` réussis ; workflow 1520 en cours sur la mise à jour documentaire. Les workflows précédents ont permis de corriger l'apostrophe SQL, les effets de bord du trigger d'audit, la chronologie des tests et la marque codée en dur.
+- Décision propriétaire : aucun changement de formule avant l'échéance contractuelle exacte ; un autre plan devient commandable dès l'expiration, même pendant la grâce ; renouvellement de la même formule possible avant l'échéance. Garde appliquée à la création, validation et activation ; tests unitaires et PostgreSQL mis à jour.
 - Aucun changement Neon/Render, aucune migration exécutée sur une base réelle, aucune activation commerciale réelle, aucune fusion et aucun déploiement.
 - Prochaine action : lire la CI du HEAD courant ; corriger les derniers écarts ; terminer l'affichage des placements contextuels et la recette navigateur.
