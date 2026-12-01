@@ -132,9 +132,9 @@ test("les actions des écrans existent côté serveur (méthode et chemin)", () 
 
 test("écran de l'équipe : toute écriture est un PUT ou un POST avec confirmation, aucune suppression, aucun versement réel", () => {
   assert.doesNotMatch(view, /method:\s*"(DELETE|PATCH)"/);
-  assert.equal((view.match(/method:\s*"PUT"/g) ?? []).length, 3, "interrupteur général, mode manuel, seuils");
+  assert.equal((view.match(/method:\s*"PUT"/g) ?? []).length, 4, "interrupteur général, mode manuel, mode fournisseur, seuils");
   assert.equal((view.match(/method:\s*"POST"/g) ?? []).length, 2, "décisions et vérification du moyen de paiement");
-  assert.equal((view.match(/confirm: true/g) ?? []).length, 5, "chaque écriture part avec confirm: true");
+  assert.equal((view.match(/confirm: true/g) ?? []).length, 6, "chaque écriture part avec confirm: true");
   assert.match(view, /confirmDialog\(/);
   assert.match(view, /formDialog\(/);
   assert.match(view, /Aucune somme ne se paie depuis cet écran/);
