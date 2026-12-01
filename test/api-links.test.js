@@ -24,6 +24,12 @@ routes.push(...[...fs.readFileSync(path.join(root, "server/routes/economy-journa
 const walletRoutes = fs.readFileSync(path.join(root, "server/routes/economy-wallets.js"), "utf8");
 assert.doesNotMatch(walletRoutes, /router\.(post|put|delete|patch)\(/, "les routes des portefeuilles restent en lecture seule");
 routes.push(["GET", "/me/wallet"], ["GET", "/staff/economy/wallets"], ["GET", "/staff/economy/wallets/:partnerId"]);
+// Routes des retraits (TASK-014) : un seul fichier, deux routeurs montés dans server/app.js sous /api/me/payouts (apporteur) et
+// /api/staff/economy/payouts (équipe). Le fichier est découpé au second routeur pour ne pas mélanger les deux préfixes.
+const payoutSource = fs.readFileSync(path.join(root, "server/routes/economy-payouts.js"), "utf8");
+const [payoutMe, payoutStaff] = payoutSource.split("export function buildStaffPayoutRoutes");
+const payoutRoutes = (source, prefix) => [...source.matchAll(/router\.(get|post|put|delete|patch)\(\s*"([^"]+)"/g)].map((m) => [m[1].toUpperCase(), `${prefix}${m[2] === "/" ? "" : m[2]}`]);
+routes.push(...payoutRoutes(payoutMe, "/me/payouts"), ...payoutRoutes(payoutStaff, "/staff/economy/payouts"));
 const seg = (p) => p.split("/").filter(Boolean);
 const exists = (method, p) => routes.some(([rm, rp]) => rm === method && seg(rp).length === seg(p).length && seg(rp).every((s, i) => s.startsWith(":") || seg(p)[i].startsWith(":") || s === seg(p)[i]));
 
