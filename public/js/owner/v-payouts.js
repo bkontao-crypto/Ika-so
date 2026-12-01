@@ -5,6 +5,7 @@
 // Le mode via le fournisseur (étape 4) n'existe pas.
 import { api, h, panel, pill, errorBox, table, skeletons, toast, fail, confirmDialog, formDialog, openDrawer } from "./ui.js";
 import { whenText } from "./journal-format.js";
+import { brand } from "../core/brand.js";
 import {
   ACTION_LABEL, EVENT_LABEL, FILTERS, METHOD_STATUS_LABEL, METHOD_STATUS_TONE, STATUS_LABEL, STATUS_TONE,
   fromMinor, money, needsSecond, parseFee, rowActions, toMinor, unitLabel,
@@ -17,7 +18,6 @@ const CLOSE_MANUAL = "Plus aucun versement ne pourra être enregistré. Les dema
 
 export function payoutsView(ctx) {
   const view = h("div", { class: "view stack" });
-  view.style.setProperty("grid-template-columns", "minmax(0,1fr)"); // colonne bornée : le tableau défile dans son cadre au lieu d'élargir la page
   const settingsBox = h("div", { class: "stack" });
   const limitsBox = h("div", { class: "grow" });
   const listBox = h("div", { class: "grow" }); // « grow » (min-width: 0) : le tableau défile dans son cadre
@@ -116,7 +116,7 @@ export function payoutsView(ctx) {
         row("Apporteur", `${who(r)} · ${r.partner?.id ?? "—"}`),
         row("Moyen de paiement", means(r)),
         r.paymentReference ? row("Référence de la transaction", r.paymentReference) : null,
-        r.fee > 0 ? row("Frais du fournisseur (absorbés par IKA SÔ)", money(r.fee, r.currency)) : null,
+        r.fee > 0 ? row("Frais du fournisseur (absorbés par ${brand()})", money(r.fee, r.currency)) : null,
         r.approvedBy ? row("Validée par", at(r.approvedBy, r.approvedAt)) : null,
         r.secondApprovedBy ? row("Seconde validation par", at(r.secondApprovedBy, r.secondApprovedAt)) : null,
         r.paidBy ? row("Versement enregistré par", at(r.paidBy, r.paidAt)) : null,
@@ -175,7 +175,7 @@ export function payoutsView(ctx) {
     const unit = unitLabel(r.currency);
     const v = await formDialog(`Enregistrer le versement ${r.reference}`, [
       { name: "reference", label: "Référence de la transaction de l'opérateur", required: true, min: 4, max: 80, hint: "Obligatoire : 4 à 80 caractères (lettres, chiffres, espace, point, tiret, tiret bas, barre oblique). Une référence ne sert qu'une fois." },
-      { name: "fee", label: `Frais de l'opérateur (${unit}), facultatif`, hint: "Absorbés par IKA SÔ et écrits à part au journal. Laisser vide s'il n'y en a pas." },
+      { name: "fee", label: `Frais de l'opérateur (${unit}), facultatif`, hint: `Absorbés par ${brand()} et écrits à part au journal. Laisser vide s'il n'y en a pas.` },
       { name: "note", label: "Note (facultatif)", type: "textarea" },
     ], {
       submit: "Enregistrer le versement",
