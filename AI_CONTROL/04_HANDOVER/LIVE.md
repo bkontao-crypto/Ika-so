@@ -1,11 +1,16 @@
 # Carte de relais
 
-- Statut : TASK-015 en cours sur `feature/task-015-transactions`.
-- Étape 1 réalisée dans le dépôt : règles métier pures des dossiers location/vente, validation par justificatifs et transitions de statuts ; verrou commission explicite (payeur agence/propriétaire, bénéficiaire IKA SÔ, taux/montant nuls, aucune exigibilité).
-- Fichiers : `server/lib/transaction-rules.js`, `test/transaction-rules.test.js`, `AI_CONTROL/03_TASKS/TASK-015_TRANSACTIONS.md`.
-- Tests : fichier de tests ajouté ; non exécuté localement dans cette session. - CI initiale : 817/818 tests ; échec isolé dans le nouveau test TASK-015, causé par une regex de date trop échappée. Correction appliquée au commit `85413ba0135de477bd4298b14d5b4efc7f10e08f` ; deux exécutions CI (push et PR) sont en cours, résultat final non encore disponible.
-- Garde-fou juridique : aucune commission calculée, exigible, inscrite au journal ou payable avant avis juridique professionnel préalable au Mali et validation du barème.
-- Étapes restantes : persistance, service/routes, permissions, justificatifs privés, interfaces, tests d'intégration et recette.
-- Migration : aucun SQL ajouté ni exécuté. Prérequis de sauvegarde/restauration non démontrés ; toute migration reste bloquée jusqu'à preuve de ces prérequis.
-- Retraits toujours désactivés ; aucun paiement, déploiement, Neon ou Render.
-- Fusion réservée au propriétaire (niveau C dès qu'une migration est incluse).
+- Statut : TASK-015 phase 2 EN COURS sur `feature/task-015-persistence-api`.
+- Étape 1 : PR n°95 fusionnée ; règles pures et tests ajoutés dans `server/lib/transaction-rules.js` et `test/transaction-rules.test.js` ; CI après fusion vérifiée (workflow 46665181360).
+- Phase 2 préparée :
+  - `migrations/112_transactions.sql` : tables dossiers, historique, justificatifs ; additive, non exécutée.
+  - `server/services/transactions.js` : création liée à l'annonce, accès des parties, confirmations, justificatifs, transitions du personnel.
+  - `server/routes/transactions.js` : API authentifiée, téléchargement privé et file de traitement du personnel.
+  - `server/services/index.js` et `server/app.js` : branchement du service et des routes.
+  - `test/transactions-pg.test.js` : test d'intégration PostgreSQL/Express préparé.
+- Stockage : réutilisation de `stored_files` déjà présent, avec accès documentaire via route authentifiée ; pas de fichier public.
+- Commission : PENDING, taux/montant NULL, due/payable false ; aucun lien vers le journal financier ou les portefeuilles.
+- Sauvegarde/restauration : utilisateur confirme l'avoir réalisée sur une base jetable ; preuve non auditée indépendamment dans cette session.
+- Tests phase 2 : non exécutés localement ; CI à lancer sur la PR.
+- À faire : revue de sécurité et cohérence, CI, corrections, puis phase interfaces si autorisée.
+- Interdictions : ne pas exécuter migration 112, ne pas toucher Neon/Render/production, ne pas fusionner, ne pas déployer, ne pas activer les retraits, ne créer aucune commission.
