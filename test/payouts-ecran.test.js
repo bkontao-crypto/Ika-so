@@ -130,14 +130,14 @@ test("les actions des écrans existent côté serveur (méthode et chemin)", () 
   for (const a of ["approve", "second-approve", "reject", "execute", "fail"]) assert.match(view, new RegExp(`post\\(r, "${a}"`), `action non branchée : ${a}`);
 });
 
-test("écran de l'équipe : toute écriture est un PUT ou un POST avec confirmation, aucune suppression, aucun versement réel", () => {
+test("écran de l'équipe : toute écriture est confirmée, aucun versement manuel sans référence, PayDunya limité et contrôlé", () => {
   assert.doesNotMatch(view, /method:\s*"(DELETE|PATCH)"/);
   assert.equal((view.match(/method:\s*"PUT"/g) ?? []).length, 4, "interrupteur général, mode manuel, mode fournisseur, seuils");
   assert.equal((view.match(/method:\s*"POST"/g) ?? []).length, 2, "décisions et vérification du moyen de paiement");
   assert.equal((view.match(/confirm: true/g) ?? []).length, 6, "chaque écriture part avec confirm: true");
   assert.match(view, /confirmDialog\(/);
   assert.match(view, /formDialog\(/);
-  assert.match(view, /Aucune somme ne se paie depuis cet écran/);
+  assert.match(view, /PayDunya ne paie que Orange Money Mali après confirmation du statut par l'API/);
   assert.match(view, /ni de la monnaie électronique/);
   assert.match(view, /Non disponible/);
   assert.match(view, /pill\("warn", "Essai"\)/);
