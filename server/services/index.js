@@ -31,6 +31,7 @@ import { createModules } from "../lib/modules.js";
 import { createActivations } from "./activations.js";
 import { createMonetization } from "./monetization.js";
 import { createOrders } from "./orders.js";
+import { createAgencySubscriptions } from "./agency-subscriptions.js";
 import { createRevenueSplit } from "./revenue-split.js";
 import { createReferrals } from "./referral.js";
 import { createReferralJournal } from "./referral-journal.js";
@@ -66,7 +67,10 @@ export function createServices({ db, config, sendSms, paymentProvider, notifiers
   const ctx = { db, config, sendSms, sendEmail, paymentProvider, notifiers };
   const accounts = createAccounts(ctx);
   const trust = createTrust(ctx, accounts);
+  let agencySubscriptions = null;
   const listingCap = async (userId) => {
+    const benefits = await agencySubscriptions?.benefitsFor(userId);
+    if (Number.isSafeInteger(benefits?.listingCap) && benefits.listingCap >= 0) return benefits.listingCap;
     const r = await ruleExceptions.official();
     if (!r.listingCapIndividual && !r.listingCapAgency) return 0;
     const type = (await db.query("select type from ika_advertiser_applications where user_id = $1 and status = 'APPROVED' order by created_at desc limit 1", [userId]))[0]?.type;
@@ -146,7 +150,8 @@ export function createServices({ db, config, sendSms, paymentProvider, notifiers
   const referrals = createReferrals({ db, accounts, monetization, superadminSettings, moderationAudit, logger, notify: (userId, note) => engagement.notify(userId, note), journal: referralJournal });
   const revenueSplit = createRevenueSplit({ db, accounts });
   const orders = createOrders({ db, accounts, monetization, payments, notify: (userId, note) => engagement.notify(userId, note), referrals, revenueSplit });
-  registerEconomyActivators({ orders, payments });
+  agencySubscriptions = createAgencySubscriptions({ db, accounts, monetization, orders, moderationAudit, notify: (userId, note) => engagement.notify(userId, note) });
+  registerEconomyActivators({ orders, payments, agencySubscriptions });
   const ownerDelegations = createOwnerDelegations({ db, accounts });
   const requestsHub = createRequestsHub({ db, ownerDelegations, notify: (userId, note) => engagement.notify(userId, note) });
   const social = createSocial({ db, accounts, notify: engagement.notify });
@@ -173,7 +178,7 @@ export function createServices({ db, config, sendSms, paymentProvider, notifiers
   const featuredRequests = createFeaturedRequests({ db, accounts, moderation, notify: (userId, note) => engagement.notify(userId, note), getPolicy: () => superadminSettings.get(POLICY_KEY) });
   const activations = createActivations({ db, config, accounts, superadminSettings, ruleExceptions, ownerCenter, starBadge, analytics, consentServices, moderationAudit });
 
-  return { monetization, orders, revenueSplit, referrals, referralJournal, publicationCredits, activations, social, alerts, discover, ruleExceptions, userCenter, requestsHub, featuredRequests, premiumRequests, starBadge, superadminSettings, consentServices, modules, db, whatsapp, crm, moderationAudit, accounts, listings, listingExpiry, properties, transactions, moderation, trust, engagement, imports, seo, payments, rights, reviews, notifier, geo, advertiserProfiles, analytics, stats, homepageSettings, siteHeader, homeForms, partners, places, ownerCenter, observatory, ownerDelegations, permissionGrants, advertiserCenter, advertiserApplications, contactCentral, centralDesk };
+  return { monetization, orders, agencySubscriptions, revenueSplit, referrals, referralJournal, publicationCredits, activations, social, alerts, discover, ruleExceptions, userCenter, requestsHub, featuredRequests, premiumRequests, starBadge, superadminSettings, consentServices, modules, db, whatsapp, crm, moderationAudit, accounts, listings, listingExpiry, properties, transactions, moderation, trust, engagement, imports, seo, payments, rights, reviews, notifier, geo, advertiserProfiles, analytics, stats, homepageSettings, siteHeader, homeForms, partners, places, ownerCenter, observatory, ownerDelegations, permissionGrants, advertiserCenter, advertiserApplications, contactCentral, centralDesk };
 }
 
 export { createTwilioSender } from "../lib/sms.js";
