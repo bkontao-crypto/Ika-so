@@ -3,7 +3,7 @@
 ## Autorisation
 - Développement autorisé par le propriétaire le 2026-12-01 : « Commencez le développement ».
 - Priorité confirmée : suspendre la recette visuelle TASK-015 et avancer TASK-016.
-- Niveau A pour travaux sans migration ; niveau C obligatoire pour toute migration, dépendance, production ou fusion.
+- Niveau A pour travaux sans migration ; niveau C explicitement accordé le 2026-12-01 pour créer la migration additive 113 et son rollback uniquement dans la branche dédiée. Production, base réelle, activation commerciale, fusion et déploiement exclus.
 - Aucune fusion, activation commerciale, exécution de migration, modification Neon/Render ou déploiement n'est autorisé par cette demande.
 
 ## Périmètre
@@ -45,7 +45,7 @@
 ## Découpage et garde-fous
 1. Audit ciblé du schéma, services, routes, permissions, notifications et UI.
 2. Construire les règles pures et leurs tests sans modifier le schéma.
-3. Préparer séparément toute migration additive et son rollback. Niveau C : attendre une autorisation distincte avant d'écrire ou d'exécuter une migration.
+3. Migration 113 additive et rollback préparés après accord niveau C ; l'exécution sur une base réelle reste interdite sans autorisation distincte.
 4. Implémenter services/API et contrôles serveur après approbation des prérequis de schéma.
 5. Réaliser l'interface client et l'administration Superadmin.
 6. Tests PostgreSQL isolés, non-régression, permissions négatives, paiements idempotents, expirations, restauration, rotation et responsive.
@@ -59,10 +59,12 @@
 - Expiration/suspension ne supprime aucune annonce, profil, commande ni historique.
 - Permissions côté serveur, refus par défaut.
 - Webhooks signés et idempotents ; aucun service activé avant confirmation fournisseur.
-- Aucun jeu de données réel, activation commerciale, migration réelle ni déploiement.
+- Aucun jeu de données réel, aucune migration exécutée sur une base réelle, aucune activation commerciale ni déploiement.
 
 ## État
 - Branche : feature/task-016-abonnements-sponsoring.
 - Étape 1 : cartographie initiale des mécanismes de commandes, activateurs, Premium historique, boost, campagnes, notifications et catalogue existant.
-- Étape 2 : règles pures ajoutées dans server/lib/agency-subscriptions.js et tests dans test/agency-subscriptions.test.js ; exécution locale non faite, CI en attente.
-- Aucune migration créée ; dernière migration connue 112 ; numéro suivant à confirmer dans migrations/ et toutes les branches/PR avant toute proposition.
+- Étape 2 : règles pures ajoutées dans server/lib/agency-subscriptions.js et tests dans test/agency-subscriptions.test.js. CI du commit de correction 14b5e67 : réussite.
+- Étape 3 : migration 113 et rollback ajoutés ; produits AGENCY_* et SPONSOR_CAMPAIGN_* initialisés inactifs ; plans Standard/Professionnelle/Entreprise créés avec avantages configurables vides ; abonnements, périodes, événements et données de rotation sponsoring ajoutés.
+- Test d'intégration : test/agency-subscriptions-pg.test.js couvre application, valeurs fermées par défaut, idempotence, rollback protégé puis réapplication ; résultat CI du dernier commit à vérifier.
+- Aucune exécution sur base réelle, aucune activation, aucune fusion, aucun déploiement.
