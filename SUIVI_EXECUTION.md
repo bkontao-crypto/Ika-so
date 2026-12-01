@@ -142,6 +142,8 @@ Décision du 27 novembre 2026 (après audit) : tout reste activé par défaut et
 
 - 30 novembre 2026 : **TASK-013, documentation seule** (branche `docs/task-013-resync-ordonnance`, depuis `main` `4b081ac`). Tableau « Système économique » remis en accord avec l'historique des PR : TASK-012 étape 2 (PR n°71) passée en fusionnée ; lignes ajoutées pour TASK-012 étapes 1, 3 et 4 (PR n°68, n°72, n°74) ; PR n°64 et n°65 notées sur les étapes 3 et 4 de TASK-011 ; ligne « 5 lots 3 à 6 : À FAIRE » remplacée par les lots 5 et 6 ; ligne « 6 à 7 » séparée. Aucun code, aucune migration, aucun test relancé. Les résultats chiffrés des lignes de TASK-011 viennent du backlog et de ce suivi, non revus par l'agent.
 
+- 1er décembre 2026 : **TASK-014 étape 3 — écrans des retraits, fusionnée et CI vérifiée** (PR n°90, commit de fusion `7d3523a`). Écrans Owner Center « Retraits » et espace apporteur « Mes retraits », formats et branchements ; aucun fichier serveur, aucune migration ni dépendance ajoutée. GitHub Actions après fusion, workflow n°1087 sur le SHA `976659d` : `npm ci` réussi, `npm run stamp-sw:check` réussi, `npm test` 796/796, 0 échec, 0 ignoré. Recette navigateur (clair/sombre, ordinateur/mobile, état vide) non exécutée ; aucun déploiement, paiement réel ni changement de production. Étape 4 (API fournisseur) non autorisée.
+
 ## 8. Règles de mise à jour
 
 À chaque intervention significative :
