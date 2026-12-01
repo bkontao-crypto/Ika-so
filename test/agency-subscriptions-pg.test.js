@@ -1,7 +1,6 @@
 // TASK-016 : schéma PostgreSQL des abonnements agences et du sponsoring, avec rollback protégé.
 import test from "node:test";
 import assert from "node:assert/strict";
-import { once } from "node:events";
 import { readFile } from "node:fs/promises";
 
 const url = process.env.DATABASE_URL_TEST;
