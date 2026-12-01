@@ -135,7 +135,7 @@ export async function transactionsPage() {
       }))
         : h("p", { class: "tx-muted" }, "Aucun historique disponible.");
       const proofForm = ["VALIDATED", "CANCELLED"].includes(item.status) ? null : proofUploader(id);
-      const confirmButton = item.canConfirm ? h("button", { class: "btn btn-primary", type: "button", onClick: async (event) => {
+      const confirmButton = item.canConfirm && !["VALIDATED", "CANCELLED"].includes(item.status) ? h("button", { class: "btn btn-primary", type: "button", onClick: async (event) => {
         event.currentTarget.disabled = true;
         try { await api(`/me/transactions/${encodeURIComponent(id)}/confirm`, { method: "POST", body: {} }); toast("Votre confirmation a été enregistrée."); await reload(); await openDetail(id); }
         catch (error) { fail(error); event.currentTarget.disabled = false; }
