@@ -45,7 +45,7 @@ export function transactionDraftErrors(input) {
   if (!ID.test(text(v.counterpartyId))) errors.push("Identifiant du locataire ou acheteur obligatoire.");
   if (!Number.isSafeInteger(v.declaredAmount) || v.declaredAmount <= 0) errors.push("Montant déclaré invalide : un entier positif est attendu.");
   if (!CURRENCY.test(text(v.currency))) errors.push("Devise invalide.");
-  if (v.concludedAt != null && (typeof v.concludedAt !== "string" || !/^\\d{4}-\\d{2}-\\d{2}$/.test(v.concludedAt) || Number.isNaN(Date.parse(v.concludedAt)))) {
+  if (v.concludedAt != null && (typeof v.concludedAt !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(v.concludedAt) || Number.isNaN(Date.parse(v.concludedAt)))) {
     errors.push("Date de conclusion invalide.");
   }
   return errors;
