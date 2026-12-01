@@ -1,0 +1,395 @@
+// TASK-016 — service des abonnements agences : droits, commandes, périodes, audit et échéances.
+import {
+  AGENCY_DURATIONS_MONTHS, AGENCY_GRACE_DAYS, AGENCY_PLAN_CODES,
+  agencySubscriptionAllowsBenefits, agencySubscriptionStatus,
+  assertProgressiveAgencyBenefits, renewedAgencyEnd,
+} from "../lib/agency-subscriptions.js";
+import { badRequest, conflict, forbidden, notFound } from "../lib/errors.js";
+
+const DAY_MS = 86_400_000;
+const iso = (value) => value instanceof Date ? value.toISOString() : value ?? null;
+const PLAN_PRODUCT = Object.freeze({
+  STANDARD: "AGENCY_STANDARD",
+  PROFESSIONNELLE: "AGENCY_PROFESSIONNELLE",
+  ENTREPRISE: "AGENCY_ENTREPRISE",
+});
+const planFromProduct = (code) => Object.keys(PLAN_PRODUCT).find((key) => PLAN_PRODUCT[key] === code) ?? null;
+const object = (value) => value && typeof value === "object" && !Array.isArray(value) ? value : null;
+const amount = (value) => {
+  const n = Number(value);
+  if (!Number.isSafeInteger(n) || n < 0 || n > 1_000_000_000) throw badRequest("Tarif mensuel invalide.");
+  return n;
+};
+
+export function createAgencySubscriptions({ db, accounts, monetization, orders, moderationAudit, notify = null, now = () => new Date() }) {
+  async function requireAgency(userId) {
+    const categories = await monetization.categoriesOf(userId);
+    if (!categories.includes("AGENCY")) throw forbidden("Cette formule est réservée aux comptes agence.");
+    return true;
+  }
+
+  async function planRows() {
+    return db.query(
+      `select p.code, p.label, p.rank, p.product_code, p.benefits, p.active,
+              cp.amount, cp.currency, cp.active as product_active, cp.terms_version, cp.country_code
+         from ika_agency_plans p join ika_commercial_products cp on cp.code = p.product_code
+        order by p.rank`,
+    );
+  }
+
+  async function availablePlans(userId) {
+    await requireAgency(userId);
+    const rows = await planRows();
+    const out = [];
+    for (const p of rows) {
+      if (!p.active || !p.product_active) continue;
+      const decision = await monetization.check(userId, {
+        module: "SUBSCRIPTIONS", productCode: p.product_code,
+        country: p.country_code, termsVersion: p.terms_version,
+      });
+      if (!decision.allowed) continue;
+      out.push({
+        code: p.code, label: p.label, rank: p.rank, monthlyAmount: Number(p.amount),
+        currency: p.currency, benefits: p.benefits ?? {}, productCode: p.product_code,
+        termsVersion: p.terms_version, durationsMonths: [...AGENCY_DURATIONS_MONTHS],
+      });
+    }
+    return out;
+  }
+
+  async function currentFor(userId) {
+    const [row] = await db.query(
+      `select s.*, p.label as plan_label, p.rank as plan_rank, p.benefits,
+              cp.amount as monthly_amount, cp.currency
+         from ika_agency_subscriptions s
+         join ika_agency_plans p on p.code = s.plan_code
+         join ika_commercial_products cp on cp.code = p.product_code
+        where s.agency_user_id = $1 and s.status <> 'CANCELLED'
+        order by s.created_at desc limit 1`,
+      [userId],
+    );
+    if (!row) return null;
+    const status = agencySubscriptionStatus({ startsAt: row.starts_at, endsAt: row.ends_at, status: row.status, now: now() });
+    return {
+      id: row.id, planCode: row.plan_code, planLabel: row.plan_label, planRank: row.plan_rank,
+      status, startsAt: iso(row.starts_at), endsAt: iso(row.ends_at), graceEndsAt: iso(row.grace_ends_at),
+      monthlyAmount: Number(row.monthly_amount), currency: row.currency,
+      benefits: agencySubscriptionAllowsBenefits(status) ? row.benefits ?? {} : {},
+      benefitsAvailable: agencySubscriptionAllowsBenefits(status), lastOrderId: row.last_order_id,
+    };
+  }
+
+  async function mine(userId) {
+    await requireAgency(userId);
+    const [current, periods] = await Promise.all([
+      currentFor(userId),
+      db.query(
+        `select p.id, p.order_id, p.plan_code, a.label as plan_label, p.duration_months,
+                p.monthly_amount, p.total_amount, p.currency, p.starts_at, p.ends_at, p.status, p.created_at
+           from ika_agency_subscription_periods p
+           left join ika_agency_plans a on a.code = p.plan_code
+           join ika_agency_subscriptions s on s.id = p.subscription_id
+          where s.agency_user_id = $1 order by p.created_at desc limit 30`,
+        [userId],
+      ),
+    ]);
+    return {
+      current,
+      history: periods.map((p) => ({
+        id: p.id, orderId: p.order_id, planCode: p.plan_code, planLabel: p.plan_label ?? p.plan_code,
+        durationMonths: p.duration_months, monthlyAmount: Number(p.monthly_amount),
+        totalAmount: Number(p.total_amount), currency: p.currency,
+        startsAt: iso(p.starts_at), endsAt: iso(p.ends_at), status: p.status, createdAt: iso(p.created_at),
+      })),
+    };
+  }
+
+  async function createOrder(userId, { planCode, months, termsVersion = null } = {}) {
+    await requireAgency(userId);
+    const code = String(planCode ?? "").trim().toUpperCase();
+    if (!AGENCY_PLAN_CODES.includes(code)) throw badRequest("Formule agence inconnue.");
+    const duration = Number(months);
+    if (!AGENCY_DURATIONS_MONTHS.includes(duration)) throw badRequest("Choisissez 1, 3, 6 ou 12 mois.");
+    const [plan] = await db.query(
+      `select p.code, p.active, cp.code as product_code, cp.country_code, cp.terms_version, cp.active as product_active
+         from ika_agency_plans p join ika_commercial_products cp on cp.code = p.product_code
+        where p.code = $1`,
+      [code],
+    );
+    if (!plan || !plan.active || !plan.product_active) throw conflict("Cette formule agence n'est pas disponible à l'achat.");
+    const current = await currentFor(userId);
+    if (current && current.benefitsAvailable && current.planCode !== code) {
+      throw conflict("Le changement de formule pendant une période active doit être validé par le Superadmin. Vous pouvez renouveler votre formule actuelle.");
+    }
+    return orders.createOrder(userId, {
+      productCode: plan.product_code, country: plan.country_code, quantity: 1,
+      durationMonths: duration, termsVersion: termsVersion == null ? plan.terms_version : Number(termsVersion),
+    });
+  }
+
+  async function validateOrder(q, userId, target, product) {
+    await requireAgency(userId);
+    if (target) throw badRequest("Un abonnement agence concerne le compte, pas une annonce.");
+    const code = planFromProduct(product?.code);
+    if (!code) throw badRequest("Produit d'abonnement agence inconnu.");
+    const [plan] = await q.query(
+      `select p.code, p.active, cp.active as product_active
+         from ika_agency_plans p join ika_commercial_products cp on cp.code = p.product_code
+        where p.code = $1 and p.product_code = $2`,
+      [code, product.code],
+    );
+    if (!plan || !plan.active || !plan.product_active) throw conflict("Cette formule agence n'est plus disponible.");
+    const [current] = await q.query(
+      "select plan_code, status, starts_at, ends_at from ika_agency_subscriptions where agency_user_id = $1 and status <> 'CANCELLED' order by created_at desc limit 1",
+      [userId],
+    );
+    if (current) {
+      const status = agencySubscriptionStatus({ startsAt: current.starts_at, endsAt: current.ends_at, status: current.status, now: now() });
+      if (agencySubscriptionAllowsBenefits(status) && current.plan_code !== code) {
+        throw conflict("Le changement de formule pendant une période active doit être validé par le Superadmin.");
+      }
+    }
+  }
+
+  async function activateOrder(tx, order, items) {
+    if (items.length !== 1) throw conflict("Une commande agence doit contenir une seule formule.");
+    const item = items[0];
+    const planCode = planFromProduct(item.product_code);
+    const months = Number(item.duration_months);
+    if (!planCode || !AGENCY_DURATIONS_MONTHS.includes(months) || Number(item.quantity) !== 1) {
+      throw conflict("La ligne de commande agence est incomplète.");
+    }
+    const [plan] = await tx.query(
+      `select p.code, p.label, p.active, p.benefits, cp.amount, cp.currency, cp.active as product_active
+         from ika_agency_plans p join ika_commercial_products cp on cp.code = p.product_code
+        where p.code = $1 and p.product_code = $2 for update of p`,
+      [planCode, item.product_code],
+    );
+    if (!plan || !plan.active || !plan.product_active) throw conflict("La formule agence n'est plus active.");
+    const monthly = Number(plan.amount);
+    const total = monthly * months;
+    if (!Number.isSafeInteger(total) || total !== Number(item.line_amount) || total !== Number(order.total_amount)
+      || plan.currency !== item.currency || plan.currency !== order.currency) {
+      throw conflict("Le prix de la commande agence ne correspond plus à la photographie tarifaire.");
+    }
+
+    const [current] = await tx.query(
+      "select * from ika_agency_subscriptions where agency_user_id = $1 and status <> 'CANCELLED' order by created_at desc limit 1 for update",
+      [order.user_id],
+    );
+    const currentStatus = current
+      ? agencySubscriptionStatus({ startsAt: current.starts_at, endsAt: current.ends_at, status: current.status, now: now() })
+      : null;
+    if (current && agencySubscriptionAllowsBenefits(currentStatus) && current.plan_code !== planCode) {
+      throw conflict("Changement de formule refusé pendant une période active.");
+    }
+
+    const currentEnd = current?.ends_at ?? null;
+    const start = currentEnd && new Date(currentEnd) > now() ? new Date(currentEnd) : now();
+    const end = renewedAgencyEnd({ currentEndsAt: currentEnd, now: start, months });
+    const graceEnd = new Date(end.getTime() + AGENCY_GRACE_DAYS * DAY_MS);
+    let subscriptionId;
+    if (current) {
+      subscriptionId = current.id;
+      const nextStart = currentEnd && new Date(currentEnd) > now() ? current.starts_at : start;
+      await tx.query(
+        `update ika_agency_subscriptions
+            set plan_code = $2, status = 'ACTIVE', starts_at = $3, ends_at = $4, grace_ends_at = $5,
+                last_order_id = $6, updated_at = now()
+          where id = $1`,
+        [subscriptionId, planCode, nextStart, end, graceEnd, order.id],
+      );
+      await tx.query(
+        "update ika_agency_subscription_periods set status = 'SUPERSEDED' where subscription_id = $1 and status = 'ACTIVE'",
+        [subscriptionId],
+      );
+    } else {
+      const [created] = await tx.query(
+        `insert into ika_agency_subscriptions
+           (agency_user_id, plan_code, status, starts_at, ends_at, grace_ends_at, last_order_id)
+         values ($1, $2, 'ACTIVE', $3, $4, $5, $6) returning id`,
+        [order.user_id, planCode, start, end, graceEnd, order.id],
+      );
+      subscriptionId = created.id;
+    }
+    const [period] = await tx.query(
+      `insert into ika_agency_subscription_periods
+         (subscription_id, order_id, plan_code, duration_months, monthly_amount, total_amount, currency,
+          benefits_snapshot, starts_at, ends_at, status)
+       values ($1,$2,$3,$4,$5,$6,$7,$8::jsonb,$9,$10,'ACTIVE') returning id`,
+      [subscriptionId, order.id, planCode, months, monthly, total, plan.currency, JSON.stringify(plan.benefits ?? {}), start, end],
+    );
+    const eventType = !current ? "CREATED" : current.plan_code !== planCode ? "PLAN_CHANGED" : "RENEWED";
+    await tx.query(
+      `insert into ika_agency_subscription_events
+         (subscription_id, period_id, actor_id, event_type, from_status, to_status, reason, details)
+       values ($1,$2,null,$3,$4,'ACTIVE',$5,$6::jsonb)`,
+      [subscriptionId, period.id, eventType, current?.status ?? null, "Commande " + order.reference + " confirmée",
+        JSON.stringify({ planCode, durationMonths: months, monthlyAmount: monthly, totalAmount: total, currency: plan.currency })],
+    );
+    return { expiresAt: end };
+  }
+
+  async function deactivateOrder(tx, order) {
+    const [period] = await tx.query(
+      "select * from ika_agency_subscription_periods where order_id = $1 for update",
+      [order.id],
+    );
+    if (!period || period.status === "REFUNDED") return;
+    await tx.query("update ika_agency_subscription_periods set status = 'REFUNDED' where id = $1", [period.id]);
+    const [subscription] = await tx.query(
+      "select * from ika_agency_subscriptions where id = $1 for update",
+      [period.subscription_id],
+    );
+    if (!subscription) return;
+    const [latest] = await tx.query(
+      `select * from ika_agency_subscription_periods
+        where subscription_id = $1 and status not in ('REFUNDED', 'CANCELLED')
+        order by ends_at desc, created_at desc limit 1`,
+      [subscription.id],
+    );
+    if (!latest) {
+      await tx.query(
+        "update ika_agency_subscriptions set status = 'CANCELLED', updated_at = now() where id = $1",
+        [subscription.id],
+      );
+    } else if (latest.order_id === order.id) {
+      const status = agencySubscriptionStatus({ startsAt: latest.starts_at, endsAt: latest.ends_at, now: now() });
+      await tx.query(
+        `update ika_agency_subscriptions set plan_code = $2, status = $3, starts_at = $4, ends_at = $5,
+                grace_ends_at = $6, last_order_id = $7, updated_at = now()
+          where id = $1`,
+        [subscription.id, latest.plan_code, status, latest.starts_at, latest.ends_at,
+          new Date(new Date(latest.ends_at).getTime() + AGENCY_GRACE_DAYS * DAY_MS), latest.order_id],
+      );
+    }
+    await tx.query(
+      `insert into ika_agency_subscription_events
+         (subscription_id, period_id, actor_id, event_type, from_status, to_status, reason, details)
+       values ($1,$2,null,'REFUND_APPROVED',$3,$4,$5,$6::jsonb)`,
+      [subscription.id, period.id, subscription.status, latest ? "RESTORED" : "CANCELLED",
+        order.refund_reason ?? "Remboursement confirmé par le fournisseur", JSON.stringify({ orderId: order.id })],
+    );
+  }
+
+  async function benefitsFor(userId) {
+    const [row] = await db.query(
+      `select s.status, s.starts_at, s.ends_at, p.benefits
+         from ika_agency_subscriptions s join ika_agency_plans p on p.code = s.plan_code
+        where s.agency_user_id = $1 and s.status <> 'CANCELLED' order by s.created_at desc limit 1`,
+      [userId],
+    );
+    if (!row) return {};
+    const status = agencySubscriptionStatus({ startsAt: row.starts_at, endsAt: row.ends_at, status: row.status, now: now() });
+    return agencySubscriptionAllowsBenefits(status) ? row.benefits ?? {} : {};
+  }
+
+  async function runDue() {
+    const rows = await db.query(
+      "select id from ika_agency_subscriptions where status <> 'CANCELLED' and ends_at <= now() + interval '7 days' order by ends_at limit 500",
+    );
+    let changed = 0;
+    for (const { id } of rows) {
+      let notification = null;
+      let userId = null;
+      await db.transaction(async (tx) => {
+        const [s] = await tx.query("select * from ika_agency_subscriptions where id = $1 for update", [id]);
+        if (!s || s.status === 'CANCELLED') return;
+        const next = agencySubscriptionStatus({ startsAt: s.starts_at, endsAt: s.ends_at, status: s.status, now: now() });
+        if (next === s.status) return;
+        await tx.query("update ika_agency_subscriptions set status = $2, updated_at = now() where id = $1", [id, next]);
+        const eventType = next === "EXPIRING" ? "EXPIRING_WARNING" : next === "GRACE" ? "GRACE_STARTED" : next === "SUSPENDED" ? "SUSPENDED" : null;
+        if (eventType) {
+          await tx.query(
+            `insert into ika_agency_subscription_events (subscription_id, event_type, from_status, to_status, reason)
+             values ($1,$2,$3,$4,'Transition automatique de l'abonnement')`,
+            [id, eventType, s.status, next],
+          );
+          notification = {
+            kind: "AGENCY_SUBSCRIPTION", title: "Mise à jour de votre abonnement agence",
+            body: next === "EXPIRING" ? "Votre formule agence arrive à échéance dans 7 jours."
+              : next === "GRACE" ? "Votre abonnement est arrivé à échéance. Vos avantages restent actifs pendant 3 jours."
+                : next === "SUSPENDED" ? "La période de grâce est terminée. Les avantages de votre formule sont suspendus ; votre profil et vos annonces sont conservés."
+                  : "Votre abonnement agence a été mis à jour.",
+            link: "#/formules",
+          };
+          userId = s.agency_user_id;
+        }
+        changed += 1;
+      });
+      if (notification && notify) await notify(userId, notification);
+    }
+    return { changed };
+  }
+
+  async function adminPlans(actorId) {
+    await accounts.requirePermission(actorId, "economie.produits");
+    return (await planRows()).map((p) => ({
+      code: p.code, label: p.label, rank: p.rank, productCode: p.product_code,
+      monthlyAmount: Number(p.amount), currency: p.currency, benefits: p.benefits ?? {},
+      active: p.active === true && p.product_active === true,
+      planActive: p.active === true, productActive: p.product_active === true,
+    }));
+  }
+
+  async function updatePlan(actorId, code, input = {}) {
+    await accounts.requirePermission(actorId, "economie.produits");
+    const key = String(code ?? "").trim().toUpperCase();
+    if (!AGENCY_PLAN_CODES.includes(key)) throw notFound("Formule agence inconnue.");
+    const [current] = await db.query(
+      `select p.code, p.benefits, p.active, p.product_code, cp.amount, cp.active as product_active
+         from ika_agency_plans p join ika_commercial_products cp on cp.code = p.product_code
+        where p.code = $1`,
+      [key],
+    );
+    if (!current) throw notFound("Formule agence introuvable.");
+    const nextBenefits = input.benefits === undefined ? current.benefits : object(input.benefits);
+    if (!nextBenefits) throw badRequest("Les avantages doivent être un objet JSON.");
+    const all = await planRows();
+    const proposed = all.map((p) => ({ code: p.code, rank: p.rank, benefits: p.code === key ? nextBenefits : p.benefits ?? {} }));
+    try { assertProgressiveAgencyBenefits(proposed); } catch (error) { throw badRequest(error.message); }
+    const nextPrice = input.monthlyAmount === undefined ? Number(current.amount) : amount(input.monthlyAmount);
+    const nextActive = input.active === undefined ? current.active === true : input.active;
+    if (typeof nextActive !== "boolean") throw badRequest("Indiquez active : true ou false.");
+    if (nextActive && input.confirm !== true) throw badRequest("L'activation de la formule exige une confirmation explicite.");
+    await db.transaction(async (tx) => {
+      await tx.query(
+        "update ika_agency_plans set benefits = $2::jsonb, active = $3, updated_by = $4, updated_at = now() where code = $1",
+        [key, JSON.stringify(nextBenefits), nextActive, actorId],
+      );
+      await tx.query(
+        "update ika_commercial_products set amount = $2, active = $3, updated_by = $4, updated_at = now() where code = $1",
+        [current.product_code, nextPrice, nextActive, actorId],
+      );
+      await moderationAudit.log(actorId, {
+        action: "AGENCY_PLAN_CHANGE", targetType: "agency_plan", targetId: key,
+        details: { from: { monthlyAmount: Number(current.amount), active: current.active, benefits: current.benefits },
+          to: { monthlyAmount: nextPrice, active: nextActive, benefits: nextBenefits } },
+      }, tx);
+    });
+    return { code: key, monthlyAmount: nextPrice, active: nextActive, benefits: nextBenefits };
+  }
+
+  async function cancel(actorId, subscriptionId, reason) {
+    await accounts.requirePermission(actorId, "economie.remboursements");
+    const why = String(reason ?? "").trim().slice(0, 500);
+    if (why.length < 5) throw badRequest("Un motif de résiliation est obligatoire.");
+    return db.transaction(async (tx) => {
+      const [s] = await tx.query("select * from ika_agency_subscriptions where id = $1 for update", [subscriptionId]);
+      if (!s) throw notFound("Abonnement agence introuvable.");
+      if (s.status === "CANCELLED") return { id: s.id, status: "CANCELLED", changed: false };
+      await tx.query("update ika_agency_subscriptions set status = 'CANCELLED', updated_at = now() where id = $1", [s.id]);
+      await tx.query(
+        `insert into ika_agency_subscription_events (subscription_id, actor_id, event_type, from_status, to_status, reason)
+         values ($1,$2,'CANCELLED',$3,'CANCELLED',$4)`,
+        [s.id, actorId, s.status, why],
+      );
+      return { id: s.id, status: "CANCELLED", changed: true };
+    });
+  }
+
+  return {
+    availablePlans, mine, createOrder, validateOrder, activateOrder, deactivateOrder,
+    benefitsFor, runDue, adminPlans, updatePlan, cancel,
+  };
+}
