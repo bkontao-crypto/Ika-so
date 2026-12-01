@@ -394,11 +394,18 @@ export function createAgencySubscriptions({ db, accounts, monetization, orders, 
       [productCode],
     );
     if (!product || !product.active) throw conflict("Cette durée de sponsoring n'est pas disponible à l'achat.");
-    return orders.createOrder(userId, {
-      productCode, country: product.country_code, quantity: 1,
-      termsVersion: termsVersion == null ? product.terms_version : Number(termsVersion),
-      target: { type: "campaign", id: campaign.id },
-    });
+    try {
+      return await orders.createOrder(userId, {
+        productCode, country: product.country_code, quantity: 1,
+        termsVersion: termsVersion == null ? product.terms_version : Number(termsVersion),
+        target: { type: "campaign", id: campaign.id },
+      });
+    } catch (error) {
+      if (error?.code === "23505" && error?.constraint === "ika_commercial_orders_campaign_pending_uq") {
+        throw conflict("Une commande de sponsoring est déjà en attente pour cette campagne.");
+      }
+      throw error;
+    }
   }
 
   async function benefitsFor(userId) {
