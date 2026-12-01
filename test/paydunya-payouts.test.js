@@ -19,6 +19,7 @@ test("PayDunya : statut normalisé et inconnu non assimilé à un succès", () =
 test("PayDunya : frais entiers XOF uniquement", () => {
   assert.equal(parsePayDunyaFee("0"), 0);
   assert.equal(parsePayDunyaFee("125"), 125);
+  assert.equal(parsePayDunyaFee("75.00"), 75);
   assert.throws(() => parsePayDunyaFee("1.25"), /illisibles/);
 });
 
