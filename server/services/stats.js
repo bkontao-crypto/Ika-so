@@ -1309,13 +1309,25 @@ export function createStats({ db, accounts, analytics = null, clock = () => new 
     async setCampaignStatus(userId, campaignId, status) {
       await accounts.requirePermission(userId, "owner.stats");
       if (!CAMPAIGN_STATUSES.includes(status)) throw badRequest("Statut invalide.");
-      const rows = await db.query("select id, name, kind, status, listing_id, image_url, link_url from ika_campaigns where id = $1", [campaignId]);
+      const rows = await db.query("select id, name, kind, status, listing_id, image_url, link_url, sponsorship_order_id, starts_at from ika_campaigns where id = $1", [campaignId]);
       if (!rows.length) throw notFound("Campagne introuvable.");
       const c = rows[0];
       if (c.status === "ENDED") throw badRequest("Une campagne terminée ne peut pas être réactivée : créez-en une nouvelle.");
       if (status === "DRAFT" && c.status !== "DRAFT") throw badRequest("Une campagne lancée ne revient pas en brouillon : mettez-la en pause.");
       if (status === "ACTIVE") assertDiffusable(c.kind, { listingId: c.listing_id, imageUrl: c.image_url, linkUrl: c.link_url });
-      await db.query("update ika_campaigns set status = $2 where id = $1", [campaignId, status]);
+      if (status === "ACTIVE" && c.sponsorship_order_id && !c.starts_at) {
+        const [period] = await db.query(
+          "select coalesce(sum(duration_days * quantity), 0)::int as days from ika_order_items where order_id = $1",
+          [c.sponsorship_order_id],
+        );
+        if (!period?.days || period.days < 1) throw conflict("La durée payée de cette campagne est introuvable.");
+        await db.query(
+          "update ika_campaigns set status = 'ACTIVE', starts_at = now(), ends_at = now() + ($2::text || ' days')::interval where id = $1",
+          [campaignId, period.days],
+        );
+      } else {
+        await db.query("update ika_campaigns set status = $2 where id = $1", [campaignId, status]);
+      }
       await accounts.audit(userId, "CAMPAIGN_" + status, null, c.name);
       return { id: campaignId, status };
     },
