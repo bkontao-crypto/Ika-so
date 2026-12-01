@@ -50,7 +50,7 @@ export const transactionsView = (ctx) => {
         const canValidate = item.ownerConfirmed && item.counterpartyConfirmed && item.proofs?.length;
         const proofLinks = item.proofs?.length ? h("div", { class: "row" }, item.proofs.map((p) =>
           h("a", { class: "btn sm", href: `/api/me/transactions/${encodeURIComponent(item.id)}/proofs/${encodeURIComponent(p.id)}` },
-            `${p.kind} · ${p.originalName || "Justificatif"}`))) : h("span", { class: "muted small" }, "Aucun justificatif");
+            `${p.kind} · ${p.original_name || p.originalName || "Justificatif"}`))) : h("span", { class: "muted small" }, "Aucun justificatif");
         const history = item.history?.length ? h("ol", { class: "stack small" }, item.history.map((e) =>
           h("li", null, `${LABEL[e.toStatus] ?? e.toStatus} · ${dateTime(e.createdAt)}${e.note ? ` — ${e.note}` : ""}`))) : empty("Aucun événement.");
         const next = NEXT[item.status] ?? [];
