@@ -194,7 +194,6 @@ export function createTransactions({ db, accounts }) {
             proofs,
           },
         });
-      return view(updatedRow, userId);
         if (!check.ok) throw badRequest(check.reason);
         const contractReference = to === TRANSACTION_STATUS.VALIDATED
           ? clean(input.contractReference ?? row.contract_reference, 120) : row.contract_reference;
@@ -209,6 +208,7 @@ export function createTransactions({ db, accounts }) {
         );
         return updated[0];
       });
+      return view(updatedRow, userId);
     },
   };
 }
