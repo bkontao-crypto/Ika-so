@@ -66,7 +66,7 @@ export const transactionsView = (ctx) => {
           h("div", { class: "cols2" },
             panel("Parties", null, h("div", { class: "stack small" },
               h("div", null, h("b", null, "Propriétaire / vendeur"), h("div", null, item.ownerId)),
-              h("div", null, h("b", null, "Locataire / acheteur"), h("div", null, item.counterpartyId))),
+              h("div", null, h("b", null, "Locataire / acheteur"), h("div", null, item.counterpartyId)))),
             panel("Confirmations", null, h("div", { class: "stack small" },
               h("div", null, item.ownerConfirmed ? pill("ok", "Propriétaire confirmé") : pill("warn", "Propriétaire en attente")),
               h("div", null, item.counterpartyConfirmed ? pill("ok", "Contrepartie confirmée") : pill("warn", "Contrepartie en attente"))))),
