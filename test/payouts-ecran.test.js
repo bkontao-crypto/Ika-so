@@ -146,7 +146,7 @@ test("écran de l'équipe : toute écriture est un PUT ou un POST avec confirmat
 test("aucune injection de HTML ni style en ligne dans les écrans des retraits ; formats sans DOM", () => {
   for (const src of [view, page, format]) {
     assert.doesNotMatch(src, /innerHTML|outerHTML|insertAdjacentHTML|document\.write/);
-    assert.doesNotMatch(src, /setAttribute\(\s*"style"|style=|style:\s/);
+    assert.doesNotMatch(src, /setAttribute\(\s*["\']style["\']|style\s*=\s*["\']|\.style\.setProperty\(|\.style\.[a-zA-Z]+\s*=/);
   }
   assert.doesNotMatch(format, /\bdocument\b|\bwindow\b|localStorage/);
   assert.doesNotMatch(view + page, /localStorage|sessionStorage/);
