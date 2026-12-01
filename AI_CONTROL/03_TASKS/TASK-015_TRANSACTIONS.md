@@ -32,7 +32,7 @@ Les statuts du cahier d'ordonnance sont conservés pour le suivi (déclarée, en
 ## Étapes
 - Étape 1 : TERMINÉE — règles métier pures et tests dans PR n°95, fusionnée par le propriétaire ; CI après fusion vérifiée (workflow 46665181360).
 - Étape 2 : FUSIONNÉE — PR n°96 fusionnée par le propriétaire le 01/12/2026 à 16h39 UTC (commit `e22662d`) : migration additive 112, service, API, justificatifs privés, test PostgreSQL. CI `main` réussie (run 46693810043). Migration 112 non déployée/exécutée sur une base réelle.
-- Étape 3 : CODE FUSIONNÉ — interfaces participant et Owner Center intégrées par PR n°98 (commit de fusion `3d4a2ffb5b3f84d812ae42dba618f1875887b497`). CI PR n°98 : workflow n°1338 réussi, y compris `stamp-sw:check` et `npm test`. CI post-fusion `main` workflow n°1339 encore en cours au dernier contrôle. Recette visuelle navigateur non effectuée ; ne pas déclarer l'étape validée.
+- Étape 3 : CODE FUSIONNÉ — interfaces participant et Owner Center intégrées par PR n°98 (commit de fusion `3d4a2ffb5b3f84d812ae42dba618f1875887b497`). CI PR n°98 workflow n°1338 réussie ; CI post-fusion `main` workflow n°1339 réussie, incluant `stamp-sw:check` et `npm test`. Recette visuelle navigateur non effectuée ; ne pas déclarer l'étape validée.
 - Étape 4 : À FAIRE — recette navigateur clair/sombre/mobile, vérification des permissions participant/staff, justificatifs privés, confirmations, historique, non-régression et contrôle final des accès.
 - Étape 5 : FAIT — PR de phase 2 = PR n°96 (fusionnée).
 
