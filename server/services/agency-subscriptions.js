@@ -417,7 +417,7 @@ export function createAgencySubscriptions({ db, accounts, monetization, orders, 
         if (eventType) {
           await tx.query(
             `insert into ika_agency_subscription_events (subscription_id, event_type, from_status, to_status, reason)
-             values ($1,$2,$3,$4,'Transition automatique de l'abonnement')`,
+             values ($1,$2,$3,$4,'Transition automatique de l''abonnement')`,
             [id, eventType, s.status, next],
           );
           notification = {
