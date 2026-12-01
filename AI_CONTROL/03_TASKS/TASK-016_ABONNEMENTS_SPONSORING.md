@@ -63,5 +63,6 @@
 
 ## État
 - Branche : feature/task-016-abonnements-sponsoring.
-- Étape en cours : audit ciblé et cartographie de l'intégration.
-- Aucune migration créée ; numéro suivant à confirmer dans migrations/ et toutes les branches/PR avant toute proposition.
+- Étape 1 : cartographie initiale des mécanismes de commandes, activateurs, Premium historique, boost, campagnes, notifications et catalogue existant.
+- Étape 2 : règles pures ajoutées dans server/lib/agency-subscriptions.js et tests dans test/agency-subscriptions.test.js ; exécution locale non faite, CI en attente.
+- Aucune migration créée ; dernière migration connue 112 ; numéro suivant à confirmer dans migrations/ et toutes les branches/PR avant toute proposition.
