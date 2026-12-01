@@ -10,7 +10,8 @@
 - Dernière réalisation : PR n°90 fusionnée dans `main` le 2026-12-01 ; commit de fusion `7d3523a`.
 - Vérification CI : workflow GitHub n°1087 sur le SHA `976659d` réussi : `npm ci`, `npm run stamp-sw:check`, `npm test` (796/796, 0 échec, 0 ignoré).
 - Limite restante : recette navigateur (clair/sombre, ordinateur/mobile, état vide) non effectuée dans cette session. Aucun déploiement ni paiement réel.
-- Prochaine action exacte : auditer le schéma des retraits et le service d'exécution manuelle, puis implémenter l'adaptateur PayDunya et les tests simulés.
+- Dernière action : migration 111, adaptateur, routes, callback, contrôles anti-double paiement et écrans Owner Center ajoutés sur la branche. Tests locaux/CI non exécutés.
+- Prochaine action exacte : revue statique complète, compléter les tests d'intégration avec client PayDunya simulé, puis ouvrir une PR et lire le CI.
 
 ## Pour démarrer une tâche
 1. Lire `AI_CONTROL/00_START_HERE.md`, `AI_CONTROL/04_HANDOVER/LIVE.md` et `ETAT_REPRISE_AGENT.md`.
