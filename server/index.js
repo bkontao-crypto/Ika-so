@@ -108,6 +108,21 @@ runListingExpiry();
 const expiryTimer = setInterval(runListingExpiry, 60_000);
 expiryTimer.unref();
 
+// Abonnements agences : transitions J-7, début de grâce et suspension après trois jours.
+// Le traitement est rejouable ; les événements sont écrits en base et les notifications sont dédupliquées par transition.
+let agencySubscriptionRunning = false;
+const runAgencySubscriptions = () => {
+  if (agencySubscriptionRunning) return;
+  agencySubscriptionRunning = true;
+  services.agencySubscriptions.runDue()
+    .then((r) => { if (r.changed) logger.info("abonnements_agences_actualises", r); })
+    .catch((error) => logger.error("abonnements_agences_echec", { error: String(error?.message ?? error) }))
+    .finally(() => { agencySubscriptionRunning = false; });
+};
+runAgencySubscriptions();
+const agencySubscriptionTimer = setInterval(runAgencySubscriptions, 15 * 60_000);
+agencySubscriptionTimer.unref();
+
 // Rappel avant la suppression des pièces des demandes annonceur (30 jours avant l'échéance, un seul rappel par échéance).
 // Notification seulement : la suppression des pièces reste la commande manuelle `node scripts/retention.mjs`.
 const docsReminderTimer = setInterval(() => {
