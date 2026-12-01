@@ -124,7 +124,7 @@ export async function transactionsPage() {
         confirmation("Propriétaire / vendeur", item.ownerConfirmed),
         confirmation("Locataire / acheteur", item.counterpartyConfirmed));
       const proofs = item.proofs?.length ? h("ul", { class: "tx-proof-list" }, item.proofs.map((p) =>
-        h("li", null, h("span", null, `${KIND[p.kind] ?? p.kind} · ${text(p.originalName, "Justificatif")}`),
+        h("li", null, h("span", null, `${KIND[p.kind] ?? p.kind} · ${text(p.original_name ?? p.originalName, "Justificatif")}`),
           h("a", { href: `/api/me/transactions/${encodeURIComponent(id)}/proofs/${encodeURIComponent(p.id)}`, class: "tx-link" }, "Télécharger"))))
         : h("p", { class: "tx-muted" }, "Aucun justificatif ajouté.");
       const history = item.history?.length ? h("ol", { class: "tx-history" }, item.history.map((e) =>
