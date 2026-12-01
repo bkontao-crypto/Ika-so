@@ -109,7 +109,7 @@ export async function transactionsPage() {
         h("h3", null, `Dossier ${String(item.id).slice(0, 8).toUpperCase()}`)),
       statusBadge(item.status)),
       h("div", { class: "tx-amount" }, money(item.declaredAmount, item.currency)),
-      h("div", { class: "tx-meta" }, h("span", null, `Annonce : ${item.listingId}`), h("span", null, `Créé le ${dateTime(item.createdAt)}`)),
+      h("div", { class: "tx-meta" }, h("span", null, `Annonce : ${item.listingId}`), h("span", null, `Créé le ${dateTime(item.history?.[0]?.created_at ?? item.history?.[0]?.createdAt)}`)),
       h("p", { class: "tx-muted" }, who),
       h("button", { class: "btn btn-outline", type: "button", onClick: () => openDetail(item.id) }, "Ouvrir le dossier"));
   }
