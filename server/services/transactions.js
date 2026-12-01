@@ -1,0 +1,202 @@
+import { randomUUID } from "node:crypto";
+import { badRequest, forbidden, notFound } from "../lib/errors.js";
+import { parseStoredDataUrl } from "../lib/file-storage.js";
+import {
+  TRANSACTION_STATUS, transactionDraftErrors, checkTransactionTransition, commissionSnapshot,
+} from "../lib/transaction-rules.js";
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+const clean = (value, max = 160) => String(value ?? "").replace(/[\u0000-\u001f\u007f]/g, "").trim().slice(0, max);
+const isStaff = async (accounts, userId) => {
+  try { await accounts.requirePermission(userId, "trust.proof_review"); return true; }
+  catch (error) { if (error?.status === 403) return false; throw error; }
+};
+
+export function createTransactions({ db, accounts }) {
+  async function rowForParticipant(userId, id, q = db) {
+    if (!UUID.test(String(id ?? ""))) throw notFound("Dossier introuvable.");
+    const rows = await q.query(
+      "select * from ika_transactions where id = $1 and (owner_id = $2 or counterparty_id = $2)",
+      [id, userId],
+    );
+    return rows[0] ?? null;
+  }
+
+  async function canRead(userId, transaction) {
+    if (transaction.owner_id === userId || transaction.counterparty_id === userId) return true;
+    return isStaff(accounts, userId);
+  }
+
+  async function view(row, userId) {
+    const proofs = await db.query(
+      "select id, kind, original_name, uploaded_by, created_at from ika_transaction_proofs where transaction_id = $1 order by created_at, id",
+      [row.id],
+    );
+    const history = await db.query(
+      "select actor_id, from_status, to_status, note, created_at from ika_transaction_history where transaction_id = $1 order by created_at, id",
+      [row.id],
+    );
+    return {
+      id: row.id, type: row.type, listingId: row.listing_id, ownerId: row.owner_id,
+      counterpartyId: row.counterparty_id, createdBy: row.created_by,
+      declaredAmount: Number(row.declared_amount), currency: row.currency,
+      concludedAt: row.concluded_at, status: row.status,
+      ownerConfirmed: Boolean(row.owner_confirmed_at),
+      counterpartyConfirmed: Boolean(row.counterparty_confirmed_at),
+      contractReference: row.contract_reference,
+      proofs, history,
+      commission: commissionSnapshot(),
+      canConfirm: (row.owner_id === userId && !row.owner_confirmed_at) || (row.counterparty_id === userId && !row.counterparty_confirmed_at),
+    };
+  }
+
+  return {
+    async create(userId, input = {}) {
+      await accounts.requireActive(userId);
+      const listingId = clean(input.listingId, 80);
+      const listing = (await db.query(
+        "select id, owner_id, transaction_type, status from ika_listings where id = $1",
+        [listingId],
+      ))[0];
+      if (!listing || listing.owner_id !== userId) throw forbidden("Seul le propriétaire de l’annonce peut ouvrir ce dossier.");
+      const expectedType = listing.transaction_type === "Location" ? "LOCATION" : listing.transaction_type === "Vente" ? "VENTE" : null;
+      const draft = {
+        type: input.type, listingId, ownerId: listing.owner_id,
+        counterpartyId: clean(input.counterpartyId, 80),
+        declaredAmount: input.declaredAmount, currency: clean(input.currency, 3).toUpperCase(),
+        concludedAt: input.concludedAt || null,
+      };
+      const errors = transactionDraftErrors(draft);
+      if (errors.length) throw badRequest(errors[0]);
+      if (draft.type !== expectedType) throw badRequest("Le type de transaction ne correspond pas à l’annonce.");
+      if (draft.counterpartyId === userId) throw badRequest("Le propriétaire ne peut pas être sa propre contrepartie.");
+      if (!(await db.query("select 1 from ika_users where id = $1 and deleted_at is null", [draft.counterpartyId])).length) {
+        throw badRequest("Le compte du locataire ou de l’acheteur est introuvable.");
+      }
+      const id = randomUUID();
+      const result = await db.transaction(async (tx) => {
+        const rows = await tx.query(
+          `insert into ika_transactions
+            (id, type, listing_id, owner_id, counterparty_id, created_by, declared_amount, currency, concluded_at)
+           values ($1,$2,$3,$4,$5,$6,$7,$8,$9) returning *`,
+          [id, draft.type, listing.id, listing.owner_id, draft.counterpartyId, userId, draft.declaredAmount, draft.currency, draft.concludedAt],
+        );
+        await tx.query(
+          "insert into ika_transaction_history (transaction_id, actor_id, from_status, to_status, note) values ($1,$2,null,'DECLARED','Dossier créé')",
+          [id, userId],
+        );
+        return rows[0];
+      });
+      return view(result, userId);
+    },
+
+    async mine(userId) {
+      await accounts.requireActive(userId);
+      const rows = await db.query(
+        "select * from ika_transactions where owner_id = $1 or counterparty_id = $1 order by created_at desc limit 100",
+        [userId],
+      );
+      return Promise.all(rows.map((row) => view(row, userId)));
+    },
+
+    async get(userId, id) {
+      await accounts.requireActive(userId);
+      let row = await rowForParticipant(userId, id);
+      if (!row) {
+        if (!(await isStaff(accounts, userId))) throw notFound("Dossier introuvable.");
+        row = (await db.query("select * from ika_transactions where id = $1", [id]))[0] ?? null;
+      }
+      if (!row) throw notFound("Dossier introuvable.");
+      return view(row, userId);
+    },
+
+    async confirm(userId, id) {
+      await accounts.requireActive(userId);
+      const row = await rowForParticipant(userId, id);
+      if (!row) throw notFound("Dossier introuvable.");
+      const column = row.owner_id === userId ? "owner_confirmed_at" : "counterparty_confirmed_at";
+      const updated = await db.query(
+        `update ika_transactions set ${column} = coalesce(${column}, now()), updated_at = now() where id = $1 returning *`,
+        [id],
+      );
+      return view(updated[0], userId);
+    },
+
+    async addProof(userId, id, input = {}) {
+      await accounts.requireActive(userId);
+      const row = await rowForParticipant(userId, id);
+      if (!row) throw notFound("Dossier introuvable.");
+      if (["VALIDATED", "CANCELLED"].includes(row.status)) throw badRequest("Ce dossier n’accepte plus de justificatif.");
+      let file;
+      try { file = parseStoredDataUrl(input.dataUrl); }
+      catch (error) { throw badRequest(error.message); }
+      const proofId = randomUUID();
+      const kind = ["CONTRACT", "RECEIPT", "IDENTITY", "OTHER"].includes(input.kind) ? input.kind : "OTHER";
+      const originalName = clean(input.originalName, 160);
+      await db.transaction(async (tx) => {
+        await tx.query(
+          "insert into stored_files (id, storage_key, mime_type, file_size, content) values ($1,$1,$2,$3,$4)",
+          [proofId, file.mimeType, file.fileSize, file.content],
+        );
+        await tx.query(
+          "insert into ika_transaction_proofs (id, transaction_id, file_id, uploaded_by, kind, original_name) values ($1,$2,$3,$4,$5,$6)",
+          [proofId, id, proofId, userId, kind, originalName],
+        );
+        await tx.query("update ika_transactions set updated_at = now() where id = $1", [id]);
+      });
+      return { id: proofId, kind, originalName };
+    },
+
+    async readProof(userId, id, proofId) {
+      await accounts.requireActive(userId);
+      if (!UUID.test(String(proofId ?? ""))) throw notFound("Justificatif introuvable.");
+      let row = await rowForParticipant(userId, id);
+      if (!row) {
+        if (!(await isStaff(accounts, userId))) throw notFound("Justificatif introuvable.");
+        row = (await db.query("select * from ika_transactions where id = $1", [id]))[0] ?? null;
+      }
+      if (!row) throw notFound("Justificatif introuvable.");
+      const files = await db.query(
+        `select f.mime_type, f.content, p.original_name
+         from ika_transaction_proofs p join stored_files f on f.id = p.file_id
+         where p.id = $1 and p.transaction_id = $2`,
+        [proofId, id],
+      );
+      return files[0] ?? null;
+    },
+
+    async transition(userId, id, input = {}) {
+      await accounts.requirePermission(userId, "trust.proof_review");
+      if (!UUID.test(String(id ?? ""))) throw notFound("Dossier introuvable.");
+      const to = clean(input.status, 30);
+      const note = clean(input.note, 500);
+      return db.transaction(async (tx) => {
+        const rows = await tx.query("select * from ika_transactions where id = $1 for update", [id]);
+        const row = rows[0];
+        if (!row) throw notFound("Dossier introuvable.");
+        const proofs = await tx.query("select id, kind from ika_transaction_proofs where transaction_id = $1", [id]);
+        const check = checkTransactionTransition({
+          from: row.status, to,
+          evidence: {
+            declaredConfirmed: Boolean(row.owner_confirmed_at && row.counterparty_confirmed_at),
+            contractReference: input.contractReference ?? row.contract_reference,
+            proofs,
+          },
+        });
+        if (!check.ok) throw badRequest(check.reason);
+        const contractReference = to === TRANSACTION_STATUS.VALIDATED
+          ? clean(input.contractReference ?? row.contract_reference, 120) : row.contract_reference;
+        if (to === TRANSACTION_STATUS.VALIDATED && contractReference.length < 3) throw badRequest("Référence contractuelle obligatoire.");
+        const updated = await tx.query(
+          "update ika_transactions set status = $2, contract_reference = $3, updated_at = now() where id = $1 returning *",
+          [id, to, contractReference],
+        );
+        await tx.query(
+          "insert into ika_transaction_history (transaction_id, actor_id, from_status, to_status, note) values ($1,$2,$3,$4,$5)",
+          [id, userId, row.status, to, note],
+        );
+        return view(updated[0], userId);
+      });
+    },
+  };
+}
