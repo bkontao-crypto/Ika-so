@@ -1,14 +1,14 @@
 # Carte de relais
 
-- Statut : TASK-016 prioritaire et en cours sur la branche dédiée `feature/task-016-abonnements-sponsoring`, PR brouillon n°101.
-- TASK-015 : recette visuelle mise en pause à la demande du propriétaire ; code fusionné, CI historique réussie, validation navigateur encore à faire.
-- Autorisation : niveau C reçu le 2026-12-01 pour créer migration 113 + rollback uniquement dans la branche TASK-016. Aucune exécution en base réelle, aucune activation commerciale réelle, aucune fusion, aucun déploiement.
-- Fait : migration 113 additive + rollback protégé ; règles pures ; service agence et commandes en mois ; activation séparée du Premium historique ; périodes et événements ; quota d'annonces figé ; alertes J-7/grâce/suspension.
-- Interface : page client « Mes formules et promotions » avec choix de durée et suivi ; écran Superadmin « Formules agences » pour configurer tarif, quota progressif et disponibilité.
-- Sponsoring : création de campagne liée à une annonce publiée ; commande dédiée ; paiement avant validation ; début de durée à l'approbation Superadmin ; rotation équitable par impressions ; compteur des trois campagnes effectivement renvoyées ; endpoint non mis en cache ; index unique pour une seule commande en attente par campagne. L'accueil et les résultats appellent les emplacements HOMEPAGE, CITY, NEIGHBORHOOD, CATEGORY et RECOMMENDATIONS selon les filtres.
-- Notifications : canaux internes/email/SMS ; WhatsApp uniquement avec modèle Meta dédié configuré et consentement utilisateur.
+- Statut : TASK-016 fusionnée dans `main` ; recette fonctionnelle et validation de livraison à poursuivre.
+- Dernière intégration : PR n°101 fusionnée le 2026-12-01 à 22h50 UTC ; commit `14bc98deb4d5ffbf60d67ef1127e1bb811bdd77d`.
+- CI post-fusion : workflow `46763977829` réussi à 22h53 UTC ; `stamp-sw:check` et `npm test` réussis.
+- TASK-015 : recette visuelle mise en pause à la demande du propriétaire.
+- Fait dans TASK-016 : migration 113 additive + rollback protégé ; règles et service agence ; achats 1/3/6/12 mois ; périodes et événements ; J-7/grâce/suspension ; quota d'annonces figé ; changement de formule interdit avant échéance exacte ; page client « Mes formules et promotions » ; écran Superadmin « Formules agences » ; campagnes sponsoring et placements contextuels ; rotation équitable par impressions.
 - Produits initiaux : Standard 5 000, Professionnelle 15 000, Entreprise 30 000 FCFA/mois ; sponsoring 3/7/15/30 jours à 1 000/2 000/3 500/5 000 FCFA. Tous inactifs par défaut.
-- CI : workflow 1518 réussi sur HEAD `8569f86` : `stamp-sw:check` et `npm test` réussis ; workflow 1520 en cours sur la mise à jour documentaire. Les workflows précédents ont permis de corriger l'apostrophe SQL, les effets de bord du trigger d'audit, la chronologie des tests et la marque codée en dur.
-- Décision propriétaire : aucun changement de formule avant l'échéance contractuelle exacte ; un autre plan devient commandable dès l'expiration, même pendant la grâce ; renouvellement de la même formule possible avant l'échéance. Garde appliquée à la création, validation et activation ; tests unitaires et PostgreSQL mis à jour.
-- Aucun changement Neon/Render, aucune migration exécutée sur une base réelle, aucune activation commerciale réelle, aucune fusion et aucun déploiement.
-- Prochaine action : lire la CI du HEAD courant ; corriger les derniers écarts ; terminer l'affichage des placements contextuels et la recette navigateur.
+- Notifications : canaux internes/email/SMS selon configuration et préférences ; WhatsApp agence uniquement avec modèle Meta dédié approuvé et consentement.
+- Décision propriétaire : aucun changement de formule avant l'échéance contractuelle exacte ; un autre plan devient commandable dès l'expiration, même pendant la grâce ; renouvellement de la même formule possible avant l'échéance.
+- Non vérifié : recette navigateur/Android, rendu responsive, parcours de remboursement/résiliation avancés, téléversement du visuel/lien externe selon le périmètre attendu.
+- Limites : migration 113 non exécutée sur une base réelle ; aucune activation commerciale ; aucun changement Neon/Render ; aucun déploiement de production vérifié.
+- Prochaine action : recette fonctionnelle et visuelle sur environnement contrôlé ; consigner les anomalies et les corrections avant toute mise en production.
+- Garde-fous : pas de migration réelle, activation commerciale, changement Neon/Render ou déploiement sans autorisation distincte du propriétaire.
