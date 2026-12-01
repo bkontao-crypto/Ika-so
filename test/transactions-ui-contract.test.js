@@ -13,15 +13,15 @@ test("l'espace participant et le Owner Center sont reliés aux routes TASK-015",
   const page = read("public/js/pages/transactions.js");
   const owner = read("public/js/owner/main.js");
   const admin = read("public/js/owner/v-transactions.js");
-  assert.match(app, /\\/transactions\\/);
-  assert.match(chrome, /href: "#\\/transactions"/);
-  assert.match(page, /api\\("\/me\/transactions"\\)/);
-  assert.match(page, /\/confirm/);
-  assert.match(page, /\/proofs/);
-  assert.match(owner, /transactions: transactionsView/);
-  assert.match(owner, /transactions: "trust"/);
-  assert.match(admin, /api\("\/staff\/transactions"\)/);
-  assert.match(admin, /\/status/);
+  assert.ok(app.includes('"transactions", "transactionsPage"'));
+  assert.ok(chrome.includes('href: "#/transactions"'));
+  assert.ok(page.includes('api("/me/transactions")'));
+  assert.ok(page.includes("/confirm"));
+  assert.ok(page.includes("/proofs"));
+  assert.ok(owner.includes("transactions: transactionsView"));
+  assert.ok(owner.includes('transactions: "trust"'));
+  assert.ok(admin.includes('api("/staff/transactions")'));
+  assert.ok(admin.includes("/status"));
 });
 
 test("les interfaces n'activent aucun flux de commission, portefeuille ou retrait", () => {
