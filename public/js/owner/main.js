@@ -16,6 +16,7 @@ import { journalView } from "./v-journal.js";
 import { splitView } from "./v-split.js";
 import { walletsView } from "./v-wallets.js";
 import { payoutsView } from "./v-payouts.js";
+import { transactionsView } from "./v-transactions.js";
 import { brand, brandUpper } from "../core/brand.js";
 
 // Menu rangé par fonction : chaque groupe se replie (celui de la page en cours reste ouvert). Les adresses « #/… » ne changent pas.
@@ -23,7 +24,7 @@ const NAV = [
   ["Pilotage", "grid", [
     ["overview", "grid", "Vue générale"], ["observatory", "eye", "Observatoire du site", { tag: "NOUVEAU" }], ["activity", "pulse", "Mouvements du site", { tag: "NOUVEAU" }], ["stats", "pulse", "Statistiques"], ["charts", "pulse", "Graphiques & fréquentation"], ["regions", "pin", "Régions & tendances"], ["reports", "file", "Rapports & exports"]]],
   ["Utilisateurs & comptes", "users", [
-    ["users", "users", "Utilisateurs & comptes"], ["agencies", "building", "Agences & annonceurs"], ["trust", "shield", "Confiance & vérifications", { count: "pendingProofs" }], ["permissions", "shield", "Permissions du personnel"], ["delegations", "users", "Délégations de modules"]]],
+    ["users", "users", "Utilisateurs & comptes"], ["agencies", "building", "Agences & annonceurs"], ["trust", "shield", "Confiance & vérifications", { count: "pendingProofs" }], ["transactions", "file", "Dossiers de transactions", { tag: "NOUVEAU" }], ["permissions", "shield", "Permissions du personnel"], ["delegations", "users", "Délégations de modules"]]],
   ["Paiements & Premium", "wallet", [
     ["requests", "list", "Demandes & validations", { count: "pendingRequests" }], ["payments", "wallet", "Paiements & finances", { count: "pendingPayments" }], ["subscriptions", "clock", "Abonnements & formules"], ["premium-funnel", "funnel", "Entonnoir Premium"], ["payment-settings", "gear", "Réglages paiement"], ["star-requests", "shield", "Demandes Étoile"], ["star-settings", "shield", "Badge Étoile"]]],
   ["Gestion économique", "wallet", [
@@ -45,7 +46,7 @@ const whatsappView = () => h("div", { class: "view" }, panel("WhatsApp", "Messag
     h("p", null, "Ouvrez la boîte WhatsApp pour lire les messages reçus, répondre et écrire à un numéro. L'adresse du webhook et le jeton à saisir chez Meta s'y trouvent aussi (bloc « Configuration Meta »)."),
     h("div", null, h("a", { class: "btn primary", href: "/#/whatsapp" }, "Ouvrir la boîte WhatsApp")))));
 
-const VIEWS = { economy: monetizationView, catalog: catalogView, orders: ordersView, referral: referralView, journal: journalView, split: splitView, wallets: walletsView, payouts: payoutsView, activations: activationsView, observatory: observatoryView, whatsapp: whatsappView, expirations: expirationsView, charts: chartsView, health: healthView, "premium-funnel": premiumFunnelView, overview: overviewView, requests: M.requestsView, activity: (c) => activityView(c), audit: (c) => activityView(c, { preset: "audit" }), "payment-settings": M.paymentSettingsView, "star-settings": M.starBadgeSettingsView, "star-requests": M.starBadgeRequestsView, rules: M.rulesView, discover: M.discoverView, alerts: M.alertsView, listings: M.listingsView, users: usersView, permissions: M.permissionsView, delegations: M.delegationsView, agencies: M.agenciesView, trust: M.trustView, complaints: M.complaintsView, payments: M.paymentsView,
+const VIEWS = { economy: monetizationView, catalog: catalogView, orders: ordersView, referral: referralView, journal: journalView, split: splitView, wallets: walletsView, payouts: payoutsView, activations: activationsView, observatory: observatoryView, whatsapp: whatsappView, expirations: expirationsView, charts: chartsView, health: healthView, "premium-funnel": premiumFunnelView, overview: overviewView, requests: M.requestsView, activity: (c) => activityView(c), audit: (c) => activityView(c, { preset: "audit" }), "payment-settings": M.paymentSettingsView, "star-settings": M.starBadgeSettingsView, "star-requests": M.starBadgeRequestsView, rules: M.rulesView, discover: M.discoverView, alerts: M.alertsView, listings: M.listingsView, users: usersView, permissions: M.permissionsView, delegations: M.delegationsView, agencies: M.agenciesView, trust: M.trustView, transactions: transactionsView, complaints: M.complaintsView, payments: M.paymentsView,
   stats: M.statsView, subscriptions: M.subscriptionsView, crm: M.crmView, contacts: M.contactsView, marketing: M.marketingView, newsletters: M.newslettersView, regions: M.regionsView, ai: M.aiView, reports: M.reportsView, monitoring: M.monitoringView,
   backups: M.backupsView, customize: (c) => customizeView(c, "identity"), settings: (c) => customizeView(c, "identity"), homepage: (c) => customizeView(c, "homepage"), seo: (c) => customizeView(c, "seo"), i18n: M.i18nView, places: M.placesView, mfa: mfaView };
 
@@ -56,7 +57,7 @@ let badges = {}; let alerts = []; let me = null;
 let access = { all: false, modules: [] };
 // Correspondance entre une entrée du menu et le module délégable. Sans correspondance : réservé au SUPERADMIN.
 const MODULE_OF = { overview: "overview", activity: "activity", listings: "moderation", discover: "moderation", alerts: "moderation", agencies: "agencies", trust: "trust", complaints: "complaints",
-  subscriptions: "subscriptions", crm: "crm", marketing: "marketing", regions: "regions", reports: "report", monitoring: "monitoring", charts: "charts", health: "health", "premium-funnel": "premium-funnel", stats: "report", users: "users", payments: "payments", "star-settings": "trust", "star-requests": "trust" };
+  subscriptions: "subscriptions", crm: "crm", marketing: "marketing", regions: "regions", reports: "report", monitoring: "monitoring", charts: "charts", health: "health", "premium-funnel": "premium-funnel", stats: "report", users: "users", payments: "payments", "star-settings": "trust", "star-requests": "trust", transactions: "trust" };
 const allowed = (id) => id === "requests" || access.all || (MODULE_OF[id] !== undefined && access.modules.includes(MODULE_OF[id]));
 const firstAllowed = () => FLAT.find((m) => allowed(m.id))?.id ?? "overview";
 let content; let side; let scrim; let navEl; let crumb; let bell; let bellBadge;
