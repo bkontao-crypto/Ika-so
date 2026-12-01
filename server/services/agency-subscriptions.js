@@ -380,6 +380,11 @@ export function createAgencySubscriptions({ db, accounts, monetization, orders, 
     if (campaign.kind !== "SPONSORED" || campaign.status !== "DRAFT" || campaign.sponsorship_order_id) {
       throw conflict("Cette campagne ne peut pas recevoir une nouvelle commande de sponsoring.");
     }
+    const [pending] = await db.query(
+      "select id from ika_commercial_orders where target_type = 'campaign' and target_id = $1 and status in ('PENDING','PAYMENT_INITIATED') order by created_at desc limit 1",
+      [campaign.id],
+    );
+    if (pending) throw conflict("Une commande de sponsoring est déjà en attente pour cette campagne.");
     const productCode = "SPONSOR_CAMPAIGN_" + days + "D";
     const [product] = await db.query(
       "select code, country_code, terms_version, active from ika_commercial_products where code = $1",
