@@ -94,6 +94,14 @@ export function getConfig(env = process.env) {
       channels: get("PAYMENT_CHANNELS") || "MOBILE_MONEY",
       cinetpay: { apiKey: get("CINETPAY_API_KEY"), siteId: get("CINETPAY_SITE_ID") },
       paydunya: { masterKey: get("PAYDUNYA_MASTER_KEY"), privateKey: get("PAYDUNYA_PRIVATE_KEY"), token: get("PAYDUNYA_TOKEN"), mode: get("PAYDUNYA_MODE") === "live" ? "live" : "test" },
+      // L'API PUSH de déboursement n'a pas de sandbox v2 publiquement documenté : URL absente en mode test.
+      // Le point d'accès de production n'est défini qu'après choix explicite PAYDUNYA_MODE=live.
+      paydunyaPayout: {
+        masterKey: get("PAYDUNYA_MASTER_KEY"), privateKey: get("PAYDUNYA_PRIVATE_KEY"), token: get("PAYDUNYA_TOKEN"),
+        apiBaseUrl: get("PAYDUNYA_MODE") === "live"
+          ? get("PAYDUNYA_PAYOUT_API_BASE_URL", "https://app.paydunya.com/api/v2/disburse") : "",
+        callbackUrl: get("PUBLIC_URL") ? `${get("PUBLIC_URL").replace(/\/+$/, "")}/api/webhooks/paydunya/payouts` : "",
+      },
     },
     // Démonstration : affiche le code à l'écran. Jamais de badge « vérifié » dans ce mode.
     allowDemoOtp: !production || get("ALLOW_DEMO_OTP") === "true",
