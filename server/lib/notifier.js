@@ -7,8 +7,8 @@ import { brand } from "./brand.js";
  * seulement « vous avez un nouveau message » et un lien. Un e-mail rappelle comment se désinscrire.
  * Limites : 1 e-mail par heure et par type d'alerte et par personne ; 5 SMS par jour et par personne, réservés aux messages, visites et décisions Premium.
  */
-const EMAIL_KINDS = new Set(["MESSAGE", "VISIT_REQUEST", "VISIT_ANSWER", "SEARCH_MATCH", "SEARCH_DIGEST", "LISTING_APPROVED", "LISTING_REJECTED", "ADVERTISER_APPLICATION", "TEAM_REQUEST"]);
-const SMS_KINDS = new Set(["MESSAGE", "VISIT_REQUEST", "VISIT_ANSWER", "PREMIUM"]); // PREMIUM = décision finale sur un dossier Premium
+const EMAIL_KINDS = new Set(["MESSAGE", "VISIT_REQUEST", "VISIT_ANSWER", "SEARCH_MATCH", "SEARCH_DIGEST", "LISTING_APPROVED", "LISTING_REJECTED", "ADVERTISER_APPLICATION", "TEAM_REQUEST", "AGENCY_SUBSCRIPTION"]);
+const SMS_KINDS = new Set(["MESSAGE", "VISIT_REQUEST", "VISIT_ANSWER", "PREMIUM", "AGENCY_SUBSCRIPTION"]); // PREMIUM = décision finale sur un dossier Premium
 const HOUR = 3_600_000;
 const DAY = 24 * HOUR;
 const SMS_PER_DAY = 5;
@@ -18,6 +18,7 @@ const subjects = () => ({
   SEARCH_MATCH: "Une annonce correspond à votre recherche", SEARCH_DIGEST: "Votre résumé d'annonces " + brand(),
   LISTING_APPROVED: "Votre annonce est en ligne", LISTING_REJECTED: "Votre annonce a été refusée",
   ADVERTISER_APPLICATION: "Nouvelle demande annonceur à examiner", TEAM_REQUEST: "Invitation à rejoindre une équipe sur " + brand(),
+  AGENCY_SUBSCRIPTION: "Échéance de votre abonnement agence — " + brand(),
 });
 
 /** WhatsApp : `sendWhatsapp(numéro)` envoie le modèle approuvé (null = non configuré) ; `whatsappOn()` lit le réglage du superadmin (faux par défaut). */
@@ -53,14 +54,14 @@ export function createNotifier({ db, config, sendEmail = null, sendSms = null, s
         const recent = (sentSms.get(userId) ?? []).filter((t) => now() - t < DAY);
         if (recent.length < SMS_PER_DAY) {
           sentSms.set(userId, [...recent, now()]);
-          await sendSms(u.phone, note.kind === "MESSAGE" ? brand() + " : vous avez un nouveau message. Ouvrez l'application pour le lire." : note.kind === "PREMIUM" ? brand() + " : la décision sur votre dossier Premium est disponible. Ouvrez l'application pour la consulter." : brand() + " : vous avez une nouvelle notification. Ouvrez l'application.");
+          await sendSms(u.phone, note.kind === "MESSAGE" ? brand() + " : vous avez un nouveau message. Ouvrez l'application pour le lire." : note.kind === "PREMIUM" ? brand() + " : la décision sur votre dossier Premium est disponible. Ouvrez l'application pour la consulter." : note.kind === "AGENCY_SUBSCRIPTION" ? brand() + " : une mise à jour de votre abonnement agence est disponible. Ouvrez l'application." : brand() + " : vous avez une nouvelle notification. Ouvrez l'application.");
           out.sms = true;
         }
       }
       // WhatsApp : uniquement la décision finale Premium, si le superadmin l'a activé, si la personne a consenti et si son numéro est confirmé.
-      if (sendWhatsapp && note.kind === "PREMIUM" && u.whatsapp_enabled && u.phone && u.phone_verified_at && await whatsappOn()) {
-        await sendWhatsapp(u.phone);
-        out.whatsapp = true;
+      if (sendWhatsapp && ["PREMIUM", "AGENCY_SUBSCRIPTION"].includes(note.kind) && u.whatsapp_enabled && u.phone && u.phone_verified_at && await whatsappOn()) {
+        const sent = await sendWhatsapp(u.phone, note.kind);
+        if (!sent?.skipped) out.whatsapp = true;
       }
       return out;
     } catch (error) {

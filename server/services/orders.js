@@ -7,6 +7,7 @@ import { newId } from "../lib/security.js";
 import { badRequest, conflict, forbidden, notFound } from "../lib/errors.js";
 import { MAX_CREDITS_PER_ORDER, MAX_DURATION_DAYS } from "../lib/publication-credits.js";
 import { ORDER_LABELS, ORDER_STATUSES, canTransition, lineAmount } from "../lib/orders.js";
+import { AGENCY_DURATIONS_MONTHS, agencySubscriptionPrice } from "../lib/agency-subscriptions.js";
 
 const iso = (d) => (d instanceof Date ? d.toISOString() : d ?? null);
 const str = (v, max) => String(v ?? "").trim().slice(0, max);
@@ -16,7 +17,7 @@ const PAGE = 50;
 const itemView = (i) => ({
   id: i.id, productCode: i.product_code, name: i.name, module: i.module_code, pricingMode: i.pricing_mode, unitAmount: num(i.unit_amount),
   rateBp: i.rate_bp, durationDays: i.duration_days, quantity: i.quantity, currency: i.currency, lineAmount: num(i.line_amount), amount: num(i.line_amount),
-  conditions: i.conditions, termsVersion: i.terms_version, listingsIncluded: i.listings_included ?? null,
+  conditions: i.conditions, termsVersion: i.terms_version, listingsIncluded: i.listings_included ?? null, durationMonths: i.duration_months ?? null,
 });
 
 export const orderView = (o, items = []) => ({
@@ -117,12 +118,16 @@ export function createOrders({ db, accounts = null, monetization, payments = nul
    * Création d'une commande. Le navigateur n'envoie que le code produit, le pays, la quantité et la version des conditions acceptée :
    * prix, devise et conditions sont lus en base et figés dans la commande.
    */
-  async function createOrder(userId, { productCode, country = null, quantity = 1, termsVersion = null, target = null } = {}) {
+  async function createOrder(userId, { productCode, country = null, quantity = 1, durationMonths = null, termsVersion = null, target = null } = {}) {
     await active(userId);
     if (typeof productCode !== "string" || !productCode.trim()) throw badRequest("Produit obligatoire.");
     const code = str(productCode, 40).toUpperCase();
     const qty = Number(quantity ?? 1);
     if (!Number.isInteger(qty) || qty < 1 || qty > 1000) throw badRequest("Quantité invalide.");
+    const agencyPlan = /^AGENCY_(STANDARD|PROFESSIONNELLE|ENTREPRISE)$/.test(code);
+    const months = durationMonths == null ? null : Number(durationMonths);
+    if (agencyPlan && (!AGENCY_DURATIONS_MONTHS.includes(months) || qty !== 1)) throw badRequest("Choisissez une durée agence de 1, 3, 6 ou 12 mois (une formule par commande).");
+    if (!agencyPlan && durationMonths != null) throw badRequest("Durée en mois réservée aux formules agence.");
     const [p0] = await db.query("select module_code, country_code from ika_commercial_products where code = $1", [code]);
     if (!p0) throw notFound("Produit commercial introuvable.");
     const cc = country ? str(country, 2).toUpperCase() : p0.country_code;
@@ -130,7 +135,7 @@ export function createOrders({ db, accounts = null, monetization, payments = nul
     if (!decision.allowed) throw forbidden(decision.message);
     const p = decision.product;
     if (p.pricingMode === "PERCENT") throw badRequest("Ce produit est une commission : il ne se commande pas directement.");
-    const amount = lineAmount({ pricingMode: p.pricingMode, unitAmount: p.amount, quantity: qty });
+    const amount = agencyPlan ? agencySubscriptionPrice(p.amount, months) : lineAmount({ pricingMode: p.pricingMode, unitAmount: p.amount, quantity: qty });
     // Annonces incluses : seulement pour les formules de publication et d'abonnement ; photographie du produit au moment de la commande.
     const included = (p.module === "PUBLICATION" || p.module === "SUBSCRIPTIONS") && p.quantity ? Number(p.quantity) : null;
     // Contrôlé AVANT le paiement : une commande que l'activation refuserait ne doit jamais pouvoir être encaissée.
@@ -145,8 +150,8 @@ export function createOrders({ db, accounts = null, monetization, payments = nul
       await tx.query("select pg_advisory_xact_lock(hashtext($1))", [`order:${userId}:${code}`]);
       const [open] = await tx.query(
         `select o.* from ika_commercial_orders o join ika_order_items i on i.order_id = o.id
-          where o.user_id = $1 and i.product_code = $2 and i.quantity = $3 and o.status in ('PENDING', 'PAYMENT_INITIATED')
-            and o.target_id is not distinct from $4 and o.created_at > now() - interval '30 minutes' limit 1`, [userId, code, qty, targetId]);
+          where o.user_id = $1 and i.product_code = $2 and i.quantity = $3 and i.duration_months is not distinct from $5 and o.status in ('PENDING', 'PAYMENT_INITIATED')
+            and o.target_id is not distinct from $4 and o.created_at > now() - interval '30 minutes' limit 1`, [userId, code, qty, targetId, months]);
       if (open) return { ...orderView(open, await itemsOf(tx, open.id)), reused: true };
       const id = newId("ord");
       const [{ ref }] = await tx.query("select 'CMD-' || to_char(now(), 'YYYY') || '-' || lpad(nextval('ika_order_seq')::text, 6, '0') as ref");
@@ -156,8 +161,8 @@ export function createOrders({ db, accounts = null, monetization, payments = nul
         [id, ref, userId, p.module, p.country, p.currency, amount, p.termsVersion ?? 0, targetType, targetId]);
       await tx.query(
         `insert into ika_order_items (id, order_id, product_id, product_code, name, module_code, pricing_mode, unit_amount, rate_bp, duration_days,
-           quantity, currency, line_amount, conditions, terms_version, listings_included) values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16)`,
-        [newId("oit"), id, p.id, p.code, p.name, p.module, p.pricingMode, p.amount, p.rateBp ?? null, p.durationDays ?? null, qty, p.currency, amount, p.conditions ?? "", p.termsVersion ?? 0, included]);
+           quantity, currency, line_amount, conditions, terms_version, listings_included, duration_months) values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17)`,
+        [newId("oit"), id, p.id, p.code, p.name, p.module, p.pricingMode, p.amount, p.rateBp ?? null, p.durationDays ?? null, qty, p.currency, amount, p.conditions ?? "", p.termsVersion ?? 0, included, months]);
       await event(tx, id, null, "PENDING", userId, "Commande créée");
       // Produit gratuit : aucune demande de paiement ; la commande est directement confirmée (puis activée si possible).
       let [final] = await tx.query("select * from ika_commercial_orders where id = $1", [id]);
@@ -237,7 +242,7 @@ export function createOrders({ db, accounts = null, monetization, payments = nul
         const d = await monetization.check(userId, { module: mod, productCode: r.code, country: r.country_code, termsVersion: r.terms_version });
         if (d.allowed) {
           const p = d.product;
-          out.push({ code: p.code, name: p.name, description: p.description ?? "", module: p.module, country: p.country, currency: p.currency, amount: p.amount, pricingMode: p.pricingMode, durationDays: p.durationDays, quantity: p.quantity ?? null, conditions: p.conditions ?? "", termsVersion: p.termsVersion ?? 0 });
+          out.push({ code: p.code, name: p.name, description: p.description ?? "", module: p.module, country: p.country, currency: p.currency, amount: p.amount, pricingMode: p.pricingMode, durationDays: p.durationDays, durationMonthsOptions: /^AGENCY_(STANDARD|PROFESSIONNELLE|ENTREPRISE)$/.test(p.code) ? [...AGENCY_DURATIONS_MONTHS] : [], campaignSponsorship: /^SPONSOR_CAMPAIGN_/.test(p.code), quantity: p.quantity ?? null, conditions: p.conditions ?? "", termsVersion: p.termsVersion ?? 0 });
         }
       }
       return out;

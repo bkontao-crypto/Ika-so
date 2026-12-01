@@ -1,0 +1,171 @@
+// TASK-016 : intégration PostgreSQL du catalogue, de la commande mensuelle et du cycle d'abonnement agence.
+import test from "node:test";
+import assert from "node:assert/strict";
+
+const url = process.env.DATABASE_URL_TEST;
+const skip = url ? false : "DATABASE_URL_TEST absent : test PostgreSQL TASK-016 ignoré.";
+
+test("TASK-016 : achat agence, prix mensuel × mois, avantages figés et transitions J-7/grâce/suspension", { skip }, async () => {
+  assert.match(new URL(url).pathname, /test/i);
+  const { createDb } = await import("../server/db.js");
+  const { migrate } = await import("../server/migrate.js");
+  const { getConfig } = await import("../server/config.js");
+  const { createServices } = await import("../server/services/index.js");
+  const name = `ika_test_task016_service_${process.pid}`;
+  const admin = createDb(url);
+  await admin.query(`create database ${name}`);
+  const target = new URL(url); target.pathname = `/${name}`;
+  const db = createDb(target.href);
+  try {
+    await migrate(db, () => {});
+    const config = getConfig({
+      NODE_ENV: "test", DATABASE_URL: target.href, BOOTSTRAP_ADMIN: "true",
+      PAYMENT_PROVIDER: "fake", PAYMENT_WEBHOOK_SECRET: "task016-service-test",
+    });
+    const services = createServices({ db, config, sendSms: async () => ({}) });
+    const register = (who) => services.accounts.register({
+      name: `Essai ${who}`, email: `${who}@task016.test`, password: "MotDePasse-Test-1",
+      acceptTerms: true, dataConsent: "essential",
+    });
+    const { user: staff } = await register("superadmin");
+    const { user: agency } = await register("agence");
+    await db.query("update ika_profiles set display_role = 'Agence immobilière' where user_id = $1", [agency.id]);
+
+    await services.monetization.setGlobal(staff.id, { enabled: true, confirm: true });
+    await services.monetization.setModule(staff.id, "SUBSCRIPTIONS", { enabled: true, confirm: true });
+    await services.monetization.setCategory(staff.id, "SUBSCRIPTIONS", "AGENCY", { enabled: true, confirm: true });
+    await services.monetization.setCountry(staff.id, "SUBSCRIPTIONS", "ML", { enabled: true, confirm: true });
+
+    // Les avantages progressifs se configurent du niveau le plus élevé vers le plus bas.
+    await services.agencySubscriptions.updatePlan(staff.id, "ENTREPRISE", {
+      benefits: { listingCap: 15 }, active: true, confirm: true,
+    });
+    await services.agencySubscriptions.updatePlan(staff.id, "PROFESSIONNELLE", {
+      benefits: { listingCap: 10 }, active: true, confirm: true,
+    });
+    await services.agencySubscriptions.updatePlan(staff.id, "STANDARD", {
+      benefits: { listingCap: 5 }, active: true, confirm: true,
+    });
+
+    const plans = await services.agencySubscriptions.availablePlans(agency.id);
+    assert.deepEqual(plans.map((p) => p.code), ["STANDARD", "PROFESSIONNELLE", "ENTREPRISE"]);
+    assert.equal(plans[0].monthlyAmount, 5000);
+    assert.deepEqual(plans[0].durationsMonths, [1, 3, 6, 12]);
+
+    await assert.rejects(
+      services.agencySubscriptions.createOrder(agency.id, { planCode: "STANDARD", months: 2, termsVersion: 1 }),
+      (error) => error.status === 400,
+    );
+    const order = await services.agencySubscriptions.createOrder(agency.id, {
+      planCode: "STANDARD", months: 3, termsVersion: 1,
+    });
+    assert.equal(order.total, 15000);
+    assert.equal(order.items[0].durationMonths, 3);
+    assert.equal(order.items[0].lineAmount, 15000);
+
+    const [storedOrder] = await db.query("select * from ika_commercial_orders where id = $1", [order.id]);
+    const items = await db.query("select * from ika_order_items where order_id = $1", [order.id]);
+    const activator = services.orders.activators.get("SUBSCRIPTIONS");
+    await db.transaction((tx) => activator.activate(tx, storedOrder, items));
+
+    const mine = await services.agencySubscriptions.mine(agency.id);
+    assert.equal(mine.current.status, "ACTIVE");
+    assert.equal(mine.current.planCode, "STANDARD");
+    assert.deepEqual(mine.current.benefits, { listingCap: 5 });
+    assert.equal((await services.agencySubscriptions.benefitsFor(agency.id)).listingCap, 5);
+    await assert.rejects(
+      services.agencySubscriptions.createOrder(agency.id, { planCode: "ENTREPRISE", months: 1, termsVersion: 1 }),
+      (error) => error.status === 409 && /interdit jusqu'à l'expiration/.test(error.message),
+      "une formule différente ne doit pas être achetable avant l'expiration",
+    );
+
+    // Dès l'échéance contractuelle atteinte, le changement devient possible, même pendant la grâce.
+    await db.query(
+      "update ika_agency_subscriptions set starts_at = now() - interval '1 month', ends_at = now() - interval '1 second', grace_ends_at = now() + interval '2 days' where agency_user_id = $1",
+      [agency.id],
+    );
+    const afterExpiryOrder = await services.agencySubscriptions.createOrder(agency.id, {
+      planCode: "ENTREPRISE", months: 1, termsVersion: 1,
+    });
+    assert.equal(afterExpiryOrder.total, 30000); // tarif mensuel Entreprise : 30 000 FCFA
+
+    // Une modification ultérieure du catalogue ne réécrit pas les avantages déjà achetés.
+    await services.agencySubscriptions.updatePlan(staff.id, "STANDARD", {
+      benefits: { listingCap: 8 }, active: true, confirm: true,
+    });
+    assert.equal((await services.agencySubscriptions.benefitsFor(agency.id)).listingCap, 5);
+
+    // Sponsoring : achat d'une campagne, validation Superadmin puis rotation réelle par impressions.
+    await services.monetization.setModule(staff.id, "SPONSORED", { enabled: true, confirm: true });
+    await services.monetization.setCategory(staff.id, "SPONSORED", "AGENCY", { enabled: true, confirm: true });
+    await services.monetization.setCountry(staff.id, "SPONSORED", "ML", { enabled: true, confirm: true });
+    await services.monetization.setProductActive(staff.id, "SPONSOR_CAMPAIGN_7D", { active: true, confirm: true });
+    const campaignIds = [];
+    for (let n = 1; n <= 4; n += 1) {
+      const campaign = await services.agencySubscriptions.createCampaign(agency.id, {
+        name: `Campagne test ${n}`, placement: "HOMEPAGE",
+        imageUrl: `/media/test-campaign-${n}.jpg`, linkUrl: `https://example.com/campaign-${n}`,
+        content: "Campagne de test pour la rotation équitable.",
+      });
+      campaignIds.push(campaign.id);
+      const sponsorOrder = await services.agencySubscriptions.createSponsorshipOrder(agency.id, {
+        campaignId: campaign.id, durationDays: 7, termsVersion: 1,
+      });
+      assert.equal(sponsorOrder.total, 2000);
+      await services.orders.transition(sponsorOrder.id, "PAID", null, "Paiement de test confirmé");
+      const [sponsorRow] = await db.query("select * from ika_commercial_orders where id = $1", [sponsorOrder.id]);
+      const sponsorItems = await db.query("select * from ika_order_items where order_id = $1", [sponsorOrder.id]);
+      await db.transaction((tx) => services.orders.activators.get("SPONSORED").activate(tx, sponsorRow, sponsorItems));
+      await services.orders.transition(sponsorOrder.id, "ACTIVATED", null, "Activation de test");
+      assert.equal((await db.query("select status from ika_campaigns where id = $1", [campaign.id]))[0].status, "DRAFT");
+      await services.stats.setCampaignStatus(staff.id, campaign.id, "ACTIVE");
+    }
+    const firstDisplay = await services.stats.publicSponsored({ placement: "HOMEPAGE" });
+    assert.equal(firstDisplay.length, 3);
+    const secondDisplay = await services.stats.publicSponsored({ placement: "HOMEPAGE" });
+    assert.equal(secondDisplay.length, 3);
+    const impressionRows = await db.query(
+      "select impressions_count from ika_campaigns where id = any($1::text[])",
+      [campaignIds],
+    );
+    assert.equal(impressionRows.length, 4);
+    assert.ok(impressionRows.every((row) => Number(row.impressions_count) >= 1), "les quatre campagnes doivent avoir reçu une impression après deux affichages");
+
+    // Les transitions sont déduites des dates et inscrites dans le journal une seule fois.
+    await db.query(
+      "update ika_agency_subscriptions set ends_at = now() + interval '6 days', grace_ends_at = now() + interval '9 days', status = 'ACTIVE' where agency_user_id = $1",
+      [agency.id],
+    );
+    await services.agencySubscriptions.runDue();
+    assert.equal((await services.agencySubscriptions.mine(agency.id)).current.status, "EXPIRING");
+
+    await db.query(
+      "update ika_agency_subscriptions set starts_at = now() - interval '1 day', ends_at = now() - interval '1 minute', grace_ends_at = now() + interval '2 days', status = 'EXPIRING' where agency_user_id = $1",
+      [agency.id],
+    );
+    await services.agencySubscriptions.runDue();
+    assert.equal((await services.agencySubscriptions.mine(agency.id)).current.status, "GRACE");
+    assert.equal((await services.agencySubscriptions.benefitsFor(agency.id)).listingCap, 5);
+
+    await db.query(
+      "update ika_agency_subscriptions set starts_at = now() - interval '5 days', ends_at = now() - interval '4 days', grace_ends_at = now() - interval '1 day', status = 'GRACE' where agency_user_id = $1",
+      [agency.id],
+    );
+    await services.agencySubscriptions.runDue();
+    assert.equal((await services.agencySubscriptions.mine(agency.id)).current.status, "SUSPENDED");
+    assert.deepEqual(await services.agencySubscriptions.benefitsFor(agency.id), {});
+    const [{ n: events }] = await db.query(
+      "select count(*)::int as n from ika_agency_subscription_events where subscription_id = (select id from ika_agency_subscriptions where agency_user_id = $1)",
+      [agency.id],
+    );
+    assert.equal(events, 4); // CREATED + avertissement J-7 + grâce + suspension
+  } finally {
+    await db.close();
+    for (let attempt = 0; ; attempt += 1) {
+      const force = attempt >= 50 ? " with (force)" : "";
+      try { await admin.query(`drop database if exists ${name}${force}`); break; }
+      catch (error) { if (attempt >= 55) throw error; await new Promise((resolve) => setTimeout(resolve, 100)); }
+    }
+    await admin.close();
+  }
+});

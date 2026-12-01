@@ -52,7 +52,9 @@ test("Monétisation : fermée par défaut à tous les niveaux, activation contr�
     const [{ n: rulesAll }] = await db.query("select count(*)::int as n from ika_monetization_account_rules");
     assert.deepEqual([modulesAll, modulesOn, rulesAll, rulesOn], [12, 0, 84, 0]);
     assert.equal((await db.query("select 1 from ika_monetization_country_rules")).length, 0);
-    assert.equal((await db.query("select 1 from ika_commercial_products")).length, 0);
+    const task016Products = await db.query("select code, active from ika_commercial_products where code like 'AGENCY_%' or code like 'SPONSOR_CAMPAIGN_%' order by code");
+    assert.equal(task016Products.length, 7, "les produits TASK-016 sont préchargés au catalogue");
+    assert.ok(task016Products.every((p) => p.active === false), "les produits TASK-016 restent désactivés par défaut");
     assert.equal((await db.query("select 1 from ika_superadmin_settings where key = 'monetization'")).length, 0);
     const first = (await call(boss.cookie, "/staff/economy/monetization")).body;
     assert.equal(first.enabled, false);
@@ -149,13 +151,14 @@ test("Monétisation : fermée par défaut à tous les niveaux, activation contr�
     assert.equal((await restarted.monetization.check(user.id, { module: "PUBLICATION", productCode: "PUB_PRO", country: "ML", termsVersion: 2 })).reason, "GLOBAL_OFF");
     assert.equal((await call(user.cookie, "/payments/checkout", "POST", { offerCode: boost, listingId: "x" })).status, 403);
 
-    // 7. Retour arrière de 098 puis réapplication : état initial fermé.
+    // 7. Retour arrière dans l'ordre inverse des migrations : 113, 101, 100, puis 098.
+    await db.query(await readFile(new URL("../scripts/rollback/113_agency_subscriptions_sponsoring_down.sql", import.meta.url), "utf8"));
     await db.query(await readFile(new URL("../scripts/rollback/101_commandes_paiements_down.sql", import.meta.url), "utf8"));
     // Du plus récent au plus ancien : la migration 100 (commandes) dépend du catalogue de 098.
     await db.query(await readFile(new URL("../scripts/rollback/100_commandes_down.sql", import.meta.url), "utf8"));
     await db.query(await readFile(new URL("../scripts/rollback/098_monetisation_configuration_down.sql", import.meta.url), "utf8"));
     assert.equal((await db.query("select to_regclass('ika_monetization_modules') as t"))[0].t, null);
-    assert.deepEqual(await migrate(db, () => {}), ["098_monetisation_configuration.sql", "100_commandes.sql", "101_commandes_paiements.sql"]);
+    assert.deepEqual(await migrate(db, () => {}), ["098_monetisation_configuration.sql", "100_commandes.sql", "101_commandes_paiements.sql", "113_agency_subscriptions_sponsoring.sql"]);
     const fresh = await restarted.monetization.config();
     assert.equal(fresh.enabled, false);
     assert.ok(Object.values(fresh.modules).every((v) => v === false));

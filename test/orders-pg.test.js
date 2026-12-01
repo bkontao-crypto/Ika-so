@@ -113,6 +113,7 @@ test("Commandes : fermées par défaut, prix photographié, transitions serveur,
     // 8. Réexécution de la migration : sans effet ; retour arrière : tables et colonnes retirées, anciennes migrations intactes.
     await db.query(await readFile(new URL("../migrations/100_commandes.sql", import.meta.url), "utf8"));
     await db.query(await readFile(new URL("../migrations/101_commandes_paiements.sql", import.meta.url), "utf8"));
+    await db.query(await readFile(new URL("../scripts/rollback/113_agency_subscriptions_sponsoring_down.sql", import.meta.url), "utf8"));
     await db.query(await readFile(new URL("../scripts/rollback/101_commandes_paiements_down.sql", import.meta.url), "utf8"));
     await db.query(await readFile(new URL("../scripts/rollback/100_commandes_down.sql", import.meta.url), "utf8"));
     assert.equal((await db.query("select 1 from information_schema.tables where table_name in ('ika_commercial_orders', 'ika_order_items', 'ika_order_events')")).length, 0);

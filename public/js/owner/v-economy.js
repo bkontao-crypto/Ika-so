@@ -1,6 +1,6 @@
 // Gestion économique (cahier d'ordonnance du 28/11/2026, §22 et §23) : configuration de la monétisation et catalogue commercial.
 // Aucun prix ni aucune règle n'est décidé ici : l'écran lit et modifie l'état du serveur, qui contrôle tout (Monetization Manager).
-import { act, api, closeDrawer, confirmDialog, dateTime, formDialog, h, openDrawer, panel, pill, table } from "./ui.js";
+import { act, api, closeDrawer, confirmDialog, dateTime, formDialog, h, openDrawer, panel, pill, table, toast } from "./ui.js";
 import { mini, minis, page } from "./v-modules.js";
 
 const CONSEQUENCE = "Activer peut rendre des services payants accessibles aux comptes concernés. Le service ne fonctionne que si TOUS les niveaux sont activés : général, module, catégorie de compte, pays et produit. Le changement est inscrit dans l’historique.";
@@ -255,5 +255,50 @@ export const referralView = (ctx) => page(ctx, {
           { label: "État", render: (x) => (x.status === "OPEN" ? pill("warn", "Ouverte") : pill(x.status === "ACCEPTED" ? "ok" : "neutral", x.status === "ACCEPTED" ? "Acceptée" : "Rejetée")) },
           { label: "", render: (x) => (x.status === "OPEN" ? h("div", { class: "row" }, smallBtn("Accepter", decide(x, true), true), smallBtn("Rejeter", decide(x, false))) : (x.decisionNote || "—")) }],
           d.disputes, { emptyText: "Aucune contestation." })));
+  },
+});
+
+
+// Configuration des trois formules agence : prix mensuel et quota d'annonces réellement appliqué par le serveur.
+export const agencyPlansView = (ctx) => page(ctx, {
+  eyebrow: "GESTION ÉCONOMIQUE", title: "Formules agences",
+  desc: "Les prix et avantages sont indépendants du statut Premium. Les formules restent inactives tant que le Superadmin ne les active pas. Le quota d'annonces est contrôlé côté serveur.",
+  load: () => api("/staff/economy/agency-plans"),
+  build(plans, reload) {
+    const ordered = [...plans].sort((a, b) => a.rank - b.rank);
+    return h("div", { class: "stack" },
+      panel("Progression obligatoire", "Standard ≤ Professionnelle ≤ Entreprise. Pour ajouter ou modifier un quota sur les trois formules, configurez d'abord Entreprise, puis Professionnelle, puis Standard. Les avantages achetés sont figés dans la période : une modification future ne change pas rétroactivement un abonnement déjà payé.",
+        h("p", { class: "small muted" }, "Le quota d'annonces est actuellement le premier avantage appliqué. Les autres avantages seront ajoutés avec les modules correspondants, sans afficher de fonctions non encore disponibles.")),
+      ...ordered.map((p) => panel(p.label, "Formule " + p.code + " · prix mensuel indicatif et configurable.",
+        h("div", { class: "stack" },
+          h("div", { class: "row-between" },
+            h("div", null,
+              h("strong", null, Number(p.monthlyAmount).toLocaleString("fr-FR") + " " + (p.currency === "XOF" ? "FCFA" : p.currency) + " / mois"),
+              h("p", { class: "small muted" }, p.benefits?.listingCap !== undefined ? "Quota configuré : " + p.benefits.listingCap + " annonces" : "Quota d'annonces non configuré")),
+            p.active ? pill("ok", "Formule activée") : pill("neutral", "Formule désactivée")),
+          h("button", { class: "btn", type: "button", onClick: async () => {
+            const value = await formDialog("Modifier la formule " + p.label, [
+              { name: "monthlyAmount", label: "Prix mensuel (FCFA)", type: "number", value: String(p.monthlyAmount), required: true },
+              { name: "listingCap", label: "Quota d'annonces (nombre entier)", type: "number", value: p.benefits?.listingCap === undefined ? "" : String(p.benefits.listingCap), hint: "Laissez vide si le quota n'est pas encore défini." },
+              { name: "active", label: "Disponibilité commerciale", type: "select", value: p.active ? "true" : "false", options: [{ value: "false", label: "Désactivée" }, { value: "true", label: "Activée" }] },
+            ], { submit: "Enregistrer", intro: "La progression des quotas entre les trois formules est vérifiée automatiquement." });
+            if (!value) return;
+            const listingCap = value.listingCap === "" ? undefined : Number(value.listingCap);
+            if (listingCap !== undefined && (!Number.isSafeInteger(listingCap) || listingCap < 0)) {
+              return toast("Le quota doit être un entier positif.", true);
+            }
+            const active = value.active === "true";
+            if (active) {
+              const ok = await confirmDialog("Activer la formule " + p.label + " ?", "Le produit agence correspondant sera également activé. Les autres interrupteurs de monétisation (général, module, catégorie et pays) restent obligatoires.", "Activer");
+              if (!ok) return;
+            }
+            const benefits = { ...p.benefits };
+            if (listingCap === undefined) delete benefits.listingCap;
+            else benefits.listingCap = listingCap;
+            act(() => api("/staff/economy/agency-plans/" + encodeURIComponent(p.code), {
+              method: "PUT", body: { monthlyAmount: Number(value.monthlyAmount), benefits, active, confirm: active },
+            }), "Formule " + p.label + " mise à jour.", reload);
+          } }, "Modifier la formule")))),
+    );
   },
 });

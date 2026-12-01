@@ -149,3 +149,17 @@ Activer exige `confirm: true` (sinon 400). Chaque changement est inscrit dans `i
 - Barème appliqué : pays de l'apporteur pour un propriétaire, pays de la commande pour une agence.
 - Un raccord en échec ne bloque jamais l'inscription, l'approbation ou le paiement : il est journalisé (`referral_*_failed`). La commission manquée n'est alors pas rejouée automatiquement.
 - L'apporteur ne reçoit aucune identité ni coordonnée de ses prospects.
+
+
+## 13. TASK-016 — abonnements agences et sponsoring de campagnes (migration 113, branche dédiée)
+- L'abonnement agence est distinct de Premium : aucune écriture dans `ika_profiles.premium_until` ni dans les grants Premium.
+- Les trois formules `STANDARD`, `PROFESSIONNELLE`, `ENTREPRISE` référencent les produits commerciaux `AGENCY_*`. Les tarifs initiaux indicatifs sont 5 000, 15 000 et 30 000 FCFA/mois. Les durées permises sont 1, 3, 6 et 12 mois ; montant facturé = prix mensuel serveur × nombre de mois, sans remise automatique.
+- `ika_agency_plans` stocke les avantages configurables ; `ika_agency_subscriptions` porte l'entitlement courant ; `ika_agency_subscription_periods` fige chaque achat, tarif, durée et avantages ; `ika_agency_subscription_events` conserve le journal append-only.
+- Échéance : alerte J-7, grâce de 3 jours, puis statut SUSPENDED. La suspension retire les avantages mais ne supprime ni profil ni annonces. Les dates sont calculées en mois calendaires, avec correction de fin de mois.
+- Le quota `listingCap` est raccordé au contrôle serveur de publication. Les autres avantages ne doivent être affichés comme disponibles qu'après implémentation de leur contrôle effectif. Les avantages achetés sont lus depuis la photographie de période active ; une modification de catalogue ne change pas un achat antérieur.
+- Les remboursements restent manuels et tracés. Le retrait d'un remboursement ne doit pas annuler une période postérieure valide ; la restauration repart de la dernière période non remboursée.
+- Les campagnes payantes utilisent les produits `SPONSOR_CAMPAIGN_3D/7D/15D/30D`, les prix initiaux indicatifs 1 000/2 000/3 500/5 000 FCFA. Une campagne conserve un seul `sponsored_placement` : HOMEPAGE, CITY, NEIGHBORHOOD, CATEGORY ou RECOMMENDATIONS.
+- Après paiement confirmé, la campagne reste DRAFT jusqu'à validation Superadmin ; la durée commence à l'approbation. Les nouvelles campagnes sont servies par groupes de trois, triées par impressions croissantes, puis dernière diffusion la plus ancienne et identifiant stable. Seules les campagnes renvoyées voient leur compteur incrémenté. L'ancien flux de campagnes manuelles est conservé sur l'accueil.
+- Les produits agence et sponsoring sont initialisés inactifs ; l'ouverture exige les interrupteurs généraux, module, catégorie, pays et produit existants. Le modèle WhatsApp agence est séparé (`WHATSAPP_TEMPLATE_AGENCY_SUBSCRIPTION`) et reste désactivé sans modèle Meta approuvé.
+- Migration 113 et rollback protégés sont présents sur la branche `feature/task-016-abonnements-sponsoring` / PR #101. La migration n'a pas été exécutée sur une base réelle et la PR n'est pas fusionnée.
+- Complément technique : un index unique partiel interdit deux commandes PENDING/PAYMENT_INITIATED simultanées sur la même campagne. L'accueil et la recherche consomment les placements HOMEPAGE, CITY, NEIGHBORHOOD, CATEGORY et RECOMMENDATIONS selon le contexte ; un placement CITY est également éligible sur la page d'un quartier de cette ville.

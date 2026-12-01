@@ -77,6 +77,8 @@ export function getConfig(env = process.env) {
       apiVersion: get("WHATSAPP_API_VERSION", "v21.0"),
       // Modèle de message approuvé par Meta pour la décision Premium (sans variable) ; vide = envoi impossible.
       templatePremium: get("WHATSAPP_TEMPLATE_PREMIUM"),
+      // Modèle Meta distinct et approuvé pour les échéances des abonnements agences ; vide = canal agence indisponible.
+      templateAgencySubscription: get("WHATSAPP_TEMPLATE_AGENCY_SUBSCRIPTION"),
       templateLanguage: get("WHATSAPP_TEMPLATE_LANGUAGE", "fr"),
     },
     // E-mail (alertes facultatives, désactivées par défaut) : « brevo » ou « resend ». Vide = aucun e-mail envoyé.

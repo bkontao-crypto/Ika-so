@@ -16,9 +16,26 @@ function daysOf(items) {
   return days;
 }
 
-export function registerEconomyActivators({ orders, payments }) {
+export function registerEconomyActivators({ orders, payments, agencySubscriptions = null }) {
   orders.registerActivator("SPONSORED", {
     async validate(q, userId, target, product) {
+      if (String(product?.code ?? "").startsWith("SPONSOR_CAMPAIGN_")) {
+        if (!product.durationDays || target?.type !== "campaign" || !target.id) {
+          throw badRequest("Choisissez une campagne et une durée de sponsoring valide.");
+        }
+        const [campaign] = await q.query(
+          "select id, created_by, kind, status, sponsorship_order_id, listing_id, image_url, link_url from ika_campaigns where id = $1",
+          [target.id],
+        );
+        if (!campaign || campaign.created_by !== userId) throw notFound("Campagne introuvable.");
+        if (campaign.kind !== "SPONSORED" || campaign.status !== "DRAFT" || campaign.sponsorship_order_id) {
+          throw conflict("Cette campagne n'est plus disponible pour un nouvel achat.");
+        }
+        if (!campaign.listing_id && !(campaign.image_url && campaign.link_url)) {
+          throw badRequest("La campagne doit comporter une annonce publiée ou un visuel et un lien valides.");
+        }
+        return;
+      }
       if (!product.durationDays) throw conflict("Ce produit de mise en avant n'a pas de durée.");
       if (target?.type !== "listing" || !target.id) throw badRequest("Choisissez l'annonce à mettre en avant.");
       const [l] = await q.query("select id, owner_id, status, visibility, featured_until from ika_listings where id = $1", [target.id]);
@@ -40,6 +57,15 @@ export function registerEconomyActivators({ orders, payments }) {
       }
     },
     async activate(tx, order, items) {
+      if (items.some((item) => String(item.product_code).startsWith("SPONSOR_CAMPAIGN_"))) {
+        const [campaign] = await tx.query(
+          "update ika_campaigns set sponsorship_order_id = $2 where id = $1 and created_by = $3 and kind = 'SPONSORED' and status = 'DRAFT' and sponsorship_order_id is null returning id",
+          [order.target_id, order.id, order.user_id],
+        );
+        if (!campaign) throw conflict("La campagne ne peut pas être rattachée à cette commande.");
+        // Paiement confirmé = commande activée ; la campagne reste en brouillon jusqu'à la validation du Superadmin.
+        return {};
+      }
       const [l] = await tx.query(
         `update ika_listings set featured_until = greatest(coalesce(featured_until, now()), now()) + ($2 || ' days')::interval, updated_at = now()
           where id = $1 returning featured_until`, [order.target_id, String(daysOf(items))]);
@@ -47,6 +73,13 @@ export function registerEconomyActivators({ orders, payments }) {
       return { expiresAt: l.featured_until };
     },
     async deactivate(tx, order, items) {
+      if (items.some((item) => String(item.product_code).startsWith("SPONSOR_CAMPAIGN_"))) {
+        await tx.query(
+          "update ika_campaigns set status = 'ENDED', ends_at = coalesce(ends_at, now()) where sponsorship_order_id = $1 and status in ('DRAFT','ACTIVE','PAUSED')",
+          [order.id],
+        );
+        return;
+      }
       await tx.query(
         `update ika_listings set updated_at = now(),
            featured_until = case when featured_until - ($2 || ' days')::interval > now() then featured_until - ($2 || ' days')::interval else null end
@@ -55,12 +88,20 @@ export function registerEconomyActivators({ orders, payments }) {
   });
 
   orders.registerActivator("SUBSCRIPTIONS", {
-    async validate(_q, _userId, target, product) {
+    async validate(q, userId, target, product) {
+      if (String(product?.code ?? "").startsWith("AGENCY_")) {
+        if (!agencySubscriptions) throw conflict("Le service des abonnements agences n'est pas disponible.");
+        return agencySubscriptions.validateOrder(q, userId, target, product);
+      }
       if (target) throw badRequest("Un abonnement concerne le compte, pas une annonce.");
       if (!product.durationDays) throw conflict("Cet abonnement n'a pas de durée.");
       if (!(await payments.premiumModuleOpen())) throw forbidden("Le module Premium est désactivé.");
     },
     async activate(tx, order, items) {
+      if (items.some((item) => String(item.product_code).startsWith("AGENCY_"))) {
+        if (!agencySubscriptions) throw conflict("Le service des abonnements agences n'est pas disponible.");
+        return agencySubscriptions.activateOrder(tx, order, items);
+      }
       const days = daysOf(items);
       const [p] = await tx.query(
         "update ika_profiles set premium_until = greatest(coalesce(premium_until, now()), now()) + ($2 || ' days')::interval where user_id = $1 returning premium_until",
@@ -81,6 +122,10 @@ export function registerEconomyActivators({ orders, payments }) {
       return { expiresAt: p.premium_until };
     },
     async deactivate(tx, order, items) {
+      if (items.some((item) => String(item.product_code).startsWith("AGENCY_"))) {
+        if (!agencySubscriptions) throw conflict("Le service des abonnements agences n'est pas disponible.");
+        return agencySubscriptions.deactivateOrder(tx, order, items);
+      }
       await tx.query(
         `update ika_profiles set premium_until = case when premium_until - ($2 || ' days')::interval > now() then premium_until - ($2 || ' days')::interval else null end
           where user_id = $1 and premium_until is not null`, [order.user_id, String(daysOf(items))]);

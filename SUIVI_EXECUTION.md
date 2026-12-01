@@ -201,3 +201,67 @@ Décision du 27 novembre 2026 (après audit) : tout reste activé par défaut et
 
 
 - 1er décembre 2026 : **TASK-014 étape 4 — intégration PayDunya PUSH fusionnée**. PR n°92 fusionnée par le propriétaire à 05:43 UTC (commit `496fa62a5bbc87afcc34cba0605f3f83a59833ee`). Orange Money Mali uniquement en XOF ; Wave/Moov restent manuels. Migration additive 111, client, routes, callback SHA-512, statut durable et UI. CI finale workflow n°1191 sur le HEAD `bfb20c38062e58f244fcde0acce1e9cadaac7556` : `npm ci`, `stamp-sw:check`, `npm test` 813/813, 0 échec, 0 ignoré. Aucun secret dans Git, appel réel, paiement, activation, test navigateur, déploiement ou changement Neon/Render/production. La documentation publique ne confirme pas de sandbox v2 PUSH ; fournisseur non déclaré opérationnel.
+
+
+- 1er décembre 2026 : **TASK-016 — DÉVELOPPEMENT EN COURS, BRANCHE NON FUSIONNÉE**. Accord niveau C reçu pour créer migration 113 et rollback dans `feature/task-016-abonnements-sponsoring` uniquement. Socle SQL, service des abonnements agences, prix mensuel × durée 1/3/6/12, périodes et avantages figés, historique append-only, alertes J-7/grâce/suspension, configuration Superadmin des plans, page client « Mes formules et promotions », création et suivi de campagnes sponsorisées, validation avant diffusion et rotation équitable par impressions. Produits initiaux tous inactifs. CI complète workflow 1494 réussie sur `6afee81` ; workflow 1511 sur HEAD `74d7e1d` : `stamp-sw:check` réussi, tests npm en cours lors de la mise à jour. Aucun accès/changement Neon ou Render, aucune migration exécutée sur base réelle, aucune activation commerciale réelle, aucune fusion ni aucun déploiement. Restent affichage des emplacements contextuels dans les pages concernées, tests finaux, recette navigateur et validation du propriétaire.
+
+
+## Livraison intermédiaire — 1er décembre 2026 — TASK-016 (branche uniquement)
+
+### RÉALISÉ — éléments effectivement développés
+- Abonnements agences indépendants du Premium : Standard, Professionnelle, Entreprise ; durées 1, 3, 6, 12 mois ; prix mensuel × mois sans remise automatique ; calcul et validation côté serveur.
+- Périodes d'achat historisées avec prix, durée et photographie des avantages ; les avantages d'une période future ne prennent effet qu'à leur date de début ; les modifications du catalogue ne réécrivent pas les achats antérieurs.
+- Cycle d'échéance : alerte J-7, grâce de 3 jours, suspension des avantages ; profil et annonces conservés. Renouvellement en mois calendaires et correction des fins de mois.
+- Quota `listingCap` raccordé au contrôle de publication. La progression Standard ≤ Professionnelle ≤ Entreprise est imposée côté serveur et dans l'écran Superadmin.
+- Sponsoring : campagne en brouillon, commande dédiée, paiement confirmé, validation Superadmin avant diffusion ; la durée commence à la validation. Une campagne possède un emplacement principal. Rotation par impressions croissantes, dernière diffusion la plus ancienne puis identifiant stable ; compteur incrémenté uniquement pour les campagnes renvoyées (maximum trois). Une commande en attente maximum par campagne est garantie par index unique partiel.
+- Emplacements raccordés à l'accueil et à la recherche : HOMEPAGE, CITY, NEIGHBORHOOD, CATEGORY et RECOMMENDATIONS ; une campagne CITY peut être proposée sur les pages de quartiers de sa ville.
+- Notifications internes, email et SMS selon préférences ; WhatsApp agence exige le modèle Meta approuvé `WHATSAPP_TEMPLATE_AGENCY_SUBSCRIPTION` et le consentement.
+- Écrans : « Mes formules et promotions », création/suivi de campagnes liées à une annonce publiée, configuration Superadmin des prix et quotas d'annonces.
+- Produits commerciaux initiaux : Standard 5 000, Professionnelle 15 000, Entreprise 30 000 FCFA/mois ; sponsoring 3/7/15/30 jours à 1 000/2 000/3 500/5 000 FCFA. Ils restent inactifs par défaut.
+
+### Fichiers créés
+- `migrations/113_agency_subscriptions_sponsoring.sql`
+- `scripts/rollback/113_agency_subscriptions_sponsoring_down.sql`
+- `server/lib/agency-subscriptions.js`
+- `server/services/agency-subscriptions.js`
+- `test/agency-subscriptions.test.js`
+- `test/agency-subscriptions-pg.test.js`
+- `test/agency-subscriptions-service-pg.test.js`
+
+### Fichiers modifiés
+- Backend : `server/services/orders.js`, `server/services/economy-activators.js`, `server/services/index.js`, `server/services/stats.js`, `server/routes/index.js`, `server/index.js`, `server/config.js`, `server/lib/notifier.js`, `.env.example`.
+- Interface client : `public/js/pages/formules.js`, `public/js/pages/home.js`.
+- Interface Superadmin : `public/js/owner/v-economy.js`, `public/js/owner/main.js`.
+- Cache applicatif : `public/sw.js`.
+- Documentation : `AI_CONTROL/03_TASKS/TASK-016_ABONNEMENTS_SPONSORING.md`, `AI_CONTROL/03_TASKS/TASK_BACKLOG.md`, `AI_CONTROL/03_TASKS/CURRENT_TASK.md`, `AI_CONTROL/04_HANDOVER/LIVE.md`, `ARCHITECTURE_MONETISATION.md`, `SUIVI_EXECUTION.md`.
+
+### Tests et preuves
+- Workflow GitHub Actions 1494 : succès complet sur commit `6afee81`.
+- Workflow 1511 : succès complet sur commit `74d7e1d`, y compris `npm run stamp-sw:check` et `npm test`.
+- Workflow 1518 : succès complet sur le HEAD `8569f86`, y compris `npm run stamp-sw:check` et `npm test`. Workflow 1520 sur la mise à jour documentaire : en cours.
+- Les tests PostgreSQL dédiés couvrent migration/idempotence/rollback, achat agence, montant et durée, photographie des avantages, échéance/grâce/suspension, commande campagne, validation Superadmin et rotation d'impressions.
+- Les workflows précédents ont révélé puis permis de corriger : apostrophe SQL, déclencheur d'audit trop strict lors des suppressions, dates incohérentes dans le test de grâce, nom de marque codé en dur, empreinte service worker.
+
+### EN COURS
+- Attendre et lire la CI du HEAD `8569f86`.
+- Vérifier la vue réelle sur Android et navigateur desktop : page formules, écran Superadmin, campagnes accueil et résultats.
+- Préparer les essais de remboursement et de renouvellement sur scénarios supplémentaires.
+
+### RESTANT
+- Ajouter l'interface de création de campagne avec téléversement d'un visuel et lien externe ; le flux client actuel permet de promouvoir une annonce déjà publiée.
+- Compléter les tests de concurrence, remboursement d'une période antérieure, renouvellement avec changement de catalogue et permissions multi-rôles.
+- Recette responsive réelle, rapport de validation et mise à jour du manuel utilisateur.
+- Demander séparément l'autorisation de fusion dans `main`, puis celle de déployer ; aucune de ces actions n'est couverte par l'autorisation actuelle.
+
+### Risques et limites
+- Aucun quota chiffré n'est imposé par défaut : le Superadmin les configure dans l'écran Formules agences ; seul `listingCap` est actuellement raccordé à un contrôle métier.
+- Le lancement commercial exige l'activation explicite des interrupteurs global, module, catégorie, pays et produit.
+- Le modèle WhatsApp agence doit être créé/approuvé dans Meta puis configuré dans Render ; sans cela, WhatsApp agence reste indisponible.
+- La migration 113 n'a pas été exécutée sur une base réelle ; aucune base Neon ni environnement Render n'a été modifié.
+- Aucun produit n'a été activé commercialement sur la base réelle ; aucune fusion, aucun déploiement, aucun rollback de production.
+
+### Prochaine étape
+Lire la CI du HEAD `8569f86`, corriger les derniers écarts, puis effectuer une recette navigateur/Android avant toute demande d'autorisation de fusion.
+
+### Décision métier confirmée après la livraison intermédiaire
+- Le propriétaire confirme l'interdiction de changer de formule avant l'échéance contractuelle exacte. Dès l'échéance atteinte, une autre formule devient commandable, y compris pendant la période de grâce qui commence après expiration. Le renouvellement de la même formule reste possible avant l'échéance et prend effet à la suite de la période déjà payée. Le service contrôle la règle à la création, validation et activation ; tests unitaire et PostgreSQL couvrent le refus avant échéance et l'autorisation dès expiration.
