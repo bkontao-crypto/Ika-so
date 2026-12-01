@@ -264,4 +264,4 @@ Décision du 27 novembre 2026 (après audit) : tout reste activé par défaut et
 Lire la CI du HEAD `8569f86`, corriger les derniers écarts, puis effectuer une recette navigateur/Android avant toute demande d'autorisation de fusion.
 
 ### Décision métier confirmée après la livraison intermédiaire
-- Le propriétaire confirme l'interdiction de changer de formule jusqu'à expiration. Le service refuse une commande pour une formule différente à la création et lors de la validation ; le renouvellement de la même formule demeure possible. Un test PostgreSQL vérifie le refus d'une commande Entreprise pendant une formule Standard active.
+- Le propriétaire confirme l'interdiction de changer de formule avant l'échéance contractuelle exacte. Dès l'échéance atteinte, une autre formule devient commandable, y compris pendant la période de grâce qui commence après expiration. Le renouvellement de la même formule reste possible avant l'échéance et prend effet à la suite de la période déjà payée. Le service contrôle la règle à la création, validation et activation ; tests unitaire et PostgreSQL couvrent le refus avant échéance et l'autorisation dès expiration.
