@@ -25,7 +25,7 @@ test("états : actif, expirant à J-7, grâce de trois jours, puis suspendu", ()
   assert.equal(agencySubscriptionStatus({ endsAt: "2026-12-20T12:00:00Z", now }), "ACTIVE");
   assert.equal(agencySubscriptionStatus({ endsAt: "2026-12-08T12:00:00Z", now }), "EXPIRING");
   assert.equal(agencySubscriptionStatus({ endsAt: "2026-12-01T12:00:00Z", now }), "GRACE");
-  assert.equal(agencySubscriptionStatus({ endsAt: "2026-12-04T12:00:00Z", now: new Date("2026-12-04T12:00:00Z") }), "SUSPENDED");
+  assert.equal(agencySubscriptionStatus({ endsAt: "2026-12-01T12:00:00Z", now: new Date("2026-12-04T12:00:00Z") }), "SUSPENDED");
   assert.equal(agencySubscriptionStatus({ endsAt: "2026-12-01T12:00:00Z", status: "CANCELLED", now }), "CANCELLED");
 });
 
