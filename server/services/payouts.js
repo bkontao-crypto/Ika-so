@@ -45,7 +45,7 @@ const requestView = (r) => ({
   id: r.id, reference: r.reference, amount: safe(r.amount), currency: r.currency, test: r.test, status: r.status,
   operator: r.operator, operatorLabel: OPERATORS[r.operator] ?? r.operator, phone: r.phone, holderName: r.holder_name,
   secondRequired: r.second_required === true, paymentReference: r.payment_reference ?? null, decisionNote: r.decision_note ?? "",
-  paidAt: iso(r.paid_at), createdAt: iso(r.created_at), closedAt: iso(r.closed_at),
+  paidAt: iso(r.paid_at), createdAt: iso(r.created_at), closedAt: iso(r.closed_at), providerStatus: r.provider_status ?? null,
 });
 /** Vue de l'équipe : en plus, qui a validé, qui a payé, les frais. Jamais montrée à l'apporteur. */
 const staffRequestView = (r) => ({
