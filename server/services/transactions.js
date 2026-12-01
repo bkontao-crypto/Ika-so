@@ -117,12 +117,13 @@ export function createTransactions({ db, accounts }) {
       await accounts.requireActive(userId);
       const row = await rowForParticipant(userId, id);
       if (!row) throw notFound("Dossier introuvable.");
-      if (["VALIDATED", "CANCELLED"].includes(row.status)) throw badRequest("Ce dossier est déjà clôturé.");
       const column = row.owner_id === userId ? "owner_confirmed_at" : "counterparty_confirmed_at";
       const updated = await db.query(
-        `update ika_transactions set ${column} = coalesce(${column}, now()), updated_at = now() where id = $1 returning *`,
+        `update ika_transactions set ${column} = coalesce(${column}, now()), updated_at = now()
+         where id = $1 and status not in ('VALIDATED','CANCELLED') returning *`,
         [id],
       );
+      if (!updated[0]) throw badRequest("Ce dossier est déjà clôturé.");
       return view(updated[0], userId);
     },
 
@@ -130,7 +131,6 @@ export function createTransactions({ db, accounts }) {
       await accounts.requireActive(userId);
       const row = await rowForParticipant(userId, id);
       if (!row) throw notFound("Dossier introuvable.");
-      if (["VALIDATED", "CANCELLED"].includes(row.status)) throw badRequest("Ce dossier n’accepte plus de justificatif.");
       let file;
       try { file = parseStoredDataUrl(input.dataUrl); }
       catch (error) { throw badRequest(error.message); }
@@ -138,6 +138,12 @@ export function createTransactions({ db, accounts }) {
       const kind = ["CONTRACT", "RECEIPT", "IDENTITY", "OTHER"].includes(input.kind) ? input.kind : "OTHER";
       const originalName = clean(input.originalName, 160);
       await db.transaction(async (tx) => {
+        const locked = await tx.query(
+          "select status from ika_transactions where id = $1 and (owner_id = $2 or counterparty_id = $2) for update",
+          [id, userId],
+        );
+        if (!locked[0]) throw notFound("Dossier introuvable.");
+        if (["VALIDATED", "CANCELLED"].includes(locked[0].status)) throw badRequest("Ce dossier n’accepte plus de justificatif.");
         await tx.query(
           "insert into stored_files (id, storage_key, mime_type, file_size, content) values ($1,$1,$2,$3,$4)",
           [proofId, file.mimeType, file.fileSize, file.content],
