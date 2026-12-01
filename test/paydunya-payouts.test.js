@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
 import { createPayDunyaPayoutProvider, normalizePayDunyaStatus, parsePayDunyaFee } from "../server/lib/paydunya-payouts.js";
 
 const config = {
@@ -70,4 +71,12 @@ test("PayDunya : une erreur réseau n'est jamais retentée automatiquement", asy
   });
   await assert.rejects(provider.createInvoice({ phone: "+22370000001", amount: 5000 }), /network down/);
   assert.equal(calls, 1);
+});
+
+test("PayDunya : authentifie le callback par SHA-512 du Master Key", () => {
+  const provider = createPayDunyaPayoutProvider({ ...config, fetchImpl: async () => ({ ok: true, json: async () => ({}) }) });
+  const hash = createHash("sha512").update(config.masterKey).digest("hex");
+  assert.equal(provider.verifyCallbackHash(hash), true);
+  assert.equal(provider.verifyCallbackHash("0".repeat(128)), false);
+  assert.equal(provider.verifyCallbackHash(""), false);
 });
