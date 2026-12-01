@@ -282,16 +282,25 @@ export function createAgencySubscriptions({ db, accounts, monetization, orders, 
       throw forbidden("Le sponsoring est réservé aux comptes agence ou annonceur autorisés.");
     }
     const rows = await db.query(
-      `select id, name, status, sponsored_placement, sponsored_city, sponsored_neighborhood,
-              sponsored_category, sponsorship_order_id, starts_at, ends_at, created_at
-         from ika_campaigns where created_by = $1 and kind = 'SPONSORED'
-        order by created_at desc limit 50`,
+      `select c.id, c.name, c.status, c.sponsored_placement, c.sponsored_city, c.sponsored_neighborhood,
+              c.sponsored_category, c.sponsorship_order_id, c.starts_at, c.ends_at, c.created_at,
+              pending.id as pending_order_id, pending.status as pending_order_status
+         from ika_campaigns c
+         left join lateral (
+           select o.id, o.status from ika_commercial_orders o
+            where o.target_type = 'campaign' and o.target_id = c.id
+              and o.status in ('PENDING','PAYMENT_INITIATED','FAILED')
+            order by o.created_at desc limit 1
+         ) pending on true
+        where c.created_by = $1 and c.kind = 'SPONSORED'
+        order by c.created_at desc limit 50`,
       [userId],
     );
     return rows.map((c) => ({
       id: c.id, name: c.name, status: c.status, placement: c.sponsored_placement,
       city: c.sponsored_city, neighborhood: c.sponsored_neighborhood, category: c.sponsored_category,
-      orderId: c.sponsorship_order_id, startsAt: iso(c.starts_at), endsAt: iso(c.ends_at), createdAt: iso(c.created_at),
+      orderId: c.sponsorship_order_id, pendingOrderId: c.pending_order_id,
+      pendingOrderStatus: c.pending_order_status, startsAt: iso(c.starts_at), endsAt: iso(c.ends_at), createdAt: iso(c.created_at),
     }));
   }
 
