@@ -2,13 +2,13 @@
 
 - ID : TASK-014 (numéro proposé dans le backlog)
 - Titre : TASK-002 lot 5 : retraits des bénéficiaires (cahier d'ordonnance §20.1)
-- Statut : fiche fusionnée (PR n°77) ; étape 1 (migration 109) fusionnée (PR n°79) ; étape 2 (migration 110, validation et exécution manuelle) fusionnée via PR n°83 et n°85 ; étapes 3 et 4 non autorisées
+- Statut : fiche fusionnée (PR n°77) ; étape 1 (migration 109) fusionnée (PR n°79) ; étape 2 (migration 110) fusionnée via PR n°83 et n°85 ; étape 3 (écrans) fusionnée (PR n°90) ; étape 4 (API fournisseur) non autorisée
 - Agent actif : aucun
 - Date de préparation : 2026-12-01 (UTC), sur la branche principale au commit `cf8f1a0` (fusion de la PR n°76) ; réponses consignées le même jour
 - Branche : aucune active. Fiche : `docs/task-014-fiche-retraits` ; suivi : `docs/task-014-suivi`
-- PR : n°77 (fiche) ; n°79 (étape 1) ; n°83 et n°85 (étape 2) ; n°81 fermée sans fusion comme doublon documentaire ; n°89 (resynchronisation du suivi, en revue)
-- Autorisation explicite (référence/date) : fiche documentaire niveau A (PR n°77) ; étape 1 autorisée par « CONTINUER TASK-014 étape 1 » ; étape 2 autorisée par « CONTINUER TASK-014 étape 2 » le 2026-12-01, niveau C (migration 110), fusion par le clic du propriétaire. Étapes 3 et 4 non autorisées ; voir `APPROVALS.md`.
-- Périmètre exécuté : étapes 1 et 2 uniquement ; aucune autorisation pour les écrans de l'étape 3 ni l'API fournisseur de l'étape 4.
+- PR : n°77 (fiche) ; n°79 (étape 1) ; n°83 et n°85 (étape 2) ; n°90 (étape 3, fusionnée le 2026-12-01) ; n°81 fermée sans fusion comme doublon documentaire
+- Autorisation explicite (référence/date) : fiche documentaire niveau A (PR n°77) ; étape 1 autorisée par « CONTINUER TASK-014 étape 1 » ; étape 2 autorisée par « CONTINUER TASK-014 étape 2 » le 2026-12-01, niveau C (migration 110) ; étape 3 autorisée par « CONTINUER TASK-014 étape 3 (écrans) » le 2026-12-01, niveau A ; voir `APPROVALS.md`. Étape 4 non autorisée.
+- Périmètre exécuté : étapes 1, 2 et 3. Étape 4 (API fournisseur) non autorisée.
 
 ## État d'exécution au 01/12/2026
 
@@ -16,8 +16,10 @@
 - Étape 2 : PR n°83 fusionnée à 01:48 UTC (migration 110, règles, service et tests) ; PR n°85 fusionnée à 01:58 UTC (routes complémentaires et correctif de sécurité sur `canTransition`).
 - Migration 110 : additive ; colonnes d'approbation/exécution et liens vers le journal ; retour arrière avec garde-fous dans `scripts/rollback/110_retraits_validation_execution_down.sql`.
 - Interrupteurs : `payouts` et `payout_manual` restent coupés par défaut. Le mode manuel ne peut fonctionner que si les deux sont activés explicitement par le Superadmin.
-- CI : contrôles des PR n°83 et n°85 réussis ; CI de `main` réussie sur le commit `169530ab` à 03:48 UTC. Aucun nombre de tests n'est indiqué faute de lecture du détail ; aucun test local indépendant dans cette session.
-- Hors réalisation : écrans (étape 3), API fournisseur (étape 4), paiements réels, déploiement et ouverture en production.
+- CI étape 2 : contrôles des PR n°83 et n°85 réussis ; CI de `main` réussie sur `169530ab` à 03:48 UTC.
+- Étape 3 : écrans Owner Center « Retraits » et apporteur « Mes retraits », formats et branchements livrés par PR n°90, fusionnée le 2026-12-01 (commit `7d3523a`). Aucun fichier serveur, aucune migration, aucune dépendance ajoutée.
+- CI après fusion étape 3 : workflow GitHub n°1087 sur le SHA `976659d` réussi ; `npm ci`, `npm run stamp-sw:check`, `npm test` 796/796, 0 échec, 0 ignoré.
+- Limites : recette navigateur (clair/sombre, ordinateur/mobile, état vide) non exécutée ici ; aucun paiement réel, déploiement ou changement de production.
 - PR n°81 : brouillon redondant limité aux trois fichiers de suivi ; fermée sans fusion car l'implémentation a été fusionnée par les PR n°83 et n°85.
 
 ## Objectif
@@ -104,7 +106,7 @@ Tout code et toute migration avant autorisation ; paiement réel ; transactions 
 - [x] Réponses aux questions 1 à 9 (2026-12-01, « je valide tout ») ; questions 7 et 8 : actions du propriétaire en attente (conditions d'ouverture des retraits)
 - [x] Étape 1 (demande et contrôle du solde) : « CONTINUER TASK-014 étape 1 » (2026-12-01, niveau C) ; réalisée sur `feature/task-014-etape1-demandes`, PR n°79 fusionnée par le propriétaire ; `npm test` 771/771 sur PostgreSQL 16 et migration 109 appliquée/retirée/réappliquée sont des résultats consignés par l'agent précédent, non réexécutés dans cette session. Détail : `docs/RETRAITS.md`
 - [x] Étape 2 (validation et exécution manuelle) : autorisée le 2026-12-01 ; réalisée et fusionnée via les PR n°83 et n°85 (migration 110, CI réussie).
-- [~] Étape 3 (écrans) : autorisée le 2026-12-01, niveau A ; écrans Owner Center et apporteur sur `feature/task-014-etape3-ecrans`, PR n°90 ouverte. CI réussie sur le SHA `424f714` : `npm ci`, `stamp-sw:check` et `npm test` (796/796, 0 échec). Les commits ultérieurs ne changent que les fiches de suivi. Recette navigateur non exécutée.
+- [x] Étape 3 (écrans) : autorisée le 2026-12-01, niveau A ; réalisée sur `feature/task-014-etape3-ecrans`, PR n°90 fusionnée dans `main` (commit `7d3523a`). CI après fusion réussie sur `976659d` : `npm ci`, `stamp-sw:check`, `npm test` 796/796. Recette navigateur non exécutée ; à faire avant ouverture fonctionnelle.
 - [ ] Étape 4 (API fournisseur) : non autorisée ; reste séparée et conditionnée à des tests réels du fournisseur.
 
 ## Résultats de tests
@@ -118,10 +120,12 @@ Tout code et toute migration avant autorisation ; paiement réel ; transactions 
 | GitHub Actions — `main` (`169530ab`) | Réussi | 2026-12-01 | Dernier workflow CI consulté, 03:48 UTC ; détail des tests non comptabilisé ici |
 
 ## Terminé et vérifié
-Étapes 1 et 2 présentes et fusionnées dans `main` : migrations 109 et 110, service et routes des demandes/retraits, règles de validation, exécution manuelle et écritures financières liées. CI des PR n°83 et n°85, puis CI de `main` au commit `169530ab`, réussies. Vérification locale indépendante, recette navigateur, paiements réels et production non exécutés/vérifiés dans cette session.
+Étapes 1 et 2 fusionnées (migrations 109 et 110, service, routes, règles et exécution manuelle). Étape 3 (écrans Owner Center et apporteur) fusionnée par la PR n°90 ; CI après fusion réussie : 796/796, 0 échec, 0 ignoré. Recette navigateur, paiements réels et production non exécutés/vérifiés.
 
 ## Reste à faire
-Étape 3 : terminer le CI de la PR n°90 puis effectuer la recette navigateur (clair, sombre, mobile, état vide) avant fusion. Étape 4 (API fournisseur) : non autorisée, à traiter séparément après choix et tests réels du fournisseur. Avant l'ouverture réelle des retraits : confirmation réglementaire au Mali et exécution de la reprise des commissions.
+- Recette navigateur de l'étape 3 : clair/sombre, ordinateur/mobile, état vide ; non effectuée dans cette session.
+- Étape 4 (API fournisseur) : non autorisée ; choix du fournisseur et tests réels requis avant toute proposition.
+- Avant ouverture réelle des retraits : confirmation réglementaire au Mali et exécution de la reprise des commissions.
 
 ## Prochaine action exacte
-Effectuer la revue finale et la recette navigateur (clair, sombre, mobile, état vide) de la PR n°90 ; fusion réservée au propriétaire. L'étape 4 reste non autorisée. Avant d'ouvrir les retraits : confirmation réglementaire (question 7) et reprise des commissions (question 8).
+Le propriétaire effectue/valide la recette navigateur de l'étape 3. Ensuite seulement, il décide s'il autorise séparément l'étape 4 (API fournisseur). Avant d'ouvrir les retraits : confirmation réglementaire (question 7) et reprise des commissions (question 8).
