@@ -70,7 +70,7 @@ test("Retraits : interrupteur, droits, moyen de paiement, seuils, solde, doublon
 
     // 1. Coupé par défaut ; seuils de départ posés par la migration.
     const s0 = await ok(call(boss.cookie, `${ST}/settings`));
-    assert.deepEqual(s0, { enabled: false, limits: { XOF: { min: 5000, max: 200000, secondApproval: 100000 } }, manual: false, provider: false });
+    assert.deepEqual(s0, { enabled: false, limits: { XOF: { min: 5000, max: 200000, secondApproval: 100000 } }, manual: false, provider: false, providerConfigured: false });
     const m0 = await ok(call(alice.cookie, ME));
     assert.equal(m0.enabled, false); assert.equal(m0.method, null); assert.deepEqual(m0.requests, []); assert.deepEqual(m0.balances, []);
     await is(method(alice, { operator: "WAVE", phone: "70000001", holderName: "Apporteuse A" }), 403, /pas ouverts/);
