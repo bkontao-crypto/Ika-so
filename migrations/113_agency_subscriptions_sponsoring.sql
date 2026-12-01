@@ -6,7 +6,7 @@
 
 alter table ika_order_items
   add column if not exists duration_months smallint
-  check (duration_months is null or duration_months in (1, 3, 6, 12));
+  check (duration_months is null or (product_code in ('AGENCY_STANDARD', 'AGENCY_PROFESSIONNELLE', 'AGENCY_ENTREPRISE') and duration_months in (1, 3, 6, 12)));
 
 -- Catalogue des formules agence : les prix restent dans ika_commercial_products (source tarifaire unique).
 create table if not exists ika_agency_plans (
