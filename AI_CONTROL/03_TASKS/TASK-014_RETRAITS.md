@@ -104,7 +104,7 @@ Tout code et toute migration avant autorisation ; paiement réel ; transactions 
 - [x] Réponses aux questions 1 à 9 (2026-12-01, « je valide tout ») ; questions 7 et 8 : actions du propriétaire en attente (conditions d'ouverture des retraits)
 - [x] Étape 1 (demande et contrôle du solde) : « CONTINUER TASK-014 étape 1 » (2026-12-01, niveau C) ; réalisée sur `feature/task-014-etape1-demandes`, PR n°79 fusionnée par le propriétaire ; `npm test` 771/771 sur PostgreSQL 16 et migration 109 appliquée/retirée/réappliquée sont des résultats consignés par l'agent précédent, non réexécutés dans cette session. Détail : `docs/RETRAITS.md`
 - [x] Étape 2 (validation et exécution manuelle) : autorisée le 2026-12-01 ; réalisée et fusionnée via les PR n°83 et n°85 (migration 110, CI réussie).
-- [~] Étape 3 (écrans) : autorisée le 2026-12-01, niveau A ; écrans Owner Center et apporteur sur `feature/task-014-etape3-ecrans`, PR n°90 ouverte. CI réussie sur le SHA `424f714` : `npm ci`, `stamp-sw:check` et `npm test` (796/796, 0 échec). Les deux commits ultérieurs ne changent que les fiches de suivi. Recette navigateur non exécutée.
+- [~] Étape 3 (écrans) : autorisée le 2026-12-01, niveau A ; écrans Owner Center et apporteur sur `feature/task-014-etape3-ecrans`, PR n°90 ouverte. CI réussie sur le SHA `424f714` : `npm ci`, `stamp-sw:check` et `npm test` (796/796, 0 échec). Les commits ultérieurs ne changent que les fiches de suivi. Recette navigateur non exécutée.
 - [ ] Étape 4 (API fournisseur) : non autorisée ; reste séparée et conditionnée à des tests réels du fournisseur.
 
 ## Résultats de tests
