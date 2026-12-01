@@ -1,9 +1,11 @@
 # Tâche en cours
 
-- Statut : TASK-015 EN COURS — étapes 1 (PR n°95) et 2 (PR n°96, commit `e22662d`) fusionnées ; CI `main` réussie (run 46693810043).
-- Branche active : `fix/task-015-test-nettoyage` — correctif de test uniquement (aucun code applicatif, aucune migration).
-- Vérification : `npm test` 819/819 sur PostgreSQL 16 en bac à sable, base vide ; test transactions 20/20 en isolé.
-- Restant : étape 3 (interfaces agence/propriétaire et Owner Center), étape 4 (recette complète). Étape 3 à autoriser.
+- Statut : TASK-015 étape 3 EN COURS — étapes 1 (PR n°95), 2 (PR n°96) et correctif de test (PR n°97) fusionnés ; workflow GitHub n°1262 réussi pour la PR n°97.
+- Branche active : `feature/task-015-interfaces`, créée depuis `main` après la fusion de la PR n°97.
+- Périmètre autorisé : écrans propriétaire/agence participant et Owner Center ; intégration des routes existantes, confirmations, justificatifs privés, historique, tests et suivi documentaire.
+- Changements commencés : `public/js/pages/transactions.js`, `public/js/owner/v-transactions.js`, navigation `public/js/app.js` / `public/js/components/chrome.js`, style `public/css/transactions.css`, précache et empreinte `public/sw.js`.
+- Tests ajoutés : `test/transactions-ui-contract.test.js` ; `test/api-links.test.js` étendu aux deux routeurs TASK-015. Résultats CI de cette branche : en attente.
+- Accès agence : limité au compte directement propriétaire ou contrepartie ; aucun accès global aux dossiers de tous les agents sans rattachement d'équipe et permission dédiée.
 - Garde-fou juridique : aucune commission calculée, exigible, inscrite au journal ou payable avant avis juridique professionnel au Mali et validation du barème.
-- Exclusions : aucune fusion par l'agent, aucun déploiement, aucun paiement réel, aucune écriture financière, aucune opération Neon/Render/production ; retraits désactivés.
-- Prochaine action : fusion de la PR du correctif par le propriétaire, puis étape 3 si autorisée.
+- Exclusions : aucune fusion par l'agent, aucun déploiement, aucune migration ni opération Neon/Render/production ; aucun paiement réel, aucune écriture financière, aucun retrait ; retraits désactivés.
+- Prochaine action : vérifier le diff, la correspondance API, le contrôle Service Worker et la CI complète ; terminer la recette de l'étape 3 avant de proposer l'étape 4.
