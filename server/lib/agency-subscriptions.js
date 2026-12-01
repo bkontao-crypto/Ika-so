@@ -41,6 +41,14 @@ export function agencySubscriptionStatus({ startsAt, endsAt, status = "ACTIVE", 
   return "ACTIVE";
 }
 
+/** Un changement de formule est bloqué jusqu'à l'échéance exacte.
+ * La période de grâce maintient certains avantages, mais n'autorise pas un changement de formule.
+ */
+export function agencyPlanChangeAllowed({ currentEndsAt = null, now = new Date() } = {}) {
+  if (currentEndsAt == null) return true;
+  return safeDate(currentEndsAt, "Date de fin actuelle").getTime() <= safeDate(now, "Date courante").getTime();
+}
+
 export function agencySubscriptionAllowsBenefits(status) {
   return ["ACTIVE", "EXPIRING", "GRACE"].includes(status);
 }
