@@ -2,7 +2,7 @@
 import {
   AGENCY_DURATIONS_MONTHS, AGENCY_GRACE_DAYS, AGENCY_PLAN_CODES,
   SPONSORSHIP_DURATIONS_DAYS, SPONSORSHIP_PLACEMENTS,
-  agencySubscriptionAllowsBenefits, agencySubscriptionStatus,
+  agencySubscriptionAllowsBenefits, agencySubscriptionStatus, agencyPlanChangeAllowed,
   assertProgressiveAgencyBenefits, renewedAgencyEnd,
 } from "../lib/agency-subscriptions.js";
 import { badRequest, conflict, forbidden, notFound } from "../lib/errors.js";
@@ -129,7 +129,7 @@ export function createAgencySubscriptions({ db, accounts, monetization, orders, 
     );
     if (!plan || !plan.active || !plan.product_active) throw conflict("Cette formule agence n'est pas disponible à l'achat.");
     const current = await currentFor(userId);
-    if (current && current.benefitsAvailable && current.planCode !== code) {
+    if (current && current.planCode !== code && !agencyPlanChangeAllowed({ currentEndsAt: current.endsAt, now: now() })) {
       throw conflict("Le changement de formule est interdit jusqu'à l'expiration de votre abonnement actuel. Vous pouvez renouveler la même formule.");
     }
     return orders.createOrder(userId, {
@@ -156,7 +156,7 @@ export function createAgencySubscriptions({ db, accounts, monetization, orders, 
     );
     if (current) {
       const status = agencySubscriptionStatus({ startsAt: current.starts_at, endsAt: current.ends_at, status: current.status, now: now() });
-      if (agencySubscriptionAllowsBenefits(status) && current.plan_code !== code) {
+      if (current.plan_code !== code && !agencyPlanChangeAllowed({ currentEndsAt: current.ends_at, now: now() })) {
         throw conflict("Le changement de formule est interdit jusqu'à l'expiration de votre abonnement actuel.");
       }
     }
@@ -191,7 +191,7 @@ export function createAgencySubscriptions({ db, accounts, monetization, orders, 
     const currentStatus = current
       ? agencySubscriptionStatus({ startsAt: current.starts_at, endsAt: current.ends_at, status: current.status, now: now() })
       : null;
-    if (current && agencySubscriptionAllowsBenefits(currentStatus) && current.plan_code !== planCode) {
+    if (current && current.plan_code !== planCode && !agencyPlanChangeAllowed({ currentEndsAt: current.ends_at, now: now() })) {
       throw conflict("Changement de formule refusé pendant une période active.");
     }
 
