@@ -320,9 +320,12 @@ export function createAgencySubscriptions({ db, accounts, monetization, orders, 
     if (name.length < 2) throw badRequest("Le nom de la campagne doit contenir au moins deux caractères.");
     const placement = String(input.placement ?? "").trim().toUpperCase();
     if (!SPONSORSHIP_PLACEMENTS.includes(placement)) throw badRequest("Emplacement de sponsoring invalide.");
-    const city = String(input.city ?? "").trim().slice(0, 120);
-    const neighborhood = String(input.neighborhood ?? "").trim().slice(0, 120);
-    const category = String(input.category ?? "").trim().slice(0, 80);
+    const rawCity = String(input.city ?? "").trim().slice(0, 120);
+    const rawNeighborhood = String(input.neighborhood ?? "").trim().slice(0, 120);
+    const rawCategory = String(input.category ?? "").trim().slice(0, 80);
+    const city = placement === "HOMEPAGE" ? "" : rawCity;
+    const neighborhood = ["NEIGHBORHOOD", "CATEGORY", "RECOMMENDATIONS"].includes(placement) ? rawNeighborhood : "";
+    const category = ["NEIGHBORHOOD", "CATEGORY", "RECOMMENDATIONS"].includes(placement) ? rawCategory : "";
     if (placement === "CITY" && !city) throw badRequest("Choisissez la ville de diffusion.");
     if (placement === "NEIGHBORHOOD" && (!city || !neighborhood)) throw badRequest("Choisissez la ville et le quartier de diffusion.");
     if (placement === "CATEGORY" && !category) throw badRequest("Choisissez la catégorie de diffusion.");
