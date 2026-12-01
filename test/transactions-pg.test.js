@@ -112,9 +112,13 @@ test("TASK-015 : création, confirmations, preuve privée, validation staff et c
     assert.equal(staffQueue.status, 200);
     assert.equal(staffQueue.body.length, 1);
   } finally {
-    if (server) { server.closeAllConnections?.(); await new Promise((resolve) => server.close(resolve)); }
-    await db.query(`drop database if exists ${name} with (force)`);
+    server?.closeAllConnections?.();
+    server?.close();
     await db.close();
+    for (let attempt = 0; ; attempt += 1) {
+      try { await admin.query(`drop database if exists ${name} with (force)`); break; }
+      catch (error) { if (attempt >= 50) throw error; await new Promise((resolve) => setTimeout(resolve, 200)); }
+    }
     await admin.close();
   }
 });
