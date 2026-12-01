@@ -50,9 +50,13 @@ const logger = createLogger({ level: process.env.LOG_LEVEL ?? "info", sinks: [cr
 const sendSms = createSmsSender(config);
 const sendEmail = createEmailSender(config);
 // Alertes hors du site : seulement si un canal est configuré ET si la personne les a activées (désactivées par défaut).
-const waReady = Boolean(config.whatsapp?.token && config.whatsapp?.phoneNumberId && config.whatsapp?.templatePremium);
+const waReady = Boolean(config.whatsapp?.token && config.whatsapp?.phoneNumberId && (config.whatsapp?.templatePremium || config.whatsapp?.templateAgencySubscription));
 const notifier = createNotifier({ db, config, sendEmail, sendSms: smsConfigured(config) ? sendSms : null, logger,
-  sendWhatsapp: waReady ? (to) => services.whatsapp.sendTemplate(to, config.whatsapp.templatePremium, config.whatsapp.templateLanguage) : null,
+  sendWhatsapp: waReady ? (to, kind) => {
+    const template = kind === "AGENCY_SUBSCRIPTION" ? config.whatsapp.templateAgencySubscription : config.whatsapp.templatePremium;
+    if (!template) return Promise.resolve({ skipped: "modèle WhatsApp non configuré pour ce type d'alerte" });
+    return services.whatsapp.sendTemplate(to, template, config.whatsapp.templateLanguage);
+  } : null,
   whatsappOn: async () => (await services?.ruleExceptions.official().catch(() => null))?.whatsappDecisionEnabled === true });
 const services = createServices({ db, config, sendSms, notifiers: [notifier.deliver], notifier, logger, sendEmail });
 await loadBrand(db); setInterval(() => { loadBrand(db).catch(() => undefined); }, 60_000).unref(); // nom du site (Superadmin), relu chaque minute
