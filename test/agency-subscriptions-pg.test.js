@@ -43,6 +43,10 @@ test("TASK-016 : migration 113, catalogues fermés par défaut et retour arrièr
       "select count(*)::int as n from information_schema.columns where table_schema = current_schema() and ((table_name = 'ika_order_items' and column_name = 'duration_months') or (table_name = 'ika_campaigns' and column_name in ('sponsored_placement','sponsorship_order_id','impressions_count','last_shown_at')))",
     );
     assert.equal(columns.n, 5);
+    const guards = await db.query(
+      "select count(*)::int as n from pg_trigger where tgrelid = 'ika_agency_subscription_events'::regclass and not tgisinternal",
+    );
+    assert.equal(guards[0].n, 2, "le journal doit refuser UPDATE/DELETE et TRUNCATE");
 
     // L'exécution répétée ne duplique ni les formules ni les produits.
     await migrate(db, () => {});
