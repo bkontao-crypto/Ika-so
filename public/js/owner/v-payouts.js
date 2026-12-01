@@ -1,7 +1,8 @@
 // Retraits (Phase 5, lot 5, TASK-014 étape 3, cahier d'ordonnance §20.1 et §22) : interrupteurs, seuils, demandes et décisions de l'équipe.
 // Rien ne se décide dans le navigateur : montant, statut, solde, droits, seconde validation et auteur sont revérifiés par le serveur à chaque appel.
-// Chaque écriture passe par une boîte de confirmation et part avec `confirm: true`. Aucun paiement ne part d'ici : le versement manuel ENREGISTRE
-// un paiement que l'équipe a déjà fait hors plateforme (référence de transaction obligatoire). Le mode via le fournisseur (étape 4) n'existe pas.
+// Chaque écriture passe par une boîte de confirmation et part avec la confirmation explicite attendue par le serveur. Aucun paiement ne part d'ici :
+// le versement manuel ENREGISTRE un paiement que l'équipe a déjà fait hors plateforme (référence de transaction obligatoire).
+// Le mode via le fournisseur (étape 4) n'existe pas.
 import { api, h, panel, pill, errorBox, table, skeletons, toast, fail, confirmDialog, formDialog, openDrawer } from "./ui.js";
 import { whenText } from "./journal-format.js";
 import {
@@ -50,12 +51,13 @@ export function payoutsView(ctx) {
       loadSettings();
     } }, manual ? "Fermer l'exécution manuelle" : "Ouvrir l'exécution manuelle") : null;
     const manualState = manual && general ? pill("ok", "Exécution manuelle ouverte") : manual ? pill("warn", "Réglée sur ouvert, sans effet : les retraits sont fermés") : pill("neutral", "Exécution manuelle fermée (par défaut)");
-    settingsBox.replaceChildren(
+    settingsBox.replaceChildren(...[
       switchRow("Demandes de retrait", general ? pill("ok", "Retraits ouverts") : pill("neutral", "Retraits fermés (par défaut)"),
         "Fermés, aucun moyen de paiement ni aucune demande ne s'enregistre. Rien ne s'ouvre seul après une mise à jour ou un redémarrage.", generalButton),
       switchRow("Exécution manuelle", manualState, "Permet d'enregistrer un versement que l'équipe a fait hors plateforme. Il faut que les retraits soient ouverts aussi.", manualButton),
       switchRow("Mode via le fournisseur de paiement", pill("neutral", "Non disponible"), "Pas encore construit (étape 4). Il exigera des tests réels avec le fournisseur retenu et un réglage explicite du Superadmin.", null),
-      superadmin ? null : h("p", { class: "tiny muted" }, "Seul le Superadmin ouvre ou ferme les interrupteurs et règle les seuils."));
+      superadmin ? null : h("p", { class: "tiny muted" }, "Seul le Superadmin ouvre ou ferme les interrupteurs et règle les seuils."),
+    ].filter(Boolean));
   }
 
   async function loadSettings() {
@@ -86,16 +88,16 @@ export function payoutsView(ctx) {
     const v = await formDialog(`Seuils de retrait en ${unit}`, [
       { name: "min", label: `Minimum par demande (${unit})`, required: true, value: fromMinor(l.min, cur) },
       { name: "max", label: `Maximum par demande (${unit})`, required: true, value: fromMinor(l.max, cur) },
-      { name: "second", label: `Seconde validation à partir de (${unit})`, required: true, value: fromMinor(l.secondApproval, cur), hint: "Au-dessus de ce montant, le Superadmin doit donner une seconde validation, différente de la première." },
+      { name: "secondLimit", label: `Seconde validation à partir de (${unit})`, required: true, value: fromMinor(l.secondApproval, cur), hint: "Au-dessus de ce montant, le Superadmin doit donner une seconde validation, différente de la première." },
     ], { submit: "Continuer", intro: "Les seuils sont appliqués par le serveur. Ils ne changent pas les demandes déjà validées." });
     if (!v) return;
     const min = toMinor(v.min, cur);
     const max = toMinor(v.max, cur);
-    const second = toMinor(v.second, cur);
-    if (min === null || max === null || second === null || min > max || second > max) { toast("Seuils invalides : montants positifs, minimum ≤ maximum, seconde validation ≤ maximum.", true); return; }
-    const ok = await confirmDialog(`Enregistrer les seuils ${cur}`, `Minimum ${money(min, cur)}, maximum ${money(max, cur)}, seconde validation à partir de ${money(second, cur)}. Le changement est inscrit au journal d'audit.`, "Enregistrer");
+    const secondApproval = toMinor(v.secondLimit, cur);
+    if (min === null || max === null || secondApproval === null || min > max || secondApproval > max) { toast("Seuils invalides : montants positifs, minimum ≤ maximum, seconde validation ≤ maximum.", true); return; }
+    const ok = await confirmDialog(`Enregistrer les seuils ${cur}`, `Minimum ${money(min, cur)}, maximum ${money(max, cur)}, seconde validation à partir de ${money(secondApproval, cur)}. Le changement est inscrit au journal d'audit.`, "Enregistrer");
     if (!ok) return;
-    try { await api(`/staff/economy/payouts/settings/limits/${encodeURIComponent(cur)}`, { method: "PUT", body: { min, max, secondApproval: second, confirm: true } }); toast("Seuils enregistrés."); } catch (e) { fail(e); }
+    try { await api(`/staff/economy/payouts/settings/limits/${encodeURIComponent(cur)}`, { method: "PUT", body: { min, max, secondApproval, confirm: true } }); toast("Seuils enregistrés."); } catch (e) { fail(e); }
     loadSettings();
   }
 
@@ -124,7 +126,7 @@ export function payoutsView(ctx) {
         table([
           { label: "Date", render: (e) => whenText(e.createdAt) },
           { label: "Événement", render: (e) => EVENT_LABEL[e.kind] ?? e.kind },
-          { label: "Passage", render: (e) => (e.from || e.to ? `${STATUS_LABEL[e.from] ?? e.from ?? "—"} → ${STATUS_LABEL[e.to] ?? METHOD_STATUS_LABEL[e.to] ?? e.to ?? "—"}` : "—") },
+          { label: "Passage", render: (e) => (e.from || e.to ? `${STATUS_LABEL[e.from] ?? METHOD_STATUS_LABEL[e.from] ?? e.from ?? "—"} → ${STATUS_LABEL[e.to] ?? METHOD_STATUS_LABEL[e.to] ?? e.to ?? "—"}` : "—") },
           { label: "Auteur", render: (e) => e.actorId ?? "—" },
           { label: "Note", render: (e) => e.note || "—" },
         ], data.events, { emptyText: "Aucun événement." }),
@@ -144,10 +146,10 @@ export function payoutsView(ctx) {
   }
 
   async function approve(r) {
-    const second = needsSecond(r.amount, settings.limits?.[r.currency]);
+    const needed = needsSecond(r.amount, settings.limits?.[r.currency]);
     const v = await formDialog(`Valider la demande ${r.reference}`, [{ name: "note", label: "Note (facultatif)", type: "textarea" }], {
       submit: "Valider la demande",
-      intro: `Valider le versement de ${money(r.amount, r.currency)}${r.test ? " (solde d'essai)" : ""} à ${who(r)} (${means(r)}) ?${second ? " Ce montant exige une seconde validation du Superadmin avant le versement." : ""} Valider ne verse rien : le versement s'enregistre à une étape distincte.`,
+      intro: `Valider le versement de ${money(r.amount, r.currency)}${r.test ? " (solde d'essai)" : ""} à ${who(r)} (${means(r)}) ?${needed ? " Ce montant exige une seconde validation du Superadmin avant le versement." : ""} Valider ne verse rien : le versement s'enregistre à une étape distincte.`,
     });
     if (!v) return;
     await decide(() => post(r, "approve", { note: v.note }), "Demande validée.");
@@ -185,7 +187,7 @@ export function payoutsView(ctx) {
     await decide(() => post(r, "execute", { reference: v.reference, fee: fee.fee, note: v.note }), "Versement enregistré au journal.");
   }
 
-  async function fail_(r) {
+  async function markFailed(r) {
     const paid = r.status === "PAID";
     const v = await formDialog(`Signaler un échec : ${r.reference}`, [{ name: "reason", label: "Motif de l'échec", type: "textarea", required: true, min: 3, hint: "3 à 500 caractères." }], {
       submit: "Signaler l'échec",
@@ -197,7 +199,7 @@ export function payoutsView(ctx) {
     await decide(() => post(r, "fail", { reason: v.reason }), paid ? "Échec signalé : somme rendue au solde." : "Échec signalé.");
   }
 
-  const HANDLERS = { history: openHistory, verify, approve, second, reject, execute, fail: fail_ };
+  const HANDLERS = { history: openHistory, verify, approve, second, reject, execute, fail: markFailed };
 
   // ---------- Liste ----------
   const filterSelect = h("select", { class: "input", "aria-label": "Filtrer par statut", onChange: (e) => { filter = e.target.value; loadList(); } },
