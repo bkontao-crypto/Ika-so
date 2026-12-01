@@ -5,8 +5,8 @@
 - Agent actif : Claude (session de chat, écriture via l'API GitHub, sans exécution locale ni navigateur)
 - Branche : `feature/task-014-etape3-ecrans` (depuis `main` au commit `fe7df4a`)
 - Autorisation : « CONTINUER TASK-014 étape 3 (écrans) », réponse du propriétaire du 2026-12-01. Niveau A (aucune migration, aucune route serveur nouvelle, aucun changement de `public/sw.js`). Fusion par le clic du propriétaire. Étape 4 (API fournisseur) non autorisée.
-- Périmètre : `public/js/owner/payout-format.js`, `public/js/owner/v-payouts.js`, menu et routage de `public/js/owner/main.js`, `public/js/pages/apporteur-retraits.js`, branchement dans `public/js/pages/apporteur.js`, tests, documentation. Aucun changement de `server/`.
-- Prochaine action exacte : écrire les écrans, ouvrir la PR, attendre le contrôle `test` de GitHub, puis recette navigateur par le propriétaire (clair, sombre, mobile, état vide).
+- Périmètre : `public/js/core/payout-format.js`, `public/js/owner/v-payouts.js`, menu et routage de `public/js/owner/main.js`, `public/js/pages/apporteur-retraits.js`, branchement dans `public/js/pages/apporteur.js`, tests, documentation. Aucun changement de `server/`.
+- Prochaine action exacte : terminer la revue du diff, corriger les échecs CI constatés sur le premier SHA, relancer `npm test` via GitHub Actions, puis préparer la recette navigateur (clair, sombre, mobile, état vide).
 
 ## Pour démarrer une tâche
 1. Lire `AI_CONTROL/00_START_HERE.md`, `AI_CONTROL/04_HANDOVER/LIVE.md` et `ETAT_REPRISE_AGENT.md`.
