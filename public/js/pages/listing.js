@@ -234,13 +234,25 @@ async function showGeo(id, box, item) {
 }
 
 function geoFallback(item) {
-  return h("p", { class: "muted small" }, item.neighborhood ? `${item.neighborhood}, ${item.city}` : "Localisation non disponible.");
+  return h("div", { class: "ld-nogeo" }, icon("pin"),
+    h("div", null, h("strong", null, `${item.neighborhood}, ${item.city}`),
+      h("p", { class: "small muted" }, "L'annonceur n'a pas rendu publique la position exacte du bien. Demandez une visite pour la connaître."),
+      item.roadAccess ? h("p", { class: "small" }, `Accès : ${item.roadAccess}`) : null));
 }
 
 function priceHistoryBlock(item) {
-  const pts = item.priceHistory;
-  if (!pts?.length) return null;
-  return h("details", { class: "ld-history" },
-    h("summary", null, "Historique des prix"),
-    h("ul", { class: "stack" }, pts.map((p) => h("li", null, `${new Intl.NumberFormat("fr-FR").format(p.price)} FCFA — ${new Date(p.at).toLocaleDateString("fr-FR")}`))));
-}
+  const points = item.priceHistory ?? [];
+  if (points.length < 2) return null;
+  const date = (iso) => new Date(iso).toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" });
+  const latest = points[0];
+  const first = points[points.length - 1];
+  const total = latest.price - first.price;
+  const percent = Math.round((total / first.price) * 1000) / 10;
+  const fmt = (n) => new Intl.NumberFormat("fr-FR").format(Math.abs(n));
+  const summary = total === 0 ? "Prix identique au prix d'origine." : `${total < 0 ? "Baisse" : "Hausse"} de ${fmt(total)} FCFA (${String(Math.abs(percent)).replace(".", ",")} %) depuis le ${date(first.at)}.`;
+  return h("section", { class: "stack" },
+    h("h2", null, "Historique du prix"),
+    h("p", { class: "small" }, summary),
+    h("ul", { class: "stack" }, points.map((p) => h("li", { class: "small" },
+      h("strong", null, formatPrice(p.price, item.transactionType)), ` · ${date(p.at)}`,
+      p.change ? h("span", { class: "muted" }, ` · ${p.change < 0 ? "−" : "+"}${fmt(p.change)} FCFA`) : h("span", { class: "muted" }, " · prix d'origine")))));
