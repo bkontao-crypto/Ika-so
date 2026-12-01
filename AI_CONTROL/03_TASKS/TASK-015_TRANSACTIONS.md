@@ -44,7 +44,7 @@ Les statuts du cahier d'ordonnance sont conservés pour le suivi (déclarée, en
 - Styles et cache : `public/css/transactions.css`, `public/index.html`, `public/sw.js` (précache des nouveaux assets et empreinte recalculée).
 - Tests ajoutés : `test/transactions-ui-contract.test.js` ; `test/api-links.test.js` étendu aux routeurs participant et staff.
 - Limite d'accès agence : le schéma et les services actuels exposent les dossiers au propriétaire de l'annonce et à la contrepartie ; aucun rattachement d'équipe d'agence n'est défini dans TASK-015. L'écran n'accorde donc aucun accès transversal aux dossiers des agents.
-- PR n°98 ouverte en brouillon vers `main` (head `51aeaef8`). Le connecteur ne montre encore aucun workflow CI associé à ce commit ; recette navigateur en attente. Ne pas déclarer l'étape 3 terminée avant preuves.
+- PR n°98 ouverte en brouillon vers `main`. Le premier contrôle a signalé une erreur de syntaxe Owner Center, des conventions de marque et deux oublis de documentation/navigation ; ces corrections ont été appliquées. Le contrôle `stamp-sw:check` a ensuite signalé une empreinte périmée ; la version officielle attendue `ika-so-6c33a4da75` est maintenant appliquée. Nouvelle CI complète et recette navigateur en attente. Ne pas déclarer l'étape 3 terminée avant preuves.
 - Limites fonctionnelles constatées sans modification de l'API : la création exige l'identifiant IKA SÔ de la contrepartie (aucun annuaire/recherche de contacts n'est exposé par TASK-015) ; aucune contrainte anti-doublon explicite n'a été relevée dans le schéma 112 ou le service ; aucun rattachement multi-agent d'agence n'est défini. Ces points nécessitent un cadrage et une autorisation distincts avant évolution serveur ou schéma.
 
 ## Interdictions
