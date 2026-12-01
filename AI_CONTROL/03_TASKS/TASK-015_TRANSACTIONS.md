@@ -5,7 +5,7 @@
 - Payeur prévu : agence ou propriétaire (modèle A).
 - Bénéficiaire prévu : IKA SÔ.
 - Barème : PENDING ; aucun taux fixe ou pourcentage ne doit être inventé.
-- Branche active : `feature/task-015-persistence-api` (phase 2).
+- Branche active : `fix/task-015-test-nettoyage` (correctif de test après fusion de la phase 2).
 - Niveau C pour toute migration ; fusion réservée au propriétaire.
 
 ## Périmètre
@@ -30,17 +30,18 @@ Les statuts du cahier d'ordonnance sont conservés pour le suivi (déclarée, en
 
 ## Étapes
 - Étape 1 : TERMINÉE — règles métier pures et tests dans PR n°95, fusionnée par le propriétaire ; CI après fusion vérifiée (workflow 46665181360).
-- Étape 2 : EN COURS — migration additive 112, service PostgreSQL, API participants/personnel, confirmations bilatérales, justificatifs privés et test d'intégration PostgreSQL préparés sur `feature/task-015-persistence-api`. Migration non exécutée.
+- Étape 2 : FUSIONNÉE — PR n°96 fusionnée par le propriétaire le 01/12/2026 à 16h39 UTC (commit `e22662d`) : migration additive 112, service, API, justificatifs privés, test PostgreSQL. CI `main` réussie (run 46693810043). Migration 112 non déployée.
 - Étape 3 : À FAIRE — interfaces agence/propriétaire et Owner Center.
 - Étape 4 : À FAIRE — exécution CI, tests PostgreSQL, permissions, non-régression et recette visuelle clair/sombre/mobile.
-- Étape 5 : À FAIRE — PR de phase 2 ; fusion réservée au propriétaire.
+- Étape 5 : FAIT — PR de phase 2 = PR n°96 (fusionnée).
+- Correctif 01/12/2026 (branche `fix/task-015-test-nettoyage`) : `test/transactions-pg.test.js` échouait de façon intermittente (≈1 sur 5, « terminating connection due to administrator command ») car le `DROP DATABASE ... WITH (FORCE)` coupait une connexion encore en fermeture. Le nettoyage attend désormais la fermeture réelle et ne force qu'en dernier recours. Vérifié en bac à sable (PostgreSQL 16) : 20 lancements isolés sans échec ; `npm test` 819/819 sur base vide ; `stamp-sw:check` à jour ; aucune base temporaire restante.
 
 ## Interdictions
 Aucune fusion par l'agent, aucun déploiement, aucune modification de production/Neon/Render, aucun paiement réel, aucune écriture financière, aucun retrait ni changement des interrupteurs TASK-014. Les retraits restent désactivés.
 
 
 ## État de la phase 2 — 01/12/2026
-- Branche active : `feature/task-015-persistence-api`.
+- Branche d'origine : `feature/task-015-persistence-api` (fusionnée par la PR n°96).
 - Migration préparée : `migrations/112_transactions.sql`, après vérification de la migration 111 (`111_paydunya_payouts.sql`). Elle crée les tables des dossiers, de l'historique et des justificatifs ; elle n'a été exécutée sur aucune base.
 - Service : `server/services/transactions.js` ; création à partir d'une annonce appartenant au déclarant, consultation par les deux parties, confirmations distinctes, pièces jointes PDF/images via `stored_files`, transitions réservées au personnel habilité.
 - Routes : `server/routes/transactions.js`, montées dans `server/app.js`.

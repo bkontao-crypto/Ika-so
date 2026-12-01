@@ -115,9 +115,13 @@ test("TASK-015 : création, confirmations, preuve privée, validation staff et c
     server?.closeAllConnections?.();
     server?.close();
     await db.close();
+    // pool.end() rend la main avant la fermeture effective des sockets : un DROP ... WITH (FORCE) immédiat
+    // coupe une connexion encore ouverte, dont l'erreur remonte sans gestionnaire (échec intermittent).
+    // On attend donc la fermeture réelle (DROP simple) et on ne force qu'en dernier recours.
     for (let attempt = 0; ; attempt += 1) {
-      try { await admin.query(`drop database if exists ${name} with (force)`); break; }
-      catch (error) { if (attempt >= 50) throw error; await new Promise((resolve) => setTimeout(resolve, 200)); }
+      const force = attempt >= 50 ? " with (force)" : "";
+      try { await admin.query(`drop database if exists ${name}${force}`); break; }
+      catch (error) { if (attempt >= 55) throw error; await new Promise((resolve) => setTimeout(resolve, 100)); }
     }
     await admin.close();
   }
