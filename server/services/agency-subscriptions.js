@@ -1,10 +1,12 @@
 // TASK-016 — service des abonnements agences : droits, commandes, périodes, audit et échéances.
 import {
   AGENCY_DURATIONS_MONTHS, AGENCY_GRACE_DAYS, AGENCY_PLAN_CODES,
+  SPONSORSHIP_DURATIONS_DAYS, SPONSORSHIP_PLACEMENTS,
   agencySubscriptionAllowsBenefits, agencySubscriptionStatus,
   assertProgressiveAgencyBenefits, renewedAgencyEnd,
 } from "../lib/agency-subscriptions.js";
 import { badRequest, conflict, forbidden, notFound } from "../lib/errors.js";
+import { newId } from "../lib/security.js";
 
 const DAY_MS = 86_400_000;
 const iso = (value) => value instanceof Date ? value.toISOString() : value ?? null;
@@ -274,6 +276,88 @@ export function createAgencySubscriptions({ db, accounts, monetization, orders, 
     );
   }
 
+  async function createCampaign(userId, input = {}) {
+    const categories = await monetization.categoriesOf(userId);
+    if (!categories.includes("AGENCY") && !categories.includes("ADVERTISER")) {
+      throw forbidden("Le sponsoring est réservé aux comptes agence ou annonceur autorisés.");
+    }
+    const name = String(input.name ?? "").trim().slice(0, 80);
+    if (name.length < 2) throw badRequest("Le nom de la campagne doit contenir au moins deux caractères.");
+    const placement = String(input.placement ?? "").trim().toUpperCase();
+    if (!SPONSORSHIP_PLACEMENTS.includes(placement)) throw badRequest("Emplacement de sponsoring invalide.");
+    const city = String(input.city ?? "").trim().slice(0, 120);
+    const neighborhood = String(input.neighborhood ?? "").trim().slice(0, 120);
+    const category = String(input.category ?? "").trim().slice(0, 80);
+    if (placement === "CITY" && !city) throw badRequest("Choisissez la ville de diffusion.");
+    if (placement === "NEIGHBORHOOD" && (!city || !neighborhood)) throw badRequest("Choisissez la ville et le quartier de diffusion.");
+    if (placement === "CATEGORY" && !category) throw badRequest("Choisissez la catégorie de diffusion.");
+
+    const listingId = String(input.listingId ?? "").trim().slice(0, 80);
+    let imageUrl = String(input.imageUrl ?? "").trim().slice(0, 500);
+    let linkUrl = String(input.linkUrl ?? "").trim().slice(0, 500);
+    if (listingId) {
+      const [listing] = await db.query(
+        "select id, owner_id, status, visibility from ika_listings where id = $1",
+        [listingId],
+      );
+      if (!listing || listing.owner_id !== userId) throw notFound("Annonce introuvable.");
+      if (listing.status !== "PUBLISHED" || listing.visibility === "HIDDEN") {
+        throw badRequest("Une campagne liée doit utiliser une annonce publiée et visible.");
+      }
+      imageUrl = "";
+      linkUrl = "";
+    } else {
+      const validImage = /^\/(?:media|api\/media)\/[A-Za-z0-9._/-]+$/.test(imageUrl) && !imageUrl.includes("..");
+      const validInternal = /^#\/[A-Za-z0-9/_?=&.%+-]*$/.test(linkUrl);
+      let validExternal = false;
+      try { validExternal = new URL(linkUrl).protocol === "https:"; } catch { /* lien non externe */ }
+      if (!validImage || (!validInternal && !validExternal)) {
+        throw badRequest("Ajoutez un visuel IKA SÔ et un lien interne ou HTTPS valide.");
+      }
+    }
+    const content = String(input.content ?? "").trim().slice(0, 500);
+    const ctaLabel = String(input.ctaLabel ?? "Découvrir").trim().slice(0, 40) || "Découvrir";
+    const id = newId("cp");
+    await db.query(
+      `insert into ika_campaigns
+         (id, name, kind, status, content, listing_id, image_url, link_url, cta_label, sort_order,
+          starts_at, ends_at, created_by, sponsored_placement, sponsored_city, sponsored_neighborhood, sponsored_category)
+       values ($1,$2,'SPONSORED','DRAFT',$3,$4,$5,$6,$7,0,null,null,$8,$9,$10,$11,$12)`,
+      [id, name, content, listingId || null, imageUrl || null, linkUrl || null, ctaLabel,
+        userId, placement, city || null, neighborhood || null, category || null],
+    );
+    await accounts.audit(userId, "CAMPAIGN_CREATE", null, name);
+    return { id, name, kind: "SPONSORED", status: "DRAFT", placement };
+  }
+
+  async function createSponsorshipOrder(userId, { campaignId, durationDays, termsVersion = null } = {}) {
+    const categories = await monetization.categoriesOf(userId);
+    if (!categories.includes("AGENCY") && !categories.includes("ADVERTISER")) {
+      throw forbidden("Le sponsoring est réservé aux comptes agence ou annonceur autorisés.");
+    }
+    const days = Number(durationDays);
+    if (!SPONSORSHIP_DURATIONS_DAYS.includes(days)) throw badRequest("Choisissez une durée de 3, 7, 15 ou 30 jours.");
+    const [campaign] = await db.query(
+      "select id, created_by, kind, status, sponsorship_order_id from ika_campaigns where id = $1",
+      [String(campaignId ?? "").trim().slice(0, 80)],
+    );
+    if (!campaign || campaign.created_by !== userId) throw notFound("Campagne introuvable.");
+    if (campaign.kind !== "SPONSORED" || campaign.status !== "DRAFT" || campaign.sponsorship_order_id) {
+      throw conflict("Cette campagne ne peut pas recevoir une nouvelle commande de sponsoring.");
+    }
+    const productCode = "SPONSOR_CAMPAIGN_" + days + "D";
+    const [product] = await db.query(
+      "select code, country_code, terms_version, active from ika_commercial_products where code = $1",
+      [productCode],
+    );
+    if (!product || !product.active) throw conflict("Cette durée de sponsoring n'est pas disponible à l'achat.");
+    return orders.createOrder(userId, {
+      productCode, country: product.country_code, quantity: 1,
+      termsVersion: termsVersion == null ? product.terms_version : Number(termsVersion),
+      target: { type: "campaign", id: campaign.id },
+    });
+  }
+
   async function benefitsFor(userId) {
     const [row] = await db.query(
       `select s.status, s.starts_at, s.ends_at, coalesce(sp.benefits_snapshot, p.benefits) as benefits
@@ -393,6 +477,6 @@ export function createAgencySubscriptions({ db, accounts, monetization, orders, 
 
   return {
     availablePlans, mine, createOrder, validateOrder, activateOrder, deactivateOrder,
-    benefitsFor, runDue, adminPlans, updatePlan, cancel,
+    benefitsFor, runDue, adminPlans, updatePlan, cancel, createCampaign, createSponsorshipOrder,
   };
 }
