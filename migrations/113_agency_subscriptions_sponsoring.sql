@@ -109,6 +109,22 @@ create index if not exists ika_agency_subscription_events_subscription_idx
 create index if not exists ika_agency_subscription_events_type_idx
   on ika_agency_subscription_events(event_type, created_at desc);
 
+-- Protection SQL de l'historique : aucune modification, suppression ou troncature.
+create or replace function ika_agency_subscription_events_guard() returns trigger
+language plpgsql as $
+begin
+  raise exception 'ika_agency_subscription_events est un journal append-only (opération % refusée)', tg_op;
+end;
+$;
+drop trigger if exists ika_agency_subscription_events_no_change on ika_agency_subscription_events;
+create trigger ika_agency_subscription_events_no_change
+  before update or delete on ika_agency_subscription_events
+  for each statement execute function ika_agency_subscription_events_guard();
+drop trigger if exists ika_agency_subscription_events_no_truncate on ika_agency_subscription_events;
+create trigger ika_agency_subscription_events_no_truncate
+  before truncate on ika_agency_subscription_events
+  for each statement execute function ika_agency_subscription_events_guard();
+
 -- Extension des campagnes existantes : une campagne conserve un seul emplacement principal et un compteur réel d'impressions.
 alter table ika_campaigns add column if not exists sponsored_placement text
   check (sponsored_placement is null or sponsored_placement in ('HOMEPAGE', 'CITY', 'NEIGHBORHOOD', 'CATEGORY', 'RECOMMENDATIONS'));
