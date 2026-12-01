@@ -2,16 +2,16 @@
 
 - ID : TASK-014 (numéro proposé dans le backlog)
 - Titre : TASK-002 lot 5 : retraits des bénéficiaires (cahier d'ordonnance §20.1)
-- Statut : `À PROPOSER` (aucune autorisation d'exécution, aucun code ; seule la fiche est sur une branche de documentation)
+- Statut : `À PROPOSER` (les 9 questions ont reçu réponse le 2026-12-01 ; aucune autorisation d'exécution, aucun code ; seule la fiche est sur une branche de documentation)
 - Agent actif : aucun
-- Date de préparation : 2026-12-01 (UTC), sur la branche principale au commit `cf8f1a0` (fusion de la PR n°76)
+- Date de préparation : 2026-12-01 (UTC), sur la branche principale au commit `cf8f1a0` (fusion de la PR n°76) ; réponses consignées le même jour
 - Branche : `docs/task-014-fiche-retraits` (fiche seule)
-- PR : PR de documentation de cette fiche (numéro dans l'historique Git)
-- Autorisation explicite (référence/date) : documentation seule, réponse au formulaire « Écrire la fiche TASK-014 (PR de documentation, niveau A, sans code) » (2026-12-01, voir `APPROVALS.md`). Aucune pour l'exécution : une tâche du backlog n'est pas autorisée tant que le propriétaire ne l'a pas dit.
+- PR : n°77 (documentation)
+- Autorisation explicite (référence/date) : documentation seule, réponse au formulaire « Écrire la fiche TASK-014 (PR de documentation, niveau A, sans code) » (2026-12-01), puis « je valide tout » pour les réponses recommandées aux 9 questions (2026-12-01) ; voir `APPROVALS.md`. Aucune pour l'exécution : une tâche du backlog n'est pas autorisée tant que le propriétaire ne l'a pas dit.
 - Périmètre autorisé : néant
 
 ## Objectif
-Permettre à un bénéficiaire (apporteur d'affaires, puis éventuellement partenaire ou agence) de **demander le versement** de son « solde disponible à réclamer », avec contrôle du solde, validation par l'équipe, exécution du paiement, référence et preuve, et historique complet. Un retrait est un **suivi de paiement d'une somme due**, pas un service bancaire : le portefeuille n'est ni un compte bancaire ni de la monnaie électronique.
+Permettre à un bénéficiaire (apporteur d'affaires au début, puis éventuellement partenaire ou agence) de **demander le versement** de son « solde disponible à réclamer », avec contrôle du solde, validation par l'équipe, exécution du paiement, référence et preuve, et historique complet. Un retrait est un **suivi de paiement d'une somme due**, pas un service bancaire : le portefeuille n'est ni un compte bancaire ni de la monnaie électronique.
 
 ## Exigences du cahier (rappel)
 - §20.1 : demande de retrait ; montant ; moyen de paiement ; bénéficiaire ; contrôle du solde ; vérification du compte ; validation ; exécution ; référence de paiement ; preuve ; historique. Retraits **désactivés par défaut**. Seuils minimum et maximum **configurables**. Les paiements de commissions respectent les obligations réglementaires locales.
@@ -21,51 +21,57 @@ Permettre à un bénéficiaire (apporteur d'affaires, puis éventuellement parte
 - §26 : permission distincte pour valider les retraits ; opérations financières sensibles avec confirmation supplémentaire et journalisation.
 
 ## Contexte vérifié (2026-12-01, lecture du dépôt ; le code n'a pas été relu pour cette fiche)
-- Le journal `ika_financial_entries` (migration 106) est en ajout seul ; le portefeuille (TASK-012, `docs/PORTEFEUILLES.md`) lit déjà des écritures `PAYOUT` négatives : `payouts`, `paid` = opposé des payouts, `available` = commissions + payouts. **Aucune écriture `PAYOUT` n'est écrite à ce jour.** Que le type `PAYOUT` soit accepté par les contraintes de la migration 106 est à vérifier dans `migrations/` avant de nommer quoi que ce soit.
+- Le journal `ika_financial_entries` (migration 106) est en ajout seul ; le portefeuille (TASK-012, `docs/PORTEFEUILLES.md`) lit déjà des écritures `PAYOUT` négatives : `payouts`, `paid` = opposé des payouts, `available` = commissions + payouts. **Aucune écriture `PAYOUT` n'est écrite à ce jour.** Que le type `PAYOUT` soit accepté par les contraintes de la migration 106, et qu'un type « frais fournisseur » (§19) existe ou demande une extension, sont à vérifier dans `migrations/` avant de nommer quoi que ce soit.
 - Le portefeuille donne le « disponible » par devise et par nature (essai `fake` ou réel), sans jamais mélanger devises ni essai et réel.
 - Les commissions d'apporteurs validées avant la migration 108, ou pendant que l'interrupteur `referral_journal` était coupé, n'entrent pas dans le « disponible » tant que la reprise de TASK-012 étape 4 n'a pas été exécutée. Cette exécution n'est pas confirmée : **tant qu'elle n'est pas faite, les soldes sont incomplets** et un retrait calculé dessus le serait aussi.
 - Dernière migration sur la branche principale : 108 ; prochaine libre : 109, à revérifier dans `migrations/` et dans les PR ouvertes avant de la nommer. Migrations 106 à 108 : non déployées en production (Auto-Deploy de Render désactivé, déclaré le 2026-11-30).
 - Fournisseurs de paiement réels (CinetPay, PayDunya) : jamais testés avec de vraies opérations ; seuls des paiements d'essai sont consignés. Aucun opérateur ne peut donc être déclaré disponible pour verser (§18, §34).
 - Le journal ne connaît que le statut `VALIDATED` : il n'a pas d'état « en attente ». Une demande de retrait ouverte ne peut donc pas être représentée dans le journal sans une structure propre.
-- Permissions existantes : `economie.revenus` (journal), `economie.commissions` (portefeuilles et commissions). Le nom de la permission des retraits n'est pas fixé (point ouvert de la fiche de reprise : noms des permissions avec le système `economie.*`).
+- Permissions existantes : `economie.revenus` (journal), `economie.commissions` (portefeuilles et commissions). Le nom de la permission des retraits n'est pas encore vérifié dans le code (point ouvert de la fiche de reprise : noms des permissions avec le système `economie.*`).
 
-## Décisions du propriétaire (formulaires du 2026-12-01)
+## Décisions du propriétaire (formulaires et messages du 2026-12-01)
 1) **Découpage** : étape 1 = demande et contrôle du solde ; étape 2 = validation et exécution. 2) **Mode de paiement** : « les 2 avec interrupteur » : un mode manuel contrôlé (l'équipe paie hors plateforme, puis saisit la référence et la preuve) et un mode via l'API du fournisseur, chacun derrière son propre interrupteur. 3) Écrire cette fiche en PR de documentation, niveau A, sans code.
 
-Interprétation retenue (à corriger par le propriétaire si elle est fausse) : les deux modes existent, tous deux coupés par défaut, en plus de l'interrupteur général des retraits. Le mode via l'API reste inutilisable tant que les vraies opérations du fournisseur n'ont pas été testées (§18).
+4) **Réponses aux 9 questions** : « je valide tout », en réponse aux recommandations de l'agent (voir « Questions et réponses »). Les valeurs chiffrées sont des **points de départ proposés par l'agent, sans donnée de volume**, validés par le propriétaire et réglables par le Superadmin.
 
-## Conception proposée (NON décidée, à confirmer)
-- **Demandes** : une table propre aux demandes de retrait (nom provisoire `ika_payout_requests`, migration 109 probable, niveau C), avec statuts proposés `REQUESTED`, `APPROVED`, `REJECTED`, `CANCELLED`, `PAID`, `FAILED`, devise sur chaque demande, bénéficiaire = identifiant du partenaire (convention de TASK-012), montant en plus petite unité de la devise, historique des changements d'état.
-- **Contrôle du solde** : disponible du journal (par devise, essai et réel séparés) moins les demandes ouvertes (`REQUESTED`, `APPROVED`) ; calcul et création dans une même transaction avec verrou, pour que deux demandes simultanées ne dépassent pas le solde.
-- **Journal** : l'écriture `PAYOUT` négative n'est écrite qu'à l'**exécution confirmée**, liée à la demande, une demande pour une écriture au plus (unicité). Un échec constaté après écriture, ou une annulation, se corrige par une écriture de régularisation liée ; aucune écriture existante n'est modifiée (§19).
-- **Interrupteurs** (noms provisoires) : général des retraits, `payout_manual`, `payout_provider`, tous coupés par défaut ; aucun ne s'ouvre seul après migration, redémarrage ou mise à jour (§3.4).
-- **Seuils** : minimum et maximum par devise, réglables par le Superadmin, jamais inscrits dans le code ni dans le navigateur.
-- **Permission** : une permission distincte pour valider et exécuter les retraits ; l'apporteur crée et annule seulement ses propres demandes ; confirmation supplémentaire pour valider, rejeter ou exécuter.
-- **Mode via l'API** : webhooks signés, idempotence, référence unique, réconciliation (§18.1) ; ouverture conditionnée à des tests réels documentés.
+Interprétation retenue pour le point 2 (à corriger par le propriétaire si elle est fausse) : les deux modes existent, tous deux coupés par défaut, en plus de l'interrupteur général des retraits. Le mode via l'API reste inutilisable tant que les vraies opérations du fournisseur n'ont pas été testées (§18).
 
-## Découpage proposé (une PR par étape ; chaque étape attend son autorisation)
-1. **Demande et contrôle du solde (niveau C probable : migration 109)** : table des demandes, retour arrière `scripts/rollback/109_*_down.sql` (placé avant 108 dans l'ordre des retours arrière), service de création, d'annulation et de lecture, seuils, interrupteurs coupés par défaut, routes (apporteur : créer, lister, annuler ; équipe : lister), tests PostgreSQL (solde insuffisant, seuils, doublons, concurrence, devises, interrupteur coupé). **Aucun versement et aucune écriture au journal.**
-2. **Validation et exécution manuelle** : validation ou rejet par l'équipe (permission dédiée, confirmation supplémentaire, journal d'audit), exécution manuelle avec saisie de la référence et de la preuve, écriture `PAYOUT` négative liée, régularisation en cas d'annulation ou d'échec ; derrière `payout_manual`. Niveau C si une migration est nécessaire, sinon A.
+## Questions et réponses (2026-12-01)
+1. **Seuils** : minimum 5 000 FCFA et maximum 200 000 FCFA par demande, réglables par devise par le Superadmin, jamais inscrits dans le code ni dans le navigateur.
+2. **Moyens de paiement** : Orange Money, Wave et Moov Money seulement, sur un numéro enregistré au nom de l'apporteur ; pas de virement bancaire au début. L'équipe vérifie le numéro avant le premier retrait ; tout changement de numéro remet le compte en vérification.
+3. **Double validation** : validation simple avec confirmation supplémentaire en dessous d'un seuil, seconde validation par le Superadmin au-dessus (point de départ : 100 000 FCFA, réglable).
+4. **Preuve de paiement** : référence de transaction en texte, obligatoire, pour l'étape 2. Pièce jointe plus tard (stockage de fichiers et règle de confidentialité à prévoir à ce moment).
+5. **Frais du fournisseur** : absorbés par IKA SÔ au début, avec une écriture « frais fournisseur » séparée au journal. Décision commerciale du propriétaire ; coût à surveiller quand le volume grandit.
+6. **Qui peut demander** : les apporteurs seulement au début. Permission des retraits : `economie.retraits` (nom proposé, **à vérifier dans le système de permissions `economie.*` au début de l'étape 1**).
+7. **Réglementation locale** : validée comme principe, mais **action du propriétaire en attente** : faire confirmer par un comptable ou un juriste au Mali ce qui s'applique au versement de commissions et à la déclaration de ces revenus. L'agent ne peut pas l'établir. Tant que c'est en attente, les retraits restent coupés.
+8. **Prérequis** : exécuter d'abord la reprise des commissions (TASK-012 étape 4) avant d'ouvrir les retraits : simulation sur une branche Neon après sauvegarde, puis écriture une fois l'interrupteur `referral_journal` ouvert. **Exécution non confirmée à ce jour.** Ce prérequis conditionne l'**ouverture** des retraits, pas le développement derrière interrupteur coupé.
+9. **Ouverture du mode via l'API** : deux conditions réunies : tests réels consignés avec le fournisseur retenu et réglage explicite du Superadmin. Le mode manuel passe en premier.
+
+## Conception (en partie décidée par les réponses ci-dessus ; le reste reste à confirmer)
+- **Demandes** *(proposé)* : une table propre aux demandes de retrait (nom provisoire `ika_payout_requests`, migration 109 probable, niveau C), statuts proposés `REQUESTED`, `APPROVED`, `REJECTED`, `CANCELLED`, `PAID`, `FAILED`, devise sur chaque demande, bénéficiaire = identifiant du partenaire (convention de TASK-012), montant en plus petite unité de la devise, historique des changements d'état.
+- **Moyen de paiement** *(décidé en principe, structure proposée)* : opérateur (Orange Money, Wave, Moov Money), numéro et nom du titulaire, avec un statut de vérification ; changement de numéro = retour en vérification.
+- **Contrôle du solde** *(proposé)* : disponible du journal (par devise, essai et réel séparés) moins les demandes ouvertes (`REQUESTED`, `APPROVED`) ; calcul et création dans une même transaction avec verrou, pour que deux demandes simultanées ne dépassent pas le solde.
+- **Journal** *(proposé)* : l'écriture `PAYOUT` négative n'est écrite qu'à l'**exécution confirmée**, liée à la demande, une demande pour une écriture au plus (unicité). Un échec constaté après écriture, ou une annulation, se corrige par une écriture de régularisation liée ; aucune écriture existante n'est modifiée (§19). Les frais du fournisseur absorbés par IKA SÔ *(décidé)* sont écrits à part ; l'écriture « frais fournisseur » peut demander une extension du journal, à vérifier.
+- **Interrupteurs** *(décidé en principe ; noms provisoires)* : général des retraits, `payout_manual`, `payout_provider`, tous coupés par défaut ; aucun ne s'ouvre seul après migration, redémarrage ou mise à jour (§3.4).
+- **Seuils** *(décidé)* : minimum et maximum par devise, seuil de seconde validation, réglables par le Superadmin côté serveur.
+- **Permission** *(décidé en principe)* : une permission distincte pour valider et exécuter les retraits ; l'apporteur crée et annule seulement ses propres demandes ; confirmation supplémentaire pour valider, rejeter ou exécuter.
+- **Mode via l'API** *(décidé en principe)* : webhooks signés, idempotence, référence unique, réconciliation (§18.1) ; ouverture conditionnée à des tests réels documentés et à un réglage explicite du Superadmin.
+
+## Découpage (une PR par étape ; chaque étape attend son autorisation)
+1. **Demande et contrôle du solde (niveau C probable : migration 109)** : table des demandes et enregistrement du moyen de paiement, retour arrière `scripts/rollback/109_*_down.sql` (placé avant 108 dans l'ordre des retours arrière), service de création, d'annulation et de lecture, seuils, interrupteurs coupés par défaut, permission, routes (apporteur : enregistrer son moyen de paiement, créer, lister, annuler ; équipe : lister), tests PostgreSQL (solde insuffisant, seuils, doublons, concurrence, devises, interrupteur coupé). **Aucun versement et aucune écriture au journal.**
+2. **Validation et exécution manuelle** : vérification du moyen de paiement par l'équipe, validation ou rejet (permission dédiée, confirmation supplémentaire, seconde validation au-dessus du seuil, journal d'audit), exécution manuelle avec saisie de la référence obligatoire, écriture `PAYOUT` négative liée, écriture des frais, régularisation en cas d'annulation ou d'échec ; derrière `payout_manual`. Niveau C si une migration est nécessaire, sinon A.
 3. **Écrans** (proposé, à confirmer) : demande et historique côté apporteur ; rubrique « Retraits » de l'Owner Center (§22, rubrique 18) ; recette navigateur (clair, sombre, mobile, état vide).
 4. **Exécution via l'API du fournisseur** (proposé, à confirmer ; le propriétaire a demandé les deux modes, la fiche les sépare par prudence) : derrière `payout_provider`, **seulement après des tests réels** du fournisseur retenu.
-
-## Questions
-1. **Seuils** : valeurs minimum et maximum par devise au lancement ? (La fiche n'en invente pas ; le Superadmin les règle.)
-2. **Moyens de paiement autorisés** pour un retrait (Orange Money, Wave, Moov Money, virement, autre) et comment le bénéficiaire les enregistre et les fait vérifier (« vérification du compte », §20.1) ?
-3. **Double validation** : une seconde validation au-delà d'un montant à fixer ? (§26 demande une confirmation supplémentaire, pas nécessairement deux personnes.)
-4. **Preuve de paiement** : référence de transaction en texte seulement, ou pièce jointe ? (Une pièce jointe demande un stockage de fichiers et une règle de confidentialité.)
-5. **Frais du fournisseur** : à la charge de qui, et faut-il une écriture « frais fournisseur » (§19) ?
-6. **Qui peut demander un retrait** : les apporteurs seulement au début, ou aussi agences et autres partenaires ? Et nom de la nouvelle permission (par exemple `economie.retraits`, proposition non vérifiée dans le code).
-7. **Réglementation locale** (Mali et autres pays) : le propriétaire confirme les obligations applicables avant tout versement réel (§20.1). L'agent ne peut pas les établir.
-8. **Prérequis** : exécuter d'abord la reprise des commissions (TASK-012 étape 4), en simulation puis en écriture, avant d'ouvrir les retraits ?
-9. **Condition d'ouverture du mode via l'API** : quel critère (tests réels consignés, réglage explicite du Superadmin) ?
 
 ## Critères d'acceptation (proposés)
 - [ ] Retraits, mode manuel et mode via l'API coupés par défaut ; sans action du Superadmin, aucune demande ni écriture nouvelle (y compris après migration, redémarrage, nouvelle installation).
 - [ ] Une demande ne dépasse jamais le disponible du journal moins les demandes ouvertes, par devise ; deux demandes simultanées ne peuvent pas dépasser le solde.
 - [ ] Seuils minimum et maximum appliqués côté serveur ; aucun montant ni statut lu du navigateur.
+- [ ] Seuls Orange Money, Wave et Moov Money sont acceptés ; un moyen de paiement non vérifié ne peut pas recevoir de retrait ; un changement de numéro remet le moyen en vérification.
+- [ ] Au-dessus du seuil de seconde validation, une seconde validation du Superadmin est exigée côté serveur.
 - [ ] Aucune somme entre devises ; paiements d'essai (`fake`) jamais présentés comme des versements réels.
 - [ ] Une demande produit au plus une écriture `PAYOUT` ; rejeu ou double clic sans effet ; aucune écriture existante modifiée.
+- [ ] Une exécution sans référence de transaction est refusée ; les frais du fournisseur sont écrits à part.
 - [ ] Un apporteur ne voit et ne manipule que ses propres demandes ; l'équipe n'agit qu'avec la permission dédiée ; aucun solde modifiable directement.
 - [ ] Validation, rejet et exécution journalisés avec leur auteur.
 - [ ] `npm test` vert ; si migration : appliquée, retour arrière, réappliquée sur PostgreSQL 16 local ; recette navigateur des écrans (étape 3).
@@ -77,14 +83,15 @@ Tout code et toute migration avant autorisation ; paiement réel ; transactions 
 ## Risques et précautions
 - La migration 109, si elle existe, s'applique au démarrage du serveur : sauvegarde ou branche Neon avant déploiement ; niveau C (clic du propriétaire) ; déploiement manuel (Auto-Deploy désactivé).
 - **Argent réel** : une erreur de montant, de bénéficiaire ou de doublon ne se corrige que par une écriture liée et un nouveau versement. D'où les interrupteurs coupés par défaut, l'idempotence et les tests de concurrence.
-- Soldes incomplets tant que la reprise des commissions n'est pas exécutée.
+- Soldes incomplets tant que la reprise des commissions n'est pas exécutée (question 8).
 - Aucun index sur `entry_type`, `currency` ni `beneficiary` : le calcul d'un solde peut ralentir si le journal grossit ; index = migration, niveau C, seulement si la lenteur apparaît.
-- Obligations réglementaires locales sur les versements de commissions : à confirmer par le propriétaire ; l'agent n'est pas juriste.
+- Obligations réglementaires locales sur les versements de commissions : confirmation du propriétaire en attente (question 7) ; l'agent n'est pas juriste.
+- Frais du fournisseur absorbés : coût proportionnel au volume de retraits.
 - Un solde affiché ne vaut pas promesse de paiement tant que les retraits ne sont pas ouverts.
 
 ## Étapes
 - [x] Fiche rédigée (2026-12-01), décisions de découpage et de mode de paiement du propriétaire consignées
-- [ ] Réponses aux questions 1 à 9
+- [x] Réponses aux questions 1 à 9 (2026-12-01, « je valide tout ») ; questions 7 et 8 : actions du propriétaire en attente (conditions d'ouverture des retraits)
 - [ ] Étape 1 (demande et contrôle du solde) : autorisation à donner
 - [ ] Étape 2 (validation et exécution manuelle) : autorisation à donner
 - [ ] Étapes 3 et 4 : à confirmer puis à autoriser
@@ -101,4 +108,4 @@ Rien. Lecture du dépôt faite le 2026-12-01 : cahier d'ordonnance §3.4, §18 �
 Tout, après autorisation.
 
 ## Prochaine action exacte
-Attendre les réponses du propriétaire aux questions et son autorisation explicite pour l'étape 1 (niveau C probable, migration 109), par exemple « CONTINUER TASK-014 étape 1 ». Aucun code avant.
+Attendre l'autorisation explicite du propriétaire pour l'étape 1 (niveau C probable, migration 109), par exemple « CONTINUER TASK-014 étape 1 ». Aucun code avant. En parallèle, côté propriétaire : confirmation réglementaire (question 7) et reprise des commissions (question 8) avant d'ouvrir les retraits.
