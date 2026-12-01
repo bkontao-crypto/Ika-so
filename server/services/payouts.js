@@ -5,7 +5,7 @@
 // Décisions du propriétaire (01/12/2026) : apporteurs seuls ; Orange Money, Wave, Moov Money sur un numéro au nom de l'apporteur, vérifié par
 // l'équipe avant le premier retrait ; changement de numéro = retour en vérification ; seuils par devise réglables par le Superadmin ;
 // validation simple avec confirmation, seconde validation du Superadmin au-dessus du seuil ; référence de transaction obligatoire ;
-// frais absorbés par IKA SÔ avec une écriture « frais fournisseur » séparée ; mode manuel et mode API chacun derrière son interrupteur.
+// frais absorbés par la plateforme avec une écriture « frais fournisseur » séparée ; mode manuel et mode API chacun derrière son interrupteur.
 // Fermé par défaut : sans le réglage « payouts » à { enabled: true }, aucun moyen de paiement ni aucune demande ne s'enregistre ; sans « payout_manual »
 // à { enabled: true } EN PLUS, aucun versement ne s'exécute. Une annulation par l'apporteur et un rejet par l'équipe restent possibles interrupteur coupé
 // (ils libèrent le solde, ils n'engagent rien).
