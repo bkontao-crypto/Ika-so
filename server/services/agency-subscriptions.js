@@ -68,7 +68,13 @@ export function createAgencySubscriptions({ db, accounts, monetization, orders, 
          from ika_agency_subscriptions s
          join ika_agency_plans p on p.code = s.plan_code
          join ika_commercial_products cp on cp.code = p.product_code
-         left join ika_agency_subscription_periods sp on sp.order_id = s.last_order_id
+         left join lateral (
+           select sp.benefits_snapshot, sp.monthly_amount, sp.currency
+             from ika_agency_subscription_periods sp
+            where sp.subscription_id = s.id and sp.starts_at <= now()
+              and sp.status not in ('REFUNDED', 'CANCELLED')
+            order by sp.starts_at desc, sp.created_at desc limit 1
+         ) sp on true
         where s.agency_user_id = $1 and s.status <> 'CANCELLED'
         order by s.created_at desc limit 1`,
       [userId],
@@ -391,7 +397,13 @@ export function createAgencySubscriptions({ db, accounts, monetization, orders, 
     const [row] = await db.query(
       `select s.status, s.starts_at, s.ends_at, coalesce(sp.benefits_snapshot, p.benefits) as benefits
          from ika_agency_subscriptions s join ika_agency_plans p on p.code = s.plan_code
-         left join ika_agency_subscription_periods sp on sp.order_id = s.last_order_id
+         left join lateral (
+           select sp.benefits_snapshot
+             from ika_agency_subscription_periods sp
+            where sp.subscription_id = s.id and sp.starts_at <= now()
+              and sp.status not in ('REFUNDED', 'CANCELLED')
+            order by sp.starts_at desc, sp.created_at desc limit 1
+         ) sp on true
         where s.agency_user_id = $1 and s.status <> 'CANCELLED' order by s.created_at desc limit 1`,
       [userId],
     );
