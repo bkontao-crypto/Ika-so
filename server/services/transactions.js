@@ -165,6 +165,17 @@ export function createTransactions({ db, accounts }) {
       return files[0] ?? null;
     },
 
+    async listForStaff(userId, status = "") {
+      await accounts.requirePermission(userId, "trust.proof_review");
+      const allowed = Object.values(TRANSACTION_STATUS);
+      const filter = allowed.includes(status) ? status : null;
+      const rows = await db.query(
+        "select * from ika_transactions where ($1::text is null or status = $1) order by created_at desc limit 100",
+        [filter],
+      );
+      return Promise.all(rows.map((row) => view(row, userId)));
+    },
+
     async transition(userId, id, input = {}) {
       await accounts.requirePermission(userId, "trust.proof_review");
       if (!UUID.test(String(id ?? ""))) throw notFound("Dossier introuvable.");
