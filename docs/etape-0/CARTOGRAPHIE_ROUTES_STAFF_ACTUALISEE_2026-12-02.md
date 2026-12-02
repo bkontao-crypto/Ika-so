@@ -1,0 +1,96 @@
+# Cartographie des routes administratives — contrôle complémentaire Phase 0
+
+Date : 2 décembre 2026  
+Commit applicatif examiné : `d82556bf11af1bc10626335d8d43328f0b8ad6fa`  
+Fichier principal : `server/routes/index.js`  
+Nature : extraction et revue statique. Aucune requête HTTP n'a été exécutée pendant cette revue.
+
+## 1. Inventaire du routeur principal
+
+215 déclarations de routes dont le chemin commence par `/staff/` ont été extraites du fichier principal.
+
+| Méthode | Nombre |
+|---|---:|
+| GET | 94 |
+| POST | 90 |
+| PUT | 29 |
+| DELETE | 2 |
+| **Total** | **215** |
+
+Classification de la forme du contrôle présent dans chaque bloc de route (catégories exclusives) :
+
+| Contrôle visible dans la route | Nombre | Interprétation |
+|---|---:|---|
+| `requireOwnerGate` ou `requireOwnerModule` | 69 | garde de rôle/délégation Owner Center |
+| `requireStaff` | 7 | garde directe par rang |
+| `requirePermission` | 1 | permission nommée directement dans la route |
+| `requireUser` sans garde métier visible dans le bloc | 138 | l'autorisation doit être vérifiée dans le service appelé |
+| **Total** | **215** | |
+
+46 déclarations occupent plusieurs lignes. Le comptage est établi sur les blocs complets de déclarations, pas uniquement sur la première ligne.
+
+Attention : `requireUser` vérifie l'authentification, pas à lui seul le droit d'effectuer une action administrative. Les 138 routes de cette catégorie ne sont donc pas déclarées sécurisées sur cette seule base ; elles doivent être reliées et vérifiées service par service.
+
+Cet inventaire ne couvre que `server/routes/index.js`. Il ne prétend pas recenser les routes éventuellement montées par d'autres routeurs.
+
+## 2. Modèle de garde observé
+
+- `requireOwnerGate(req, module)` appelle `ownerDelegations.gate`. La fonction exige au moins MODERATOR ; un MODERATOR passe pour les actions de modération historiques, un ADMIN doit avoir la délégation du module, un SUPERADMIN passe.
+- `requireOwnerModule(req, module)` appelle `ownerDelegations.canAccess`. SUPERADMIN a tous les modules ; MODERATOR a le module moderation ; ADMIN doit disposer de la délégation correspondante.
+- `accounts.requireStaff(userId, minimum)` utilise MODERATOR par défaut, vérifie le rang minimum, l'état du compte et la porte MFA.
+- `accounts.requirePermission(userId, permission)` refuse par défaut les permissions inconnues, comptes ordinaires, bannis ou restreints ; il applique également la porte MFA.
+- Les contrôles de rang et les permissions nommées coexistent. La présence de `requireUser` dans une route ne dispense pas de vérifier le service métier appelé.
+
+## 3. Contrôles de services confirmés par lecture du code
+
+### Modération et confiance
+- `moderation.decide`, `dismissReport` et `hideComment` exigent `moderation.review`.
+- `moderation.setAccountStatus` exige `moderation.restrict`.
+- `moderation.setFeatured` exige `contenu.gerer`.
+- `trust.decideProof` vérifie d'abord le rang de personnel, puis `trust.proof_review` ou `trust.agency_badge` selon la pièce.
+- `trust.revokeBadge` exige `trust.badge_remove`.
+- Les opérations de liste noire exigent `trust.blacklist`.
+- Les files de pièces, historiques et alertes utilisent `requireStaff` (MODERATOR minimum). Cela permet au personnel de modération de consulter les files nécessaires à son travail ; les routes de pièces historiques et de téléchargement appliquent en plus la garde de module trust.
+
+### Comptes, délégations et permissions
+- `ownerDelegations.list/grant/revoke` exigent SUPERADMIN.
+- `permissionGrants.list/grant/revoke` exigent `permissions.grant`; les octrois sont limités par `assertCanGrant`, les permissions non délégables sont refusées et les changements sont journalisés.
+- `moderation.setStaffRole` exige SUPERADMIN, interdit l'auto-modification et sérialise les changements avec un verrou transactionnel.
+- Les réglages de règles et exceptions sensibles exigent SUPERADMIN ou le rang configuré.
+
+### Données, statistiques et administration
+- Les vues analytiques détaillées exigent `analytics.read`.
+- Les changements de pondérations, diffusions, statuts de visites et rapports d'administration exigent `owner.stats`.
+- Les paramètres de monétisation exigent `economie.modules`, le catalogue produits `economie.produits`, et les changements de prix `economie.tarifs`.
+- Les services de partenaires contrôlent `contenu.gerer`.
+- Les opérations de sauvegarde, paramètres globaux, journal de sécurité et exports Owner Center contrôlent les permissions/rangs Owner requis dans leurs services.
+
+Ces points sont des vérifications ciblées de services et non une attestation de couverture exhaustive des 215 routes.
+
+## 4. Écart Superadmin à traiter en priorité
+
+La migration 093 garantit au plus deux valeurs uniques de `superadmin_slot` (PRINCIPAL et SECONDARY) et le service de promotion refuse un troisième nouveau Superadmin. Cependant :
+
+- un compte historique peut conserver `staff_role = 'SUPERADMIN'` avec `superadmin_slot = NULL` ;
+- `accounts.requireStaff` et `accounts.requirePermission` contrôlent le rang et le statut du compte, mais pas la présence d'un emplacement ;
+- les services `ownerDelegations`, `permissionGrants`, `superadminSettings` et plusieurs services critiques s'appuient sur ces gardes.
+
+Ainsi, le plafond des emplacements est garanti, mais l'exclusivité des privilèges à deux comptes ne l'est pas pour un éventuel surplus historique. Le test `superadmin-mfa-db.test.js` vérifie le deuxième emplacement, le refus d'un troisième et la libération d'un emplacement ; il ne crée pas de compte Superadmin sans emplacement puis ne vérifie pas le refus de ses actions privilégiées.
+
+Aucune donnée de production n'a été consultée. Aucune régularisation automatique n'est proposée sans décision du propriétaire.
+
+## 5. Limites et travaux restants
+
+1. Établir une table route → service → garde métier → test HTTP négatif pour chacune des 215 routes.
+2. Examiner les 138 routes dont la garde est déléguée au service, en particulier les actions de paiement, remboursements, campagnes, paramètres, utilisateurs, pièces, partenaires et exports.
+3. Ajouter, après autorisation de modification applicative, un test pour un compte `SUPERADMIN` sans `superadmin_slot` et décider de la politique de refus/régularisation.
+4. Vérifier par tests HTTP les rôles USER, MODERATOR, ADMIN sans délégation, ADMIN avec délégation et SUPERADMIN, y compris compte restreint/banni et MFA.
+5. Comparer cette cartographie au déploiement réel uniquement dans le cadre d'une procédure autorisée.
+
+## 6. Garde-fous
+
+- Analyse statique seulement ; pas de base de production, Render ou Neon consultés.
+- Aucun code applicatif, schéma SQL ou script de sauvegarde modifié.
+- Aucun test de restauration exécuté.
+- Aucune migration, activation commerciale, fusion ou mise en production.
+- La Phase 0 reste ouverte tant que la matrice complète et les preuves de tests ne sont pas terminées.
