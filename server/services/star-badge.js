@@ -53,7 +53,7 @@ export function createStarBadge({ db, accounts, superadminSettings, requestsHub,
     async settings(staffId) { await requireBadgeOwner(staffId); return policy(); },
     /** Enregistre les réglages (normalisés) ; chaque changement est tracé. */
     async saveSettings(staffId, raw) {
-      await accounts.requireStaff(staffId);
+      await requireBadgeOwner(staffId);
       const value = normalizeStarPolicy(raw);
       await superadminSettings.set(staffId, STAR_POLICY_KEY, value);
       await moderationAudit?.log(staffId, { action: "STAR_BADGE_SETTINGS_UPDATE", targetType: "settings", targetId: null, details: { value } }).catch(() => {});
