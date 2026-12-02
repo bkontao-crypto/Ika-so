@@ -354,6 +354,10 @@ test("TASK-016 : achat agence, prix mensuel × mois, avantages figés et transit
       [agency.id],
     );
     assert.equal(events, 4); // CREATED + avertissement J-7 + grâce + suspension
+    // Une demande AGENCE plus récente en attente révoque immédiatement l'accès professionnel, même si une ancienne demande était approuvée.
+    await db.query("update ika_advertiser_applications set status = 'PENDING' where id = $1", ["app_task016_agency_approved"]);
+    await assert.rejects(services.agencySubscriptions.availablePlans(agency.id), (error) => error.status === 403);
+    await assert.rejects(services.agencySubscriptions.benefitsFor(agency.id), (error) => error.status === 403);
   } finally {
     await db.close();
     for (let attempt = 0; ; attempt += 1) {
