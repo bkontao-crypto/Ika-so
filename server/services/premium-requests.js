@@ -16,7 +16,11 @@ const stepNo = (v) => { const n = Math.floor(Number(v)); if (!STEPS[n]) throw ba
 const cleanPhone = (v) => String(v ?? "").replace(/[^\d+]/g, "").slice(0, 20);
 
 export function createPremiumRequests({ requestsHub, db, accounts, notify, superadminSettings, moderationAudit, payments, rules = null, modules = null }) {
-  // Toutes les opérations de traitement Premium sont réservées au SUPERADMIN.
+  // La revue du dossier est ADMIN minimum (la route exige en plus la délégation payments).
+  // Les décisions finales et opérations de remboursement restent réservées au SUPERADMIN.
+  async function requirePremiumReviewer(staffId) {
+    return accounts.requireStaff(staffId, "ADMIN");
+  }
   async function requirePremiumStaff(staffId) {
     return accounts.requireStaff(staffId, "SUPERADMIN");
   }
@@ -123,7 +127,7 @@ export function createPremiumRequests({ requestsHub, db, accounts, notify, super
 
     /** File des demandes pour l'équipe (en attente d'abord). */
     async listForStaff(staffId) {
-      await requirePremiumStaff(staffId);
+      await requirePremiumReviewer(staffId);
       const rows = await db.query(
         `select r.*, p.full_name as name, u.email,
                 (p.agency_verified_at is not null or exists (select 1 from ika_listings l where l.owner_id = r.user_id and l.status = 'PUBLISHED' and l.visibility <> 'HIDDEN' and (l.expires_at is null or l.expires_at > now()) and l.document_verified_at is not null)) as certified
@@ -143,7 +147,7 @@ export function createPremiumRequests({ requestsHub, db, accounts, notify, super
 
     /** Valide une étape (1 étude, 2 vérification, 3 confirmation). Les étapes sont indépendantes ; chaque validation est tracée à la personne. */
     async completeStep(staffId, requestId, step, { note } = {}) {
-      await requirePremiumStaff(staffId);
+      await requirePremiumReviewer(staffId);
       const n = stepNo(step);
       const why = String(note ?? "").trim().slice(0, 300);
       return db.transaction(async (tx) => {
@@ -165,7 +169,7 @@ export function createPremiumRequests({ requestsHub, db, accounts, notify, super
 
     /** Retire la validation d'une étape (erreur de saisie, élément nouveau) : motif obligatoire, tracé. */
     async undoStep(staffId, requestId, step, { note } = {}) {
-      await requirePremiumStaff(staffId);
+      await requirePremiumReviewer(staffId);
       const n = stepNo(step);
       const why = String(note ?? "").trim().slice(0, 300);
       if (why.length < 3) throw badRequest("Indiquez pourquoi vous retirez cette validation (3 caractères au moins).");
