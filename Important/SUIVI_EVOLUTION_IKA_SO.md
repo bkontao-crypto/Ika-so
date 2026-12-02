@@ -409,3 +409,9 @@ Preuve : fichiers livrés.
 ## Extension sécurité P0-19 — matrice HTTP ciblée (2 décembre 2026)
 - Tests route-level ajoutés pour documents privés Agence et Star Badge, blacklist et annuaire des comptes ; contrôles de délégation pour USER, MODERATOR, ADMIN sans délégation, ADMIN avec délégation ciblée et SUPERADMIN.
 - La couverture existante traite également paiements/remboursements, Premium, Requests Hub et notifications. La matrice complète des 215 routes staff reste à réaliser.
+
+
+## Précision de la correction benefitsFor (2 décembre 2026)
+- benefitsFor est un helper interne également consulté par les parcours de publication standard : il ne doit pas lever 403 pour un compte non AGENCY. Il retourne désormais un objet vide lorsque la catégorie AGENCY n'est plus accordée.
+- Pour une agence dont la dernière demande est en attente/refusée, les avantages de l'ancien abonnement ne sont plus appliqués ; pour un annonceur standard, le parcours publication continue normalement.
+- Le test PostgreSQL agence vérifie le retour vide après révocation ; les tests publication génériques vérifient la non-régression.
