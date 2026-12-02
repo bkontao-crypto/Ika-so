@@ -58,3 +58,13 @@ Source : `ETAT_REPRISE_AGENT.md`, section 3 (points ouverts de la Phase 4, de la
 - Journal financier : entrée de menu visible ou non aux admins délégués.
 
 - **TASK-020 — compléments §13.16 :** inventaire des 215 routes du routeur principal rapproché (138 déléguées + 77 explicites). Confirmation critique des accès MODERATOR aux dossiers Premium/Badge Étoile/Hub par le gate Owner et de l'absence de garde interne suffisante dans premium-requests / star-badge. Droits financiers individuellement délégables incompatibles avec Option A, notamment payments.manage/offres.tarifs/economie.* et updatePlan avec economie.produits seul. CI #2306 : 848/848 tests réussis, 0 échec, 0 ignoré. Diagnostic statique consolidé ; recette sécurité exhaustive encore non validée (tests HTTP par rôle, Render/Neon, restore réel non exécutés). Corrections P0 à proposer après autorisation distincte.
+
+## TASK-022 — Corrections P0 sécurité (autorisée le 2026-12-02)
+
+- Statut : EN COURS — PR #134 en brouillon.
+- Branche : `fix/p0-security-2026-12-02`.
+- Autorisation : corrections P0 ciblées sur branche dédiée, sans fusion ni déploiement.
+- Périmètre : gates Owner / hub, services Premium et Badge Étoile, droits financiers non délégables, migration additive 108 + rollback, tests.
+- Preuves attendues avant clôture : CI verte sur le dernier head ; tests PostgreSQL sur base jetable ; matrice HTTP négative/positive par rôle ; revue des diffs et de la compatibilité.
+- Exclusions toujours actives : aucune fusion, aucun déploiement, aucune migration en production, aucun changement Neon/Render.
+- Tâches P0 restantes : contrôles HTTP complets et vérification des droits historiques ; slots SUPERADMIN sans slot et MFA fail-open demeurent des risques séparés à traiter dans un lot ultérieur autorisé.
