@@ -400,3 +400,8 @@ Preuve : fichiers livrés.
 - L'écran Mon profil ne présente plus tous les comptes déclarés comme « Agence vérifiée ». Il affiche le statut réel issu du serveur : DECLARED, PENDING_DOCUMENTS, PENDING_APPROVAL, REJECTED ou VERIFIED.
 - Le texte explique que les fonctions professionnelles restent bloquées jusqu'à la double validation. L'envoi du RCCM n'est proposé que lorsqu'aucun justificatif accepté n'est enregistré.
 - Fichier modifié : public/js/pages/account.js. Recette navigateur/Android à faire ; la CI de cette dernière modification doit encore être confirmée, notamment le contrôle de version du service worker car account.js appartient au shell mis en cache.
+
+
+## Vérification du cache après l'écran Mon profil (2 décembre 2026)
+- Le contrôle CI a détecté le cache service worker périmé après la modification de public/js/pages/account.js : version attendue ika-so-46503ffc6d.
+- public/sw.js a été restampé avec cette version. Le nouveau head doit encore confirmer npm run stamp-sw:check et l'ensemble des tests ; aucun résultat de CI n'est présumé.
