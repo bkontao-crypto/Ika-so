@@ -316,3 +316,10 @@ Une autorisation ne s'étend pas automatiquement à une autre tâche, à la prod
 - Opérations : mettre à jour le cahier des charges, le cahier d'ordonnance, les suivis et tests associés ; poursuivre les corrections P0 sur la branche dédiée ; ouvrir/actualiser la PR en brouillon et lire la CI.
 - Exclusions : aucune fusion, aucun déploiement, aucune migration réelle, aucun accès/changement Neon, Render ou production ; aucune activation commerciale ; aucun changement juridique ou validation de RCCM au nom d'une autorité.
 - État : décision consignée ; la logique de catégorie AGENCY vérifie déjà les deux conditions dans la branche P0 ; test de catégorie actualisé. Recette UI/HTTP exhaustive encore ouverte.
+
+
+### Arbitrage complémentaire en attente — remplacement du RCCM (2026-12-02)
+- La décision Option C déjà approuvée exige une demande Agence approuvée et un justificatif accepté pour les fonctions AGENCY.
+- Question distincte non encore tranchée : lorsqu'une agence déjà vérifiée dépose un nouveau RCCM, l'ancienne vérification doit-elle être suspendue immédiatement jusqu'au contrôle du nouveau fichier ?
+- Comportement strict actuellement présent dans la branche : le nouveau dépôt efface l'état de vérification antérieur et bloque temporairement les fonctions AGENCY.
+- Ce comportement est **provisoire et non approuvé séparément** ; aucune fusion ni aucun déploiement avant réponse du propriétaire.
