@@ -1,15 +1,14 @@
 import { api, fail, h, mount, readProofFile, toast } from "/js/dom.js";
 import { app } from "/js/core/state.js";
 import { needLogin } from "/js/core/router.js";
+import { getAgencyApplicationState } from "/js/agency-application-state.js";
 
 export async function advertiserApplyPage() {
   if (needLogin()) return;
   const params = new URLSearchParams(location.hash.split("?")[1] || "");
   const type = params.get("type") === "agence" ? "AGENCE" : "PARTICULIER";
   const mine = await api("/me/advertiser-applications").catch(() => []);
-  const pending = mine.find((a) => ["PENDING", "UNDER_REVIEW", "ADDITIONAL_INFO_REQUIRED"].includes(a.status))
-    ?? mine.find((a) => a.type === "AGENCE" && a.status === "APPROVED" && a.agency_proof_status !== "ACCEPTED");
-  const verifiedAgency = mine.find((a) => a.type === "AGENCE" && a.status === "APPROVED" && a.agency_proof_status === "ACCEPTED");
+  const { pending, verified: verifiedAgency } = getAgencyApplicationState(mine);
 
   const STATUS = { PENDING: "en attente d'examen", UNDER_REVIEW: "en cours d'examen", ADDITIONAL_INFO_REQUIRED: "informations complémentaires demandées" };
   // Demande déjà envoyée : on peut y joindre une pièce (utile quand l'équipe demande des informations).
