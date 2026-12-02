@@ -27,3 +27,12 @@
 - Le tableau de bord Agence distingue un RCCM accepté d'une demande Agence encore en attente ; le profil/session expose un état de vérification explicite.
 - Tests ciblés ajoutés/ajustés pour le répertoire public et le parcours Premium. Le contrôle complet des 215 routes staff et la recette navigateur/Android restent à faire.
 - Le cache service worker doit être recalculé après les changements des fichiers publics ; CI du nouveau head à contrôler avant toute déclaration de réussite.
+
+
+## Complément de correction — statut Agence dérivé (02/12/2026)
+- Défaut corrigé dans advertiser-center.access : variables de statut auparavant non définies ; calcul désormais explicite à partir de l'acceptation RCCM et de l'approbation de la dernière demande Agence.
+- La certification Premium ne reçoit plus un fait AGENCY_RCCM vrai sur la seule présence du justificatif si la demande Agence n'est pas approuvée.
+- Les profils publics et rapports statistiques appliquent la même double validation au badge, au nom commercial et aux indicateurs agencyVerified.
+- Helper partagé : server/lib/account-category.js / isAgencyVerified. Tests : test/account-category.test.js et test/advertiser-center.test.js.
+- Head 21b846528441c9f052630617edb43556e952b703 : CI #2641 et #2642 ont passé npm ci + stamp-sw:check ; npm test en cours au dernier contrôle. Cache SW recalculé : ika-so-4f09138bea.
+- À vérifier après CI : tests complets, matrice 215 routes, recette navigateur/Android et contrôles externes déjà listés ci-dessus.
