@@ -22,6 +22,9 @@ export function createAdvertiserCenter({ db, accounts, ruleExceptions }) {
     const p = rows[0];
     if (!p) throw notFound("Profil introuvable.");
     if (p.account_status === "RESTRICTED") throw Object.assign(forbidden("Compte restreint : le centre de contrôle est indisponible."), { code: "RESTRICTED" });
+    // Option C : un RCCM accepté seul ne suffit pas ; la demande Agence doit aussi être approuvée.
+    const agencyVerified = Boolean(p.agency_verified_at) && p.agency_application_approved === true;
+    const certificationProfile = { ...p, agency_verified_at: agencyVerified ? p.agency_verified_at : null };
     // Super Administrateur : tous les avantages Premium sans exception, sans durée ni condition de certification (rien n'est écrit en base).
     if (p.staff_role === "SUPERADMIN") {
       return { premium: true, certified: true, phoneVerified: true, certificationOk: true, eligible: true, unlimited: true, premiumUntil: null, daysLeft: null,
