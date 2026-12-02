@@ -40,3 +40,9 @@
 ## Précision P0-05 — priorité du dossier le plus récent
 - La dernière demande AGENCE fait foi ; une demande plus récente en attente ou refusée neutralise l'ancienne approbation.
 - Les badges, noms commerciaux publics, annuaire/SEO, profils, contact centralisé et accès Premium utilisent maintenant ce statut complet.
+
+
+## Extension — révocation des avantages Agence et validation Premium
+- benefitsFor() appelle désormais requireAgency() avant de renvoyer les avantages d'un abonnement ; la perte de la dernière approbation Agence retire immédiatement ces avantages, même si un abonnement historique reste actif.
+- Le test PostgreSQL TASK-016 couvre cette révocation. Les tests Premium ont été alignés sur le critère AGENCY doublement validé et sur la condition téléphonique configurable phoneConfirmedForPremium avec exception autorisée.
+- CI #2642 sur le head antérieur 21b846 : 5 échecs détectés ; corrections des causes identifiées présentes dans la branche. CI #2657/#2658 sur 2ab52 : npm ci + stamp-sw:check réussis, npm test en cours ; le head 548906927f22d27b00a8201ce77481bd51d9816a doit encore être validé.
