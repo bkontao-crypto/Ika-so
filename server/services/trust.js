@@ -37,6 +37,10 @@ export function createTrust(ctx, accounts) {
       // Le binaire et sa ligne métier sont validés dans la même transaction.
       await db.transaction(async (tx) => {
         await tx.query("select user_id from ika_profiles where user_id = $1 for update", [userId]);
+        if (kind === "AGENCE") {
+          // Un nouveau RCCM invalide temporairement l’ancienne vérification jusqu’au contrôle de cette nouvelle pièce.
+          await tx.query("update ika_profiles set agency_verified_at = null, agency_name = null where user_id = $1", [userId]);
+        }
         const waiting = await tx.query("select count(*)::int as n from ika_proofs where owner_id = $1 and status = 'PENDING'", [userId]);
         if (waiting[0].n >= 5) throw conflict("Vous avez déjà 5 pièces en attente de contrôle.");
         const stored = await storeDataUrl(tx, fileData);
@@ -113,6 +117,10 @@ export function createTrust(ctx, accounts) {
       // Un badge d'agence engage la plateforme plus qu'un document : réservé aux administrateurs.
       await accounts.requirePermission(staffId, proof.kind === "AGENCE" ? "trust.agency_badge" : "trust.proof_review");
       if (proof.status !== "PENDING") throw conflict("Pièce déjà traitée.");
+      if (proof.kind === "AGENCE" && action === "ACCEPT") {
+        const latest = await db.query("select id from ika_proofs where owner_id = $1 and kind = 'AGENCE' order by created_at desc limit 1", [proof.owner_id]);
+        if (latest[0]?.id !== proof.id) throw conflict("Un justificatif RCCM plus récent existe. Contrôlez le dernier document envoyé.");
+      }
       const text = String(note ?? "").trim().slice(0, 500);
       if (action === "REFUSE") {
         if (text.length < 3) throw badRequest("Indiquez le motif du refus.");
