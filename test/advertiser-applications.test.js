@@ -74,6 +74,35 @@ test("approbation : statut, rôle affiché, journal et notification", async () =
   assert.equal(sent[0][1].kind, "ADVERTISER_APPROVED");
 });
 
+test("agence : un modérateur ne peut pas approuver le compte avec la seule permission de revue", async () => {
+  const db = fakeDb([[/select \* from ika_advertiser_applications/, () => [{ id: "a1", user_id: "u1", type: "AGENCE", status: "PENDING", display_role_requested: "Agence immobilière" }]]]);
+  const accounts = staffAccounts({ requirePermission: async (_id, permission) => {
+    if (permission === "moderation.review") return { staff_role: "MODERATOR" };
+    const e = new Error("Réservé aux administrateurs habilités."); e.status = 403; throw e;
+  } });
+  const svc = createAdvertiserApplications({ db, accounts });
+  await rejects(svc.decide("mod", "a1", { action: "APPROVE" }), /administrateurs habilités/);
+  assert.ok(!db.calls.some((call) => /update ika_advertiser_applications/.test(call.sql)));
+});
+
+test("agence : approbation refusée sans RCCM accepté, puis autorisée à un ADMIN habilité", async () => {
+  const makeDb = (verified) => fakeDb([
+    [/select \* from ika_advertiser_applications/, () => [{ id: "a1", user_id: "u1", type: "AGENCE", status: "PENDING", display_role_requested: "Agence immobilière" }]],
+    [/select agency_verified_at from ika_profiles/, () => [{ agency_verified_at: verified ? new Date() : null }]],
+  ]);
+  const accounts = staffAccounts({ requirePermission: async (_id, permission) => {
+    if (permission === "moderation.review") return { staff_role: "MODERATOR" };
+    if (permission === "trust.agency_badge") return { staff_role: "ADMIN" };
+    throw new Error("Permission refusée");
+  } });
+  const deniedDb = makeDb(false);
+  await rejects(createAdvertiserApplications({ db: deniedDb, accounts }).decide("admin", "a1", { action: "APPROVE" }), /RCCM/);
+  assert.ok(!deniedDb.calls.some((call) => /update ika_advertiser_applications/.test(call.sql)));
+  const approvedDb = makeDb(true);
+  const result = await createAdvertiserApplications({ db: approvedDb, accounts }).decide("admin", "a1", { action: "APPROVE" });
+  assert.equal(result.status, "APPROVED");
+  assert.ok(approvedDb.calls.some((call) => /update ika_profiles set display_role/.test(call.sql) && call.params[0] === "Agence immobilière"));
+});
 test("demande d'infos : statut dédié, motif transmis, rôle inchangé ; un échec de notification n'annule rien", async () => {
   const db = fakeDb([[/select \* from ika_advertiser_applications/, () => [{ id: "a1", user_id: "u1", status: "UNDER_REVIEW" }]]]);
   const svc = createAdvertiserApplications({ db, accounts: staffAccounts(), notify: async () => { throw new Error("boom"); } });
