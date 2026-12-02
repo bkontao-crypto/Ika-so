@@ -273,3 +273,14 @@ Lire la CI du HEAD `8569f86`, corriger les derniers écarts, puis effectuer une 
 - Points à traiter avant activation : interface visuel+lien non proposée ; annonce liée expirée non rejetée au moment de créer la campagne/commande ; temps payé qui continue si l'annonce devient invisible ; endpoint public qui compte chaque réponse sans limitation/déduplication visible ; dates d'une campagne payée modifiables par l'administration ; pause/reprise à décider ; statut ACTIVE potentiellement conservé après échéance ; tests webhook signé, placements, remboursement, expiration et concurrence à compléter.
 - Le code comporte déjà les contrôles serveur de catalogue, propriétaire, commande, paiement, approbation Superadmin, rotation transactionnelle et désactivation lors du remboursement. Aucun contournement direct démontré par la lecture statique.
 - Aucun test exécuté pendant cet audit ; aucune migration réelle, activation commerciale, modification Neon/Render ou déploiement. Corrections métier non réalisées et fusion non autorisée.
+
+
+## 11. Mise à jour du 2 décembre 2026 — intégration de la correction pause sponsoring
+
+- PR n°113 fusionnée dans `main` ; commit de fusion `22247ae2a438989dc93d66c4ae1d2386c26f370d`.
+- Règle métier appliquée : option B, gel du temps contractuel pendant PAUSED et ajout de la durée exacte à `ends_at` lors de la reprise ; cumul des pauses successives ; dates payées protégées contre l'édition administrative générique.
+- Migration additive 115 et rollback protégé ajoutés. La migration 115 n'a pas été exécutée sur une base réelle.
+- CI du HEAD `fbcae40757b3d849ee80808813207236d205e3eb` : workflow 46800331181, job 143184812309, succès sur `npm ci`, `npm run stamp-sw:check` et `npm test`.
+- Anciennes campagnes déjà PAUSED avant l'ajout du suivi et sans `pause_started_at` : reprise bloquée pour examen manuel ; aucune date historique n'est inventée.
+- Restent ouverts dans l'audit sponsoring : S-01 interface visuel+lien ; S-02 annonce expirée acceptée avant paiement ; S-03 annonce liée devenue invisible pendant la campagne ; S-04 déduplication/protection des impressions ; S-07 expiration administrative ; S-08 tests HTTP/webhook signé, placements, remboursement et concurrence ; S-09 décision de stratégie de paiement à formaliser.
+- Aucun réglage commercial activé, aucune migration réelle exécutée, aucun changement Neon/Render et aucun déploiement vérifié.
