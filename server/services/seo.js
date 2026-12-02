@@ -86,14 +86,14 @@ export function createSeo(ctx, listings) {
                 (select count(*)::int from ika_reviews r where r.advertiser_id = p.user_id and r.status = 'VISIBLE') as review_count,
                 (select coalesce(round(avg(r.rating)::numeric, 1), 0)::float from ika_reviews r where r.advertiser_id = p.user_id and r.status = 'VISIBLE') as review_avg,
                 (select count(*)::int from ika_listings l where l.owner_id = p.user_id and l.status = 'PUBLISHED' and l.visibility <> 'HIDDEN' and (l.expires_at is null or l.expires_at > now())) as listings
-         from ika_profiles p where p.agency_verified_at is not null and exists (select 1 from ika_advertiser_applications a where a.user_id = p.user_id and a.type = 'AGENCE' and a.status = 'APPROVED') and p.account_status = 'ACTIVE' order by p.agency_name`,
+         from ika_profiles p where p.agency_verified_at is not null and coalesce((select a.status = 'APPROVED' from ika_advertiser_applications a where a.user_id = p.user_id and a.type = 'AGENCE' order by a.created_at desc limit 1), false) and p.account_status = 'ACTIVE' order by p.agency_name`,
       );
       return rows.map((r) => ({ id: r.user_id, name: r.agency_name, listings: r.listings, reviews: { count: r.review_count, average: r.review_avg } }));
     },
 
     async agency(userId) {
       const rows = await db.query(
-        "select p.user_id, p.agency_name, (select count(*)::int from ika_reviews r where r.advertiser_id = p.user_id and r.status = 'VISIBLE') as review_count, (select coalesce(round(avg(r.rating)::numeric, 1), 0)::float from ika_reviews r where r.advertiser_id = p.user_id and r.status = 'VISIBLE') as review_avg from ika_profiles p where p.user_id = $1 and p.agency_verified_at is not null and exists (select 1 from ika_advertiser_applications a where a.user_id = p.user_id and a.type = 'AGENCE' and a.status = 'APPROVED') and p.account_status = 'ACTIVE'",
+        "select p.user_id, p.agency_name, (select count(*)::int from ika_reviews r where r.advertiser_id = p.user_id and r.status = 'VISIBLE') as review_count, (select coalesce(round(avg(r.rating)::numeric, 1), 0)::float from ika_reviews r where r.advertiser_id = p.user_id and r.status = 'VISIBLE') as review_avg from ika_profiles p where p.user_id = $1 and p.agency_verified_at is not null and coalesce((select a.status = 'APPROVED' from ika_advertiser_applications a where a.user_id = p.user_id and a.type = 'AGENCE' order by a.created_at desc limit 1), false) and p.account_status = 'ACTIVE'",
         [String(userId).slice(0, 80)],
       );
       if (!rows[0]) throw notFound("Agence introuvable.");
@@ -103,7 +103,7 @@ export function createSeo(ctx, listings) {
 
     async sitemapEntries() {
       const l = await db.query(`select id, title, coalesce(updated_at, published_at) as at from ika_listings where ${LIVE} order by published_at desc nulls last limit 5000`);
-      const a = await db.query("select p.user_id from ika_profiles p where p.agency_verified_at is not null and exists (select 1 from ika_advertiser_applications a where a.user_id = p.user_id and a.type = 'AGENCE' and a.status = 'APPROVED') and p.account_status = 'ACTIVE'");
+      const a = await db.query("select p.user_id from ika_profiles p where p.agency_verified_at is not null and coalesce((select a.status = 'APPROVED' from ika_advertiser_applications a where a.user_id = p.user_id and a.type = 'AGENCE' order by a.created_at desc limit 1), false) and p.account_status = 'ACTIVE'");
       const z = await this.zones();
       return { listings: l.map((r) => ({ id: r.id, title: r.title, at: r.at })), agencies: a.map((r) => r.user_id), zones: z.filter((x) => x.count > 0).map((x) => x.name) };
     },
