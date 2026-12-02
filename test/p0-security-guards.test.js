@@ -63,7 +63,7 @@ test("Badge Étoile : décision finale, révocation, balayage et réglages exige
   const svc = createStarBadge({
     db: { query: async () => [] },
     accounts: {
-      requireStaff: async (_id, minimum) => { calls.push(minimum); if (minimum !== "SUPERADMIN") throw new Error("Niveau inattendu"); return {}; },
+      requireStaff: async (id, minimum) => { calls.push(minimum); if (id === "admin" && minimum === "SUPERADMIN") throw new Error("Réservé au Superadmin"); return {}; },
       requirePermission: async () => ({}),
     },
     superadminSettings: { get: async () => null },
