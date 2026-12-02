@@ -151,6 +151,12 @@ Les fusions ci-dessus sont des événements GitHub constatés ; ce rapport ne le
 - `test/permissions-db.test.js` vérifie les permissions nommées au niveau service/base ; `test/interdictions-http.test.js` couvre un échantillon HTTP (promotion Superadmin, auto-octroi, réglage MFA, accès USER à /staff/permissions), et `test/superadmin-mfa-db.test.js` vérifie les emplacements et la porte MFA.
 - Aucun de ces tests ne prouve la couverture HTTP négative des 215 routes /staff/*. Le test d'un compte SUPERADMIN sans emplacement n'existe pas.
 
+## 9 ter. Contradictions documentaires supplémentaires
+- `Important/PLAN_ROLES_PERMISSIONS.md` conserve une ancienne formulation du plan de migration 041 indiquant que les Superadmin excédentaires passeraient ADMIN avec leurs droits conservés, tandis que `Important/LIVRAISON_MFA_ETAPE_3_2026-11-25.md` et la migration 093 indiquent qu'un surplus historique reste SUPERADMIN sans emplacement jusqu'à régularisation manuelle. Le comportement effectif observé dans la migration 093 est ce dernier. La politique finale doit être harmonisée sans rétrogradation automatique.
+- L'en-tête de `server/services/mfa.js` dit encore que le service n'est pas branché à la connexion ni aux routes (étape 2b), alors que `accounts.requireStaff` et `accounts.requirePermission` appellent `staffGate`, que `createApp` le branche et que les tests de la migration MFA l'exercent. C'est un commentaire obsolète, pas une preuve que la porte MFA est inactive.
+- La porte MFA comporte toujours un choix fail-open documenté dans la méthode `staffGate` : sans clé, le personnel n'est pas bloqué. Le risque dépend donc de la présence réelle de la clé en production, non consultée.
+- La cartographie historique du 11/11 décrit les permissions nommées comme non branchées ; le code actuel les utilise dans de nombreux services et la suite permissions-db les teste. La nouvelle cartographie du 02/12 doit être la référence de lecture pour cet audit, tout en restant incomplète sur les 138 délégations de routes.
+
 ## 10. Limites de cet audit
 
 Non réalisés dans cette session :
