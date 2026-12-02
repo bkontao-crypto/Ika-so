@@ -331,3 +331,12 @@ Lire la CI du HEAD `8569f86`, corriger les derniers écarts, puis effectuer une 
 - Tests Premium actualisés : le profil certifié est simulé selon la requête de double validation actuelle ; l'assertion du numéro confirmé vérifie la règle conditionnelle phoneConfirmedForPremium et l'exception configurée, au lieu d'une position fixe dans le code.
 - CI #2642 (PR, head antérieur 21b846) avait signalé cinq tests en échec ; les causes identifiées ont été corrigées ou les fixtures statiques alignées sur les règles actuelles. Les exécutions #2657/#2658 concernent le head 2ab52 et restaient en cours ; le nouveau head 548906927f22d27b00a8201ce77481bd51d9816a doit encore recevoir une CI complète.
 - Aucun merge, déploiement, migration réelle, ni accès à la production.
+
+
+## Complément — alignement des routes de modération des comptes (2 décembre 2026)
+- Écart de la cartographie fermé : GET /staff/accounts et POST /staff/accounts/:id/status utilisent maintenant requireOwnerGate(moderation), au lieu du module users qui rejetait MODERATOR avant l'appel métier.
+- Les services conservent les gardes fines : moderation.review pour la consultation, moderation.restrict pour la sanction, avec assertCanSanction qui encadre les actions selon le rang de l'acteur et de la cible.
+- Tests HTTP ajoutés : USER refusé ; MODERATOR autorisé pour les actions de modération ; ADMIN sans délégation moderation refusé ; ADMIN délégué et SUPERADMIN autorisés.
+- Les matrices explicite et cartographie des routes staff sont mises à jour. Le nombre total de routes reste 215 ; ces deux routes restent dans la catégorie des gardes explicites, seule la nature du module change.
+- CI #2683 (push) déclenchée sur le head documentaire 141c27bae0f2419c5a70f7de95c15bf9738fc35c ; état initial : en attente. Les exécutions précédentes ont montré les tests à corriger ; ne pas considérer ce head validé avant le résultat complet.
+- Aucun merge, déploiement, migration réelle ni accès production.
