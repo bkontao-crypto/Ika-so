@@ -21,7 +21,7 @@ Méthode : recherche de code GitHub (résultats possiblement incomplets, à comp
 | Zone | Fichier | Impact si `email` est NULL | Action prévue |
 |---|---|---|---|
 | Session | `services/accounts.js` `sessionUser`, `me` | renvoie `email: null` | front à adapter |
-| Inscription | `accounts.js` `register` | e-mail obligatoire avant TASK-019 | modifié sur la branche : `username` obligatoire, e-mail facultatif ; numéro toujours géré par le parcours de vérification distinct |
+| Inscription | `accounts.js` `register` | e-mail obligatoire avant TASK-019 | modifié sur la branche : `username` accepté ; exigé lorsque l'e-mail est absent. Compatibilité conservée pour les anciens clients qui inscrivent encore par e-mail seul ; le nouvel écran demandera l'identifiant. Numéro toujours géré par le parcours de vérification distinct |
 | Connexion | `accounts.js` `login` | recherche par e-mail seulement | modifié sur la branche : @identifiant, e-mail, numéro déjà vérifié par SMS ; réponse générique |
 | Mot de passe oublié | `accounts.js` `requestPasswordReset` | exige un e-mail valide | étendre au SMS (numéro vérifié par SMS) |
 | Google | `accounts.js` `loginWithGoogle`, `linkGoogle` | compare les e-mails | inchangé (Google fournit un e-mail), à tester |
