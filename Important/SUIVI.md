@@ -1,5 +1,22 @@
 # Ika So — Suivi du projet
 
+## Mise à jour du 2 décembre 2026 — Audit Phase 0 approfondi, délégations et sécurité
+- PR #128 fusionnée dans main le 02/12/2026 à 07:43 UTC par le compte GitHub bkontao-crypto (fusion non effectuée par l'assistant), commit `4cac64495347b1ec2bb3d01c46a28457a22e5033`. Contenu documentaire uniquement.
+- Poursuite sur `audit/phase-0-owner-delegations-2026-12-02`, PR #130 en brouillon. Aucun code applicatif ni migration modifiés.
+- Matrices de routes : 215 routes staff recensées ; 138 routes à garde déléguée et 77 routes à garde explicite cartographiées. Documents sous `docs/etape-0/`.
+- Risque Superadmin critique approfondi : la migration 093 assure au plus un compte par slot, pas deux titulaires permanents ; les comptes SUPERADMIN sans slot restent autorisés par les gardes. Avec un surplus historique, la rétrogradation successive des deux titulaires PRINCIPAL/SECONDARY peut laisser le compte sans slot seul SUPERADMIN actif. Aucun test ne couvre ce scénario.
+- Écart DEC-003 : plusieurs modules annoncés délégables à ADMIN restent bloqués par les gardes SUPERADMIN-only de `ownerCenter` ou par `owner.stats` non délégable. Le centre utilisateurs est une exception fonctionnelle.
+- MODERATOR : la permission `moderation.restrict` est accordée, mais `POST /staff/accounts/:id/status` est bloqué par `requireOwnerModule(users)`. `GET /staff/accounts` bloque le répertoire complet (confidentialité à confirmer). Le module `moderation` dans le shell Owner Center est autorisé par test, mais la matrice dit aucun accès et l'interface affiche le rôle comme ADMIN.
+- MFA : si `mfa_required=true` et que `MFA_ENCRYPTION_KEY` manque/est retirée, `staffGate` fail-open ; aucun test de ce scénario.
+- Inscription : le choix Client/Propriétaire/Agence n'est pas stocké dans un champ `account_type` distinct. Le type Agence est actuellement déduit de `display_role`, et un test valide l'abonnement sans demande APPROVED : décision métier à confirmer.
+- OTP : aucune recette API/PostgreSQL du parcours `requestOtp/verifyOtp` n'a été retrouvée ; le test TASK-019 force directement `phone_verified_at`.
+- Paiements : webhooks et contrôles statiques revus ; tests d'intégration fake, aucun test dédié checkout CinetPay/PayDunya retrouvé, aucun fournisseur réel testé.
+- Stockage des pièces : signatures binaires, taille, stockage PostgreSQL et audit des ouvertures vérifiés statiquement ; recette dynamique non exécutée.
+- Sauvegardes/restauration, migrations 114–116 et protections HTTP revues statiquement ; aucune base de production, Render ou Neon consultés, aucun script de sauvegarde/restauration exécuté.
+- CI PR #130 : run 46836783170 en cours au dernier contrôle ; le run 46836033096 avait réussi sur un commit documentaire antérieur. Le head actuel doit être vérifié.
+- Décisions propriétaire à venir : slots Superadmin historiques ; droits Owner délégués ; place du module moderation ; règle d'approbation d'une Agence.
+- Phase 0 reste ouverte ; Phase 1 et toute modification structurelle nécessitent validation explicite selon l'ordonnance.
+
 ## Mise à jour du 2 décembre 2026 — Poursuite de l'audit des services (Phase 0)
 - PR #125 fusionnée dans main à 07:15:08 UTC par le compte GitHub bkontao-crypto ; fusion non effectuée par l'assistant ; commit `ebe08fc0c7a33fdfd73967e3212929a728194699`. Contenu : uniquement documentation.
 - Nouvelle branche de poursuite : `audit/phase-0-services-2026-12-02`. La revue service par service continue ; aucune modification applicative.
