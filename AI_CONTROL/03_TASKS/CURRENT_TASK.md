@@ -15,4 +15,5 @@
 - Sauvegarde/restauration : scripts présents ; restore-check.sh ne valide pas l'identité du serveur jetable avant création/suppression de la base et ne vérifie pas les volumes de données métier, justificatifs et médias. Aucun script n'a été exécuté.
 - Limites : aucune lecture de base de production, aucune lecture/modification Render/Neon, aucun SMS ou paiement réel, aucun déploiement.
 - Garde-fous : pas de fusion, déploiement, migration réelle, changement de paramètres ou activation commerciale sans autorisation distincte.
+- CI PR #125 : run 46830646264 réussi sur le commit documentaire `714c621f` (installation, contrôle SW, tests). Le head actuel de la PR est plus récent (`3a640a7b` avant cette mise à jour) et n'avait pas de run associé au dernier contrôle.
 - Prochaine étape : présenter le diagnostic au propriétaire et attendre la validation explicite de la Phase 1 avant tout changement structurel.
