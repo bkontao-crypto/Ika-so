@@ -1,0 +1,178 @@
+# AUDIT INITIAL IKA SÔ — ACTUALISATION PHASE 0
+
+- Date : 2 décembre 2026
+- Référentiel : Ordonnances générales consolidées v1.0 du 03/11/2026, notamment §21 (phasage), §22 (acceptation), §23 (suivi), §25 (première action autorisée) ; Directive générale de développement piloté par suivi v1.0 du 04/11/2026.
+- Dépôt : `bkontao-crypto/Ika-so`
+- Base examinée : `main`, commit `d82556bf11af1bc10626335d8d43328f0b8ad6fa` (2 décembre 2026, 06:24:20 UTC).
+- Nature : audit statique du dépôt, des migrations, des règles, des tests et du suivi ; aucune connexion à la base de production, aucun déploiement, aucune migration réelle et aucune modification de code applicatif.
+- Statut : diagnostic Phase 0 actualisé ; les phases structurelles restent soumises à validation.
+
+## 1. Résumé exécutif
+
+IKA SÔ est désormais une application JavaScript/Node.js et PostgreSQL de taille importante. Le dépôt examiné contient 1 033 chemins suivis, dont 420 fichiers JavaScript, 220 fichiers SQL, 116 migrations et 158 fichiers de tests `.test.js`. La plateforme possède déjà un socle significatif : annonces, recherche, profils annonceurs, favoris, avis, abonnements/follow, messagerie textuelle, modération, MFA, Owner Control Center, analytique, paiements et sponsoring.
+
+Le précédent audit initial du 4 novembre 2026 est devenu partiellement obsolète : plusieurs lacunes qu'il signalait ont depuis reçu des implémentations (MFA, permissions nommées, emplacements Superadmin, analytique, profils sociaux, récupération de mot de passe, abonnements et sponsoring). Il ne faut donc ni repartir de zéro ni réutiliser ses classifications sans les actualiser.
+
+**Preuve CI actuelle :** le workflow GitHub Actions `46824376638`, sur le commit audité, a exécuté `npm ci`, `npm run stamp-sw:check` et `npm test` avec PostgreSQL 16 de service. Résultat : **846 tests réussis, 0 échec, 0 ignoré**. C'est une preuve automatisée sur la base de test CI, pas une recette de production ni un test des fournisseurs réels.
+
+## 2. Architecture constatée
+
+| Couche | État constaté |
+|---|---|
+| Runtime | Node.js 22 minimum ; Express 5.1 ; PostgreSQL via `pg` 8.16.3 |
+| Frontend | JavaScript natif en modules, SPA à routes hash, CSS local, PWA/service worker |
+| Serveur | `server/app.js` (sécurité HTTP, session, CSRF/origine, limitation), `server/routes` (API), `server/services` (règles métier et SQL), `server/lib` (règles et utilitaires) |
+| Base | 116 migrations SQL versionnées ; migrations appliquées au démarrage par `server/index.js`, transaction par migration et verrou consultatif dans `server/migrate.js` |
+| Fichiers | stockage applicatif PostgreSQL ; scripts de sauvegarde chiffrée et de restauration de test présents |
+| CI | GitHub Actions ; PostgreSQL 16 ; vérification du cache Service Worker et suite Node |
+| Fournisseurs | adaptateurs SMS, e-mail, paiements et WhatsApp présents dans le code ; disponibilité réelle des comptes, secrets et contrats non vérifiée |
+
+Les migrations 114 à 116 concernent respectivement l'identifiant de connexion/e-mail facultatif, le gel du temps des campagnes en pause et la pause automatique liée à l'état d'une annonce.
+
+## 3. Inventaire fonctionnel — état du code, à confirmer en recette
+
+| Domaine | Classement | Constat actuel |
+|---|---|---|
+| Accueil, recherche et catalogue | Présent / à recetter | pages, filtres, catégories, annonces et fiches existent ; rendu sur appareils réels non vérifié ici |
+| Publication et gestion des annonces | Présent / à recetter | brouillons, validation, expiration, médias, localisation et règles métier présentes |
+| Comptes et connexion | Présent / à compléter | e-mail facultatif, @identifiant, mot de passe, téléphone malien, Google, récupération et OTP ; migration 114 |
+| Types de comptes V1 | Partiel / écart métier à résoudre | le menu Client/Propriétaire/Agence est lu côté navigateur ; la valeur n'est pas envoyée dans POST /auth/register. Le navigateur la convertit en parcours et en displayRole transmis à POST /me/otp ; accounts.requestOtp écrit alors display_role. Aucun champ account_type distinct n'a été constaté. En outre account-category.js déduit AGENCY/PRO_OWNER directement de display_role, alors que l'approbation annonceur est un indicateur distinct : une déclaration Agence peut donc alimenter la catégorie AGENCY avant validation professionnelle. Les effets commerciaux restent limités par les interrupteurs de monétisation actuellement annoncés OFF, mais la règle doit être clarifiée avant activation. |
+| MFA | Présent / configuration à vérifier | TOTP et codes de secours, méthodes e-mail/SMS selon configuration ; `MFA_ENCRYPTION_KEY` nécessaire ; réglage `mfa_required` initialisé à false |
+| Rôles de sécurité | Présent / contrôle exhaustif restant | USER, MODERATOR, ADMIN, SUPERADMIN ; contrôles serveur `requireStaff` et `requirePermission` |
+| Permissions nommées | Présentes / couverture à auditer | migrations 025 et 065 définissent les permissions et les rôles ; le test PostgreSQL permissions-db.test.js vérifie la concordance code/base, les droits par rôle, les octrois temporaires et les permissions non délégables. requireStaff coexiste encore avec requirePermission : la matrice exhaustive des routes reste à établir. Un commentaire de server/lib/permissions.js affirmant que les trois codes de la migration 065 ne sont pas en base est obsolète et contredit la migration 065 et son test. |
+| Deux emplacements Superadmin | Partiel / contrôle de données requis | unicité des emplacements PRINCIPAL et SECONDARY ; la migration 093 précise qu'un éventuel surplus de comptes SUPERADMIN reste sans emplacement pour régularisation manuelle |
+| Profils et réseau | Présent / à recetter | profils publics, publications, abonnements/follow, équipes, avis et favoris présents |
+| Messagerie | Présent mais limité | fils et messages textuels, blocage et signalement ; pièces jointes multimédias et temps réel complet non établis par cet audit |
+| Modération et confiance | Présent / audit d'accès à compléter | annonces, signalements, sanctions, justificatifs et journaux présents ; contrôle de chaque route staff à poursuivre |
+| Centre Superadmin | Présent / audit fonctionnel à compléter | Owner Control Center, journaux, modules, observatoire et vues analytiques ; données réelles de production non consultées |
+| Analytique | Présent / périmètre partiel et volontairement minimisé | événements listés, agrégations et vues ; pas de collecte d'adresse IP ; visitor_id, session_id et country_code restent volontairement null en attendant validation juridique/APDP ; les métriques d'uniques, sessions et pays ne sont donc pas disponibles. Le refus de consentement retire l'association user_id mais n'empêche pas l'événement anonyme, sauf DNT/GPC ou interrupteur de collecte coupé. |
+| Abonnements et sponsoring | Présent dans le code / exploitation non vérifiée | plans agences, commandes, campagnes et règles de pause ; activation commerciale configurée OFF selon le dernier diagnostic communiqué |
+| Paiements et retraits | Socle présent / fournisseurs à recetter | commandes, webhooks, journaux financiers et adaptateurs ; aucun paiement fournisseur réel vérifié dans cet audit |
+| Sauvegarde/restauration | Scripts présents / preuve opérationnelle manquante | `backup.sh` chiffre et copie vers une destination distante ; `restore-check.sh` cible une base jetable ; aucun résultat récent de sauvegarde distante ou restauration n'a été fourni |
+
+## 4. Sécurité — éléments positifs observés
+
+- Mots de passe hachés avec scrypt ; sessions opaques dont seul le hachage est stocké.
+- Cookies de session protégés ; middleware MFA qui empêche une session non vérifiée d'être considérée comme connectée lorsque la MFA est active.
+- Contrôle d'origine des écritures, en-têtes de sécurité/CSP, limitation de débit et requêtes SQL paramétrées.
+- Vérification du numéro par OTP : code à 6 chiffres, durée de 10 minutes, 5 essais maximum, délai de renvoi de 30 secondes et plafond de 5 demandes par heure dans le service.
+- Le téléphone de connexion/récupération est réservé à un numéro déjà vérifié par SMS ; le canal DEMO ne donne pas le badge de vérification.
+- Le Superadmin Owner Center applique une garde serveur SUPERADMIN ; le masquage d'une fonction dans l'interface n'est pas considéré comme un contrôle suffisant.
+- Les scripts de migration appliquent une transaction par fichier et un verrou consultatif.
+
+Ces observations sont des constats de lecture et de tests automatisés ; elles ne constituent pas un test d'intrusion ni une validation de la configuration de production.
+
+## 5. Anomalies, écarts et risques à traiter
+
+| ID | Priorité | Constat | Action de contrôle recommandée |
+|---|---|---|---|
+| P0-01 | Critique de gouvernance | Les documents de suivi ne reflètent plus l'état GitHub : `CURRENT_TASK.md` annonce encore TASK-016 active et PR #118 en brouillon alors que PR #118 est fusionnée ; les PR #121 à #124 sont aussi fusionnées | Réconcilier les statuts, commits, CI et prochaines tâches dans les fichiers de suivi |
+| P0-02 | Élevée | `Important/SUIVI.md` affiche une dernière mise à jour du 21/11/2026 ; l'audit initial historique date du 04/11/2026 | Maintenir un journal daté et un audit actualisé, sans supprimer l'historique |
+| P0-03 | Élevée | Les permissions nommées coexistent avec des contrôles historiques par rang ; la couverture exhaustive de chaque route n'est pas encore démontrée. Le commentaire de server/lib/permissions.js sur les codes 065 est périmé, mais les migrations 065 et le test permissions-db.test.js confirment leur présence attendue | Terminer la matrice route/service, vérifier les gardes de chaque opération sensible et corriger le commentaire documentaire périmé après revue |
+| P0-04 | Critique | La migration 093 conserve les anciens comptes SUPERADMIN excédentaires avec superadmin_slot = NULL. Or accounts.requireStaff / requirePermission autorisent selon staff_role sans exiger un emplacement. Le plafond bloque les nouvelles promotions au-delà de deux, mais ne retire pas les droits d'un éventuel surplus historique. Les tests actuels vérifient les deux emplacements et la migration, pas le refus d'accès du surplus. | Contrôler les données réelles via procédure autorisée ; décider avec le propriétaire de la régularisation ; ajouter un test démontrant qu'un SUPERADMIN sans emplacement ne peut pas exercer les fonctions privilégiées, sans rétrogradation automatique ni suppression |
+| P0-05 | Élevée | Le choix Client/Propriétaire/Agence n'est pas transmis à POST /auth/register ni persisté comme account_type. Il est transformé en parcours et en display_role envoyé à /me/otp ; requestOtp écrit display_role. account-category.js classe ensuite directement ce libellé en AGENCY ou PRO_OWNER, indépendamment de l'approbation annonceur. Une agence déclarée peut donc recevoir la catégorie AGENCY avant vérification professionnelle. | Définir le contrat métier : type déclaré distinct du statut professionnel vérifié ; conserver les trois choix fixes, persister le type côté serveur, et réserver les droits/bénéfices professionnels à l'approbation et à la vérification. Tester les parcours et la monétisation avant activation |
+| P0-06 | Élevée | La porte MFA staffGate retourne immédiatement si MFA_ENCRYPTION_KEY est absente ; l'obligation configurée ne bloque donc pas les comptes du personnel dans ce cas. Le code documente ce choix de disponibilité (fail-open), mais la présence de la clé et le réglage effectif en production ne sont pas vérifiés. | Vérifier la clé et le réglage en environnement autorisé ; décider si la production doit refuser le démarrage ou bloquer les accès privilégiés lorsque la clé manque |
+| P0-07 | Élevée | Le code garde volontairement visitor_id/session_id/country_code à null dans l'attente d'une validation juridique/APDP ; les indicateurs de visiteurs uniques, sessions et pays sont donc indisponibles. Le refus de consentement anonymise le lien user_id, mais les événements anonymes restent collectés sauf DNT/GPC ou interrupteur OFF. Le document Important/ARCHITECTURE_ANALYTICS.md contient encore des formulations contradictoires sur l'état actif/désactivé par défaut. | Faire valider le modèle de collecte et le texte de consentement par le responsable compétent ; corriger la documentation pour distinguer collecte événementielle anonyme, association au compte et identifiants visiteurs/sessions non activés |
+| P0-08 | Élevée | Aucune preuve récente d'exécution de sauvegarde distante/restauration n'est présente. Le script restore-check.sh repose sur une confirmation textuelle mais ne vérifie pas techniquement que RESTORE_TEST_ADMIN_URL pointe vers un serveur jetable ; il crée puis supprime une base sur le serveur fourni. Après restauration, il contrôle surtout la présence d'au moins une table, pas les volumes de données métier ni les pièces jointes. | Ne jamais exécuter avant validation de la cible jetable ; renforcer la protection de cible et les contrôles de cohérence (annonces, utilisateurs, justificatifs, médias) avant de considérer la restauration comme recette validée |
+| P0-09 | Moyenne | Les tests CI sont verts mais ne remplacent pas les recettes navigateur, Android, SMS, WhatsApp et paiements réels | Organiser une recette contrôlée avec comptes et fournisseurs de test |
+| P0-10 | Moyenne | Documentation publique et technique partiellement périmée : README annonce deux dépendances alors que package.json en déclare trois ; plusieurs descriptions de l'authentification et du suivi sont dépassées | Harmoniser README, index du dossier de suivi, cartographie API, audit et procédures |
+| P0-11 | Élevée | Le démarrage serveur appelle automatiquement `migrate(db)` ; une mise en production peut donc appliquer les migrations en attente au démarrage | Avant tout déploiement, dresser la liste des migrations en attente, sauvegarder, tester et obtenir une autorisation distincte |
+
+## 6. État GitHub et preuve CI
+
+- Commit `main` audité : `d82556bf11af1bc10626335d8d43328f0b8ad6fa`.
+- PR #118 : fusionnée le 02/12/2026 à 04:30:53 UTC.
+- PR #121 : fusionnée le 02/12/2026 à 05:25:49 UTC.
+- PR #122 : fusionnée le 02/12/2026 à 06:00:55 UTC.
+- PR #123 : fusionnée le 02/12/2026 à 06:16:33 UTC.
+- PR #124 : fusionnée le 02/12/2026 à 06:24:21 UTC.
+- Aucune PR ouverte au moment du contrôle.
+- Workflow `46824376638`, job `143265694082`, sur le commit `main` audité : `npm ci`, `stamp-sw:check` et `npm test` réussis ; 846 pass, 0 fail, 0 skipped.
+- PR #125 : run `46830646264` terminé avec succès sur le commit documentaire `714c621f` ; installation, contrôle SW et tests réussis. Les mises à jour documentaires ultérieures de la cartographie et du suivi ont avancé le head de la PR ; aucun run n'était encore associé au head le plus récent lors du dernier contrôle.
+
+Les fusions ci-dessus sont des événements GitHub constatés ; ce rapport ne les a pas déclenchées.
+
+## 7 bis. Audit ciblé des permissions — vérifications complémentaires du 02/12/2026
+
+### Éléments confirmés dans le code et les tests
+- migrations/065_permissions_contenu_offres_owner.sql ajoute contenu.gerer, offres.tarifs et owner.stats et attribue les droits de rôle correspondants. Le commentaire de server/lib/permissions.js qui affirme que ces codes ne sont pas encore en base est donc périmé.
+- test/permissions-db.test.js vérifie la concordance stricte entre ALL_PERMISSIONS, ROLE_PERMISSIONS, les tables PostgreSQL, les permissions non délégables, les octrois temporaires et le retour arrière/réapplication de la migration 065.
+- accounts.requirePermission refuse une permission inconnue, un rôle inconnu, un compte USER, un compte banni ou restreint ; il vérifie aussi la porte MFA du personnel.
+- Les opérations de personnalisation de l'accueil et du site (lecture staff, aperçu, dépôt d'image, brouillon, publication, pied de page) vérifient contenu.gerer dans server/services/site-header.js. Les opérations de lecture, traitement et suppression des formulaires d'accueil le vérifient dans server/services/home-forms.js.
+- L'attribution et le retrait de permissions individuelles sont contrôlés dans server/services/permission-grants.js par permissions.grant, avec motif, cible limitée aux MODERATOR/ADMIN, refus des permissions non délégables et journalisation d'audit.
+- Certains services conservent légitimement requireStaff pour des opérations de seuil de rôle (ex. changement de rôle), tandis que d'autres utilisent des permissions nommées. Ce mélange impose une matrice exhaustive avant de conclure à la couverture totale.
+
+### Inventaire actualisé des routes administratives du routeur principal
+- Une extraction des blocs complets de `server/routes/index.js` au commit applicatif audité a recensé 215 routes `/staff/*` : 94 GET, 90 POST, 29 PUT et 2 DELETE.
+- Classification exclusive des gardes visibles dans le bloc : 69 utilisent `requireOwnerGate`/`requireOwnerModule`, 7 `requireStaff`, 1 `requirePermission`, et 138 `requireUser` avec délégation attendue au service métier. 46 déclarations sont multilignes.
+- Les 138 routes authentifiées sans garde métier visible dans le bloc doivent être reliées à leur service et vérifiées individuellement. `requireUser` seul ne constitue pas une autorisation administrative.
+- Une cartographie plus détaillée, avec méthodologie et exemples de contrôles de service, est ajoutée dans `docs/etape-0/CARTOGRAPHIE_ROUTES_STAFF_ACTUALISEE_2026-12-02.md`.
+- Contrôles de services confirmés par lecture ciblée : modération, restrictions de compte, décisions et révocations de badges, liste noire, délégations Owner, attribution de permissions, statistiques, monétisation, partenaires, paramètres de sécurité et exports.
+- Les routes de files de pièces/alertes reposent sur `requireStaff` (MODERATOR minimum), ce qui correspond à la mission de modération documentaire ; les routes de consultation historique/téléchargement des pièces appliquent aussi la garde du module trust.
+- La cartographie historique `docs/etape-0/CARTOGRAPHIE_ROUTES_API_ROLES.md` est datée du 11/11/2026 et affirme que les permissions nommées ne sont pas branchées ; cette affirmation est désormais obsolète. Le nouveau document ne la remplace pas encore et la comparaison exhaustive reste à faire.
+
+### Contrôles restant ouverts
+- Établir la liste complète des routes /staff/* et relier chaque route à son contrôle effectif dans le service appelé.
+- Vérifier les endpoints qui délèguent la garde au service plutôt qu'à la route, et leurs tests HTTP négatifs (USER, rôle insuffisant, compte restreint/banni).
+- Vérifier la correspondance de tous les codes de permission et les migrations effectivement appliquées sur une base de test fraîche ; aucune lecture de la base de production n'est autorisée dans cet audit.
+- Vérifier les données réelles des titulaires Superadmin uniquement dans un environnement de test ou via une procédure explicitement autorisée.
+
+## 7 ter. Contrôles complémentaires — Superadmin, MFA et continuité
+
+### Superadmin : distinction entre emplacements et comptes réellement privilégiés
+- La migration 093 attribue PRINCIPAL et SECONDARY aux deux plus anciens comptes Superadmin, mais laisse un éventuel surplus avec staff_role = SUPERADMIN et superadmin_slot = NULL.
+- moderation.setStaffRole refuse une nouvelle promotion quand deux comptes Superadmin existent déjà. Cependant, accounts.requireStaff et accounts.requirePermission vérifient le rôle et le statut du compte, pas la présence d'un emplacement. Un surplus historique sans emplacement peut donc conserver les droits Superadmin.
+- Le test superadmin-mfa-db.test.js vérifie la promotion du deuxième titulaire, le refus d'un troisième et l'unicité des emplacements. Il ne démontre pas qu'un compte historique sans emplacement est privé des routes privilégiées.
+- Conclusion : « exactement deux emplacements » est garanti par l'index unique et le plafond de promotion ; « exactement deux comptes pouvant exercer les droits Superadmin » n'est pas encore garanti tant que les surplus historiques ne sont pas contrôlés et régularisés.
+
+### MFA : dépendance à la clé
+- mfa.staffGate retourne sans appliquer l'obligation lorsque MFA_ENCRYPTION_KEY est absente. C'est un comportement fail-open documenté pour éviter de bloquer l'inscription/connexion, mais cela signifie que l'obligation MFA ne protège pas le personnel si la clé n'est pas configurée.
+- La valeur mfa_required est initialisée à false par migration 093. La configuration réelle de production n'a pas été consultée ; aucune conclusion n'est tirée sur l'état actuellement actif.
+
+### Sauvegarde et restauration : limites des scripts
+- scripts/backup.sh réalise un dump PostgreSQL custom, vérifie sa lisibilité, le chiffre avec age, l'envoie vers la destination rclone et vérifie la copie distante. Aucun résultat récent d'exécution n'a été observé.
+- scripts/restore-check.sh exige une variable de confirmation explicite, mais ne valide pas techniquement l'identité/environnement du serveur RESTORE_TEST_ADMIN_URL avant CREATE DATABASE puis DROP DATABASE. Une URL de production pourrait donc être fournie par erreur ; ne pas lancer sans cible jetable confirmée.
+- Après restauration, le script vérifie la présence de tables, mais ne compare pas les nombres d'annonces, utilisateurs, justificatifs et médias. Une restauration qui s'ouvre ne prouve pas à elle seule la complétude métier.
+
+## 7 quater. TASK-019 — persistance réelle du choix de compte
+
+- Dans public/js/pages/login.js, le formulaire lit bien CLIENT, OWNER ou AGENCY. Le code définit ensuite registrationTarget et registrationDisplayRole : AGENCY devient « Agence immobilière », OWNER devient « Propriétaire direct », CLIENT n'a pas de displayRole.
+- Le corps envoyé à POST /auth/register contient name, username, email, password, acceptTerms et dataConsent, mais pas selectedAccountType ni accountType. Le service accounts.register n'accepte pas de champ de type de compte.
+- Après création, le navigateur transmet le displayRole à POST /me/otp. accounts.requestOtp valide ce libellé contre OWNER_ROLES puis écrit display_role dans ika_profiles. Ce champ décrit donc le profil affiché et n'est pas un type de compte autonome.
+- server/lib/account-category.js déduit la catégorie AGENCY ou PRO_OWNER à partir de display_role. server/services/monetization.js calcule les catégories à partir de ce champ, alors que l'approbation d'une demande annonceur est lue séparément. L'effet exact sur chaque module dépend de la configuration de monétisation ; les interrupteurs commerciaux restent annoncés OFF et aucune activation n'a été effectuée.
+- Conclusion : l'interface des trois choix existe et oriente le parcours, mais la décision du propriétaire du 02/12/2026 n'est pas encore matérialisée par un attribut account_type distinct. Le mélange entre intention déclarée, rôle d'affichage et catégorie commerciale doit être clarifié avant activation commerciale ou clôture de TASK-019.
+
+### Analytique et consentement — interprétation corrigée
+- server/lib/analytics-events.js documente explicitement que visitor_id, session_id et country_code restent null en attendant l'avis juridique/APDP. Il ne s'agit donc pas d'un champ oublié à remplir immédiatement : c'est une limitation volontaire de minimisation.
+- server/services/analytics.js écrit les événements si les deux interrupteurs (environnement et base) l'autorisent et si DNT/GPC ne demandent pas l'arrêt. Le consentement individuel conditionne l'association de l'événement à user_id ; en cas de refus, user_id est nul, mais l'événement anonyme reste enregistré. setConsent(false) anonymise également les événements historiques rattachés à cet utilisateur.
+- Important/ARCHITECTURE_ANALYTICS.md indique dans son avertissement que la collecte est active par défaut, mais son tableau de statut et plusieurs sections conservent l'ancien texte « désactivée par défaut ». Cette documentation doit être harmonisée avec le code et la validation juridique ; l'état effectif de production n'a pas été consulté.
+
+## 9 bis. Couverture des tests d'autorisation
+- `test/permissions-db.test.js` vérifie les permissions nommées au niveau service/base ; `test/interdictions-http.test.js` couvre un échantillon HTTP (promotion Superadmin, auto-octroi, réglage MFA, accès USER à /staff/permissions), et `test/superadmin-mfa-db.test.js` vérifie les emplacements et la porte MFA.
+- Aucun de ces tests ne prouve la couverture HTTP négative des 215 routes /staff/*. Le test d'un compte SUPERADMIN sans emplacement n'existe pas.
+
+## 10. Limites de cet audit
+
+Non réalisés dans cette session :
+- connexion à la base de production ou lecture de ses données ;
+- vérification de l'état réel des migrations appliquées sur Neon ;
+- lecture ou modification des paramètres Render/Neon ;
+- déploiement ou contrôle du site après déploiement ;
+- envoi de SMS/WhatsApp réel, paiement réel, remboursement réel ;
+- parcours navigateur complet ordinateur/Android/iPhone, thèmes clair/sombre et accessibilité ;
+- test de charge, test d'intrusion, exercice de restauration à partir d'une sauvegarde distante ;
+- lecture exhaustive de chaque ligne des 1 033 chemins du dépôt. L'audit a ciblé les règles, points d'entrée, services, migrations, tests, docs et zones de risque.
+
+## 11. Ordre de traitement proposé après validation du diagnostic
+
+1. **Clôturer la Phase 0 documentaire** : synchroniser `CURRENT_TASK.md`, `LIVE.md`, `Important/SUIVI.md`, backlog et cartographie avec l'état réel de GitHub.
+2. **Audit ciblé des comptes et accès** : matrice route par route, permissions nommées, rôles, deux emplacements Superadmin, MFA obligatoire et tests d'isolation.
+3. **Clôturer TASK-019** : contrat serveur des trois choix de compte, persistance, OTP Mali, récupération sans e-mail, compatibilité anciens comptes, recette navigateur.
+4. **Contrôle analytique et conformité** : consentement, données collectées, exactitude des indicateurs, rapprochement avec l'ordonnance et validation juridique.
+5. **Continuité et sauvegardes** : preuve de sauvegarde chiffrée, restauration en base jetable, inventaire des migrations et procédure de retour arrière.
+6. **Recette fonctionnelle globale** : annonces, profils, messagerie, modération, Owner Center, paiements, notifications et appareils.
+7. Présenter les résultats et obtenir la validation de la Phase 1 (conception Superadmin) avant tout changement structurel non déjà autorisé.
+
+## 12. Décision et garde-fous
+
+Conformément à l'article 25 de l'ordonnance, cette actualisation reste dans le périmètre de la **Phase 0 — audit**. Elle n'autorise aucune migration réelle, modification de données, modification Render/Neon, activation commerciale, fusion de PR ou déploiement. Les corrections de code et changements structurels seront présentés avec fichiers, risques, tests, sauvegarde et retour arrière, puis exécutés après validation du périmètre correspondant.

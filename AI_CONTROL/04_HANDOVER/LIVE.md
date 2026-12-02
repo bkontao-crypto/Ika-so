@@ -1,25 +1,14 @@
 # Carte de relais
 
-- Statut : TASK-016 fusionnée dans `main` ; recette fonctionnelle et validation de livraison à poursuivre.
-- Dernière intégration : PR n°101 fusionnée le 2026-12-01 à 22h50 UTC ; commit `14bc98deb4d5ffbf60d67ef1127e1bb811bdd77d`.
-- CI post-fusion : workflow `46763977829` réussi à 22h53 UTC ; `stamp-sw:check` et `npm test` réussis.
-- TASK-015 : recette visuelle mise en pause à la demande du propriétaire.
-- Fait dans TASK-016 : migration 113 additive + rollback protégé ; règles et service agence ; achats 1/3/6/12 mois ; périodes et événements ; J-7/grâce/suspension ; quota d'annonces figé ; changement de formule interdit avant échéance exacte ; page client « Mes formules et promotions » ; écran Superadmin « Formules agences » ; campagnes sponsoring et placements contextuels ; rotation équitable par impressions.
-- Produits initiaux : Standard 5 000, Professionnelle 15 000, Entreprise 30 000 FCFA/mois ; sponsoring 3/7/15/30 jours à 1 000/2 000/3 500/5 000 FCFA. Tous inactifs par défaut.
-- Notifications : canaux internes/email/SMS selon configuration et préférences ; WhatsApp agence uniquement avec modèle Meta dédié approuvé et consentement.
-- Décision propriétaire : aucun changement de formule avant l'échéance contractuelle exacte ; un autre plan devient commandable dès l'expiration, même pendant la grâce ; renouvellement de la même formule possible avant l'échéance.
-- Diagnostic de configuration communiqué par le propriétaire : monétisation générale OFF ; module Abonnements OFF ; catégorie Agence OFF ; pays Mali OFF ; trois formules agence OFF. Le compte Agence affiche « Aucune formule payante n'est proposée à votre compte pour le moment ». Voir `AI_CONTROL/03_TASKS/TASK-016_DIAGNOSTIC_CONFIG_AGENCE.md`.
-- Audit technique en lecture seule réalisé le 2026-12-02 : `availablePlans` filtre les formules côté serveur ; le Monetization Manager re-lit les interrupteurs à chaque contrôle ; la création de commande et le paiement recontrôlent l'éligibilité. Rapport : `AI_CONTROL/03_TASKS/TASK-016_AUDIT_TECHNIQUE_ABONNEMENTS.md`.
-- Couverture existante : règles pures, test PostgreSQL générique de monétisation, schéma/rollback TASK-016 et scénario PostgreSQL positif d'achat agence/cycle de vie/sponsoring.
-- Améliorations proposées : tests négatifs API Agence pour chaque verrou fermé ; fermeture d'un verrou entre commande et paiement ; webhook de test signé ; compte non-agence/rôle inattendu.
-- Constat de production : réglages communiqués par le propriétaire ; aucune lecture directe de la base réelle, aucun réglage modifié. Les blocages observés expliquent l'absence d'offres sans prouver un défaut logiciel.
-- Non vérifié : migration 113 en base réelle, recette navigateur/Android complète, responsive, remboursements/résiliations avancés, téléversement du visuel/lien externe selon le périmètre attendu, paiement fournisseur réel.
-- Limites : migration 113 non exécutée sur une base réelle ; aucune activation commerciale ; aucun changement Neon/Render ; aucun déploiement de production vérifié.
-- Décision propriétaire : sponsoring option B — gel de la durée pendant la pause, prolongation de ends_at à la reprise.
-- Correction du gel de durée fusionnée par PR n°113 dans `main` (commit `22247ae2a438989dc93d66c4ae1d2386c26f370d`). Migration additive 115 ; CI sur le HEAD `fbcae40757b3d849ee80808813207236d205e3eb` réussie (workflow 46800331181) : `npm ci`, `stamp-sw:check`, `npm test`.
-- Les campagnes payées déjà PAUSED avant la migration et sans `pause_started_at` restent bloquées à la reprise pour examen manuel ; aucun historique n'est inventé.
-- Migration 115 non exécutée en production ; aucune activation commerciale, modification Neon/Render ou déploiement effectué ou vérifié.
-- Garde-fous : pas de migration réelle, activation commerciale, changement Neon/Render ou déploiement sans autorisation distincte du propriétaire. Pas de fusion de PR sans approbation explicite.
-
-- Décision complémentaire propriétaire (2026-12-02) : option A pour une annonce liée devenue indisponible ; pause automatique et gel du temps en cas d'expiration, reprise après renouvellement si l'annonce est de nouveau publiable ; masquage/modération soumis à validation Superadmin. L'option B demeure la règle des pauses manuelles.
-- Correction préparée dans `fix/task-016-pause-campaign-on-listing-expiry-v2` : migration additive 116, scheduler, journal des transitions, contrôles Superadmin et tests PostgreSQL. CI en attente ; migration non exécutée en production.
+- Statut : Phase 0 — audit initial actualisé, documentation seulement ; aucune modification du code applicatif.
+- Base auditée : commit `d82556bf11af1bc10626335d8d43328f0b8ad6fa` sur `main`, le 02/12/2026 à 06:24:20 UTC.
+- Rapport détaillé : `AI_CONTROL/08_REPORTS/2026-12-02_AUDIT_INITIAL_ACTUALISE.md`.
+- CI de la base auditée : workflow `46824376638`, job `143265694082`, PostgreSQL 16 ; `npm ci`, `stamp-sw:check`, `npm test` réussis ; 846 pass, 0 fail, 0 skipped.
+- PR #118 (TASK-019) fusionnée à 04:30:53 UTC ; commit de fusion `89e2ef333f0a6f2852ea23677d97b3a22da84199`. PR #121, #122, #123 et #124 également fusionnées.
+- Inventaire GitHub : 1 033 chemins suivis, 420 fichiers JS, 220 fichiers SQL, 116 migrations, 158 fichiers de tests.
+- Écarts principaux : contrôle exhaustif des routes /staff/* à finir ; un ancien SUPERADMIN sans emplacement peut conserver les droits selon les gardes actuelles ; la porte MFA est contournée si MFA_ENCRYPTION_KEY manque ; restore-check.sh ne vérifie pas techniquement l'identité de la cible jetable ni les volumes de données restaurées ; le choix Client/Propriétaire/Agence n'est pas stocké dans un champ account_type et peut être confondu avec la catégorie commerciale dérivée de display_role ; consentement analytique et données collectées à rapprocher des exigences.
+- Aucune base de production consultée. Le statut réel des migrations appliquées, les paramètres Render/Neon, les SMS, paiements et déploiements restent non vérifiés.
+- Aucun merge, déploiement, migration de production, changement Render/Neon ou activation commerciale effectués par cette étape.
+- Inventaire de server/routes/index.js : 215 routes /staff/* (94 GET, 90 POST, 29 PUT, 2 DELETE) ; 69 OwnerGate/OwnerModule, 7 requireStaff, 1 requirePermission, 138 routes où la garde doit être vérifiée dans le service ; 46 blocs multilignes. Cartographie actualisée ajoutée dans docs/etape-0/CARTOGRAPHIE_ROUTES_STAFF_ACTUALISEE_2026-12-02.md. Contrôles de services sensibles identifiés ; revue des 138 délégations encore en cours.
+- Travail en cours : TASK-020 / Phase 0 approfondie sur la branche audit/phase-0-actualise-2026-12-02, PR #125 en brouillon. CI run 46830646264 terminée avec succès sur commit documentaire `714c621f` (npm ci, stamp-sw:check, npm test). Les commits documentaires plus récents n'avaient pas encore de run associé au dernier contrôle. Le suivi CURRENT_TASK.md et le rapport détaillent les constats.
+- Étape suivante : terminer la matrice des routes, la revue des tests de non-autorisation, l'analyse de la logique Superadmin et des scripts de continuité. Présenter ensuite le diagnostic complet ; la Phase 1 et tout changement structurel restent soumis à validation explicite.
