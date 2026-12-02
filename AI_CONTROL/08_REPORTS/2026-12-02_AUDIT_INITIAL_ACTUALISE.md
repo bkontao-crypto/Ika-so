@@ -456,6 +456,7 @@ Date : 2026-12-02. Autorisation du propriétaire : « autorise les corrections P
 - `ownerDelegations.gate` laisse désormais passer SUPERADMIN, ADMIN seulement si le module est explicitement délégué, et MODERATOR uniquement pour le module `moderation`. Le hub des demandes utilise ce même filtre pour les sections nominatives et les notifications.
 - Le service Premium exige ADMIN minimum pour la file et les étapes de revue (la route exige en plus la délégation payments). Les décisions finales, le suivi des remboursements et l'historique nominatif du compte exigent SUPERADMIN.
 - Badge Étoile : la revue et l'ouverture de pièces exigent le rang ADMIN ainsi que `trust.agency_badge` ; réglages, décision finale, révocation et balayage/purge exigent SUPERADMIN.
+- Les gardes communes `requireStaff` et `requirePermission` refusent désormais un compte SUPERADMIN sans slot PRINCIPAL/SECONDARY valide. `moderation.setStaffRole` revérifie le slot de l'acteur sous verrou, protège le dernier titulaire actif et refuse d'attribuer les privilèges si aucun slot n'est libre. Un test PostgreSQL couvre le compte historique sans slot, le refus d'accès et l'impossibilité pour ce compte de rétrograder un titulaire.
 - Les droits `payments.manage`, `premium.decide`, `offres.tarifs` et tous les codes `economie.*` sont non délégables dans la matrice applicative. `payments.manage` est retirée des droits du rôle ADMIN.
 - Migration additive `108_security_p0_lock_financial_permissions.sql` et script de rollback créés. Aucun script SQL n'a été exécuté sur une base.
 
@@ -469,5 +470,5 @@ Date : 2026-12-02. Autorisation du propriétaire : « autorise les corrections P
 - Vérifier le pipeline CI et corriger tout échec.
 - Exécuter les tests PostgreSQL uniquement sur base jetable identifiée ; aucune base réelle.
 - Ajouter/compléter la matrice HTTP route→OwnerGate→service pour USER, MODERATOR, ADMIN sans délégation, ADMIN délégué, SUPERADMIN, ainsi que les états restreint/banni.
-- Contrôler les permissions historiques déjà octroyées et les cas Superadmin sans slot ; ces derniers restent hors de ce premier lot P0.
+- Contrôler les octrois individuels historiques et établir une procédure de régularisation manuelle des comptes SUPERADMIN sans slot ; leur accès privilégié est désormais refusé automatiquement, sans rétrogradation ni suppression automatique.
 - P0 reste EN COURS, non validé. PR #134 est en brouillon, non fusionnée. Aucun déploiement ni accès production.
