@@ -16,7 +16,7 @@ export function createAdvertiserCenter({ db, accounts, ruleExceptions }) {
   async function access(userId) {
     const rows = await db.query(
       `select p.staff_role, p.premium_until, p.phone_verified_at, p.phone_channel, p.agency_verified_at, p.agency_name, p.full_name, p.display_role, p.account_status,
-              exists (select 1 from ika_advertiser_applications aa where aa.user_id = p.user_id and aa.type = 'AGENCE' and aa.status = 'APPROVED') as agency_application_approved,
+              coalesce((select aa.status = 'APPROVED' from ika_advertiser_applications aa where aa.user_id = p.user_id and aa.type = 'AGENCE' order by aa.created_at desc limit 1), false) as agency_application_approved,
               (select count(*)::int from ika_listings l where l.owner_id = p.user_id and ${LIVE} and l.document_verified_at is not null) as title_checked
        from ika_profiles p where p.user_id = $1`, [userId]);
     const p = rows[0];
@@ -70,7 +70,7 @@ export function createAdvertiserCenter({ db, accounts, ruleExceptions }) {
       const rows = await db.query(
         `with cand as (
            select u.id, u.name, p.full_name, p.display_role, p.agency_verified_at, p.agency_name, p.phone_verified_at, p.phone_channel, p.created_at as profile_created,
-                  exists (select 1 from ika_advertiser_applications aa where aa.user_id = p.user_id and aa.type = 'AGENCE' and aa.status = 'APPROVED') as agency_application_approved,
+                  coalesce((select aa.status = 'APPROVED' from ika_advertiser_applications aa where aa.user_id = p.user_id and aa.type = 'AGENCE' order by aa.created_at desc limit 1), false) as agency_application_approved,
                   ap.avatar_url, ap.images_hidden,
                   (select count(*)::int from ika_listings l where l.owner_id = u.id and ${LIVE}) as live
            from ika_users u join ika_profiles p on p.user_id = u.id left join ika_advertiser_profiles ap on ap.user_id = u.id
