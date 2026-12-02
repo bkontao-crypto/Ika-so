@@ -117,10 +117,14 @@ export function createImports(ctx, accounts, listings, getMonetization = null) {
         [userId],
       );
       const profile = await accounts.ensureProfile(userId);
+      const monetization = getMonetization?.();
+      const categories = monetization ? await monetization.categoriesOf(userId) : [];
+      const agencyVerified = categories.includes("AGENCY");
       return {
         byStatus: Object.fromEntries(status.map((r) => [r.status, r.n])),
         listings: contacts.map((r) => ({ id: r.id, title: r.title, status: r.status, contacts7d: r.contacts7d, contacts: r.contacts })),
-        agencyVerified: Boolean(profile.agency_verified_at), agencyName: profile.agency_name ?? null, publicPage: profile.agency_verified_at ? `/agence/${userId}` : null,
+        agencyVerified, agencyProofAccepted: Boolean(profile.agency_verified_at),
+        agencyName: agencyVerified ? profile.agency_name ?? null : null, publicPage: agencyVerified ? `/agence/${userId}` : null,
       };
     },
   };
