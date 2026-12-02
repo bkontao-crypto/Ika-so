@@ -140,7 +140,7 @@ test("candidat : le statut du dernier RCCM est renvoyé avec sa demande, sans ex
   const sql = db.calls.find((call) => /from ika_advertiser_applications a/.test(call.sql)).sql;
   assert.match(sql, /kind = 'AGENCE'/);
   assert.match(sql, /as agency_proof_status/);
-  assert.match(sql, /where a\\.user_id = \\$1/);
+  assert.match(sql, /where a\.user_id = \$1/);
   assert.ok(!/file_data|file_id/.test(sql));
 });
 
