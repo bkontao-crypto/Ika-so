@@ -793,3 +793,101 @@ Limites de cette couverture :
 - Tests : **non exécutés** dans cette livraison ; seule la lecture statique du test existant a été faite.
 - Base de production, Render, Neon, comptes réels et état des interrupteurs en production : **non consultés**.
 - PR, fusion et déploiement : **aucun**.
+
+## 18. Décision du propriétaire — emplacement canonique des quatre commandes restantes (02/12/2026)
+
+Le propriétaire valide explicitement le maintien des commandes **Commentaires, Avis, Messagerie et Collecte d'audience** dans le Centre des activations comme emplacements canoniques.
+
+Conséquences documentaires et fonctionnelles :
+- Les quatre commandes restent actionnables depuis le Centre des activations ; elles ne sont pas déplacées vers de nouveaux écrans.
+- Aucun deuxième interrupteur ne doit être créé dans Personnalisation, Conditions & exceptions ou une autre page.
+- Les écrans métier peuvent présenter un état informatif en lecture seule, avec un renvoi vers le Centre, seulement si cela apporte une aide réelle ; aucune seconde écriture de réglage.
+- Les autres 11 commandes ayant déjà un écran métier restent gouvernées par leur écran métier canonique. Le Centre affiche leur état et renvoie vers cet écran, sans deuxième commande.
+- Cette décision confirme la règle anti-doublon et ne donne aucune autorisation de développement ou de déploiement.
+
+### 18.1 Emplacement canonique confirmé par commande
+
+| Commande | Emplacement canonique | Réglage technique | Écran secondaire |
+|---|---|---|---|
+| Commentaires | Centre des activations | `main.modules.comments` | Aucun interrupteur secondaire |
+| Avis sur les annonceurs | Centre des activations | `main.modules.reviews` | Aucun interrupteur secondaire |
+| Messagerie | Centre des activations | `main.modules.messaging` | Aucun interrupteur secondaire |
+| Collecte d'audience | Centre des activations | Réglage `analytics_enabled` via le service Analytics ; variable d'environnement `ANALYTICS_ENABLED` reste un verrou technique d'hébergement | Aucun interrupteur secondaire ; consentement individuel conservé séparément |
+
+## 19. Audit des effets de désactivation et des routes — preuves statiques
+
+### 19.1 Commentaires
+
+- Contrôle serveur : `server/lib/modules.js` expose `assertOpen("comments")` ; la coupure est vérifiée sur les routes de création.
+- Routes de création repérées dans `server/routes/index.js` : `POST /listings/:id/comments` et `POST /social/:type/:id/comments`.
+- La lecture des commentaires de publications sociales reste hors de cette barrière ; les opérations de signalement et les outils de modération restent séparés.
+- Effet documenté par le service d'activation : aucun nouveau commentaire ; les commentaires existants restent visibles ; signalement et modération restent ouverts.
+- À tester avant livraison : refus HTTP de création sur les deux routes lorsque le module est coupé ; lecture, signalement et modération toujours accessibles selon les droits normaux.
+
+### 19.2 Avis sur les annonceurs
+
+- Contrôle serveur : `reviewsGate` dans `server/routes/index.js`, adossé à `modules.assertOpen("reviews")`.
+- Routes d'écriture repérées : `POST /advertisers/:id/reviews` et `POST /reviews/:id/reply`.
+- Les routes de lecture des avis, suppression de son propre avis ou de sa réponse, signalement et modération ne sont pas attachées à cette barrière dans les extraits audités.
+- Effet documenté : aucun nouvel avis, modification ou réponse ; avis existants visibles ; suppression, signalement et modération restent ouverts.
+- À tester avant livraison : création et réponse refusées lorsque coupé ; lecture, suppression, signalement et modération conservés.
+
+### 19.3 Messagerie
+
+- Contrôle serveur : `messagingGate` dans `server/routes/index.js`, adossé à `modules.assertOpen("messaging")`.
+- Routes d'envoi repérées : `POST /discover/:id/contact`, `POST /listings/:id/messages` et `POST /me/threads/:id/messages`.
+- Les routes de lecture `GET /me/threads` et `GET /me/threads/:id`, ainsi que les opérations de blocage et de signalement, ne sont pas attachées à cette barrière dans les extraits audités.
+- Effet documenté : aucun nouvel envoi, y compris « Contacter » dans Découvrir ; les conversations restent lisibles ; blocage et signalement restent ouverts.
+- À tester avant livraison : les trois routes d'envoi sont refusées quand coupé ; lecture, blocage et signalement restent possibles.
+
+### 19.4 Collecte d'audience
+
+- Commande canonique : Centre des activations ; écriture par `analytics.setSetting(on)`.
+- Le service `server/services/analytics.js` combine deux conditions : variable d'environnement `ANALYTICS_ENABLED` et réglage en base `analytics_enabled`. La variable d'environnement désactivée bloque la collecte, même si le réglage en base est actif.
+- Le consentement individuel est distinct : sans acceptation, les événements ne sont pas associés à l'identifiant du compte ; ils peuvent être comptés de manière anonyme si la collecte est activée.
+- Effet documenté : plus aucun nouvel événement écrit après désactivation du réglage ; les événements déjà enregistrés restent conservés. Le service utilise une fenêtre de cache d'environ 60 secondes pour le réglage, avec une note de cohérence multi-serveurs pouvant aller jusqu'à une minute.
+- À tester avant livraison : aucun nouvel événement après coupure ; la désactivation côté environnement bloque les écritures ; les données existantes restent ; le refus de consentement n'associe pas l'identité du compte.
+
+### 19.5 Autres conséquences sensibles confirmées dans le service d'activation
+
+| Commande | Conséquence de la coupure actuellement documentée | Garde-fou à afficher avant confirmation |
+|---|---|---|
+| CRM | Leads et fonctions WhatsApp du CRM refusés ; données conservées | Ne pas présenter la coupure comme suppression des leads |
+| Premium | Nouvelles demandes, achats et Centre de contrôle fermés ; les abonnements en cours continuent jusqu'à leur échéance | Signaler les abonnements actifs et ne pas les résilier |
+| Découvrir | Liste vide et publications refusées | Prévenir que l'espace communautaire n'est plus accessible |
+| Liens vidéo | Ajout de nouveaux liens vidéo refusé | Les autres fonctions de Découvrir restent gouvernées par leur propre état |
+| Alertes programmées | Création d'alertes et détection de nouvelles correspondances arrêtées | Préciser le devenir des alertes déjà enregistrées ; à vérifier dans le service métier |
+| Demande « Devenir annonceur » obligatoire | Tout compte peut publier sans demande préalable ; état annonceur existant conservé | Avertissement renforcé obligatoire : changement de politique d'accès |
+| Paiement en ligne | Aucun nouveau paiement démarré ; demandes traitées manuellement ; paiements déjà lancés restent confirmés | Ne pas annuler les paiements initiés |
+| Badge Étoile | Nouvelles démarches fermées | Les dossiers déjà ouverts et leur traitement doivent être préservés |
+| WhatsApp décision Premium | Notification WhatsApp de décision désactivée ; autres canaux non déclarés désactivés par cette commande | Ne pas confondre avec l'arrêt global de WhatsApp ou du CRM |
+| Journal de connexions | Connexions et échecs de connexion ne sont plus journalisés | Avertissement sécurité ; distinguer de l'audit métier général |
+| Préférences visiteurs | Service de mémorisation Préférences non proposé au visiteur | Ne pas modifier les choix de consentement déjà enregistrés sans règle dédiée |
+
+**Point à approfondir avant maquette définitive :** pour Alertes programmées et Badge Étoile, vérifier le comportement des alertes déjà créées et des dossiers déjà ouverts dans les services métier. Les descriptions du Centre donnent l'effet de principe, mais ne suffisent pas à prouver chaque traitement différé ou chaque état en attente.
+
+### 19.6 Tests existants et écarts de couverture
+
+Le fichier `test/centre-activations.test.js` :
+- vérifie l'autorisation Superadmin et le refus pour les autres rôles ;
+- vérifie la lecture sans écriture, les valeurs initiales, les clés inconnues et valeurs invalides ;
+- fait un aller-retour d'activation/désactivation et relit l'état pour CRM, Premium, Découvrir, Alertes, liens vidéo, demande annonceur, Badge Étoile, Analytique, Journal de connexions, Préférences, Commentaires, Avis et Messagerie ;
+- vérifie des effets réels pour CRM, Découvrir et Analytique ;
+- ne contient pas dans ce scénario des tests de routes de création/lecture/suppression spécifiques aux Commentaires, Avis et Messagerie.
+
+Compléments de tests requis avant validation :
+1. Commentaires : création annonce + commentaire social refusés ; consultation et signalement maintenus.
+2. Avis : nouvel avis et réponse refusés ; consultation, suppression autorisée, signalement et modération maintenus.
+3. Messagerie : contact depuis annonce, contact Découvrir et réponse dans fil refusés ; lecture du fil, blocage et signalement maintenus.
+4. Collecte : vérification de l'absence d'événement après coupure, respect du verrou environnement, anonymisation sans consentement et conservation des événements antérieurs.
+5. Alertes et Badge Étoile : comportement des éléments déjà créés/en attente, tâches planifiées et notifications en cours.
+6. Centre : chaque fiche doit exposer l'effet réel de la désactivation, les éléments préservés, les effets différés éventuels et le niveau de confirmation requis.
+
+### 19.7 Statut de l'audit
+
+- Les commandes Commentaires, Avis, Messagerie et Collecte d'audience sont maintenant officiellement maintenues dans le Centre comme emplacements canoniques.
+- Les conséquences principales et les routes d'écriture concernées ont été cartographiées par lecture statique.
+- Les tests de routes métier complémentaires sont **à créer ou compléter** ; ils n'ont pas été exécutés pendant cette livraison.
+- Les comportements différés Alertes / Badge Étoile restent à vérifier.
+- Aucun code, SQL, migration, variable d'environnement, secret, fournisseur ou réglage de production modifié.
+- Aucune PR, fusion ou mise en production.
