@@ -133,6 +133,17 @@ test("publication : USER approuvé et personnel acceptés ; compte restreint ou 
   await rejects(accountsWith({ user_id: "u1", staff_role: "USER", account_status: "BANNED" }, true).assertCanPublishListing("u1"), /bloqué/);
 });
 
+test("candidat : le statut du dernier RCCM est renvoyé avec sa demande, sans exposer le fichier", async () => {
+  const db = fakeDb();
+  const svc = createAdvertiserApplications({ db, accounts: staffAccounts() });
+  await svc.listMine("u1");
+  const sql = db.calls.find((call) => /from ika_advertiser_applications a/.test(call.sql)).sql;
+  assert.match(sql, /kind = 'AGENCE'/);
+  assert.match(sql, /as agency_proof_status/);
+  assert.match(sql, /where a\\.user_id = \\$1/);
+  assert.ok(!/file_data|file_id/.test(sql));
+});
+
 test("liste équipe : l'état du dernier RCCM du candidat est joint, sans exposer le fichier", async () => {
   const db = fakeDb();
   const svc = createAdvertiserApplications({ db, accounts: staffAccounts() });
