@@ -2,6 +2,8 @@
 
 État initial établi le 2026-11-29, mis à jour le même jour par TASK-005, TASK-006, TASK-007, TASK-008, TASK-009, TASK-010 et TASK-011, puis le 2026-11-30 par la clôture documentaire de TASK-011 et par TASK-013 (lignes TASK-012 et TASK-013, lots suivants proposés). Rien n'est inventé : chaque ligne cite sa source. Une tâche du backlog n'est pas autorisée tant que la colonne Autorisation ne le dit pas.
 
+État vérifié le 2026-12-02 : branche principale au commit `d82556bf11af1bc10626335d8d43328f0b8ad6fa` ; PR #118 et #121 à #124 fusionnées. La CI du commit courant a exécuté PostgreSQL 16 et `npm test` : 846 réussis, 0 échec, 0 ignoré. Le rapport d'audit actualisé est `AI_CONTROL/08_REPORTS/2026-12-02_AUDIT_INITIAL_ACTUALISE.md`. Les statuts historiques ci-dessous doivent être relus à la lumière de cet état.
+
 ## Tâches
 | ID | Tâche | Statut | Autorisation | Branche / PR | Source et notes |
 |---|---|---|---|---|---|
