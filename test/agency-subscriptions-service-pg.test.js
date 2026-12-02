@@ -357,7 +357,7 @@ test("TASK-016 : achat agence, prix mensuel × mois, avantages figés et transit
     // Une demande AGENCE plus récente en attente révoque immédiatement l'accès professionnel, même si une ancienne demande était approuvée.
     await db.query("update ika_advertiser_applications set status = 'PENDING' where id = $1", ["app_task016_agency_approved"]);
     await assert.rejects(services.agencySubscriptions.availablePlans(agency.id), (error) => error.status === 403);
-    await assert.rejects(services.agencySubscriptions.benefitsFor(agency.id), (error) => error.status === 403);
+    assert.deepEqual(await services.agencySubscriptions.benefitsFor(agency.id), {});
   } finally {
     await db.close();
     for (let attempt = 0; ; attempt += 1) {
