@@ -28,7 +28,10 @@ export function createAdvertiserApplications({ db, accounts, notify = null, onAp
     async listMine(userId) {
       await requireActive(userId);
       return db.query(
-        "select a.id, a.type, a.status, a.display_role_requested, a.admin_note, a.created_at, a.updated_at, jsonb_array_length(a.documents)::int as documents_count, a.documents_expire_at, (select coalesce(jsonb_agg(jsonb_build_object('side', m.side, 'body', m.body, 'at', m.created_at) order by m.created_at), '[]'::jsonb) from ika_advertiser_app_messages m where m.application_id = a.id) as messages from ika_advertiser_applications a where a.user_id = $1 order by a.created_at desc",
+        `select a.id, a.type, a.status, a.display_role_requested, a.admin_note, a.created_at, a.updated_at, jsonb_array_length(a.documents)::int as documents_count, a.documents_expire_at,
+                (select pr.status from ika_proofs pr where pr.owner_id = a.user_id and pr.kind = 'AGENCE' order by pr.created_at desc limit 1) as agency_proof_status,
+                (select coalesce(jsonb_agg(jsonb_build_object('side', m.side, 'body', m.body, 'at', m.created_at) order by m.created_at), '[]'::jsonb) from ika_advertiser_app_messages m where m.application_id = a.id) as messages
+         from ika_advertiser_applications a where a.user_id = $1 order by a.created_at desc`,
         [userId]
       );
     },
@@ -200,6 +203,13 @@ export function createAdvertiserApplications({ db, accounts, notify = null, onAp
       if (!OPEN_STATUSES.includes(app.status)) throw conflict("Cette demande est déjà traitée.");
       const cleanNote = String(note ?? "").trim().slice(0, 500);
       if (action !== "APPROVE" && !cleanNote) throw badRequest("Un motif est obligatoire pour refuser ou demander des informations.");
+      if (app.type === "AGENCE" && action === "APPROVE") {
+        await accounts.requirePermission(userId, "trust.agency_badge");
+        const verified = await db.query("select agency_verified_at from ika_profiles where user_id = $1", [app.user_id]);
+        if (!verified[0]?.agency_verified_at) {
+          throw conflict("L'agence ne peut être approuvée qu'après acceptation de son justificatif RCCM par un administrateur habilité.");
+        }
+      }
       const newStatus = decision.status;
       await db.query(
         `update ika_advertiser_applications set status = $1, admin_note = $2, reviewed_by = $3, reviewed_at = now(), updated_at = now(),
@@ -208,7 +218,7 @@ export function createAdvertiserApplications({ db, accounts, notify = null, onAp
         [newStatus, cleanNote || null, userId, applicationId]
       );
       if (action === "APPROVE") {
-        await db.query("update ika_profiles set display_role = $1 where user_id = $2", [app.display_role_requested || "Propriétaire direct", app.user_id]);
+        await db.query("update ika_profiles set display_role = $1 where user_id = $2", [app.type === "AGENCE" ? "Agence immobilière" : (app.display_role_requested || "Propriétaire direct"), app.user_id]);
       }
       if (action === "NEED_INFO") await db.query("insert into ika_advertiser_app_messages (id, application_id, author_id, side, body) values ($1, $2, $3, 'STAFF', $4)", [`am_${randomUUID()}`, applicationId, userId, cleanNote]);
       await accounts.audit(userId, "ADVERTISER_APPLICATION_" + action, null, `${app.user_id} -> ${newStatus}`);
