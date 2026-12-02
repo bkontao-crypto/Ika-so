@@ -236,10 +236,12 @@ export function buildRoutes({ services, config, limiter, logger, counters, requi
     }
   });
 
-  // Mot de passe oublié : réponse identique que le compte existe ou non ; freins par adresse IP et par e-mail.
+  // Mot de passe oublié : réponse identique que le compte existe ou non ; frein par IP et identifiant normalisé.
   router.post("/auth/forgot", async (req, res) => {
     limiter.hit(`forgot:${req.ip}`, 10, 60 * 60_000);
-    limiter.hit(`forgotmail:${sha256(String(req.body?.email ?? "").trim().toLowerCase().slice(0, 200))}`, 5, 60 * 60_000);
+    const raw = String(req.body?.identifier ?? req.body?.email ?? "").trim();
+    const normalized = normalizePhone(raw) ?? raw.toLowerCase();
+    limiter.hit(`forgotid:${sha256(normalized.slice(0, 200))}`, 5, 60 * 60_000);
     res.json(await accounts.requestPasswordReset(req.body ?? {}));
   });
   router.post("/auth/reset", async (req, res) => {
