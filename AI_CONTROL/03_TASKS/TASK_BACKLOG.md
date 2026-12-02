@@ -83,3 +83,13 @@ Source : `ETAT_REPRISE_AGENT.md`, section 3 (points ouverts de la Phase 4, de la
 - Preuves obtenues : workflow CI #2424 vert sur le commit code/tests `2db9adf29cb2068adc3fbec9f922e5518815776e` (853 pass, 0 fail, 0 skipped ; npm ci et stamp-sw:check OK), tests PostgreSQL sur base jetable. Restent : matrice HTTP négative/positive par rôle, revue finale des diffs et compatibilité.
 - Exclusions toujours actives : aucune fusion, aucun déploiement, aucune migration en production, aucun changement Neon/Render.
 - Tâches P0 restantes : matrice HTTP route→OwnerGate→service ; vérification des octrois historiques et régularisation manuelle des comptes SUPERADMIN sans slot ; vérification opérationnelle de MFA_ENCRYPTION_KEY ; décision métier P0-05 sur l'approbation des comptes Agence ; validation juridique/APDP P0-07 ; protection et recette de restauration sur cible jetable P0-08. Ces points ne sont pas clos par la CI.
+
+
+## TASK-023 — P0-05 : règle de vérification des comptes Agence
+
+- Statut : DÉCISION MÉTIER VALIDÉE — vérifications techniques en cours.
+- Décision : Option C ; déclaration Agence possible, état « En attente de vérification » jusqu'à acceptation des justificatifs. Les droits de la catégorie AGENCY exigent demande Agence approuvée + justificatif accepté.
+- Autorisation : mise à jour documentaire et tests associés dans le cadre des corrections P0 déjà autorisées ; branche `fix/p0-security-2026-12-02` ; sans fusion ni déploiement.
+- État du code : `account-category.js` vérifie déjà `agencyApproved === true` et `agencyVerified === true` ; `monetization.categoriesOf` fournit ces états ; `agency-subscriptions.js` bloque les formules si AGENCY absent. Test unitaire actualisé pour couvrir déclaration seule, approbation seule, justificatif seul et cumul valide.
+- À faire : tests d'accès directs sur les routes professionnelles, statut « En attente de vérification » visible côté candidat, revue des autres usages de `display_role` pour éviter un contournement hors Monetization Manager.
+- Hors périmètre : validation juridique du RCCM, recette production, migration ou activation commerciale.
