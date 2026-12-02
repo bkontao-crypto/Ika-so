@@ -20,3 +20,6 @@
 - Les campagnes payées déjà PAUSED avant la migration et sans `pause_started_at` restent bloquées à la reprise pour examen manuel ; aucun historique n'est inventé.
 - Migration 115 non exécutée en production ; aucune activation commerciale, modification Neon/Render ou déploiement effectué ou vérifié.
 - Garde-fous : pas de migration réelle, activation commerciale, changement Neon/Render ou déploiement sans autorisation distincte du propriétaire. Pas de fusion de PR sans approbation explicite.
+
+- Décision complémentaire propriétaire (2026-12-02) : option A pour une annonce liée devenue indisponible ; pause automatique et gel du temps en cas d'expiration, reprise après renouvellement si l'annonce est de nouveau publiable ; masquage/modération soumis à validation Superadmin. L'option B demeure la règle des pauses manuelles.
+- Correction préparée dans `fix/task-016-pause-campaign-on-listing-expiry-v2` : migration additive 116, scheduler, journal des transitions, contrôles Superadmin et tests PostgreSQL. CI en attente ; migration non exécutée en production.
