@@ -69,10 +69,11 @@ test("Badge Étoile : décision finale, révocation, balayage et réglages exige
     superadminSettings: { get: async () => null },
   });
   await assert.rejects(() => svc.settings("admin"), /Réservé au Superadmin/);
+  await assert.rejects(() => svc.saveSettings("admin", {}), /Réservé au Superadmin/);
   await assert.rejects(() => svc.decide("admin", "r1", { action: "REJECT", note: "motif" }), /Réservé au Superadmin/);
   await assert.rejects(() => svc.revoke("admin", "r1", { note: "motif" }), /Réservé au Superadmin/);
   await assert.rejects(() => svc.sweep("admin"), /Réservé au Superadmin/);
-  assert.deepEqual(calls, ["SUPERADMIN", "SUPERADMIN", "SUPERADMIN", "SUPERADMIN"]);
+  assert.deepEqual(calls, ["SUPERADMIN", "SUPERADMIN", "SUPERADMIN", "SUPERADMIN", "SUPERADMIN"]);
 });
 
 
