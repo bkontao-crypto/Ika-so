@@ -102,5 +102,6 @@ Source : `ETAT_REPRISE_AGENT.md`, section 3 (points ouverts de la Phase 4, de la
 
 ## P0-19 — matrice HTTP des routes sensibles
 - Couverture ajoutée : documents privés Star Badge (module trust), documents des demandes Agence (module agencies), blacklist (module trust) et annuaire des comptes (module users). Matrice ciblée : USER, MODERATOR, ADMIN sans délégation, ADMIN avec délégation correspondante et SUPERADMIN.
+- Le service de lecture des pièces AGENCE exige aussi trust.agency_badge au niveau métier, en plus de la revue générale ; un test unitaire confirme qu'un MODERATOR ne peut pas lire le RCCM.
 - Les tests HTTP P0 existants couvrent aussi paiements/remboursements, Premium, Star Badge, Requests Hub et notifications.
 - Reste ouvert : matrice exhaustive des 215 routes staff, vérification route par route des permissions effectives et des actions destructives. Aucun merge ou déploiement avant clôture.
