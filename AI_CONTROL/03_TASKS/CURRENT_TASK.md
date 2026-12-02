@@ -36,3 +36,7 @@
 - Helper partagé : server/lib/account-category.js / isAgencyVerified. Tests : test/account-category.test.js et test/advertiser-center.test.js.
 - Head 21b846528441c9f052630617edb43556e952b703 : CI #2641 et #2642 ont passé npm ci + stamp-sw:check ; npm test en cours au dernier contrôle. Cache SW recalculé : ika-so-4f09138bea.
 - À vérifier après CI : tests complets, matrice 215 routes, recette navigateur/Android et contrôles externes déjà listés ci-dessus.
+
+## Précision P0-05 — priorité du dossier le plus récent
+- La dernière demande AGENCE fait foi ; une demande plus récente en attente ou refusée neutralise l'ancienne approbation.
+- Les badges, noms commerciaux publics, annuaire/SEO, profils, contact centralisé et accès Premium utilisent maintenant ce statut complet.
