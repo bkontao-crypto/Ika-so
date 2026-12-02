@@ -305,4 +305,4 @@ Une autorisation ne s'étend pas automatiquement à une autre tâche, à la prod
 - Exclusions : aucune fusion, aucun déploiement, aucune exécution de migration sur base réelle, aucune modification Neon/Render/production, aucune donnée ou configuration externe modifiée. Les tests PostgreSQL doivent viser exclusivement une base jetable identifiée comme telle.
 - Branche : `fix/p0-security-2026-12-02`. PR #134 en brouillon.
 - Expiration : à la fin de ce lot P0 ; fusion, déploiement et toute autre famille de corrections nécessitent un accord distinct.
-- État : corrections en cours ; non validées avant CI et revue des tests.
+- État : CI #2424 réussie (853 pass, 0 fail, 0 skipped) ; corrections toujours en cours jusqu'à revue des diffs et matrice HTTP complète. Aucun merge/deploy autorisé.
