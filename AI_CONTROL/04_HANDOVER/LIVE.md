@@ -16,6 +16,7 @@
 - Non vérifié : migration 113 en base réelle, recette navigateur/Android complète, responsive, remboursements/résiliations avancés, téléversement du visuel/lien externe selon le périmètre attendu, paiement fournisseur réel.
 - Limites : migration 113 non exécutée sur une base réelle ; aucune activation commerciale ; aucun changement Neon/Render ; aucun déploiement de production vérifié.
 - Décision propriétaire : sponsoring option B — gel de la durée pendant la pause, prolongation de ends_at à la reprise.
-- Correction préparée sur branche dédiée fix/task-016-sponsoring-pause-freeze : migration additive 115, horodatage et cumul des pauses, reprise transactionnelle, verrouillage des dates payées dans l'édition administrative, tests PostgreSQL ajoutés. Les anciennes campagnes payées déjà PAUSED sans timestamp restent à examiner manuellement ; aucun historique n'est inventé.
-- Aucun test exécuté dans cette session à ce stade ; aucune migration réelle, activation commerciale, modification Neon/Render ou déploiement.
+- Correction du gel de durée fusionnée par PR n°113 dans `main` (commit `22247ae2a438989dc93d66c4ae1d2386c26f370d`). Migration additive 115 ; CI sur le HEAD `fbcae40757b3d849ee80808813207236d205e3eb` réussie (workflow 46800331181) : `npm ci`, `stamp-sw:check`, `npm test`.
+- Les campagnes payées déjà PAUSED avant la migration et sans `pause_started_at` restent bloquées à la reprise pour examen manuel ; aucun historique n'est inventé.
+- Migration 115 non exécutée en production ; aucune activation commerciale, modification Neon/Render ou déploiement effectué ou vérifié.
 - Garde-fous : pas de migration réelle, activation commerciale, changement Neon/Render ou déploiement sans autorisation distincte du propriétaire. Pas de fusion de PR sans approbation explicite.
