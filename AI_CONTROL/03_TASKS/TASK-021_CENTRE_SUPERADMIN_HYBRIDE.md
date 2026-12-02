@@ -891,3 +891,51 @@ Compléments de tests requis avant validation :
 - Les comportements différés Alertes / Badge Étoile restent à vérifier.
 - Aucun code, SQL, migration, variable d'environnement, secret, fournisseur ou réglage de production modifié.
 - Aucune PR, fusion ou mise en production.
+
+## 20. Vérification approfondie des alertes programmées et du Badge Étoile (02/12/2026)
+
+### 20.1 Alertes programmées — comportement réel
+
+Fichiers consultés : `server/services/alerts.js`, `server/services/engagement.js`, `server/services/index.js`, `server/routes/index.js`, `public/js/pages/alertes.js`, `test/alertes-programmees.test.js`, `docs/decisions.md`.
+
+- Le réglage `account_rules.alertsEnabled` est injecté dans le service Engagement via `hooks.alertsEnabled`.
+- À la publication d'une annonce, `engagement.onPublished(listingId)` vérifie ce réglage avant de rechercher les annonces correspondant aux recherches enregistrées. Si le réglage est coupé, cette détection et la création de nouvelles notifications de correspondance sont arrêtées.
+- La gestion des recherches enregistrées étendues utilise `server/services/alerts.js` et `ika_saved_searches`. La création est refusée quand `alertsEnabled=false`.
+- **Écart important :** `update`, `setPaused`, `extend` et `remove` ne vérifient pas `alertsEnabled`. Les utilisateurs peuvent donc encore modifier, mettre en pause/reprendre, prolonger ou supprimer leurs alertes existantes alors que la fonction globale est coupée. Cette possibilité n'est pas nécessairement une erreur : elle peut être utile pour gérer les données conservées, mais doit être affichée explicitement.
+- **File d'attente quotidienne :** les annonces déjà placées dans `ika_alert_pending` avant la coupure peuvent encore être envoyées par `engagement.flushDigests()`. Cette fonction vérifie le délai, les préférences et la disponibilité de l'annonce ; elle ne vérifie pas `alertsEnabled`. Ainsi, couper la commande arrête les nouvelles correspondances, mais n'arrête pas forcément l'envoi des notifications quotidiennes déjà en attente.
+- Les préférences `INSTANT/DAILY` sont une commande par compte, distincte du réglage global Alertes programmées. Ne pas les fusionner.
+- Les routes concernées incluent `GET/POST /me/alerts`, `PUT /me/alerts/:id`, pause, extension, suppression, historique, et les routes de recherche enregistrée/boîte de réception. Le traitement des résumés est déclenché par le service Engagement et sa minuterie serveur.
+- Le service `alerts.js` décrit les recherches, leurs dates, leur état et leur historique ; le moteur de correspondance à la publication se trouve dans `engagement.js`, pas dans `alerts.js`.
+
+**Conséquence pour l'interface :** le libellé d'arrêt ne doit pas promettre « aucun envoi » tant que le traitement des éléments déjà en file n'est pas décidé. Afficher séparément : arrêt des nouvelles correspondances, état de la file d'attente, gestion des alertes déjà enregistrées et préférences individuelles.
+
+**Décision du propriétaire requise avant modification du comportement :** que faire des notifications quotidiennes déjà en attente au moment où Alertes programmées est désactivé ? Aucune suppression de file ni modification de comportement n'est autorisée à ce stade.
+
+### 20.2 Badge Étoile — comportement réel
+
+Fichiers consultés : `server/services/star-badge.js`, `server/lib/star-badge-policy.js`, `server/routes/index.js`.
+
+- `requireEnabled()` est appliqué à `addDocument` et `submit` : si le Badge Étoile est désactivé, l'annonceur ne peut plus ajouter/remplacer de pièce et ne peut pas soumettre un nouveau dossier.
+- La lecture du dossier personnel `mine()` n'est pas bloquée par `enabled=false`.
+- Le retrait d'un dossier en constitution ou en attente reste possible via `cancel()` ; cette action supprime les pièces du dossier concerné puis marque le dossier `CANCELLED`. Elle doit donc être expliquée comme une action de l'utilisateur, pas comme un effet automatique de la désactivation globale.
+- Les fonctions équipe `listForStaff`, `completeStep`, `undoStep` et `decide` ne vérifient pas `requireEnabled()`. Les dossiers déjà soumis et en attente peuvent donc continuer à être étudiés, validés, approuvés ou refusés alors que le badge est fermé aux nouvelles démarches.
+- Les badges déjà approuvés ne sont pas révoqués par le seul changement de `enabled` ; leur validité reste déterminée par leur date `valid_until` et le workflow de révocation existant.
+- Les routes publiques repérées sont `GET /star-badge/info`, `GET /star-badge/mine`, `POST /star-badge/documents`, `POST /star-badge/submit`, `POST /star-badge/cancel`. Les routes équipe de consultation et de décision restent distinctes.
+
+**Conséquence pour l'interface :** présenter la désactivation comme « fermer les nouvelles démarches » et préciser que les dossiers déjà soumis continuent leur traitement, que les badges déjà approuvés restent valides jusqu'à leur échéance, et que les dossiers en brouillon ne peuvent plus être complétés tant que le service reste fermé.
+
+### 20.3 Tests et critères d'acceptation supplémentaires
+
+1. Alertes : désactivation bloque les nouvelles correspondances à la publication.
+2. Alertes : modifier, suspendre/reprendre, prolonger, supprimer une alerte existante reste possible selon la règle métier qui sera confirmée.
+3. Alertes : test explicite des notifications déjà présentes dans `ika_alert_pending` après désactivation ; résultat attendu à fixer par décision du propriétaire.
+4. Alertes : les préférences INSTANT/DAILY restent distinctes du réglage global.
+5. Badge Étoile : désactivation bloque ajout/remplacement de pièce et soumission d'un nouveau dossier.
+6. Badge Étoile : consultation du dossier, retrait volontaire, traitement équipe des dossiers soumis et validité des badges déjà approuvés restent conformes aux règles documentées.
+7. Aucune désactivation globale ne supprime de données, ne retire un badge déjà approuvé ou n'annule automatiquement un dossier en attente.
+
+### 20.4 État
+
+- Les comportements ci-dessus sont établis par lecture statique des services et routes ; ils ne sont pas une recette exécutée.
+- Le comportement de la file `ika_alert_pending` lorsque le réglage global est coupé constitue un point de décision ouvert.
+- Aucun code, SQL, migration, configuration, production, PR, fusion ou déploiement modifié.
