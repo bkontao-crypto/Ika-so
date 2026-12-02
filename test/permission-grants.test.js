@@ -60,10 +60,10 @@ test("attribution : accorder trust.blacklist à un modérateur lui ouvre le droi
     assert.match(await outcome(accounts.requirePermission(ids.mod, "trust.blacklist")), /^403:/, "refusé avant l'octroi");
     assert.equal(await outcome(grants.grant(ids.boss, { userId: ids.mod, permission: "trust.blacklist", reason: "Revue de confiance temporaire" })), "ok");
     assert.equal(await outcome(accounts.requirePermission(ids.mod, "trust.blacklist")), "ok", "ouvert après l'octroi");
-    assert.ok((await accounts.me(ids.adm)).permissions.includes("offres.tarifs"), "visible dans la session");
+    assert.ok((await accounts.me(ids.mod)).permissions.includes("trust.blacklist"), "visible dans la session");
 
     const list = await grants.list(ids.boss);
-    const mine = list.grants.find((g) => g.userId === ids.adm && g.permission === "offres.tarifs");
+    const mine = list.grants.find((g) => g.userId === ids.mod && g.permission === "trust.blacklist");
     assert.ok(mine, "présent dans la liste");
     assert.equal(mine.grantedBy, ids.boss);
     assert.equal(mine.expiresAt, null);
