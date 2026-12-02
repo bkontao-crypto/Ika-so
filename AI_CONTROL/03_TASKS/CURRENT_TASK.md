@@ -28,4 +28,3 @@ feat/task-019-registration-polish
 
 - Décision complémentaire du propriétaire du 2026-12-02 — option A pour l'indisponibilité de l'annonce liée : expiration = pause automatique et gel du temps payé, reprise après renouvellement si l'annonce redevient publiée/visible/non expirée ; masquage ou suspension de modération = pause jusqu'à validation Superadmin. La règle option B déjà retenue pour les pauses manuelles reste inchangée.
 - Correction préparée dans `fix/task-016-pause-campaign-on-listing-expiry-v2` : migration additive 116, réconciliation périodique, reprise automatique après renouvellement, validation Superadmin pour les cas de modération, tests PostgreSQL. CI en attente ; migration 116 non exécutée en production.
- main
