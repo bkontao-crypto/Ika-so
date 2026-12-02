@@ -146,7 +146,7 @@ export function createStats({ db, accounts, analytics = null, clock = () => new 
     const id = String(advertiserId ?? "").slice(0, 80);
     const rows = await db.query(
       `select u.id, u.name, u.created_at, p.full_name, p.display_role, p.agency_name, p.agency_verified_at,
-              exists (select 1 from ika_advertiser_applications a where a.user_id = p.user_id and a.type = 'AGENCE' and a.status = 'APPROVED') as agency_application_approved,
+              coalesce((select a.status = 'APPROVED' from ika_advertiser_applications a where a.user_id = p.user_id and a.type = 'AGENCE' order by a.created_at desc limit 1), false) as agency_application_approved,
               p.account_status, p.status_reason, p.phone, p.phone_verified_at
        from ika_users u join ika_profiles p on p.user_id = u.id where u.id = $1 and u.deleted_at is null`, [id]);
     if (!rows[0]) throw notFound("Annonceur introuvable.");
@@ -203,7 +203,7 @@ export function createStats({ db, accounts, analytics = null, clock = () => new 
       const ids = [...per.keys()];
       const info = ids.length ? await db.query(
         `select l.id, l.title, l.owner_id, p.display_role, p.agency_name, p.agency_verified_at,
-                exists (select 1 from ika_advertiser_applications a where a.user_id = p.user_id and a.type = 'AGENCE' and a.status = 'APPROVED') as agency_application_approved,
+                coalesce((select a.status = 'APPROVED' from ika_advertiser_applications a where a.user_id = p.user_id and a.type = 'AGENCE' order by a.created_at desc limit 1), false) as agency_application_approved,
                 p.full_name, u.name
          from ika_listings l join ika_profiles p on p.user_id = l.owner_id join ika_users u on u.id = l.owner_id where l.id = any($1)`, [ids]) : [];
       const listings = []; const owners = new Map();
