@@ -4,7 +4,8 @@
 - PR #125 fusionnée dans main à 07:15:08 UTC par le compte GitHub bkontao-crypto ; fusion non effectuée par l'assistant ; commit `ebe08fc0c7a33fdfd73967e3212929a728194699`. Contenu : uniquement documentation.
 - Nouvelle branche de poursuite : `audit/phase-0-services-2026-12-02`. La revue service par service continue ; aucune modification applicative.
 - Vérifications supplémentaires : 48 routes statistiques rattachées à `stats` contrôlent `owner.stats` ou `analytics.read` selon l'action ; commandes et remboursements contrôlent des permissions distinctes ; parrainage, abonnements agence, activations, alertes et modération de profil ont leurs gardes métier identifiées.
-- Écart de garde identifié : la matrice des droits autorise MODERATOR à restreindre un compte et `moderation.restrict` est bien dans ses permissions, mais `GET /staff/accounts` et `POST /staff/accounts/:id/status` passent par `requireOwnerModule(users)`, qui bloque le rôle avant les services. Correction en attente de validation.
+- Écart de garde identifié : la matrice autorise MODERATOR à restreindre un compte et `moderation.restrict` est dans ses permissions, mais `POST /staff/accounts/:id/status` passe par `requireOwnerModule(users)` et bloque le rôle. `GET /staff/accounts` bloque aussi le répertoire complet (choix de confidentialité à confirmer).
+- Écart DEC-003 : plusieurs modules Owner sont affichés délégables à ADMIN, mais ownerCenter.dashboard/feed exigent encore SUPERADMIN et les vues stats exigent `owner.stats` non délégable. Un ADMIN peut voir un onglet délégué puis recevoir 403.
 - Contradiction documentaire repérée : `Important/PLAN_ROLES_PERMISSIONS.md` présente une ancienne règle de rétrogradation des Superadmin excédentaires différente du comportement de la migration 093. Le commentaire d'en-tête de `server/services/mfa.js` est également obsolète sur le branchement de la porte MFA.
 
 ## Mise à jour du 2 décembre 2026 — Audit initial actualisé (Phase 0)
