@@ -2,6 +2,9 @@
 
 Créé le 15 novembre 2026. **Ce dossier ne duplique rien** : les documents de suivi existaient déjà dans `Important/` et `docs/`. Cet index dit où lire quoi, pour tout agent qui intervient sur le projet.
 
+## Dernier audit actualisé
+Le diagnostic le plus récent est `AI_CONTROL/08_REPORTS/2026-12-02_AUDIT_INITIAL_ACTUALISE.md` (Phase 0, base GitHub du 02/12/2026). Le document `Important/AUDIT_INITIAL_IKA_SO.md` du 04/11/2026 reste l'historique de l'audit initial et ne doit plus être utilisé seul pour décrire l'état actuel.
+
 ## Où se trouve la vérité
 | Besoin | Document |
 |---|---|
