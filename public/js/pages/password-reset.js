@@ -1,51 +1,100 @@
-// Mot de passe oublié : demander un lien par e-mail ou numéro vérifié, puis choisir un nouveau mot de passe.
+// Récupération de mot de passe — habillage IKA SÔ, routes et protections serveur inchangées.
 import { api, fail, h, mount, toast } from "/js/dom.js";
 import { S, app } from "/js/core/state.js";
 import { currentRoute, go } from "/js/core/router.js";
-import { field, passwordField } from "/js/components/ui.js";
 import { brand } from "../core/brand.js";
+
+const field = (label, name, attrs = {}) => h("label", { class: "ika-auth-field" },
+  h("span", null, label), h("input", { class: "ika-auth-input", name, ...attrs }));
+const password = (label, name) => {
+  const control = h("input", { class: "ika-auth-input", name, type: "password", autocomplete: "new-password", required: true, minlength: "8" });
+  const toggle = h("button", { type: "button", class: "ika-auth-password-toggle", onClick: () => {
+    const show = control.type === "password";
+    control.type = show ? "text" : "password";
+    toggle.textContent = show ? "Masquer" : "Afficher";
+  } }, "Afficher");
+  return h("label", { class: "ika-auth-field" }, h("span", null, label), h("span", { class: "ika-auth-password-wrap" }, control, toggle));
+};
 
 export async function passwordResetPage() {
   if (S.user) return go("/profil");
   const token = currentRoute().params.get("token") || "";
-  token ? resetForm(token) : requestForm();
+  const root = h("div", { class: "ika-auth-page" });
+  const shell = (card) => {
+    mount(app, root);
+    mount(root,
+      h("header", { class: "ika-auth-topbar" },
+        h("a", { href: "#/", class: "ika-auth-brand" },
+          h("img", { src: "/media/logo-ika-so.webp", alt: "IKA SÔ", class: "ika-auth-logo" }),
+          h("span", { class: "ika-auth-brand-text" }, h("strong", null, "IKA ", h("em", null, "SÔ")), h("small", null, "L'IMMOBILIER SIMPLEMENT"))),
+        h("div", { class: "ika-auth-top-actions" },
+          h("a", { class: "ika-auth-home-link", href: "#/connexion" }, "← Retour à la connexion"),
+          h("button", { class: "ika-auth-icon-btn", type: "button", "aria-label": "Changer de thème", onClick: () => { document.documentElement.dataset.theme = document.documentElement.dataset.theme === "dark" ? "light" : "dark"; } }, "◐"),
+          h("span", { class: "ika-auth-language" }, "FR"))),
+      h("main", { class: "ika-auth-layout" },
+        h("section", { class: "ika-auth-hero" },
+          h("div", { class: "ika-auth-trust-pill" }, h("i", null), "Sécurité du compte"),
+          h("h1", null, "Retrouvez l'accès à votre compte ", h("span", null, "en toute sécurité.")),
+          h("p", { class: "ika-auth-hero-intro" }, "La récupération est protégée par un lien à usage unique. Vous pouvez utiliser votre e-mail ou votre téléphone déjà vérifié par SMS."),
+          h("div", { class: "ika-auth-features" },
+            h("div", { class: "ika-auth-feature" }, h("span", { class: "ika-auth-feature-icon" }, "✉"), h("div", null, h("h3", null, "E-mail ou téléphone vérifié"), h("p", null, "Le serveur choisit un canal de récupération disponible sans révéler si le compte existe."))),
+            h("div", { class: "ika-auth-feature" }, h("span", { class: "ika-auth-feature-icon is-gold" }, "⌑"), h("div", null, h("h3", null, "Lien temporaire et sécurisé"), h("p", null, "Le lien est à usage unique et expire après 30 minutes."))))),
+        h("section", { class: "ika-auth-card-wrap" }, card)));
+  };
+  token ? resetForm(token, shell) : requestForm(shell);
 }
 
-function requestForm() {
-  let identifier = "";
-  const back = h("a", { href: "#/connexion" }, "← Retour à la connexion");
-  const draw = (sent) => mount(app, h("div", { class: "card pad stack" },
-    h("h1", { class: "title" }, "Mot de passe oublié"),
-    sent
-      ? h("div", { class: "stack" },
-          h("p", { role: "status" }, "Si un compte correspond à cet identifiant, un lien de réinitialisation a été envoyé si une méthode de contact vérifiée est disponible (validité : 30 minutes)."),
-          h("p", { class: "small muted" }, "Si vous ne recevez rien, vérifiez vos coordonnées ou contactez l'équipe " + brand() + "."))
-      : h("form", { class: "stack", onSubmit: async (e) => {
-          e.preventDefault();
-          try { await api("/auth/forgot", { method: "POST", body: { identifier } }); draw(true); } catch (error) { fail(error); }
-        } },
-          h("p", { class: "small muted" }, "Indiquez l'adresse e-mail ou le numéro de téléphone déjà vérifié par SMS associé à votre compte."),
-          field("E-mail ou téléphone vérifié", h("input", { class: "input", type: "text", autocomplete: "username", required: true, value: identifier, onInput: (e) => (identifier = e.target.value) })),
-          h("button", { class: "btn btn-primary", type: "submit" }, "Envoyer le lien")),
-    h("p", null, back)));
-  draw(false);
+function requestForm(shell) {
+  let sent = false;
+  const draw = () => {
+    const card = h("div", { class: "ika-auth-card" },
+      h("div", { class: "ika-auth-card-heading" }, h("div", null,
+        h("h2", null, "Mot de passe oublié"),
+        h("p", null, "Indiquez une coordonnée liée à votre compte.")),
+        h("span", { class: "ika-auth-lock" }, "⌑")));
+    if (sent) {
+      card.append(h("p", { class: "ika-auth-alert", role: "status" }, "Si un compte correspond à cet identifiant, un lien de réinitialisation a été envoyé si une méthode de contact vérifiée est disponible. Le lien expire après 30 minutes."),
+        h("p", { class: "ika-auth-footnote" }, "Si vous ne recevez rien, vérifiez vos coordonnées ou contactez l'équipe " + brand() + "."));
+    } else {
+      const form = h("form", { class: "ika-auth-form", onSubmit: async (event) => {
+        event.preventDefault();
+        const identifier = String(new FormData(form).get("identifier") ?? "").trim();
+        try {
+          await api("/auth/forgot", { method: "POST", body: { identifier } });
+          sent = true; draw();
+        } catch (error) { fail(error); }
+      } },
+        field("E-mail ou téléphone déjà vérifié par SMS", "identifier", { type: "text", autocomplete: "username", placeholder: "Adresse e-mail ou +223 70 00 00 00", required: true }),
+        h("button", { class: "ika-auth-submit", type: "submit" }, "Envoyer le lien de récupération"));
+      card.append(form);
+    }
+    card.append(h("p", { class: "ika-auth-footnote" }, h("a", { href: "#/connexion", class: "ika-auth-form-meta" }, "← Retour à la connexion")));
+    shell(card);
+  };
+  draw();
 }
 
-function resetForm(token) {
-  const f = { password: "", confirm: "" };
-  mount(app, h("div", { class: "card pad stack" },
-    h("h1", { class: "title" }, "Nouveau mot de passe"),
-    h("form", { class: "stack", onSubmit: async (e) => {
-      e.preventDefault();
-      if (f.password !== f.confirm) { fail(new Error("Les deux mots de passe ne sont pas identiques.")); return; }
-      try {
-        await api("/auth/reset", { method: "POST", body: { token, password: f.password } });
-        toast("Mot de passe modifié. Connectez-vous avec le nouveau.");
-        go("/connexion");
-      } catch (error) { fail(error); }
-    } },
-      passwordField("Nouveau mot de passe (8 caractères au moins)", h("input", { class: "input", type: "password", autocomplete: "new-password", required: true, minlength: "8", onInput: (e) => (f.password = e.target.value) })),
-      passwordField("Confirmer le mot de passe", h("input", { class: "input", type: "password", autocomplete: "new-password", required: true, minlength: "8", onInput: (e) => (f.confirm = e.target.value) })),
-      h("button", { class: "btn btn-primary", type: "submit" }, "Enregistrer le mot de passe")),
-    h("p", { class: "small muted" }, "Pour votre sécurité, vous serez déconnecté de tous vos appareils.")));
+function resetForm(token, shell) {
+  const card = h("div", { class: "ika-auth-card" },
+    h("div", { class: "ika-auth-card-heading" }, h("div", null,
+      h("h2", null, "Nouveau mot de passe"),
+      h("p", null, "Choisissez un nouveau mot de passe sécurisé.")),
+      h("span", { class: "ika-auth-lock" }, "✓")));
+  const form = h("form", { class: "ika-auth-form", onSubmit: async (event) => {
+    event.preventDefault();
+    const data = new FormData(form);
+    const pass = String(data.get("password") ?? "");
+    const confirm = String(data.get("confirm") ?? "");
+    if (pass !== confirm) return fail(new Error("Les deux mots de passe ne sont pas identiques."));
+    try {
+      await api("/auth/reset", { method: "POST", body: { token, password: pass } });
+      toast("Mot de passe modifié. Connectez-vous avec le nouveau.");
+      go("/connexion");
+    } catch (error) { fail(error); }
+  } },
+    password("Nouveau mot de passe (8 caractères minimum)", "password"),
+    password("Confirmer le mot de passe", "confirm"),
+    h("button", { class: "ika-auth-submit", type: "submit" }, "Enregistrer le mot de passe"));
+  card.append(form, h("p", { class: "ika-auth-footnote" }, "Pour votre sécurité, vous serez déconnecté de tous vos appareils."));
+  shell(card);
 }
