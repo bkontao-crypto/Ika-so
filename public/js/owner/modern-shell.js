@@ -38,7 +38,8 @@ function decorate(scope) {
   });
   scope.querySelectorAll(".welcome:not([data-m])").forEach((w) => {
     w.dataset.m = "1";
-    w.append(heroArt());
+    // Les Mouvements du site garde un en-tête compact, sans illustration décorative.
+    if (currentRoute() !== "activity") w.append(heroArt());
     // Page Utilisateurs : anneaux de synthèse juste sous les indicateurs.
     if (currentRoute() === "users" && w.querySelector("h1")?.textContent === "Utilisateurs & comptes") {
       const slot = w.nextElementSibling;
