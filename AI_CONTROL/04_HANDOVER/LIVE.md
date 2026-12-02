@@ -41,6 +41,6 @@
 
 - Le propriétaire a autorisé les corrections P0 sur une branche dédiée, sans fusion ni déploiement.
 - Branche active : `fix/p0-security-2026-12-02` ; PR #134 brouillon : https://github.com/bkontao-crypto/Ika-so/pull/134.
-- Code ciblé : gates Owner et hub, contrôles internes Premium/Badge Étoile, permissions financières non délégables et migration additive 108 avec rollback.
+- Code ciblé : gates Owner et hub, contrôles internes Premium/Badge Étoile, permissions financières non délégables, slot valide exigé pour tout privilège SUPERADMIN et migration additive 108 avec rollback.
 - Aucun accès ni changement Neon/Render/production ; migration non exécutée ; PR non fusionnée ; aucun déploiement.
 - Tests ajoutés, CI en attente de vérification sur le dernier head. P0 non déclaré terminé tant que les contrôles ne sont pas réellement passés.
