@@ -25,6 +25,11 @@ export const CATEGORY_HINTS = Object.freeze({
   ADMIN: "Modérateur, administrateur ou Superadmin (s'ajoute à la catégorie de base).",
 });
 
+/** Statut Agence effectif selon l'Option C : rôle déclaré, demande approuvée et justificatif accepté. */
+export function isAgencyVerified({ displayRole = "", agencyApproved = false, agencyVerified = false } = {}) {
+  return displayRole === AGENCY_ROLE && agencyApproved === true && agencyVerified === true;
+}
+
 /**
  * Catégories d'un compte : une catégorie de base exclusive (agence > propriétaire professionnel > annonceur > standard)
  * plus les catégories qui s'y ajoutent (Premium, administrateur, partenaire).
@@ -32,7 +37,7 @@ export const CATEGORY_HINTS = Object.freeze({
  */
 export function resolveCategories({ staffRole = "USER", displayRole = "", premiumUntil = null, advertiser = false, agencyApproved = false, agencyVerified = false, partner = false } = {}, now = new Date()) {
   const out = [];
-  if (displayRole === AGENCY_ROLE && agencyApproved === true && agencyVerified === true) out.push("AGENCY");
+  if (isAgencyVerified({ displayRole, agencyApproved, agencyVerified })) out.push("AGENCY");
   else if (displayRole === PRO_OWNER_ROLE) out.push("PRO_OWNER");
   else if (advertiser === true) out.push("ADVERTISER");
   else out.push("STANDARD");
