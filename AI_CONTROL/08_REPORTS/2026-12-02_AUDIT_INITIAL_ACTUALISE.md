@@ -404,3 +404,46 @@ Le propriétaire valide Option A : un ADMIN consulte et traite uniquement les do
 - **Tests et limites :** les recherches ciblées n'ont pas identifié de tests HTTP par rôle couvrant `updatePlan` avec octroi individuel de `economie.produits`, la lecture des commandes par ADMIN/MODERATOR, ou les refus/accords de remboursement via le parcours route→service. Aucun test dynamique n'a été lancé. Les conclusions sont statiques et doivent être confirmées par tests HTTP dédiés avant toute correction.
 
 **Actions de diagnostic à inscrire avant Phase 1 :** (1) décider si `economie.produits` doit être scindé de la tarification pour `updatePlan` ; (2) séparer consultation des commandes et décision de remboursement ; (3) verrouiller les permissions financières sensibles conformément à Option A, y compris les octrois individuels et les modules Owner ; (4) confirmer explicitement le périmètre MODERATOR pour les pièces annonceur et foncières ; (5) ajouter tests HTTP négatifs/positifs pour chaque rôle et chaque route. Aucun changement applicatif ou SQL n'a été effectué.
+
+### 13.16 Consolidation finale de l'inventaire et contre-vérification des routes sensibles
+
+#### Inventaire rapproché
+- Le routeur principal contient **215 déclarations staff** : **138 routes** à contrôle délégué au service et **77 routes** avec garde explicite dans le bloc de route. Les deux matrices de `docs/etape-0/` couvrent ensemble cet inventaire. Le rapprochement automatique retrouve 214 chemins littéraux et une route de connexion d'activité construite dynamiquement avec un segment de format.
+- Cette cartographie concerne `server/routes/index.js` uniquement ; elle ne prouve pas l'absence d'autres routeurs. Aucune comparaison avec le déploiement Render n'a été faite.
+
+#### Services délégués : contrôles confirmés
+- Géolocalisation staff : `requireStaff` et contrôles de compte/publication ; gestion des pays/quartiers : garde interne SUPERADMIN.
+- Personnalisation du site, pied de page, page d'accueil, formulaires et partenaires : permission `contenu.gerer` côté service. Alertes sauvegardées : ADMIN ; modification des plans de boost : SUPERADMIN.
+- Délégations et octrois de permissions : SUPERADMIN / `permissions.grant`, contrôles de cibles et journalisation. La liste `NON_DELEGABLE` reste insuffisante pour la politique financière Option A.
+- Owner Activity : garde interne SUPERADMIN. Exports PDF/CSV des annonces : méthode commune `listingsReportRows` protégée par `owner.stats`. Les opérations Owner de statistiques, sauvegardes, paramètres, diffusions, newsletters, incidents, réclamations et campagnes vérifient `owner.stats`; les vues analytiques annonceurs utilisent `analytics.read`.
+- Avis, commentaires, images de profils et signalements : `moderation.review`. Les opérations de confiance ont des contrôles de rang ou de permission selon l'action.
+- Ces contrôles confirment plusieurs protections côté service, mais ne remplacent pas des tests HTTP positifs/négatifs sur toutes les routes.
+
+#### Risques critiques confirmés dans les routes explicites
+- **Premium :** `ownerDelegations.gate` autorise un MODERATOR à passer `requireOwnerGate("payments")`. Les méthodes staff de `premium-requests.js` (liste, étapes, remboursements, décision) n'ont pas de garde interne de rôle/permission. Le MODERATOR qui passe cette garde peut consulter et traiter les dossiers, décider APPROVE/REJECT et accorder manuellement une durée Premium selon les règles du service. C'est incompatible avec la décision Premium réservée au SUPERADMIN.
+- **Badge Étoile :** `listForStaff`, `completeStep`, `undoStep`, `decide`, `revoke` et `sweep` n'ont pas de garde interne ; `saveSettings` et `viewDocument` demandent seulement `requireStaff` au seuil MODERATOR. La route `requireOwnerGate("trust")` laisse passer MODERATOR. Ce rôle peut donc consulter des dossiers/pièces, modifier les réglages, approuver/révoquer et lancer le balayage qui peut purger les pièces échues. Risque critique toujours non corrigé.
+- **Hub des demandes :** `requestsHub.summary` utilise `ownerDelegations.gate` pour les sections agencies/payments ; MODERATOR peut donc recevoir des données nominatives des demandes annonceur et Premium. Le même filtre peut inclure les modérateurs dans les notifications de ces modules.
+- **Paiements :** `payments.reconcile` et `markRefunded` exigent `payments.manage`, droit ADMIN_ONLY mais absent de `NON_DELEGABLE`. Un octroi individuel à MODERATOR est donc techniquement possible. `offres.tarifs` est classé SUPER_ONLY mais reste également accordable individuellement.
+- **Paramètres Superadmin :** les routes staff GET/PUT contrôlent explicitement SUPERADMIN ; la route publique n'expose qu'une vue filtrée `publicView`.
+- Les constats §13.5–13.15 restent valables : surplus SUPERADMIN sans slot possible, MFA fail-open si clé absente, permissions financières délégables, modification du prix d'un plan agence avec `economie.produits`, incohérences de modules Owner et refus du MODERATOR sur certaines routes de restriction.
+
+#### Tests et niveau de preuve
+- Le workflow GitHub Actions **tests n°2306** sur le head `b9d42a4f86c2c60b032630d300a85732fd59c588` a réussi : `npm ci`, `npm run stamp-sw:check`, `npm test` ; **848 tests réussis, 0 échec, 0 ignoré**.
+- Ce résultat valide le pipeline automatique sur ce commit, mais ne prouve pas que chaque route staff a un test HTTP par rôle. Les tests HTTP Premium, badge, hub, paiements, pièces, délégations et comptes SUPERADMIN sans slot restent à ajouter/exécuter.
+- Aucun test manuel navigateur, aucun test sur Render, aucun accès Neon/production, aucune restauration réelle, aucune migration exécutée dans cette phase.
+
+#### Conclusion de Phase 0
+- **Diagnostic statique consolidé :** inventaire de 215 routes rapproché ; principales gardes de services revues ; risques critiques identifiés et priorisés ; CI réussie sur le head indiqué.
+- **Phase 0 non validée comme recette de sécurité complète :** les écarts critiques subsistent dans le code et les tests HTTP par rôle ne couvrent pas l'ensemble des routes. Audit de production et restauration réelle hors périmètre autorisé.
+- **Aucune correction applicative, SQL, migration, donnée, configuration Render/Neon, fusion ou mise en production n'a été effectuée.** PR #133 demeure un brouillon non fusionné.
+
+#### Plan de remédiation proposé après autorisation distincte
+1. **P0 —** Fermer les voies MODERATOR vers Premium, badge Étoile et sections sensibles du hub par des gardes serveur cohérentes route + service ; séparer traitement, décision finale et accès aux pièces.
+2. **P0 —** Appliquer Option A aux permissions financières : rendre non délégables les droits sensibles, empêcher les octrois individuels contradictoires et scinder catalogue, tarifs, remboursements et rapprochement.
+3. **P0 —** Verrouiller les deux emplacements SUPERADMIN : exiger un slot valide pour les privilèges et prévoir une régularisation contrôlée des comptes historiques sans slot, sans rétrogradation automatique.
+4. **P1 —** Corriger les incohérences de délégation Owner et de restriction des comptes ; aligner menu, libellés de rôle et réponses serveur.
+5. **P1 —** Ajouter des tests HTTP automatisés pour USER, MODERATOR, ADMIN sans délégation, ADMIN avec délégation, SUPERADMIN, comptes restreints/bannis et MFA absent/actif ; vérifier lecture et écriture séparément.
+6. **P1 —** Exécuter les tests d'intégration PostgreSQL, migrations et restauration sur une base jetable identifiée techniquement ; documenter sauvegarde et rollback.
+7. **P2 —** Après sécurité validée, reprendre les lots UX/fonctionnels de l'ordonnance, un module à la fois.
+
+Aucun point ci-dessus n'autorise implicitement l'exécution des corrections.
