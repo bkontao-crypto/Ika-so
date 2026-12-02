@@ -71,7 +71,9 @@ test("Portefeuilles (lecture) : droits, soldes du journal par devise et nature, 
     }
     await ok(call(boss.cookie, `/staff/accounts/${delegate.id}/role`, "POST", { role: "ADMIN" }));
     for (const path of [S, `${S}/${A}`]) assert.equal((await call(delegate.cookie, path)).status, 403, `ADMIN sans délégation : ${path}`);
-    await is(call(boss.cookie, "/staff/permissions/grant", "POST", { userId: delegate.id, permission: "economie.commissions", reason: "Essai de lecture des portefeuilles", days: 30 }), 400, /non délégable/);
+    const deniedGrant = await call(boss.cookie, "/staff/permissions/grant", "POST", { userId: delegate.id, permission: "economie.commissions", reason: "Essai de lecture des portefeuilles", days: 30 });
+    assert.equal(deniedGrant.status, 400);
+    assert.match(JSON.stringify(deniedGrant.body), /non délégable/);
     for (const path of [S, `${S}/${A}`]) assert.equal((await call(delegate.cookie, path)).status, 403, "ADMIN sans droit financier sensible");
 
     // 2. Portefeuille vide : honnête, aucun solde inventé.
