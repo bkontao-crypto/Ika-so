@@ -59,7 +59,11 @@ test("Apporteurs : fermé par défaut, inscription validée, lien, premier appor
         agencyName: type === "AGENCE" ? "Agence Essai" : undefined,
       }), 201);
       if (type === "AGENCE") {
-        // Option C : le RCCM doit être accepté avant l'approbation de la demande Agence.
+        // Option C : l'approbation sans RCCM accepté est refusée, puis réussit après contrôle.
+        await assert.rejects(
+          services.advertiserApplications.decide(boss.id, a.id, { action: "APPROVE" }),
+          (error) => error.status === 409,
+        );
         const proof = await ok(call(who.cookie, "/me/proofs", "POST", { kind: "AGENCE", fileData: agencyPdf }), 201);
         await services.trust.decideProof(boss.id, proof.id, {
           action: "ACCEPT", note: "RCCM contrôlé auprès du registre.", agencyName: "Agence Essai",
