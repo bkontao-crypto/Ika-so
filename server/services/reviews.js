@@ -60,7 +60,7 @@ export function createReviews(ctx, accounts, profiles = null, notify = null) {
     const rows = await db.query(
       `select u.id, u.name, u.created_at as user_created, p.full_name, p.display_role, p.account_status, p.phone_verified_at, p.phone_channel,
               p.agency_verified_at, p.agency_name, p.created_at as profile_created,
-              exists (select 1 from ika_advertiser_applications aa where aa.user_id = p.user_id and aa.type = 'AGENCE' and aa.status = 'APPROVED') as agency_application_approved
+              coalesce((select aa.status = 'APPROVED' from ika_advertiser_applications aa where aa.user_id = p.user_id and aa.type = 'AGENCE' order by aa.created_at desc limit 1), false) as agency_application_approved
        from ika_users u join ika_profiles p on p.user_id = u.id
        where u.id = $1 and u.deleted_at is null and p.account_status <> 'BANNED'`,
       [clean(id)],
