@@ -351,3 +351,9 @@ Lire la CI du HEAD `8569f86`, corriger les derniers écarts, puis effectuer une 
 ## Vérification du cache après l'écran Mon profil (2 décembre 2026)
 - Le contrôle CI a détecté le cache service worker périmé après la modification de public/js/pages/account.js : version attendue ika-so-46503ffc6d.
 - public/sw.js a été restampé avec cette version. Le nouveau head doit encore confirmer npm run stamp-sw:check et l'ensemble des tests ; aucun résultat de CI n'est présumé.
+
+
+## Précision de la correction benefitsFor (2 décembre 2026)
+- benefitsFor est un helper interne également consulté par les parcours de publication standard : il ne doit pas lever 403 pour un compte non AGENCY. Il retourne désormais un objet vide lorsque la catégorie AGENCY n'est plus accordée.
+- Pour une agence dont la dernière demande est en attente/refusée, les avantages de l'ancien abonnement ne sont plus appliqués ; pour un annonceur standard, le parcours publication continue normalement.
+- Le test PostgreSQL agence vérifie le retour vide après révocation ; les tests publication génériques vérifient la non-régression.
