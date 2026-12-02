@@ -66,12 +66,14 @@ export function createAdvertiserApplications({ db, accounts, notify = null, onAp
       );
       if (existing.length) throw badRequest("Vous avez déjà une demande en cours : complétez-la depuis « Devenir annonceur ».");
       const id = "app_" + randomUUID();
+      const agencyName = type === "AGENCE" ? String(input.agencyName || "").trim().slice(0, 120) : null;
+      if (type === "AGENCE" && (!agencyName || agencyName.length < 2)) throw badRequest("Indiquez le nom légal de l'agence tel qu'il figure sur le RCCM.");
       const data = {
         fullName: String(input.fullName || p.full_name || "").slice(0, 120),
         phone: String(input.phone || "").slice(0, 30),
         city: String(input.city || "").slice(0, 80),
         description: String(input.description || "").slice(0, 1000),
-        agencyName: type === "AGENCE" ? String(input.agencyName || "").slice(0, 120) : null,
+        agencyName,
       };
       await db.query(
         `insert into ika_advertiser_applications (id, user_id, type, status, display_role_requested, data)
@@ -206,10 +208,14 @@ export function createAdvertiserApplications({ db, accounts, notify = null, onAp
       if (action !== "APPROVE" && !cleanNote) throw badRequest("Un motif est obligatoire pour refuser ou demander des informations.");
       if (app.type === "AGENCE" && action === "APPROVE") {
         await accounts.requirePermission(userId, "trust.agency_badge");
-        const verified = await db.query("select agency_verified_at from ika_profiles where user_id = $1", [app.user_id]);
+        const verified = await db.query("select agency_verified_at, agency_name from ika_profiles where user_id = $1", [app.user_id]);
         if (!verified[0]?.agency_verified_at) {
           throw conflict("L'agence ne peut être approuvée qu'après acceptation de son justificatif RCCM par un administrateur habilité.");
         }
+        const appData = typeof app.data === "string" ? (() => { try { return JSON.parse(app.data); } catch { return {}; } })() : (app.data ?? {});
+        const declaredName = String(appData.agencyName ?? "").normalize("NFKC").trim().replace(/\s+/g, " ").toLocaleLowerCase("fr");
+        const verifiedName = String(verified[0].agency_name ?? "").normalize("NFKC").trim().replace(/\s+/g, " ").toLocaleLowerCase("fr");
+        if (!declaredName || declaredName !== verifiedName) throw conflict("Le nom légal figurant sur le RCCM accepté doit correspondre au nom d'agence déclaré dans la demande.");
       }
       const newStatus = decision.status;
       await db.query(
