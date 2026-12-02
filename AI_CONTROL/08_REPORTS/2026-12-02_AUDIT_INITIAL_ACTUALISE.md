@@ -165,7 +165,7 @@ Les fusions ci-dessus sont des événements GitHub constatés ; ce rapport ne le
 - Migration 115 : ajout des champs de pause et durée cumulée. Son retour arrière refuse de supprimer les colonnes si une campagne possède déjà un historique de pause.
 - Migration 116 : ajout de `pause_reason` et de la table `ika_campaign_automation_events`. Son retour arrière refuse si l'historique d'automatisation existe ou si une campagne porte une cause de pause automatique.
 - Ces retours arrière protègent les données métier déjà utilisées. Ils ne prouvent pas que les migrations ont été appliquées en production ni que les scripts ont été exécutés.
-- La migration 114 mentionnée dans les suivis précédents n'a pas été vérifiée dans cette sous-revue, car son nom de fichier exact n'a pas été retrouvé par les chemins tentés. Son contenu et son script de retour arrière restent à retrouver dans l'inventaire complet des migrations.
+- Migration 114 (`114_connexion_identifiant.sql`) : rend `email` nullable, ajoute `username` nullable, impose au moins un identifiant email ou username et un format username de 3 à 24 caractères ; un index unique partiel protège les usernames. Le retour arrière `114_connexion_identifiant_down.sql` refuse si des comptes ont un email NULL, puis supprime la colonne username et rétablit email NOT NULL. Cette migration est donc dépendante des comptes sans e-mail ; son état appliqué en production reste inconnu.
 
 ## 10. Limites de cet audit
 
