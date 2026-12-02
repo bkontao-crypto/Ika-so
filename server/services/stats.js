@@ -1384,7 +1384,8 @@ export function createStats({ db, accounts, analytics = null, clock = () => new 
                     ends_at = c.ends_at + (resume.resumed_at - c.pause_started_at),
                     paused_duration_ms = c.paused_duration_ms +
                       greatest(0, floor(extract(epoch from (resume.resumed_at - c.pause_started_at)) * 1000)::bigint),
-                    pause_started_at = null
+                    pause_started_at = null,
+                     pause_reason = 'MANUAL'
                from (select clock_timestamp() as resumed_at) resume
               where c.id = $1 and c.status = 'PAUSED' and c.pause_started_at is not null
               returning c.ends_at, c.paused_duration_ms`,
@@ -1399,7 +1400,8 @@ export function createStats({ db, accounts, analytics = null, clock = () => new 
                 set status = 'ENDED',
                     paused_duration_ms = c.paused_duration_ms +
                       greatest(0, floor(extract(epoch from (clock_timestamp() - c.pause_started_at)) * 1000)::bigint),
-                    pause_started_at = null
+                    pause_started_at = null,
+                     pause_reason = 'MANUAL'
               where c.id = $1`,
             [campaignId],
           );
