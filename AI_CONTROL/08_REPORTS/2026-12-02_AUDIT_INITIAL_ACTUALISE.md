@@ -501,3 +501,8 @@ Date : 2026-12-02. Autorisation du propriétaire : « autorise les corrections P
 - P0-06 : le code fail-closed est testé ; la présence et la rotation réelles de `MFA_ENCRYPTION_KEY` sur l'hébergeur n'ont pas été vérifiées.
 - P0-19 : la matrice HTTP complète route→OwnerGate→service reste à exécuter pour USER, MODERATOR, ADMIN sans délégation, ADMIN délégué, SUPERADMIN et comptes sanctionnés.
 - P0 reste EN COURS, non validé. PR #134 est en brouillon, non fusionnée. Aucun déploiement ni accès production.
+
+## Complément P0-19 — couverture HTTP ciblée
+- Couverture route-level ajoutée : accès aux documents Star Badge et demandes Agence, blacklist et annuaire utilisateurs. Vérification des délégations trust/agencies/users pour USER, MODERATOR, ADMIN sans délégation, ADMIN avec délégation et SUPERADMIN.
+- Les tests HTTP P0 existants couvrent paiements/remboursements, Premium, Requests Hub, notifications et Star Badge.
+- La matrice exhaustive des 215 routes staff reste à exécuter ; cette couverture ciblée ne vaut pas validation exhaustive.
