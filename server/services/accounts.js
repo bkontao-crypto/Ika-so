@@ -370,14 +370,26 @@ export function createAccounts(ctx) {
      * Mot de passe oublié. Réponse identique que le compte existe ou non (rien ne révèle les comptes).
      * Le lien part par e-mail si l'e-mail est configuré, sinon par SMS si le numéro du compte est vérifié par SMS.
      */
-    async requestPasswordReset({ email }) {
-      const cleanEmail = String(email ?? "").trim().toLowerCase();
-      if (!EMAIL.test(cleanEmail) || cleanEmail.length > 254) throw badRequest("Adresse e-mail invalide.");
-      const rows = await db.query("select id from ika_users where email = $1 and deleted_at is null", [cleanEmail]);
+    async requestPasswordReset({ identifier, email }) {
+      const raw = String(identifier ?? email ?? "").trim();
+      const cleanEmail = raw.toLowerCase();
+      const phone = normalizePhone(raw);
+      const isEmail = EMAIL.test(cleanEmail) && cleanEmail.length <= 254;
+      if (!isEmail && !phone) throw badRequest("Indiquez une adresse e-mail ou un numéro de téléphone valide.");
+      const rows = await db.query(
+        isEmail
+          ? "select id, email from ika_users where email = $1 and deleted_at is null"
+          : `select u.id, u.email from ika_users u join ika_profiles p on p.user_id = u.id
+             where p.phone = $1 and p.phone_verified_at is not null and p.phone_channel = 'SMS' and u.deleted_at is null`,
+        [isEmail ? cleanEmail : phone],
+      );
       const user = rows[0];
       if (!user) return { sent: true };
       const profile = await ensureProfile(user.id);
       if (profile.account_status === "BANNED") return { sent: true };
+      const canEmail = Boolean(user.email && ctx.sendEmail);
+      const canSms = Boolean(!canEmail && ctx.sendSms && profile.phone && profile.phone_verified_at && isSmsVerified(profile.phone_channel));
+      if (!canEmail && !canSms) return { sent: true };
       const recent = await db.query("select count(*)::int as n from ika_password_resets where user_id = $1 and created_at > now() - interval '1 hour'", [user.id]);
       if (recent[0].n >= RESET_PER_HOUR) return { sent: true };
       const token = newToken();
@@ -387,19 +399,18 @@ export function createAccounts(ctx) {
       );
       const link = `${config.publicUrl || ""}/#/mot-de-passe-oublie?token=${token}`;
       try {
-        if (ctx.sendEmail) {
+        if (canEmail) {
           await ctx.sendEmail({
-            to: cleanEmail,
+            to: user.email,
             subject: "Réinitialisation de votre mot de passe " + brand(),
-            text: `Bonjour,\n\nVous avez demandé à changer votre mot de passe ${brand()}. Ouvrez ce lien (valable ${RESET_MINUTES} minutes, une seule fois) :\n${link}\n\nSi vous n'êtes pas à l'origine de cette demande, ignorez ce message : votre mot de passe reste inchangé.\n\n—\n${brand()}`,
+            text: `Bonjour,\\n\\nVous avez demandé à changer votre mot de passe ${brand()}. Ouvrez ce lien (valable ${RESET_MINUTES} minutes, une seule fois) :\\n${link}\\n\\nSi vous n'êtes pas à l'origine de cette demande, ignorez ce message : votre mot de passe reste inchangé.\\n\\n—\\n${brand()}`,
           });
-        } else if (ctx.sendSms && profile.phone && profile.phone_verified_at && isSmsVerified(profile.phone_channel)) {
+        } else if (canSms) {
           await ctx.sendSms(profile.phone, `${brand()} : changez votre mot de passe (valable ${RESET_MINUTES} min) : ${link}`);
         }
-      } catch { /* la réponse reste identique : un échec d'envoi ne doit rien révéler */ }
+      } catch { /* réponse identique : ne rien révéler */ }
       return { sent: true };
     },
-
     /** Choisit un nouveau mot de passe avec le jeton reçu. Le jeton est à usage unique ; toutes les sessions ouvertes sont fermées. */
     async resetPassword({ token, password }) {
       const pass = String(password ?? "");

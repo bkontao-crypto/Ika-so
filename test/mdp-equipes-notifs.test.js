@@ -27,7 +27,7 @@ test("mot de passe oublié : e-mail inconnu = même réponse, rien d'envoyé", a
 test("mot de passe oublié : le lien part par e-mail, seul le hachage du jeton est stocké", async () => {
   const sent = [];
   const db = fakeDb([
-    [/select id from ika_users where email/, () => [{ id: "u1" }]],
+    [/select id, email from ika_users where email/, () => [{ id: "u1", email: "awa@ex.com" }]],
     [/select \* from ika_profiles/, () => [{ user_id: "u1", account_status: "ACTIVE" }]],
     [/count\(\*\)::int as n from ika_password_resets/, () => [{ n: 0 }]],
   ]);
@@ -41,10 +41,38 @@ test("mot de passe oublié : le lien part par e-mail, seul le hachage du jeton e
   assert.notEqual(insert.params[0], token);
 });
 
+test("mot de passe oublié : un compte sans e-mail reçoit le lien par SMS uniquement si le numéro est vérifié par SMS", async () => {
+  const sms = [];
+  const db = fakeDb([
+    [/select u\.id, u\.email from ika_users u join ika_profiles/, () => [{ id: "u2", email: null }]],
+    [/select \* from ika_profiles/, () => [{ user_id: "u2", account_status: "ACTIVE", phone: "+22376123456", phone_verified_at: new Date(), phone_channel: "SMS" }]],
+    [/count\(\*\)::int as n from ika_password_resets/, () => [{ n: 0 }]],
+  ]);
+  const acc = createAccounts({ db, config, sendSms: async (to, message) => sms.push({ to, message }) });
+  assert.deepEqual(await acc.requestPasswordReset({ identifier: "+223 76 12 34 56" }), { sent: true });
+  assert.equal(sms.length, 1);
+  assert.equal(sms[0].to, "+22376123456");
+  const token = /token=([\w-]+)/.exec(sms[0].message)[1];
+  const insert = db.calls.find((x) => /insert into ika_password_resets/.test(x.sql));
+  assert.equal(insert.params[0], sha256(token));
+  assert.notEqual(insert.params[0], token);
+});
+
+test("mot de passe oublié : numéro non vérifié ou canal non-SMS ne déclenche aucun envoi", async () => {
+  const sms = [];
+  const db = fakeDb([
+    [/select u\.id, u\.email from ika_users u join ika_profiles/, () => [{ id: "u3", email: null }]],
+    [/select \* from ika_profiles/, () => [{ user_id: "u3", account_status: "ACTIVE", phone: "+22376123456", phone_verified_at: null, phone_channel: "DEMO" }]],
+  ]);
+  await createAccounts({ db, config, sendSms: async (...args) => sms.push(args) }).requestPasswordReset({ identifier: "+22376123456" });
+  assert.equal(sms.length, 0);
+  assert.equal(db.calls.some((x) => /insert into ika_password_resets/.test(x.sql)), false);
+});
+
 test("mot de passe oublié : au plus 3 demandes par heure", async () => {
   const sent = [];
   const db = fakeDb([
-    [/select id from ika_users where email/, () => [{ id: "u1" }]],
+    [/select id, email from ika_users where email/, () => [{ id: "u1" }]],
     [/select \* from ika_profiles/, () => [{ user_id: "u1", account_status: "ACTIVE" }]],
     [/count\(\*\)::int as n from ika_password_resets/, () => [{ n: 3 }]],
   ]);
