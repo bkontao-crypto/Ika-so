@@ -64,7 +64,7 @@ Source : `ETAT_REPRISE_AGENT.md`, section 3 (points ouverts de la Phase 4, de la
 - Statut : EN COURS — PR #134 en brouillon.
 - Branche : `fix/p0-security-2026-12-02`.
 - Autorisation : corrections P0 ciblées sur branche dédiée, sans fusion ni déploiement.
-- Périmètre : gates Owner / hub, services Premium et Badge Étoile, droits financiers non délégables, migration additive 108 + rollback, tests.
+- Périmètre : gates Owner / hub, services Premium et Badge Étoile, droits financiers non délégables, slots SUPERADMIN, MFA fail-closed, migration additive 117 + rollback, tests.
 - Preuves attendues avant clôture : CI verte sur le dernier head ; tests PostgreSQL sur base jetable ; matrice HTTP négative/positive par rôle ; revue des diffs et de la compatibilité.
 - Exclusions toujours actives : aucune fusion, aucun déploiement, aucune migration en production, aucun changement Neon/Render.
-- Tâches P0 restantes : contrôles HTTP complets et vérification des octrois historiques ; comptes SUPERADMIN sans slot sont désormais privés d'accès privilégié, mais leur régularisation doit rester manuelle et documentée. Le risque MFA fail-open demeure séparé.
+- Tâches P0 restantes : contrôles HTTP complets et vérification des octrois historiques ; comptes SUPERADMIN sans slot sont désormais privés d'accès privilégié, mais leur régularisation doit rester manuelle et documentée. La vérification opérationnelle de la présence/rotation de MFA_ENCRYPTION_KEY et la recette HTTP complète restent à faire.
