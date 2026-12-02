@@ -57,4 +57,11 @@
 - Branche active : `fix/p0-security-2026-12-02` ; PR #134 brouillon : https://github.com/bkontao-crypto/Ika-so/pull/134.
 - Code ciblé : gates Owner et hub, contrôles internes Premium/Badge Étoile, permissions financières non délégables, slot valide exigé pour tout privilège SUPERADMIN, MFA fail-closed lorsque la clé manque avec obligation active, et migration additive 117 avec rollback.
 - Aucun accès ni changement Neon/Render/production ; migration non exécutée ; PR non fusionnée ; aucun déploiement.
-- Workflow CI #2424 réussi sur le commit code/tests `2db9adf29cb2068adc3fbec9f922e5518815776e` : `npm ci` OK, `stamp-sw:check` OK, 853 tests réussis, 0 échec, 0 ignoré. Les commits postérieurs sont documentaires uniquement. La matrice HTTP exhaustive, la revue des droits historiques, la vérification opérationnelle de la clé MFA, les décisions métier P0-05, la validation APDP P0-07 et la recette de restauration jetable P0-08 restent à faire ; P0 non déclaré entièrement clôturé.
+- Workflow CI #2424 réussi sur le commit code/tests `2db9adf29cb2068adc3fbec9f922e5518815776e` : `npm ci` OK, `stamp-sw:check` OK, 853 tests réussis, 0 échec, 0 ignoré. Les commits postérieurs sont documentaires uniquement. La matrice HTTP exhaustive, la revue des droits historiques, la vérification opérationnelle de la clé MFA, la validation UI/HTTP de la règle Agence Option C (P0-05), la validation APDP P0-07 et la recette de restauration jetable P0-08 restent à faire ; P0 non déclaré entièrement clôturé.
+
+
+## Décision métier P0-05 — comptes Agence (2026-12-02)
+- Option C validée : déclaration Agence possible, statut « En attente de vérification » jusqu'à acceptation des justificatifs.
+- AGENCY nécessite la demande approuvée ET le justificatif accepté côté serveur ; la catégorie seule débloque formules et abonnements via Monetization Manager.
+- Le code de catégorisation existant applique déjà ces deux conditions ; test unitaire actualisé. Statut UI et matrice HTTP professionnelle encore à vérifier.
+- Branche `fix/p0-security-2026-12-02` ; PR #134 brouillon ; aucun merge/deploy ni accès production/Neon/Render.
