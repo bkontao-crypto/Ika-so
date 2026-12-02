@@ -151,6 +151,84 @@ test("TASK-016 : achat agence, prix mensuel × mois, avantages figés et transit
       services.orders.pay(agency.id, orderForExpiredListing.id),
       (error) => error.status === 400 && /annonce liée est expirée/.test(error.message),
     );
+    const activateLinkedCampaign = async (listingId, campaignName) => {
+      const campaign = await services.agencySubscriptions.createCampaign(agency.id, {
+        name: campaignName, placement: "HOMEPAGE", listingId,
+      });
+      const sponsorOrder = await services.agencySubscriptions.createSponsorshipOrder(agency.id, {
+        campaignId: campaign.id, durationDays: 7, termsVersion: 1,
+      });
+      await services.orders.transition(sponsorOrder.id, "PAID", null, "Paiement de test confirmé");
+      const [orderRow] = await db.query("select * from ika_commercial_orders where id = $1", [sponsorOrder.id]);
+      const orderItems = await db.query("select * from ika_order_items where order_id = $1", [sponsorOrder.id]);
+      await db.transaction((tx) => services.orders.activators.get("SPONSORED").activate(tx, orderRow, orderItems));
+      await services.orders.transition(sponsorOrder.id, "ACTIVATED", null, "Activation de test");
+      await services.stats.setCampaignStatus(staff.id, campaign.id, "ACTIVE");
+      return campaign.id;
+    };
+
+    // Expiration : pause automatique, gel du temps puis reprise après renouvellement.
+    await addListingForSponsoring("listing_auto_pause_expiry", expiresSoon);
+    const autoExpiryCampaign = await activateLinkedCampaign("listing_auto_pause_expiry", "Campagne pause expiration");
+    const [autoExpiryBefore] = await db.query("select ends_at from ika_campaigns where id = $1", [autoExpiryCampaign]);
+    await db.query(
+      "update ika_listings set status = 'EXPIRED', expires_at = now() - interval '1 minute' where id = $1",
+      ["listing_auto_pause_expiry"],
+    );
+    await services.listingExpiry.runDue();
+    const [autoPaused] = await db.query(
+      "select status, pause_reason, pause_started_at from ika_campaigns where id = $1",
+      [autoExpiryCampaign],
+    );
+    assert.equal(autoPaused.status, "PAUSED");
+    assert.equal(autoPaused.pause_reason, "LISTING_EXPIRED");
+    assert.ok(autoPaused.pause_started_at);
+    await db.query(
+      "update ika_campaigns set pause_started_at = clock_timestamp() - interval '2 hours' where id = $1",
+      [autoExpiryCampaign],
+    );
+    await db.query(
+      "update ika_listings set status = 'PUBLISHED', visibility = 'NORMAL', expires_at = now() + interval '10 days' where id = $1",
+      ["listing_auto_pause_expiry"],
+    );
+    await services.listingExpiry.runDue();
+    const [autoResumed] = await db.query(
+      "select status, pause_reason, pause_started_at, ends_at, paused_duration_ms from ika_campaigns where id = $1",
+      [autoExpiryCampaign],
+    );
+    assert.equal(autoResumed.status, "ACTIVE");
+    assert.equal(autoResumed.pause_reason, "MANUAL");
+    assert.equal(autoResumed.pause_started_at, null);
+    assert.ok(new Date(autoResumed.ends_at).getTime() - new Date(autoExpiryBefore.ends_at).getTime() >= 2 * 60 * 60 * 1000 - 1000);
+    assert.ok(Number(autoResumed.paused_duration_ms) >= 2 * 60 * 60 * 1000);
+    const autoEvents = await db.query(
+      "select event from ika_campaign_automation_events where campaign_id = $1 order by created_at",
+      [autoExpiryCampaign],
+    );
+    assert.deepEqual(autoEvents.map((row) => row.event), ["PAUSED_LISTING_EXPIRED", "RESUMED_LISTING_RENEWED"]);
+
+    // Masquage/modération : pause non réversible automatiquement ; seul le Superadmin peut valider la reprise.
+    await addListingForSponsoring("listing_auto_pause_review", expiresSoon);
+    const reviewCampaign = await activateLinkedCampaign("listing_auto_pause_review", "Campagne contrôle modération");
+    await db.query("update ika_listings set visibility = 'HIDDEN' where id = $1", ["listing_auto_pause_review"]);
+    await services.listingExpiry.runDue();
+    const [reviewPaused] = await db.query(
+      "select status, pause_reason, pause_started_at from ika_campaigns where id = $1",
+      [reviewCampaign],
+    );
+    assert.equal(reviewPaused.status, "PAUSED");
+    assert.equal(reviewPaused.pause_reason, "LISTING_REVIEW");
+    await db.query("update ika_listings set visibility = 'NORMAL' where id = $1", ["listing_auto_pause_review"]);
+    const { user: adminUser } = await register("admin");
+    await db.query("update ika_profiles set staff_role = 'ADMIN' where user_id = $1", [adminUser.id]);
+    await assert.rejects(
+      services.stats.setCampaignStatus(adminUser.id, reviewCampaign, "ACTIVE"),
+      (error) => error.status === 403 || /Superadmin|autorisé|permission/i.test(error.message),
+    );
+    await services.stats.setCampaignStatus(staff.id, reviewCampaign, "ACTIVE");
+    const [reviewResumed] = await db.query("select status from ika_campaigns where id = $1", [reviewCampaign]);
+    assert.equal(reviewResumed.status, "ACTIVE");
+
     for (let n = 1; n <= 4; n += 1) {
       const campaign = await services.agencySubscriptions.createCampaign(agency.id, {
         name: `Campagne test ${n}`, placement: "HOMEPAGE",
