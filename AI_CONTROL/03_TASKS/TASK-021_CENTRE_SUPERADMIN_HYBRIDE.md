@@ -706,3 +706,90 @@ La phase documentaire ne pourra être déclarée prête pour développement qu'a
 10. Autorisation explicite du propriétaire avant toute modification de code, SQL ou configuration.
 
 **Limites de cette livraison :** les fiches sont détaillées à partir des contrôles déjà recensés dans TASK-021. Les comportements non démontrés sont explicitement marqués à vérifier. Aucun test applicatif, appel fournisseur, contrôle de base de production ou recette de navigateur n'a été exécuté. Aucun code, SQL, paramètre d'environnement ou service externe n'a été modifié.
+
+## 17. Audit de correspondance des écrans, API, dépendances et tests (02/12/2026)
+
+**Périmètre :** lecture statique de la branche `main` du dépôt au commit de code référencé par les résultats GitHub consultés (les fichiers consultés ont leurs SHA indiqués dans le rapport de session). Les documents de suivi sont sur `docs/task-021-fiches-instruction`. Cet audit ne prouve pas l'état de production et ne constitue pas une recette navigateur.
+
+### 17.1 Architecture technique confirmée
+
+- Vue du Centre : `public/js/owner/v-activations.js`.
+- Service de lecture/écriture : `server/services/activations.js`.
+- Routes : `GET /staff/owner/activations` et `PUT /staff/owner/activations/:key` dans `server/routes/index.js` (la matrice de routes du dépôt les repère aux lignes 1409–1410 du fichier audité).
+- Construction du service : `server/services/index.js`.
+- Le contrôle `accounts.requireStaff(actorId, "SUPERADMIN")` est appelé dans `overview` et `set` du service ; la route authentifie d'abord l'utilisateur, puis le service vérifie le rôle Superadmin.
+- Les écritures sont déléguées aux services/réglages d'origine : `superadminSettings`, `ruleExceptions`, `starBadge`, `analytics`, `ownerCenter` et `consentServices`. Le Centre ne constitue donc pas une deuxième base de réglages.
+- Le service journalise les changements du Centre avec l'action `ACTIVATION_CHANGE` dans `ika_moderation_audit`. Son historique propre est limité aux 30 dernières bascules effectuées depuis ce Centre ; les modifications faites dans les écrans métier n'y sont pas automatiquement reprises.
+
+### 17.2 Matrice vérifiée des 15 commandes actuelles
+
+| Commande | État / source de vérité | Écran métier de référence déjà présent | Constat de non-duplication / action documentaire |
+|---|---|---|---|
+| CRM | `main.modules.crm`, lu par `server/lib/modules.js` | Personnalisation du site > Apparence & modules (`#/customize`) | Doublon confirmé : case CRM dans `appearanceSection` et bouton CRM dans le Centre. Garder un seul emplacement canonique ; l'autre écran devient lecture seule avec lien. |
+| Premium | `main.modules.premium`, lu par `server/lib/modules.js` | Personnalisation du site > Apparence & modules (`#/customize`) | Doublon confirmé : case Premium dans `appearanceSection` et bouton Premium dans le Centre. Séparer l'ouverture technique du module des réglages et décisions commerciales Premium. |
+| Commentaires | `main.modules.comments` | Centre des activations | Aucun second interrupteur identifié dans les vues examinées. Le Centre est le seul emplacement d'action repéré à ce stade. |
+| Avis sur les annonceurs | `main.modules.reviews` | Centre des activations | Aucun second interrupteur identifié dans les vues examinées. |
+| Messagerie | `main.modules.messaging` | Centre des activations | Aucun second interrupteur identifié dans les vues examinées. La coupure bloque l'envoi ; la lecture reste prévue. |
+| Découvrir | `account_rules.discoverEnabled` | Conditions & exceptions (`#/rules`) | Doublon confirmé : case `dOpen` dans `rulesView` et bouton Découvrir dans le Centre. |
+| Liens vidéo dans Découvrir | `account_rules.discoverVideoLinks` | Conditions & exceptions (`#/rules`) | Doublon confirmé : case `dVideo` dans `rulesView` et bouton distinct dans le Centre. À conserver comme option avancée de Découvrir, pas comme module autonome. |
+| Alertes programmées | `account_rules.alertsEnabled` | Conditions & exceptions (`#/rules`) | Doublon confirmé : case `alOn` dans `rulesView` et bouton Alertes dans le Centre. Quotas et durée restent des réglages distincts. |
+| Demande « Devenir annonceur » obligatoire | `account_rules.advertiserApplicationRequired` | Conditions & exceptions (`#/rules`) | Doublon confirmé : case `advReq` dans `rulesView` et bouton dans le Centre. C'est une politique métier d'accès, pas un module ordinaire ; confirmation renforcée à conserver. |
+| Paiement en ligne | `payments_policy.onlineEnabled` | Réglages paiement (`#/payment-settings`) | Doublon confirmé. Écart de lien : le Centre indique actuellement `#/payments`, qui route vers la vue Paiements, et non vers la vue Réglages paiement. Ne pas déplacer avant correction validée. |
+| Badge Étoile | `star_badge_policy.enabled` | Réglages Badge Étoile (`#/star-settings`) | Doublon confirmé. Écart de lien : le Centre indique `#/trust`, qui ouvre Confiance & vérifications, et non la vue Réglages Badge Étoile. Le workflow des demandes reste distinct. |
+| WhatsApp à la décision Premium | `account_rules.whatsappDecisionEnabled` | Conditions & exceptions (`#/rules`) ; configuration des secrets dans l'environnement serveur | Doublon confirmé : case `wa` dans `rulesView` et bouton dans le Centre. Le Centre vérifie la présence du jeton, de l'identifiant de numéro et du modèle Premium ; aucun envoi de test n'est effectué. Le modèle d'échéance d'abonnement agence est distinct et ne doit pas être confondu. |
+| Collecte d'audience | `analytics_enabled` en base ET `ANALYTICS_ENABLED` dans l'environnement | Centre des activations pour la bascule en base ; variable d'environnement hors interface | Aucun second interrupteur d'interface identifié. Les deux verrous techniques et le consentement individuel restent distincts. |
+| Journal de connexions | `security_log_enabled` dans `ika_settings` | Personnalisation du site > Sécurité (`#/customize`, onglet Sécurité) | Doublon confirmé : réglage dans la section Sécurité et bouton dans le Centre. Le Centre ne fournit pas de lien direct vers cet onglet. Ce journal n'est pas le journal d'audit général. |
+| Préférences visiteurs | `consent_services.preferences.enabled` | Personnalisation du site > Services et consentement (`#/customize`, onglet Services) | Doublon confirmé : case « Activer le service Préférences » et bouton dans le Centre. Le lien du Centre ouvre actuellement la personnalisation sur l'onglet initial, pas directement l'onglet Services. Les choix individuels du visiteur restent distincts. |
+
+**Résultat de l'inventaire des doublons :** 11 commandes sur 15 disposent d'une commande d'interface dans le Centre et d'un contrôle correspondant dans un écran métier existant (CRM, Premium, Découvrir, liens vidéo, Alertes, demande annonceur, Paiement, Badge Étoile, WhatsApp, Journal de connexions, Préférences). Pour les quatre autres (Commentaires, Avis, Messagerie, Collecte d'audience), aucun second interrupteur d'interface n'a été identifié dans les vues examinées. Ce résultat est limité aux fichiers consultés et devra être confirmé par une recherche exhaustive avant tout déplacement.
+
+### 17.3 Règle de placement à respecter
+
+La règle du propriétaire déjà inscrite aux §12–15 s'applique : **l'écran métier existant reste l'emplacement canonique de sa commande ; le Centre des activations doit afficher l'état en lecture seule et renvoyer vers cet écran**, sauf pour les commandes dont aucun autre écran de réglage n'existe actuellement. Cette règle évite de conserver deux commandes qui écrivent la même source de vérité.
+
+En conséquence, la maquette ne doit pas considérer automatiquement le Centre comme emplacement canonique des 15 commandes. La matrice ci-dessus constitue l'inventaire actuel, pas une autorisation de déplacer ou supprimer les contrôles. Les 4 commandes sans écran métier repéré devront être arbitrées individuellement avant maquette finale.
+
+### 17.4 Dépendances et limites de vérification confirmées
+
+- `main.modules` : les modules CRM, Premium, Commentaires, Avis et Messagerie sont ouverts par défaut tant que leur valeur n'est pas explicitement `false` dans `server/lib/modules.js`. Ne pas modifier cette règle de normalisation pendant une refonte d'interface.
+- Paiement : le garde-fou actuel teste seulement la présence de `PAYMENT_PROVIDER`. Le test d'intégration utilise même `PAYMENT_PROVIDER=fake` pour vérifier que la présence suffit à autoriser la bascule dans cet environnement de test. Cela ne prouve ni l'authentification, ni la connectivité, ni un paiement réel ; le statut « prêt » doit donc rester interdit sans vérification supplémentaire.
+- WhatsApp : le contrôle vérifie la présence de `WHATSAPP_TOKEN`, `WHATSAPP_PHONE_NUMBER_ID` et `WHATSAPP_TEMPLATE_PREMIUM`. Il ne réalise pas d'envoi de test et ne prouve pas l'approbation ou la délivrabilité du modèle.
+- Analytique : `ANALYTICS_ENABLED=false` côté hébergeur bloque la collecte même si le réglage en base est activé. Le consentement individuel d'un compte est une autre règle : les événements peuvent rester comptés anonymement, mais l'identifiant du compte n'est associé qu'après acceptation.
+- Journal de connexions : son interrupteur commande `ika_security_log` et les événements de connexion/échec ; il ne remplace pas `ika_moderation_audit` ni les autres journaux d'audit.
+- Préférences : le service navigateur est soumis au consentement « Préférences » du visiteur. Activer la disponibilité du service ne vaut pas consentement individuel.
+- Historique : la lecture des 30 dernières bascules du Centre n'est pas un historique global des changements de tous les écrans. Une future vue consolidée devra agréger la source d'audit adaptée ou afficher clairement sa portée.
+
+### 17.5 Couverture de tests existante — lecture statique
+
+Le fichier `test/centre-activations.test.js` contient un test d'intégration PostgreSQL qui :
+- vérifie le refus pour l'anonyme, le membre et l'ADMIN, et l'accès du Superadmin ;
+- vérifie que la lecture du Centre ne modifie aucun réglage ;
+- vérifie les états initiaux attendus, les clés inconnues et les valeurs invalides ;
+- vérifie le blocage de l'activation Paiement et WhatsApp lorsque les paramètres requis manquent ;
+- vérifie l'idempotence et l'aller-retour des interrupteurs ;
+- vérifie des effets réels pour CRM, Découvrir et la collecte analytique ;
+- vérifie la conservation des autres champs du réglage `main`, l'historique plafonné à 30 entrées, la priorité de la variable d'environnement analytique et l'absence de secret dans la réponse.
+
+Limites de cette couverture :
+- le test est ignoré si `DATABASE_URL_TEST` est absent ; nous n'avons pas exécuté ce test pendant cet audit ;
+- aucun test de fournisseur réel, d'envoi WhatsApp, de paiement réel ou de recette de production n'est établi par ce fichier ;
+- aucun test de non-duplication des commandes entre écrans, de validité des liens de navigation ou de parcours responsive n'a été identifié dans ce test ;
+- les effets navigateur détaillés de Préférences et les conséquences métier de toutes les désactivations nécessitent des scénarios complémentaires.
+
+### 17.6 Décisions et tâches restantes avant maquette finale
+
+1. Confirmer le principe de maintien des commandes dans les écrans métier existants et du Centre en lecture seule, conformément à la règle anti-doublon déjà validée.
+2. Faire confirmer les 4 commandes dont le Centre est le seul écran d'action repéré : Commentaires, Avis, Messagerie et Collecte d'audience.
+3. Corriger dans la future spécification les liens erronés ou incomplets : Paiement vers `#/payment-settings`, Badge Étoile vers `#/star-settings`, Préférences vers l'onglet Services, Journal de connexions vers l'onglet Sécurité.
+4. Auditer les contrôles de règles dans `rulesView` pour distinguer les politiques métier et les options avancées, sans les fusionner.
+5. Définir les états « configuration présente », « test technique réussi », « service disponible » et « activation autorisée » séparément pour Paiement et WhatsApp.
+6. Compléter les tests de navigation, de non-duplication, de rôles, d'effets de désactivation et de confidentialité avant tout développement.
+
+### 17.7 État de cette livraison
+
+- Fichiers applicatifs consultés : `server/services/activations.js`, `public/js/owner/v-activations.js`, `server/routes/index.js`, `server/services/index.js`, `server/lib/modules.js`, `server/lib/account-rules.js`, `server/lib/payment-policy.js`, `server/lib/star-badge-policy.js`, `server/lib/consent-services.js`, `server/config.js`, `server/services/analytics.js`, `server/services/owner-center.js`, `public/js/owner/main.js`, `public/js/owner/v-customize.js`, `public/js/owner/v-modules.js`, `test/centre-activations.test.js`.
+- Documentation mise à jour : cette section TASK-021 et la ligne TASK-021 du backlog.
+- Code applicatif / SQL / migrations / variables / fournisseurs : **aucun changement**.
+- Tests : **non exécutés** dans cette livraison ; seule la lecture statique du test existant a été faite.
+- Base de production, Render, Neon, comptes réels et état des interrupteurs en production : **non consultés**.
+- PR, fusion et déploiement : **aucun**.
