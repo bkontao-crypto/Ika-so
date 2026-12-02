@@ -43,3 +43,11 @@
 
 
 - **Audit complémentaire §13.15 (branche audit/phase-0-security-policy-2026-12-02)** : `agency-subscriptions.updatePlan` permet de modifier le prix mensuel avec `economie.produits` seul, droit délégable et distinct de `economie.tarifs`; les routes commandes exigent `economie.paiements` / `economie.remboursements` (droits délégables) et exposent des données clients/financières ou une décision de remboursement ; `payments.manage` permet rapprochement/marquage remboursement pour ADMIN avec module payments délégué ; `offres.tarifs` est SUPER_ONLY mais reste individuellement accordable. Pièces annonceur : MODERATOR possible via agencies gate + moderation.review, lecture journalisée. Exports CSV/PDF Owner restent protégés par owner.stats SUPER_ONLY + NON_DELEGABLE. Revue statique seulement, aucun test dynamique ni code/SQL modifié. Voir §13.15 du rapport.
+
+## Synthèse de clôture du diagnostic statique — §13.16
+- Inventaire rapproché : 215 routes staff du routeur principal = 138 à garde déléguée + 77 à garde explicite ; matrices dans docs/etape-0.
+- Risques critiques Premium, Badge Étoile et Hub confirmés : MODERATOR passe le gate et les services Premium/Star Badge n'appliquent pas de garde interne suffisante.
+- Option A reste violée par des permissions financières accordables individuellement (payments.manage, offres.tarifs, economie.*) et par updatePlan qui modifie le prix via economie.produits seul. Slots SUPERADMIN sans slot et MFA fail-open restent des risques connus.
+- CI GitHub Actions tests #2306 sur head b9d42a4f86c2c60b032630d300a85732fd59c588 : npm ci, stamp-sw:check et npm test réussis ; 848 tests, 848 pass, 0 fail, 0 skipped.
+- Statut : diagnostic statique consolidé ; recette sécurité complète NON VALIDÉE car tests HTTP exhaustifs par rôle, tests MFA/slot négatifs, contrôle Render/Neon et restauration réelle non réalisés. Aucun code, SQL, migration, configuration, production, fusion ou déploiement modifié.
+- Suite : corrections P0 Premium/Badge/Hub, verrouillage des droits financiers Option A, slots SUPERADMIN, alignement délégations, tests HTTP complets, intégration PostgreSQL/restore, puis lots fonctionnels. Chaque correction exige une autorisation distincte.
