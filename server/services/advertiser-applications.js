@@ -166,8 +166,9 @@ export function createAdvertiserApplications({ db, accounts, notify = null, onAp
     /** Lecture d'une pièce par l'équipe : seulement un fichier réellement joint à cette demande ; chaque lecture est journalisée. */
     async viewDocument(staffId, applicationId, documentId) {
       await accounts.requirePermission(staffId, "moderation.review");
-      const rows = await db.query("select user_id, documents from ika_advertiser_applications where id = $1", [String(applicationId ?? "")]);
+      const rows = await db.query("select user_id, type, documents from ika_advertiser_applications where id = $1", [String(applicationId ?? "")]);
       if (!rows[0]) throw notFound("Demande introuvable.");
+      if (rows[0].type === "AGENCE") await accounts.requirePermission(staffId, "trust.agency_badge");
       const entry = (Array.isArray(rows[0].documents) ? rows[0].documents : []).find((d) => d.id === documentId);
       if (!entry) throw notFound("Pièce introuvable.");
       const files = await db.query("select mime_type, content from stored_files where id = $1", [entry.fileId]);
