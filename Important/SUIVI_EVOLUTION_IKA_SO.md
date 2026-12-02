@@ -405,3 +405,7 @@ Preuve : fichiers livrés.
 ## Vérification du cache après l'écran Mon profil (2 décembre 2026)
 - Le contrôle CI a détecté le cache service worker périmé après la modification de public/js/pages/account.js : version attendue ika-so-46503ffc6d.
 - public/sw.js a été restampé avec cette version. Le nouveau head doit encore confirmer npm run stamp-sw:check et l'ensemble des tests ; aucun résultat de CI n'est présumé.
+
+## Extension sécurité P0-19 — matrice HTTP ciblée (2 décembre 2026)
+- Tests route-level ajoutés pour documents privés Agence et Star Badge, blacklist et annuaire des comptes ; contrôles de délégation pour USER, MODERATOR, ADMIN sans délégation, ADMIN avec délégation ciblée et SUPERADMIN.
+- La couverture existante traite également paiements/remboursements, Premium, Requests Hub et notifications. La matrice complète des 215 routes staff reste à réaliser.
