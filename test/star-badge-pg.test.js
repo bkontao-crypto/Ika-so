@@ -24,7 +24,7 @@ test("badge Étoile : étapes tracées, décision, renouvellement cumulé, retra
     }
     const policy = { enabled: true, durationMonths: 12, retentionDays: 0, requiredSteps: [1, 2, 3] };
     const notes = []; const audit = [];
-    const svc = createStarBadge({ db, accounts: { requireActive: async () => ({}), requireVerifiedPhone: async () => ({}), requireStaff: async () => ({}) },
+    const svc = createStarBadge({ db, accounts: { requireActive: async () => ({}), requireVerifiedPhone: async () => ({}), requireStaff: async () => ({}), requirePermission: async () => ({}) },
       superadminSettings: { get: async () => policy, set: async () => {} }, requestsHub: { notifyStaff: async () => {} },
       moderationAudit: { log: async (who, e) => audit.push({ who, ...e }) }, notify: async (userId, n) => notes.push({ userId, ...n }) });
 
