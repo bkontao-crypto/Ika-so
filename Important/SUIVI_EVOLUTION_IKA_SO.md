@@ -361,5 +361,6 @@ Preuve : fichiers livrés.
 - L'envoi d'un nouveau RCCM invalide l'ancienne vérification jusqu'au contrôle du nouveau document ; un ancien justificatif ne peut pas réactiver le badge si un RCCM plus récent existe.
 - L'interface du candidat affiche l'état du RCCM et indique que les fonctionnalités professionnelles restent verrouillées.
 - Tests ajoutés pour les catégories, l'approbation agence, le remplacement de RCCM et l'accès HTTP aux formules agence.
+- Les demandes Premium au titre d'une agence, le centre de contrôle Premium, les imports CSV/XLSX, les profils publics, les fiches annonces, l'annuaire/SEO et les règles de contact centralisé vérifient également la catégorie AGENCY complète ; les badges publics ne sont pas affichés avant les deux validations.
 
 **État de vérification :** contrôles CI en cours sur le nouveau head au moment de la mise à jour. Aucune base réelle, migration réelle, production, Neon ou Render touchés. PR #134 maintenue en brouillon ; aucune fusion ni aucun déploiement.
