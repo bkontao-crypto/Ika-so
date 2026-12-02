@@ -20,3 +20,10 @@
 - Les demandes AGENCE ne peuvent être approuvées qu'avec trust.agency_badge et agency_verified_at non nul ; les MODERATOR restent exclus de cette décision.
 - CI sur le head avant cette mise à jour documentaire : deux exécutions du workflow tests en cours. Consulter le résultat final avant de déclarer la correction vérifiée.
 - Reste : revue des autres usages de display_role, tests HTTP plus larges sur les routes staff, recette navigateur/Android ; aucune fusion, aucun déploiement, aucune base réelle touchée.
+
+## Extension de l'audit Option C — usages indirects du statut Agence
+- Les services d'annuaire, de profil public, de fiches annonces, de SEO, de contact centralisé et de statistiques n'affichent plus le badge ou le nom d'agence vérifiée sur la seule présence de agency_verified_at : la demande AGENCE approuvée est également requise.
+- Le centre de contrôle Premium et les exceptions de certification utilisent le statut Agence complet ; les demandes Premium ne peuvent plus déclarer accountType=AGENCY sans catégorie AGENCY validée. Le formulaire masque cette option tant que le compte n'est pas validé.
+- Le tableau de bord Agence distingue un RCCM accepté d'une demande Agence encore en attente ; le profil/session expose un état de vérification explicite.
+- Tests ciblés ajoutés/ajustés pour le répertoire public et le parcours Premium. Le contrôle complet des 215 routes staff et la recette navigateur/Android restent à faire.
+- Le cache service worker doit être recalculé après les changements des fichiers publics ; CI du nouveau head à contrôler avant toute déclaration de réussite.
