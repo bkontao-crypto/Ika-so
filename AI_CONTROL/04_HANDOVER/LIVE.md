@@ -43,4 +43,4 @@
 - Branche active : `fix/p0-security-2026-12-02` ; PR #134 brouillon : https://github.com/bkontao-crypto/Ika-so/pull/134.
 - Code ciblé : gates Owner et hub, contrôles internes Premium/Badge Étoile, permissions financières non délégables, slot valide exigé pour tout privilège SUPERADMIN, MFA fail-closed lorsque la clé manque avec obligation active, et migration additive 117 avec rollback.
 - Aucun accès ni changement Neon/Render/production ; migration non exécutée ; PR non fusionnée ; aucun déploiement.
-- Tests ajoutés, CI en attente de vérification sur le dernier head. P0 non déclaré terminé tant que les contrôles ne sont pas réellement passés.
+- Workflow CI #2424 réussi sur le commit code/tests `2db9adf29cb2068adc3fbec9f922e5518815776e` : `npm ci` OK, `stamp-sw:check` OK, 853 tests réussis, 0 échec, 0 ignoré. Les commits postérieurs sont documentaires uniquement. La matrice HTTP exhaustive et la recette réelle restent à faire ; P0 non déclaré entièrement clôturé.
