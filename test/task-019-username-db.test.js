@@ -7,7 +7,7 @@ const skip = url ? false : "DATABASE_URL_TEST absent : test PostgreSQL ignoré."
 const outcome = async (p) => { try { return { ok: true, value: await p }; } catch (e) { return { ok: false, status: e.status, message: e.message }; } };
 
 test("TASK-019 : compte sans e-mail, @identifiant, e-mail et téléphone SMS vérifié", { skip }, async () => {
-  const dbName = new URL(url).pathname.replace(/^\\//, "");
+  const dbName = new URL(url).pathname.slice(1);
   assert.match(dbName, /test/i, "la base doit avoir « test » dans son nom");
   const { createDb } = await import("../server/db.js");
   const { migrate } = await import("../server/migrate.js");
