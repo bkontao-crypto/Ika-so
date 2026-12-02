@@ -16,7 +16,8 @@ Le diagnostic le plus récent est `AI_CONTROL/08_REPORTS/2026-12-02_AUDIT_INITIA
 | Architecture et modèle de données analytiques | `Important/ARCHITECTURE_ANALYTICS.md`, `Important/MODELE_DONNEES_ANALYTIQUES.md` |
 | Rôles, permissions, deux Superadmin, MFA | `Important/PLAN_ROLES_PERMISSIONS.md`, `docs/etape-1/MATRICE_DROITS.md` |
 | Décisions techniques, exploitation | `docs/decisions.md`, `docs/exploitation.md` |
-| Cartographie des routes et des rôles | `docs/etape-0/CARTOGRAPHIE_ROUTES_API_ROLES.md` |
+| Cartographie historique des routes et des rôles (11/11, à ne pas utiliser seule) | `docs/etape-0/CARTOGRAPHIE_ROUTES_API_ROLES.md` |
+| Cartographie actuelle des routes staff (02/12, audit statique en cours) | `docs/etape-0/CARTOGRAPHIE_ROUTES_STAFF_ACTUALISEE_2026-12-02.md` |
 
 ## Documents directeurs (hors dépôt)
 Les instructions permanentes, l'« Ordonnance générale d'exécution » (3 novembre 2026) et le protocole opérationnel sont dans le projet Claude « Depot IKA SO » (documents `Memoire`). Ils font foi pour la vision et les règles de travail.
