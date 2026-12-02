@@ -10,7 +10,12 @@ function build(rows = [], categories = []) {
 }
 const ok = { months: 1, accountType: "INDIVIDUAL", phone: "76 00 00 00", message: " Bonjour ", acceptTerms: true };
 
-test("demande Premium Agence : interdite tant que le compte n’a pas la catégorie AGENCY vérifiée", async () => {\n  const agency = { ...ok, accountType: "AGENCY" };\n  await assert.rejects(build().svc.create("u1", agency), /vérifié et approuvé/);\n  await assert.doesNotReject(build([], ["AGENCY"]).svc.create("u1", agency));\n});\ntest("demande Premium : champs obligatoires contrôlés côté serveur", async () => {
+test("demande Premium Agence : interdite tant que le compte n’a pas la catégorie AGENCY vérifiée", async () => {
+  const agency = { ...ok, accountType: "AGENCY" };
+  await assert.rejects(build().svc.create("u1", agency), /vérifié et approuvé/);
+  await assert.doesNotReject(build([], ["AGENCY"]).svc.create("u1", agency));
+});
+test("demande Premium : champs obligatoires contrôlés côté serveur", async () => {
   const { svc } = build();
   await assert.rejects(svc.create("u1", { ...ok, accountType: "X" }), /type de compte/);
   await assert.rejects(svc.create("u1", { ...ok, phone: "12" }), /téléphone/);
