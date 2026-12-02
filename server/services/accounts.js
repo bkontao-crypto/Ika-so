@@ -403,7 +403,7 @@ export function createAccounts(ctx) {
           await ctx.sendEmail({
             to: user.email,
             subject: "Réinitialisation de votre mot de passe " + brand(),
-            text: `Bonjour,\\n\\nVous avez demandé à changer votre mot de passe ${brand()}. Ouvrez ce lien (valable ${RESET_MINUTES} minutes, une seule fois) :\\n${link}\\n\\nSi vous n'êtes pas à l'origine de cette demande, ignorez ce message : votre mot de passe reste inchangé.\\n\\n—\\n${brand()}`,
+            text: `Bonjour,\n\nVous avez demandé à changer votre mot de passe ${brand()}. Ouvrez ce lien (valable ${RESET_MINUTES} minutes, une seule fois) :\n${link}\n\nSi vous n'êtes pas à l'origine de cette demande, ignorez ce message : votre mot de passe reste inchangé.\n\n—\n${brand()}`,
           });
         } else if (canSms) {
           await ctx.sendSms(profile.phone, `${brand()} : changez votre mot de passe (valable ${RESET_MINUTES} min) : ${link}`);
