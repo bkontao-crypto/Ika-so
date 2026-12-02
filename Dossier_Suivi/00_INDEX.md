@@ -19,6 +19,7 @@ Le diagnostic le plus récent est `AI_CONTROL/08_REPORTS/2026-12-02_AUDIT_INITIA
 | Cartographie historique des routes et des rôles (11/11, à ne pas utiliser seule) | `docs/etape-0/CARTOGRAPHIE_ROUTES_API_ROLES.md` |
 | Cartographie actuelle des routes staff (02/12, audit statique en cours) | `docs/etape-0/CARTOGRAPHIE_ROUTES_STAFF_ACTUALISEE_2026-12-02.md` |
 | Matrice des 138 routes staff à garde déléguée (02/12) | `docs/etape-0/MATRICE_ROUTES_STAFF_DELEGUEES_2026-12-02.md` |
+| Matrice des 77 routes staff à garde explicite (02/12) | `docs/etape-0/MATRICE_ROUTES_STAFF_GARDES_EXPLICITES_2026-12-02.md` |
 
 ## Documents directeurs (hors dépôt)
 Les instructions permanentes, l'« Ordonnance générale d'exécution » (3 novembre 2026) et le protocole opérationnel sont dans le projet Claude « Depot IKA SO » (documents `Memoire`). Ils font foi pour la vision et les règles de travail.
