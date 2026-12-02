@@ -31,14 +31,13 @@ export async function devenirPremiumPage() {
     return;
   }
 
-  const [access, offersRes, mine, advertiserProfile] = await Promise.all([
+  const [access, offersRes, mine] = await Promise.all([
     api("/me/center/access").catch(() => null),
     api("/offers").catch(() => ({ enabled: false, offers: [], manualMaxMonths: 3 })),
     api("/premium/requests/mine").catch(() => ({ request: null, policy: null })),
-    api("/me/advertiser-profile").catch(() => null),
   ]);
   const certified = Boolean(access?.certified);
-  const agencyVerified = advertiserProfile?.agencyVerified === true;
+  const agencyVerified = access?.agencyVerified === true;
   const premium = Boolean(access?.premium);
   const eligible = Boolean(access?.eligible);
   const phoneOk = Boolean(access?.phoneVerified); // numéro confirmé par un vrai SMS : obligatoire pour demander ou payer le Premium
