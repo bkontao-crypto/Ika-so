@@ -37,6 +37,14 @@
 - Diagnostic statique consolidé, mais Phase 0 non validée comme recette de sécurité complète. Aucun code/SQL/DB/Render/Neon/production modifié ; aucune fusion/déploiement. PR #133 reste en brouillon.
 - Plan après autorisation : P0 accès Premium/Badge/Hub et droits financiers ; slots SUPERADMIN ; cohérence Owner ; tests HTTP par rôle ; PostgreSQL/migrations/restore ; ensuite lots UX et métier.
 
+## Complément P0-08 — restauration contrôlée
+
+- `scripts/restore-check.sh` vérifie l'hôte et la base de l'URL, puis un marqueur enregistré dans le commentaire PostgreSQL avant toute création/suppression de base.
+- Après restauration, il affiche les nombres d'utilisateurs, profils, annonces, justificatifs et fichiers stockés.
+- Tests simulés de script réussis ; test PostgreSQL migration 117/rollback exact réussi.
+- CI #2470 : 861 tests réussis, 0 échec, 0 ignoré. Aucune restauration réelle, aucun accès Render/Neon.
+- Prochaine preuve : instance réellement jetable identifiée, marqueur posé, backup réel puis restore-check réel contrôlé.
+
 ## Complément de vérification HTTP — 2026-12-02
 
 - `test/p0-security-http.test.js` couvre les routes Premium et Badge, le filtrage du hub et les notifications Premium avec USER, MODERATOR, ADMIN sans délégation, ADMIN délégué et SUPERADMIN.
