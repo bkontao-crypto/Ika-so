@@ -17,7 +17,20 @@ async function scene() {
   const { createPermissionGrants } = await import("../server/services/permission-grants.js");
   const db = createDb(url);
   await migrate(db, () => {});
-  const accounts = createAccounts({ db, config: {} });
+  // Le test porte sur les octrois SQL ; il simule un slot valide pour l'acteur SUPERADMIN,
+  // tandis que le refus des profils sans slot est vérifié séparément dans superadmin-mfa-db.test.js.
+  const query = db.query.bind(db);
+  const accountDb = {
+    query: async (sql, params = []) => {
+      const rows = await query(sql, params);
+      if (sql.includes("select * from ika_profiles") && params[0] === ids.boss) {
+        return rows.map((row) => ({ ...row, superadmin_slot: "PRINCIPAL" }));
+      }
+      return rows;
+    },
+    transaction: db.transaction.bind(db),
+  };
+  const accounts = createAccounts({ db: accountDb, config: {} });
   const grants = createPermissionGrants({ db, accounts });
   const tag = `tgrant${Date.now()}`;
   const ids = { boss: `${tag}-boss`, boss2: `${tag}-boss2`, adm: `${tag}-adm`, mod: `${tag}-mod`, usr: `${tag}-usr` };
