@@ -115,3 +115,36 @@ Avant une désactivation ayant des effets sur d'autres modules ou des opération
 ## 9. Prochaine étape
 
 Poursuivre l'inventaire statique du Centre Superadmin et des contrôles existants, puis présenter la cartographie des modules et dépendances avant de proposer une maquette. Aucun développement ne commence sans l'accord correspondant du propriétaire.
+
+
+## 10. Premier inventaire statique du Centre des activations (02/12/2026)
+
+Sources examinées : `public/js/owner/v-activations.js`, `server/services/activations.js`, `server/routes/index.js`, `server/services/owner-delegations.js`, `Important/RAPPORT_AUDIT_OWNER_CONTROL.md` et l'audit actualisé Phase 0.
+
+### Constat vérifié dans le code consulté
+
+- Un écran **Centre des activations** existe déjà dans l'Owner Control Center ; il est décrit comme un regroupement des interrupteurs existants, pas comme un moteur général de configuration de modules.
+- Le service expose **15 interrupteurs** répartis dans 5 groupes : Modules (CRM, Premium), Communauté et annonces (Commentaires, Avis, Messagerie, Découvrir, Liens vidéo, Alertes, demande annonceur obligatoire), Paiements et badges (Paiement en ligne, Badge Étoile, WhatsApp décision Premium), Mesure et sécurité (Collecte d'audience, Journal de connexions), Services chez le visiteur (Préférences).
+- Chaque ligne a un contrôle Activer/Désactiver, une explication « si désactivé », et parfois un lien vers l'écran de réglage détaillé. Une confirmation est demandée avant la bascule.
+- Le service vérifie les prérequis avant certaines activations (fournisseur de paiement, configuration WhatsApp, variable d'environnement analytique). Les sous-fonctions ne sont pas encore présentées sous forme d'un parcours guidé commun.
+- Le panneau fournisseurs indique uniquement si les paramètres sont présents ; le texte de l'interface précise qu'aucune clé n'est affichée et qu'aucun envoi n'est testé à cet endroit.
+- L'historique de cet écran affiche les 30 dernières bascules faites depuis ce centre ; le code précise que les changements effectués sur les autres écrans n'y figurent pas.
+- Le code recense **10 éléments sans interrupteur** et **2 réglages sans effet complet**. Le service indique que cette liste n'est pas garantie exhaustive.
+- Les routes `GET/PUT /staff/owner/activations` délèguent la lecture et l'écriture au service `activations`, qui appelle `accounts.requireStaff(actorId, "SUPERADMIN")` pour l'aperçu et la modification. Le contrôle de rôle est donc appliqué dans le service, même si la route appelle d'abord `requireUser`.
+- Les accès aux autres modules Owner sont également protégés côté serveur par `requireOwnerModule` / `ownerDelegations.canAccess`. Cette couche d'accès aux modules est distincte des interrupteurs d'activation globale et des paramètres commerciaux.
+
+### Conséquences pour l'approche C
+
+1. **Ne pas remplacer le Centre des activations existant.** L'approche C doit l'améliorer en réutilisant les écritures des services d'origine, comme le fait déjà `activations.js`.
+2. Faire d'abord un inventaire exhaustif pour distinguer les vrais modules, les contrôles de sécurité/politique, les préférences navigateur et les options commerciales. Les 15 interrupteurs actuels ne doivent pas être renommés indistinctement « modules ».
+3. Regrouper dans une fiche de module les contrôles techniques nécessaires, mais conserver séparés les contrôles qui ont une portée métier ou juridique propre (par exemple l'obligation de demande annonceur, le journal de connexions, le consentement, la collecte analytique et le paiement en ligne).
+4. Ajouter l'assistant guidé seulement pour les prérequis réellement configurables ; distinguer présence de configuration, test technique et disponibilité réelle du fournisseur.
+5. Clarifier le périmètre et la complétude de l'historique : les changements faits ailleurs ne sont actuellement pas affichés dans cet historique.
+6. Ne pas rendre activables par ce nouvel écran les éléments recensés « sans interrupteur » avant analyse métier et validation du propriétaire.
+
+### Limites de cet inventaire
+
+- Lecture statique du code GitHub uniquement ; aucun écran n'a été ouvert dans un navigateur pendant cette étape.
+- Aucun appel API réel, test de fournisseur, test automatisé ou contrôle de base de production n'a été effectué.
+- La liste de 15 interrupteurs est celle de `server/services/activations.js` au commit consulté ; elle devra être revérifiée contre la branche de travail et les autres services avant conception finale.
+- Aucun code, SQL, paramètre, service externe ou état de production n'a été modifié.
