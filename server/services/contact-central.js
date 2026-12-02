@@ -31,7 +31,7 @@ export function createContactCentral({ db, superadminSettings, accounts, moderat
   async function categoryOf(ownerId) {
     const rows = await db.query(
       `select (p.premium_until is not null and p.premium_until > now()) as premium,
-              (p.agency_verified_at is not null and exists (select 1 from ika_advertiser_applications a where a.user_id = p.user_id and a.type = 'AGENCE' and a.status = 'APPROVED')) as agency,
+              (p.agency_verified_at is not null and coalesce((select a.status = 'APPROVED' from ika_advertiser_applications a where a.user_id = p.user_id and a.type = 'AGENCE' order by a.created_at desc limit 1), false)) as agency,
               (p.display_role = $2) as "proOwner",
               exists (select 1 from ika_advertiser_applications a where a.user_id = p.user_id and a.status = 'APPROVED') as advertiser
          from ika_profiles p where p.user_id = $1`,
