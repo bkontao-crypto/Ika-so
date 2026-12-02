@@ -130,6 +130,10 @@ test("TASK-016 : achat agence, prix mensuel × mois, avantages figés et transit
     );
     assert.equal(pausedCampaign.status, "PAUSED");
     assert.ok(pausedCampaign.pause_started_at, "le début de pause doit être enregistré");
+    await services.stats.setCampaignStatus(staff.id, pauseTarget, "PAUSED");
+    const [stillPaused] = await db.query("select pause_started_at from ika_campaigns where id = $1", [pauseTarget]);
+    assert.equal(new Date(stillPaused.pause_started_at).getTime(), new Date(pausedCampaign.pause_started_at).getTime(),
+      "un double appel de pause ne doit pas réinitialiser l'horodatage");
     const whilePaused = await services.stats.publicSponsored({ placement: "HOMEPAGE" });
     assert.ok(!whilePaused.some((campaign) => campaign.id === pauseTarget), "une campagne en pause ne doit pas être diffusée");
 
@@ -142,6 +146,16 @@ test("TASK-016 : achat agence, prix mensuel × mois, avantages figés et transit
       services.stats.updateCampaign(staff.id, pauseTarget, { endsAt: new Date(new Date(beforePause.ends_at).getTime() + 86400000).toISOString() }),
       (error) => error.status === 400 && /période.*gérée automatiquement/.test(error.message),
       "l'administration ne doit pas pouvoir modifier la durée contractuelle payée",
+    );
+    await db.query("update ika_campaigns set pause_started_at = null where id = $1", [pauseTarget]);
+    await assert.rejects(
+      services.stats.setCampaignStatus(staff.id, pauseTarget, "ACTIVE"),
+      (error) => error.status === 400 && /déjà en pause avant/.test(error.message),
+      "une ancienne pause sans horodatage doit être bloquée pour examen manuel",
+    );
+    await db.query(
+      "update ika_campaigns set pause_started_at = clock_timestamp() - interval '2 hours' where id = $1",
+      [pauseTarget],
     );
     await services.stats.setCampaignStatus(staff.id, pauseTarget, "ACTIVE");
     const [afterResume] = await db.query(
