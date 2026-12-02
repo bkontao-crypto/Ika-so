@@ -84,6 +84,8 @@ La maquette charge Tailwind depuis un CDN. Le dépôt dispose déjà d’un desi
 - Ajout de `public/css/ika-auth.css`, chargé depuis `public/index.html` (styles locaux, sans CDN).
 - Inscription avec @identifiant obligatoire, e-mail facultatif, téléphone malien, consentement, puis demande/validation OTP réelle.
 - Connexion multi-identifiant, MFA et Google OAuth réel conservés.
+- Écran de récupération et de nouveau mot de passe harmonisé avec le même thème visuel, sans changer les API `/auth/forgot` et `/auth/reset`.
+- La demande OTP ne modifie pas le rôle/profil existant : seul le numéro est transmis à `/me/otp`.
 - Les codes du mode DEMO ne sont montrés que si le serveur renvoie explicitement `demo: true`; ils ne sont jamais décrits comme une vérification SMS.
 - PR brouillon #112 ouverte : https://github.com/bkontao-crypto/Ika-so/pull/112.
 
