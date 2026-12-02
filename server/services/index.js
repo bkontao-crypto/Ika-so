@@ -82,7 +82,7 @@ export function createServices({ db, config, sendSms, paymentProvider, notifiers
   const properties = createProperties(ctx);
   const transactions = createTransactions({ db, accounts });
   const engagement = createEngagement(ctx, accounts, { alertsEnabled: async () => (await ruleExceptions.official()).alertsEnabled });
-  const imports = createImports(ctx, accounts, listings);
+  const imports = createImports(ctx, accounts, listings, () => monetization);
   const moderation = createModeration(ctx, accounts, engagement);
   const moderationAudit = createModerationAudit(ctx);
   const crm = createCrm(ctx);
