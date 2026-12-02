@@ -364,3 +364,14 @@ Preuve : fichiers livrés.
 - Les demandes Premium au titre d'une agence, le centre de contrôle Premium, les imports CSV/XLSX, les profils publics, les fiches annonces, l'annuaire/SEO et les règles de contact centralisé vérifient également la catégorie AGENCY complète ; les badges publics ne sont pas affichés avant les deux validations.
 
 **État de vérification :** contrôles CI en cours sur le nouveau head au moment de la mise à jour. Aucune base réelle, migration réelle, production, Neon ou Render touchés. PR #134 maintenue en brouillon ; aucune fusion ni aucun déploiement.
+
+
+## Complément P0-05 — cohérence des statuts Agence dérivés (2 décembre 2026)
+
+- Correction d'un défaut du centre Premium : les variables de certification Agence n'étaient pas définies dans le service d'accès ; elles sont désormais calculées à partir du justificatif accepté ET de la dernière demande Agence approuvée. Le critère RCCM transmis au moteur de certification est neutralisé tant que les deux conditions ne sont pas réunies.
+- Profil public : le badge « Agence vérifiée », le nom commercial et le critère de confiance ne sont plus dérivés de la seule présence de agency_verified_at ; l'approbation de la demande Agence la plus récente est également exigée.
+- Statistiques annonceur : les indicateurs agencyVerified et le nom public suivent désormais la même double validation.
+- Règle pure centralisée dans server/lib/account-category.js (isAgencyVerified) ; tests ajoutés dans test/account-category.test.js et test/advertiser-center.test.js.
+- Service worker : le contrôle de cohérence du cache est de nouveau valide sur le head 21b846528441c9f052630617edb43556e952b703 (version ika-so-4f09138bea). Les exécutions CI #2641 (push) et #2642 (pull_request) ont franchi npm ci et stamp-sw:check ; npm test était encore en cours au dernier contrôle. Les anciens échecs de stamp sur des heads précédents ne constituent pas le résultat du head courant.
+- Non exécuté : recette navigateur/Android, matrice complète des 215 routes staff, restauration réelle sur instance jetable, contrôle de MFA_ENCRYPTION_KEY en environnement, validation APDP.
+- Garde-fous maintenus : aucune fusion, aucun déploiement, aucune migration réelle, aucun accès ou changement Neon/Render/production.
