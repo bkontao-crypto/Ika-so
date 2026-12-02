@@ -104,7 +104,7 @@ const runListingExpiry = () => {
   if (expiryRunning) return;
   expiryRunning = true;
   services.listingExpiry.runDue()
-    .then((r) => { if (r.started || r.expired || r.archived || r.warned) logger.info("expirations_traitees", r); })
+    .then((r) => { if (r.started || r.expired || r.archived || r.warned || r.sponsoring?.paused || r.sponsoring?.resumed) logger.info("expirations_traitees", r); })
     .catch((error) => logger.error("expirations_echec", { error: String(error?.message ?? error) }))
     .finally(() => { expiryRunning = false; });
 };

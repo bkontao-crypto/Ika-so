@@ -72,7 +72,7 @@ test("archivage automatique : événement distingué de l'archivage manuel, jama
 test("verrou non obtenu : aucun traitement (instance concurrente)", async () => {
   const { db, svc } = make({ lock: false, expired: [{ id: "L4", owner_id: "U4", title: "x", expires_at: new Date(NOW) }] });
   const r = await svc.runDue();
-  assert.deepEqual(r, { started: 0, expired: 0, archived: 0, warned: 0 });
+  assert.deepEqual(r, { started: 0, expired: 0, archived: 0, warned: 0, sponsoring: { paused: 0, resumed: 0 } });
   assert.equal(events(db).length, 0);
 });
 
