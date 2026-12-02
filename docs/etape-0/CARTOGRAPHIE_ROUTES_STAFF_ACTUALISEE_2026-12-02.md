@@ -117,6 +117,12 @@ Ainsi, le plafond des emplacements est garanti, mais l'exclusivité des privilè
 
 Aucune donnée de production n'a été consultée. Aucune régularisation automatique n'est proposée sans décision du propriétaire.
 
+### Accès MODERATOR à l'Owner Control Center — contradiction de rôle
+- La matrice `docs/etape-1/matrice-owner-center.json` dit explicitement que les modérateurs et utilisateurs n'ont aucun accès à l'Owner Center.
+- Le code `ownerDelegations.accessFor` renvoie pourtant `{ role: "MODERATOR", modules: ["moderation"] }` au rôle MODERATOR.
+- `public/js/owner/main.js` charge le shell dès qu'un module est présent et affiche tout utilisateur non-SUPERADMIN comme « ADMIN · Modules délégués ». Un MODERATOR peut donc entrer dans le shell Owner Control Center avec le module moderation et y être présenté comme ADMIN.
+- La capacité de modération elle-même est légitime ; l'écart porte sur le conteneur Owner Center et l'étiquette du rôle. Décider si le modérateur doit disposer d'un espace de modération séparé (recommandé) ou d'un accès explicitement limité à ce shell, puis aligner la matrice, le service accessFor et l'interface.
+
 ## 6. Limites et travaux restants
 
 1. Établir une table route → service → garde métier → test HTTP négatif pour chacune des 215 routes, en traitant l'écart MODERATOR → restriction de compte.
