@@ -68,4 +68,5 @@
 - L'accès AGENCY exige demande Agence approuvée ET justificatif accepté. Le rôle affiché seul ne suffit pas.
 - Le code actuel de `account-category.js` et `monetization.categoriesOf` applique déjà cette double condition ; `agency-subscriptions.js` l'utilise comme garde des formules agence.
 - Test `monetisation-policy.test.js` actualisé pour vérifier déclaration seule, approbation seule, justificatif seul et cumul valide. CI à relancer sur le nouveau head.
-- Reste : affichage du statut candidat et extension des tests HTTP vers les API professionnelles ; P0-05 ne sera pas déclaré complètement vérifié avant ces contrôles.
+- Interface : `advertiser-apply.js` affiche l'état RCCM et précise que les fonctions professionnelles restent bloquées ; `listMine` renvoie le statut du dernier justificatif. Test de contrat ajouté. La recette navigateur n'a pas été exécutée.
+- Reste : matrice HTTP des API professionnelles et vérification navigateur ; P0-05 ne sera pas déclaré complètement vérifié avant ces contrôles.
