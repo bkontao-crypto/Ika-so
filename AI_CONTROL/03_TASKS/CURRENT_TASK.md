@@ -59,3 +59,8 @@
 - public/js/pages/account.js affiche le statut serveur DECLARED / PENDING_DOCUMENTS / PENDING_APPROVAL / REJECTED / VERIFIED. Le titre « Agence vérifiée » n'est plus utilisé pour les comptes non validés.
 - L'écran explique que les fonctions professionnelles restent bloquées jusqu'à la double validation et ne propose l'envoi du RCCM que si aucun justificatif accepté n'est enregistré.
 - Recette navigateur/Android non faite. Le service worker a été restampé (ika-so-46503ffc6d) car account.js fait partie du shell ; vérifier la CI du dernier commit.
+
+## P0-19 — extension de la couverture HTTP
+- Tests ajoutés pour les documents privés Agence et Star Badge, la blacklist et le module utilisateurs ; rôles testés : USER, MODERATOR, ADMIN sans délégation, ADMIN avec délégation ciblée et SUPERADMIN.
+- Les tests P0 existants couvrent les routes Premium, paiements/remboursements, Requests Hub, notifications et Star Badge.
+- La matrice complète des 215 routes staff reste ouverte ; aucune fusion ni aucun déploiement.
