@@ -1,3 +1,4 @@
+- Statut CI après compléments §13.12 : les commits documentaires ajoutés sur la branche ont déplacé son head après le run #2284 précédemment mentionné. Le statut d'un workflow associé au head le plus récent n'a pas été confirmé ; ne pas présenter #2284 comme validation du head courant.
 - Complément §13.12 : interrupteurs globaux de monétisation (`economie.modules`) et sauvegardes (`owner.stats`) correctement non délégables/SUPERADMIN-only ; catalogue et tarifs (`economie.produits`, `economie.tarifs`) restent délégables individuellement, à arbitrer selon Option A. Aucun test par rôle dédié trouvé pour ces octrois ; aucun script de restauration exécuté.
 # Carte de relais
 
