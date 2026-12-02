@@ -71,6 +71,16 @@ test("PostgreSQL : requirePermission avec de vraies lignes (accordée, expirée,
     assert.equal(await outcome(acc.requirePermission(ids.adm, "payments.manage")), "403:Réservé aux administrateurs.");
     assert.equal(await outcome(acc.requirePermission(ids.boss, "payments.manage")), "ok");
     assert.equal(await outcome(acc.requirePermission(ids.boss, "offres.tarifs")), "ok");
+    // Option A : toutes les permissions du système économique restent SUPERADMIN-only,
+    // même si un ADMIN dispose d'une délégation de module Owner ailleurs.
+    for (const code of [
+      "economie.modules", "economie.revenus", "economie.paiements", "economie.tarifs",
+      "economie.produits", "economie.commissions", "economie.retraits",
+      "economie.remboursements", "economie.partenaires", "economie.campagnes", "economie.rapports",
+    ]) {
+      assert.equal(await outcome(acc.requirePermission(ids.adm, code)), "403:Réservé aux administrateurs.", code);
+      assert.equal(await outcome(acc.requirePermission(ids.boss, code)), "ok", code);
+    }
     assert.equal(await outcome(acc.requirePermission(ids.usr, "moderation.review")), "403:Réservé à la modération.");
 
     // Les droits financiers sensibles ne sont plus accordables à un administrateur.
