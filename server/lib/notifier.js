@@ -39,7 +39,7 @@ export function createNotifier({ db, config, sendEmail = null, sendSms = null, s
       if (!u) return { skipped: "inconnu" };
       const out = {};
       const link = note.link?.startsWith("#") ? `${base}/${note.link}` : base || "";
-      if (sendEmail && u.email_enabled && EMAIL_KINDS.has(note.kind)) {
+      if (sendEmail && u.email && u.email_enabled && EMAIL_KINDS.has(note.kind)) {
         const key = `${userId}:${note.kind}`;
         if (now() - (sentEmail.get(key) ?? 0) >= HOUR) {
           sentEmail.set(key, now());
