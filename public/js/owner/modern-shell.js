@@ -13,13 +13,9 @@ const PANEL_ICONS = [
 ];
 const TAB_ICONS = { identity: "users", appearance: "grid", services: "shield", homepage: "home", header: "menu", layout: "list", footer: "file", seo: "search", logo: "sparkles", legal: "scroll", security: "lock" };
 
+// Décor du bandeau : une petite maison, discrète, dans le coin (ne recouvre ni les boutons ni les menus).
 function heroArt() {
-  const bar = (cls) => h("i", { class: cls });
-  return h("div", { class: "hero-art", "aria-hidden": "true" },
-    h("div", { class: "ha-win" },
-      h("div", { class: "ha-top" }, bar(""), bar(""), bar("")),
-      h("div", { class: "ha-body" }, h("div", { class: "ha-img" }), h("div", { class: "ha-lines" }, bar("l1"), bar("l2"), bar("l3"), h("b", { class: "ha-btn" })))),
-    h("div", { class: "ha-chip" }, ico("sparkles")));
+  return h("div", { class: "hero-art", "aria-hidden": "true" }, ico("home"));
 }
 
 const currentRoute = () => location.hash.replace(/^#\/?/, "").split("?")[0];
