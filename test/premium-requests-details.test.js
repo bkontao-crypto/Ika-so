@@ -35,6 +35,6 @@ test("annulation : seulement une demande en attente de l'annonceur", async () =>
 
 test("refus : le motif est obligatoire", async () => {
   const db = { async query() { return []; }, async transaction(fn) { return fn({ query: async () => [{ id: "pr_1", status: "PENDING", user_id: "u1" }] }); } };
-  const svc = createPremiumRequests({ db, accounts: {}, notify: null, superadminSettings: null, moderationAudit: null, payments: {} });
+  const svc = createPremiumRequests({ db, accounts: { requireStaff: async () => ({ staff_role: "SUPERADMIN" }) }, notify: null, superadminSettings: null, moderationAudit: null, payments: {} });
   await assert.rejects(svc.decide("s1", "pr_1", { action: "REJECT", note: "" }), /motif/);
 });
