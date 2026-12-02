@@ -66,6 +66,7 @@ export function createPremiumRequests({ requestsHub, db, accounts, notify, super
     /** L'annonceur demande le Premium pour 1 à maxMois mois. Refusé si le paiement en ligne est ouvert (il doit payer). */
     async create(userId, { months, accountType, phone, message, acceptTerms } = {}) {
       await accounts.requireActive(userId);
+      await accounts.requireVerifiedPhone(userId);
       const type = String(accountType ?? "");
       if (!ACCOUNT_TYPES.includes(type)) throw badRequest("Indiquez votre type de compte (agence, particulier ou autre).");
       if (type === "AGENCY") {
