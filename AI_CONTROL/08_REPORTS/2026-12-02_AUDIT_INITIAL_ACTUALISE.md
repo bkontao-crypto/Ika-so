@@ -69,11 +69,11 @@ Ces observations sont des constats de lecture et de tests automatisés ; elles n
 | P0-01 | Critique de gouvernance | Les documents de suivi ne reflètent plus l'état GitHub : `CURRENT_TASK.md` annonce encore TASK-016 active et PR #118 en brouillon alors que PR #118 est fusionnée ; les PR #121 à #124 sont aussi fusionnées | Réconcilier les statuts, commits, CI et prochaines tâches dans les fichiers de suivi |
 | P0-02 | Élevée | `Important/SUIVI.md` affiche une dernière mise à jour du 21/11/2026 ; l'audit initial historique date du 04/11/2026 | Maintenir un journal daté et un audit actualisé, sans supprimer l'historique |
 | P0-03 | Élevée | Les permissions nommées coexistent avec des contrôles historiques par rang ; la couverture exhaustive de chaque route n'est pas encore démontrée. Le commentaire de server/lib/permissions.js sur les codes 065 est périmé, mais les migrations 065 et le test permissions-db.test.js confirment leur présence attendue | Terminer la matrice route/service, vérifier les gardes de chaque opération sensible et corriger le commentaire documentaire périmé après revue |
-| P0-04 | Élevée | La migration 093 autorise explicitement des comptes SUPERADMIN supplémentaires sans emplacement, en attendant une régularisation manuelle | Vérifier les données et faire respecter exactement les deux titulaires/emplacements sans rétrograder ni supprimer un compte sans décision du propriétaire |
+| P0-04 | Critique | La migration 093 conserve les anciens comptes SUPERADMIN excédentaires avec superadmin_slot = NULL. Or accounts.requireStaff / requirePermission autorisent selon staff_role sans exiger un emplacement. Le plafond bloque les nouvelles promotions au-delà de deux, mais ne retire pas les droits d'un éventuel surplus historique. Les tests actuels vérifient les deux emplacements et la migration, pas le refus d'accès du surplus. | Contrôler les données réelles via procédure autorisée ; décider avec le propriétaire de la régularisation ; ajouter un test démontrant qu'un SUPERADMIN sans emplacement ne peut pas exercer les fonctions privilégiées, sans rétrogradation automatique ni suppression |
 | P0-05 | Élevée | Le choix Client/Propriétaire/Agence est présent dans l'interface, mais le schéma inspecté ne montre pas de champ de type de compte distinct ; le parcours passe par `display_role` et la demande annonceur | Définir et tester le résultat métier attendu pour chaque choix, y compris la persistance après rechargement et l'échec SMS |
-| P0-06 | Élevée | Le réglage MFA obligatoire est initialisé à false ; la configuration effective en production n'est pas accessible dans cet audit | Vérifier l'état réel du réglage, la clé de chiffrement et les comptes privilégiés avant toute mise en exploitation |
+| P0-06 | Élevée | La porte MFA staffGate retourne immédiatement si MFA_ENCRYPTION_KEY est absente ; l'obligation configurée ne bloque donc pas les comptes du personnel dans ce cas. Le code documente ce choix de disponibilité (fail-open), mais la présence de la clé et le réglage effectif en production ne sont pas vérifiés. | Vérifier la clé et le réglage en environnement autorisé ; décider si la production doit refuser le démarrage ou bloquer les accès privilégiés lorsque la clé manque |
 | P0-07 | Élevée | La collecte analytique reste partielle : identifiant visiteur, session et pays non alimentés ; la version du texte de consentement est marquée provisoire dans le code | Valider le périmètre légal et les indicateurs avant d'étendre la collecte |
-| P0-08 | Élevée | Aucune preuve récente de sauvegarde distante et de restauration de contrôle n'est présente dans les éléments vérifiés | Exécuter une sauvegarde et une restauration uniquement dans le cadre autorisé et sur cible jetable |
+| P0-08 | Élevée | Aucune preuve récente d'exécution de sauvegarde distante/restauration n'est présente. Le script restore-check.sh repose sur une confirmation textuelle mais ne vérifie pas techniquement que RESTORE_TEST_ADMIN_URL pointe vers un serveur jetable ; il crée puis supprime une base sur le serveur fourni. Après restauration, il contrôle surtout la présence d'au moins une table, pas les volumes de données métier ni les pièces jointes. | Ne jamais exécuter avant validation de la cible jetable ; renforcer la protection de cible et les contrôles de cohérence (annonces, utilisateurs, justificatifs, médias) avant de considérer la restauration comme recette validée |
 | P0-09 | Moyenne | Les tests CI sont verts mais ne remplacent pas les recettes navigateur, Android, SMS, WhatsApp et paiements réels | Organiser une recette contrôlée avec comptes et fournisseurs de test |
 | P0-10 | Moyenne | Documentation publique et technique partiellement périmée : README annonce deux dépendances alors que package.json en déclare trois ; plusieurs descriptions de l'authentification et du suivi sont dépassées | Harmoniser README, index du dossier de suivi, cartographie API, audit et procédures |
 | P0-11 | Élevée | Le démarrage serveur appelle automatiquement `migrate(db)` ; une mise en production peut donc appliquer les migrations en attente au démarrage | Avant tout déploiement, dresser la liste des migrations en attente, sauvegarder, tester et obtenir une autorisation distincte |
@@ -107,7 +107,24 @@ Les fusions ci-dessus sont des événements GitHub constatés ; ce rapport ne le
 - Vérifier la correspondance de tous les codes de permission et les migrations effectivement appliquées sur une base de test fraîche ; aucune lecture de la base de production n'est autorisée dans cet audit.
 - Vérifier les données réelles des titulaires Superadmin uniquement dans un environnement de test ou via une procédure explicitement autorisée.
 
-## 8. Limites de cet audit
+## 7 ter. Contrôles complémentaires — Superadmin, MFA et continuité
+
+### Superadmin : distinction entre emplacements et comptes réellement privilégiés
+- La migration 093 attribue PRINCIPAL et SECONDARY aux deux plus anciens comptes Superadmin, mais laisse un éventuel surplus avec staff_role = SUPERADMIN et superadmin_slot = NULL.
+- moderation.setStaffRole refuse une nouvelle promotion quand deux comptes Superadmin existent déjà. Cependant, accounts.requireStaff et accounts.requirePermission vérifient le rôle et le statut du compte, pas la présence d'un emplacement. Un surplus historique sans emplacement peut donc conserver les droits Superadmin.
+- Le test superadmin-mfa-db.test.js vérifie la promotion du deuxième titulaire, le refus d'un troisième et l'unicité des emplacements. Il ne démontre pas qu'un compte historique sans emplacement est privé des routes privilégiées.
+- Conclusion : « exactement deux emplacements » est garanti par l'index unique et le plafond de promotion ; « exactement deux comptes pouvant exercer les droits Superadmin » n'est pas encore garanti tant que les surplus historiques ne sont pas contrôlés et régularisés.
+
+### MFA : dépendance à la clé
+- mfa.staffGate retourne sans appliquer l'obligation lorsque MFA_ENCRYPTION_KEY est absente. C'est un comportement fail-open documenté pour éviter de bloquer l'inscription/connexion, mais cela signifie que l'obligation MFA ne protège pas le personnel si la clé n'est pas configurée.
+- La valeur mfa_required est initialisée à false par migration 093. La configuration réelle de production n'a pas été consultée ; aucune conclusion n'est tirée sur l'état actuellement actif.
+
+### Sauvegarde et restauration : limites des scripts
+- scripts/backup.sh réalise un dump PostgreSQL custom, vérifie sa lisibilité, le chiffre avec age, l'envoie vers la destination rclone et vérifie la copie distante. Aucun résultat récent d'exécution n'a été observé.
+- scripts/restore-check.sh exige une variable de confirmation explicite, mais ne valide pas techniquement l'identité/environnement du serveur RESTORE_TEST_ADMIN_URL avant CREATE DATABASE puis DROP DATABASE. Une URL de production pourrait donc être fournie par erreur ; ne pas lancer sans cible jetable confirmée.
+- Après restauration, le script vérifie la présence de tables, mais ne compare pas les nombres d'annonces, utilisateurs, justificatifs et médias. Une restauration qui s'ouvre ne prouve pas à elle seule la complétude métier.
+
+## 9. Limites de cet audit
 
 Non réalisés dans cette session :
 - connexion à la base de production ou lecture de ses données ;
@@ -119,7 +136,7 @@ Non réalisés dans cette session :
 - test de charge, test d'intrusion, exercice de restauration à partir d'une sauvegarde distante ;
 - lecture exhaustive de chaque ligne des 1 033 chemins du dépôt. L'audit a ciblé les règles, points d'entrée, services, migrations, tests, docs et zones de risque.
 
-## 9. Ordre de traitement proposé après validation du diagnostic
+## 10. Ordre de traitement proposé après validation du diagnostic
 
 1. **Clôturer la Phase 0 documentaire** : synchroniser `CURRENT_TASK.md`, `LIVE.md`, `Important/SUIVI.md`, backlog et cartographie avec l'état réel de GitHub.
 2. **Audit ciblé des comptes et accès** : matrice route par route, permissions nommées, rôles, deux emplacements Superadmin, MFA obligatoire et tests d'isolation.
@@ -129,6 +146,6 @@ Non réalisés dans cette session :
 6. **Recette fonctionnelle globale** : annonces, profils, messagerie, modération, Owner Center, paiements, notifications et appareils.
 7. Présenter les résultats et obtenir la validation de la Phase 1 (conception Superadmin) avant tout changement structurel non déjà autorisé.
 
-## 10. Décision et garde-fous
+## 11. Décision et garde-fous
 
 Conformément à l'article 25 de l'ordonnance, cette actualisation reste dans le périmètre de la **Phase 0 — audit**. Elle n'autorise aucune migration réelle, modification de données, modification Render/Neon, activation commerciale, fusion de PR ou déploiement. Les corrections de code et changements structurels seront présentés avec fichiers, risques, tests, sauvegarde et retour arrière, puis exécutés après validation du périmètre correspondant.
