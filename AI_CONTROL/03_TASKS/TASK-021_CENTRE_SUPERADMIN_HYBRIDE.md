@@ -380,3 +380,100 @@ Les six familles sont validées comme structure cible. Le détail de rattachemen
 - L'assistance guidée est conservée et renforcée comme couche d'accompagnement, sans duplication d'écran, de réglage ou de commande.
 - Suivi documentaire uniquement : aucun code applicatif, SQL, paramètre, fournisseur externe ou environnement de production modifié.
 - Aucune fusion, aucune publication de PR et aucun déploiement effectués.
+
+
+## 15. Maquette fonctionnelle consolidée — proposition V1 (02/12/2026)
+
+Cette maquette est un cadrage d'interface et de parcours, pas une implémentation. Elle respecte le choix des six familles et la règle d'un emplacement canonique par commande. Le rattachement ci-dessous est une **proposition de classement à confirmer** pendant la vérification des écrans et des propriétaires fonctionnels ; il n'autorise aucun déplacement de contrôle.
+
+### 15.1 Écran d'accueil du Centre des activations
+
+Structure proposée :
+
+- En-tête « Centre de contrôle — Activations » avec recherche de module et date de dernière vérification.
+- Bandeau d'état global : nombre de modules actifs, désactivés, configuration requise, bloqués par dépendance et non vérifiés. Les nombres sont calculés depuis les données réelles ; aucun chiffre fictif dans l'interface.
+- Six cartes de familles. Chaque carte affiche le nombre réel d'éléments, les états agrégés et un accès aux fiches. Les cartes ne contiennent **aucun interrupteur**.
+- Liste des modules de la famille sélectionnée : nom, objectif court, état en lecture seule, dépendance bloquante éventuelle, date du dernier contrôle et action « Ouvrir la fiche ».
+- Recherche globale qui mène à la fiche unique du module.
+- Historique global à construire à partir de la source d'audit canonique ; tant que l'historique transversal n'est pas complet, l'écran doit signaler explicitement son périmètre et ne pas le présenter comme exhaustif.
+
+### 15.2 Fiche unique d'un module ou d'une politique
+
+La fiche constitue l'unique emplacement de la commande principale, lorsqu'il s'agit bien d'un module activable. Elle contient :
+
+1. Identité, objectif, périmètre et famille.
+2. État actuel, date et nature du dernier contrôle.
+3. Commande principale unique « Activer / Désactiver » — absente pour les éléments qui sont seulement des politiques, des préférences individuelles ou des vues d'information sans commande globale.
+4. Pré requis et dépendances, avec état de chaque élément.
+5. Étapes de configuration automatique sûres, exécutées uniquement si elles sont déjà définies et sans modifier les règles métier.
+6. Réglages avancés en lecture descriptive et lien vers l'écran métier de référence ; aucun formulaire recopié.
+7. Fiche d'instruction complète, accessible dans un onglet/volet de la même fiche.
+8. Historique des actions, acteur, résultat et motif.
+9. Conséquences de la désactivation et opérations en cours, si applicables.
+10. Assistance guidée contextuelle lorsque l'intervention humaine est nécessaire.
+
+Les autres pages peuvent afficher un badge d'état en lecture seule et un lien « Gérer dans le Centre des activations », jamais une deuxième commande.
+
+### 15.3 Matrice de classement provisoire des 15 contrôles actuels
+
+| Contrôle actuellement recensé | Famille cible proposée | Nature à préserver | Emplacement de commande cible |
+|---|---|---|---|
+| CRM | Comptes et accès | Module fonctionnel | Fiche unique CRM |
+| Premium | Finances et offres | Module / offre de compte ; séparer technique et commercial | Fiche unique Premium, sans activer l'offre commerciale |
+| Commentaires | Annonces et communauté | Fonction communautaire | Fiche unique Commentaires |
+| Avis sur les annonceurs | Annonces et communauté | Fonction communautaire | Fiche unique Avis |
+| Messagerie | Annonces et communauté | Module ; coupure d'envoi sans supposer la suppression de lecture | Fiche unique Messagerie |
+| Découvrir | Annonces et communauté | Fonction + règles métier avancées | Fiche unique Découvrir |
+| Liens vidéo dans Découvrir | Annonces et communauté | Option avancée de Découvrir, pas un module autonome | Dans la fiche Découvrir ; aucune commande indépendante |
+| Alertes programmées | Services et notifications | Fonction de notification + quotas/durée | Fiche unique Alertes |
+| Demande « Devenir annonceur » obligatoire | Comptes et accès | Politique métier d'accès, pas un module | Fiche de politique dédiée, confirmation renforcée |
+| Paiement en ligne | Finances et offres | Fonction financière sensible, distincte de la monétisation | Fiche unique Paiement en ligne |
+| Badge Étoile | Vérification et confiance | Service de vérification avec workflow et paramètres | Fiche unique Badge Étoile |
+| WhatsApp décision Premium | Services et notifications | Canal externe rattaché à Premium, pas un module autonome | Fiche Premium / notification WhatsApp selon la source de vérité à confirmer ; aucun second interrupteur |
+| Collecte d'audience | Pilotage et sécurité | Fonction analytique soumise aux deux verrous existants et au consentement | Fiche unique Analytique |
+| Journal de connexions | Pilotage et sécurité | Contrôle de sécurité / traçabilité | Fiche unique Journal de connexions |
+| Préférences visiteurs | Pilotage et sécurité | Paramètre du service de consentement, distinct des choix individuels | Fiche unique Préférences et consentement |
+
+**Point à résoudre avant maquette finale :** WhatsApp décision Premium est actuellement stocké dans les règles de compte et présenté comme un interrupteur séparé. Il faut déterminer si la commande unique sera rattachée à la fiche Premium ou à la fiche Notifications, en respectant la source de vérité existante et sans conserver deux commandes. Ce choix ne sera pas deviné.
+
+### 15.4 Exemple de fiche d'instruction — Paiement en ligne
+
+Cet exemple montre le niveau de détail attendu ; les chemins exacts des écrans métier seront renseignés après vérification des vues et routes correspondantes.
+
+- **But :** permettre le paiement en ligne lorsque le fournisseur et le cadre commercial ont été dûment configurés et autorisés.
+- **Commande unique :** fiche « Paiement en ligne » du Centre des activations.
+- **Séparation obligatoire :** activer techniquement le module ne valide ni une offre payante, ni une commission, ni un abonnement, ni l'ouverture de paiements réels.
+- **Étape 1 — Lire les prérequis :** fournisseur prévu, environnement de test, paramètres requis, permissions et dépendances.
+- **Étape 2 — Ouvrir la configuration officielle :** suivre le lien vers l'écran métier existant ; ne pas recopier les champs dans le Centre.
+- **Étape 3 — Enregistrer les paramètres :** utiliser le mécanisme sécurisé existant ; ne jamais afficher les secrets après sauvegarde.
+- **Étape 4 — Vérifier la configuration :** distinguer paramètre présent, authentification réussie, connectivité et transaction de test. Le contrôle actuellement recensé vérifie seulement la présence de PAYMENT_PROVIDER ; il ne prouve pas l'authentification ni le fonctionnement du paiement.
+- **Étape 5 — Corriger les prérequis manquants :** l'assistant explique l'erreur et renvoie vers l'écran de référence. Le module reste inactif si le contrôle requis échoue.
+- **Étape 6 — Confirmer l'activation technique :** confirmation explicite après les vérifications prévues. Toute ouverture commerciale ou transaction réelle requiert une décision distincte du propriétaire.
+- **Étape 7 — Contrôler après activation :** vérifier les parcours autorisés en environnement de test, les retours serveur, les journaux et les erreurs.
+- **Étape 8 — Désactiver :** expliquer l'effet sur les nouveaux paiements et les opérations déjà initiées ; ne pas interrompre ni altérer une transaction en cours sans règle métier vérifiée.
+- **Preuves à conserver :** résultat et date de chaque contrôle, acteur, environnement (test/production), référence non secrète, état avant/après et éventuelles limites.
+- **État connu à ce stade :** la présence de la variable fournisseur est contrôlée dans le code recensé ; authentification/connectivité et paiement de test non démontrés par ce contrôle. L'état réel de production n'a pas été vérifié.
+
+### 15.5 Fiche d'instruction type — champs obligatoires pour les 15 entrées
+
+Chaque fiche sera produite à partir du modèle suivant : identité et famille ; nature du contrôle ; emplacement canonique unique ; lien de réglage métier ; état réel et preuve ; prérequis ; dépendances et ordre ; étapes automatisées ; étapes manuelles ; assistant et champs manquants ; vérifications et tests ; procédure d'activation ; effets et confirmations ; désactivation et opérations en cours ; permissions serveur ; audit ; erreurs et dépannage ; non-régression ; version et statut de vérification.
+
+### 15.6 Points d'attention visuels et ergonomiques
+
+- Ne pas transformer les six familles en six nouveaux menus parallèles dans la navigation Owner générale.
+- Ne pas afficher les 15 contrôles comme 15 interrupteurs sur l'accueil.
+- Ne pas multiplier les interrupteurs pour les options internes ; les présenter comme options documentées dans la fiche parente si leur nature le permet.
+- Distinguer visuellement les modules activables des politiques métier, contrôles de sécurité, préférences de consentement et options de canal.
+- Utiliser les états « configuration requise », « prêt — contrôle effectué », « désactivé », « bloqué » et « non vérifié » ; ne pas employer « prêt » sans preuve.
+- Prévoir affichage responsive, navigation clavier, libellés explicites et confirmations accessibles.
+- Aucun chiffre, taux de réussite, fournisseur « opérationnel » ou historique exhaustif ne doit être simulé dans la maquette.
+
+### 15.7 Validation et limites
+
+- Six familles : validées par le propriétaire.
+- Règle anti-doublons et fiche d'instruction par module : validées comme exigences.
+- Classement détaillé des 15 contrôles : proposition de travail, pas encore validée.
+- Emplacements canoniques, liens exacts et source de vérité WhatsApp : à vérifier dans les vues/services.
+- Maquette : cadrage documentaire seulement ; aucun écran applicatif ni code modifié.
+- Aucun test automatisé, appel fournisseur, contrôle de base réelle ou recette navigateur exécuté dans cette étape.
+- Aucune fusion, PR ou mise en production.
