@@ -6,9 +6,9 @@ Source : `server/routes/index.js`
 
 ## Objet et limites
 
-Cette extraction recense les routes `/staff/*` dont le bloc contient explicitement `requireOwnerGate`, `requireOwnerModule`, `requirePermission` ou `requireStaff`. Les gardes de service supplémentaires ne sont pas toutes représentées dans la colonne garde. La présence d'une garde de route ne prouve pas que le service applique le bon niveau de droit ; les services doivent être vérifiés séparément.
+Cette extraction recense les 77 déclarations de routes `/staff/*` dont le bloc contient explicitement `requireOwnerGate`, `requireOwnerModule`, `requirePermission` ou `requireStaff`. Les gardes de service supplémentaires ne sont pas toutes représentées dans la colonne garde. La présence d'une garde de route ne prouve pas que le service applique le bon niveau de droit ; les services doivent être vérifiés séparément.
 
-La matrice des routes à garde déléguée est dans `MATRICE_ROUTES_STAFF_DELEGUEES_2026-12-02.md`. Les deux documents réunis couvrent l'inventaire du routeur principal, mais ne constituent pas encore une preuve de test HTTP sur chaque route.
+La matrice des 138 routes à garde déléguée est dans `MATRICE_ROUTES_STAFF_DELEGUEES_2026-12-02.md`. Les deux documents réunis couvrent l'inventaire du routeur principal, mais ne constituent pas encore une preuve de test HTTP sur chaque route.
 
 ## Routes
 
@@ -24,6 +24,10 @@ La matrice des routes à garde déléguée est dans `MATRICE_ROUTES_STAFF_DELEGU
 | 796 | POST | `/staff/discover/:id/hide` | `requireOwnerGate(moderation)` | `services.discover.hide` |
 | 797 | POST | `/staff/discover/:id/dismiss` | `requireOwnerGate(moderation)` | `services.discover.dismiss` |
 | 803 | POST | `/staff/discover/:id/restore` | `requireOwnerGate(moderation)` | `services.discover.restore` |
+| 1021 | GET | `/staff/superadmin-settings` | `requireStaff(requireUser(req)` | `accounts.requireStaff`, `superadminSettings.getAll` |
+| 1026 | GET | `/staff/superadmin-settings/:key` | `requireStaff(requireUser(req)` | `accounts.requireStaff`, `superadminSettings.get` |
+| 1032 | PUT | `/staff/superadmin-settings/:key` | `requireStaff(staffId, "SUPERADMIN")` | `accounts.requireStaff`, `superadminSettings.set`, `moderationAudit.log` |
+| 1068 | GET | `/staff/requests-hub` | `requireStaff(userId, "MODERATOR")` | `services.accounts.requireStaff`, `services.requestsHub.summary` |
 | 1084 | GET | `/staff/star-badge-settings` | `requireOwnerGate(trust)` | `starBadge.settings` |
 | 1085 | PUT | `/staff/star-badge-settings` | `requireOwnerGate(trust)` | `starBadge.saveSettings` |
 | 1086 | GET | `/staff/star-badge-requests` | `requireOwnerGate(trust)` | `starBadge.listForStaff` |
@@ -43,7 +47,10 @@ La matrice des routes à garde déléguée est dans `MATRICE_ROUTES_STAFF_DELEGU
 | 1143 | POST | `/staff/offers/:id` | `requireOwnerGate(payments)` | `payments.setOffer` |
 | 1144 | GET | `/staff/payments/reconcile` | `requireOwnerGate(payments)` | `payments.reconcile` |
 | 1145 | POST | `/staff/payments/:id/refund` | `requireOwnerGate(payments)` | `payments.markRefunded` |
+| 1167 | GET | `/staff/site-footer` | `requirePermission(requireUser(req)` | `accounts.requirePermission`, `siteHeader.getFooter` |
+| 1246 | GET | `/staff/moderation-audit.pdf` | `requireStaff(requireUser(req)` | `accounts.requireStaff`, `moderationAudit.list`, `res.send` |
 | 1255 | GET | `/staff/queue` | `requireOwnerGate(moderation)` | `moderation.queue` |
+| 1257 | GET | `/staff/moderation-audit` | `requireStaff(requireUser(req)` | `accounts.requireStaff`, `moderationAudit.list` |
 | 1270 | GET | `/staff/owner/dashboard` | `requireOwnerModule(dashboard)` | `ownerCenter.dashboard` |
 | 1273 | GET | `/staff/owner/users` | `requireOwnerModule(users)` | `userCenter.directory` |
 | 1274 | GET | `/staff/owner/users/aggregates` | `requireOwnerModule(users)` | `userCenter.aggregates` |
@@ -52,6 +59,7 @@ La matrice des routes à garde déléguée est dans `MATRICE_ROUTES_STAFF_DELEGU
 | 1292 | POST | `/staff/owner/users/:id/rule-exceptions` | `requireOwnerGate(users)` | `services.ruleExceptions.grant` |
 | 1293 | POST | `/staff/owner/users/:id/premium-unlimited` | `requireOwnerGate(users)` | `services.ruleExceptions.setPremiumUnlimited` |
 | 1294 | POST | `/staff/rule-exceptions/:id/revoke` | `requireOwnerGate(users)` | `services.ruleExceptions.revoke` |
+| 1297 | GET | `/staff/rules` | `requireStaff(requireUser(req)` | `accounts.requireStaff`, `services.ruleExceptions.official`, `Object.entries` |
 | 1336 | GET | `/staff/owner/activity` | `requireOwnerModule(activity)` | `ownerCenter.feed` |
 | 1411 | GET | `/staff/owner/observatory` | `requireOwnerModule(observatory)` | `observatory.report` |
 | 1412 | GET | `/staff/owner/overview` | `requireOwnerModule(overview)` | `stats.ownerOverview` |
