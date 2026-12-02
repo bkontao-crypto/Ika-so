@@ -47,6 +47,7 @@ export async function loginPage() {
   let otpMessage = "";
   let working = false;
   let usernameManuallyEdited = false;
+  let registrationTarget = "";
   const root = h("div", { class: "ika-auth-page" });
 
   const goNext = () => go(next);
@@ -159,6 +160,12 @@ export async function loginPage() {
         h("p", { class: "ika-auth-footnote" }, "Le numéro de téléphone peut être vérifié par SMS depuis votre compte. Seul un numéro vérifié par SMS permet la récupération par téléphone."));
     } else {
       let suggestionIndex = 0;
+      const accountType = h("select", { class: "ika-auth-input", name: "accountType", required: true },
+        h("option", { value: "CLIENT" }, "Client — je cherche une maison ou un terrain"),
+        h("option", { value: "OWNER" }, "Propriétaire — je souhaite proposer un bien"),
+        h("option", { value: "AGENCY" }, "Agence immobilière"));
+      const accountTypeField = h("label", { class: "ika-auth-field" },
+        h("span", null, "Je m'inscris en tant que :"), accountType);
       const nameField = input("Nom complet ou de votre agence", "name", {
         type: "text", autocomplete: "name", placeholder: "Votre nom et prénom", required: true,
         onInput: (event) => { if (!usernameManuallyEdited) applyUsernameSuggestion(event.target.value, false); }
@@ -194,6 +201,7 @@ export async function loginPage() {
         if (working) return;
         const data = new FormData(form);
         const name = String(data.get("name") ?? "").trim();
+        const selectedAccountType = String(data.get("accountType") ?? "CLIENT");
         const username = String(data.get("username") ?? "").trim().replace(/^@/, "").toLowerCase();
         const phone = String(data.get("phone") ?? "").trim();
         const email = String(data.get("email") ?? "").trim();
@@ -212,6 +220,9 @@ export async function loginPage() {
         try {
           // La case unique vaut acceptation des conditions. Les statistiques facultatives restent désactivées par défaut.
           let body = { name, username, email: email || null, password, acceptTerms: true, dataConsent: "essential" };
+          registrationTarget = selectedAccountType === "AGENCY"
+            ? "/devenir-annonceur?type=agence"
+            : selectedAccountType === "OWNER" ? "/devenir-annonceur?type=particulier" : "";
           const ref = pendingReferral();
           if (ref) body = { ...body, referralCode: ref, referralOrigin: "LINK" };
           await api("/auth/register", { method: "POST", body });
@@ -226,6 +237,7 @@ export async function loginPage() {
           if (S.user) { step = "otp"; draw(); }
         } finally { working = false; }
       } },
+        accountTypeField,
         nameField,
         usernameField,
         input("Téléphone malien (+223)", "phone", { type: "tel", autocomplete: "tel", placeholder: "+223 70 00 00 00", required: true }),
@@ -267,7 +279,8 @@ export async function loginPage() {
         await refreshSession();
         if (result.verifiedBySms) toast("Votre numéro est vérifié par SMS.");
         else toast("Code validé en mode démonstration : le numéro n'est pas certifié par SMS.", true);
-        goNext();
+        if (registrationTarget) go(registrationTarget);
+        else goNext();
       } catch (error) { fail(error); setBusy(button, false, "Vérifier le code"); }
     } },
       input("Code de vérification à 6 chiffres", "code", { type: "text", inputmode: "numeric", autocomplete: "one-time-code", maxlength: "6", pattern: "[0-9]{6}", placeholder: "••••••", required: true }));
@@ -281,7 +294,7 @@ export async function loginPage() {
       form,
       sendAgain,
       h("p", { class: "ika-auth-footnote" }, "Sans validation SMS, le numéro ne sera pas certifié et la récupération par téléphone ne sera pas disponible."),
-      h("button", { type: "button", class: "ika-auth-skip", onClick: goNext }, "Continuer sans vérification"));
+      h("button", { type: "button", class: "ika-auth-skip", onClick: () => registrationTarget ? go(registrationTarget) : goNext() }, "Continuer sans vérification"));
   }
 
   draw();
