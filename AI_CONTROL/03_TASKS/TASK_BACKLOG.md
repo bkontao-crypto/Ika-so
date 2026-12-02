@@ -59,6 +59,13 @@ Source : `ETAT_REPRISE_AGENT.md`, section 3 (points ouverts de la Phase 4, de la
 
 - **TASK-020 — compléments §13.16 :** inventaire des 215 routes du routeur principal rapproché (138 déléguées + 77 explicites). Confirmation critique des accès MODERATOR aux dossiers Premium/Badge Étoile/Hub par le gate Owner et de l'absence de garde interne suffisante dans premium-requests / star-badge. Droits financiers individuellement délégables incompatibles avec Option A, notamment payments.manage/offres.tarifs/economie.* et updatePlan avec economie.produits seul. CI #2306 : 848/848 tests réussis, 0 échec, 0 ignoré. Diagnostic statique consolidé ; recette sécurité exhaustive encore non validée (tests HTTP par rôle, Render/Neon, restore réel non exécutés). Corrections P0 à proposer après autorisation distincte.
 
+## TASK-022 — Mise à jour de la matrice HTTP (2026-12-02)
+
+- Test ajouté : `test/p0-security-http.test.js`.
+- Couvre Premium, Badge Étoile, le filtrage du hub et les notifications Premium avec USER, MODERATOR, ADMIN sans délégation, ADMIN délégué et SUPERADMIN.
+- CI #2448 : 856 tests réussis, 0 échec, 0 ignoré ; npm ci et stamp-sw:check réussis.
+- Reste à étendre aux 215 routes staff, notamment paiements, remboursements, pièces privées, sanctions et comptes restreints/bannis.
+
 ## TASK-022 — Corrections P0 sécurité (autorisée le 2026-12-02)
 
 - Statut : EN COURS — PR #134 en brouillon.
