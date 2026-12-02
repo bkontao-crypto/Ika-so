@@ -22,17 +22,14 @@ const input = (label, name, attrs = {}) => h("label", { class: "ika-auth-field" 
   h("span", null, label),
   h("input", { class: "ika-auth-input", name, ...attrs }));
 const passwordInput = (label, name, autocomplete) => {
-  const field = input(label, name, { type: "password", autocomplete, required: true, minlength: "8" });
-  const control = field.querySelector("input");
+  const control = h("input", { class: "ika-auth-input", name, type: "password", autocomplete, required: true, minlength: "8" });
   const toggle = h("button", { type: "button", class: "ika-auth-password-toggle", "aria-label": "Afficher le mot de passe", onClick: () => {
     const show = control.type === "password";
     control.type = show ? "text" : "password";
     toggle.textContent = show ? "Masquer" : "Afficher";
     toggle.setAttribute("aria-label", show ? "Masquer le mot de passe" : "Afficher le mot de passe");
   } }, "Afficher");
-  const wrap = h("span", { class: "ika-auth-password-wrap" }, control, toggle);
-  field.replaceChild(wrap, control);
-  return field;
+  return h("label", { class: "ika-auth-field" }, h("span", null, label), h("span", { class: "ika-auth-password-wrap" }, control, toggle));
 };
 
 export async function loginPage() {
