@@ -51,3 +51,12 @@
 - CI GitHub Actions tests #2306 sur head b9d42a4f86c2c60b032630d300a85732fd59c588 : npm ci, stamp-sw:check et npm test réussis ; 848 tests, 848 pass, 0 fail, 0 skipped.
 - Statut : diagnostic statique consolidé ; recette sécurité complète NON VALIDÉE car tests HTTP exhaustifs par rôle, tests MFA/slot négatifs, contrôle Render/Neon et restauration réelle non réalisés. Aucun code, SQL, migration, configuration, production, fusion ou déploiement modifié.
 - Suite : corrections P0 Premium/Badge/Hub, verrouillage des droits financiers Option A, slots SUPERADMIN, alignement délégations, tests HTTP complets, intégration PostgreSQL/restore, puis lots fonctionnels. Chaque correction exige une autorisation distincte.
+
+## Corrections P0 autorisées — 2026-12-02
+
+- Autorisation explicite reçue : « autorise les corrections P0 d’IKA SÔ sur une branche dédiée, sans fusion ni déploiement. »
+- Branche dédiée : `fix/p0-security-2026-12-02`. PR #134 ouverte en brouillon vers `main` : https://github.com/bkontao-crypto/Ika-so/pull/134.
+- Modifications engagées : gate Owner refuse MODERATOR hors `moderation`; traitements Premium et historique exigent SUPERADMIN au niveau service ; Badge Étoile sépare revue ADMIN habilité et décision/réglages/révocation/purge SUPERADMIN ; droits `payments.manage`, `premium.decide`, `offres.tarifs` et `economie.*` sont non délégables, et `payments.manage` est retirée du rôle ADMIN.
+- Migration additive 108 et rollback préparés. Migration non exécutée ; aucune base, Neon, Render, production, donnée ou configuration externe touchée.
+- Tests ajoutés/actualisés : gardes Premium/Badge, Owner gate par rôle, permissions applicatives et test PostgreSQL. CI du head de la PR pas encore confirmée ; aucun résultat de test ne doit être annoncé avant le workflow.
+- Restent à vérifier avant de considérer P0 clos : tests automatiques complets, cohérence migration/code sur PostgreSQL jetable, contrôle des routes HTTP par rôle, et revue des cas d'accès historiques. Aucune fusion ni aucun déploiement sans nouvelle autorisation.
