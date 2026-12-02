@@ -95,3 +95,7 @@ Source : `ETAT_REPRISE_AGENT.md`, section 3 (points ouverts de la Phase 4, de la
 - Extension P0-05 : un nouveau dépôt RCCM efface l'ancienne vérification jusqu'au contrôle ; seul le justificatif le plus récent peut rétablir le badge. L'import CSV/XLSX et les demandes Premium au titre d'une agence exigent la catégorie AGENCY. Les badges publics, pages SEO d'agence, profils, annuaire, règles de contact centralisé et critères de certification Premium exigent aussi les deux validations. Les tests HTTP couvrent /me/agency-plans et /me/import ; tests service couvrent l'approbation, le remplacement du RCCM et le type de demande Premium.
 - À faire : recette navigateur, matrice HTTP complète des 215 routes staff et revue des autres usages de `display_role` hors Monetization Manager.
 - Hors périmètre : validation juridique du RCCM, recette production, migration ou activation commerciale.
+
+## Précision P0-05 — dernière demande Agence
+- La dernière demande AGENCE fait foi : une demande plus récente en attente, refusée ou nécessitant des informations retire la catégorie AGENCY, même si un ancien dossier était approuvé.
+- Les surfaces publiques et les fonctions commerciales utilisent le même état serveur : dernière demande approuvée ET RCCM accepté.
