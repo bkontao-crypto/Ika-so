@@ -48,6 +48,7 @@ export async function loginPage() {
   let working = false;
   let usernameManuallyEdited = false;
   let registrationTarget = "";
+  let registrationDisplayRole = "";
   const root = h("div", { class: "ika-auth-page" });
 
   const goNext = () => go(next);
@@ -225,6 +226,9 @@ export async function loginPage() {
           registrationTarget = selectedAccountType === "AGENCY"
             ? "/devenir-annonceur?type=agence"
             : selectedAccountType === "OWNER" ? "/devenir-annonceur?type=particulier" : "";
+          registrationDisplayRole = selectedAccountType === "AGENCY"
+            ? "Agence immobilière"
+            : selectedAccountType === "OWNER" ? "Propriétaire direct" : "";
           const ref = pendingReferral();
           if (ref) body = { ...body, referralCode: ref, referralOrigin: "LINK" };
           await api("/auth/register", { method: "POST", body });
@@ -258,7 +262,10 @@ export async function loginPage() {
     step = "otp";
     draw();
     try {
-      const result = await api("/me/otp", { method: "POST", body: { phone: otpPhone } });
+      const result = await api("/me/otp", {
+        method: "POST",
+        body: { phone: otpPhone, ...(registrationDisplayRole ? { displayRole: registrationDisplayRole } : {}) }
+      });
       otpDemoHint = result.demo ? String(result.hint ?? "") : "";
       otpMessage = result.message ?? (result.demo ? "Mode démonstration : aucun SMS réel n'a été envoyé." : "Code envoyé par SMS.");
       draw();
