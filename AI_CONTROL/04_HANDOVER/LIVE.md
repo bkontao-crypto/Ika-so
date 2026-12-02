@@ -1,3 +1,4 @@
+- Complément §13.12 : interrupteurs globaux de monétisation (`economie.modules`) et sauvegardes (`owner.stats`) correctement non délégables/SUPERADMIN-only ; catalogue et tarifs (`economie.produits`, `economie.tarifs`) restent délégables individuellement, à arbitrer selon Option A. Aucun test par rôle dédié trouvé pour ces octrois ; aucun script de restauration exécuté.
 # Carte de relais
 
 - Statut : Phase 0 — audit initial actualisé, documentation seulement ; aucune modification du code applicatif.
