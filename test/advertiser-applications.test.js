@@ -91,7 +91,7 @@ test("agence : un modérateur ne peut pas approuver le compte avec la seule perm
 
 test("agence : approbation refusée sans RCCM accepté, puis autorisée à un ADMIN habilité", async () => {
   const makeDb = (verified, verifiedName = "Agence Test") => fakeDb([
-    [/select \* from ika_advertiser_applications/, () => [{ id: "a1", user_id: "u1", type: "AGENCE", status: "PENDING", display_role_requested: "Agence immobilière" }]],
+    [/select \* from ika_advertiser_applications/, () => [{ id: "a1", user_id: "u1", type: "AGENCE", status: "PENDING", display_role_requested: "Agence immobilière", data: { agencyName: "Agence Test" } }]],
     [/select agency_verified_at, agency_name from ika_profiles/, () => [{ agency_verified_at: verified ? new Date() : null, agency_name: verifiedName }]],
   ]);
   const accounts = staffAccounts({ requirePermission: async (_id, permission) => {
