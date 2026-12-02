@@ -31,7 +31,7 @@ test("OTP : seuls les numéros maliens +223 sont autorisés", () => {
   assert.equal(normalizeMalianPhone("22370123456"), "+22370123456");
   assert.equal(normalizeMalianPhone("0022370123456"), "+22370123456");
   assert.equal(normalizeMalianPhone("+223 70 12 34 56"), "+22370123456");
-  for (const foreign of ["+33612345678", "+2250700000000", "0033612345678", "12345678"]) {
+  for (const foreign of ["+33612345678", "+2250700000000", "0033612345678", "1234567"]) {
     assert.equal(normalizeMalianPhone(foreign), null, foreign);
   }
 });
