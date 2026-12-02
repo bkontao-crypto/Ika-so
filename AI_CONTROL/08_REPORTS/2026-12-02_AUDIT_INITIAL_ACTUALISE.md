@@ -219,6 +219,13 @@ Lecture statique complémentaire de services appelés par les 138 routes délég
 - Les routes `GET /staff/superadmin-settings`, `GET /staff/superadmin-settings/:key` et `PUT /staff/superadmin-settings/:key` appellent explicitement `accounts.requireStaff(..., "SUPERADMIN")`. Le relevé de la matrice qui abrège ces appels à `requireStaff` ne signifie pas qu'elles utilisent le seuil par défaut MODERATOR.
 - `superadminSettings.get/getAll` n'embarque pas sa propre garde ; la sécurité de ces trois routes repose donc sur la garde explicite au routeur. Ne pas déplacer ces appels ni exposer le service sans conserver ce contrôle.
 
+## 9 octies. Conservation des justificatifs — plusieurs politiques
+
+- `server/lib/retention.js` définit les pièces de preuve `ika_proofs` à 90 jours après décision et les pièces des demandes annonceur à un an après décision, renouvelables par le titulaire. `advertiserApplications.notifyExpiringDocuments` envoie un rappel 30 jours avant échéance ; la suppression des pièces annonceur se fait via `scripts/retention.mjs`, simulation par défaut puis `--apply --confirm=PURGER` après sauvegarde.
+- Le badge Étoile utilise une politique distincte dans `server/lib/star-badge-policy.js` : `retentionDays=0` par défaut signifie conservation jusqu'à suppression manuelle ; `starBadge.sweep` purge uniquement si la valeur est supérieure à zéro. Le balayage des expirations est une action manuelle, pas une minuterie.
+- Les trois régimes ne sont pas identiques et les commentaires de `server/lib/retention.js` indiquent que les durées par défaut sont à faire valider par un juriste malien. Aucune purge ni simulation de base n'a été exécutée pendant cet audit ; aucune donnée réelle n'a été consultée.
+- Conclusion : les garde-fous de suppression (simulation, confirmation explicite, audit) sont présents, mais la politique de conservation des pièces d'identité et la preuve d'exécution régulière restent des décisions opérationnelles/juridiques ouvertes.
+
 ## 10. Limites de cet audit
 
 Non réalisés dans cette session :
