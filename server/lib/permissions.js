@@ -1,13 +1,12 @@
 import { badRequest, forbidden } from "./errors.js";
 
-// Permissions nommées, refus par défaut. Module pur (sans base) : reflète l'amorçage de la migration 025,
-// plus 3 codes ajoutés ensuite (contenu.gerer, offres.tarifs, owner.stats) qui NE SONT PAS ENCORE en base :
-// une migration additive (ika_permissions + ika_role_permissions) est requise avant tout octroi individuel (clé étrangère).
+// Permissions nommées, refus par défaut. Les codes et leur délégabilité sont synchronisés avec les migrations 025, 065, 098 et 108.
+// Les opérations financières sensibles et les décisions Premium ne peuvent jamais être octroyées individuellement.
 // Branché progressivement via accounts.requirePermission (BUG-004) ; requireStaff reste en place pour le reste.
 const MOD = ["moderation.review", "moderation.restrict", "trust.proof_review"];
 const ADMIN_ONLY = ["trust.agency_badge", "trust.badge_remove", "trust.blacklist", "account.ban", "audit.read", "analytics.read", "contenu.gerer"];
 const SUPER_ONLY = ["premium.decide", "payments.manage", "staff.role_change", "superadmin.slot_manage", "permissions.grant", "offres.tarifs", "owner.stats"];
-// Système économique (migration 098) : SUPERADMIN seul ; délégables individuellement, sauf « economie.modules ».
+// Système économique : tous les droits sont réservés au SUPERADMIN et non délégables (migration 108).
 export const ECONOMY_PERMISSIONS = Object.freeze(["economie.modules", "economie.revenus", "economie.paiements", "economie.tarifs", "economie.produits",
   "economie.commissions", "economie.retraits", "economie.remboursements", "economie.partenaires", "economie.campagnes", "economie.rapports"]);
 
