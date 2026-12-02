@@ -3,6 +3,7 @@ import { api, fail, h, mount, toast } from "/js/dom.js";
 import { S, app } from "/js/core/state.js";
 import { currentRoute, go } from "/js/core/router.js";
 import { brand } from "../core/brand.js";
+import { authLogoTile, syncAuthLogo } from "/js/components/auth-brand.js";
 
 const field = (label, name, attrs = {}) => h("label", { class: "ika-auth-field" },
   h("span", null, label), h("input", { class: "ika-auth-input", name, ...attrs }));
@@ -25,7 +26,7 @@ export async function passwordResetPage() {
     mount(root,
       h("header", { class: "ika-auth-topbar" },
         h("a", { href: "#/", class: "ika-auth-brand" },
-          h("img", { src: "/media/logo-ika-so.webp", alt: brandUpper(), class: "ika-auth-logo" }),
+          authLogoTile(),
           h("span", { class: "ika-auth-brand-text" }, h("strong", null, brand()), h("small", null, "L'IMMOBILIER SIMPLEMENT"))),
         h("div", { class: "ika-auth-top-actions" },
           h("a", { class: "ika-auth-home-link", href: "#/connexion" }, "← Retour à la connexion"),
@@ -42,6 +43,7 @@ export async function passwordResetPage() {
         h("section", { class: "ika-auth-card-wrap" }, card)));
   };
   token ? resetForm(token, shell) : requestForm(shell);
+  syncAuthLogo(root);
 }
 
 function requestForm(shell) {

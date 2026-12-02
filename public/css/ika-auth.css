@@ -1,101 +1,272 @@
-/* IKA SÔ — écran d'authentification issu de la maquette validée. CSS local, sans CDN. */
+/* IKA SÔ — écran de connexion / inscription, repris à l'identique de la maquette validée (clair et sombre). CSS local, sans CDN. */
 body:has(.ika-auth-page) .site-header,
 body:has(.ika-auth-page) .site-footer,
-body:has(.ika-auth-page) .bottom-nav,
 body:has(.ika-auth-page) #status-banner { display: none !important; }
 body:has(.ika-auth-page) #app { max-width: none; width: 100%; margin: 0; padding: 0; }
-body:has(.ika-auth-page) { background: var(--is-paper); }
-.ika-auth-page { --auth-bg: var(--is-paper); --auth-card: var(--is-card); --auth-ink: var(--is-ink); --auth-muted: var(--is-muted); --auth-border: var(--is-line); --auth-input: var(--is-surface-2); --auth-forest: var(--is-forest); --auth-green: var(--is-leaf); --auth-gold: var(--is-gold); min-height: 100vh; color: var(--auth-ink); background: radial-gradient(circle at 12% 12%,color-mix(in srgb,var(--is-leaf) 9%,transparent),transparent 43%),radial-gradient(circle at 90% 15%,color-mix(in srgb,var(--is-gold) 8%,transparent),transparent 38%),var(--auth-bg); font-family: Inter,"Plus Jakarta Sans",system-ui,sans-serif; }
-:root[data-theme="dark"] .ika-auth-page { background:radial-gradient(circle at 15% 12%,color-mix(in srgb,var(--is-leaf) 14%,transparent),transparent 45%),radial-gradient(circle at 85% 20%,color-mix(in srgb,var(--is-gold) 6%,transparent),transparent 40%),var(--is-paper); }
-.ika-auth-topbar { position:sticky; top:0; z-index:20; display:flex; align-items:center; justify-content:space-between; gap:16px; min-height:70px; padding:10px clamp(16px,4vw,56px); background:color-mix(in srgb,var(--auth-bg) 90%,transparent); border-bottom:1px solid var(--auth-border); backdrop-filter:blur(16px); }
-.ika-auth-brand { display:flex; align-items:center; gap:11px; color:inherit; text-decoration:none; }
-.ika-auth-logo { width:48px; height:48px; object-fit:contain; border-radius:12px; background:#fff; padding:3px; }
-.ika-auth-brand-text { display:flex; flex-direction:column; line-height:1; }
-.ika-auth-brand-text strong { font:800 19px "Plus Jakarta Sans",sans-serif; letter-spacing:-.7px; }
-.ika-auth-brand-text em { color:var(--auth-gold); font-style:normal; }
-.ika-auth-brand-text small { margin-top:5px; color:var(--auth-muted); font-size:9px; font-weight:800; letter-spacing:1.4px; }
-.ika-auth-top-actions { display:flex; align-items:center; gap:12px; }
-.ika-auth-home-link { color:var(--auth-muted); font-size:13px; font-weight:600; text-decoration:none; }
-.ika-auth-icon-btn { width:40px; height:40px; border:1px solid var(--auth-border); border-radius:12px; background:var(--auth-card); color:var(--auth-ink); cursor:pointer; font-size:19px; }
-.ika-auth-language { padding:10px 12px; border:1px solid var(--auth-border); border-radius:12px; color:var(--auth-muted); font-size:12px; font-weight:700; }
-.ika-auth-layout { display:grid; grid-template-columns:minmax(0,1.05fr) minmax(390px,.95fr); gap:clamp(28px,5vw,72px); align-items:center; width:min(1240px,calc(100% - 48px)); min-height:calc(100vh - 70px); margin:auto; padding:42px 0 56px; }
-.ika-auth-hero { display:flex; flex-direction:column; gap:24px; }
-.ika-auth-trust-pill { display:inline-flex; align-items:center; gap:10px; width:max-content; padding:8px 14px; border:1px solid rgba(36,158,97,.3); border-radius:999px; background:rgba(36,158,97,.09); color:var(--auth-green); font-size:12px; font-weight:700; }
-.ika-auth-trust-pill i { width:8px; height:8px; border-radius:50%; background:var(--auth-gold); box-shadow:0 0 0 4px rgba(230,168,46,.12); }
-.ika-auth-hero h1 { max-width:680px; margin:0; color:var(--auth-ink); font:800 clamp(34px,4vw,48px)/1.14 "Plus Jakarta Sans",sans-serif; letter-spacing:-1.8px; }
-.ika-auth-hero h1 span { color:var(--auth-green); }
-.ika-auth-hero-intro { max-width:590px; margin:-12px 0 0; color:var(--auth-muted); font-size:15px; line-height:1.8; }
-.ika-auth-features { display:grid; gap:13px; }
-.ika-auth-feature { display:flex; align-items:flex-start; gap:14px; padding:15px; border:1px solid var(--auth-border); border-radius:17px; background:color-mix(in srgb,var(--auth-card) 88%,transparent); }
-.ika-auth-feature-icon { display:grid; flex:0 0 40px; height:40px; place-items:center; border:1px solid rgba(36,158,97,.3); border-radius:12px; background:rgba(36,158,97,.12); color:var(--auth-green); font-size:20px; font-weight:800; }
-.ika-auth-feature-icon.is-gold { border-color:rgba(230,168,46,.35); background:rgba(230,168,46,.13); color:var(--auth-gold); }
-.ika-auth-feature h3 { margin:0 0 4px; color:var(--auth-ink); font-size:14px; font-weight:800; }
-.ika-auth-feature p { margin:0; color:var(--auth-muted); font-size:12px; line-height:1.6; }
-.ika-auth-coverage { display:flex; align-items:center; justify-content:space-between; gap:16px; padding:17px 20px; border:1px solid #24573f; border-radius:17px; background:linear-gradient(105deg,#0e2e20,#133b29); color:white; }
-.ika-auth-coverage div { display:grid; gap:6px; }
-.ika-auth-coverage small { color:#f0b94b; font-size:10px; font-weight:800; letter-spacing:1px; }
-.ika-auth-coverage strong { font-size:13px; }
-.ika-auth-avatars { display:flex; padding-left:8px; }
-.ika-auth-avatars i { display:grid; width:30px; height:30px; margin-left:-8px; place-items:center; border:2px solid #0d251b; border-radius:50%; background:#249e61; color:white; font-size:10px; font-style:normal; font-weight:800; }
-.ika-auth-avatars i:nth-child(2) { background:#e6a82e; color:#061810; }
-.ika-auth-avatars i:nth-child(3) { background:#1d5e3f; }
-.ika-auth-card-wrap { display:flex; justify-content:center; width:100%; }
-.ika-auth-card { width:100%; max-width:490px; padding:30px; border:1px solid var(--auth-border); border-radius:26px; background:var(--auth-card); box-shadow:0 24px 58px rgba(6,24,16,.12); }
-:root[data-theme="dark"] .ika-auth-card { background:linear-gradient(180deg,rgba(13,37,27,.96),rgba(10,31,22,.99)); box-shadow:0 25px 55px -12px rgba(0,0,0,.62),0 0 0 1px rgba(52,184,117,.07) inset; }
-.ika-auth-card-heading { display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:22px; }
-.ika-auth-card-heading h2 { margin:0; color:var(--auth-ink); font:800 23px "Plus Jakarta Sans",sans-serif; letter-spacing:-.7px; }
-.ika-auth-card-heading p { margin:5px 0 0; color:var(--auth-muted); font-size:12px; line-height:1.5; }
-.ika-auth-lock { display:grid; flex:0 0 42px; height:42px; place-items:center; border:1px solid rgba(36,158,97,.3); border-radius:13px; background:rgba(36,158,97,.1); color:var(--auth-green); font-size:22px; font-weight:800; }
-.ika-auth-tabs { display:grid; grid-template-columns:1fr 1fr; gap:5px; margin-bottom:22px; padding:4px; border:1px solid var(--auth-border); border-radius:15px; background:var(--auth-input); }
-.ika-auth-tab { min-height:42px; border:0; border-radius:11px; background:transparent; color:var(--auth-muted); font-size:13px; font-weight:700; cursor:pointer; }
-.ika-auth-tab.active { border:1px solid rgba(36,158,97,.28); background:var(--auth-card); color:var(--auth-ink); box-shadow:0 2px 8px rgba(6,24,16,.07); }
-.ika-auth-form { display:grid; gap:15px; }
-.ika-auth-field { display:grid; gap:7px; color:var(--auth-ink); font-size:12px; font-weight:700; }
-.ika-auth-input { width:100%; min-height:47px; padding:0 14px; border:1px solid var(--auth-border); border-radius:12px; outline:none; background:var(--auth-input); color:var(--auth-ink); font:500 13px Inter,system-ui,sans-serif; }
-.ika-auth-input:focus { border-color:var(--auth-green); box-shadow:0 0 0 4px rgba(36,158,97,.13); }
-.ika-auth-password-wrap { position:relative; display:block; }
-.ika-auth-password-wrap .ika-auth-input { padding-right:84px; }
-.ika-auth-password-toggle { position:absolute; top:50%; right:10px; transform:translateY(-50%); border:0; background:transparent; color:var(--auth-green); font-size:11px; font-weight:800; cursor:pointer; }
-.ika-auth-form-meta { display:flex; justify-content:space-between; gap:12px; color:var(--auth-muted); font-size:11px; }
-.ika-auth-form-meta a { color:var(--auth-green); font-weight:800; text-decoration:none; }
-.ika-auth-submit { min-height:49px; border:1px solid var(--auth-green); border-radius:13px; background:var(--auth-green); color:white; font-size:14px; font-weight:800; cursor:pointer; box-shadow:0 8px 20px rgba(36,158,97,.22); }
-.ika-auth-submit:disabled { cursor:wait; opacity:.65; }
-.ika-auth-google { display:flex; align-items:center; justify-content:center; gap:12px; width:100%; min-height:46px; margin:0 0 18px; border:1px solid var(--auth-border); border-radius:12px; background:#fff; color:#1a241f; font-size:13px; font-weight:800; cursor:pointer; }
-.ika-auth-google b { font-size:19px; color:#4285f4; }
-.ika-auth-separator { display:flex; align-items:center; gap:12px; margin-bottom:18px; color:var(--auth-muted); font-size:10px; font-weight:800; letter-spacing:1px; }
-.ika-auth-separator:before,.ika-auth-separator:after { content:""; height:1px; flex:1; background:var(--auth-border); }
-.ika-auth-terms { display:flex; align-items:flex-start; gap:9px; color:var(--auth-muted); font-size:11px; line-height:1.5; }
-.ika-auth-terms input { margin-top:2px; accent-color:var(--auth-green); }
-.ika-auth-footnote { margin:18px 0 0; color:var(--auth-muted); font-size:10px; line-height:1.65; }
-.ika-auth-alert { margin:12px 0; padding:11px 13px; border:1px solid rgba(230,168,46,.4); border-radius:11px; background:rgba(230,168,46,.1); color:var(--auth-ink); font-size:12px; line-height:1.5; }
-.ika-auth-demo { margin:0; padding:10px 12px; border-radius:10px; background:rgba(230,168,46,.13); color:var(--auth-ink); font-size:12px; }
-.ika-auth-secondary,.ika-auth-skip { min-height:42px; border:1px solid var(--auth-border); border-radius:11px; background:transparent; color:var(--auth-green); font-size:12px; font-weight:800; cursor:pointer; }
-.ika-auth-skip { width:100%; border:0; color:var(--auth-muted); }
-.ika-auth-otp-summary { display:grid; gap:5px; margin-bottom:16px; padding:13px; border:1px solid var(--auth-border); border-radius:12px; background:var(--auth-input); color:var(--auth-muted); font-size:12px; }
-.ika-auth-otp-summary strong { color:var(--auth-ink); }
-@media(max-width:900px) { .ika-auth-layout { grid-template-columns:1fr; width:min(650px,calc(100% - 32px)); padding:28px 0 44px; } .ika-auth-hero { gap:17px; } .ika-auth-hero h1 { font-size:34px; } .ika-auth-features { grid-template-columns:1fr; } .ika-auth-coverage { display:none; } }
-@media(max-width:560px) { .ika-auth-topbar { min-height:62px; padding:8px 14px; } .ika-auth-logo { width:40px; height:40px; } .ika-auth-brand-text strong { font-size:17px; } .ika-auth-home-link { display:none; } .ika-auth-language { display:none; } .ika-auth-layout { width:calc(100% - 24px); padding:20px 0 34px; } .ika-auth-hero h1 { font-size:29px; letter-spacing:-1px; } .ika-auth-hero-intro { font-size:13px; } .ika-auth-feature { padding:12px; } .ika-auth-card { padding:21px 17px; border-radius:20px; } .ika-auth-card-heading h2 { font-size:20px; } }
-@media(prefers-reduced-motion:no-preference) { .ika-auth-card { animation:ikaAuthEnter .25s ease both; } @keyframes ikaAuthEnter { from { opacity:0; transform:translateY(6px); } to { opacity:1; transform:translateY(0); } } }
+body:has(.ika-auth-page) { background: #f4f7f5; }
+:root[data-theme="dark"] body:has(.ika-auth-page) { background: #061810; }
 
-/* Suggestion d'identifiant — alignée sur la maquette d'inscription. */
-.ika-auth-field-head { display:flex; align-items:center; justify-content:space-between; gap:10px; }
-.ika-auth-field-head label { color:var(--auth-ink); font-size:12px; font-weight:700; }
-.ika-auth-suggest { display:inline-flex; align-items:center; gap:5px; padding:4px 2px; border:0; background:transparent; color:var(--auth-gold); font-size:11px; font-weight:800; cursor:pointer; }
-.ika-auth-suggest:hover { color:var(--auth-green); }
-.ika-auth-username-wrap { position:relative; display:flex; align-items:center; }
-.ika-auth-username-wrap > span { position:absolute; left:14px; z-index:1; color:var(--auth-green); font-size:15px; font-weight:800; pointer-events:none; }
-.ika-auth-username-wrap .ika-auth-input { padding-left:32px; }
-.ika-auth-username-help { color:var(--auth-muted); font-size:10px; line-height:1.5; font-weight:500; }
+/* Jetons propres à l'écran : valeurs de la maquette, thème clair par défaut. */
+.ika-auth-page {
+  --a-bg: #f4f7f5; --a-head: rgba(255,255,255,.9); --a-line: #d5e3da; --a-card: #fff;
+  --a-ink: #0b2418; --a-title: #082416; --a-text: #3b5e4d; --a-muted: #4c6e5d; --a-faint: #5b7d6c; --a-label: #183b2a;
+  --a-input: #f4f7f5; --a-input-line: #cde0d4; --a-ph: #789687; --a-surface: #f4f7f5; --a-tabs: #eaf1ec;
+  --a-tab-on: #fff; --a-tab-on-line: #cce0d4; --a-link: #1d8350; --a-soft: rgba(36,158,97,.12); --a-soft-line: rgba(36,158,97,.3);
+  --a-green: #249e61; --a-green-dark: #1d8350; --a-gold: #e6a82e; --a-foot-line: #e1ece5; --a-feature: rgba(255,255,255,.75);
+  --a-tile: #fff; --a-tile-line: #d5e3da; --a-country: #e8efe9; --a-chip: #eaf1ec; --a-chip-line: #d5e3da; --a-bar: #d5e3da;
+  --a-otp: #fff; --a-otp-line: #cde0d4; --a-icon: #1d8350; --a-pillbg: rgba(36,158,97,.12); --a-pilltext: #1d8350;
+  min-height: 100vh; color: var(--a-ink); font-family: Inter, "Plus Jakarta Sans", system-ui, sans-serif;
+  background: radial-gradient(circle at 12% 8%, rgba(36,158,97,.09) 0, transparent 48%), radial-gradient(circle at 88% 15%, rgba(230,168,46,.08) 0, transparent 40%), var(--a-bg);
+  display: flex; flex-direction: column;
+}
+:root[data-theme="dark"] .ika-auth-page {
+  --a-bg: #061810; --a-head: rgba(6,24,16,.88); --a-line: #1d4633; --a-card: #0d251b;
+  --a-ink: #f3f7f4; --a-title: #fff; --a-text: #9ec2b0; --a-muted: #8eb3a1; --a-faint: #7fa391; --a-label: #cbe3d7;
+  --a-input: #091d14; --a-input-line: #1d4633; --a-ph: #567a69; --a-surface: #0d251b; --a-tabs: #061810;
+  --a-tab-on: #133526; --a-tab-on-line: rgba(36,158,97,.4); --a-link: #52cf90; --a-soft: rgba(36,158,97,.15); --a-soft-line: rgba(36,158,97,.3);
+  --a-foot-line: #183d2c; --a-feature: rgba(13,37,27,.85); --a-tile: #0f2e20; --a-tile-line: #24573f; --a-country: #0b291c;
+  --a-chip: #081f15; --a-chip-line: #1a3e2d; --a-bar: #193c2b; --a-otp: #0d251b; --a-otp-line: #24573f; --a-icon: #34b875;
+  --a-pillbg: #113122; --a-pilltext: #6fd9a3;
+  background: radial-gradient(circle at 15% 12%, rgba(36,158,97,.14) 0, transparent 45%), radial-gradient(circle at 85% 20%, rgba(230,168,46,.06) 0, transparent 40%), radial-gradient(circle at 50% 95%, rgba(29,131,80,.10) 0, transparent 50%), var(--a-bg);
+}
+.ika-auth-page *, .ika-auth-page *::before, .ika-auth-page *::after { box-sizing: border-box; }
+.ika-auth-page .ic { width: 18px; height: 18px; flex: none; }
+.ika-auth-page [hidden] { display: none !important; }
 
-/* Navigation de l'écran d'authentification : menus accessibles et couleurs du thème global. */
-.ika-auth-home-link,.ika-auth-login-link { display:inline-flex; align-items:center; gap:8px; color:var(--auth-muted); font-size:13px; font-weight:700; text-decoration:none; }
-.ika-auth-login-link { min-height:40px; padding:0 14px; border:1px solid var(--auth-border); border-radius:12px; background:var(--auth-forest); color:#fff; }
-.ika-auth-menu-anchor { position:relative; }
-.ika-auth-language { display:inline-flex; align-items:center; gap:7px; min-height:40px; cursor:pointer; background:var(--auth-card); }
-.ika-auth-language .ic,.ika-auth-icon-btn .ic,.ika-auth-home-link .ic,.ika-auth-login-link .ic { width:18px; height:18px; }
-.ika-auth-popover { position:absolute; top:calc(100% + 9px); right:0; z-index:40; display:grid; gap:7px; min-width:230px; padding:10px; border:1px solid var(--auth-border); border-radius:14px; background:var(--auth-card); color:var(--auth-ink); box-shadow:0 14px 34px rgba(0,0,0,.16); }
-.ika-auth-popover button,.ika-auth-popover a { display:flex; align-items:center; gap:9px; width:100%; min-height:38px; padding:8px 10px; border:0; border-radius:9px; background:transparent; color:inherit; font:600 12px Inter,system-ui,sans-serif; text-align:left; text-decoration:none; cursor:pointer; }
-.ika-auth-popover button:hover,.ika-auth-popover a:hover,.ika-auth-popover .is-current { background:var(--is-green-soft); color:var(--auth-green); }
-.ika-auth-popover .ic { width:17px; height:17px; }
-.ika-auth-popover-note { margin:2px 7px 5px; color:var(--auth-muted); font-size:10px; line-height:1.5; }
-@media(max-width:560px) { .ika-auth-topbar { gap:8px; } .ika-auth-top-actions { gap:7px; } .ika-auth-home-link { font-size:0; } .ika-auth-home-link .ic { width:20px; height:20px; } .ika-auth-login-link { padding:0 9px; font-size:11px; } .ika-auth-brand { display:none; } }
+/* ===== Barre supérieure ===== */
+.ika-auth-topbar { position: sticky; top: 0; z-index: 40; display: flex; align-items: center; justify-content: space-between; gap: 12px; height: 64px; padding: 0 max(16px, calc((100% - 1280px) / 2 + 16px)); background: var(--a-head); border-bottom: 1px solid var(--a-line); backdrop-filter: blur(12px); }
+.ika-auth-top-left { display: flex; align-items: center; gap: 16px; min-width: 0; }
+.ika-auth-brand { display: flex; align-items: center; gap: 10px; color: inherit; text-decoration: none; }
+.ika-auth-logo-tile { display: grid; place-items: center; min-width: 40px; width: auto; height: 40px; padding: 0 5px; border: 1px solid var(--a-tile-line); border-radius: 12px; background: var(--a-tile); box-shadow: 0 1px 2px rgba(0,0,0,.06); transition: transform .2s; }
+.ika-auth-brand:hover .ika-auth-logo-tile { transform: scale(1.05); }
+.ika-auth-logo { height: 30px; width: auto; max-width: 140px; object-fit: contain; }
+.ika-auth-card-brand { display: flex; align-items: center; gap: 10px; margin-bottom: 18px; }
+.ika-auth-password-wrap { position: relative; display: block; }
+.ika-auth-field > span:not([class]) { display: block; margin-bottom: 6px; font-size: 13px; font-weight: 600; }
+.ika-auth-brand-text { display: flex; flex-direction: column; line-height: 1; }
+.ika-auth-brand-text strong { color: #0c3b24; font: 800 18px "Plus Jakarta Sans", Inter, sans-serif; letter-spacing: -.02em; }
+.ika-auth-brand-text strong span { color: var(--a-gold); }
+.ika-auth-brand-text small { margin-top: 4px; color: #1d8350; font-size: 9px; font-weight: 700; letter-spacing: .16em; text-transform: uppercase; }
+:root[data-theme="dark"] .ika-auth-brand-text strong { color: #fff; }
+:root[data-theme="dark"] .ika-auth-brand-text small { color: #8eb5a2; }
+.ika-auth-top-sep { display: none; width: 1px; height: 20px; background: var(--a-line); }
+.ika-auth-home-link { display: none; align-items: center; gap: 6px; color: var(--a-text); font-size: 13.5px; font-weight: 500; text-decoration: none; transition: color .15s; }
+.ika-auth-home-link:hover { color: var(--a-link); }
+.ika-auth-home-link .ic { width: 16px; height: 16px; }
+.ika-auth-top-actions { display: flex; align-items: center; gap: 8px; }
+.ika-auth-icon-btn, .ika-auth-login-link, .ika-auth-language { display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 36px; border: 1px solid var(--a-line); border-radius: 12px; background: var(--a-surface); color: var(--a-ink); font: 600 12px Inter, system-ui, sans-serif; text-decoration: none; cursor: pointer; transition: border-color .15s; }
+:root:not([data-theme="dark"]) .ika-auth-page .ika-auth-icon-btn, :root:not([data-theme="dark"]) .ika-auth-page .ika-auth-login-link, :root:not([data-theme="dark"]) .ika-auth-page .ika-auth-language { background: #f4f7f5; color: #0c3b24; }
+.ika-auth-icon-btn:hover, .ika-auth-login-link:hover, .ika-auth-language:hover { border-color: var(--a-green); }
+.ika-auth-icon-btn { width: 36px; padding: 0; }
+.ika-auth-login-link { padding: 0 14px; }
+.ika-auth-login-link .ic { width: 16px; height: 16px; color: var(--a-green); }
+.ika-auth-language { display: none; gap: 6px; padding: 0 12px; }
+.ika-auth-language .ic { width: 12px; height: 12px; opacity: .7; }
+.ika-auth-icon-btn .ic { width: 18px; height: 18px; }
+.ika-auth-theme .ika-auth-sun { color: var(--a-gold); }
+.ika-auth-theme .ika-auth-moon { color: #0c3b24; display: none; }
+:root:not([data-theme="dark"]) .ika-auth-theme .ika-auth-sun { display: none; }
+:root:not([data-theme="dark"]) .ika-auth-theme .ika-auth-moon { display: block; }
+.ika-auth-menu-anchor { position: relative; }
+.ika-auth-popover { position: absolute; top: calc(100% + 8px); right: 0; z-index: 50; display: grid; gap: 4px; min-width: 200px; padding: 6px; border: 1px solid var(--a-line); border-radius: 12px; background: var(--a-card); color: var(--a-ink); box-shadow: 0 18px 40px rgba(0,0,0,.18); }
+.ika-auth-popover button, .ika-auth-popover a { display: flex; align-items: center; gap: 9px; width: 100%; min-height: 38px; padding: 8px 10px; border: 0; border-radius: 9px; background: transparent; color: inherit; font: 600 12px Inter, system-ui, sans-serif; text-align: left; text-decoration: none; cursor: pointer; }
+.ika-auth-popover button:hover, .ika-auth-popover a:hover, .ika-auth-popover .is-current { background: var(--a-soft); color: var(--a-link); }
+.ika-auth-popover .ic { width: 17px; height: 17px; }
+.ika-auth-popover-note { margin: 2px 8px 6px; color: var(--a-muted); font-size: 10px; line-height: 1.5; }
+
+/* ===== Mise en page ===== */
+.ika-auth-layout { flex: 1; display: grid; grid-template-columns: 1fr; gap: 32px; align-items: center; width: 100%; max-width: 1280px; margin: 0 auto; padding: 24px 16px 112px; }
+.ika-auth-card-wrap { display: flex; flex-direction: column; align-items: center; width: 100%; }
+.ika-auth-hero { display: none; }
+.ika-auth-hero { flex-direction: column; justify-content: space-between; gap: 24px; padding-right: 16px; }
+.ika-auth-trust-pill { display: inline-flex; align-items: center; gap: 10px; align-self: flex-start; padding: 6px 14px; border: 1px solid var(--a-soft-line); border-radius: 999px; background: var(--a-pillbg); color: var(--a-pilltext); font-size: 12px; font-weight: 600; letter-spacing: .02em; }
+:root[data-theme="dark"] .ika-auth-trust-pill { color: #4ad18c; border-color: #1d4633; background: #102e20; }
+.ika-auth-trust-pill i { width: 8px; height: 8px; border-radius: 50%; background: var(--a-gold); animation: ikaAuthPulse 2s cubic-bezier(.4,0,.6,1) infinite; }
+@keyframes ikaAuthPulse { 50% { opacity: .5; } }
+.ika-auth-hero-copy { display: grid; gap: 14px; }
+.ika-auth-hero h1 { max-width: 680px; margin: 0; color: var(--a-title); font: 800 36px/1.15 "Plus Jakarta Sans", Inter, sans-serif; letter-spacing: -.025em; }
+.ika-auth-hero h1 span { background: linear-gradient(90deg, var(--a-green), var(--a-gold)); -webkit-background-clip: text; background-clip: text; color: transparent; -webkit-text-fill-color: transparent; }
+.ika-auth-hero-intro { max-width: 576px; margin: 0; color: var(--a-text); font-size: 15.5px; line-height: 1.65; }
+.ika-auth-features { display: grid; gap: 14px; padding-top: 4px; }
+.ika-auth-feature { display: flex; align-items: flex-start; gap: 14px; padding: 14px; border: 1px solid var(--a-line); border-radius: 16px; background: var(--a-feature); }
+.ika-auth-feature-icon { display: grid; place-items: center; flex: 0 0 40px; height: 40px; border: 1px solid var(--a-soft-line); border-radius: 12px; background: rgba(36,158,97,.15); color: var(--a-icon); }
+.ika-auth-feature-icon .ic { width: 20px; height: 20px; }
+.ika-auth-feature-icon.is-gold { border-color: rgba(230,168,46,.35); background: rgba(230,168,46,.15); color: var(--a-gold); }
+.ika-auth-feature h3 { margin: 0; color: #0b2418; font: 700 14.5px "Plus Jakarta Sans", Inter, sans-serif; }
+:root[data-theme="dark"] .ika-auth-feature h3 { color: #fff; }
+.ika-auth-feature p { margin: 2px 0 0; color: #4c6e5d; font-size: 13px; line-height: 1.5; }
+:root[data-theme="dark"] .ika-auth-feature p { color: #8eb3a1; }
+.ika-auth-coverage { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 16px; border: 1px solid #24573f; border-radius: 16px; background: linear-gradient(90deg, #0e2e20, #133b29); color: #fff; box-shadow: 0 10px 24px rgba(0,0,0,.14); }
+.ika-auth-coverage div { display: grid; gap: 4px; }
+.ika-auth-coverage small { color: #f0b94b; font-size: 12px; font-weight: 700; letter-spacing: .05em; }
+.ika-auth-coverage strong { font: 700 15px "Plus Jakarta Sans", Inter, sans-serif; }
+.ika-auth-avatars { display: flex; flex: none; }
+.ika-auth-avatars i { display: grid; place-items: center; width: 32px; height: 32px; margin-left: -8px; border-radius: 50%; background: #249e61; box-shadow: 0 0 0 2px #0d251b; color: #fff; font-size: 12px; font-style: normal; font-weight: 700; }
+.ika-auth-avatars i:first-child { margin-left: 0; }
+.ika-auth-avatars i:nth-child(2) { background: #e6a82e; color: #061810; }
+.ika-auth-avatars i:nth-child(3) { background: #1d5e3f; }
+
+/* ===== Carte ===== */
+.ika-auth-card { width: 100%; max-width: 485px; padding: 20px; border: 1px solid var(--a-line); border-radius: 26px; background: #fff; box-shadow: 0 22px 45px -12px rgba(6,24,16,.08), 0 2px 8px rgba(6,24,16,.03); }
+:root[data-theme="dark"] .ika-auth-card { border-color: #1d4633; background: linear-gradient(180deg, rgba(13,37,27,.92), rgba(10,31,22,.97)); box-shadow: 0 25px 55px -12px rgba(0,0,0,.62), 0 0 0 1px rgba(52,184,117,.07) inset; backdrop-filter: blur(20px); }
+.ika-auth-card-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 20px; }
+.ika-auth-card-heading h2 { margin: 0; color: var(--a-title); font: 800 22px "Plus Jakarta Sans", Inter, sans-serif; letter-spacing: -.02em; }
+.ika-auth-card-heading p { margin: 2px 0 0; color: var(--a-muted); font-size: 13px; line-height: 1.45; }
+.ika-auth-lock { display: grid; place-items: center; flex: 0 0 40px; height: 40px; border: 1px solid var(--a-soft-line); border-radius: 12px; background: var(--a-soft); color: var(--a-icon); }
+.ika-auth-lock .ic { width: 20px; height: 20px; }
+.ika-auth-tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; margin-bottom: 24px; padding: 4px; border: 1px solid var(--a-line); border-radius: 16px; background: var(--a-tabs); }
+.ika-auth-tab { display: flex; align-items: center; justify-content: center; gap: 8px; height: 40px; border: 1px solid transparent; border-radius: 12px; background: transparent; color: var(--a-muted); font: 500 13.5px Inter, system-ui, sans-serif; cursor: pointer; transition: color .15s, background .15s; }
+.ika-auth-tab .ic { width: 16px; height: 16px; color: var(--a-icon); }
+.ika-auth-tab:hover { color: var(--a-ink); }
+.ika-auth-tab.active { border-color: var(--a-tab-on-line); background: var(--a-tab-on); color: var(--a-ink); font-weight: 600; box-shadow: 0 1px 2px rgba(0,0,0,.06); }
+:root[data-theme="dark"] .ika-auth-tab.active { color: #fff; }
+.ika-auth-alert { margin: 0 0 14px; padding: 11px 13px; border: 1px solid rgba(230,168,46,.4); border-radius: 12px; background: rgba(230,168,46,.1); color: var(--a-ink); font-size: 12px; line-height: 1.5; }
+
+/* Google et séparateur */
+.ika-auth-google { display: flex; align-items: center; justify-content: center; gap: 12px; width: 100%; height: 48px; margin: 0 0 16px; border: 1px solid #d5e3da; border-radius: 12px; background: #fff; color: #1a241f; font: 600 14.5px Inter, system-ui, sans-serif; cursor: pointer; box-shadow: 0 1px 2px rgba(0,0,0,.05); transition: background .15s; }
+.ika-auth-google:hover { background: #f8faf9; }
+.ika-auth-google:active { transform: scale(.99); }
+.ika-auth-separator { position: relative; display: flex; align-items: center; justify-content: center; margin: 0 0 16px; }
+.ika-auth-separator::before { content: ""; position: absolute; left: 0; right: 0; top: 50%; border-top: 1px solid var(--a-line); }
+.ika-auth-separator span { position: relative; padding: 0 12px; background: var(--a-card); color: var(--a-faint); font-size: 11px; font-weight: 700; letter-spacing: .12em; white-space: nowrap; }
+:root[data-theme="dark"] .ika-auth-separator span { background: #0d251b; }
+
+/* Champs */
+.ika-auth-form { display: grid; gap: 16px; }
+.ika-auth-form.is-register { gap: 14px; }
+.ika-auth-field { display: grid; gap: 6px; }
+.ika-auth-label { color: var(--a-label); font-size: 13px; font-weight: 600; }
+.ika-auth-field-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.ika-auth-field-head.is-wrap { flex-wrap: wrap; }
+.ika-auth-input-wrap { position: relative; display: flex; align-items: center; }
+.ika-auth-field-icon { position: absolute; left: 14px; display: grid; color: var(--a-icon); pointer-events: none; }
+.ika-auth-page .ika-auth-input { width: 100%; height: 48px; padding: 0 14px; border: 1px solid var(--a-input-line); border-radius: 12px; outline: none; background: var(--a-input); color: var(--a-ink); font: 500 14px Inter, system-ui, sans-serif; transition: border-color .15s, box-shadow .15s; }
+:root[data-theme="dark"] .ika-auth-page .ika-auth-input { color: #fff; }
+.ika-auth-page .ika-auth-input::placeholder { color: var(--a-ph); }
+.ika-auth-page .ika-auth-input:focus { border-color: var(--a-green); box-shadow: 0 0 0 4px rgba(36,158,97,.15); }
+.ika-auth-page .ika-auth-input.has-icon { padding-left: 44px; }
+.ika-auth-page .ika-auth-input.has-action { padding-right: 96px; }
+.ika-auth-page .ika-auth-input.has-badge { padding-right: 112px; }
+.ika-auth-page .ika-auth-input.has-at { padding-left: 36px; font-weight: 600; }
+.ika-auth-page .ika-auth-input.has-tag { padding-right: 96px; }
+.ika-auth-page .is-register .ika-auth-input { height: 44px; }
+.ika-auth-at { position: absolute; left: 14px; color: var(--a-icon); font: 800 15px "Plus Jakarta Sans", Inter, sans-serif; pointer-events: none; user-select: none; }
+.ika-auth-tag { position: absolute; right: 12px; color: var(--a-faint); font-size: 11px; font-weight: 500; pointer-events: none; }
+.ika-auth-badge { position: absolute; right: 10px; padding: 4px 8px; border: 1px solid var(--a-soft-line); border-radius: 8px; background: var(--a-soft); color: var(--a-link); font-size: 10.5px; font-weight: 700; pointer-events: none; }
+:root[data-theme="dark"] .ika-auth-badge { background: #133526; color: #34b875; }
+.ika-auth-password-toggle { position: absolute; right: 8px; display: inline-flex; align-items: center; gap: 6px; padding: 6px 10px; border: 0; border-radius: 8px; background: transparent; color: var(--a-link); font: 600 12px Inter, system-ui, sans-serif; cursor: pointer; transition: background .15s; }
+.ika-auth-password-toggle:hover { background: var(--a-soft); }
+.ika-auth-password-toggle .ic { width: 16px; height: 16px; }
+.ika-auth-form-meta { display: flex; align-items: center; justify-content: space-between; gap: 12px; color: var(--a-muted); font-size: 13px; }
+.ika-auth-form-meta a { color: var(--a-link); font-weight: 600; text-decoration: none; }
+.ika-auth-form-meta a:hover { text-decoration: underline; text-underline-offset: 4px; }
+.ika-auth-submit { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; height: 48px; margin-top: 2px; border: 0; border-radius: 12px; background: #249e61; color: #fff; font: 700 15px Inter, system-ui, sans-serif; letter-spacing: .02em; cursor: pointer; box-shadow: 0 10px 22px rgba(36,158,97,.25); transition: background .15s, transform .1s; }
+.ika-auth-submit:hover { background: #1d8350; }
+.ika-auth-submit:active { transform: scale(.99); }
+.ika-auth-submit:disabled { cursor: wait; opacity: .65; }
+.ika-auth-submit::after { content: "→"; font-weight: 700; }
+.ika-auth-form.is-register .ika-auth-submit::after { content: "✓"; }
+.ika-auth-otp-box-wrap ~ .ika-auth-submit::after { content: "✓"; }
+
+/* Inscription */
+.ika-auth-roles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.ika-auth-role { padding: 8px; border: 1px solid var(--a-input-line); border-radius: 12px; background: var(--a-input); color: var(--a-muted); font: 600 12px Inter, system-ui, sans-serif; cursor: pointer; transition: border-color .15s, background .15s; }
+.ika-auth-role:hover { border-color: rgba(36,158,97,.5); }
+.ika-auth-role.active { border-color: var(--a-green); background: var(--a-soft); color: var(--a-link); font-weight: 700; }
+:root[data-theme="dark"] .ika-auth-role.active { background: #133827; color: #fff; }
+.ika-auth-suggest { display: inline-flex; align-items: center; gap: 4px; padding: 0; border: 0; background: transparent; color: var(--a-gold); font: 600 11.5px Inter, system-ui, sans-serif; cursor: pointer; }
+.ika-auth-suggest .ic { width: 14px; height: 14px; }
+.ika-auth-suggest:hover { color: #f0b94b; }
+.ika-auth-username-help { margin: 0; color: var(--a-muted); font-size: 11.5px; line-height: 1.45; font-weight: 500; }
+.ika-auth-pill { padding: 2px 8px; border: 1px solid var(--a-soft-line); border-radius: 6px; background: var(--a-pillbg); color: var(--a-pilltext); font-size: 10px; font-weight: 600; }
+.ika-auth-pill.is-gold { border-color: rgba(230,168,46,.3); background: rgba(230,168,46,.12); color: var(--a-gold); font-size: 10.5px; }
+.ika-auth-phone-row { display: flex; align-items: center; gap: 8px; }
+.ika-auth-country { display: inline-flex; align-items: center; gap: 8px; flex: none; height: 44px; padding: 0 12px; border: 1px solid var(--a-input-line); border-radius: 12px; background: var(--a-country); color: var(--a-ink); user-select: none; }
+:root[data-theme="dark"] .ika-auth-country { color: #fff; }
+.ika-auth-country b { font-size: 13.5px; }
+.ika-auth-flag { border-radius: 2px; }
+.ika-auth-meter { display: grid; gap: 6px; padding-top: 4px; }
+.ika-auth-meter-bars { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; height: 6px; }
+.ika-auth-meter-bars i { border-radius: 999px; background: var(--a-bar); transition: background .2s; }
+.ika-auth-meter[data-level="1"] .ika-auth-meter-bars i:nth-child(-n+1) { background: #e5484d; }
+.ika-auth-meter[data-level="2"] .ika-auth-meter-bars i:nth-child(-n+2) { background: #f0b94b; }
+.ika-auth-meter[data-level="3"] .ika-auth-meter-bars i:nth-child(-n+3) { background: #34b875; }
+.ika-auth-meter[data-level="4"] .ika-auth-meter-bars i { background: #249e61; }
+.ika-auth-meter-row { display: flex; align-items: center; justify-content: space-between; color: var(--a-faint); font-size: 11px; }
+.ika-auth-meter-row b { color: var(--a-faint); }
+.ika-auth-meter[data-level="1"] .ika-auth-meter-row b { color: #e5484d; }
+.ika-auth-meter[data-level="2"] .ika-auth-meter-row b { color: #d49a1f; }
+.ika-auth-meter[data-level="3"] .ika-auth-meter-row b, .ika-auth-meter[data-level="4"] .ika-auth-meter-row b { color: var(--a-link); }
+.ika-auth-meter-crit { display: flex; flex-wrap: wrap; gap: 6px; font-size: 10.5px; }
+.ika-auth-meter-crit span { padding: 2px 8px; border: 1px solid var(--a-chip-line); border-radius: 6px; background: var(--a-chip); color: var(--a-faint); transition: color .15s, border-color .15s; }
+.ika-auth-meter-crit span.is-ok { border-color: var(--a-soft-line); background: var(--a-soft); color: var(--a-link); }
+.ika-auth-terms { display: flex; align-items: flex-start; gap: 10px; color: var(--a-muted); font-size: 12px; line-height: 1.45; cursor: pointer; }
+:root[data-theme="dark"] .ika-auth-terms { color: #9ec2b0; }
+.ika-auth-terms input { width: 16px; height: 16px; flex: none; margin: 2px 0 0; accent-color: var(--a-green); }
+.ika-auth-terms a { color: var(--a-link); font-weight: 600; text-decoration: underline; text-underline-offset: 2px; }
+
+/* Vérification du téléphone */
+.ika-auth-otp-summary { display: grid; gap: 4px; margin-bottom: 16px; padding: 13px; border: 1px solid var(--a-line); border-radius: 12px; background: var(--a-input); color: var(--a-muted); font-size: 12px; }
+.ika-auth-otp-summary strong { color: var(--a-ink); }
+.ika-auth-otp-box-wrap { display: grid; gap: 8px; }
+.ika-auth-otp-grid { display: grid; grid-template-columns: repeat(6, 1fr); gap: 8px; }
+.ika-auth-page .ika-auth-otp-box { width: 100%; height: 48px; padding: 0; border: 1px solid var(--a-otp-line); border-radius: 12px; outline: none; background: var(--a-otp); color: var(--a-ink); text-align: center; font: 800 18px "Plus Jakarta Sans", Inter, sans-serif; }
+:root[data-theme="dark"] .ika-auth-page .ika-auth-otp-box { color: #fff; }
+.ika-auth-page .ika-auth-otp-box:focus { border-color: var(--a-green); box-shadow: 0 0 0 2px rgba(36,158,97,.25); }
+.ika-auth-resend-row { display: flex; align-items: center; justify-content: space-between; margin-top: 14px; color: var(--a-muted); font-size: 12px; }
+.ika-auth-secondary { border: 0; background: transparent; color: var(--a-link); font: 600 12px Inter, system-ui, sans-serif; cursor: pointer; }
+.ika-auth-secondary:disabled { opacity: .5; cursor: not-allowed; }
+.ika-auth-demo { margin: 12px 0 0; padding: 10px 12px; border-radius: 10px; background: rgba(230,168,46,.13); color: var(--a-ink); font-size: 12px; }
+.ika-auth-footnote { margin: 16px 0 0; color: var(--a-muted); font-size: 11px; line-height: 1.6; }
+
+/* Pied de carte */
+.ika-auth-card-foot { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 24px; padding-top: 16px; border-top: 1px solid var(--a-foot-line); color: var(--a-faint); font-size: 11.5px; }
+.ika-auth-card-foot span { display: inline-flex; align-items: center; gap: 6px; }
+.ika-auth-card-foot .ic { width: 14px; height: 14px; color: var(--a-green); }
+.ika-auth-card-foot a { color: var(--a-faint); text-decoration: none; }
+.ika-auth-card-foot a:hover { color: var(--a-link); text-decoration: underline; }
+.ika-auth-mobile-brand { width: 100%; max-width: 485px; margin-top: 28px; padding: 0 8px; }
+.ika-auth-mobile-brand div { display: flex; align-items: center; gap: 8px; }
+.ika-auth-mobile-brand strong { color: #0b2418; font: 800 16px "Plus Jakarta Sans", Inter, sans-serif; }
+:root[data-theme="dark"] .ika-auth-mobile-brand strong { color: #fff; }
+.ika-auth-mobile-brand strong span { color: var(--a-gold); }
+.ika-auth-mobile-brand small { color: #1d8350; font-size: 10px; font-weight: 700; letter-spacing: .15em; }
+:root[data-theme="dark"] .ika-auth-mobile-brand small { color: #8eb5a2; }
+.ika-auth-mobile-brand p { margin: 8px 0 0; color: var(--a-muted); font-size: 12px; line-height: 1.6; }
+
+@media (min-width: 640px) {
+  .ika-auth-topbar { height: 70px; }
+  .ika-auth-top-actions { gap: 10px; }
+  .ika-auth-icon-btn, .ika-auth-login-link, .ika-auth-language { height: 40px; font-size: 13px; }
+  .ika-auth-icon-btn { width: 40px; }
+  .ika-auth-language { display: inline-flex; }
+  .ika-auth-brand-text strong { font-size: 19px; }
+  .ika-auth-brand-text small { font-size: 9.5px; }
+  .ika-auth-card { padding: 32px; }
+  .ika-auth-card-heading h2 { font-size: 25px; }
+  .ika-auth-topbar { padding-inline: max(24px, calc((100% - 1280px) / 2 + 24px)); }
+  .ika-auth-layout { padding-inline: 24px; }
+}
+@media (min-width: 768px) {
+  .ika-auth-top-left { gap: 28px; }
+  .ika-auth-top-sep, .ika-auth-home-link { display: inline-flex; }
+  .ika-auth-top-sep { margin-right: -8px; }
+}
+@media (min-width: 1024px) {
+  .ika-auth-topbar { padding-inline: max(32px, calc((100% - 1280px) / 2 + 32px)); }
+  .ika-auth-layout { grid-template-columns: 1fr 1fr; gap: 48px; padding: 44px 32px; }
+  .ika-auth-hero { display: flex; }
+  .ika-auth-mobile-brand { display: none; }
+}
+@media (min-width: 1280px) { .ika-auth-hero h1 { font-size: 42px; } }
+@media (max-width: 1023px) {
+  .ika-auth-page { padding-bottom: 0; }
+}
+@media (max-width: 639px) {
+  .ika-auth-card-foot { margin-top: 20px; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .ika-auth-card { animation: ikaAuthEnter .25s ease both; }
+  @keyframes ikaAuthEnter { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+}
+@media (prefers-reduced-motion: reduce) { .ika-auth-trust-pill i { animation: none; } }
