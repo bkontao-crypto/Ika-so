@@ -82,6 +82,32 @@ test("centre de contrôle : refusé sans Premium, refusé sans certification, au
   }
 });
 
+test("accès Premium : le RCCM seul ne certifie pas une agence avant approbation de sa demande", async () => {
+  const make = (approved) => {
+    const db = fakeDb([[/from ika_profiles p where p.user_id/, () => [{
+      staff_role: "USER", premium_until: new Date(Date.now() + 864e5), phone_verified_at: new Date(),
+      agency_verified_at: new Date(), agency_name: "Agence Kanu", full_name: "Awa", display_role: "Agence immobilière",
+      account_status: "ACTIVE", agency_application_approved: approved, title_checked: 0,
+    }]]]);
+    const rules = {
+      official: async () => ({ certificationGroups: [["AGENCY_RCCM"]] }),
+      activeKeys: async () => new Set(),
+      acquired: async () => false,
+    };
+    return createAdvertiserCenter({ db, accounts: accounts(), ruleExceptions: rules });
+  };
+  const pending = await make(false).access("u1");
+  assert.equal(pending.certified, false);
+  assert.equal(pending.certification.satisfied, false);
+  assert.equal(pending.eligible, false);
+  assert.equal(pending.name, "Awa");
+  const approved = await make(true).access("u1");
+  assert.equal(approved.certified, true);
+  assert.equal(approved.certification.satisfied, true);
+  assert.equal(approved.eligible, true);
+  assert.equal(approved.name, "Agence Kanu");
+});
+
 test("octroi Premium : super administrateur, motif et durée obligatoires, tracé", async () => {
   const acc = accounts();
   const db = fakeDb([[/update ika_profiles set premium_until/, () => [{ premium_until: new Date("2026-12-31T00:00:00Z") }]]]);
