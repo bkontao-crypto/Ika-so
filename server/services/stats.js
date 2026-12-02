@@ -1329,13 +1329,26 @@ export function createStats({ db, accounts, analytics = null, clock = () => new 
       return db.transaction(async (tx) => {
         const [c] = await tx.query(
           `select id, name, kind, status, listing_id, image_url, link_url, sponsorship_order_id,
-                  starts_at, ends_at, pause_started_at, paused_duration_ms
+                  starts_at, ends_at, pause_started_at, paused_duration_ms, pause_reason
              from ika_campaigns where id = $1 for update`,
           [campaignId],
         );
         if (!c) throw notFound("Campagne introuvable.");
         if (c.status === "ENDED") throw badRequest("Une campagne terminée ne peut pas être réactivée : créez-en une nouvelle.");
         if (status === "DRAFT" && c.status !== "DRAFT") throw badRequest("Une campagne lancée ne revient pas en brouillon : mettez-la en pause.");
+        if (status === "ACTIVE" && c.status === "PAUSED" && c.pause_reason === "LISTING_REVIEW") {
+          await accounts.requireStaff(userId, "SUPERADMIN");
+        }
+        if (status === "ACTIVE" && c.status === "PAUSED" && c.sponsorship_order_id && c.listing_id) {
+          const [listing] = await tx.query(
+            "select status, visibility, expires_at from ika_listings where id = $1",
+            [c.listing_id],
+          );
+          if (!listing || listing.status !== "PUBLISHED" || listing.visibility === "HIDDEN" ||
+              (listing.expires_at && new Date(listing.expires_at) <= new Date())) {
+            throw badRequest("L'annonce liée doit être publiée, visible et non expirée avant la reprise de la campagne.");
+          }
+        }
         if (status === "ACTIVE") assertDiffusable(c.kind, { listingId: c.listing_id, imageUrl: c.image_url, linkUrl: c.link_url });
         if (status === c.status) return { id: campaignId, status, unchanged: true };
 
@@ -1347,14 +1360,14 @@ export function createStats({ db, accounts, analytics = null, clock = () => new 
           );
           if (!period?.days || period.days < 1) throw badRequest("La durée payée de cette campagne est introuvable.");
           await tx.query(
-            "update ika_campaigns set status = 'ACTIVE', starts_at = clock_timestamp(), ends_at = clock_timestamp() + ($2::text || ' days')::interval, pause_started_at = null where id = $1",
+            "update ika_campaigns set status = 'ACTIVE', starts_at = clock_timestamp(), ends_at = clock_timestamp() + ($2::text || ' days')::interval, pause_started_at = null, pause_reason = 'MANUAL' where id = $1",
             [campaignId, period.days],
           );
           auditNote = c.name + " — démarrage de la période payée (" + period.days + " jours)";
         } else if (status === "PAUSED" && c.sponsorship_order_id && c.status === "ACTIVE") {
           const [paused] = await tx.query(
             `update ika_campaigns
-                set status = 'PAUSED', pause_started_at = clock_timestamp()
+                set status = 'PAUSED', pause_started_at = clock_timestamp(), pause_reason = 'MANUAL'
               where id = $1 and ends_at is not null and ends_at > clock_timestamp()
               returning pause_started_at`,
             [campaignId],
