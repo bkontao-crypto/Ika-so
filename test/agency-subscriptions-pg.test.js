@@ -62,6 +62,9 @@ test("TASK-016 : migration 113, catalogues fermés par défaut et retour arrièr
     await migrate(db, () => {});
     assert.equal((await db.query("select count(*)::int as n from information_schema.columns where table_schema = current_schema() and table_name = 'ika_campaigns' and column_name in ('pause_started_at','paused_duration_ms')"))[0].n, 2);
 
+    // Respecte l'ordre inverse des migrations : 114 avant 113.
+    await db.query(rollbackPause);
+
     const rollback = await readFile(new URL("../scripts/rollback/113_agency_subscriptions_sponsoring_down.sql", import.meta.url), "utf8");
     await db.query(rollback);
     assert.equal((await db.query("select to_regclass('ika_agency_plans') as name"))[0].name, null);
