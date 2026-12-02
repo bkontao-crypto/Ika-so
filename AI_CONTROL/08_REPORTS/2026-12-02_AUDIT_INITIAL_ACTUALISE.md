@@ -472,4 +472,9 @@ Date : 2026-12-02. Autorisation du propriétaire : « autorise les corrections P
 - Exécuter les tests PostgreSQL uniquement sur base jetable identifiée ; aucune base réelle.
 - Ajouter/compléter la matrice HTTP route→OwnerGate→service pour USER, MODERATOR, ADMIN sans délégation, ADMIN délégué, SUPERADMIN, ainsi que les états restreint/banni.
 - Contrôler les octrois individuels historiques et établir une procédure de régularisation manuelle des comptes SUPERADMIN sans slot ; leur accès privilégié est désormais refusé automatiquement, sans rétrogradation ni suppression automatique.
+- P0-05 reste une décision métier à confirmer : le type « Agence » déclaré suffit-il pour ouvrir les parcours commerciaux, ou une approbation formelle est-elle exigée ? Aucun changement silencieux du modèle de compte n'a été fait.
+- P0-07 reste en attente de validation juridique/APDP sur la collecte d'événements et le consentement ; aucune modification de collecte n'a été faite dans ce lot.
+- P0-08 reste en attente : renforcer la protection du script de restauration et réaliser une restauration uniquement sur une cible jetable vérifiée ; aucun script de restauration n'a été exécuté.
+- P0-06 : le code fail-closed est testé ; la présence et la rotation réelles de `MFA_ENCRYPTION_KEY` sur l'hébergeur n'ont pas été vérifiées.
+- P0-19 : la matrice HTTP complète route→OwnerGate→service reste à exécuter pour USER, MODERATOR, ADMIN sans délégation, ADMIN délégué, SUPERADMIN et comptes sanctionnés.
 - P0 reste EN COURS, non validé. PR #134 est en brouillon, non fusionnée. Aucun déploiement ni accès production.
