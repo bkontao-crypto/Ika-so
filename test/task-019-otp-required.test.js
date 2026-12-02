@@ -19,3 +19,9 @@ test("TASK-019 : après création du compte, le parcours lance la demande OTP", 
   assert.ok(register >= 0, "l'inscription serveur doit être appelée");
   assert.ok(otp > register, "la demande OTP doit suivre la création du compte");
 });
+
+test("TASK-019 : le type choisi à l'inscription est transmis au serveur avec la demande OTP", () => {
+  assert.match(login, /registrationDisplayRole = selectedAccountType === "AGENCY"\s*\? "Agence immobilière"\s*:\s*selectedAccountType === "OWNER" \? "Propriétaire direct" : ""/);
+  assert.match(login, /body: \{ phone: otpPhone, \.\.\.\(registrationDisplayRole \? \{ displayRole: registrationDisplayRole \} : \{\} \) \}/);
+  assert.match(login, /if \(registrationTarget\) go\(registrationTarget\)/);
+});
