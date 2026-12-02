@@ -228,3 +228,67 @@ Chaque famille ouvre des fiches de fonctionnalité. Les interrupteurs internes s
 - Aucun état de production n'a été lu. Les valeurs par défaut dans les normaliseurs ou les variables de configuration ne prouvent pas la valeur actuellement enregistrée en production.
 - Les fournisseurs n'ont pas été appelés ; aucun secret n'a été lu ou exposé ; aucune vérification de connexion externe n'a été exécutée.
 - Le travail reste documentaire/statique : aucun code, schéma SQL, paramètre d'environnement, service externe ou donnée réelle n'a été modifié.
+
+
+## 14. Comparaison à la navigation réelle et à la spécification Superadmin
+
+### 14.1 Navigation réellement présente dans `public/js/owner/main.js`
+
+Le menu du Owner Control Center consulté comprend 8 groupes et environ 50 entrées de navigation : Pilotage ; Utilisateurs & comptes ; Paiements & Premium ; Gestion économique ; Annonces & modération ; Clients & croissance ; Paramètres du site ; Système & sécurité. Le Centre des activations est déjà une entrée de « Paramètres du site ». Les pages « Conditions & exceptions », « Personnalisation du site », « Paiements & finances », « Configuration de la monétisation », « WhatsApp », « Sauvegardes & restaurations », « Journal d'audit » et les autres vues dédiées existent séparément dans le routeur.
+
+Le menu applique un filtrage des entrées selon les modules accessibles retournés par le serveur. La fonction de navigation indique que les entrées sans correspondance dans `MODULE_OF` sont réservées au Superadmin ; le serveur reste le contrôle réel des API. Cette logique de délégation ne doit pas être confondue avec les interrupteurs qui ouvrent ou ferment une fonctionnalité destinée aux utilisateurs.
+
+### 14.2 Comparaison avec `Important/SPECIFICATION_SUPERADMIN.md`
+
+La spécification Superadmin existante présente au §5 une navigation fonctionnelle cible (visiteurs, utilisateurs, annonceurs/agences/agents, annonces, performance, interactions, contacts, marché, paiements, publicité, modération, alertes, historique, rapports, paramètres, etc.) et précise leur disponibilité selon les données actuelles. Elle est un document de conception, pas une autorisation de modification du code.
+
+Le regroupement en six familles proposé au §13 de cette fiche ne doit donc **pas remplacer le menu Owner existant ni la navigation analytique du §5**. Il constitue uniquement une vue d'organisation du Centre des activations, afin de retrouver plus facilement les commandes et états liés aux services.
+
+### 14.3 Maquette fonctionnelle proposée (sans code)
+
+**Écran d'accueil — Centre de contrôle**
+
+- Titre : « Centre de contrôle » ; sous-titre : « État des services et configurations IKA SÔ ».
+- Bandeau de synthèse : nombre de services prêts, configurations requises, services désactivés et alertes de dépendances. Les nombres doivent provenir de vérifications réelles ; afficher « Non vérifié » si aucune vérification n'a été exécutée.
+- Six familles présentées sous forme de cartes : Comptes et accès ; Annonces et communauté ; Services et notifications ; Vérification et confiance ; Finances et offres ; Pilotage et sécurité.
+- Chaque carte indique les fonctionnalités qu'elle contient, leur état réel et un lien vers les réglages existants. Les cartes ne doivent pas introduire de nouvelles permissions.
+
+**Fiche d'une fonctionnalité**
+
+- Nom, description métier et portée (site public, comptes, personnel, sécurité ou fournisseur externe).
+- Commande principale seulement si le contrôle représente réellement l'activation globale d'un module/service.
+- État distinct : Désactivé ; Configuration requise ; Prêt (contrôles réussis) ; Erreur/indisponible ; Bloqué par une dépendance ; Non vérifié.
+- Prérequis affichés en langage simple, avec leur résultat : « présent », « absent », « vérification réussie », « test non effectué ».
+- Réglages avancés repliés et lien vers l'écran métier existant pour les règles qui ne sont pas des sous-fonctions techniques.
+- Conséquences de désactivation, données conservées et actions qui restent disponibles.
+- Historique visible des changements, avec acteur, date, action, résultat et motif ; tant que l'historique n'est pas unifié, préciser sa portée.
+
+**Assistant guidé conditionnel**
+
+1. Résumer le service à configurer et expliquer pourquoi cette étape est nécessaire.
+2. Demander uniquement les paramètres manquants ; saisir les secrets dans un formulaire sécurisé qui ne les réaffiche jamais.
+3. Enregistrer la configuration sans activer automatiquement la monétisation.
+4. Effectuer les vérifications techniques autorisées (format, présence, connexion ou envoi de test dans un environnement approprié).
+5. Afficher le résultat et laisser le Superadmin confirmer l'activation lorsqu'elle a un impact métier ou financier.
+6. En cas d'échec, laisser le service inactif et expliquer la correction, sans état partiellement activé.
+
+**Confirmation de désactivation**
+
+- Présenter les effets connus avant confirmation.
+- Distinguer arrêt des nouvelles opérations, accès en lecture, traitement des opérations déjà commencées et conservation des données.
+- Pour les effets non établis, bloquer la désactivation ou demander une décision métier préalable ; ne pas inventer de comportement de cascade.
+
+### 14.4 Correspondance de principe entre familles et réglages existants
+
+| Famille de l'écran | Contrôles/écrans existants à présenter | Ce qui ne doit pas devenir un simple interrupteur |
+|---|---|---|
+| Comptes et accès | Utilisateurs, permissions, délégations, règles d'inscription | Promotion de rôle, attribution de droits, récupération des deux Superadmins |
+| Annonces et communauté | Annonces, Découvrir, commentaires, avis, messagerie, alertes, expirations | Obligation de demande annonceur, sanctions, règles de modération, conservation des conversations |
+| Services et notifications | SMS, e-mail, WhatsApp, préférences et services de consentement | Consentement individuel des visiteurs ; les canaux doivent rester indépendants des droits commerciaux |
+| Vérification et confiance | Badge Étoile, vérifications, demandes annonceur, signalements, réclamations | Décisions d'approbation, vérification juridique des pièces et sanctions |
+| Finances et offres | Paiement, Premium, abonnements, sponsoring, catalogue, commandes, journal | Activation commerciale, encaissement réel, remboursements, commissions et retraits |
+| Pilotage et sécurité | Analytique, journal de connexions, audit, santé, incidents, sauvegardes | Collecte de données personnelles, politiques de rétention, désactivation des protections et restauration |
+
+### 14.5 Statut de la conception
+
+Cette maquette est une proposition fonctionnelle rédigée pour arbitrage. Elle n'a pas été implémentée, et le regroupement des six familles n'est pas encore validé par le propriétaire. La prochaine validation attendue porte uniquement sur l'organisation et les libellés de l'écran, pas sur l'activation de services réels ni sur la modification des règles métier.
