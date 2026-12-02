@@ -24,7 +24,7 @@ test("« Continuer » conserve un choix valide (refus total ou partiel) et n'acc
   saveConsent([], { storage: old, now: NOW });
   assert.deepEqual(acceptAllIfNoChoice({ storage: old, now: NOW + 200 * 86_400_000 }).accepted, ALL, "un choix expiré n'est plus un choix");
   const login = readFileSync(new URL("../public/js/pages/login.js", import.meta.url), "utf8");
-  assert.equal(login.match(/acceptAllIfNoChoice\(\)/g).length, 2, "inscription et bouton Google");
+  assert.equal(login.match(/acceptAllIfNoChoice\(\)/g).length, 1, "un seul parcours de consentement partagé, sans seconde acceptation");
   assert.doesNotMatch(login, /acceptAllConsent/);
 });
 
