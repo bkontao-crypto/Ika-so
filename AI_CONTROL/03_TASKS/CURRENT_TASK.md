@@ -14,3 +14,13 @@
 - Correction du gel de durée fusionnée par PR n°113 dans `main` (commit `22247ae2a438989dc93d66c4ae1d2386c26f370d`). Migration additive 115 ; CI du HEAD `fbcae40757b3d849ee80808813207236d205e3eb` réussie : `npm ci`, `npm run stamp-sw:check` et `npm test` (workflow 46800331181, job 143184812309). Les campagnes déjà en pause avant la migration sans horodatage exploitable restent à examiner manuellement ; aucune date historique n'est inventée.
 - Migration 115 non exécutée en production ; activation commerciale, modifications Neon/Render et déploiement non effectués ou non vérifiés.
 - Garde-fous : aucune migration réelle, activation commerciale, modification Neon/Render ou déploiement sans autorisation distincte du propriétaire. La PR n°113 est fusionnée ; les autres intégrations restent soumises à approbation explicite.
+
+
+## Reprise active — TASK-019 (02/12/2026)
+- Tâche active : finalisation progressive de l'interface connexion/inscription sur la branche feat/task-019-registration-polish, PR brouillon #118.
+- Décisions propriétaire : types de comptes fixes en V1 (Client, Propriétaire, Agence) ; pays d'inscription limité au Mali (+223). Aucun catalogue de types administrable par le Superadmin et aucun autre pays activé.
+- La branche conserve l'authentification multi-identifiant, l'OTP SMS réel, MFA, Google, parrainage, navigation next et consentement essentiel. Les catégories facultatives ne sont pas acceptées par défaut.
+- Correction de l'empreinte Service Worker : commit 641fcf67e19ebc21b73dac34b3e7d3a454012001. Documentation des décisions : commit fd c11cb047d8bc3e02c885dc245c8ba93d919ab3 (SHA exact à vérifier dans l'historique GitHub ; le commit réel est référencé par la PR).
+- Dernière CI connue avant correction : échec à stamp-sw:check ; npm test ignoré. CI après correction et documentation à vérifier avant de déclarer les tests réussis.
+- Restant : ajouter/compléter tests de contrat du formulaire (types fixes et rejet des numéros non maliens), vérifier la normalisation et les limites OTP côté serveur, contrôler le parcours de récupération sans e-mail, exécuter la suite complète CI, puis recette navigateur mobile/ordinateur clair/sombre.
+- Aucun merge vers main, aucun déploiement, aucune migration de production, aucun changement Render/Neon, aucune activation commerciale.
