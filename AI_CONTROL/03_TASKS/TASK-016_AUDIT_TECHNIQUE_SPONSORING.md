@@ -98,15 +98,21 @@ stats.updateCampaign utilise campaignFieldsWith, qui accepte startsAt et endsAt,
 
 **Action recommandée :** rendre starts_at et ends_at non modifiables pour une campagne payée après son approbation, sauf opération exceptionnelle explicitement autorisée, motivée, journalisée et sans dépasser les règles commerciales. La durée contractuelle devrait rester traçable depuis les lignes de commande.
 
-### S-06 — Pause et reprise : consommation du temps non explicitée
-**Priorité : moyenne — décision métier requise.**
+### S-06 — Pause et reprise : règle propriétaire confirmée et correction préparée
+**Priorité : élevée avant toute diffusion commerciale.**
 
-Après la première approbation, starts_at et ends_at sont renseignés. Une reprise depuis PAUSED remet le statut ACTIVE sans décaler ends_at. Le temps continue donc à courir pendant une pause. Le cahier TASK-016 fixe le début à l'approbation mais ne précise pas si une pause administrative doit geler ou non la durée.
+Après la première approbation, starts_at et ends_at sont renseignés. Avant correction, une reprise depuis PAUSED remettait le statut ACTIVE sans décaler ends_at : le temps payé continuait donc à courir pendant la pause.
 
-**Action recommandée :** faire confirmer l'une des règles avant modification :
-- A : la pause n'arrête pas le compteur ; la date de fin reste fixe ;
-- B : la pause arrête le compteur et la date de fin est prolongée du temps de pause ;
-- C : la pause est interdite sauf motif de modération, avec décision de compensation séparée.
+**Décision du propriétaire du 2 décembre 2026 : option B.** Le temps contractuel doit être gelé pendant la pause ; à la reprise, la durée exacte de pause est ajoutée à ends_at.
+
+**Correction préparée dans la PR n°113**, sur la branche fix/task-016-sponsoring-pause-freeze :
+- enregistrement de pause_started_at à la mise en pause ;
+- prolongation transactionnelle de ends_at à la reprise ;
+- cumul des durées dans paused_duration_ms ;
+- dates contractuelles protégées contre l'édition administrative générique ;
+- traitement explicite des campagnes déjà en pause avant migration sans horodatage connu : reprise bloquée pour revue Superadmin, sans inventer une date historique.
+
+La correction reste à valider par la CI PostgreSQL et la revue de la PR. La migration n'a pas été exécutée en production.
 
 ### S-07 — Campagne échue : statut administratif potentiellement toujours ACTIVE
 **Priorité : moyenne — cohérence opérationnelle.**
