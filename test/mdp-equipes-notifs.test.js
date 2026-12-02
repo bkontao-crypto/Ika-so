@@ -52,7 +52,7 @@ test("mot de passe oublié : un compte sans e-mail reçoit le lien par SMS uniqu
   assert.deepEqual(await acc.requestPasswordReset({ identifier: "+223 76 12 34 56" }), { sent: true });
   assert.equal(sms.length, 1);
   assert.equal(sms[0].to, "+22376123456");
-  const token = /token=([\\w-]+)/.exec(sms[0].message)[1];
+  const token = /token=([\w-]+)/.exec(sms[0].message)[1];
   const insert = db.calls.find((x) => /insert into ika_password_resets/.test(x.sql));
   assert.equal(insert.params[0], sha256(token));
   assert.notEqual(insert.params[0], token);
