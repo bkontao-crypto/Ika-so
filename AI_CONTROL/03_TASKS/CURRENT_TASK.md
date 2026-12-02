@@ -60,3 +60,12 @@
 - Migration additive 117 et rollback préparés. Migration non exécutée ; aucune base, Neon, Render, production, donnée ou configuration externe touchée.
 - Tests ajoutés/actualisés : gardes Premium/Badge, Owner gate par rôle, permissions applicatives et test PostgreSQL. Workflow CI #2424 réussi sur le commit code/tests `2db9adf29cb2068adc3fbec9f922e5518815776e` : `npm ci` OK, `npm run stamp-sw:check` OK, `npm test` = 853 réussis, 0 échec, 0 ignoré. Les commits suivants sont documentaires uniquement ; aucun test manuel ni recette navigateur/Android n'a été exécuté.
 - Restent à vérifier avant de considérer P0 clos : matrice HTTP complète par rôle, octrois et comptes SUPERADMIN historiques, présence réelle de MFA_ENCRYPTION_KEY, décision métier sur l'approbation Agence (P0-05), validation APDP de l'analytique (P0-07), protection et recette de restauration sur cible jetable (P0-08). La CI est verte, mais ces points restent ouverts. Aucune fusion ni aucun déploiement sans nouvelle autorisation.
+
+
+## Décision P0-05 — comptes Agence (2026-12-02)
+
+- Option C validée par le propriétaire : déclaration Agence possible, statut « En attente de vérification » jusqu'à acceptation des justificatifs.
+- L'accès AGENCY exige demande Agence approuvée ET justificatif accepté. Le rôle affiché seul ne suffit pas.
+- Le code actuel de `account-category.js` et `monetization.categoriesOf` applique déjà cette double condition ; `agency-subscriptions.js` l'utilise comme garde des formules agence.
+- Test `monetisation-policy.test.js` actualisé pour vérifier déclaration seule, approbation seule, justificatif seul et cumul valide. CI à relancer sur le nouveau head.
+- Reste : affichage du statut candidat et extension des tests HTTP vers les API professionnelles ; P0-05 ne sera pas déclaré complètement vérifié avant ces contrôles.
