@@ -55,6 +55,18 @@ Objectifs :
 
 Les rôles et permissions doivent être contrôlés côté serveur. L'interface ne remplace jamais le contrôle d'autorisation.
 
+### 3.1 Compte Agence — vérification préalable obligatoire (décision du propriétaire du 2 décembre 2026)
+
+- Le choix « Agence immobilière » à l'inscription constitue une **déclaration de statut**, pas une validation professionnelle. Le compte est affiché « En attente de vérification » tant que le dossier n'a pas franchi les contrôles requis.
+- Le candidat dépose une demande annonceur de type `AGENCE` et transmet le RCCM de l'agence par le circuit de justificatifs `AGENCE` déjà existant. Le RCCM est requis pour l'approbation ; les autres pièces restent complémentaires selon les besoins du dossier.
+- Le justificatif doit être accepté par un administrateur habilité disposant de `trust.agency_badge`. Une simple pièce jointe, une demande soumise ou une revue par MODERATOR ne constitue pas une validation documentaire.
+- Après acceptation du RCCM, un administrateur habilité approuve explicitement la demande `AGENCE`. L'approbation doit être refusée tant que `agency_verified_at` n'est pas renseigné par le circuit de contrôle du justificatif.
+- La catégorie professionnelle `AGENCY` est accordée uniquement si les deux conditions sont simultanément vraies : demande `AGENCE` au statut `APPROVED` et justificatif accepté (`agency_verified_at` non nul). Avant cela, le compte ne bénéficie pas des droits ni des parcours commerciaux réservés aux agences.
+- Si le RCCM est refusé, si des informations sont demandées, ou si le badge est révoqué, les fonctionnalités professionnelles dépendant de la catégorie `AGENCY` restent verrouillées. Le titulaire peut compléter ou soumettre à nouveau les justificatifs selon le parcours prévu.
+- Toute consultation de pièce, décision d'approbation, refus ou révocation doit rester journalisée. Les justificatifs sont privés et ne doivent jamais être exposés dans les réponses publiques.
+- Cette règle ne change pas les rôles de sécurité (`USER`, `MODERATOR`, `ADMIN`, `SUPERADMIN`) et ne crée aucun droit implicite. La validation documentaire d'agence relève du droit `trust.agency_badge` ; les décisions financières et Superadmin restent régies par la politique de sécurité stricte.
+- Le statut est déterminé à partir des données existantes (demande annonceur et preuve agence) ; aucune migration de production ni activation commerciale n'est autorisée par cette décision.
+
 ## 4. Périmètre fonctionnel
 
 ### 4.1 IKA SÔ Market — annonces et recherche
