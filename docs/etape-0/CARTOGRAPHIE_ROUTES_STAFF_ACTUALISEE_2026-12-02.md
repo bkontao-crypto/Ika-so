@@ -91,6 +91,11 @@ Ces points sont des vérifications ciblées de services et non une attestation d
 - `test/superadmin-mfa-db.test.js` teste le deuxième emplacement, le refus d'un troisième, le déblocage d'un emplacement après rétrogradation et les délais MFA.
 - Aucun de ces tests ne démontre une couverture HTTP négative de chacune des 215 routes. Le cas d'un compte `SUPERADMIN` historique sans `superadmin_slot` n'est pas couvert.
 
+### Écart de garde identifié — restriction de compte par un modérateur
+- La matrice `docs/etape-1/MATRICE_DROITS.md` indique que MODERATOR peut « restreindre » un compte ; `server/lib/permissions.js` place `moderation.restrict` dans les permissions du rôle MODERATOR ; `moderation.setAccountStatus` exige cette permission.
+- Pourtant `POST /staff/accounts/:id/status` dans `server/routes/index.js` passe d'abord par `requireOwnerModule(req, "users")`. `ownerDelegations.canAccess` ne donne au MODERATOR que le module `moderation`, donc le modérateur est rejeté avant que le service puisse vérifier `moderation.restrict`.
+- Il s'agit d'un refus d'accès contraire à la matrice métier, pas d'un accès indu. La règle de la matrice doit être confirmée ; si elle reste applicable, la garde de route doit être alignée avec le module moderation et couverte par un test HTTP. Aucune correction de code n'a été faite.
+
 ## 5. Écart Superadmin à traiter en priorité
 
 La migration 093 garantit au plus deux valeurs uniques de `superadmin_slot` (PRINCIPAL et SECONDARY) et le service de promotion refuse un troisième nouveau Superadmin. Cependant :
@@ -105,7 +110,7 @@ Aucune donnée de production n'a été consultée. Aucune régularisation automa
 
 ## 6. Limites et travaux restants
 
-1. Établir une table route → service → garde métier → test HTTP négatif pour chacune des 215 routes.
+1. Établir une table route → service → garde métier → test HTTP négatif pour chacune des 215 routes, en traitant l'écart MODERATOR → restriction de compte.
 2. Examiner les 138 routes dont la garde est déléguée au service, en particulier les actions de paiement, remboursements, campagnes, paramètres, utilisateurs, pièces, partenaires et exports.
 3. Ajouter, après autorisation de modification applicative, un test pour un compte `SUPERADMIN` sans `superadmin_slot` et décider de la politique de refus/régularisation.
 4. Vérifier par tests HTTP les rôles USER, MODERATOR, ADMIN sans délégation, ADMIN avec délégation et SUPERADMIN, y compris compte restreint/banni et MFA.
