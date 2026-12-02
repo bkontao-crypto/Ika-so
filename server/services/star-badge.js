@@ -137,7 +137,8 @@ export function createStarBadge({ db, accounts, superadminSettings, requestsHub,
     },
 
     /** File de l'équipe : dossiers envoyés ou décidés, étapes validées, pièces listées sans contenu. */
-    async listForStaff() {
+    async listForStaff(staffId) {
+      await requireBadgeReviewer(staffId);
       const rows = await db.query(
         `select r.*, p.full_name as name, u.email from ika_star_requests r
            join ika_users u on u.id = r.user_id left join ika_profiles p on p.user_id = r.user_id
@@ -149,7 +150,8 @@ export function createStarBadge({ db, accounts, superadminSettings, requestsHub,
     },
 
     /** Valide une étape (1 étude, 2 vérification, 3 confirmation). Indépendantes ; chaque validation est tracée à la personne. */
-    async completeStep(staffId, requestId, step, { note } = {}) {\n      await requireBadgeReviewer(staffId);
+    async completeStep(staffId, requestId, step, { note } = {}) {
+      await requireBadgeReviewer(staffId);
       const n = stepNo(step);
       const why = String(note ?? "").trim().slice(0, 300);
       const p = await policy();
@@ -170,7 +172,8 @@ export function createStarBadge({ db, accounts, superadminSettings, requestsHub,
     },
 
     /** Retire la validation d'une étape (erreur, élément nouveau) : motif obligatoire, tracé. */
-    async undoStep(staffId, requestId, step, { note } = {}) {\n      await requireBadgeReviewer(staffId);
+    async undoStep(staffId, requestId, step, { note } = {}) {
+      await requireBadgeReviewer(staffId);
       const n = stepNo(step);
       const why = String(note ?? "").trim().slice(0, 300);
       if (why.length < 3) throw badRequest("Indiquez pourquoi vous retirez cette validation (3 caractères au moins).");
@@ -186,7 +189,8 @@ export function createStarBadge({ db, accounts, superadminSettings, requestsHub,
     },
 
     /** Décision finale. REJECT : motif obligatoire, transmis à l'annonceur. APPROVE : toutes les étapes demandées validées (et paiement reçu s'il est exigé) ; la validité se cumule en cas de renouvellement. */
-    async decide(staffId, requestId, { action, note } = {}) {\n      await requireBadgeOwner(staffId);
+    async decide(staffId, requestId, { action, note } = {}) {
+      await requireBadgeOwner(staffId);
       const p = await policy();
       const why = String(note ?? "").trim().slice(0, 300);
       const out = await db.transaction(async (tx) => {
@@ -217,7 +221,8 @@ export function createStarBadge({ db, accounts, superadminSettings, requestsHub,
     },
 
     /** Retire un badge accordé (fraude, pièce périmée, signalements) : motif obligatoire, transmis à l'annonceur, tracé. */
-    async revoke(staffId, requestId, { note } = {}) {\n      await requireBadgeOwner(staffId);
+    async revoke(staffId, requestId, { note } = {}) {
+      await requireBadgeOwner(staffId);
       const why = String(note ?? "").trim().slice(0, 300);
       if (why.length < 3) throw badRequest("Indiquez le motif du retrait (3 caractères au moins) : il est transmis à l'annonceur.");
       const userId = await db.transaction(async (tx) => {
@@ -233,7 +238,8 @@ export function createStarBadge({ db, accounts, superadminSettings, requestsHub,
     },
 
     /** Traitement à la demande (aucune minuterie) : rappelle les badges qui expirent sous 30 jours ou ont expiré, et efface les pièces dont la durée de conservation est écoulée. */
-    async sweep(staffId) {\n      await requireBadgeOwner(staffId);
+    async sweep(staffId) {
+      await requireBadgeOwner(staffId);
       const p = await policy();
       const due = await db.query("update ika_star_requests set expiry_notified_at = now() where status = 'APPROVED' and expiry_notified_at is null and valid_until <= now() + interval '30 days' returning user_id, valid_until");
       for (const d of due) {
@@ -262,7 +268,8 @@ export function createStarBadge({ db, accounts, superadminSettings, requestsHub,
     },
 
     /** Ouvrir une pièce est tracé : on sait qui l'a vue et quand. */
-    async viewDocument(staffId, requestId, documentId) {\n      await requireBadgeReviewer(staffId);
+    async viewDocument(staffId, requestId, documentId) {
+      await requireBadgeReviewer(staffId);
       await accounts.requireStaff(staffId);
       const rows = await db.query(
         `select d.kind, d.file_type, r.user_id, f.content from ika_star_documents d
