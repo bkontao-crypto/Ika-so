@@ -909,7 +909,7 @@ Fichiers consultés : `server/services/alerts.js`, `server/services/engagement.j
 
 **Conséquence pour l'interface :** le libellé d'arrêt ne doit pas promettre « aucun envoi » tant que le traitement des éléments déjà en file n'est pas décidé. Afficher séparément : arrêt des nouvelles correspondances, état de la file d'attente, gestion des alertes déjà enregistrées et préférences individuelles.
 
-**Décision du propriétaire requise avant modification du comportement :** que faire des notifications quotidiennes déjà en attente au moment où Alertes programmées est désactivé ? Aucune suppression de file ni modification de comportement n'est autorisée à ce stade.
+**Décision du propriétaire validée le 02/12/2026 :** conserver les notifications quotidiennes déjà présentes dans `ika_alert_pending` et suspendre leur envoi tant que `alertsEnabled=false`. Aucune notification en attente ne doit être supprimée. À la réactivation, les éléments conservés peuvent reprendre leur traitement normal, sous réserve de leurs contrôles habituels (délai, préférences et disponibilité de l'annonce). Les préférences individuelles `INSTANT/DAILY` restent distinctes du réglage global. Cette règle est une décision fonctionnelle à implémenter ultérieurement ; elle n'est pas encore présente dans le code audité.
 
 ### 20.2 Badge Étoile — comportement réel
 
@@ -928,7 +928,7 @@ Fichiers consultés : `server/services/star-badge.js`, `server/lib/star-badge-po
 
 1. Alertes : désactivation bloque les nouvelles correspondances à la publication.
 2. Alertes : modifier, suspendre/reprendre, prolonger, supprimer une alerte existante reste possible selon la règle métier qui sera confirmée.
-3. Alertes : test explicite des notifications déjà présentes dans `ika_alert_pending` après désactivation ; résultat attendu à fixer par décision du propriétaire.
+3. Alertes : après désactivation, les notifications déjà présentes dans `ika_alert_pending` sont conservées et leur envoi est suspendu ; après réactivation, leur traitement reprend selon les contrôles habituels.
 4. Alertes : les préférences INSTANT/DAILY restent distinctes du réglage global.
 5. Badge Étoile : désactivation bloque ajout/remplacement de pièce et soumission d'un nouveau dossier.
 6. Badge Étoile : consultation du dossier, retrait volontaire, traitement équipe des dossiers soumis et validité des badges déjà approuvés restent conformes aux règles documentées.
@@ -937,5 +937,18 @@ Fichiers consultés : `server/services/star-badge.js`, `server/lib/star-badge-po
 ### 20.4 État
 
 - Les comportements ci-dessus sont établis par lecture statique des services et routes ; ils ne sont pas une recette exécutée.
-- Le comportement de la file `ika_alert_pending` lorsque le réglage global est coupé constitue un point de décision ouvert.
+- La règle de traitement de `ika_alert_pending` est désormais décidée par le propriétaire : conservation et suspension pendant la coupure, reprise à la réactivation.
+- Le code actuel ne respecte pas encore cette règle puisque `flushDigests()` ne contrôle pas `alertsEnabled` : un correctif ciblé et des tests seront à proposer après la fin de l'audit et une autorisation de développement distincte.
 - Aucun code, SQL, migration, configuration, production, PR, fusion ou déploiement modifié.
+
+
+## 21. Décision du propriétaire — file des notifications quotidiennes (02/12/2026)
+
+- **Décision validée :** option recommandée — conserver les notifications quotidiennes déjà en attente et suspendre leur envoi tant que « Alertes programmées » est désactivé.
+- **Conservation :** aucun élément de `ika_alert_pending` ne doit être supprimé du seul fait de la désactivation globale.
+- **Suspension :** `engagement.flushDigests()` ne doit pas envoyer les éléments en attente tant que `account_rules.alertsEnabled=false`.
+- **Reprise :** après réactivation, les éléments conservés peuvent reprendre leur traitement normal, sous réserve des contrôles métier existants (délai, préférences individuelles et disponibilité de l'annonce).
+- **Séparation :** les préférences individuelles `INSTANT/DAILY` ne sont pas modifiées et restent indépendantes de la commande globale.
+- **Écart code connu :** la fonction `flushDigests()` ne vérifie actuellement pas `alertsEnabled`. Le comportement validé n'est donc pas encore implémenté.
+- **Suite proposée :** après clôture de l'audit des 15 contrôles, préparer un correctif ciblé du traitement des résumés quotidiens et des tests automatisés dédiés, puis demander une autorisation explicite avant toute modification applicative.
+- **Aucune exécution technique réalisée :** pas de code, SQL, migration, configuration, production, fournisseur, PR, fusion ou déploiement modifié.
