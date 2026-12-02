@@ -146,6 +146,10 @@ Les fusions ci-dessus sont des événements GitHub constatés ; ce rapport ne le
 - server/services/analytics.js écrit les événements si les deux interrupteurs (environnement et base) l'autorisent et si DNT/GPC ne demandent pas l'arrêt. Le consentement individuel conditionne l'association de l'événement à user_id ; en cas de refus, user_id est nul, mais l'événement anonyme reste enregistré. setConsent(false) anonymise également les événements historiques rattachés à cet utilisateur.
 - Important/ARCHITECTURE_ANALYTICS.md indique dans son avertissement que la collecte est active par défaut, mais son tableau de statut et plusieurs sections conservent l'ancien texte « désactivée par défaut ». Cette documentation doit être harmonisée avec le code et la validation juridique ; l'état effectif de production n'a pas été consulté.
 
+## 9 bis. Couverture des tests d'autorisation
+- `test/permissions-db.test.js` vérifie les permissions nommées au niveau service/base ; `test/interdictions-http.test.js` couvre un échantillon HTTP (promotion Superadmin, auto-octroi, réglage MFA, accès USER à /staff/permissions), et `test/superadmin-mfa-db.test.js` vérifie les emplacements et la porte MFA.
+- Aucun de ces tests ne prouve la couverture HTTP négative des 215 routes /staff/*. Le test d'un compte SUPERADMIN sans emplacement n'existe pas.
+
 ## 10. Limites de cet audit
 
 Non réalisés dans cette session :
