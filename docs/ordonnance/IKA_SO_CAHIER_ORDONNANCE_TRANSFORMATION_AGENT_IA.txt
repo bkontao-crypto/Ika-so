@@ -407,5 +407,13 @@ Le contrôle est exclusivement serveur. Toute décision est motivée,
 journalisée et réservée aux permissions habilitées. La recette doit couvrir
 les deux conditions séparément, le cumul des deux, le refus/révocation et
 le refus HTTP 403 des API professionnelles avant validation.
+Compléments d'application de l'Option C :
+- La dernière demande de type AGENCE fait foi. Une demande plus récente en attente, refusée ou nécessitant des informations neutralise une ancienne approbation.
+- Le nom légal déclaré dans la demande est obligatoire et doit correspondre au nom de l'entreprise associé au RCCM accepté ; toute divergence bloque l'approbation.
+- La catégorie AGENCY calculée côté serveur est la source unique pour les abonnements agence, imports professionnels, demandes Premium au titre d'une agence, centre de contrôle, règles de contact et autres avantages professionnels.
+- Les badges publics « Agence vérifiée », noms commerciaux vérifiés, fiches annonces et pages publiques d'agence ne sont exposés qu'après les deux validations.
+- L'accès au RCCM privé d'une demande AGENCE exige le module « agences », la permission de revue applicable et le droit explicite trust.agency_badge au niveau du service ; un MODERATOR ne peut pas consulter ces pièces.
+- Mesure conservatoire non encore approuvée séparément : suspendre immédiatement une vérification précédente lors du dépôt d'un nouveau RCCM. Ce point reste soumis à l'arbitrage du propriétaire avant toute fusion.
+
 Cette décision métier ne vaut pas avis juridique sur la validité des pièces
 et ne prouve pas une vérification en production.
