@@ -61,8 +61,9 @@ test("PostgreSQL : requirePermission avec de vraies lignes (accordée, expirée,
     assert.equal(await outcome(acc.requirePermission(ids.usr, "moderation.review")), "403:Réservé à la modération.");
 
     // permission accordée à un administrateur précis
-    await grant(ids.adm, "offres.tarifs");
-    assert.equal(await outcome(acc.requirePermission(ids.adm, "offres.tarifs")), "ok");
+    for (const code of ["offres.tarifs", "payments.manage", "premium.decide", "economie.tarifs", "economie.commissions"]) {
+      assert.match(await outcome(grant(ids.adm, code)), /non délégable/, code);
+    }
     // accordée à un modérateur
     await grant(ids.mod, "contenu.gerer");
     assert.equal(await outcome(acc.requirePermission(ids.mod, "contenu.gerer")), "ok");
@@ -115,6 +116,9 @@ test("PostgreSQL : la migration 065 est relançable sans effet, et son retour ar
 
     // réapplication : la migration redevient « à appliquer » et l'état initial est restauré
     assert.deepEqual(await migrate(db, () => {}), ["065_permissions_contenu_offres_owner.sql"]);
+    // Réapplique les verrous de la migration 108 après le test isolé du retour arrière de 065.
+    const lock = await readFile(new URL("../migrations/108_security_p0_lock_financial_permissions.sql", import.meta.url), "utf8");
+    await db.query(lock);
     assert.deepEqual(await snapshot(), before);
   } finally { await db.close(); }
 });
