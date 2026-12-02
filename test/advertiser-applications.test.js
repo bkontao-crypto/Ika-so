@@ -282,6 +282,22 @@ test("rappel : un échec de notification n'empêche pas les autres ; sans notifi
   assert.equal(silent.calls.length, 0);
 });
 
+test("document privé AGENCE : un modérateur ne peut pas lire le RCCM ; trust.agency_badge est requis", async () => {
+  const db = fakeDb([
+    [/select user_id, type, documents from ika_advertiser_applications/, () => [{ user_id: "u1", type: "AGENCE", documents: [{ id: "d1", fileId: "f1", label: "RCCM" }] }]],
+    [/select mime_type, content from stored_files/, () => [{ mime_type: "application/pdf", content: Buffer.from("%PDF-1.4") }]],
+  ]);
+  const accounts = staffAccounts({ requirePermission: async (id, permission) => {
+    if (id === "mod" && permission === "moderation.review") return { staff_role: "MODERATOR" };
+    if (id === "admin" && ["moderation.review", "trust.agency_badge"].includes(permission)) return { staff_role: "ADMIN" };
+    const e = new Error("Réservé."); e.status = 403; throw e;
+  } });
+  const svc = createAdvertiserApplications({ db, accounts });
+  await rejects(svc.viewDocument("mod", "a1", "d1"), /Réservé/);
+  const result = await svc.viewDocument("admin", "a1", "d1");
+  assert.equal(result.fileType, "application/pdf");
+  assert.match(result.fileData, /^data:application\/pdf;base64,/);
+});
 test("renouvellement : remet le rappel à zéro pour la nouvelle échéance", async () => {
   const db = fakeDb([[/update ika_advertiser_applications set documents_expire_at/, () => [{ documents_expire_at: "2027-11-10" }]]]);
   await createAdvertiserApplications({ db, accounts: staffAccounts() }).renewDocuments("u1", "a1");
