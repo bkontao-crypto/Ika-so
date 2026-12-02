@@ -43,7 +43,6 @@ export async function loginPage() {
   let step = "auth";
   let otpDemoHint = "";
   let otpPhone = "";
-  let otpRole = OWNER_ROLES[0];
   let otpMessage = "";
   let working = false;
   const root = h("div", { class: "ika-auth-page" });
@@ -169,7 +168,6 @@ export async function loginPage() {
           trackConversion("registration");
           clearReferral();
           otpPhone = phone;
-          otpRole = OWNER_ROLES[0];
           toast("Compte créé. Passons à la vérification de votre numéro.");
           await sendOtp();
         } catch (error) {
@@ -195,7 +193,7 @@ export async function loginPage() {
     step = "otp";
     draw();
     try {
-      const result = await api("/me/otp", { method: "POST", body: { phone: otpPhone, displayRole: otpRole } });
+      const result = await api("/me/otp", { method: "POST", body: { phone: otpPhone } });
       otpDemoHint = result.demo ? String(result.hint ?? "") : "";
       otpMessage = result.message ?? (result.demo ? "Mode démonstration : aucun SMS réel n'a été envoyé." : "Code envoyé par SMS.");
       draw();
@@ -227,7 +225,6 @@ export async function loginPage() {
       h("div", { class: "ika-auth-card-heading" }, h("div", null, h("h2", null, "Vérifiez votre téléphone"),
         h("p", null, "Une dernière étape pour sécuriser votre compte.")), h("span", { class: "ika-auth-lock" }, "✓")),
       h("div", { class: "ika-auth-otp-summary" }, h("strong", null, "Numéro à vérifier"), h("span", null, otpPhone)),
-      h("label", { class: "ika-auth-field" }, h("span", null, "Votre profil"), h("select", { class: "ika-auth-input", value: otpRole, onChange: (e) => { otpRole = e.target.value; } }, OWNER_ROLES.map((role) => h("option", { value: role }, role)))),
       otpMessage ? h("p", { class: "ika-auth-alert", role: "status" }, otpMessage) : null,
       otpDemoHint ? h("p", { class: "ika-auth-demo" }, "Code fourni par le serveur de démonstration : ", h("strong", null, otpDemoHint)) : null,
       form,
