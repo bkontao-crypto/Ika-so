@@ -7,6 +7,7 @@ import {
   hasStaffRank,
   isSmsVerified,
   normalizePhone,
+  normalizeMalianPhone,
   otpRequestAllowed,
   staffRank,
 } from "../lib/rules.js";
@@ -503,7 +504,7 @@ export function createAccounts(ctx) {
     async requestOtp(userId, { phone: rawPhone, displayRole }) {
       const profile = await ensureProfile(userId);
       assertCanPublish(profile);
-      const phone = normalizePhone(String(rawPhone ?? ""));
+      const phone = normalizeMalianPhone(String(rawPhone ?? ""));
       if (!phone) throw badRequest("Numéro malien invalide. Exemple : 76 12 34 56.");
       await assertNotBlacklisted(db, "PHONE", phone);
       const viaSms = smsConfigured(config);

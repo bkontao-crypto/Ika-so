@@ -1,7 +1,7 @@
 // Règles métier pures (server/lib/rules.js) : rôles, codes SMS, téléphones, validation d'annonce, photos.
 import test from "node:test";
 import assert from "node:assert/strict";
-import { assertCanSanction, assertStaffRoleChange, otpRequestAllowed, isSmsVerified, normalizePhone, validateListing, statusAfterOwnerEdit, assertDecision, assertSanction, canBeFeatured, assertImageUrl, assertPhotoList, formatPrice, pricePerSquareMeter, assertFeaturedCap } from "../server/lib/rules.js";
+import { assertCanSanction, assertStaffRoleChange, otpRequestAllowed, isSmsVerified, normalizePhone, normalizeMalianPhone, validateListing, statusAfterOwnerEdit, assertDecision, assertSanction, canBeFeatured, assertImageUrl, assertPhotoList, formatPrice, pricePerSquareMeter, assertFeaturedCap } from "../server/lib/rules.js";
 
 test("sanctions : modérateur restreint, seul un administrateur bannit, jamais un rang égal ou supérieur", () => {
   assert.throws(() => assertCanSanction("USER", "USER", "RESTRICTED"), /Réservé/);
@@ -24,6 +24,16 @@ test("codes SMS : 1 toutes les 30 s, 5 par heure ; seul le canal SMS donne le ba
   assert.equal(otpRequestAllowed(1, 1000, 31_001).ok, true);
   assert.equal(isSmsVerified("SMS"), true);
   assert.equal(isSmsVerified("DEMO"), false);
+});
+
+test("OTP : seuls les numéros maliens +223 sont autorisés", () => {
+  assert.equal(normalizeMalianPhone("70 12 34 56"), "+22370123456");
+  assert.equal(normalizeMalianPhone("22370123456"), "+22370123456");
+  assert.equal(normalizeMalianPhone("0022370123456"), "+22370123456");
+  assert.equal(normalizeMalianPhone("+223 70 12 34 56"), "+22370123456");
+  for (const foreign of ["+33612345678", "+2250700000000", "0033612345678", "1234567"]) {
+    assert.equal(normalizeMalianPhone(foreign), null, foreign);
+  }
 });
 
 test("numéros maliens : 8 chiffres, 223…, 00223…, +223… ; le reste est refusé", () => {
