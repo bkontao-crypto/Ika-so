@@ -204,6 +204,8 @@ Toute modification d'une exigence validée doit comporter : décision, date, aut
 - Un justificatif en attente, refusé, absent ou expiré ne débloque pas les fonctions professionnelles. Un refus ou une révocation retire l'accès aux fonctions réservées à AGENCY ; les données et annonces existantes ne sont pas supprimées automatiquement.
 - Le dépôt d'un nouveau RCCM suspend l'ancienne vérification jusqu'au contrôle du nouveau document ; seul le justificatif le plus récent peut rétablir la vérification. Un ancien document ne peut pas réactiver le statut après l'envoi d'un document plus récent.
 - L'état de vérification est déterminé côté serveur à partir des données de confiance ; aucune valeur envoyée par le navigateur ne peut accorder le statut.
+- Les parcours professionnels secondaires (import CSV/XLSX, demande Premium au titre d'une agence, centre de contrôle et règles de contact propres aux agences) doivent utiliser la même catégorie AGENCY calculée côté serveur ; un type de compte transmis par le navigateur ne suffit jamais.
+- Le badge public « Agence vérifiée », le nom commercial vérifié et les pages publiques d'agence ne sont affichés qu'après les deux validations. Une agence en attente peut préparer son dossier, mais ne peut pas se présenter publiquement comme vérifiée.
 - Les décisions d'acceptation/refus doivent être motivées, journalisées et réservées aux rôles habilités selon la matrice de permissions.
 
 ### Critères de recette P0-05
