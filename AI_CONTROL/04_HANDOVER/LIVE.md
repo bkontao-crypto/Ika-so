@@ -37,6 +37,12 @@
 - Diagnostic statique consolidé, mais Phase 0 non validée comme recette de sécurité complète. Aucun code/SQL/DB/Render/Neon/production modifié ; aucune fusion/déploiement. PR #133 reste en brouillon.
 - Plan après autorisation : P0 accès Premium/Badge/Hub et droits financiers ; slots SUPERADMIN ; cohérence Owner ; tests HTTP par rôle ; PostgreSQL/migrations/restore ; ensuite lots UX et métier.
 
+## Complément de vérification HTTP — 2026-12-02
+
+- `test/p0-security-http.test.js` couvre les routes Premium et Badge, le filtrage du hub et les notifications Premium avec USER, MODERATOR, ADMIN sans délégation, ADMIN délégué et SUPERADMIN.
+- CI #2448 sur commit `b753ce4e3e0e1d216f736ad89e1bee7b7bd94682` : 856 pass, 0 fail, 0 skipped ; npm ci et stamp-sw:check réussis.
+- Matrice ciblée réussie ; la matrice exhaustive des 215 routes staff demeure ouverte.
+
 ## État vivant — corrections P0 du 2026-12-02
 
 - Le propriétaire a autorisé les corrections P0 sur une branche dédiée, sans fusion ni déploiement.
