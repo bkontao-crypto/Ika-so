@@ -186,6 +186,15 @@ Les fusions ci-dessus sont des événements GitHub constatés ; ce rapport ne le
 - `POST /api/payments/webhook` est public par conception, limité en débit ; les opérations de rapprochement et remboursement sont gardées par Owner Center payments et `payments.manage`.
 - Les fichiers CinetPay/PayDunya indiquent explicitement qu'aucun essai réel fournisseur n'a été effectué ; les tests utilisent un faux réseau. Les secrets et l'état effectif de production n'ont pas été consultés. Aucune transaction réelle n'a été créée ou remboursée durant l'audit.
 
+## 9 septies. Contrôle ciblé de l'authentification, sessions et protections HTTP
+- Mot de passe : `scrypt` avec paramètres N=16384, r=8, p=1 et sel aléatoire de 16 octets ; le hash factice est calculé si l'identifiant n'existe pas afin de réduire l'énumération temporelle.
+- Session : jeton aléatoire de 32 octets ; seule son empreinte SHA-256 est enregistrée ; cookie `HttpOnly`, `SameSite=Lax`, `Secure` en production ; durée 30 jours ; déconnexion supprime la session ; réinitialisation du mot de passe invalide toutes les sessions du compte.
+- Authentification : connexion par email, @username ou téléphone uniquement si téléphone vérifié par SMS ; compte BANNED refusé ; la vérification de rang et de permission est relue côté service.
+- Réinitialisation : réponse générique même si le compte n'existe pas ; token aléatoire haché, 30 minutes, limite de 3 demandes/heure ; compte banni et canal non disponible n'obtiennent pas de lien ; usage unique et suppression des autres sessions après changement.
+- HTTP : en-têtes CSP, `nosniff`, `Referrer-Policy`, `Permissions-Policy`, `X-Frame-Options`, HSTS en production ; `sameOriginOnly` exige une origine de même hôte lorsqu'elle est présente et du JSON pour les mutations, avec exceptions bornées pour les webhooks de paiement ; corps JSON limité à 3 Mo et webhook formulaire paiement à 32 Ko.
+- Limites : limite générale en mémoire par instance (240 requêtes/minute et quota média distinct) ; elle est « best effort » et non partagée entre plusieurs instances. L'OTP possède ses propres limites en base. La configuration réelle TRUST_PROXY et les secrets de production n'ont pas été consultés.
+- Aucun test d'intrusion, audit dynamique navigateur, scan dépendances ou essai de contournement CSRF n'a été exécuté pendant cette revue statique.
+
 ## 10. Limites de cet audit
 
 Non réalisés dans cette session :
