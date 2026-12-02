@@ -375,3 +375,5 @@ Preuve : fichiers livrés.
 - Service worker : le contrôle de cohérence du cache est de nouveau valide sur le head 21b846528441c9f052630617edb43556e952b703 (version ika-so-4f09138bea). Les exécutions CI #2641 (push) et #2642 (pull_request) ont franchi npm ci et stamp-sw:check ; npm test était encore en cours au dernier contrôle. Les anciens échecs de stamp sur des heads précédents ne constituent pas le résultat du head courant.
 - Non exécuté : recette navigateur/Android, matrice complète des 215 routes staff, restauration réelle sur instance jetable, contrôle de MFA_ENCRYPTION_KEY en environnement, validation APDP.
 - Garde-fous maintenus : aucune fusion, aucun déploiement, aucune migration réelle, aucun accès ou changement Neon/Render/production.
+
+**Précision Option C :** la dernière demande AGENCE fait foi. Une nouvelle demande en attente, refusée ou nécessitant des informations retire les droits professionnels même si un ancien dossier avait été approuvé. Les surfaces publiques et les règles de contact suivent la même condition serveur.
