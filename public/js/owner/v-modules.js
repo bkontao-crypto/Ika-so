@@ -66,32 +66,6 @@ export const listingsView = (ctx) => page(ctx, {
   },
 });
 
-export const usersView = (ctx) => {
-  let q = "";
-  return page(ctx, {
-    eyebrow: "PILOTAGE", title: "Utilisateurs & comptes", desc: "100 derniers comptes. Les numéros sont masqués ; le dossier de traçage donne tout l'historique d'un compte.",
-    load: () => api("/staff/accounts"),
-    build(rows, reload) {
-      const box = h("div");
-      const draw = () => {
-        const f = rows.filter((r) => !q || `${r.fullName} ${r.userId} ${r.staffRole} ${r.accountStatus}`.toLowerCase().includes(q));
-        box.replaceChildren(table([{ label: "Compte", render: (r) => h("div", { class: "row" }, h("span", { class: "avatar" }, initials(r.fullName)), h("div", { class: "item" }, h("b", null, r.fullName), h("small", null, `${r.phone ? `•••• ${String(r.phone).slice(-2)}` : "sans numéro"} · ${r.userId.slice(0, 12)}`))) },
-          { label: "Rôle", render: (r) => pill(r.staffRole === "USER" ? "neutral" : "info", r.staffRole) }, { label: "Statut", render: (r) => statusPill(r.accountStatus) },
-          { label: "", render: (r) => h("div", { class: "row" }, tracer(ctx, "user", r.userId),
-            h("button", { class: "btn sm", type: "button", title: "Génère un lien à transmettre à la personne (valable 30 minutes, usage unique)", onClick: async () => {
-              try { const link = await api(`/staff/accounts/${encodeURIComponent(r.userId)}/reset-link`, { method: "POST", body: {} }); await formDialog("Lien de réinitialisation", [{ name: "link", label: `Transmettez-le uniquement à ${r.fullName} (valable ${link.validMinutes} min, usage unique)`, value: link.link, max: 500 }], { submit: "Fermer" }); } catch (error) { fail(error); }
-            } }, "Lien mot de passe"),
-            h("button", { class: "btn sm", type: "button", onClick: async () => { const v = await formDialog("Statut du compte", [{ name: "status", label: "Nouveau statut", type: "select", options: ["ACTIVE", "RESTRICTED", "BANNED"], value: r.accountStatus }, { name: "reason", label: "Motif (obligatoire sauf réactivation)", type: "textarea", max: 500 }], { intro: r.fullName }); if (v) act(() => api(`/staff/accounts/${encodeURIComponent(r.userId)}/status`, { method: "POST", body: v }), "Statut mis à jour.", reload); } }, "Statut"),
-            (ctx.isSuperadmin() ? h("button", { class: "btn sm", type: "button", onClick: async () => { const v = await formDialog("Rôle équipe", [{ name: "role", label: "Rôle", type: "select", options: ["USER", "MODERATOR", "ADMIN", "SUPERADMIN"], value: r.staffRole }], { intro: `${r.fullName} · le dernier SUPERADMIN actif ne peut pas être rétrogradé.` }); if (v) act(() => api(`/staff/accounts/${encodeURIComponent(r.userId)}/role`, { method: "POST", body: v }), "Rôle mis à jour.", reload); } }, "Rôle") : null)) }], f, { emptyText: "Aucun compte ne correspond." }));
-      };
-      const input = h("input", { class: "input", type: "search", placeholder: "Filtrer par nom, identifiant, rôle…", "aria-label": "Filtrer" });
-      input.addEventListener("input", () => { q = input.value.trim().toLowerCase(); draw(); });
-      draw();
-      return [h("div", { class: "toolbar" }, input), panel(`Comptes (${rows.length})`, null, box)];
-    },
-  });
-};
-
 // ---------- Permissions du personnel (BUG-004) ----------
 // Droits accordés à titre individuel à un administrateur ou un modérateur, en plus de ceux de leur rôle.
 // Le contrôle des droits reste côté serveur (permission « permissions.grant » : Superadmin) ; chaque octroi est tracé dans le journal d'audit.
@@ -933,15 +907,19 @@ export const monitoringView = (ctx) => page(ctx, {
 });
 
 export const backupsView = (ctx) => page(ctx, {
-  eyebrow: "SYSTÈME", title: "Sauvegardes & restaurations", desc: "Vraie sauvegarde pg_dump (format custom) contrôlée par pg_restore --list et empreinte SHA-256. « Notée » = simple note, sans fichier.",
+  eyebrow: "SYSTÈME", title: "Sauvegardes & restaurations", desc: "Les sauvegardes réelles sont créées avec pg_dump, puis contrôlées avec pg_restore --list et une empreinte SHA-256.",
   load: async () => { const [b, r] = await Promise.all([api("/staff/owner/backups"), api("/staff/owner/restores")]); return { b, r }; },
-  actions: (_, reload) => [h("button", { class: "btn primary", type: "button", onClick: () => act(async () => { const o = await api("/staff/owner/backup/auto", { method: "POST" }); toast(o.skipped ? o.reason : `Sauvegarde ${o.status}.`, o.status === "FAILED"); }, "Demande traitée.", reload) }, ico("database"), "Sauvegarde réelle maintenant"),
-    h("button", { class: "btn", type: "button", onClick: async () => { const v = await formDialog("Noter une sauvegarde", [{ name: "note", label: "Note", required: true, max: 200 }]); if (v) act(() => api("/staff/owner/backups", { method: "POST", body: v }), "Note enregistrée.", reload); } }, "Noter"),
-    h("button", { class: "btn", type: "button", onClick: async () => { const v = await formDialog("Noter une restauration", [{ name: "note", label: "Note", required: true, max: 200 }]); if (v) act(() => api("/staff/owner/restores", { method: "POST", body: v }), "Restauration notée.", reload); } }, "Noter une restauration")],
-  build: ({ b, r }, reload) => [panel("Journal des sauvegardes", null, table([{ label: "Statut", render: (x) => statusPill(x.status) }, { label: "Type", key: "kind" }, { label: "Fichier", render: (x) => x.file_name ?? x.note ?? "—" }, { label: "Taille", render: (x) => (x.size_bytes ? `${(x.size_bytes / 1048576).toFixed(1)} Mo` : "—"), num: true },
-    { label: "Contrôlée", render: (x) => (x.verified_at ? dateTime(x.verified_at) : "—") }, { label: "Date", render: (x) => dateTime(x.created_at) },
-    { label: "", render: (x) => (x.status === "OK" ? h("button", { class: "btn sm", type: "button", onClick: () => act(async () => { const o = await api(`/staff/owner/backups/${encodeURIComponent(x.id)}/verify`, { method: "POST" }); toast(o.ok ? "Archive conforme." : "Archive non conforme.", !o.ok); }, "Contrôle terminé.", reload) }, "Contrôler") : null) }], b, { emptyText: "Aucune sauvegarde." })),
-    panel("Journal des restaurations", null, table([{ label: "Note", key: "note" }, { label: "Date", render: (x) => dateTime(x.created_at) }], r, { emptyText: "Aucune restauration notée." }))],
+  actions: (_, reload) => [h("button", { class: "btn primary", type: "button", onClick: () => act(async () => { const o = await api("/staff/owner/backup/auto", { method: "POST" }); toast(o.skipped ? o.reason : `Sauvegarde ${o.status}.`, o.status === "FAILED"); }, "Demande traitée.", reload) }, ico("database"), "Lancer une sauvegarde réelle"),
+    h("button", { class: "btn", type: "button", onClick: async () => { const v = await formDialog("Ajouter une note au journal des sauvegardes", [{ name: "note", label: "Note", required: true, max: 200 }], { intro: "Cette action ajoute uniquement une note au journal. Elle ne crée aucun fichier de sauvegarde." }); if (v) act(() => api("/staff/owner/backups", { method: "POST", body: v }), "Note ajoutée au journal.", reload); } }, "Ajouter une note au journal"),
+    h("button", { class: "btn", type: "button", onClick: async () => { const v = await formDialog("Consigner une restauration effectuée", [{ name: "note", label: "Détail de la restauration", required: true, max: 200 }], { intro: "Cette action consigne une restauration déjà effectuée par une procédure externe. Elle ne restaure pas la base de données." }); if (v) act(() => api("/staff/owner/restores", { method: "POST", body: v }), "Restauration consignée dans le journal.", reload); } }, "Consigner une restauration effectuée")],
+  build: ({ b, r }, reload) => [panel("Journal des sauvegardes", null, h("div", { class: "stack" },
+    h("p", { class: "note" }, "« Ajouter une note au journal » ne crée pas de sauvegarde. « Contrôler » vérifie l'intégrité d'une archive ; cela ne la restaure pas."),
+    table([{ label: "Statut", render: (x) => statusPill(x.status) }, { label: "Type", key: "kind" }, { label: "Fichier", render: (x) => x.file_name ?? x.note ?? "—" }, { label: "Taille", render: (x) => (x.size_bytes ? `${(x.size_bytes / 1048576).toFixed(1)} Mo` : "—"), num: true },
+      { label: "Contrôlée", render: (x) => (x.verified_at ? dateTime(x.verified_at) : "—") }, { label: "Date", render: (x) => dateTime(x.created_at) },
+      { label: "", render: (x) => (x.status === "OK" ? h("button", { class: "btn sm", type: "button", onClick: () => act(async () => { const o = await api(`/staff/owner/backups/${encodeURIComponent(x.id)}/verify`, { method: "POST" }); toast(o.ok ? "Archive conforme." : "Archive non conforme.", !o.ok); }, "Contrôle terminé.", reload) }, "Contrôler l'archive") : null) }], b, { emptyText: "Aucune sauvegarde." }))),
+    panel("Journal des restaurations", null, h("div", { class: "stack" },
+      h("p", { class: "note warn" }, "Aucune restauration réelle n'est disponible depuis cette interface. Ce journal conserve uniquement la trace d'une restauration effectuée séparément ; il ne lance aucune opération sur la base de données."),
+      table([{ label: "Détail consigné", key: "note" }, { label: "Date", render: (x) => dateTime(x.created_at) }], r, { emptyText: "Aucune restauration consignée." })))],
 });
 
 // Page d'accueil (repris de l'ancien centre) : tous les textes, couleurs, avantages et photo d'arrière-plan (import ou URL).
@@ -1160,42 +1138,3 @@ function countryFormFields(c = null, editing = false) {
 }
 
 // ---------- Personnalisation du site : une seule interface (identité, accueil, référencement, logo, pages légales, sécurité) ----------
-const CUSTOMIZE_TABS = [["identity", "Identité & contact"], ["appearance", "Apparence & modules"], ["services", "Services et consentement"], ["homepage", "Page d’accueil"], ["header", "En-tête & onglets"], ["layout", "Sections de l’accueil"], ["footer", "Pied de page"], ["seo", "Référencement"], ["logo", "Logo"], ["legal", "Pages légales"], ["security", "Sécurité"]];
-export const customizeView = (ctx, initial = "identity") => page(ctx, {
-  eyebrow: "SYSTÈME", title: "Personnalisation du site", desc: "Tout ce qui décrit le site public, au même endroit. Chaque section s’enregistre séparément.",
-  load: async () => {
-    const [settings, sec, home, seo, logo, legal, main, consent, header, layout, footer, forms] = await Promise.all([
-      api("/staff/owner/settings"), api("/staff/owner/security-log"), api("/homepage-settings"),
-      api("/staff/owner/seo"), api("/staff/owner/logo"), api("/staff/owner/legal"),
-      api("/staff/superadmin-settings/main").then((r) => r.value ?? null).catch(() => null),
-      api("/staff/superadmin-settings/consent_services").then((r) => r.value ?? null).catch(() => null),
-      api("/staff/site-header"), api("/staff/home-layout"), api("/staff/site-footer"), api("/staff/home-forms").catch(() => ({ items: [], newCount: 0 }))]);
-    return { settings, sec, home, seo, logo, legal, main, consent, header, layout: { ...layout, forms }, footer };
-  },
-  actions: () => h("a", { class: "btn", href: "/", target: "_blank", rel: "noopener" }, ico("external"), "Voir le site"),
-  build({ settings, sec, home, seo, logo, legal, main, consent, header, layout, footer }, reload) {
-    const parts = {
-      identity: settingsSection({ s: settings, sec }, reload)[0],
-      appearance: appearanceSection({ main }, reload),
-      services: consentServicesSection({ consent }, reload),
-      security: settingsSection({ s: settings, sec }, reload)[1],
-      homepage: homepageSection(home, reload),
-      header: headerSection(header, reload),
-      layout: layoutSection(layout, reload),
-      footer: footerSection(footer, reload),
-      seo: seoSection({ seo, logo, legal }, reload).slice(0, 1),
-      logo: seoSection({ seo, logo, legal }, reload).slice(1, 2),
-      legal: seoSection({ seo, logo, legal }, reload).slice(2),
-    };
-    const panes = CUSTOMIZE_TABS.map(([id]) => h("section", { class: "ps-pane", "data-pane": id, role: "tabpanel" }, ...[].concat(parts[id])));
-    const select = (id, btn) => {
-      panes.forEach((pane) => { pane.hidden = pane.dataset.pane !== id; });
-      btns.forEach((b) => { const on = b === btn; b.classList.toggle("active", on); b.setAttribute("aria-selected", on ? "true" : "false"); });
-    };
-    const btns = CUSTOMIZE_TABS.map(([id, label]) => h("button", { class: "ps-tab", type: "button", role: "tab", "aria-selected": "false", onClick: (e) => select(id, e.currentTarget) }, label));
-    const start = CUSTOMIZE_TABS.some(([id]) => id === initial) ? initial : "identity";
-    panes.forEach((pane) => { pane.hidden = pane.dataset.pane !== start; });
-    btns.forEach((b, i) => { const on = CUSTOMIZE_TABS[i][0] === start; b.classList.toggle("active", on); b.setAttribute("aria-selected", on ? "true" : "false"); });
-    return [h("nav", { class: "ps-tabs", role: "tablist", "aria-label": "Sections de personnalisation" }, ...btns), ...panes];
-  },
-});

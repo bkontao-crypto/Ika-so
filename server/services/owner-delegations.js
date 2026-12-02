@@ -55,6 +55,7 @@ export function createOwnerDelegations({ db, accounts }) {
     async accessFor(userId) {
       const profile = await accounts.requireStaff(userId, "MODERATOR");
       if (profile.staff_role === "SUPERADMIN") return { role: "SUPERADMIN", all: true, modules: [...DELEGABLE_MODULES] };
+      if (profile.staff_role === "MODERATOR") return { role: "MODERATOR", all: false, modules: ["moderation"] };
       if (profile.staff_role !== "ADMIN") return { role: profile.staff_role, all: false, modules: [] };
       const rows = await db.query("select module from ika_owner_delegations where user_id = $1", [userId]);
       return { role: "ADMIN", all: false, modules: rows.map((r) => r.module) };
@@ -63,6 +64,7 @@ export function createOwnerDelegations({ db, accounts }) {
     async canAccess(userId, module) {
       const profile = await accounts.requireStaff(userId, "MODERATOR");
       if (profile.staff_role === "SUPERADMIN") return true;
+      if (profile.staff_role === "MODERATOR") return module === "moderation";
       if (profile.staff_role !== "ADMIN") return false;
       if (!DELEGABLE_MODULES.has(module)) return false;
       const rows = await db.query("select 1 from ika_owner_delegations where user_id = $1 and module = $2", [userId, module]);

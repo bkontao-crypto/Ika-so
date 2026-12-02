@@ -99,7 +99,8 @@ export function createModeration(ctx, accounts, engagement) {
         // sa date de fin est conservée si elle est future, sinon (aucune date choisie, ou date passée) 45 jours après le début effectif (règle d'origine).
         // Annonce payée par un crédit : à la PREMIÈRE validation, la période payée part du début effectif et borne la date de fin (une date
         // plus courte choisie par le propriétaire est gardée) ; aux validations suivantes, elle n'est jamais relancée.
-        const updated = await db.query(
+        const updated = await db.transaction(async (tx) => {
+          const result = await tx.query(
           `with paid as (
              select c.id, c.period_ends_at, c.period_ends_at is null as first,
                     greatest(l.starts_at, now()) + (c.duration_days * interval '1 day') as new_end
@@ -130,9 +131,16 @@ export function createModeration(ctx, accounts, engagement) {
            )
            select id, status from upd`,
           [id],
-        );
+          );
+          if (!result[0]) throw conflict("Annonce déjà traitée.");
+          await tx.query(
+            "insert into ika_listing_events (listing_id, actor_id, actor_kind, action, old_value, new_value) values ($1,$2,'STAFF','APPROVE','PENDING',$3)",
+            [id, userId, result[0].status],
+          );
+          await accounts.audit(userId, "APPROVE", id, result[0].status === "SCHEDULED" ? "programmée" : "", tx);
+          return result;
+        });
         if (!updated[0]) throw conflict("Annonce déjà traitée.");
-        await accounts.audit(userId, "APPROVE", id, updated[0].status === "SCHEDULED" ? "programmée" : "");
         // Alertes immédiates : annonceur prévenu, puis personnes dont une recherche enregistrée correspond (à la publication effective).
         const owner = await db.query("select owner_id, title from ika_listings where id = $1", [id]);
         if (updated[0].status === "SCHEDULED") {
@@ -143,14 +151,21 @@ export function createModeration(ctx, accounts, engagement) {
         const { notified } = await engagement.onPublished(id);
         return { ok: true, alertsSent: notified };
       }
-      const updated = await db.query(
-        `update ika_listings
-         set status = 'REJECTED', moderation_note = $2, updated_at = now(), published_at = null
-         where id = $1 and status = 'PENDING' returning id`,
-        [id, reason],
-      );
-      if (!updated[0]) throw conflict("Annonce déjà traitée.");
-      await accounts.audit(userId, "REJECT", id, reason);
+      const updated = await db.transaction(async (tx) => {
+        const result = await tx.query(
+          `update ika_listings
+           set status = 'REJECTED', moderation_note = $2, updated_at = now(), published_at = null
+           where id = $1 and status = 'PENDING' returning id`,
+          [id, reason],
+        );
+        if (!result[0]) throw conflict("Annonce déjà traitée.");
+        await tx.query(
+          "insert into ika_listing_events (listing_id, actor_id, actor_kind, action, old_value, new_value) values ($1,$2,'STAFF','REJECT','PENDING','REJECTED')",
+          [id, userId],
+        );
+        await accounts.audit(userId, "REJECT", id, reason, tx);
+        return result;
+      });
       const owner = await db.query("select owner_id, title from ika_listings where id = $1", [id]);
       await engagement.notify(owner[0].owner_id, { kind: "LISTING_REJECTED", title: `Annonce refusée : ${owner[0].title}`, body: reason, link: "#/mes-annonces" });
       return { ok: true };
