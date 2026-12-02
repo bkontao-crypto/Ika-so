@@ -425,6 +425,7 @@ export function createAgencySubscriptions({ db, accounts, monetization, orders, 
   }
 
   async function benefitsFor(userId) {
+    await requireAgency(userId);
     const [row] = await db.query(
       `select s.status, s.starts_at, s.ends_at, coalesce(sp.benefits_snapshot, p.benefits) as benefits
          from ika_agency_subscriptions s join ika_agency_plans p on p.code = s.plan_code
