@@ -197,6 +197,27 @@ Les fusions ci-dessus sont des événements GitHub constatés ; ce rapport ne le
 - Limites : limite générale en mémoire par instance (240 requêtes/minute et quota média distinct) ; elle est « best effort » et non partagée entre plusieurs instances. L'OTP possède ses propres limites en base. La configuration réelle TRUST_PROXY et les secrets de production n'ont pas été consultés.
 - Aucun test d'intrusion, audit dynamique navigateur, scan dépendances ou essai de contournement CSRF n'a été exécuté pendant cette revue statique.
 
+## 9 octies. Revue ciblée des services délégués — contrôle complémentaire
+
+Lecture statique complémentaire de services appelés par les 138 routes déléguées. Cette tranche confirme des gardes internes sur des méthodes sensibles, mais ne vaut pas validation ligne par ligne des 138 routes.
+
+| Services examinés | Contrôle observé | Conclusion limitée à la lecture effectuée |
+|---|---|---|
+| `geo` | `getForStaff` exige `requireStaff` (MODERATOR minimum) ; `save` vérifie l'appartenance à l'annonce en SQL et journalise ; le personnel ne modifie pas la géolocalisation | Lecture de modération séparée des droits du propriétaire ; contrôle d'appartenance serveur confirmé. |
+| `advertiser-center` | Attribution Premium exige `requireStaff(SUPERADMIN)` | Décision Premium réservée au Superadmin dans le service. |
+| `reviews`, `engagement`, `advertiser-profile`, `moderation` | Modération par `moderation.review` ; restriction de compte par `moderation.restrict` ; contrôle de statut/cible et audit dans le service | Gardes métier différenciées ; le blocage MODERATOR constaté sur la route de restriction intervient avant le service. |
+| `trust` | Lecture des files par personnel ; décisions par `trust.proof_review`/`trust.agency_badge`, révocation par `trust.badge_remove`, liste noire par `trust.blacklist` | Séparation des droits de lecture et des décisions sensibles confirmée sur les méthodes examinées. |
+| `site-header`, `home-forms`, `homepage-settings`, `partners` | `contenu.gerer` | Contrôle présent sur les opérations staff de lecture et de modification examinées. |
+| `owner-delegations`, `places`, `owner-center`, `activations` | `requireStaff(SUPERADMIN)` pour délégations, pays/quartiers, centre Owner et activations | Garde Superadmin présente ; conflit avec la liste de modules Owner annoncés délégables traité au P0-16. |
+| `permission-grants` | `permissions.grant` et `assertCanGrant` | Vérifie l'acteur, la cible, la délégabilité, le motif et journalise les octrois/retraits. |
+| `monetization`, `agency-subscriptions`, `referral`, `referral-journal`, `orders` | Permissions `economie.modules`, `economie.produits`, `economie.tarifs`, `economie.partenaires`, `economie.commissions`, `economie.paiements`, `economie.remboursements` | Contrôles économiques distincts selon la configuration, les tarifs, les commissions, les paiements et les remboursements. |
+| `stats` | `analytics.read` pour plusieurs lectures analytiques ; `owner.stats` pour les fonctions Owner et exports | `owner.stats` est SUPER_ONLY/NON_DELEGABLE ; cela explique les refus ADMIN sur plusieurs modules annoncés délégables (P0-16). |
+| `alerts` | Gestion des alertes par `requireStaff(ADMIN)` ; modification des plans de boost par `requireStaff(SUPERADMIN)` | Le service applique un seuil plus strict que la garde de route sur certaines actions ; refus final côté service. |
+
+### Précision sur les gardes des réglages Superadmin
+- Les routes `GET /staff/superadmin-settings`, `GET /staff/superadmin-settings/:key` et `PUT /staff/superadmin-settings/:key` appellent explicitement `accounts.requireStaff(..., "SUPERADMIN")`. Le relevé de la matrice qui abrège ces appels à `requireStaff` ne signifie pas qu'elles utilisent le seuil par défaut MODERATOR.
+- `superadminSettings.get/getAll` n'embarque pas sa propre garde ; la sécurité de ces trois routes repose donc sur la garde explicite au routeur. Ne pas déplacer ces appels ni exposer le service sans conserver ce contrôle.
+
 ## 10. Limites de cet audit
 
 Non réalisés dans cette session :
