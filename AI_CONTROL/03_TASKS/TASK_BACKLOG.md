@@ -105,3 +105,4 @@ Source : `ETAT_REPRISE_AGENT.md`, section 3 (points ouverts de la Phase 4, de la
 - Le service de lecture des pièces AGENCE exige aussi trust.agency_badge au niveau métier, en plus de la revue générale ; un test unitaire confirme qu'un MODERATOR ne peut pas lire le RCCM.
 - Les tests HTTP P0 existants couvrent aussi paiements/remboursements, Premium, Star Badge, Requests Hub et notifications.
 - Reste ouvert : matrice exhaustive des 215 routes staff, vérification route par route des permissions effectives et des actions destructives. Aucun merge ou déploiement avant clôture.
+- Contrôle d'identité commerciale : le nom légal déclaré dans la demande AGENCE est obligatoire et doit correspondre au nom enregistré lors de l'acceptation du RCCM ; une divergence bloque l'approbation.
