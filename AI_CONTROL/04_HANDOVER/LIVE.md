@@ -63,5 +63,5 @@
 ## Décision métier P0-05 — comptes Agence (2026-12-02)
 - Option C validée : déclaration Agence possible, statut « En attente de vérification » jusqu'à acceptation des justificatifs.
 - AGENCY nécessite la demande approuvée ET le justificatif accepté côté serveur ; la catégorie seule débloque formules et abonnements via Monetization Manager.
-- Le code de catégorisation existant applique déjà ces deux conditions ; test unitaire actualisé. Statut UI et matrice HTTP professionnelle encore à vérifier.
+- Le code de catégorisation applique les deux conditions. `advertiser-apply.js` affiche le statut RCCM ; `listMine` renvoie le statut du dernier justificatif. Tests de catégorie, de service abonnement et de contrat candidat ajoutés. Recette navigateur non exécutée ; matrice HTTP professionnelle exhaustive encore à vérifier.
 - Branche `fix/p0-security-2026-12-02` ; PR #134 brouillon ; aucun merge/deploy ni accès production/Neon/Render.
