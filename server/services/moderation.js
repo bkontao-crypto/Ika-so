@@ -308,7 +308,7 @@ export function createModeration(ctx, accounts, engagement) {
           const target = (await tx.query("select staff_role, superadmin_slot from ika_profiles where user_id = $1", [targetId]))[0];
           if (target?.staff_role === "SUPERADMIN") {
             const others = await tx.query(
-              "select count(*)::int as n from ika_profiles where staff_role = 'SUPERADMIN' and account_status = 'ACTIVE' and superadmin_slot in ('PRINCIPAL', 'SECONDARY') and superadmin_slot in ('PRINCIPAL', 'SECONDARY') and user_id <> $1",
+              "select count(*)::int as n from ika_profiles where staff_role = 'SUPERADMIN' and account_status = 'ACTIVE' and superadmin_slot in ('PRINCIPAL', 'SECONDARY') and user_id <> $1",
               [targetId]
             );
             if (target.superadmin_slot && Number(others[0]?.n ?? 0) === 0) throw forbidden("Impossible de rétrograder le dernier titulaire d’un emplacement Superadmin actif.");
@@ -321,7 +321,8 @@ export function createModeration(ctx, accounts, engagement) {
           const mine = taken.find((r) => r.user_id === targetId);
           if (!mine && taken.length >= 2) throw forbidden("Les deux emplacements de super administrateur sont déjà occupés.");
           const used = new Set(taken.map((r) => r.superadmin_slot));
-          slot = mine?.superadmin_slot ?? ["PRINCIPAL", "SECONDARY"].find((x) => !used.has(x)) ?? null;\n          if (!slot) throw forbidden("Aucun emplacement Superadmin libre : le compte ne peut pas recevoir ces privilèges.");
+          slot = mine?.superadmin_slot ?? ["PRINCIPAL", "SECONDARY"].find((x) => !used.has(x)) ?? null;
+          if (!slot) throw forbidden("Aucun emplacement Superadmin libre : le compte ne peut pas recevoir ces privilèges.");
         }
         const updated = await tx.query(
           "update ika_profiles set staff_role = $2, superadmin_slot = $3 where user_id = $1 returning user_id",
