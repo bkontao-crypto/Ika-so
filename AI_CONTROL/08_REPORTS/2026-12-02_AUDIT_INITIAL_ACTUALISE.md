@@ -87,7 +87,8 @@ Ces observations sont des constats de lecture et de tests automatisés ; elles n
 - PR #123 : fusionnée le 02/12/2026 à 06:16:33 UTC.
 - PR #124 : fusionnée le 02/12/2026 à 06:24:21 UTC.
 - Aucune PR ouverte au moment du contrôle.
-- Workflow `46824376638`, job `143265694082` : `npm ci` réussi ; `stamp-sw:check` réussi ; `npm test` réussi ; 846 pass, 0 fail, 0 skipped.
+- Workflow `46824376638`, job `143265694082`, sur le commit `main` audité : `npm ci`, `stamp-sw:check` et `npm test` réussis ; 846 pass, 0 fail, 0 skipped.
+- PR #125 : run `46830646264` terminé avec succès sur le commit documentaire `714c621f` ; installation, contrôle SW et tests réussis. Les mises à jour documentaires ultérieures de la cartographie et du suivi ont avancé le head de la PR ; aucun run n'était encore associé au head le plus récent lors du dernier contrôle.
 
 Les fusions ci-dessus sont des événements GitHub constatés ; ce rapport ne les a pas déclenchées.
 
