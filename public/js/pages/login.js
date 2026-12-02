@@ -1,5 +1,6 @@
 import { api, fail, h, mount, toast } from "/js/dom.js";
 import { S, app, refreshSession } from "/js/core/state.js";
+import { brand, brandUpper } from "/js/core/brand.js";
 import { currentRoute, go } from "/js/core/router.js";
 import { askDataConsent } from "/js/components/data-consent.js";
 import { acceptAllIfNoChoice } from "/js/core/consent.js";
@@ -16,7 +17,7 @@ const GOOGLE_NOTES = {
   echec: "La connexion Google a échoué. Réessayez ou utilisez votre mot de passe.",
   "ticket-expire": "Ce lien de connexion a expiré. Recommencez depuis l'application.",
 };
-const logo = () => h("img", { src: "/media/logo-ika-so.webp", alt: "IKA SÔ", class: "ika-auth-logo" });
+const logo = () => h("img", { src: "/media/logo-ika-so.webp", alt: brandUpper(), class: "ika-auth-logo" });
 const input = (label, name, attrs = {}) => h("label", { class: "ika-auth-field" },
   h("span", null, label),
   h("input", { class: "ika-auth-input", name, ...attrs }));
@@ -61,9 +62,8 @@ export async function loginPage() {
     h("div", null, h("h3", null, title), h("p", null, body)));
   const header = () => h("header", { class: "ika-auth-topbar" },
     h("a", { href: "#/", class: "ika-auth-brand", "aria-label": "IKA SÔ — accueil" }, logo(),
-      h("span", { class: "ika-auth-brand-text" }, h("strong", null, "IKA ", h("em", null, "SÔ")), h("small", null, "L'IMMOBILIER SIMPLEMENT"))),
+      h("span", { class: "ika-auth-brand-text" }, h("strong", null, brand()), h("small", null, "L'IMMOBILIER SIMPLEMENT"))),
     h("div", { class: "ika-auth-top-actions" },
-      h("a", { class: "ika-auth-home-link", href: "#/" }, "← Retour à l'accueil"),
       h("button", { class: "ika-auth-icon-btn", type: "button", title: "Changer de thème", "aria-label": "Basculer le thème clair ou sombre", onClick: themeToggle }, "◐"),
       h("span", { class: "ika-auth-language" }, "FR")));
   const hero = () => h("section", { class: "ika-auth-hero" },
@@ -94,7 +94,7 @@ export async function loginPage() {
     const loginMode = mode === "login";
     const card = h("div", { class: "ika-auth-card" },
       h("div", { class: "ika-auth-card-heading" },
-        h("div", null, h("h2", null, loginMode ? "Bienvenue sur IKA SÔ" : "Rejoignez IKA SÔ"),
+        h("div", null, h("h2", null, loginMode ? `Bienvenue sur ${brand()}` : `Rejoignez ${brand()}`),
           h("p", null, loginMode ? "Connectez-vous pour gérer vos recherches et annonces." : "Créez votre compte en quelques instants.")),
         h("span", { class: "ika-auth-lock", "aria-hidden": "true" }, loginMode ? "⌑" : "＋")),
       h("div", { class: "ika-auth-tabs", role: "tablist", "aria-label": "Connexion ou inscription" }, tab("login", "Connexion"), tab("register", "Inscription")));
