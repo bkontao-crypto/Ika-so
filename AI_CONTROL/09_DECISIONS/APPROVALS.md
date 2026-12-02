@@ -301,7 +301,7 @@ Une autorisation ne s'étend pas automatiquement à une autre tâche, à la prod
 - Date : 2026-12-02.
 - Formulation exacte du propriétaire : « autorise les corrections P0 d’IKA SÔ sur une branche dédiée, sans fusion ni déploiement. »
 - Niveau : autorisation de correction applicative ciblée et de migration additive préparée dans une branche dédiée ; ouverture d'une PR en brouillon et exécution/lecture de CI autorisées.
-- Opérations autorisées : sécuriser les gates Owner contre les accès MODERATOR non autorisés ; protéger les services Premium ; séparer revue Badge Étoile et actes réservés au SUPERADMIN ; rendre les droits financiers sensibles non délégables ; ajouter les tests et une migration additive avec rollback ; mettre à jour le suivi.
+- Opérations autorisées : sécuriser les gates Owner contre les accès MODERATOR non autorisés ; protéger les services Premium ; séparer revue Badge Étoile et actes réservés au SUPERADMIN ; rendre les droits financiers sensibles non délégables ; exiger un slot PRINCIPAL/SECONDARY valide pour tout privilège SUPERADMIN et protéger le dernier titulaire ; ajouter les tests et une migration additive avec rollback ; mettre à jour le suivi.
 - Exclusions : aucune fusion, aucun déploiement, aucune exécution de migration sur base réelle, aucune modification Neon/Render/production, aucune donnée ou configuration externe modifiée. Les tests PostgreSQL doivent viser exclusivement une base jetable identifiée comme telle.
 - Branche : `fix/p0-security-2026-12-02`. PR #134 en brouillon.
 - Expiration : à la fin de ce lot P0 ; fusion, déploiement et toute autre famille de corrections nécessitent un accord distinct.
