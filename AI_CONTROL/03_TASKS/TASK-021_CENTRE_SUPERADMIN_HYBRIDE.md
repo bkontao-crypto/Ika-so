@@ -4,7 +4,7 @@
 - Décision du propriétaire : **approche C — modèle hybride**
 - Statut : **EN COURS — cadrage et intégration documentaire uniquement**
 - Autorisation : mise à jour du suivi et formalisation de la décision demandées explicitement. **Aucune autorisation de modifier le code applicatif, le schéma SQL, les paramètres d'environnement, les services externes, les interrupteurs commerciaux, la production, de fusionner ou de déployer.**
-- Branche documentaire : `docs/task-021-centre-superadmin-hybride`
+- Branche documentaire de cette livraison : `docs/task-021-fiches-instruction` (branche créée depuis `main`; aucun merge).
 
 ## 1. Objectif
 
@@ -477,3 +477,232 @@ Chaque fiche sera produite à partir du modèle suivant : identité et famille ;
 - Maquette : cadrage documentaire seulement ; aucun écran applicatif ni code modifié.
 - Aucun test automatisé, appel fournisseur, contrôle de base réelle ou recette navigateur exécuté dans cette étape.
 - Aucune fusion, PR ou mise en production.
+
+
+## 16. Fiches d'instruction V1 — 15 contrôles recensés
+
+**Statut commun :** fiches de cadrage documentaire, non encore certifiées par une inspection exhaustive du code et des écrans. Les emplacements indiqués ci-dessous sont des emplacements cibles proposés, pas une preuve que le contrôle s'y trouve déjà. Aucun déplacement ni suppression n'est autorisé par cette documentation.
+
+### 16.0 Règles communes applicables aux 15 fiches
+
+- L'état « prêt » exige des contrôles exécutés et datés ; la simple présence d'une variable, d'un identifiant ou d'un paramètre ne suffit pas.
+- L'assistant explique les étapes et renvoie vers l'écran métier canonique. Il ne crée pas une deuxième copie de formulaire ou de réglage.
+- Une seule commande canonique par module réellement activable. Les règles métier, préférences individuelles, sous-options et contrôles de sécurité ne sont pas transformés artificiellement en modules.
+- Toute commande sensible est protégée côté serveur par les permissions Superadmin, une validation des dépendances, une journalisation de l'acteur et du résultat, et une protection contre les activations partielles.
+- Les secrets sont saisis dans le mécanisme sécurisé existant ; ils ne sont ni renvoyés au navigateur, ni réaffichés, ni écrits dans les journaux.
+- Les activations techniques restent séparées des paiements réels, commissions, abonnements, sponsoring et autres effets commerciaux. Les interrupteurs commerciaux restent OFF par défaut.
+- Avant une désactivation : afficher les effets connus et les opérations en cours. Si les conséquences ou la conservation des données ne sont pas documentées, bloquer l'action et demander une décision métier.
+- Tests minimaux communs : accès refusé pour tout rôle non autorisé ; activation idempotente ; prérequis manquant ; dépendance indisponible ; erreur fournisseur ; journal d'audit ; absence de secret dans la réponse et les logs ; désactivation sans perte ou interruption non prévue ; non-régression du parcours utilisateur.
+- Chaque fiche devra être complétée après audit avec le chemin exact du menu, la route/vue, l'API/service, la clé de configuration, les dépendances confirmées, les tests automatisés existants et les preuves d'exécution.
+
+### 16.1 Fiche — CRM
+
+- **Famille :** Comptes et accès.
+- **Objectif / portée :** activer les fonctions CRM recensées dans le Centre. Le périmètre fonctionnel exact (contacts, fiches, suivi et actions permises) doit être confirmé dans le code et la spécification métier.
+- **Nature :** module fonctionnel ; ne pas confondre avec les droits d'accès aux comptes.
+- **Commande canonique cible :** fiche CRM dans le Centre des activations. Les autres pages ne montrent qu'un état en lecture seule et un lien.
+- **Préparation :** inventorier les vues CRM, les routes/API, les tables et les rôles qui y accèdent ; relever le contrôle CRM éventuellement dupliqué dans la personnalisation du site.
+- **Parcours :** ouvrir la fiche ; consulter les fonctions incluses ; vérifier les dépendances de stockage et d'autorisation ; renvoyer vers les réglages CRM existants ; exécuter les contrôles ; confirmer l'activation technique.
+- **Assistant :** guider vers les réglages CRM existants ; ne pas créer de champs de configuration parallèles.
+- **Vérifications :** accès autorisé selon rôle ; cloisonnement des données ; liste et détail CRM disponibles pour les rôles prévus ; erreurs API traitées ; état du module cohérent entre pages.
+- **Désactivation :** définir précisément si elle bloque création, modification ou consultation. Tant que ce comportement et les opérations en cours ne sont pas confirmés, ne pas désactiver.
+- **Points ouverts :** source de vérité et doublon CRM à auditer ; périmètre fonctionnel exact à confirmer.
+
+### 16.2 Fiche — Premium
+
+- **Famille :** Finances et offres.
+- **Objectif / portée :** piloter le module Premium sans confondre sa disponibilité technique avec l'achat, l'attribution ou la facturation d'une offre.
+- **Nature :** module et ensemble de règles/offres ; les politiques commerciales conservent leurs propres validations.
+- **Commande canonique cible :** fiche Premium unique ; toutes les vues secondaires deviennent des états et liens en lecture seule après audit des doublons.
+- **Préparation :** cartographier les contrôles Premium dans le Centre et la personnalisation du site ; inventorier les règles d'éligibilité, durées, tarifs, badges et dépendances.
+- **Parcours :** consulter les règles métier existantes ; vérifier les dépendances ; ouvrir les réglages officiels ; effectuer les tests non commerciaux ; demander confirmation pour l'activation technique.
+- **Assistant :** indiquer les paramètres manquants et ouvrir l'écran de référence ; ne jamais modifier automatiquement prix, durée, éligibilité ou facturation.
+- **Vérifications :** rôles autorisés ; cohérence des états Premium ; calculs et expirations conformes aux règles existantes ; absence d'activation d'une offre payante par simple activation technique.
+- **Désactivation :** ne pas supprimer les droits, avantages ou périodes déjà accordés sans règle métier explicite ; préciser l'effet sur les membres actifs et les renouvellements.
+- **Points ouverts :** audit impératif des commandes CRM/Premium en doublon et identification de la source de vérité avant toute consolidation.
+
+### 16.3 Fiche — Commentaires
+
+- **Famille :** Annonces et communauté.
+- **Objectif / portée :** autoriser ou suspendre la fonctionnalité de commentaires telle que déjà implémentée.
+- **Nature :** fonction communautaire.
+- **Commande canonique cible :** fiche Commentaires.
+- **Préparation :** confirmer les écrans concernés, les endpoints, les règles de visibilité, modération et conservation.
+- **Parcours :** vérifier la modération et les permissions ; contrôler les dépendances annonce/profil ; tester création et consultation avec les rôles prévus ; confirmer l'activation.
+- **Assistant :** fournir les liens vers les paramètres de modération existants, sans en créer de copie.
+- **Vérifications :** utilisateur autorisé peut commenter selon les règles ; utilisateur interdit/refusé ne peut pas contourner le contrôle par API ; modération et signalement restent cohérents.
+- **Désactivation :** déterminer si seuls les nouveaux commentaires sont bloqués ou si la lecture reste disponible ; ne pas masquer ni supprimer l'historique sans décision.
+- **Points ouverts :** comportement exact de consultation après désactivation à vérifier.
+
+### 16.4 Fiche — Avis sur les annonceurs
+
+- **Famille :** Annonces et communauté.
+- **Objectif / portée :** gérer la disponibilité des avis/évaluations sur les annonceurs.
+- **Nature :** fonction communautaire avec risque de réputation et d'abus.
+- **Commande canonique cible :** fiche Avis sur les annonceurs.
+- **Préparation :** vérifier critères d'éligibilité, prévention des avis multiples/frauduleux, modération, signalement, affichage et éventuelle note agrégée.
+- **Parcours :** vérifier les règles d'éligibilité et de modération ; tester publication, modification éventuelle, signalement et affichage ; confirmer.
+- **Assistant :** orienter vers les paramètres métier et la file de modération existants.
+- **Vérifications :** seuls les profils éligibles déposent un avis ; contrôles serveur non contournables ; avis supprimés/modérés traités conformément aux règles ; aucune note ou statistique fictive.
+- **Désactivation :** déterminer si l'écriture seule est bloquée ou si l'affichage historique est aussi affecté ; ne pas effacer les avis.
+- **Points ouverts :** politique de modification, suppression, droit de réponse et conservation à confirmer.
+
+### 16.5 Fiche — Messagerie
+
+- **Famille :** Annonces et communauté.
+- **Objectif / portée :** piloter l'envoi de nouveaux messages tout en préservant la distinction déjà recensée : l'interrupteur actuel arrête l'envoi, mais la lecture des conversations reste possible.
+- **Nature :** module de communication.
+- **Commande canonique cible :** fiche Messagerie.
+- **Préparation :** inventorier conversations, envoi, pièces jointes, signalement, blocage, notifications et règles anti-abus.
+- **Parcours :** vérifier les permissions et limites ; tester conversation existante, nouveau message, utilisateur bloqué et signalement ; confirmer l'activation.
+- **Assistant :** expliquer les fonctions qui restent disponibles ; renvoyer vers les paramètres existants.
+- **Vérifications :** contrôle côté serveur de l'envoi ; lecture conforme aux droits ; blocage effectif des utilisateurs interdits ; aucune fuite entre conversations.
+- **Désactivation :** préserver la lecture selon le comportement existant ; bloquer les nouveaux envois sans supprimer les conversations ; gérer les messages déjà en cours d'envoi.
+- **Points ouverts :** vérifier précisément les pièces jointes, notifications et cas d'envoi en file.
+
+### 16.6 Fiche — Découvrir
+
+- **Famille :** Annonces et communauté.
+- **Objectif / portée :** activer le flux Découvrir et ses règles de publication/visibilité recensées.
+- **Nature :** fonctionnalité composée de règles et de paramètres avancés.
+- **Commande canonique cible :** fiche Découvrir ; les réglages de photos, fréquence, téléphone et signalements restent dans leur écran métier de référence.
+- **Préparation :** vérifier les règles de contenu, limites, modération, visibilité et dépendances média.
+- **Parcours :** contrôler les prérequis ; ouvrir les réglages existants ; tester consultation, publication autorisée, signalement et modération ; confirmer.
+- **Assistant :** expliquer chaque prérequis et renvoyer vers le paramétrage officiel.
+- **Vérifications :** règles de visibilité appliquées côté serveur ; limites respectées ; contenus non autorisés refusés ; signalements acheminés.
+- **Désactivation :** préciser si le flux est masqué, si les contenus restent consultables par lien direct et si la publication est bloquée ; ne supprimer aucun contenu.
+- **Points ouverts :** définir les effets exacts sur les liens directs, les publications existantes et les contenus en modération.
+
+### 16.7 Fiche — Liens vidéo dans Découvrir
+
+- **Famille :** Annonces et communauté.
+- **Objectif / portée :** autoriser ou refuser les liens vidéo dans le périmètre Découvrir.
+- **Nature :** option avancée de Découvrir, pas un module autonome.
+- **Commande canonique cible :** réglage enfant dans la fiche Découvrir, sans interrupteur global indépendant supplémentaire.
+- **Préparation :** confirmer formats, domaines acceptés, validation d'URL, affichage, sécurité et éventuels services tiers.
+- **Parcours :** ouvrir les réglages Découvrir ; vérifier les règles URL ; tester un lien valide, un domaine non autorisé, une URL malformée et une tentative d'injection ; enregistrer dans l'écran canonique.
+- **Assistant :** expliquer la règle et le test à effectuer ; ne pas créer de deuxième formulaire.
+- **Vérifications :** validation serveur ; protection contre URL dangereuse et contenu intégré non fiable ; affichage sûr sur mobile.
+- **Désactivation :** bloquer les nouveaux liens ; déterminer le rendu des liens déjà publiés sans les supprimer.
+- **Points ouverts :** liste des domaines, politique d'aperçu et traitement des anciens contenus à vérifier.
+
+### 16.8 Fiche — Alertes programmées
+
+- **Famille :** Services et notifications.
+- **Objectif / portée :** permettre les alertes programmées dans les limites de quotas et de durée déjà recensées.
+- **Nature :** service de notification avec règles de consommation.
+- **Commande canonique cible :** fiche Alertes programmées ; quotas et durées restent dans l'écran métier existant.
+- **Préparation :** inventorier ordonnanceur, tâches planifiées, files, fuseaux horaires, quotas, modèles, canaux et mécanismes de reprise.
+- **Parcours :** vérifier l'ordonnanceur et les paramètres ; vérifier les modèles et destinataires ; exécuter un test non intrusif ; confirmer l'activation.
+- **Assistant :** guider vers la configuration de quotas et de durée sans dupliquer ces champs.
+- **Vérifications :** déclenchement à l'heure attendue ; respect des quotas ; absence de doublons ; échec et reprise journalisés ; désabonnement et consentement respectés.
+- **Désactivation :** définir le sort des alertes déjà planifiées et des tâches en file ; ne pas envoyer après arrêt si la règle le prévoit.
+- **Points ouverts :** canaux effectifs, mécanisme de planification et comportement des tâches en attente à confirmer.
+
+### 16.9 Fiche — Demande « Devenir annonceur » obligatoire
+
+- **Famille :** Comptes et accès.
+- **Objectif / portée :** appliquer la politique selon laquelle un utilisateur doit soumettre une demande pour devenir annonceur, si cette règle est activée.
+- **Nature :** politique métier d'accès, pas un module technique ordinaire.
+- **Commande canonique cible :** fiche de politique dédiée avec confirmation renforcée ; ne pas la présenter comme un simple interrupteur de service.
+- **Préparation :** cartographier inscription, conversion de compte, validation de demande, rôles et annonces existantes.
+- **Parcours :** consulter la règle et ses effets ; vérifier les demandes en attente ; présenter les conséquences sur nouveaux et anciens comptes ; obtenir la confirmation du propriétaire avant changement.
+- **Assistant :** expliquer les étapes de demande et renvoyer vers le processus de validation existant.
+- **Vérifications :** un utilisateur sans statut requis ne peut pas publier par API ; le processus de demande et de décision est audité ; les comptes déjà autorisés restent traités selon les règles explicites.
+- **Désactivation :** ne pas attribuer automatiquement le statut annonceur à tous les utilisateurs ; définir le traitement des demandes en cours et des comptes existants.
+- **Points ouverts :** portée exacte sur anciens comptes, agences, propriétaires et démarches mandatées à confirmer.
+
+### 16.10 Fiche — Paiement en ligne
+
+- **Famille :** Finances et offres.
+- **Objectif / portée :** rendre disponible techniquement le parcours de paiement en ligne sans ouvrir implicitement les paiements réels ou activer la monétisation.
+- **Nature :** fonction financière sensible, distincte des commissions, abonnements et sponsoring.
+- **Commande canonique cible :** fiche Paiement en ligne ; réglages fournisseur conservés dans l'écran métier de référence.
+- **Préparation :** identifier le fournisseur sélectionné, environnement, identifiants, URLs de retour/webhook, devise, journal financier, rapprochement, remboursement et conditions de test.
+- **Parcours :** ouvrir la configuration existante ; saisir les secrets dans le canal sécurisé ; vérifier présence, authentification, connectivité puis transaction de test séparément ; obtenir les validations nécessaires ; activer techniquement seulement après réussite.
+- **Assistant :** afficher les prérequis manquants et liens vers l'écran officiel ; ne jamais stocker une deuxième copie des identifiants.
+- **Vérifications :** signatures/webhooks vérifiés ; idempotence ; montants/devise exacts ; états de paiement cohérents ; journal financier ; échecs et remboursements traités ; aucun secret exposé.
+- **Désactivation :** ne pas interrompre les transactions déjà initiées ; bloquer les nouvelles opérations selon règle approuvée ; préserver le journal et le rapprochement.
+- **Points ouverts :** le contrôle actuellement recensé de PAYMENT_PROVIDER vérifie seulement une présence de configuration et ne prouve ni authentification ni paiement fonctionnel. Tests réels et ouverture commerciale requièrent une autorisation distincte du propriétaire.
+
+### 16.11 Fiche — Badge Étoile
+
+- **Famille :** Vérification et confiance.
+- **Objectif / portée :** piloter le service de badge et son workflow de vérification, en conservant les critères, prix et durées existants.
+- **Nature :** service de vérification et de confiance, avec effets potentiellement commerciaux.
+- **Commande canonique cible :** fiche Badge Étoile ; les paramètres de prix/durée et le workflow restent dans leurs écrans de référence.
+- **Préparation :** examiner les critères documentaires, états de demande, décision humaine, renouvellement, expiration, retrait et journal.
+- **Parcours :** vérifier le workflow et les rôles ; contrôler les paramètres métier ; tester une demande fictive en environnement de test ; confirmer l'activation technique.
+- **Assistant :** guider vers le paramétrage et expliquer les pièces ou étapes attendues sans valider automatiquement un dossier.
+- **Vérifications :** décision réservée au rôle autorisé ; justificatifs protégés ; historique des décisions ; badge affiché uniquement si validation et période valides.
+- **Désactivation :** déterminer si les badges déjà accordés restent visibles jusqu'à expiration ou sont suspendus ; aucune révocation massive sans décision.
+- **Points ouverts :** portée exacte de l'interrupteur sur les demandes en cours et badges existants à vérifier.
+
+### 16.12 Fiche — WhatsApp décision Premium
+
+- **Famille provisoire :** Services et notifications.
+- **Objectif / portée :** contrôler l'envoi WhatsApp lié à la décision Premium, sans confondre ce canal avec la messagerie générale.
+- **Nature :** canal externe lié à un processus Premium ; rattachement final de la commande unique encore à arbitrer.
+- **Commande canonique cible :** une seule commande, soit dans la fiche Premium, soit dans la fiche Notifications, selon la source de vérité technique après audit. Aucune duplication entre les deux.
+- **Préparation :** identifier le service d'envoi, modèle de message, identifiant du numéro, jeton, consentement, statut du modèle et journal d'envoi.
+- **Parcours :** ouvrir l'écran de configuration existant ; vérifier présence des paramètres ; tester l'authentification et un envoi de test autorisé ; confirmer l'activation du canal.
+- **Assistant :** expliquer les paramètres manquants et renvoyer vers le mécanisme sécurisé existant ; ne jamais réafficher le jeton.
+- **Vérifications :** présence des variables, authentification, statut du modèle, réponse fournisseur, consentement du destinataire, idempotence et gestion des échecs contrôlés séparément.
+- **Désactivation :** arrêter les nouveaux envois concernés ; préciser le traitement des messages en file et ne pas supprimer l'historique.
+- **Points ouverts :** le contrôle actuel vérifie la présence de WHATSAPP_TOKEN, WHATSAPP_PHONE_NUMBER_ID et WHATSAPP_TEMPLATE_PREMIUM ; il ne démontre pas qu'un message peut être envoyé. Le rattachement canonique reste à vérifier.
+
+### 16.13 Fiche — Collecte d'audience
+
+- **Famille :** Pilotage et sécurité.
+- **Objectif / portée :** piloter la collecte analytique en respectant les deux verrous recensés et le consentement individuel.
+- **Nature :** fonction analytique et traitement de données ; ce n'est pas une simple préférence d'affichage.
+- **Commande canonique cible :** fiche Analytique, qui reflète les deux conditions techniques existantes ; les choix individuels restent gérés par le système de consentement.
+- **Préparation :** identifier les événements collectés, données personnelles éventuelles, durée de conservation, accès, export et finalités.
+- **Parcours :** vérifier le verrou d'environnement ANALYTICS_ENABLED et le paramètre DB analytics_enabled ; vérifier les règles de consentement ; effectuer un test avec consentement et un test sans consentement ; confirmer seulement si toutes les conditions sont satisfaites.
+- **Assistant :** expliquer la différence entre activation globale et choix individuel ; ne pas modifier le consentement d'un visiteur.
+- **Vérifications :** aucun événement non autorisé sans consentement requis ; minimisation des données ; droits d'accès ; conservation et suppression selon politique documentée.
+- **Désactivation :** arrêter les nouvelles collectes ; ne pas supprimer les données historiques sans politique de conservation validée.
+- **Points ouverts :** les deux verrous doivent être lus ensemble ; l'état du consentement du visiteur reste distinct. Les effets de chaque catégorie de consentement sont à vérifier.
+
+### 16.14 Fiche — Journal de connexions
+
+- **Famille :** Pilotage et sécurité.
+- **Objectif / portée :** piloter la journalisation des connexions, distincte du journal d'audit général.
+- **Nature :** contrôle de sécurité et de traçabilité.
+- **Commande canonique cible :** fiche Journal de connexions.
+- **Préparation :** inventorier événements capturés, champs enregistrés, accès, rétention, protection contre modification et alertes.
+- **Parcours :** vérifier la destination de stockage et les permissions de consultation ; tester une connexion réussie et échouée ; confirmer l'enregistrement et l'accès restreint.
+- **Assistant :** expliquer la différence entre journal de connexions et journal d'audit ; renvoyer vers les règles de sécurité.
+- **Vérifications :** événements attendus présents ; données sensibles exclues ; accès restreint ; horodatage fiable ; aucune altération par utilisateur ordinaire.
+- **Désactivation :** ne pas désactiver une obligation de traçabilité ou une mesure de sécurité sans décision explicite ; préserver les journaux déjà produits.
+- **Points ouverts :** la clé security_log_enabled ne doit pas être assimilée au journal d'audit global ; périmètre exact et rétention à confirmer.
+
+### 16.15 Fiche — Préférences visiteurs
+
+- **Famille :** Pilotage et sécurité.
+- **Objectif / portée :** piloter la disponibilité du panneau ou service de préférences visiteurs, sans écraser les choix de consentement déjà enregistrés par chaque visiteur.
+- **Nature :** paramètre du service de consentement, distinct du consentement individuel.
+- **Commande canonique cible :** fiche Préférences et consentement.
+- **Préparation :** inventorier catégories, état par défaut, stockage, durée, preuve du consentement, retrait et comportement en cas d'absence de choix.
+- **Parcours :** vérifier l'écran de préférences ; contrôler les catégories et le refus par défaut des catégories optionnelles lorsqu'aucun choix valide n'existe ; tester acceptation, refus, modification et retrait ; confirmer le service.
+- **Assistant :** expliquer chaque catégorie et renvoyer vers l'écran canonique ; ne jamais choisir à la place du visiteur.
+- **Vérifications :** aucun service optionnel non nécessaire avant consentement valide ; choix conservé et modifiable ; retrait respecté ; preuve et version de politique traçables.
+- **Désactivation :** ne pas interpréter la désactivation du panneau comme un consentement général ; préserver les choix et appliquer la règle de protection documentée.
+- **Points ouverts :** la clé consent_services.preferences.enabled concerne la disponibilité du service ; les décisions individuelles restent séparées. Le comportement exact si le panneau est indisponible doit être vérifié.
+
+### 16.16 Contrôles de clôture avant toute implémentation
+
+La phase documentaire ne pourra être déclarée prête pour développement qu'après :
+
+1. Vérification dans le code de l'emplacement actuel et de la source de vérité de chaque commande.
+2. Identification des routes, APIs, permissions serveur et tests liés à chaque entrée.
+3. Vérification de chaque dépendance et de l'ordre de préparation.
+4. Audit et décision explicite sur les doublons CRM/Premium.
+5. Décision sur le rattachement canonique WhatsApp Premium.
+6. Définition des effets exacts de désactivation et des opérations en cours.
+7. Validation de la matrice finale des 15 entrées par le propriétaire.
+8. Rédaction des liens internes exacts vers les écrans métier.
+9. Plan de tests de non-régression et preuves attendues.
+10. Autorisation explicite du propriétaire avant toute modification de code, SQL ou configuration.
+
+**Limites de cette livraison :** les fiches sont détaillées à partir des contrôles déjà recensés dans TASK-021. Les comportements non démontrés sont explicitement marqués à vérifier. Aucun test applicatif, appel fournisseur, contrôle de base de production ou recette de navigateur n'a été exécuté. Aucun code, SQL, paramètre d'environnement ou service externe n'a été modifié.
