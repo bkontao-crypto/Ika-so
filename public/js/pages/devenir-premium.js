@@ -31,12 +31,14 @@ export async function devenirPremiumPage() {
     return;
   }
 
-  const [access, offersRes, mine] = await Promise.all([
+  const [access, offersRes, mine, advertiserProfile] = await Promise.all([
     api("/me/center/access").catch(() => null),
     api("/offers").catch(() => ({ enabled: false, offers: [], manualMaxMonths: 3 })),
     api("/premium/requests/mine").catch(() => ({ request: null, policy: null })),
+    api("/me/advertiser-profile").catch(() => null),
   ]);
   const certified = Boolean(access?.certified);
+  const agencyVerified = advertiserProfile?.agencyVerified === true;
   const premium = Boolean(access?.premium);
   const eligible = Boolean(access?.eligible);
   const phoneOk = Boolean(access?.phoneVerified); // numéro confirmé par un vrai SMS : obligatoire pour demander ou payer le Premium
@@ -120,13 +122,15 @@ export async function devenirPremiumPage() {
     : dossier(premium ? "Renouveler le Premium" : "Demander le Premium", `Le paiement en ligne n'est pas ouvert : envoyez votre dossier. L'équipe l'étudie en 3 étapes (étude, vérification, confirmation) et vous répond sous ${delayDays} jours ; pendant la durée accordée, vous bénéficiez de tous les avantages Premium.`);
 
   function requestForm(last) {
-    const type = h("select", { id: "dp-type", required: true }, h("option", { value: "" }, "Choisir…"), ...Object.entries(ACCOUNT_LABEL).map(([v, l]) => h("option", { value: v }, l)));
+    const typeOptions = Object.entries(ACCOUNT_LABEL).filter(([v]) => v !== "AGENCY" || agencyVerified);
+    const type = h("select", { id: "dp-type", required: true }, h("option", { value: "" }, "Choisir…"), ...typeOptions.map(([v, l]) => h("option", { value: v }, l)));
     const phone = h("input", { id: "dp-phone", class: "input", type: "tel", inputmode: "tel", autocomplete: "tel", placeholder: "Ex. : 76 00 00 00", maxlength: "20", required: true });
     const months = h("select", { id: "dp-months" }, ...Array.from({ length: maxMonths }, (_, i) => h("option", { value: String(i + 1) }, `${i + 1} mois`)));
     const msg = h("textarea", { id: "dp-msg", class: "input", rows: "3", maxlength: "500", placeholder: "Votre activité, le nombre d'annonces, ce que vous attendez du Premium (facultatif)." });
     const terms = h("input", { id: "dp-terms", type: "checkbox" });
     const send = h("button", { class: "btn btn-primary", type: "submit" }, online ? "Envoyer mon dossier" : "Envoyer ma demande");
     return h("form", { class: "stack dp-form", onSubmit: (e) => { e.preventDefault(); askManual({ months: Number(months.value), accountType: type.value, phone: phone.value, message: msg.value, acceptTerms: terms.checked }, send); } },
+      !agencyVerified ? h("p", { class: "small dp-warn" }, "Le type de compte Agence sera disponible après approbation de votre demande et acceptation du RCCM.") : null,
       last?.status === "REJECTED" ? h("p", { class: "small dp-warn" }, `${REQUEST_STATUS.REJECTED}${last.decidedNote ? ` Motif : ${last.decidedNote}` : ""}`) : null,
       last?.status === "APPROVED" ? h("p", { class: "small muted" }, `${REQUEST_STATUS.APPROVED} ${last.grantedMonths} mois accordés le ${day(last.decidedAt)}.`) : null,
       h("div", { class: "dp-ask" }, h("label", { class: "dp-label", for: "dp-type" }, "Type de compte"), type),
