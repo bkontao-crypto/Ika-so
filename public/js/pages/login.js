@@ -61,7 +61,7 @@ export async function loginPage() {
     h("span", { class: `ika-auth-feature-icon${gold ? " is-gold" : ""}`, "aria-hidden": "true" }, symbol),
     h("div", null, h("h3", null, title), h("p", null, body)));
   const header = () => h("header", { class: "ika-auth-topbar" },
-    h("a", { href: "#/", class: "ika-auth-brand", "aria-label": "IKA SÔ — accueil" }, logo(),
+    h("a", { href: "#/", class: "ika-auth-brand", "aria-label": `${brandUpper()} — accueil` }, logo(),
       h("span", { class: "ika-auth-brand-text" }, h("strong", null, brand()), h("small", null, "L'IMMOBILIER SIMPLEMENT"))),
     h("div", { class: "ika-auth-top-actions" },
       h("button", { class: "ika-auth-icon-btn", type: "button", title: "Changer de thème", "aria-label": "Basculer le thème clair ou sombre", onClick: themeToggle }, "◐"),
