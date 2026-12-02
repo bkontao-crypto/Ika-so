@@ -55,8 +55,8 @@ test("TASK-016 : migration 113, catalogues fermés par défaut et retour arrièr
     assert.equal((await db.query("select count(*)::int as n from ika_agency_plans"))[0].n, 3);
     assert.equal((await db.query("select count(*)::int as n from ika_commercial_products where code like 'AGENCY_%' or code like 'SPONSOR_CAMPAIGN_%'"))[0].n, 7);
 
-    // Le rollback 114 est réversible tant qu'aucun historique de pause n'a été enregistré.
-    const rollbackPause = await readFile(new URL("../scripts/rollback/114_sponsored_campaign_pause_freeze_down.sql", import.meta.url), "utf8");
+    // Le rollback 115 est réversible tant qu'aucun historique de pause n'a été enregistré.
+    const rollbackPause = await readFile(new URL("../scripts/rollback/115_sponsored_campaign_pause_freeze_down.sql", import.meta.url), "utf8");
     await db.query(rollbackPause);
     assert.equal((await db.query("select count(*)::int as n from information_schema.columns where table_schema = current_schema() and table_name = 'ika_campaigns' and column_name in ('pause_started_at','paused_duration_ms')"))[0].n, 0);
     await migrate(db, () => {});
