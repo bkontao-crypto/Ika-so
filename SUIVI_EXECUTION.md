@@ -284,3 +284,11 @@ Lire la CI du HEAD `8569f86`, corriger les derniers écarts, puis effectuer une 
 - Anciennes campagnes déjà PAUSED avant l'ajout du suivi et sans `pause_started_at` : reprise bloquée pour examen manuel ; aucune date historique n'est inventée.
 - Restent ouverts dans l'audit sponsoring : S-01 interface visuel+lien ; S-02 annonce expirée acceptée avant paiement ; S-03 annonce liée devenue invisible pendant la campagne ; S-04 déduplication/protection des impressions ; S-07 expiration administrative ; S-08 tests HTTP/webhook signé, placements, remboursement et concurrence ; S-09 décision de stratégie de paiement à formaliser.
 - Aucun réglage commercial activé, aucune migration réelle exécutée, aucun changement Neon/Render et aucun déploiement vérifié.
+
+
+## 12. Mise à jour du 2 décembre 2026 — pause automatique des campagnes liées
+
+- Décision propriétaire : option A pour l'indisponibilité d'une annonce liée. Si elle expire, la campagne payée est automatiquement mise en pause ; son temps est gelé et elle reprend après renouvellement uniquement si elle redevient publiée, visible et non expirée. Si elle est masquée ou suspendue par modération, la campagne reste en pause jusqu'à validation Superadmin. L'option B reste la règle distincte des pauses manuelles.
+- Correction préparée dans `AI_CONTROL/03_TASKS/TASK-016_PAUSE_AUTO_ANNONCE_LIEE.md` sur `fix/task-016-pause-campaign-on-listing-expiry-v2`.
+- Migration additive 116 et rollback protégé ; scheduler d'expiration réconcilie les campagnes payées ; journal des transitions automatiques ; tests PostgreSQL ajoutés pour expiration, renouvellement, masquage, refus ADMIN et validation SUPERADMIN.
+- CI non encore vérifiée ; migration 116 non exécutée en production. Aucun réglage commercial, Neon/Render, donnée réelle ou déploiement modifié.
