@@ -265,3 +265,11 @@ Lire la CI du HEAD `8569f86`, corriger les derniers écarts, puis effectuer une 
 
 ### Décision métier confirmée après la livraison intermédiaire
 - Le propriétaire confirme l'interdiction de changer de formule avant l'échéance contractuelle exacte. Dès l'échéance atteinte, une autre formule devient commandable, y compris pendant la période de grâce qui commence après expiration. Le renouvellement de la même formule reste possible avant l'échéance et prend effet à la suite de la période déjà payée. Le service contrôle la règle à la création, validation et activation ; tests unitaire et PostgreSQL couvrent le refus avant échéance et l'autorisation dès expiration.
+
+
+## 10. Mise à jour du 2 décembre 2026 — audit sponsoring TASK-016
+
+- Audit statique en lecture seule du sponsoring de campagnes : rapport `AI_CONTROL/03_TASKS/TASK-016_AUDIT_TECHNIQUE_SPONSORING.md`.
+- Points à traiter avant activation : interface visuel+lien non proposée ; annonce liée expirée non rejetée au moment de créer la campagne/commande ; temps payé qui continue si l'annonce devient invisible ; endpoint public qui compte chaque réponse sans limitation/déduplication visible ; dates d'une campagne payée modifiables par l'administration ; pause/reprise à décider ; statut ACTIVE potentiellement conservé après échéance ; tests webhook signé, placements, remboursement, expiration et concurrence à compléter.
+- Le code comporte déjà les contrôles serveur de catalogue, propriétaire, commande, paiement, approbation Superadmin, rotation transactionnelle et désactivation lors du remboursement. Aucun contournement direct démontré par la lecture statique.
+- Aucun test exécuté pendant cet audit ; aucune migration réelle, activation commerciale, modification Neon/Render ou déploiement. Corrections métier non réalisées et fusion non autorisée.
