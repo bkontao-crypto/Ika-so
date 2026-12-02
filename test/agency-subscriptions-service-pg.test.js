@@ -35,7 +35,7 @@ test("TASK-016 : achat agence, prix mensuel × mois, avantages figés et transit
     await services.monetization.setModule(staff.id, "SUBSCRIPTIONS", { enabled: true, confirm: true });
     await services.monetization.setCategory(staff.id, "SUBSCRIPTIONS", "AGENCY", { enabled: true, confirm: true });
     await services.monetization.setCountry(staff.id, "SUBSCRIPTIONS", "ML", { enabled: true, confirm: true });
-    assert.deepEqual(await services.agencySubscriptions.availablePlans(agency.id), [], "déclaration seule : aucune formule professionnelle");
+    await assert.rejects(services.agencySubscriptions.availablePlans(agency.id), (error) => error.status === 403, "déclaration seule : accès professionnel refusé");
     await db.query("insert into ika_advertiser_applications (id, user_id, type, status, display_role_requested, data) values ($1, $2, $3, $4, $5, $6::jsonb)", ["app_task016_agency_approved", agency.id, "AGENCE", "APPROVED", "Agence immobilière", "{}"]);
     await db.query("update ika_profiles set agency_verified_at = now(), agency_name = $2 where user_id = $1", [agency.id, "Agence Test"]);
 
