@@ -133,6 +133,17 @@ Les placements CITY, NEIGHBORHOOD, CATEGORY et RECOMMENDATIONS ne sont pas démo
 - pause, reprise, échéance exacte et remboursement ;
 - permission Superadmin absente et compte client non autorisé.
 
+
+
+### S-09 — Évolution du périmètre de paiement à formaliser dans les documents de référence
+**Priorité : moyenne — cohérence du cahier des charges et du lancement.**
+
+Le cahier des charges IKA SÔ, version 2.0 d'octobre 2026 (§2 et §7), indique pour la V1 l'absence de paiement en ligne et prévoit l'enregistrement manuel des règlements externes. Le périmètre TASK-016 ultérieur introduit au contraire des commandes de sponsoring réglées par le moteur de paiement en ligne existant. Le Business Model recommande par ailleurs de tester la mise en avant après les premiers résultats utiles et de limiter les campagnes payantes qui ne génèrent pas de contacts utiles.
+
+Il s'agit d'une évolution de périmètre, pas d'une anomalie technique en soi. Les documents canoniques doivent toutefois indiquer clairement que TASK-016 constitue une décision ultérieure qui modifie la règle de paiement initiale, et préciser les conditions de lancement commercial.
+
+**Action recommandée :** faire valider explicitement la stratégie de lancement : paiement en ligne dès l'ouverture, paiement manuel provisoire, ou pilote limité après preuve de contacts utiles. Mettre ensuite à jour la version active du cahier des charges et les conditions commerciales ; ne pas déduire cette décision de la seule présence du code.
+
 ## 5. Revue SQL et données
 
 Migration 113 :
