@@ -67,7 +67,25 @@ Cet inventaire ne couvre que `server/routes/index.js`. Il ne prétend pas recens
 
 Ces points sont des vérifications ciblées de services et non une attestation de couverture exhaustive des 215 routes.
 
-## 4. Écart Superadmin à traiter en priorité
+## 4. Contrôles supplémentaires des services délégués et couverture des tests
+
+### Services à forte portée vérifiés
+- Le groupe des 48 routes statistiques/Owner qui délèguent à `stats` contrôle `owner.stats` dans les opérations sensibles : gestion des offres, sauvegardes et vérifications, réglages globaux, logo, pages légales, SEO, newsletters, diffusion, langues, catégories, réclamations, incidents, campagnes et exports. Les analyses d'annonceurs et classements utilisent `analytics.read`. Les rapports PDF appellent un service de lecture déjà protégé.
+- Les services de personnalisation (`site-header.js`), formulaires d'accueil (`home-forms.js`) et réglages de la page d'accueil (`homepage-settings.js`) vérifient `contenu.gerer` pour les lectures staff et les modifications.
+- La gestion des pays/quartiers (`places.js`) utilise une garde Superadmin interne.
+- Les plans de boost sont consultables par ADMIN, mais leur modification est réservée au SUPERADMIN.
+- Les abonnements agences contrôlent `economie.produits` pour la consultation et la modification des plans.
+- Les opérations de parrainage utilisent des permissions séparées : `economie.partenaires`, `economie.tarifs`, `economie.commissions`, etc. Le journal des commissions exige une confirmation explicite et est documenté comme coupé par défaut.
+- Les commandes et remboursements contrôlent `economie.paiements` ou `economie.remboursements`.
+- Le service `alerts` exige ADMIN pour la gestion des alertes enregistrées et SUPERADMIN pour modifier les plans de boost.
+
+### Limites de la couverture de tests observée
+- `test/permissions-db.test.js` couvre la cohérence des permissions, les rôles, les octrois temporaires et les permissions non délégables au niveau service/base.
+- `test/interdictions-http.test.js` teste un échantillon HTTP : USER et ADMIN sont refusés sur la promotion Superadmin, l'auto-octroi de permission et le réglage MFA ; USER est refusé sur `/staff/permissions`.
+- `test/superadmin-mfa-db.test.js` teste le deuxième emplacement, le refus d'un troisième, le déblocage d'un emplacement après rétrogradation et les délais MFA.
+- Aucun de ces tests ne démontre une couverture HTTP négative de chacune des 215 routes. Le cas d'un compte `SUPERADMIN` historique sans `superadmin_slot` n'est pas couvert.
+
+## 5. Écart Superadmin à traiter en priorité
 
 La migration 093 garantit au plus deux valeurs uniques de `superadmin_slot` (PRINCIPAL et SECONDARY) et le service de promotion refuse un troisième nouveau Superadmin. Cependant :
 
@@ -79,7 +97,7 @@ Ainsi, le plafond des emplacements est garanti, mais l'exclusivité des privilè
 
 Aucune donnée de production n'a été consultée. Aucune régularisation automatique n'est proposée sans décision du propriétaire.
 
-## 5. Limites et travaux restants
+## 6. Limites et travaux restants
 
 1. Établir une table route → service → garde métier → test HTTP négatif pour chacune des 215 routes.
 2. Examiner les 138 routes dont la garde est déléguée au service, en particulier les actions de paiement, remboursements, campagnes, paramètres, utilisateurs, pièces, partenaires et exports.
@@ -87,7 +105,7 @@ Aucune donnée de production n'a été consultée. Aucune régularisation automa
 4. Vérifier par tests HTTP les rôles USER, MODERATOR, ADMIN sans délégation, ADMIN avec délégation et SUPERADMIN, y compris compte restreint/banni et MFA.
 5. Comparer cette cartographie au déploiement réel uniquement dans le cadre d'une procédure autorisée.
 
-## 6. Garde-fous
+## 7. Garde-fous
 
 - Analyse statique seulement ; pas de base de production, Render ou Neon consultés.
 - Aucun code applicatif, schéma SQL ou script de sauvegarde modifié.
