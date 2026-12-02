@@ -95,3 +95,13 @@ La maquette charge Tailwind depuis un CDN. Le dépôt dispose déjà d’un desi
 - Aucun SMS réel envoyé.
 - Aucun contrôle visuel pixel par pixel sur navigateur.
 - Aucun changement de code applicatif dans cette première étape d’audit.
+
+
+## Décisions propriétaire du 02/12/2026
+- Types de compte V1 : choix fixes Client / Propriétaire / Agence ; aucune administration dynamique du catalogue par le Superadmin.
+- Pays d'inscription : Mali uniquement (+223). Le téléphone est validé par le serveur via OTP ; les autres pays ne sont pas activés.
+- Le parcours d'inscription applique uniquement le consentement essentiel en l'absence de choix facultatif explicite.
+
+## Vérification de livraison
+- CI précédente : npm ci réussi ; stamp-sw:check échoué car l'empreinte était périmée ; npm test ignoré. Empreinte corrigée sur la branche (commit 641fcf67e19ebc21b73dac34b3e7d3a454012001). CI après correction à confirmer.
+- Pas de recette navigateur, de SMS réel, de déploiement ni de migration de production réalisés.
