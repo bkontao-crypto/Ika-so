@@ -1,16 +1,11 @@
 import { api, fail, h, mount, toast } from "/js/dom.js";
 import { S, app, refreshSession } from "/js/core/state.js";
+import { brand, brandUpper } from "/js/core/brand.js";
 import { currentRoute, go } from "/js/core/router.js";
-import { field, passwordField } from "/js/components/ui.js";
 import { askDataConsent } from "/js/components/data-consent.js";
 import { acceptAllIfNoChoice } from "/js/core/consent.js";
 import { trackConversion } from "/js/core/marketing.js";
 import { clearReferral, pendingReferral } from "/js/core/referral-link.js";
-
-// Logo « G » officiel de Google (SVG fixe, sans donnée extérieure), construit sans innerHTML.
-const googleLogo = () => new DOMParser().parseFromString(
-  '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" width="20" height="20" aria-hidden="true" focusable="false"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg>',
-  "image/svg+xml").documentElement;
 
 const GOOGLE_NOTES = {
   indisponible: "La connexion avec Google n'est pas disponible pour le moment.",
@@ -22,58 +17,221 @@ const GOOGLE_NOTES = {
   echec: "La connexion Google a échoué. Réessayez ou utilisez votre mot de passe.",
   "ticket-expire": "Ce lien de connexion a expiré. Recommencez depuis l'application.",
 };
+const logo = () => h("img", { src: "/media/logo-ika-so.webp", alt: brandUpper(), class: "ika-auth-logo" });
+const input = (label, name, attrs = {}) => h("label", { class: "ika-auth-field" },
+  h("span", null, label),
+  h("input", { class: "ika-auth-input", name, ...attrs }));
+const passwordInput = (label, name, autocomplete) => {
+  const control = h("input", { class: "ika-auth-input", name, type: "password", autocomplete, required: true, minlength: "8" });
+  const toggle = h("button", { type: "button", class: "ika-auth-password-toggle", "aria-label": "Afficher le mot de passe", onClick: () => {
+    const show = control.type === "password";
+    control.type = show ? "text" : "password";
+    toggle.textContent = show ? "Masquer" : "Afficher";
+    toggle.setAttribute("aria-label", show ? "Masquer le mot de passe" : "Afficher le mot de passe");
+  } }, "Afficher");
+  return h("label", { class: "ika-auth-field" }, h("span", null, label), h("span", { class: "ika-auth-password-wrap" }, control, toggle));
+};
 
 export async function loginPage() {
   if (S.user) return go("/profil");
-  const next = currentRoute().params.get("next") || "/";
+  const params = currentRoute().params;
+  const nextRaw = params.get("next") || "/";
+  const next = nextRaw.startsWith("/") && !nextRaw.startsWith("//") ? nextRaw : "/";
+  const googleNote = GOOGLE_NOTES[params.get("google") ?? ""];
   let mode = "login";
   let googleOn = false;
-  const googleNote = GOOGLE_NOTES[currentRoute().params.get("google") ?? ""];
-  const form = { name: "", email: "", password: "" };
-  function page() {
-    const reg = mode === "register";
-    mount(app, h("div", { class: "card pad stack" },
-      h("h1", { class: "title" }, reg ? "Créer un compte" : "Connexion"),
-      googleNote ? h("p", { class: "small", role: "alert" }, googleNote) : null,
-      h("div", { class: "row", role: "tablist" },
-        h("button", { class: `btn btn-small ${!reg ? "btn-dark" : ""}`, type: "button", role: "tab", "aria-selected": String(!reg), onClick: () => { mode = "login"; page(); } }, "Connexion"),
-        h("button", { class: `btn btn-small ${reg ? "btn-dark" : ""}`, type: "button", role: "tab", "aria-selected": String(reg), onClick: () => { mode = "register"; page(); } }, "Inscription")),
-      h("form", { class: "stack", onSubmit: async (e) => {
-        e.preventDefault();
-        try {
-          let body = { email: form.email, password: form.password };
-          if (reg) {
-            const choice = await askDataConsent();
-            if (!choice) return toast("Inscription annulée.", true);
-            acceptAllIfNoChoice(); // sans choix enregistré, « Continuer » accepte tout ; un choix existant est conservé
-            body = { ...form, acceptTerms: true, dataConsent: choice };
-            const ref = pendingReferral(); // lien d'apporteur : le serveur décide seul de l'attribution
-            if (ref) body = { ...body, referralCode: ref, referralOrigin: "LINK" };
-          }
-          await api(reg ? "/auth/register" : "/auth/login", { method: "POST", body });
-          await refreshSession();
-          if (!reg && !S.user && (await api("/mfa/pending").catch(() => ({ pending: false }))).pending) return go(`/verification?next=${encodeURIComponent(next)}`);
-          if (reg) { trackConversion("registration"); clearReferral(); }
-          toast(reg ? "Compte créé." : "Connecté.");
-          go(next.startsWith("/") ? next : "/");
-        } catch (error) { fail(error); }
-      } },
-        reg ? field("Nom affiché", h("input", { class: "input", autocomplete: "name", required: true, value: form.name, onInput: (e) => (form.name = e.target.value) })) : null,
-        field("Adresse e-mail", h("input", { class: "input", type: "email", autocomplete: "email", required: true, value: form.email, onInput: (e) => (form.email = e.target.value) })),
-        passwordField("Mot de passe (8 caractères au moins)", h("input", { class: "input", type: "password", autocomplete: reg ? "new-password" : "current-password", required: true, minlength: "8", value: form.password, onInput: (e) => (form.password = e.target.value) })),
-        h("div", { class: "auth-actions" },
-          h("button", { class: "btn btn-primary", type: "submit" }, reg ? "Créer mon compte" : "Me connecter"),
-          reg ? null : h("a", { class: "auth-forgot", href: "#/mot-de-passe-oublie" }, "Mot de passe oublié ?"))),
- googleOn ? h("div", { class: "auth-google" },
-        h("div", { class: "auth-sep", role: "separator" }, h("span", null, "ou")),
-        h("button", { class: "btn-google", type: "button", onClick: async () => {
-          const choice = await askDataConsent();
-          if (!choice) return toast("Connexion annulée.", true);
-          acceptAllIfNoChoice();
-          location.href = `/api/auth/google?terms=1&consent=${choice}&next=${encodeURIComponent(next)}`;
-        } }, googleLogo(), h("span", null, "Continuer avec Google"))) : null,
-      h("p", { class: "small muted" }, "Votre numéro de téléphone est vérifié par un code SMS au moment de publier.")));
+  let step = "auth";
+  let otpDemoHint = "";
+  let otpPhone = "";
+  let otpMessage = "";
+  let working = false;
+  const root = h("div", { class: "ika-auth-page" });
+
+  const goNext = () => go(next);
+  const themeToggle = () => {
+    const rootEl = document.documentElement;
+    rootEl.dataset.theme = rootEl.dataset.theme === "dark" ? "light" : "dark";
+  };
+  const setBusy = (button, busy, text) => {
+    if (!button) return;
+    button.disabled = busy;
+    button.textContent = busy ? "Veuillez patienter…" : text;
+  };
+  const feature = (symbol, title, body, gold = false) => h("div", { class: "ika-auth-feature" },
+    h("span", { class: `ika-auth-feature-icon${gold ? " is-gold" : ""}`, "aria-hidden": "true" }, symbol),
+    h("div", null, h("h3", null, title), h("p", null, body)));
+  const header = () => h("header", { class: "ika-auth-topbar" },
+    h("a", { href: "#/", class: "ika-auth-brand", "aria-label": `${brandUpper()} — accueil` }, logo(),
+      h("span", { class: "ika-auth-brand-text" }, h("strong", null, brand()), h("small", null, "L'IMMOBILIER SIMPLEMENT"))),
+    h("div", { class: "ika-auth-top-actions" },
+      h("button", { class: "ika-auth-icon-btn", type: "button", title: "Changer de thème", "aria-label": "Basculer le thème clair ou sombre", onClick: themeToggle }, "◐"),
+      h("span", { class: "ika-auth-language" }, "FR")));
+  const hero = () => h("section", { class: "ika-auth-hero" },
+    h("div", { class: "ika-auth-trust-pill" }, h("i", null), "Plateforme immobilière au Mali"),
+    h("h1", null, "Trouvez ou publiez votre bien immobilier ", h("span", null, "en toute confiance.")),
+    h("p", { class: "ika-auth-hero-intro" }, "Terrains, maisons, appartements, studios, locaux commerciaux et bureaux à Bamako et partout au Mali."),
+    h("div", { class: "ika-auth-features" },
+      feature("✓", "Annonces vérifiées et relues", "Les offres sont contrôlées avant leur publication."),
+      feature("⌕", "Connexion flexible", "Identifiant unique, e-mail ou téléphone déjà vérifié par SMS.", true),
+      feature("⌖", "Recherche immobilière", "Explorez les biens et les quartiers partout au Mali.")),
+    h("div", { class: "ika-auth-coverage" }, h("div", null,
+      h("small", null, "🇲🇱 COUVERTURE NATIONALE"),
+      h("strong", null, "Bamako, Sikasso, Ségou, Mopti…")),
+      h("span", { class: "ika-auth-avatars", "aria-hidden": "true" }, h("i", null, "I"), h("i", null, "K"), h("i", null, "+"))));
+  const tab = (value, label) => h("button", { type: "button", class: `ika-auth-tab${mode === value ? " active" : ""}`, role: "tab", "aria-selected": String(mode === value), onClick: () => { mode = value; draw(); } }, label);
+
+  function draw() {
+    mount(app, root);
+    mount(root,
+      header(),
+      h("main", { class: "ika-auth-layout" },
+        hero(),
+        h("section", { class: "ika-auth-card-wrap" },
+          step === "auth" ? drawAuthCard() : drawOtpCard())));
   }
-  page();
-  api("/config/auth").then((c) => { googleOn = Boolean(c?.google); if (googleOn) page(); }).catch(() => undefined);
+
+  function drawAuthCard() {
+    const loginMode = mode === "login";
+    const card = h("div", { class: "ika-auth-card" },
+      h("div", { class: "ika-auth-card-heading" },
+        h("div", null, h("h2", null, loginMode ? `Bienvenue sur ${brand()}` : `Rejoignez ${brand()}`),
+          h("p", null, loginMode ? "Connectez-vous pour gérer vos recherches et annonces." : "Créez votre compte en quelques instants.")),
+        h("span", { class: "ika-auth-lock", "aria-hidden": "true" }, loginMode ? "⌑" : "＋")),
+      h("div", { class: "ika-auth-tabs", role: "tablist", "aria-label": "Connexion ou inscription" }, tab("login", "Connexion"), tab("register", "Inscription")));
+    if (googleNote) card.append(h("p", { class: "ika-auth-alert", role: "alert" }, googleNote));
+    if (loginMode) {
+      if (googleOn) card.append(
+        h("button", { type: "button", class: "ika-auth-google", onClick: async () => {
+          try {
+            const choice = await askDataConsent();
+            if (!choice) return toast("Connexion annulée.", true);
+            acceptAllIfNoChoice();
+            location.href = `/api/auth/google?terms=1&consent=${choice}&next=${encodeURIComponent(next)}`;
+          } catch (error) { fail(error); }
+        } }, h("b", null, "G"), "Continuer avec Google"),
+        h("div", { class: "ika-auth-separator" }, "OU AVEC VOTRE IDENTIFIANT"));
+      const form = h("form", { class: "ika-auth-form", onSubmit: async (event) => {
+        event.preventDefault();
+        if (working) return;
+        const data = new FormData(form);
+        const identifier = String(data.get("identifier") ?? "").trim();
+        const password = String(data.get("password") ?? "");
+        if (!identifier || !password) return toast("Renseignez votre identifiant et votre mot de passe.", true);
+        working = true; setBusy(submit, true, "Me connecter");
+        try {
+          await api("/auth/login", { method: "POST", body: { identifier, password } });
+          await refreshSession();
+          if ((await api("/mfa/pending").catch(() => ({ pending: false }))).pending) return go(`/verification?next=${encodeURIComponent(next)}`);
+          toast("Connexion réussie.");
+          goNext();
+        } catch (error) { fail(error); }
+        finally { working = false; setBusy(submit, false, "Me connecter"); }
+      } },
+        input("Identifiant unique, téléphone ou e-mail", "identifier", { type: "text", autocomplete: "username", placeholder: "@votre_identifiant, +223 70 00 00 00 ou e-mail", required: true }),
+        passwordInput("Mot de passe", "password", "current-password"),
+        h("div", { class: "ika-auth-form-meta" }, h("span", null, "Connexion sécurisée"), h("a", { href: "#/mot-de-passe-oublie" }, "Mot de passe oublié ?")));
+      const submit = h("button", { type: "submit", class: "ika-auth-submit" }, "Me connecter");
+      form.append(submit);
+      card.append(form,
+        h("p", { class: "ika-auth-footnote" }, "Le numéro de téléphone peut être vérifié par SMS depuis votre compte. Seul un numéro vérifié par SMS permet la récupération par téléphone."));
+    } else {
+      const form = h("form", { class: "ika-auth-form", onSubmit: async (event) => {
+        event.preventDefault();
+        if (working) return;
+        const data = new FormData(form);
+        const name = String(data.get("name") ?? "").trim();
+        const username = String(data.get("username") ?? "").trim().replace(/^@/, "").toLowerCase();
+        const phone = String(data.get("phone") ?? "").trim();
+        const email = String(data.get("email") ?? "").trim();
+        const password = String(data.get("password") ?? "");
+        const confirm = String(data.get("confirm") ?? "");
+        const accept = data.get("acceptTerms") === "on";
+        if (name.length < 2) return toast("Indiquez votre nom complet.", true);
+        if (!/^[a-z0-9_]{3,24}$/.test(username)) return toast("L'identifiant doit contenir de 3 à 24 caractères : lettres, chiffres ou _.", true);
+        const phoneDigits = phone.replace(/\D/g, "");
+        if (!(phoneDigits.length === 8 || (phoneDigits.length === 11 && phoneDigits.startsWith("223")))) return toast("Saisissez un numéro malien valide à 8 chiffres (avec ou sans +223).", true);
+        if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return toast("Adresse e-mail invalide.", true);
+        if (password.length < 8) return toast("Le mot de passe doit contenir au moins 8 caractères.", true);
+        if (password !== confirm) return toast("Les deux mots de passe ne correspondent pas.", true);
+        if (!accept) return toast("Veuillez accepter les conditions d'utilisation.", true);
+        working = true; setBusy(submit, true, "Créer mon compte");
+        try {
+          const choice = await askDataConsent();
+          if (!choice) return toast("Inscription annulée.", true);
+          acceptAllIfNoChoice();
+          let body = { name, username, email: email || null, password, acceptTerms: true, dataConsent: choice };
+          const ref = pendingReferral();
+          if (ref) body = { ...body, referralCode: ref, referralOrigin: "LINK" };
+          await api("/auth/register", { method: "POST", body });
+          await refreshSession();
+          trackConversion("registration");
+          clearReferral();
+          otpPhone = phone;
+          toast("Compte créé. Passons à la vérification de votre numéro.");
+          await sendOtp();
+        } catch (error) {
+          fail(error);
+          if (S.user) { step = "otp"; draw(); }
+        } finally { working = false; }
+      } },
+        input("Nom complet", "name", { type: "text", autocomplete: "name", placeholder: "Votre nom et prénom", required: true }),
+        input("Identifiant unique (@)", "username", { type: "text", autocomplete: "username", placeholder: "@exemple_bko", minlength: "3", maxlength: "24", required: true }),
+        input("Téléphone malien (+223)", "phone", { type: "tel", autocomplete: "tel", placeholder: "+223 70 00 00 00", required: true }),
+        input("Adresse e-mail (facultatif)", "email", { type: "email", autocomplete: "email", placeholder: "vous@exemple.com" }),
+        passwordInput("Mot de passe (8 caractères minimum)", "password", "new-password"),
+        passwordInput("Confirmer le mot de passe", "confirm", "new-password"),
+        h("label", { class: "ika-auth-terms" }, h("input", { type: "checkbox", name: "acceptTerms", required: true }), h("span", null, "J'accepte les conditions d'utilisation et la politique de confidentialité.")));
+      const submit = h("button", { type: "submit", class: "ika-auth-submit" }, "Créer mon compte");
+      form.append(submit);
+      card.append(form, h("p", { class: "ika-auth-footnote" }, "Votre téléphone sera vérifié après la création du compte. L'e-mail reste facultatif."));
+    }
+    return card;
+  }
+
+  async function sendOtp() {
+    step = "otp";
+    draw();
+    try {
+      const result = await api("/me/otp", { method: "POST", body: { phone: otpPhone } });
+      otpDemoHint = result.demo ? String(result.hint ?? "") : "";
+      otpMessage = result.message ?? (result.demo ? "Mode démonstration : aucun SMS réel n'a été envoyé." : "Code envoyé par SMS.");
+      draw();
+    } catch (error) {
+      otpMessage = `Le compte est créé, mais la vérification n’a pas pu démarrer. ${error instanceof Error ? error.message : "Envoi du code impossible."} Le numéro n’a pas été enregistré ni certifié. Vous pourrez réessayer lorsque le service sera disponible.`;
+      otpDemoHint = "";
+      draw();
+    }
+  }
+
+  function drawOtpCard() {
+    const form = h("form", { class: "ika-auth-form", onSubmit: async (event) => {
+      event.preventDefault();
+      const code = String(new FormData(form).get("code") ?? "").replace(/\D/g, "");
+      if (code.length !== 6) return toast("Saisissez les 6 chiffres du code.", true);
+      const button = form.querySelector("button[type=submit]");
+      setBusy(button, true, "Vérifier le code");
+      try {
+        const result = await api("/me/otp/verify", { method: "POST", body: { code } });
+        await refreshSession();
+        if (result.verifiedBySms) toast("Votre numéro est vérifié par SMS.");
+        else toast("Code validé en mode démonstration : le numéro n'est pas certifié par SMS.", true);
+        goNext();
+      } catch (error) { fail(error); setBusy(button, false, "Vérifier le code"); }
+    } },
+      input("Code de vérification à 6 chiffres", "code", { type: "text", inputmode: "numeric", autocomplete: "one-time-code", maxlength: "6", pattern: "[0-9]{6}", placeholder: "••••••", required: true }));
+    const sendAgain = h("button", { type: "button", class: "ika-auth-secondary", onClick: sendOtp }, "Renvoyer le code SMS");
+    return h("div", { class: "ika-auth-card" },
+      h("div", { class: "ika-auth-card-heading" }, h("div", null, h("h2", null, "Vérifiez votre téléphone"),
+        h("p", null, "Une dernière étape pour sécuriser votre compte.")), h("span", { class: "ika-auth-lock" }, "✓")),
+      h("div", { class: "ika-auth-otp-summary" }, h("strong", null, "Numéro à vérifier"), h("span", null, otpPhone)),
+      otpMessage ? h("p", { class: "ika-auth-alert", role: "status" }, otpMessage) : null,
+      otpDemoHint ? h("p", { class: "ika-auth-demo" }, "Code fourni par le serveur de démonstration : ", h("strong", null, otpDemoHint)) : null,
+      form,
+      sendAgain,
+      h("p", { class: "ika-auth-footnote" }, "Sans validation SMS, le numéro ne sera pas certifié et la récupération par téléphone ne sera pas disponible."),
+      h("button", { type: "button", class: "ika-auth-skip", onClick: goNext }, "Continuer sans vérification"));
+  }
+
+  draw();
+  api("/config/auth").then((config) => { googleOn = Boolean(config?.google); if (step === "auth" && mode === "login") draw(); }).catch(() => undefined);
 }
