@@ -285,3 +285,13 @@ Une autorisation ne s'étend pas automatiquement à une autre tâche, à la prod
 - Condition : vérifier les migrations de `main`, les branches et les PR ouvertes avant d'attribuer le numéro. Dernière migration de `main` constatée : 112 ; migration 113 choisie après contrôle de la PR ouverte et des branches référencées.
 - Expiration : à la fusion ou à la fermeture de la PR n°101 ; toute exécution en base réelle exige une autorisation distincte.
 - État : accord consigné ; PR n°101 reste en brouillon et non fusionnée.
+
+
+### TASK-020 — décision de politique d'accès ADMIN (audit Phase 0)
+- Date : 2026-12-02.
+- Formulation exacte du propriétaire : « Pour IKA SÔ, je valide la politique d'accès suivante : Option A — Sécurité stricte. Consignez ce choix dans le suivi et poursuivez l'audit avant toute correction applicative. »
+- Décision métier : Option A — Sécurité stricte. Les ADMIN peuvent consulter et traiter uniquement les dossiers relevant des modules et permissions qui leur sont explicitement délégués. Les décisions Premium et les opérations financières sensibles restent réservées au SUPERADMIN. Aucun droit supplémentaire n'est implicite ; les contrôles doivent être appliqués côté serveur et couverts par des tests.
+- Niveau : A pour l'audit statique et la consignation documentaire uniquement.
+- Opérations autorisées : consigner cette décision dans les fichiers de suivi ; poursuivre l'audit Phase 0 en lecture seule (routes, services, permissions, MFA, emplacements Superadmin, sauvegardes/restauration et couverture de tests) ; actualiser les constats et preuves documentaires.
+- Exclusions explicites : aucune correction applicative, aucun SQL/migration, aucune modification de données ou configuration, aucun accès à la production/Neon/Render, aucune activation commerciale, aucune fusion ni aucun déploiement. Toute implémentation fera l'objet d'une demande d'autorisation distincte après clôture du diagnostic.
+- État : décision consignée ; audit Phase 0 toujours en cours.
