@@ -15,6 +15,7 @@ const OPEN = ["DRAFT", "PENDING"];
 export function createStarBadge({ db, accounts, superadminSettings, requestsHub, moderationAudit, notify }) {
   // La revue documentaire est réservée aux ADMIN habilités ; les décisions et réglages restent Superadmin-only.
   async function requireBadgeReviewer(staffId) {
+    await accounts.requireStaff(staffId, "ADMIN");
     return accounts.requirePermission(staffId, "trust.agency_badge");
   }
   async function requireBadgeOwner(staffId) {
