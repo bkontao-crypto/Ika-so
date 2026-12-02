@@ -6,7 +6,6 @@ update ika_permissions
    'premium.decide',
    'payments.manage',
    'offres.tarifs',
-   'economie.modules',
    'economie.revenus',
    'economie.paiements',
    'economie.tarifs',
