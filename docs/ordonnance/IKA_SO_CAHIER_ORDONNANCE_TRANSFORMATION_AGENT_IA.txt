@@ -380,3 +380,32 @@ compare avant de solliciter le propriétaire. Livre à CHAQUE étape le projet
 mis à jour, l’Excel actualisé, le rapport et les preuves.
 L’ambition : faire d’IKA SO une plateforme immobilière de référence au Mali,
 utile, fiable, sécurisée, performante et évolutive.
+
+
+================================================================
+ADDENDUM — COMPTES AGENCE (DÉCISION DU PROPRIÉTAIRE, 02/12/2026)
+================================================================
+Option C retenue : un utilisateur peut déclarer un compte Agence, mais
+celui-ci reste « Agence — En attente de vérification » jusqu'au contrôle
+et à l'acceptation des justificatifs par un personnel habilité.
+
+La déclaration du rôle, l'envoi d'une demande « Devenir annonceur » ou
+l'approbation de cette demande ne valent pas validation documentaire.
+Les fonctions réservées à la catégorie commerciale AGENCY ne sont ouvertes
+qu'après cumul des deux conditions :
+1. demande Agence approuvée ;
+2. justificatif d'agence accepté et statut de vérification enregistré côté
+   serveur.
+
+Le candidat peut suivre son dossier et compléter les pièces demandées.
+Les fonctions communes d'annonceur restent soumises à leur propre
+approbation. Un justificatif absent, en attente, refusé ou révoqué ne donne
+aucun droit AGENCY. En cas de refus ou de révocation, l'accès professionnel
+est retiré sans suppression automatique des annonces ou données.
+
+Le contrôle est exclusivement serveur. Toute décision est motivée,
+journalisée et réservée aux permissions habilitées. La recette doit couvrir
+les deux conditions séparément, le cumul des deux, le refus/révocation et
+le refus HTTP 403 des API professionnelles avant validation.
+Cette décision métier ne vaut pas avis juridique sur la validité des pièces
+et ne prouve pas une vérification en production.
