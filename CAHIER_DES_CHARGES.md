@@ -59,6 +59,7 @@ Les rôles et permissions doivent être contrôlés côté serveur. L'interface 
 
 - Le choix « Agence immobilière » à l'inscription constitue une **déclaration de statut**, pas une validation professionnelle. Le compte est affiché « En attente de vérification » tant que le dossier n'a pas franchi les contrôles requis.
 - Le candidat dépose une demande annonceur de type `AGENCE` et transmet le RCCM de l'agence par le circuit de justificatifs `AGENCE` déjà existant. Le RCCM est requis pour l'approbation ; les autres pièces restent complémentaires selon les besoins du dossier.
+- Le nom légal de l'agence doit être renseigné dans la demande et correspondre au nom de l'entreprise relevé sur le RCCM accepté ; toute divergence bloque l'approbation jusqu'à correction.
 - Le justificatif doit être accepté par un administrateur habilité disposant de `trust.agency_badge`. Une simple pièce jointe, une demande soumise ou une revue par MODERATOR ne constitue pas une validation documentaire.
 - Après acceptation du RCCM, un administrateur habilité approuve explicitement la demande `AGENCE`. L'approbation doit être refusée tant que `agency_verified_at` n'est pas renseigné par le circuit de contrôle du justificatif.
 - La catégorie professionnelle `AGENCY` est accordée uniquement si les deux conditions sont simultanément vraies : demande `AGENCE` au statut `APPROVED` et justificatif accepté (`agency_verified_at` non nul). Avant cela, le compte ne bénéficie pas des droits ni des parcours commerciaux réservés aux agences.
