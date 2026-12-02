@@ -36,3 +36,11 @@
 - CI tests #2306 sur head b9d42a4f86c2c60b032630d300a85732fd59c588 : 848/848 pass, 0 fail, 0 skipped. Cela ne remplace pas les tests HTTP par rôle sur chaque route.
 - Diagnostic statique consolidé, mais Phase 0 non validée comme recette de sécurité complète. Aucun code/SQL/DB/Render/Neon/production modifié ; aucune fusion/déploiement. PR #133 reste en brouillon.
 - Plan après autorisation : P0 accès Premium/Badge/Hub et droits financiers ; slots SUPERADMIN ; cohérence Owner ; tests HTTP par rôle ; PostgreSQL/migrations/restore ; ensuite lots UX et métier.
+
+## État vivant — corrections P0 du 2026-12-02
+
+- Le propriétaire a autorisé les corrections P0 sur une branche dédiée, sans fusion ni déploiement.
+- Branche active : `fix/p0-security-2026-12-02` ; PR #134 brouillon : https://github.com/bkontao-crypto/Ika-so/pull/134.
+- Code ciblé : gates Owner et hub, contrôles internes Premium/Badge Étoile, permissions financières non délégables et migration additive 108 avec rollback.
+- Aucun accès ni changement Neon/Render/production ; migration non exécutée ; PR non fusionnée ; aucun déploiement.
+- Tests ajoutés, CI en attente de vérification sur le dernier head. P0 non déclaré terminé tant que les contrôles ne sont pas réellement passés.
