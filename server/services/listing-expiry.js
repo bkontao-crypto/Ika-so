@@ -29,6 +29,71 @@ export function createListingExpiry({ db, accounts, settings, engagement = null,
     try { await engagement?.notify(userId, note); } catch { /* l'alerte à la connexion reste disponible */ }
   }
 
+  /**
+   * Synchronise les campagnes payées avec la disponibilité réelle de leur annonce.
+   * Les pauses dues à une expiration sont réversibles automatiquement après renouvellement.
+   * Les blocages de modération restent soumis à une validation Superadmin.
+   */
+  async function reconcileSponsoredCampaigns(tx) {
+    const paused = await tx.query(
+      `update ika_campaigns c
+          set status = 'PAUSED',
+              pause_started_at = clock_timestamp(),
+              pause_reason = case
+                when l.status = 'EXPIRED' or (l.expires_at is not null and l.expires_at <= clock_timestamp())
+                  then 'LISTING_EXPIRED'
+                else 'LISTING_REVIEW'
+              end
+         from ika_listings l
+        where c.listing_id = l.id
+          and c.kind = 'SPONSORED'
+          and c.sponsorship_order_id is not null
+          and c.status = 'ACTIVE'
+          and c.ends_at > clock_timestamp()
+          and (l.status <> 'PUBLISHED' or l.visibility = 'HIDDEN'
+               or (l.expires_at is not null and l.expires_at <= clock_timestamp()))
+        returning c.id, c.pause_reason, l.id as listing_id`,
+    );
+    for (const row of paused) {
+      const event = row.pause_reason === "LISTING_EXPIRED" ? "PAUSED_LISTING_EXPIRED" : "PAUSED_LISTING_REVIEW";
+      await tx.query(
+        "insert into ika_campaign_automation_events (id, campaign_id, event, note) values ('cpa_' || md5(random()::text || clock_timestamp()::text), $1, $2, $3)",
+        [row.id, event, row.pause_reason === "LISTING_EXPIRED"
+          ? "Pause automatique : annonce expirée ; durée payée gelée jusqu'au renouvellement."
+          : "Pause automatique : annonce non publiable ou masquée ; validation Superadmin requise."],
+      );
+    }
+
+    const resumed = await tx.query(
+      `update ika_campaigns c
+          set status = 'ACTIVE',
+              ends_at = c.ends_at + (resume.resumed_at - c.pause_started_at),
+              paused_duration_ms = c.paused_duration_ms +
+                greatest(0, floor(extract(epoch from (resume.resumed_at - c.pause_started_at)) * 1000)::bigint),
+              pause_started_at = null,
+              pause_reason = 'MANUAL'
+         from ika_listings l, (select clock_timestamp() as resumed_at) resume
+        where c.listing_id = l.id
+          and c.kind = 'SPONSORED'
+          and c.sponsorship_order_id is not null
+          and c.status = 'PAUSED'
+          and c.pause_reason = 'LISTING_EXPIRED'
+          and c.pause_started_at is not null
+          and c.ends_at > c.pause_started_at
+          and l.status = 'PUBLISHED'
+          and l.visibility <> 'HIDDEN'
+          and (l.expires_at is null or l.expires_at > resume.resumed_at)
+        returning c.id, c.ends_at, c.paused_duration_ms`,
+    );
+    for (const row of resumed) {
+      await tx.query(
+        "insert into ika_campaign_automation_events (id, campaign_id, event, note) values ('cpa_' || md5(random()::text || clock_timestamp()::text), $1, 'RESUMED_LISTING_RENEWED', $2)",
+        [row.id, `Reprise automatique après renouvellement de l'annonce ; nouvelle fin contractuelle ${iso(row.ends_at)} ; pauses cumulées ${row.paused_duration_ms} ms.`],
+      );
+    }
+    return { paused: paused.length, resumed: resumed.length };
+  }
+
   /** Filtres de la supervision (valeurs en paramètres, jamais dans le texte SQL). */
   function filterSql(f, params) {
     const w = [];
@@ -61,7 +126,7 @@ export function createListingExpiry({ db, accounts, settings, engagement = null,
     async runDue() {
       const cfg = await getSettings();
       const nowMs = now();
-      const out = { started: [], expired: [], archived: [], warned: [] };
+      const out = { started: [], expired: [], archived: [], warned: [], sponsoring: { paused: 0, resumed: 0 } };
       await db.transaction(async (tx) => {
         const lock = await tx.query("select pg_try_advisory_xact_lock($1) as ok", [LOCK]);
         if (!lock[0]?.ok) return;
@@ -103,7 +168,11 @@ export function createListingExpiry({ db, accounts, settings, engagement = null,
         );
         for (const l of archived) { await event(tx, l.id, SYSTEM, "ARCHIVE_AUTO", "EXPIRED", "ARCHIVED"); out.archived.push(l); }
 
-        // 4. Avertissements avant échéance : un seul message par annonce, par palier et par date de fin.
+        // 4. Pause/reprise automatique des campagnes liées à une annonce devenue indisponible.
+        // Cette réconciliation couvre aussi les annonces masquées par modération, même sans expiration.
+        out.sponsoring = await reconcileSponsoredCampaigns(tx);
+
+        // 5. Avertissements avant échéance : un seul message par annonce, par palier et par date de fin.
         if (cfg.warningsEnabled && cfg.warningDays.length) {
           const widest = Math.max(...cfg.warningDays);
           const due = await tx.query(
@@ -139,7 +208,7 @@ export function createListingExpiry({ db, accounts, settings, engagement = null,
       for (const l of out.warned) {
         await notifySafe(l.owner_id, { kind: "LISTING_EXPIRY_WARNING", title: `Votre annonce expire dans ${l.days} jour${l.days > 1 ? "s" : ""} : ${l.title}`, body: "Prolongez-la ou marquez-la vendue ou louée.", link: "#/mes-annonces" });
       }
-      return { started: out.started.length, expired: out.expired.length, archived: out.archived.length, warned: out.warned.length };
+      return { started: out.started.length, expired: out.expired.length, archived: out.archived.length, warned: out.warned.length, sponsoring: out.sponsoring };
     },
 
     /** Fenêtre d'alerte à la connexion : annonces proches de l'échéance, échues, ou à traiter. Vide = rien à afficher. */
