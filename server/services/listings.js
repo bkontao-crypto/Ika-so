@@ -179,6 +179,11 @@ export function createListings(ctx, accounts, trust, listingCap = async () => 0,
           ],
         );
         await replacePhotos(tx, id, durablePhotos);
+        // Historique métier : création et soumission enregistrées avec l'annonce, dans la même transaction.
+        await tx.query(
+          "insert into ika_listing_events (listing_id, actor_id, actor_kind, action, old_value, new_value) values ($1,$2,'OWNER','SUBMIT',null,'PENDING')",
+          [id, userId],
+        );
         // Dernier crédit pris entre-temps par un autre envoi : tout est annulé.
         if (paid && !(await credits.consume(tx, userId, id))) throw forbidden(capReached());
         // L'annonce est soumise : le brouillon serveur a rempli son rôle (même transaction, pas de brouillon fantôme).
