@@ -54,12 +54,12 @@ test("attribution : seul le Superadmin peut lister, accorder ou retirer", { skip
   } finally { await cleanup(); }
 });
 
-test("attribution : accorder offres.tarifs à un administrateur lui ouvre le droit, retirer le lui reprend", { skip }, async () => {
+test("attribution : accorder trust.blacklist à un modérateur lui ouvre le droit, retirer le lui reprend", { skip }, async () => {
   const { db, accounts, grants, ids, cleanup } = await scene();
   try {
-    assert.match(await outcome(accounts.requirePermission(ids.adm, "offres.tarifs")), /^403:/, "refusé avant l'octroi");
-    assert.equal(await outcome(grants.grant(ids.boss, { userId: ids.adm, permission: "offres.tarifs", reason: "Gestion des tarifs pendant l'absence" })), "ok");
-    assert.equal(await outcome(accounts.requirePermission(ids.adm, "offres.tarifs")), "ok", "ouvert après l'octroi");
+    assert.match(await outcome(accounts.requirePermission(ids.mod, "trust.blacklist")), /^403:/, "refusé avant l'octroi");
+    assert.equal(await outcome(grants.grant(ids.boss, { userId: ids.mod, permission: "trust.blacklist", reason: "Revue de confiance temporaire" })), "ok");
+    assert.equal(await outcome(accounts.requirePermission(ids.mod, "trust.blacklist")), "ok", "ouvert après l'octroi");
     assert.ok((await accounts.me(ids.adm)).permissions.includes("offres.tarifs"), "visible dans la session");
 
     const list = await grants.list(ids.boss);
@@ -68,23 +68,23 @@ test("attribution : accorder offres.tarifs à un administrateur lui ouvre le dro
     assert.equal(mine.grantedBy, ids.boss);
     assert.equal(mine.expiresAt, null);
     const grantable = list.grantable.map((p) => p.code);
-    assert.ok(grantable.includes("offres.tarifs"));
+    assert.ok(grantable.includes("trust.blacklist"));
     for (const code of NON_DELEGABLE) assert.ok(!grantable.includes(code), `${code} ne doit pas être proposée`);
 
-    assert.equal(await outcome(grants.revoke(ids.boss, { userId: ids.adm, permission: "offres.tarifs" })), "ok");
-    assert.match(await outcome(accounts.requirePermission(ids.adm, "offres.tarifs")), /^403:/, "repris après le retrait");
-    assert.equal(await outcome(grants.revoke(ids.boss, { userId: ids.adm, permission: "offres.tarifs" })), "404:Aucune attribution à retirer.");
+    assert.equal(await outcome(grants.revoke(ids.boss, { userId: ids.mod, permission: "trust.blacklist" })), "ok");
+    assert.match(await outcome(accounts.requirePermission(ids.mod, "trust.blacklist")), /^403:/, "repris après le retrait");
+    assert.equal(await outcome(grants.revoke(ids.boss, { userId: ids.mod, permission: "trust.blacklist" })), "404:Aucune attribution à retirer.");
 
     const audit = await db.query("select action, note from ika_audit where actor_id = $1 and action like 'PERMISSION_%' order by created_at", [ids.boss]);
     assert.deepEqual(audit.map((a) => a.action), ["PERMISSION_GRANT", "PERMISSION_REVOKE"]);
-    assert.match(audit[0].note, new RegExp(`offres.tarifs ${ids.adm} : Gestion des tarifs`));
+    assert.match(audit[0].note, new RegExp(`trust.blacklist ${ids.mod} : Revue de confiance`));
   } finally { await db.query("delete from ika_audit where actor_id = $1", [ids.boss]); await cleanup(); }
 });
 
 test("attribution : refus des octrois interdits ou mal formés", { skip }, async () => {
   const { db, grants, ids, cleanup } = await scene();
   try {
-    const ok = { userId: ids.adm, permission: "offres.tarifs", reason: "Motif" };
+    const ok = { userId: ids.mod, permission: "trust.blacklist", reason: "Motif" };
     const g = (patch) => outcome(grants.grant(ids.boss, { ...ok, ...patch }));
     assert.equal(await g({ reason: "   " }), "400:Motif obligatoire.");
     assert.equal(await g({ reason: undefined }), "400:Motif obligatoire.");
@@ -128,7 +128,7 @@ test("session : permissions effectives selon le rôle ; vide pour un compte ordi
 
 // Sans base : les erreurs de règle portent un vrai code HTTP (avant : erreurs sans statut → réponse 500).
 test("assertCanGrant : refus = 403, requête invalide = 400", () => {
-  const base = { actorId: "s", actorRole: "SUPERADMIN", targetId: "a", targetRole: "ADMIN", permission: "offres.tarifs", reason: "ok" };
+  const base = { actorId: "s", actorRole: "SUPERADMIN", targetId: "a", targetRole: "ADMIN", permission: "trust.blacklist", reason: "ok" };
   const status = (patch) => { try { assertCanGrant({ ...base, ...patch }); return 200; } catch (e) { return e.status; } };
   assert.equal(status({}), 200);
   assert.equal(status({ actorRole: "ADMIN" }), 403);
