@@ -200,8 +200,9 @@ Toute modification d'une exigence validée doit comporter : décision, date, aut
 ### Règles d'accès
 - Le candidat peut consulter le statut de son dossier, compléter sa demande et transmettre les justificatifs demandés.
 - Les fonctions communes d'un compte annonceur restent soumises à l'approbation annonceur et aux contrôles habituels.
-- Les fonctionnalités réservées à la catégorie commerciale **AGENCY** (notamment formules/abonnements et avantages propres aux agences) ne sont accessibles qu'après **les deux validations** : demande Agence approuvée et justificatif d'agence accepté, avec statut de vérification enregistré côté serveur.
+- Les fonctionnalités réservées à la catégorie commerciale **AGENCY** (notamment import professionnel CSV/XLSX, formules/abonnements et avantages propres aux agences) ne sont accessibles qu'après **les deux validations** : demande Agence approuvée et justificatif d'agence accepté, avec statut de vérification enregistré côté serveur.
 - Un justificatif en attente, refusé, absent ou expiré ne débloque pas les fonctions professionnelles. Un refus ou une révocation retire l'accès aux fonctions réservées à AGENCY ; les données et annonces existantes ne sont pas supprimées automatiquement.
+- Le dépôt d'un nouveau RCCM suspend l'ancienne vérification jusqu'au contrôle du nouveau document ; seul le justificatif le plus récent peut rétablir la vérification. Un ancien document ne peut pas réactiver le statut après l'envoi d'un document plus récent.
 - L'état de vérification est déterminé côté serveur à partir des données de confiance ; aucune valeur envoyée par le navigateur ne peut accorder le statut.
 - Les décisions d'acceptation/refus doivent être motivées, journalisées et réservées aux rôles habilités selon la matrice de permissions.
 
