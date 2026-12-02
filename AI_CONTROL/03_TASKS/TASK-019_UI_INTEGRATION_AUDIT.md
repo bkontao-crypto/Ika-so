@@ -36,7 +36,7 @@ Le propriétaire a confirmé le 02/12/2026 l’intégration de la maquette `ika_
 
 ### Vérification téléphone
 Après inscription, la session créée permet d’utiliser :
-- `POST /me/otp/request` avec `{ phone, displayRole }` ;
+- `POST /me/otp` avec `{ phone, displayRole }` ;
 - `POST /me/otp/verify` avec `{ code }`.
 
 Le service refuse un numéro malien invalide, applique les limites de demandes et d’essais, vérifie les listes de blocage et l’unicité du numéro vérifié. Sans fournisseur SMS en production, la vérification ne doit pas être présentée comme réussie.
@@ -77,6 +77,15 @@ La maquette charge Tailwind depuis un CDN. Le dépôt dispose déjà d’un desi
 5. Préserver l’accès aux comptes historiques par e-mail et les parcours Google/MFA/parrainage.
 6. Ajouter/adapter les tests unitaires et de parcours, exécuter la CI.
 7. Ouvrir une PR en brouillon. Aucune fusion ni aucun déploiement sans autorisation distincte.
+
+## Première intégration réalisée dans la branche dédiée
+
+- Réécriture de `public/js/pages/login.js` avec l’habillage de la maquette et les appels réels aux API.
+- Ajout de `public/css/ika-auth.css`, chargé depuis `public/index.html` (styles locaux, sans CDN).
+- Inscription avec @identifiant obligatoire, e-mail facultatif, téléphone malien, consentement, puis demande/validation OTP réelle.
+- Connexion multi-identifiant, MFA et Google OAuth réel conservés.
+- Les codes du mode DEMO ne sont montrés que si le serveur renvoie explicitement `demo: true`; ils ne sont jamais décrits comme une vérification SMS.
+- PR brouillon #112 ouverte : https://github.com/bkontao-crypto/Ika-so/pull/112.
 
 ## Contrôles non encore réalisés
 
