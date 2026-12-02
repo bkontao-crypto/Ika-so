@@ -36,6 +36,10 @@ test("une demande a un identifiant aléatoire (pas de collision dans la même mi
   assert.match(a.id, /^app_[0-9a-f-]{36}$/);
 });
 
+test("demande AGENCE : nom légal obligatoire pour comparer le RCCM", async () => {
+  const svc = createAdvertiserApplications({ db: fakeDb(), accounts: staffAccounts() });
+  await rejects(svc.submit("u1", { type: "AGENCE" }), /nom légal/);
+});
 test("une seule demande en cours par compte", async () => {
   const db = fakeDb([[/status in \('PENDING', 'UNDER_REVIEW', 'ADDITIONAL_INFO_REQUIRED'\)/, () => [{ id: "app_x" }]]]);
   const svc = createAdvertiserApplications({ db, accounts: staffAccounts() });
@@ -86,9 +90,9 @@ test("agence : un modérateur ne peut pas approuver le compte avec la seule perm
 });
 
 test("agence : approbation refusée sans RCCM accepté, puis autorisée à un ADMIN habilité", async () => {
-  const makeDb = (verified) => fakeDb([
+  const makeDb = (verified, verifiedName = "Agence Test") => fakeDb([
     [/select \* from ika_advertiser_applications/, () => [{ id: "a1", user_id: "u1", type: "AGENCE", status: "PENDING", display_role_requested: "Agence immobilière" }]],
-    [/select agency_verified_at from ika_profiles/, () => [{ agency_verified_at: verified ? new Date() : null }]],
+    [/select agency_verified_at, agency_name from ika_profiles/, () => [{ agency_verified_at: verified ? new Date() : null, agency_name: verifiedName }]],
   ]);
   const accounts = staffAccounts({ requirePermission: async (_id, permission) => {
     if (permission === "moderation.review") return { staff_role: "MODERATOR" };
@@ -98,6 +102,9 @@ test("agence : approbation refusée sans RCCM accepté, puis autorisée à un AD
   const deniedDb = makeDb(false);
   await rejects(createAdvertiserApplications({ db: deniedDb, accounts }).decide("admin", "a1", { action: "APPROVE" }), /RCCM/);
   assert.ok(!deniedDb.calls.some((call) => /update ika_advertiser_applications/.test(call.sql)));
+  const mismatchDb = makeDb(true, "Autre agence");
+  await rejects(createAdvertiserApplications({ db: mismatchDb, accounts }).decide("admin", "a1", { action: "APPROVE" }), /correspondre/);
+  assert.ok(!mismatchDb.calls.some((call) => /update ika_advertiser_applications/.test(call.sql)));
   const approvedDb = makeDb(true);
   const result = await createAdvertiserApplications({ db: approvedDb, accounts }).decide("admin", "a1", { action: "APPROVE" });
   assert.equal(result.status, "APPROVED");
