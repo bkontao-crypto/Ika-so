@@ -15,5 +15,7 @@
 - Constat de production : réglages communiqués par le propriétaire ; aucune lecture directe de la base réelle, aucun réglage modifié. Les blocages observés expliquent l'absence d'offres sans prouver un défaut logiciel.
 - Non vérifié : migration 113 en base réelle, recette navigateur/Android complète, responsive, remboursements/résiliations avancés, téléversement du visuel/lien externe selon le périmètre attendu, paiement fournisseur réel.
 - Limites : migration 113 non exécutée sur une base réelle ; aucune activation commerciale ; aucun changement Neon/Render ; aucun déploiement de production vérifié.
-- Prochaine action proposée : renforcer les tests négatifs et le parcours webhook de test sur une branche dédiée ; effectuer ensuite la recette Android et bureau en environnement contrôlé.
+- Décision propriétaire : sponsoring option B — gel de la durée pendant la pause, prolongation de ends_at à la reprise.
+- Correction préparée sur branche dédiée fix/task-016-sponsoring-pause-freeze : migration additive 114, horodatage et cumul des pauses, reprise transactionnelle, verrouillage des dates payées dans l'édition administrative, tests PostgreSQL ajoutés. Les anciennes campagnes payées déjà PAUSED sans timestamp restent à examiner manuellement ; aucun historique n'est inventé.
+- Aucun test exécuté dans cette session à ce stade ; aucune migration réelle, activation commerciale, modification Neon/Render ou déploiement.
 - Garde-fous : pas de migration réelle, activation commerciale, changement Neon/Render ou déploiement sans autorisation distincte du propriétaire. Pas de fusion de PR sans approbation explicite.
