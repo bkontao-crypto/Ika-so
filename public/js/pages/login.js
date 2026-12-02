@@ -3,9 +3,10 @@ import { S, app, refreshSession } from "/js/core/state.js";
 import { brand, brandUpper } from "/js/core/brand.js";
 import { currentRoute, go } from "/js/core/router.js";
 import { askDataConsent } from "/js/components/data-consent.js";
-import { acceptAllIfNoChoice } from "/js/core/consent.js";
+import { acceptAllIfNoChoice, readConsent, saveConsent } from "/js/core/consent.js";
 import { trackConversion } from "/js/core/marketing.js";
 import { clearReferral, pendingReferral } from "/js/core/referral-link.js";
+import { icon } from "/js/icons.js";
 
 const GOOGLE_NOTES = {
   indisponible: "La connexion avec Google n'est pas disponible pour le moment.",
@@ -46,12 +47,23 @@ export async function loginPage() {
   let otpMessage = "";
   let working = false;
   let usernameManuallyEdited = false;
+  let registrationTarget = "";
   const root = h("div", { class: "ika-auth-page" });
 
   const goNext = () => go(next);
   const themeToggle = () => {
     const rootEl = document.documentElement;
-    rootEl.dataset.theme = rootEl.dataset.theme === "dark" ? "light" : "dark";
+    const nextTheme = rootEl.dataset.theme === "dark" ? "light" : "dark";
+    rootEl.dataset.theme = nextTheme;
+    rootEl.style.colorScheme = nextTheme;
+    try { localStorage.setItem("ika_theme", nextTheme); } catch { /* stockage indisponible */ }
+  };
+  let languageOpen = false;
+  let menuOpen = false;
+  const togglePanel = (kind) => {
+    if (kind === "language") { languageOpen = !languageOpen; menuOpen = false; }
+    else { menuOpen = !menuOpen; languageOpen = false; }
+    draw();
   };
   const setBusy = (button, busy, text) => {
     if (!button) return;
@@ -62,11 +74,22 @@ export async function loginPage() {
     h("span", { class: `ika-auth-feature-icon${gold ? " is-gold" : ""}`, "aria-hidden": "true" }, symbol),
     h("div", null, h("h3", null, title), h("p", null, body)));
   const header = () => h("header", { class: "ika-auth-topbar" },
-    h("a", { href: "#/", class: "ika-auth-brand", "aria-label": `${brandUpper()} — accueil` }, logo(),
-      h("span", { class: "ika-auth-brand-text" }, h("strong", null, brand()), h("small", null, "L'IMMOBILIER SIMPLEMENT"))),
+    h("a", { href: "#/", class: "ika-auth-home-link", "aria-label": "Retour à l'accueil" }, icon("arrow-left"), "Retour à l'accueil"),
     h("div", { class: "ika-auth-top-actions" },
       h("button", { class: "ika-auth-icon-btn", type: "button", title: "Changer de thème", "aria-label": "Basculer le thème clair ou sombre", onClick: themeToggle }, "◐"),
-      h("span", { class: "ika-auth-language" }, "FR")));
+      h("a", { class: "ika-auth-login-link", href: "#/connexion" }, icon("lock"), "Connexion"),
+      h("div", { class: "ika-auth-menu-anchor" },
+        h("button", { class: "ika-auth-language", type: "button", "aria-expanded": String(languageOpen), onClick: () => togglePanel("language") }, "FR", icon("chevron-down")),
+        languageOpen ? h("div", { class: "ika-auth-popover", role: "menu" },
+          h("button", { type: "button", role: "menuitem", class: "is-current", onClick: () => { languageOpen = false; draw(); } }, "🇫🇷 Français · sélectionné"),
+          h("p", { class: "ika-auth-popover-note" }, "Le français est la langue actuellement disponible dans l'application.")) : null),
+      h("div", { class: "ika-auth-menu-anchor" },
+        h("button", { class: "ika-auth-icon-btn", type: "button", title: "Ouvrir le menu", "aria-label": "Ouvrir le menu", "aria-expanded": String(menuOpen), onClick: () => togglePanel("menu") }, icon("list")),
+        menuOpen ? h("nav", { class: "ika-auth-popover ika-auth-main-menu", "aria-label": "Menu" },
+          h("a", { href: "#/" }, icon("home"), "Accueil"),
+          h("a", { href: "#/annonces" }, icon("search"), "Rechercher un bien"),
+          h("a", { href: "#/annonceurs" }, icon("building"), "Annonceurs"),
+          h("a", { href: "#/connexion" }, icon("user"), "Connexion / Inscription")) : null)));
   const hero = () => h("section", { class: "ika-auth-hero" },
     h("div", { class: "ika-auth-trust-pill" }, h("i", null), "Plateforme immobilière au Mali"),
     h("h1", null, "Trouvez ou publiez votre bien immobilier ", h("span", null, "en toute confiance.")),
@@ -137,7 +160,13 @@ export async function loginPage() {
         h("p", { class: "ika-auth-footnote" }, "Le numéro de téléphone peut être vérifié par SMS depuis votre compte. Seul un numéro vérifié par SMS permet la récupération par téléphone."));
     } else {
       let suggestionIndex = 0;
-      const nameField = input("Nom complet", "name", {
+      const accountType = h("select", { class: "ika-auth-input", name: "accountType", required: true },
+        h("option", { value: "CLIENT" }, "Client — je cherche une maison ou un terrain"),
+        h("option", { value: "OWNER" }, "Propriétaire — je souhaite proposer un bien"),
+        h("option", { value: "AGENCY" }, "Agence immobilière"));
+      const accountTypeField = h("label", { class: "ika-auth-field" },
+        h("span", null, "Je m'inscris en tant que :"), accountType);
+      const nameField = input("Nom complet ou de votre agence", "name", {
         type: "text", autocomplete: "name", placeholder: "Votre nom et prénom", required: true,
         onInput: (event) => { if (!usernameManuallyEdited) applyUsernameSuggestion(event.target.value, false); }
       });
@@ -172,6 +201,7 @@ export async function loginPage() {
         if (working) return;
         const data = new FormData(form);
         const name = String(data.get("name") ?? "").trim();
+        const selectedAccountType = String(data.get("accountType") ?? "CLIENT");
         const username = String(data.get("username") ?? "").trim().replace(/^@/, "").toLowerCase();
         const phone = String(data.get("phone") ?? "").trim();
         const email = String(data.get("email") ?? "").trim();
@@ -188,10 +218,13 @@ export async function loginPage() {
         if (!accept) return toast("Veuillez accepter les conditions d'utilisation.", true);
         working = true; setBusy(submit, true, "Créer mon compte");
         try {
-          const choice = await askDataConsent();
-          if (!choice) return toast("Inscription annulée.", true);
-          acceptAllIfNoChoice();
-          let body = { name, username, email: email || null, password, acceptTerms: true, dataConsent: choice };
+          // La case unique accepte les conditions, pas les catégories facultatives.
+          // Conserver un choix de confidentialité déjà valide ; sans choix, refuser toutes les catégories facultatives.
+          if (!readConsent()) saveConsent([]);
+          let body = { name, username, email: email || null, password, acceptTerms: true, dataConsent: "essential" };
+          registrationTarget = selectedAccountType === "AGENCY"
+            ? "/devenir-annonceur?type=agence"
+            : selectedAccountType === "OWNER" ? "/devenir-annonceur?type=particulier" : "";
           const ref = pendingReferral();
           if (ref) body = { ...body, referralCode: ref, referralOrigin: "LINK" };
           await api("/auth/register", { method: "POST", body });
@@ -206,6 +239,7 @@ export async function loginPage() {
           if (S.user) { step = "otp"; draw(); }
         } finally { working = false; }
       } },
+        accountTypeField,
         nameField,
         usernameField,
         input("Téléphone malien (+223)", "phone", { type: "tel", autocomplete: "tel", placeholder: "+223 70 00 00 00", required: true }),
@@ -247,7 +281,8 @@ export async function loginPage() {
         await refreshSession();
         if (result.verifiedBySms) toast("Votre numéro est vérifié par SMS.");
         else toast("Code validé en mode démonstration : le numéro n'est pas certifié par SMS.", true);
-        goNext();
+        if (registrationTarget) go(registrationTarget);
+        else goNext();
       } catch (error) { fail(error); setBusy(button, false, "Vérifier le code"); }
     } },
       input("Code de vérification à 6 chiffres", "code", { type: "text", inputmode: "numeric", autocomplete: "one-time-code", maxlength: "6", pattern: "[0-9]{6}", placeholder: "••••••", required: true }));
@@ -261,7 +296,7 @@ export async function loginPage() {
       form,
       sendAgain,
       h("p", { class: "ika-auth-footnote" }, "Sans validation SMS, le numéro ne sera pas certifié et la récupération par téléphone ne sera pas disponible."),
-      h("button", { type: "button", class: "ika-auth-skip", onClick: goNext }, "Continuer sans vérification"));
+      h("button", { type: "button", class: "ika-auth-skip", onClick: () => registrationTarget ? go(registrationTarget) : goNext() }, "Continuer sans vérification"));
   }
 
   draw();

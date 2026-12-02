@@ -4,9 +4,9 @@ body:has(.ika-auth-page) .site-footer,
 body:has(.ika-auth-page) .bottom-nav,
 body:has(.ika-auth-page) #status-banner { display: none !important; }
 body:has(.ika-auth-page) #app { max-width: none; width: 100%; margin: 0; padding: 0; }
-body:has(.ika-auth-page) { background: #061810; }
-.ika-auth-page { --auth-bg: #f4f7f5; --auth-card: #fff; --auth-ink: #0b2418; --auth-muted: #4c6e5d; --auth-border: #d5e3da; --auth-input: #f4f7f5; --auth-forest: #0c2419; --auth-green: #249e61; --auth-gold: #e6a82e; min-height: 100vh; color: var(--auth-ink); background: radial-gradient(circle at 12% 12%,rgba(36,158,97,.09),transparent 43%),radial-gradient(circle at 90% 15%,rgba(230,168,46,.08),transparent 38%),var(--auth-bg); font-family: Inter,"Plus Jakarta Sans",system-ui,sans-serif; }
-:root[data-theme="dark"] .ika-auth-page { --auth-bg:#061810; --auth-card:#0d251b; --auth-ink:#f3f7f4; --auth-muted:#9ec2b0; --auth-border:#1d4633; --auth-input:#091d14; background:radial-gradient(circle at 15% 12%,rgba(36,158,97,.14),transparent 45%),radial-gradient(circle at 85% 20%,rgba(230,168,46,.06),transparent 40%),#061810; }
+body:has(.ika-auth-page) { background: var(--is-paper); }
+.ika-auth-page { --auth-bg: var(--is-paper); --auth-card: var(--is-card); --auth-ink: var(--is-ink); --auth-muted: var(--is-muted); --auth-border: var(--is-line); --auth-input: var(--is-surface-2); --auth-forest: var(--is-forest); --auth-green: var(--is-leaf); --auth-gold: var(--is-gold); min-height: 100vh; color: var(--auth-ink); background: radial-gradient(circle at 12% 12%,color-mix(in srgb,var(--is-leaf) 9%,transparent),transparent 43%),radial-gradient(circle at 90% 15%,color-mix(in srgb,var(--is-gold) 8%,transparent),transparent 38%),var(--auth-bg); font-family: Inter,"Plus Jakarta Sans",system-ui,sans-serif; }
+:root[data-theme="dark"] .ika-auth-page { background:radial-gradient(circle at 15% 12%,color-mix(in srgb,var(--is-leaf) 14%,transparent),transparent 45%),radial-gradient(circle at 85% 20%,color-mix(in srgb,var(--is-gold) 6%,transparent),transparent 40%),var(--is-paper); }
 .ika-auth-topbar { position:sticky; top:0; z-index:20; display:flex; align-items:center; justify-content:space-between; gap:16px; min-height:70px; padding:10px clamp(16px,4vw,56px); background:color-mix(in srgb,var(--auth-bg) 90%,transparent); border-bottom:1px solid var(--auth-border); backdrop-filter:blur(16px); }
 .ika-auth-brand { display:flex; align-items:center; gap:11px; color:inherit; text-decoration:none; }
 .ika-auth-logo { width:48px; height:48px; object-fit:contain; border-radius:12px; background:#fff; padding:3px; }
@@ -86,3 +86,16 @@ body:has(.ika-auth-page) { background: #061810; }
 .ika-auth-username-wrap > span { position:absolute; left:14px; z-index:1; color:var(--auth-green); font-size:15px; font-weight:800; pointer-events:none; }
 .ika-auth-username-wrap .ika-auth-input { padding-left:32px; }
 .ika-auth-username-help { color:var(--auth-muted); font-size:10px; line-height:1.5; font-weight:500; }
+
+/* Navigation de l'écran d'authentification : menus accessibles et couleurs du thème global. */
+.ika-auth-home-link,.ika-auth-login-link { display:inline-flex; align-items:center; gap:8px; color:var(--auth-muted); font-size:13px; font-weight:700; text-decoration:none; }
+.ika-auth-login-link { min-height:40px; padding:0 14px; border:1px solid var(--auth-border); border-radius:12px; background:var(--auth-forest); color:#fff; }
+.ika-auth-menu-anchor { position:relative; }
+.ika-auth-language { display:inline-flex; align-items:center; gap:7px; min-height:40px; cursor:pointer; background:var(--auth-card); }
+.ika-auth-language .ic,.ika-auth-icon-btn .ic,.ika-auth-home-link .ic,.ika-auth-login-link .ic { width:18px; height:18px; }
+.ika-auth-popover { position:absolute; top:calc(100% + 9px); right:0; z-index:40; display:grid; gap:7px; min-width:230px; padding:10px; border:1px solid var(--auth-border); border-radius:14px; background:var(--auth-card); color:var(--auth-ink); box-shadow:0 14px 34px rgba(0,0,0,.16); }
+.ika-auth-popover button,.ika-auth-popover a { display:flex; align-items:center; gap:9px; width:100%; min-height:38px; padding:8px 10px; border:0; border-radius:9px; background:transparent; color:inherit; font:600 12px Inter,system-ui,sans-serif; text-align:left; text-decoration:none; cursor:pointer; }
+.ika-auth-popover button:hover,.ika-auth-popover a:hover,.ika-auth-popover .is-current { background:var(--is-green-soft); color:var(--auth-green); }
+.ika-auth-popover .ic { width:17px; height:17px; }
+.ika-auth-popover-note { margin:2px 7px 5px; color:var(--auth-muted); font-size:10px; line-height:1.5; }
+@media(max-width:560px) { .ika-auth-topbar { gap:8px; } .ika-auth-top-actions { gap:7px; } .ika-auth-home-link { font-size:0; } .ika-auth-home-link .ic { width:20px; height:20px; } .ika-auth-login-link { padding:0 9px; font-size:11px; } .ika-auth-brand { display:none; } }
