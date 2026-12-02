@@ -39,7 +39,7 @@ export function createAdvertiserCenter({ db, accounts, ruleExceptions }) {
       const byAcquired = !result.satisfied && !byException && Boolean(await ruleExceptions.acquired(userId));
       cert = { satisfied: result.satisfied, byException, byAcquired, eligible: result.satisfied || byException || byAcquired, rule: describeGroups(groups) };
     }
-    return { ...premiumAccess({ premiumUntil: p.premium_until, agencyVerified, titleChecked: p.title_checked, phoneVerified: Boolean(p.phone_verified_at), certificationOk: cert ? cert.eligible : undefined }), certification: cert, name: agencyVerified && p.agency_name ? p.agency_name : p.full_name, role: p.display_role, status: p.account_status };
+    return { ...premiumAccess({ premiumUntil: p.premium_until, agencyVerified, titleChecked: p.title_checked, phoneVerified: Boolean(p.phone_verified_at), certificationOk: cert ? cert.eligible : undefined }), agencyVerified, certification: cert, name: agencyVerified && p.agency_name ? p.agency_name : p.full_name, role: p.display_role, status: p.account_status };
   }
 
   async function series(userId, days, shift) {
