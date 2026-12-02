@@ -53,3 +53,9 @@
 - Tests HTTP : USER refusé ; MODERATOR autorisé ; ADMIN sans délégation moderation refusé ; ADMIN délégué et SUPERADMIN autorisés.
 - Matrices de routes explicites/cartographie actualisées ; total inventorié : 215 routes.
 - CI #2683 déclenchée sur le head 141c27bae0f2419c5a70f7de95c15bf9738fc35c, état initial queued. Attendre résultat complet avant validation.
+
+
+## Extension — affichage du statut Agence dans Mon profil
+- public/js/pages/account.js affiche le statut serveur DECLARED / PENDING_DOCUMENTS / PENDING_APPROVAL / REJECTED / VERIFIED. Le titre « Agence vérifiée » n'est plus utilisé pour les comptes non validés.
+- L'écran explique que les fonctions professionnelles restent bloquées jusqu'à la double validation et ne propose l'envoi du RCCM que si aucun justificatif accepté n'est enregistré.
+- Recette navigateur/Android non faite. Le service worker doit être restampé car account.js fait partie du shell ; vérifier la CI du dernier commit.
