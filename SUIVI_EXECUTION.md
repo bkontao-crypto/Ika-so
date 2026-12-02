@@ -301,4 +301,5 @@ Lire la CI du HEAD `8569f86`, corriger les derniers écarts, puis effectuer une 
 - État technique observé sur la branche P0 : `server/lib/account-category.js` applique déjà ce cumul ; `server/services/monetization.js` fournit les deux états depuis la base ; `server/services/agency-subscriptions.js` exige la catégorie AGENCY avant les formules et abonnements.
 - Limite repérée : le test `test/monetisation-policy.test.js` contenait encore l'ancien attendu qui accordait AGENCY au seul rôle affiché. Il est corrigé pour couvrir les quatre combinaisons approbation/document.
 - La règle est inscrite dans `CAHIER_DES_CHARGES.md` (version 1.1) et dans le cahier d'ordonnance via un addendum.
-- À vérifier encore : présentation explicite « En attente de vérification » dans les écrans du candidat et refus HTTP par rôle sur l'ensemble des routes professionnelles. Aucun contrôle de production, SMS réel, validation juridique ou recette navigateur n'est revendiqué.
+- L'écran `advertiser-apply.js` présente le statut RCCM et indique le blocage des fonctions professionnelles ; le service `listMine` renvoie le statut du dernier justificatif sans exposer le fichier. Tests de contrat ajoutés.
+- À vérifier encore : recette navigateur et refus HTTP par rôle sur les routes professionnelles. Aucun contrôle de production, SMS réel ni validation juridique n'est revendiqué.
