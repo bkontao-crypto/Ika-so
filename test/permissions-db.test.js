@@ -39,9 +39,22 @@ test("PostgreSQL : la base et server/lib/permissions.js sont strictement concord
 test("PostgreSQL : requirePermission avec de vraies lignes (accordée, expirée, non délégable, rôle ordinaire)", { skip }, async () => {
   const { db } = await open();
   const { createAccounts } = await import("../server/services/accounts.js");
-  const acc = createAccounts({ db, config: {} });
   const tag = `tperm${Date.now()}`;
   const ids = { mod: `${tag}-mod`, adm: `${tag}-adm`, usr: `${tag}-usr`, boss: `${tag}-boss` };
+  // Pour isoler la matrice de permissions, ce test simule un slot valide au retour du profil boss ;
+  // la vraie contrainte de slot et le refus d'un profil sans slot sont vérifiés dans superadmin-mfa-db.test.js.
+  const query = db.query.bind(db);
+  const accountDb = {
+    query: async (sql, params = []) => {
+      const rows = await query(sql, params);
+      if (sql.includes("select * from ika_profiles") && params[0] === ids.boss) {
+        return rows.map((row) => ({ ...row, superadmin_slot: "PRINCIPAL" }));
+      }
+      return rows;
+    },
+    transaction: db.transaction.bind(db),
+  };
+  const acc = createAccounts({ db: accountDb, config: {} });
   try {
     for (const [k, id] of Object.entries(ids)) {
       await db.query("insert into ika_users (id, email, password_hash) values ($1, $2, 'x')", [id, `${id}@test.invalid`]);
