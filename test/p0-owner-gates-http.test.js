@@ -58,12 +58,13 @@ function setup() {
 async function call(router, userId, method, path) {
   return router.call(method, path, { user: { id: userId }, body: {}, query: {}, headers: {} });
 }
+const statusOf = (out) => out.error?.status ?? out.status;
 
 test("P0-19 : documents Agence et Star Badge respectent les délégations dédiées", async () => {
   const { router } = setup();
   for (const userId of ["user", "moderator", "adminNone"]) {
-    assert.equal((await call(router, userId, "GET", "/staff/star-badge-requests/sb1/documents/d1")).error?.status, 403, userId);
-    assert.equal((await call(router, userId, "GET", "/staff/advertiser-applications/a1/documents/d1")).error?.status, 403, userId);
+    assert.equal((await call(router, userId, "GET", "/staff/star-badge-requests/sb1/documents/d1")), 403, userId);
+    assert.equal((await call(router, userId, "GET", "/staff/advertiser-applications/a1/documents/d1")), 403, userId);
   }
   assert.equal((await call(router, "adminTrust", "GET", "/staff/star-badge-requests/sb1/documents/d1")).status, 200);
   assert.equal((await call(router, "adminAgencies", "GET", "/staff/advertiser-applications/a1/documents/d1")).status, 200);
@@ -74,11 +75,11 @@ test("P0-19 : documents Agence et Star Badge respectent les délégations dédi�
 test("P0-19 : blacklist et dossier utilisateurs sont limités aux modules explicitement délégués", async () => {
   const { router } = setup();
   for (const userId of ["user", "moderator", "adminNone"]) {
-    assert.equal((await call(router, userId, "GET", "/staff/blacklist")).error?.status, 403, userId);
-    assert.equal((await call(router, userId, "GET", "/staff/owner/users")).error?.status, 403, userId);
+    assert.equal((await call(router, userId, "GET", "/staff/blacklist")), 403, userId);
+    assert.equal((await call(router, userId, "GET", "/staff/owner/users")), 403, userId);
   }
   assert.equal((await call(router, "adminTrust", "GET", "/staff/blacklist")).status, 200);
-  assert.equal((await call(router, "adminTrust", "GET", "/staff/owner/users")).error?.status, 403);
+  assert.equal((await call(router, "adminTrust", "GET", "/staff/owner/users")), 403);
   assert.equal((await call(router, "adminUsers", "GET", "/staff/owner/users")).status, 200);
   assert.equal((await call(router, "super", "GET", "/staff/blacklist")).status, 200);
   assert.equal((await call(router, "super", "GET", "/staff/owner/users")).status, 200);
