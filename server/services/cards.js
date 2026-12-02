@@ -15,8 +15,8 @@ export const listingColumns = (alias = "") => {
   const exact = (col) => `coalesce((select g.${col} from ika_listing_geo g where g.listing_id = ${t}.id and g.is_public), ${t}.${col}) as ${col}`;
   return `${PLAIN.split(",").map((c) => c.trim()).filter((c) => c !== "latitude" && c !== "longitude").map((c) => `${q}${c}`).join(", ")},
   ${exact("latitude")}, ${exact("longitude")},
-  (select p.agency_verified_at is not null and exists (select 1 from ika_advertiser_applications a where a.user_id = p.user_id and a.type = 'AGENCE' and a.status = 'APPROVED') from ika_profiles p where p.user_id = ${q}owner_id) as agency_verified,
-  (select p.agency_name from ika_profiles p where p.user_id = ${q}owner_id and p.agency_verified_at is not null and exists (select 1 from ika_advertiser_applications a where a.user_id = p.user_id and a.type = 'AGENCE' and a.status = 'APPROVED')) as agency_name`;
+  (select p.agency_verified_at is not null and coalesce((select a.status = 'APPROVED' from ika_advertiser_applications a where a.user_id = p.user_id and a.type = 'AGENCE' order by a.created_at desc limit 1), false) from ika_profiles p where p.user_id = ${q}owner_id) as agency_verified,
+  (select p.agency_name from ika_profiles p where p.user_id = ${q}owner_id and p.agency_verified_at is not null and coalesce((select a.status = 'APPROVED' from ika_advertiser_applications a where a.user_id = p.user_id and a.type = 'AGENCE' order by a.created_at desc limit 1), false)) as agency_name`;
 };
 export const LISTING_COLUMNS = listingColumns();
 
