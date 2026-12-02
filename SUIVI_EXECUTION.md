@@ -323,3 +323,11 @@ Lire la CI du HEAD `8569f86`, corriger les derniers écarts, puis effectuer une 
 - Service worker : le contrôle de cohérence du cache est de nouveau valide sur le head 21b846528441c9f052630617edb43556e952b703 (version ika-so-4f09138bea). Les exécutions CI #2641 (push) et #2642 (pull_request) ont franchi npm ci et stamp-sw:check ; npm test était encore en cours au dernier contrôle. Les anciens échecs de stamp sur des heads précédents ne constituent pas le résultat du head courant.
 - Non exécuté : recette navigateur/Android, matrice complète des 215 routes staff, restauration réelle sur instance jetable, contrôle de MFA_ENCRYPTION_KEY en environnement, validation APDP.
 - Garde-fous maintenus : aucune fusion, aucun déploiement, aucune migration réelle, aucun accès ou changement Neon/Render/production.
+
+
+## Complément — accès aux avantages d'abonnement et tests Premium (2 décembre 2026)
+- Défaut de révocation corrigé : benefitsFor() vérifie maintenant la catégorie AGENCY avant de renvoyer les avantages d'un abonnement ; une demande Agence plus récente en attente retire donc immédiatement l'accès aux avantages, même si un ancien abonnement existe encore.
+- Tests d'intégration PostgreSQL : le scénario TASK-016 vérifie désormais le refus de availablePlans() et benefitsFor() après passage de la dernière demande AGENCE à PENDING.
+- Tests Premium actualisés : le profil certifié est simulé selon la requête de double validation actuelle ; l'assertion du numéro confirmé vérifie la règle conditionnelle phoneConfirmedForPremium et l'exception configurée, au lieu d'une position fixe dans le code.
+- CI #2642 (PR, head antérieur 21b846) avait signalé cinq tests en échec ; les causes identifiées ont été corrigées ou les fixtures statiques alignées sur les règles actuelles. Les exécutions #2657/#2658 concernent le head 2ab52 et restaient en cours ; le nouveau head 548906927f22d27b00a8201ce77481bd51d9816a doit encore recevoir une CI complète.
+- Aucun merge, déploiement, migration réelle, ni accès à la production.
