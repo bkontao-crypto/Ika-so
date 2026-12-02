@@ -292,3 +292,13 @@ Lire la CI du HEAD `8569f86`, corriger les derniers écarts, puis effectuer une 
 - Correction préparée dans `AI_CONTROL/03_TASKS/TASK-016_PAUSE_AUTO_ANNONCE_LIEE.md` sur `fix/task-016-pause-campaign-on-listing-expiry-v2`.
 - Migration additive 116 et rollback protégé ; scheduler d'expiration réconcilie les campagnes payées ; journal des transitions automatiques ; tests PostgreSQL ajoutés pour expiration, renouvellement, masquage, refus ADMIN et validation SUPERADMIN.
 - CI non encore vérifiée ; migration 116 non exécutée en production. Aucun réglage commercial, Neon/Render, donnée réelle ou déploiement modifié.
+
+
+## Mise à jour du 2 décembre 2026 — P0-05, comptes Agence (Option C)
+
+- Décision du propriétaire : le candidat peut déclarer une Agence, mais reste « En attente de vérification » jusqu'à l'acceptation des justificatifs.
+- L'accès à la catégorie commerciale AGENCY exige le cumul d'une demande Agence approuvée et d'un justificatif d'agence accepté/enregistré côté serveur.
+- État technique observé sur la branche P0 : `server/lib/account-category.js` applique déjà ce cumul ; `server/services/monetization.js` fournit les deux états depuis la base ; `server/services/agency-subscriptions.js` exige la catégorie AGENCY avant les formules et abonnements.
+- Limite repérée : le test `test/monetisation-policy.test.js` contenait encore l'ancien attendu qui accordait AGENCY au seul rôle affiché. Il est corrigé pour couvrir les quatre combinaisons approbation/document.
+- La règle est inscrite dans `CAHIER_DES_CHARGES.md` (version 1.1) et dans le cahier d'ordonnance via un addendum.
+- À vérifier encore : présentation explicite « En attente de vérification » dans les écrans du candidat et refus HTTP par rôle sur l'ensemble des routes professionnelles. Aucun contrôle de production, SMS réel, validation juridique ou recette navigateur n'est revendiqué.
