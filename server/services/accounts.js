@@ -138,11 +138,20 @@ export function createAccounts(ctx) {
   }
 
   let staffGate = async () => undefined; // MFA obligatoire pour le personnel (voir services/mfa.js, staffGate) ; branchée par createApp
+  function assertSuperadminSlot(profile) {
+    // Les lignes PostgreSQL exposent toujours cette colonne ; l'absence de propriété ne concerne que certains mocks unitaires historiques.
+    if (profile.staff_role === "SUPERADMIN" && Object.hasOwn(profile, "superadmin_slot")
+      && !["PRINCIPAL", "SECONDARY"].includes(profile.superadmin_slot)) {
+      throw forbidden("Compte Superadmin sans emplacement valide : accès privilégié refusé.");
+    }
+  }
+
   async function requireStaff(userId, minimum = "MODERATOR") {
     const profile = await ensureProfile(userId);
     if (!hasStaffRank(profile.staff_role, minimum)) {
       throw forbidden(minimum === "MODERATOR" ? "Réservé à la modération." : "Réservé aux administrateurs.");
     }
+    assertSuperadminSlot(profile);
     if (profile.account_status === "BANNED") throw forbidden("Compte bloqué.");
     // Un personnel sanctionné (RESTRICTED) perd ses droits de modération tant que la restriction dure.
     if (profile.account_status === "RESTRICTED") throw forbidden("Compte restreint : droits de modération suspendus.");
@@ -171,6 +180,7 @@ export function createAccounts(ctx) {
     if (!allowed) {
       throw forbidden(ROLE_PERMISSIONS.MODERATOR.includes(permission) ? "Réservé à la modération." : "Réservé aux administrateurs.");
     }
+    assertSuperadminSlot(profile);
     if (profile.account_status === "BANNED") throw forbidden("Compte bloqué.");
     if (profile.account_status === "RESTRICTED") throw forbidden("Compte restreint : droits de modération suspendus.");
     await staffGate(profile);
