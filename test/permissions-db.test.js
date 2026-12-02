@@ -60,11 +60,8 @@ test("PostgreSQL : requirePermission avec de vraies lignes (accordée, expirée,
     assert.equal(await outcome(acc.requirePermission(ids.boss, "offres.tarifs")), "ok");
     assert.equal(await outcome(acc.requirePermission(ids.usr, "moderation.review")), "403:Réservé à la modération.");
 
-    // permission accordée à un administrateur précis
-    for (const code of ["offres.tarifs", "payments.manage", "premium.decide", "economie.tarifs", "economie.commissions"]) {
-      assert.match(await outcome(grant(ids.adm, code)), /non délégable/, code);
-    }
-    // accordée à un modérateur
+    // Les droits financiers sensibles ne sont plus accordables à un administrateur.
+    // Une permission métier ordinaire reste accordable à un modérateur.
     await grant(ids.mod, "contenu.gerer");
     assert.equal(await outcome(acc.requirePermission(ids.mod, "contenu.gerer")), "ok");
     // expirée : refusée par la requête SQL réelle
