@@ -18,7 +18,7 @@ const LOGIN_FAIL_WINDOW_MS = 15 * 60_000;
 
 export function buildRoutes({ services, config, limiter, logger, counters, requireUser, setSession, clearSession }) {
 
-  // Garde par module pour les actions de staff (DEC-008) : ADMIN soumis à la délégation, SUPERADMIN et MODERATOR inchangés.
+  // Garde par module : SUPERADMIN global, ADMIN sur délégation explicite, MODERATOR limité au module moderation.
   async function requireOwnerGate(req, module) {
     const userId = requireUser(req);
     if (!(await services.ownerDelegations.gate(userId, module))) throw forbidden("Accès refusé à ce module.");
@@ -1080,7 +1080,7 @@ router.get("/listings/:id", async (req, res) => {
     res.status(201).json(await starBadge.submit(userId, { phone: req.body?.phone, message: req.body?.message, acceptTerms: req.body?.acceptTerms }));
   });
   router.post("/star-badge/cancel", async (req, res) => res.json(await starBadge.cancel(requireUser(req))));
-  // Réglages du badge : superadmin, ou administrateur auquel le module « Confiance » a été délégué.
+  // Réglages du badge : Superadmin uniquement ; revue des dossiers réservée aux ADMIN habilités.
   router.get("/staff/star-badge-settings", async (req, res) => { const staffId = await requireOwnerGate(req, "trust"); res.setHeader("Cache-Control", "no-store"); res.json(await starBadge.settings(staffId)); });
   router.put("/staff/star-badge-settings", async (req, res) => res.json(await starBadge.saveSettings(await requireOwnerGate(req, "trust"), req.body?.value ?? req.body)));
   router.get("/staff/star-badge-requests", async (req, res) => { const staffId = await requireOwnerGate(req, "trust"); res.setHeader("Cache-Control", "no-store"); res.json(await starBadge.listForStaff(staffId)); });
