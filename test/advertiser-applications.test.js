@@ -165,7 +165,7 @@ test("liste équipe : l'état du dernier RCCM du candidat est joint, sans expose
 const pdf = "data:application/pdf;base64," + Buffer.from("%PDF-1.4\n" + "x".repeat(400)).toString("base64");
 const withApp = (row, files = []) => fakeDb([
   [/select status, documents from ika_advertiser_applications/, () => (row ? [row] : [])],
-  [/select user_id, documents from ika_advertiser_applications/, () => (row ? [row] : [])],
+  [/select user_id, type, documents from ika_advertiser_applications/, () => (row ? [row] : [])],
   [/select mime_type, content from stored_files/, () => files],
 ]);
 
@@ -198,7 +198,7 @@ test("pièce jointe : acceptée aussi quand l'équipe a demandé des information
 });
 
 test("lecture d'une pièce : équipe seulement, pièce réellement jointe à la demande, lecture journalisée", async () => {
-  const row = { user_id: "u1", documents: [{ id: "d1", fileId: "f1", label: "RCCM" }] };
+  const row = { user_id: "u1", type: "PARTICULIER", documents: [{ id: "d1", fileId: "f1", label: "PIECE_IDENTITE" }] };
   const files = [{ mime_type: "application/pdf", content: Buffer.from("%PDF-1.4") }];
   const accounts = staffAccounts();
   const svc = createAdvertiserApplications({ db: withApp(row, files), accounts });
