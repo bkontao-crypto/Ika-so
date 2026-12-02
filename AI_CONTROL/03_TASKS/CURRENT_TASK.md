@@ -58,4 +58,4 @@
 ## Extension — affichage du statut Agence dans Mon profil
 - public/js/pages/account.js affiche le statut serveur DECLARED / PENDING_DOCUMENTS / PENDING_APPROVAL / REJECTED / VERIFIED. Le titre « Agence vérifiée » n'est plus utilisé pour les comptes non validés.
 - L'écran explique que les fonctions professionnelles restent bloquées jusqu'à la double validation et ne propose l'envoi du RCCM que si aucun justificatif accepté n'est enregistré.
-- Recette navigateur/Android non faite. Le service worker doit être restampé car account.js fait partie du shell ; vérifier la CI du dernier commit.
+- Recette navigateur/Android non faite. Le service worker a été restampé (ika-so-46503ffc6d) car account.js fait partie du shell ; vérifier la CI du dernier commit.
