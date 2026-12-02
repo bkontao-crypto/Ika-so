@@ -148,3 +148,83 @@ Sources examinées : `public/js/owner/v-activations.js`, `server/services/activa
 - Aucun appel API réel, test de fournisseur, test automatisé ou contrôle de base de production n'a été effectué.
 - La liste de 15 interrupteurs est celle de `server/services/activations.js` au commit consulté ; elle devra être revérifiée contre la branche de travail et les autres services avant conception finale.
 - Aucun code, SQL, paramètre, service externe ou état de production n'a été modifié.
+
+
+## 11. Cartographie détaillée des 15 interrupteurs et prérequis (02/12/2026)
+
+Cette cartographie est issue de la lecture statique de `server/services/activations.js`, `server/lib/modules.js`, `server/lib/account-rules.js`, `server/lib/payment-policy.js`, `server/lib/star-badge-policy.js`, `server/lib/consent-services.js`, `server/config.js`, `server/services/analytics.js`, `server/services/owner-center.js` et des vues Owner correspondantes. Elle décrit le code consulté, pas l'état réel de la production.
+
+| Interrupteur actuel | Nature à afficher dans le futur centre | Dépendance / contrôle identifié | Traitement recommandé dans l'approche C |
+|---|---|---|---|
+| CRM | Module fonctionnel | Réglage `main.modules.crm`, contrôle d'ouverture via le système de modules | Un contrôle principal « CRM » ; conserver les sous-réglages métier dans leurs écrans |
+| Premium | Module / offre de compte | Réglage `main.modules.premium` ; demandes, règles et politiques Premium séparées | Contrôle principal « Premium » ; distinguer l'accès technique des décisions et ventes Premium |
+| Commentaires | Fonction communautaire | `main.modules.comments` | Regrouper dans « Communauté » ; ne pas fusionner avec les règles de signalement/modération |
+| Avis sur les annonceurs | Fonction communautaire | `main.modules.reviews` | Regrouper dans « Communauté » ; conserver les règles de modération indépendantes |
+| Messagerie | Module fonctionnel | `main.modules.messaging` ; l'interrupteur ferme l'envoi, pas la lecture des conversations | Contrôle principal « Messagerie » ; expliquer clairement la conservation de la lecture et des données |
+| Découvrir | Fonction communautaire + règle métier | `account_rules.discoverEnabled` ; autres paramètres distincts : photos, fréquence, téléphone, seuil de signalements | Présenter comme fonctionnalité avec paramètres avancés ; ne pas exposer les limites internes comme interrupteurs |
+| Liens vidéo dans Découvrir | Option du module Découvrir | `account_rules.discoverVideoLinks` ; désactivée par défaut dans les règles normalisées | Option avancée dans la fiche Découvrir, pas un module autonome |
+| Alertes programmées | Fonction de service | `account_rules.alertsEnabled` ; limites par compte et durée dans les mêmes règles | Contrôle principal « Alertes » ; quotas et durée dans les réglages avancés |
+| Demande « Devenir annonceur » obligatoire | Règle métier d'accès à la publication | `account_rules.advertiserApplicationRequired` ; sa désactivation permet à tout compte de publier sans demande préalable | Ne pas la présenter comme un simple interrupteur de module. Garder une commande de politique séparée, avec avertissement et confirmation renforcée |
+| Paiement en ligne | Fonction financière sensible | `payments_policy.onlineEnabled` ; blocage actuel si `PAYMENT_PROVIDER` est vide | Carte « Paiement en ligne » distincte de la monétisation. Assistant requis pour configurer et vérifier le fournisseur ; aucune activation réelle sans accord commercial distinct |
+| Badge Étoile | Service de vérification payant ou gratuit selon sa politique | `star_badge_policy.enabled`, pièces, étapes, téléphone, prix et durée configurables | Carte « Vérification Étoile » ; assistant pour les réglages nécessaires, mais conserver les décisions de dossier dans le workflow dédié |
+| WhatsApp à la décision Premium | Canal de notification externe | `account_rules.whatsappDecisionEnabled` ; présence de `WHATSAPP_TOKEN`, `WHATSAPP_PHONE_NUMBER_ID` et `WHATSAPP_TEMPLATE_PREMIUM` | Option de notification rattachée à Premium ; assistant externe et contrôle d'envoi de test à spécifier |
+| Collecte d'audience | Fonction analytique / donnée personnelle | Variable `ANALYTICS_ENABLED` côté environnement ET réglage `analytics_enabled` en base ; consentement utilisateur distinct | Carte « Analytique » avec état des deux verrous et rappel du consentement ; ne jamais contourner les choix des visiteurs |
+| Journal de connexions | Contrôle de sécurité et traçabilité | `security_log_enabled` en base ; état et compteurs lus par Owner Center | Carte « Sécurité » distincte des modules fonctionnels ; avertir sur la réduction de traçabilité en cas de coupure |
+| Préférences visiteurs | Service de consentement côté navigateur | `consent_services.preferences.enabled` ; cache de lecture invalidé à l'enregistrement | Rattacher à « Confidentialité et consentement » ; ne pas confondre avec l'activation des cookies choisis par chaque visiteur |
+
+### 11.1 Points techniques qui doivent influencer la conception
+
+- Les cinq coupures `crm`, `premium`, `comments`, `reviews` et `messaging` utilisent `main.modules`. Dans `server/lib/modules.js`, une fonction est ouverte par défaut tant que sa valeur n'est pas explicitement `false`. Ne pas changer ce comportement par défaut dans le cadre de la seule refonte d'interface.
+- Le contrôle Paiement en ligne vérifie actuellement la présence de `PAYMENT_PROVIDER`, pas l'authentification complète auprès du fournisseur ni un paiement de test. « Fournisseur renseigné » ne signifie donc pas « paiement testé ».
+- Le contrôle WhatsApp décision Premium vérifie trois éléments de configuration, mais le centre actuel ne réalise pas d'envoi de test. Le fournisseur WhatsApp des échéances d'abonnement agence utilise un modèle distinct ; ne pas le confondre avec ce seul interrupteur.
+- Les panneaux SMS, e-mail, Google, WhatsApp, paiement et Mapbox montrent actuellement la présence de certains réglages. Ils ne constituent pas une preuve de fonctionnement du service. SMS et e-mail sont des informations de configuration dans cet écran, pas des interrupteurs du lot des 15.
+- La collecte analytique peut être coupée par l'environnement même si le réglage en base est actif. Les deux états doivent rester visibles ; la permission de collecte et le consentement de l'utilisateur sont des contrôles différents.
+- La désactivation du journal de connexions réduit la journalisation des connexions et échecs ; elle ne doit pas être assimilée à la désactivation du journal d'audit général.
+- Le Badge Étoile est distinct du Premium selon `star-badge-policy.js`. Son activation n'autorise pas à activer le paiement requis, à changer le prix ou à approuver des dossiers.
+- Le réglage de personnalisation « Apparence & modules » expose CRM et Premium dans une autre interface. Il faut examiner le risque de double pilotage et définir une source d'autorité unique avant toute modification.
+- L'historique de bascule actuel est limité aux 30 changements issus du Centre des activations. Il ne représente pas encore un historique unifié de toutes les modifications de paramètres.
+
+## 12. Éléments recensés sans interrupteur et réglages sans effet complet
+
+### 12.1 Dix éléments sans interrupteur dans le service actuel
+
+| Élément recensé | Catégorie provisoire | Décision de conception |
+|---|---|---|
+| Inscription (et sa fenêtre d'acceptation globale) | Parcours critique / identité | Pas d'interrupteur global ajouté sans analyse de continuité des comptes et d'accès |
+| Publication d'annonces | Parcours métier central | Politique distincte ; analyser les effets sur les brouillons, annonces programmées et comptes existants |
+| Favoris | Fonction utilisateur | Pas de coupure globale proposée à ce stade |
+| Visites | Fonction métier / contact | Dépendances à cartographier avec demandes de visite et notifications |
+| Abonnements aux annonceurs | Engagement / réseau social | Distinguer suivre un profil et souscrire à une offre commerciale |
+| Réclamations | Support et protection utilisateur | Ne pas désactiver sans solution de remplacement pour les utilisateurs |
+| Partenaires | Fonction commerciale / réseau | Clarifier le périmètre exact et les droits de gestion |
+| Import d'annonces | Outil d'administration | Contrôle de rôle et sécurité des imports à auditer avant toute commande |
+| Demandes de mise à la une | Workflow de demande / modération | Distinguer demande gratuite, décision de modération et offre commerciale sponsorisée |
+| Sauvegarde automatique et contrôle des incidents | Infrastructure / continuité | Ne pas ajouter de simple interrupteur qui pourrait couper une protection critique ; séparer planification, exécution, vérification et alertes |
+
+### 12.2 Deux entrées signalées sans effet complet dans le service actuel
+
+1. Les réglages d'apparence « carte » et « WhatsApp » sont indiqués comme non reliés au site dans le commentaire du service.
+2. Les langues et catégories sont indiquées comme non lues par le site public.
+
+Ces constats doivent être suivis comme anomalies fonctionnelles à investiguer. Ils ne sont pas corrigés dans TASK-021 et ne doivent pas être masqués en créant de nouveaux interrupteurs.
+
+## 13. Proposition de regroupement cible — à valider avant maquette
+
+Pour réduire la charge cognitive, le premier niveau du Centre pourrait présenter les familles suivantes. Il s'agit d'une proposition d'organisation, pas d'une nouvelle classification métier déjà approuvée :
+
+1. **Comptes et accès** : inscription, politiques d'accès, rôles et délégations (lecture/accès aux réglages, pas de coupure globale proposée).
+2. **Annonces et communauté** : publication, Découvrir, commentaires, avis, messagerie, favoris et visites.
+3. **Services et notifications** : alertes, SMS, e-mail, WhatsApp, préférences et autres canaux.
+4. **Vérification et confiance** : Badge Étoile, demandes annonceur, modération, réclamations et signalements.
+5. **Finances et offres** : paiement, Premium, abonnements, sponsoring et monétisation, avec séparation explicite entre capacité technique et activation commerciale.
+6. **Pilotage et sécurité** : analytique, journal de connexions, audit, santé, incidents et sauvegardes.
+
+Chaque famille ouvre des fiches de fonctionnalité. Les interrupteurs internes sont affichés comme options avancées uniquement lorsqu'ils représentent une option indépendante et sans risque de confusion. Les réglages métier, juridiques et de sécurité conservent leurs écrans dédiés.
+
+### 13.1 Limites et décisions encore nécessaires
+
+- Cette proposition de familles doit être comparée à la navigation réelle et à la spécification Superadmin existante avant de figer la maquette.
+- Les effets de désactivation des 10 éléments sans interrupteur ne sont pas tous documentés dans le code du Centre des activations ; ils nécessitent une cartographie des routes/services et des scénarios métier.
+- Aucun état de production n'a été lu. Les valeurs par défaut dans les normaliseurs ou les variables de configuration ne prouvent pas la valeur actuellement enregistrée en production.
+- Les fournisseurs n'ont pas été appelés ; aucun secret n'a été lu ou exposé ; aucune vérification de connexion externe n'a été exécutée.
+- Le travail reste documentaire/statique : aucun code, schéma SQL, paramètre d'environnement, service externe ou donnée réelle n'a été modifié.
