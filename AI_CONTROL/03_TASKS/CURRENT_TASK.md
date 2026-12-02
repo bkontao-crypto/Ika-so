@@ -1,3 +1,4 @@
+- Statut CI après compléments §13.12 : les commits documentaires ajoutés sur la branche ont déplacé son head après le run #2284 précédemment mentionné. Le statut d'un workflow associé au head le plus récent n'a pas été confirmé ; ne pas présenter #2284 comme validation du head courant.
 - Complément §13.12 : le pilotage global du Monetization Manager (`economie.modules`) et les opérations Owner de sauvegarde (`owner.stats`) sont non délégables/SUPERADMIN-only. En revanche, `economie.produits` et `economie.tarifs` restent accordables individuellement : catalogue/activation de produits et changements tarifaires peuvent donc être confiés à un ADMIN/MODERATOR doté des droits concernés. Frontière à arbitrer au regard d'Option A ; aucun droit changé. Le test PostgreSQL des abonnements utilise un SUPERADMIN et ne couvre pas les octrois/refus de ces droits par rôle.
 # Tâche en cours
 
