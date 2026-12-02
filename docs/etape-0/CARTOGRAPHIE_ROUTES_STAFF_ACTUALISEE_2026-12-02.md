@@ -63,6 +63,12 @@ Cet inventaire ne couvre que `server/routes/index.js`. Il ne prétend pas recens
 - Les changements de pondérations, diffusions, statuts de visites et rapports d'administration exigent `owner.stats`.
 - Les paramètres de monétisation exigent `economie.modules`, le catalogue produits `economie.produits`, et les changements de prix `economie.tarifs`.
 - Les services de partenaires contrôlent `contenu.gerer`.
+- Les 48 routes rattachées à `stats` contrôlées dans ce lot vérifient `owner.stats` pour les actions de gestion (offres, sauvegardes et vérifications, réglages globaux, logo, pages légales, SEO, newsletters, langues, catégories, réclamations, incidents, campagnes et exports) ; les vues d'analytique annonceur utilisent `analytics.read`. Les rapports PDF réutilisent une méthode de lecture protégée.
+- Les plans de boost : lecture ADMIN, modification SUPERADMIN. Les alertes sauvegardées et leur suspension exigent ADMIN.
+- Le centre de parrainage utilise `economie.partenaires`, `economie.tarifs` et `economie.commissions` selon l'opération ; l'interrupteur du journal des commissions exige une confirmation explicite.
+- Les abonnements d'agence utilisent `economie.produits` ; les commandes `economie.paiements` et les demandes de remboursement `economie.remboursements`.
+- Le centre des activations, l'octroi Premium administratif et la gestion des pays/quartiers exigent SUPERADMIN.
+- La modération des images de profils, avis, commentaires et signalements utilisateurs exige `moderation.review` et les motifs requis sont journalisés.
 - Les opérations de sauvegarde, paramètres globaux, journal de sécurité et exports Owner Center contrôlent les permissions/rangs Owner requis dans leurs services.
 
 Ces points sont des vérifications ciblées de services et non une attestation de couverture exhaustive des 215 routes.
@@ -85,6 +91,11 @@ Ces points sont des vérifications ciblées de services et non une attestation d
 - `test/superadmin-mfa-db.test.js` teste le deuxième emplacement, le refus d'un troisième, le déblocage d'un emplacement après rétrogradation et les délais MFA.
 - Aucun de ces tests ne démontre une couverture HTTP négative de chacune des 215 routes. Le cas d'un compte `SUPERADMIN` historique sans `superadmin_slot` n'est pas couvert.
 
+### Écart de garde identifié — restriction de compte par un modérateur
+- La matrice `docs/etape-1/MATRICE_DROITS.md` indique que MODERATOR peut « restreindre » un compte ; `server/lib/permissions.js` place `moderation.restrict` dans les permissions du rôle MODERATOR ; `moderation.setAccountStatus` exige cette permission.
+- Pourtant `GET /staff/accounts` et `POST /staff/accounts/:id/status` dans `server/routes/index.js` passent par `requireOwnerModule(req, "users")`. `ownerDelegations.canAccess` ne donne au MODERATOR que le module `moderation`, donc le modérateur est rejeté avant que les services puissent vérifier respectivement `moderation.review` et `moderation.restrict`.
+- Il s'agit d'un refus d'accès contraire à la matrice métier, pas d'un accès indu. La règle de la matrice doit être confirmée ; si elle reste applicable, les deux routes doivent avoir une garde adaptée : accès MODERATOR limité à la consultation/modération et restriction, accès ADMIN selon délégation users. Ajouter des tests HTTP positifs/négatifs par rôle. Aucune correction de code n'a été faite.
+
 ## 5. Écart Superadmin à traiter en priorité
 
 La migration 093 garantit au plus deux valeurs uniques de `superadmin_slot` (PRINCIPAL et SECONDARY) et le service de promotion refuse un troisième nouveau Superadmin. Cependant :
@@ -99,13 +110,18 @@ Aucune donnée de production n'a été consultée. Aucune régularisation automa
 
 ## 6. Limites et travaux restants
 
-1. Établir une table route → service → garde métier → test HTTP négatif pour chacune des 215 routes.
+1. Établir une table route → service → garde métier → test HTTP négatif pour chacune des 215 routes, en traitant l'écart MODERATOR → restriction de compte.
 2. Examiner les 138 routes dont la garde est déléguée au service, en particulier les actions de paiement, remboursements, campagnes, paramètres, utilisateurs, pièces, partenaires et exports.
 3. Ajouter, après autorisation de modification applicative, un test pour un compte `SUPERADMIN` sans `superadmin_slot` et décider de la politique de refus/régularisation.
 4. Vérifier par tests HTTP les rôles USER, MODERATOR, ADMIN sans délégation, ADMIN avec délégation et SUPERADMIN, y compris compte restreint/banni et MFA.
 5. Comparer cette cartographie au déploiement réel uniquement dans le cadre d'une procédure autorisée.
 
-## 7. Garde-fous
+## 7. Écarts documentaires connexes
+- `Important/PLAN_ROLES_PERMISSIONS.md` contient encore une ancienne proposition de migration indiquant que les Superadmin excédentaires deviendraient ADMIN avec droits conservés ; la migration 093 et la livraison MFA indiquent au contraire qu'un éventuel surplus reste SUPERADMIN sans emplacement, à régulariser manuellement. Le code actuel suit la seconde formulation.
+- L'en-tête de `server/services/mfa.js` affirme que le service n'est pas encore branché aux routes, alors que la porte `staffGate` est raccordée aux gardes comptes et exercée par les tests. Le commentaire est obsolète ; la méthode staffGate documente toutefois le fail-open si la clé manque.
+- La cartographie historique du 11/11 et l'introduction de `docs/etape-1/MATRICE_DROITS.md` indiquent que les permissions nommées ne sont pas branchées, ce qui est périmé depuis leur intégration dans les services. `server/lib/permissions.js` conserve également un commentaire disant que les trois codes de la migration 065 ne sont pas encore en base, contredit par la migration et le test PostgreSQL.
+
+## 8. Garde-fous
 
 - Analyse statique seulement ; pas de base de production, Render ou Neon consultés.
 - Aucun code applicatif, schéma SQL ou script de sauvegarde modifié.
