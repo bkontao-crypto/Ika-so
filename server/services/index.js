@@ -93,7 +93,7 @@ export function createServices({ db, config, sendSms, paymentProvider, notifiers
   const seo = createSeo(ctx, listings);
   const rights = createRights(ctx, accounts);
   const notifier = givenNotifier ?? createNotifier({ db, config });
-  const advertiserProfiles = createAdvertiserProfiles(ctx, accounts);
+  const advertiserProfiles = createAdvertiserProfiles(ctx, accounts, () => monetization);
   const reviews = createReviews(ctx, accounts, advertiserProfiles, (userId, note) => engagement.notify(userId, note));
   const geo = createGeo(ctx, accounts);
   const analytics = createAnalytics({ db, config, logger });
