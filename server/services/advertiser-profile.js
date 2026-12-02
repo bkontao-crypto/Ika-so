@@ -7,8 +7,12 @@ import { newId } from "../lib/security.js";
 const KINDS = { cover: "cover_url", avatar: "avatar_url" };
 const COLUMNS = { bio: "bio", city: "city", foundedYear: "founded_year", zones: "zones", address: "address", hours: "opening_hours", showPhone: "show_phone", showWhatsapp: "show_whatsapp" };
 
-export function createAdvertiserProfiles(ctx, accounts) {
+export function createAdvertiserProfiles(ctx, accounts, getMonetization = null) {
   const { db } = ctx;
+  const isVerifiedAgency = async (userId) => {
+    const monetization = getMonetization?.();
+    return Boolean(monetization && (await monetization.categoriesOf(userId)).includes("AGENCY"));
+  };
 
   async function row(userId) {
     return (await db.query("select * from ika_advertiser_profiles where user_id = $1", [userId]))[0] ?? null;
@@ -23,8 +27,12 @@ export function createAdvertiserProfiles(ctx, accounts) {
 
   return {
     /** Bloc public. Ne renvoie jamais le numéro : il n'est donné qu'au clic, à une personne connectée. */
-    async publicBlock(advertiserId, { agencyVerified, signedIn }) {
-      const [profile, base] = await Promise.all([row(advertiserId), db.query("select phone from ika_profiles where user_id = $1", [advertiserId])]);
+    async publicBlock(advertiserId, { signedIn }) {
+      const [profile, base, agencyVerified] = await Promise.all([
+        row(advertiserId),
+        db.query("select phone from ika_profiles where user_id = $1", [advertiserId]),
+        isVerifiedAgency(advertiserId),
+      ]);
       return publicProfileView(profile, { agencyVerified, signedIn, phone: base[0]?.phone });
     },
 
@@ -34,7 +42,7 @@ export function createAdvertiserProfiles(ctx, accounts) {
       const r = await row(userId);
       return {
         role: profile.display_role,
-        agencyVerified: Boolean(profile.agency_verified_at),
+        agencyVerified: await isVerifiedAgency(userId),
         allowed: [...allowedFields(profile.display_role)],
         limits: PROFILE_LIMITS,
         profile: {
