@@ -447,3 +447,27 @@ Le propriétaire valide Option A : un ADMIN consulte et traite uniquement les do
 7. **P2 —** Après sécurité validée, reprendre les lots UX/fonctionnels de l'ordonnance, un module à la fois.
 
 Aucun point ci-dessus n'autorise implicitement l'exécution des corrections.
+
+## §13.17 — Exécution initiale des corrections P0 autorisées
+
+Date : 2026-12-02. Autorisation du propriétaire : « autorise les corrections P0 d’IKA SÔ sur une branche dédiée, sans fusion ni déploiement. »
+
+### Corrections engagées sur la branche dédiée
+- `ownerDelegations.gate` laisse désormais passer SUPERADMIN, ADMIN seulement si le module est explicitement délégué, et MODERATOR uniquement pour le module `moderation`. Le hub des demandes utilise ce même filtre pour les sections nominatives et les notifications.
+- Le service Premium exige désormais SUPERADMIN pour la file, les étapes, le suivi de remboursement, les décisions et l'historique nominatif du compte.
+- Badge Étoile : la revue et l'ouverture de pièces exigent le rang ADMIN ainsi que `trust.agency_badge` ; réglages, décision finale, révocation et balayage/purge exigent SUPERADMIN.
+- Les droits `payments.manage`, `premium.decide`, `offres.tarifs` et tous les codes `economie.*` sont non délégables dans la matrice applicative. `payments.manage` est retirée des droits du rôle ADMIN.
+- Migration additive `108_security_p0_lock_financial_permissions.sql` et script de rollback créés. Aucun script SQL n'a été exécuté sur une base.
+
+### Tests ajoutés ou adaptés
+- Tests de service Premium/Badge pour les seuils de rôle.
+- Tests du gate Owner par rôle et module.
+- Tests unitaires de la matrice de permissions et tests PostgreSQL pour la concordance code/base et le refus des octrois sensibles.
+- Le workflow CI sur le dernier head de PR #134 n'est pas encore confirmé. Ne pas présenter les tests comme réussis avant preuve du workflow ; les tests PostgreSQL nécessitent une base jetable dédiée.
+
+### Limites et travaux restants
+- Vérifier le pipeline CI et corriger tout échec.
+- Exécuter les tests PostgreSQL uniquement sur base jetable identifiée ; aucune base réelle.
+- Ajouter/compléter la matrice HTTP route→OwnerGate→service pour USER, MODERATOR, ADMIN sans délégation, ADMIN délégué, SUPERADMIN, ainsi que les états restreint/banni.
+- Contrôler les permissions historiques déjà octroyées et les cas Superadmin sans slot ; ces derniers restent hors de ce premier lot P0.
+- P0 reste EN COURS, non validé. PR #134 est en brouillon, non fusionnée. Aucun déploiement ni accès production.
