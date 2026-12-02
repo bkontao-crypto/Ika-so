@@ -1286,50 +1286,117 @@ export function createStats({ db, accounts, analytics = null, clock = () => new 
       await accounts.audit(userId, "CAMPAIGN_CREATE", null, name);
       return { id, name, kind, status: "DRAFT" };
     },
-    /** Modifie une campagne non terminée (champs fournis seulement). */
+    /** Modifie une campagne non terminée. La période d'une campagne payée est exclusivement gérée par son cycle de vie. */
     async updateCampaign(userId, campaignId, input) {
       await accounts.requirePermission(userId, "owner.stats");
-      const rows = await db.query("select id, name, kind, status from ika_campaigns where id = $1", [campaignId]);
-      if (!rows.length) throw notFound("Campagne introuvable.");
-      if (rows[0].status === "ENDED") throw badRequest("Une campagne terminée ne peut plus être modifiée.");
-      const name = input.name === undefined ? rows[0].name : String(input.name || "").trim().slice(0, 80);
-      if (!name) throw badRequest("Nom de campagne obligatoire.");
-      const cur = await db.query("select content, listing_id, image_url, link_url, cta_label, sort_order, starts_at, ends_at from ika_campaigns where id = $1", [campaignId]);
-      const merged = { content: cur[0].content, listingId: cur[0].listing_id, imageUrl: cur[0].image_url, linkUrl: cur[0].link_url, ctaLabel: cur[0].cta_label, sortOrder: cur[0].sort_order, startsAt: cur[0].starts_at, endsAt: cur[0].ends_at, ...input };
-      const f = await campaignFields(merged);
-      if (rows[0].status === "ACTIVE") assertDiffusable(rows[0].kind, f);
-      await db.query(
-        `update ika_campaigns set name = $2, content = $3, listing_id = $4, image_url = $5, link_url = $6, cta_label = $7, sort_order = $8, starts_at = $9, ends_at = $10 where id = $1`,
-        [campaignId, name, String(merged.content || "").slice(0, 500), f.listingId, f.imageUrl, f.linkUrl, f.ctaLabel, f.sortOrder, f.startsAt, f.endsAt]
-      );
-      await accounts.audit(userId, "CAMPAIGN_UPDATE", null, name);
-      return { id: campaignId, name };
+      return db.transaction(async (tx) => {
+        const [campaign] = await tx.query(
+          "select id, name, kind, status, sponsorship_order_id, content, listing_id, image_url, link_url, cta_label, sort_order, starts_at, ends_at from ika_campaigns where id = $1 for update",
+          [campaignId],
+        );
+        if (!campaign) throw notFound("Campagne introuvable.");
+        if (campaign.status === "ENDED") throw badRequest("Une campagne terminée ne peut plus être modifiée.");
+        const name = input.name === undefined ? campaign.name : String(input.name || "").trim().slice(0, 80);
+        if (!name) throw badRequest("Nom de campagne obligatoire.");
+        const merged = {
+          content: campaign.content, listingId: campaign.listing_id, imageUrl: campaign.image_url,
+          linkUrl: campaign.link_url, ctaLabel: campaign.cta_label, sortOrder: campaign.sort_order,
+          startsAt: campaign.starts_at, endsAt: campaign.ends_at, ...input,
+        };
+        const f = await campaignFieldsWith(tx, merged);
+        if (campaign.status === "ACTIVE") assertDiffusable(campaign.kind, f);
+        const instant = (value) => value == null || value === "" ? null : new Date(value).getTime();
+        if (campaign.sponsorship_order_id &&
+            (instant(f.startsAt) !== instant(campaign.starts_at) || instant(f.endsAt) !== instant(campaign.ends_at))) {
+          throw badRequest("La période d'une campagne sponsorisée payée est gérée automatiquement ; utilisez Pause/Reprendre.");
+        }
+        await tx.query(
+          `update ika_campaigns
+              set name = $2, content = $3, listing_id = $4, image_url = $5, link_url = $6,
+                  cta_label = $7, sort_order = $8, starts_at = $9, ends_at = $10
+            where id = $1`,
+          [campaignId, name, String(merged.content || "").slice(0, 500), f.listingId, f.imageUrl,
+            f.linkUrl, f.ctaLabel, f.sortOrder, f.startsAt, f.endsAt],
+        );
+        await accounts.audit(userId, "CAMPAIGN_UPDATE", null, name, tx);
+        return { id: campaignId, name };
+      });
     },
-    /** Change l'état : DRAFT → ACTIVE, ACTIVE ⇄ PAUSED, tout → ENDED (définitif). Une SPONSORED active doit être diffusable. */
+    /** Change l'état : DRAFT → ACTIVE, ACTIVE ⇄ PAUSED, tout → ENDED (définitif). Une campagne payée gèle sa durée pendant la pause. */
     async setCampaignStatus(userId, campaignId, status) {
       await accounts.requirePermission(userId, "owner.stats");
       if (!CAMPAIGN_STATUSES.includes(status)) throw badRequest("Statut invalide.");
-      const rows = await db.query("select id, name, kind, status, listing_id, image_url, link_url, sponsorship_order_id, starts_at from ika_campaigns where id = $1", [campaignId]);
-      if (!rows.length) throw notFound("Campagne introuvable.");
-      const c = rows[0];
-      if (c.status === "ENDED") throw badRequest("Une campagne terminée ne peut pas être réactivée : créez-en une nouvelle.");
-      if (status === "DRAFT" && c.status !== "DRAFT") throw badRequest("Une campagne lancée ne revient pas en brouillon : mettez-la en pause.");
-      if (status === "ACTIVE") assertDiffusable(c.kind, { listingId: c.listing_id, imageUrl: c.image_url, linkUrl: c.link_url });
-      if (status === "ACTIVE" && c.sponsorship_order_id && !c.starts_at) {
-        const [period] = await db.query(
-          "select coalesce(sum(duration_days * quantity), 0)::int as days from ika_order_items where order_id = $1",
-          [c.sponsorship_order_id],
+      return db.transaction(async (tx) => {
+        const [c] = await tx.query(
+          `select id, name, kind, status, listing_id, image_url, link_url, sponsorship_order_id,
+                  starts_at, ends_at, pause_started_at, paused_duration_ms
+             from ika_campaigns where id = $1 for update`,
+          [campaignId],
         );
-        if (!period?.days || period.days < 1) throw badRequest("La durée payée de cette campagne est introuvable.");
-        await db.query(
-          "update ika_campaigns set status = 'ACTIVE', starts_at = now(), ends_at = now() + ($2::text || ' days')::interval where id = $1",
-          [campaignId, period.days],
-        );
-      } else {
-        await db.query("update ika_campaigns set status = $2 where id = $1", [campaignId, status]);
-      }
-      await accounts.audit(userId, "CAMPAIGN_" + status, null, c.name);
-      return { id: campaignId, status };
+        if (!c) throw notFound("Campagne introuvable.");
+        if (c.status === "ENDED") throw badRequest("Une campagne terminée ne peut pas être réactivée : créez-en une nouvelle.");
+        if (status === "DRAFT" && c.status !== "DRAFT") throw badRequest("Une campagne lancée ne revient pas en brouillon : mettez-la en pause.");
+        if (status === "ACTIVE") assertDiffusable(c.kind, { listingId: c.listing_id, imageUrl: c.image_url, linkUrl: c.link_url });
+        if (status === c.status) return { id: campaignId, status, unchanged: true };
+
+        let auditNote = c.name;
+        if (status === "ACTIVE" && c.sponsorship_order_id && !c.starts_at) {
+          const [period] = await tx.query(
+            "select coalesce(sum(duration_days * quantity), 0)::int as days from ika_order_items where order_id = $1",
+            [c.sponsorship_order_id],
+          );
+          if (!period?.days || period.days < 1) throw badRequest("La durée payée de cette campagne est introuvable.");
+          await tx.query(
+            "update ika_campaigns set status = 'ACTIVE', starts_at = clock_timestamp(), ends_at = clock_timestamp() + ($2::text || ' days')::interval, pause_started_at = null where id = $1",
+            [campaignId, period.days],
+          );
+          auditNote = c.name + " — démarrage de la période payée (" + period.days + " jours)";
+        } else if (status === "PAUSED" && c.sponsorship_order_id && c.status === "ACTIVE") {
+          const [paused] = await tx.query(
+            `update ika_campaigns
+                set status = 'PAUSED', pause_started_at = clock_timestamp()
+              where id = $1 and ends_at is not null and ends_at > clock_timestamp()
+              returning pause_started_at`,
+            [campaignId],
+          );
+          if (!paused) throw badRequest("La période payée est déjà échue ; cette campagne ne peut plus être mise en pause.");
+          auditNote = c.name + " — début de pause à " + new Date(paused.pause_started_at).toISOString();
+        } else if (status === "ACTIVE" && c.sponsorship_order_id && c.status === "PAUSED" && c.starts_at) {
+          if (!c.pause_started_at) {
+            throw badRequest("Cette campagne était déjà en pause avant l'enregistrement du suivi des pauses. Une vérification Superadmin est nécessaire avant sa reprise.");
+          }
+          const [resumed] = await tx.query(
+            `update ika_campaigns c
+                set status = 'ACTIVE',
+                    ends_at = c.ends_at + (resume.resumed_at - c.pause_started_at),
+                    paused_duration_ms = c.paused_duration_ms +
+                      greatest(0, floor(extract(epoch from (resume.resumed_at - c.pause_started_at)) * 1000)::bigint),
+                    pause_started_at = null
+               from (select clock_timestamp() as resumed_at) resume
+              where c.id = $1 and c.status = 'PAUSED' and c.pause_started_at is not null
+              returning c.ends_at, c.paused_duration_ms`,
+            [campaignId],
+          );
+          if (!resumed) throw badRequest("La reprise de cette campagne n'a pas pu être enregistrée. Rechargez puis réessayez.");
+          auditNote = c.name + " — reprise ; nouvelle fin " + new Date(resumed.ends_at).toISOString() +
+            " ; pauses cumulées " + resumed.paused_duration_ms + " ms";
+        } else if (status === "ENDED" && c.sponsorship_order_id && c.status === "PAUSED" && c.pause_started_at) {
+          await tx.query(
+            `update ika_campaigns c
+                set status = 'ENDED',
+                    paused_duration_ms = c.paused_duration_ms +
+                      greatest(0, floor(extract(epoch from (clock_timestamp() - c.pause_started_at)) * 1000)::bigint),
+                    pause_started_at = null
+              where c.id = $1`,
+            [campaignId],
+          );
+          auditNote = c.name + " — clôture définitive pendant une pause";
+        } else {
+          await tx.query("update ika_campaigns set status = $2 where id = $1", [campaignId, status]);
+        }
+        await accounts.audit(userId, "CAMPAIGN_" + status, null, auditNote, tx);
+        return { id: campaignId, status };
+      });
     },
     /**
      * PUBLIC (sans compte) : campagnes SPONSORED actives dans leur fenêtre de dates.

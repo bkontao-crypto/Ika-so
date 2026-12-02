@@ -120,6 +120,70 @@ test("TASK-016 : achat agence, prix mensuel × mois, avantages figés et transit
       assert.equal((await db.query("select status from ika_campaigns where id = $1", [campaign.id]))[0].status, "DRAFT");
       await services.stats.setCampaignStatus(staff.id, campaign.id, "ACTIVE");
     }
+    // Pause sponsoring : le temps payé est gelé puis ajouté à la date de fin lors de la reprise.
+    const pauseTarget = campaignIds[0];
+    const [beforePause] = await db.query("select ends_at from ika_campaigns where id = $1", [pauseTarget]);
+    await services.stats.setCampaignStatus(staff.id, pauseTarget, "PAUSED");
+    const [pausedCampaign] = await db.query(
+      "select status, pause_started_at from ika_campaigns where id = $1",
+      [pauseTarget],
+    );
+    assert.equal(pausedCampaign.status, "PAUSED");
+    assert.ok(pausedCampaign.pause_started_at, "le début de pause doit être enregistré");
+    await services.stats.setCampaignStatus(staff.id, pauseTarget, "PAUSED");
+    const [stillPaused] = await db.query("select pause_started_at from ika_campaigns where id = $1", [pauseTarget]);
+    assert.equal(new Date(stillPaused.pause_started_at).getTime(), new Date(pausedCampaign.pause_started_at).getTime(),
+      "un double appel de pause ne doit pas réinitialiser l'horodatage");
+    const whilePaused = await services.stats.publicSponsored({ placement: "HOMEPAGE" });
+    assert.ok(!whilePaused.some((campaign) => campaign.id === pauseTarget), "une campagne en pause ne doit pas être diffusée");
+
+    // Simule deux heures écoulées sans temporisation du test ; la date contractuelle doit être prolongée de la même durée.
+    await db.query(
+      "update ika_campaigns set pause_started_at = clock_timestamp() - interval '2 hours' where id = $1",
+      [pauseTarget],
+    );
+    await assert.rejects(
+      services.stats.updateCampaign(staff.id, pauseTarget, { endsAt: new Date(new Date(beforePause.ends_at).getTime() + 86400000).toISOString() }),
+      (error) => error.status === 400 && /période.*gérée automatiquement/.test(error.message),
+      "l'administration ne doit pas pouvoir modifier la durée contractuelle payée",
+    );
+    await db.query("update ika_campaigns set pause_started_at = null where id = $1", [pauseTarget]);
+    await assert.rejects(
+      services.stats.setCampaignStatus(staff.id, pauseTarget, "ACTIVE"),
+      (error) => error.status === 400 && /déjà en pause avant/.test(error.message),
+      "une ancienne pause sans horodatage doit être bloquée pour examen manuel",
+    );
+    await db.query(
+      "update ika_campaigns set pause_started_at = clock_timestamp() - interval '2 hours' where id = $1",
+      [pauseTarget],
+    );
+    await services.stats.setCampaignStatus(staff.id, pauseTarget, "ACTIVE");
+    const [afterResume] = await db.query(
+      "select status, ends_at, pause_started_at, paused_duration_ms from ika_campaigns where id = $1",
+      [pauseTarget],
+    );
+    assert.equal(afterResume.status, "ACTIVE");
+    assert.equal(afterResume.pause_started_at, null);
+    const extensionMs = new Date(afterResume.ends_at).getTime() - new Date(beforePause.ends_at).getTime();
+    assert.ok(extensionMs >= 2 * 60 * 60 * 1000 && extensionMs < 2 * 60 * 60 * 1000 + 10000,
+      "la date de fin doit être prolongée de la durée exacte de pause");
+    assert.ok(Number(afterResume.paused_duration_ms) >= 2 * 60 * 60 * 1000);
+
+    // Une deuxième pause doit s'ajouter à la première, sans écraser le cumul.
+    await services.stats.setCampaignStatus(staff.id, pauseTarget, "PAUSED");
+    await db.query(
+      "update ika_campaigns set pause_started_at = clock_timestamp() - interval '30 minutes' where id = $1",
+      [pauseTarget],
+    );
+    await services.stats.setCampaignStatus(staff.id, pauseTarget, "ACTIVE");
+    const [afterSecondResume] = await db.query(
+      "select ends_at, paused_duration_ms from ika_campaigns where id = $1",
+      [pauseTarget],
+    );
+    const secondExtensionMs = new Date(afterSecondResume.ends_at).getTime() - new Date(afterResume.ends_at).getTime();
+    assert.ok(secondExtensionMs >= 30 * 60 * 1000 && secondExtensionMs < 30 * 60 * 1000 + 10000);
+    assert.ok(Number(afterSecondResume.paused_duration_ms) >= 150 * 60 * 1000);
+
     const firstDisplay = await services.stats.publicSponsored({ placement: "HOMEPAGE" });
     assert.equal(firstDisplay.length, 3);
     const secondDisplay = await services.stats.publicSponsored({ placement: "HOMEPAGE" });
