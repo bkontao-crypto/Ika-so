@@ -92,7 +92,7 @@ Ces observations sont des constats de lecture et de tests automatisés ; elles n
 - PR #124 : fusionnée le 02/12/2026 à 06:24:21 UTC.
 - Aucune PR ouverte au moment du contrôle.
 - Workflow `46824376638`, job `143265694082`, sur le commit `main` audité : `npm ci`, `stamp-sw:check` et `npm test` réussis ; 846 pass, 0 fail, 0 skipped.
-- PR #125 : run `46830646264` terminé avec succès sur le commit documentaire `714c621f` ; installation, contrôle SW et tests réussis. Les mises à jour documentaires ultérieures de la cartographie et du suivi ont avancé le head de la PR ; aucun run n'était encore associé au head le plus récent lors du dernier contrôle.
+- PR #125 : fusionnée sur `main` le 02/12/2026 à 07:15:08 UTC ; commit de fusion `ebe08fc0c7a33fdfd73967e3212929a728194699`. La fusion a été effectuée depuis le compte GitHub du propriétaire ; elle n'a pas été déclenchée par cet audit. CI PR #125 : run `46831090171` réussi sur le head `271a03dc0f3b1327f179cadcb3aa1e89aad2e4d9` ; `npm ci`, `stamp-sw:check` et `npm test` réussis.
 
 Les fusions ci-dessus sont des événements GitHub constatés ; ce rapport ne les a pas déclenchées.
 
@@ -116,8 +116,8 @@ Les fusions ci-dessus sont des événements GitHub constatés ; ce rapport ne le
 - La cartographie historique `docs/etape-0/CARTOGRAPHIE_ROUTES_API_ROLES.md` est datée du 11/11/2026 et affirme que les permissions nommées ne sont pas branchées ; cette affirmation est désormais obsolète. Le nouveau document ne la remplace pas encore et la comparaison exhaustive reste à faire.
 
 ### Contrôles restant ouverts
-- Établir la liste complète des routes /staff/* et relier chaque route à son contrôle effectif dans le service appelé.
-- Vérifier les endpoints qui délèguent la garde au service plutôt qu'à la route, et leurs tests HTTP négatifs (USER, rôle insuffisant, compte restreint/banni).
+- Terminer la revue individuelle des 138 routes déléguées et des branches de services ; la cartographie route→service existe, mais la revue ciblée du deuxième passage ne constitue pas une validation exhaustive.
+- Compléter les tests HTTP négatifs et positifs des endpoints délégués (USER, MODERATOR, ADMIN sans/avec délégation, SUPERADMIN, comptes restreints/bannis). Corriger après autorisation le refus indu MODERATOR sur la restriction des comptes.
 - Vérifier la correspondance de tous les codes de permission et les migrations effectivement appliquées sur une base de test fraîche ; aucune lecture de la base de production n'est autorisée dans cet audit.
 - Vérifier les données réelles des titulaires Superadmin uniquement dans un environnement de test ou via une procédure explicitement autorisée.
 
