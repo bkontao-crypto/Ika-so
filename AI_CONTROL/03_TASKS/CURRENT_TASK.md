@@ -1,5 +1,7 @@
 # Tâche en cours
 
+- Décision propriétaire du 2026-12-02 : Option A — Sécurité stricte. ADMIN limités aux dossiers/modules et permissions explicitement délégués ; décisions Premium et opérations financières sensibles réservées au SUPERADMIN. Aucun droit implicite. Consignation : `AI_CONTROL/09_DECISIONS/APPROVALS.md`. Cette décision n'autorise aucune correction applicative.
+
 - Statut : Phase 0 — audit initial actualisé ; diagnostic préparé sur la branche documentaire dédiée. Aucune correction applicative ni migration structurelle engagée.
 - Base auditée : `main`, commit `d82556bf11af1bc10626335d8d43328f0b8ad6fa` (02/12/2026, 06:24:20 UTC).
 - Rapport : `AI_CONTROL/08_REPORTS/2026-12-02_AUDIT_INITIAL_ACTUALISE.md`.
@@ -22,6 +24,6 @@
 - Garde-fous : pas de fusion, déploiement, migration réelle, changement de paramètres ou activation commerciale sans autorisation distincte.
 - PR #125 : fusionnée dans main le 02/12/2026 à 07:15:08 UTC par le compte GitHub bkontao-crypto (action non effectuée par l'assistant). La fusion concerne uniquement 7 fichiers de documentation ; commit de fusion `ebe08fc0c7a33fdfd73967e3212929a728194699`.
 - PR #128 : fusionnée dans main le 02/12/2026 à 07:43 UTC par le compte GitHub bkontao-crypto (non effectuée par l'assistant), commit `4cac64495347b1ec2bb3d01c46a28457a22e5033`, documentation uniquement.
-- Branche de poursuite : `audit/phase-0-owner-delegations-2026-12-02`, PR #130 en brouillon. Matrices disponibles : 138 routes à garde déléguée et 77 routes à garde explicite. Revue complémentaire de 23 services effectuée par lecture ciblée : gardes `moderation.*`, `trust.*`, `contenu.gerer`, `permissions.grant`, `economie.*`, `analytics.read`, `owner.stats` et `requireStaff(SUPERADMIN)` confirmées sur les méthodes examinées. Les 138 appels ne sont pas encore tous vérifiés individuellement. Les routes de réglages Superadmin exigent explicitement le rôle SUPERADMIN dans le routeur.
-- CI PR #130 : runs 46836783170, 46837254397, 46837821737, 46837985074, 46838781727 et 46839165612 terminés avec succès. Le head `49980b98a023bd1f6ac886e31ad5e3286347fb81` est couvert par le run 46839282826, en cours au dernier contrôle.
-- Prochaine étape : terminer l'audit des services, sauvegardes/restauration, MFA et tests d'accès, puis présenter le diagnostic au propriétaire ; Phase 1 et tout changement structurel attendent la validation explicite.
+- PR #130 (audit Phase 0) fusionnée le 2026-12-02 à 17:57:30 UTC ; commit de fusion `5cfc1721dc89a1b87edac05055ace42be6adb60a`. PR #132 (TASK-021, documentation) fusionnée à 17:56:11 UTC ; commit `4f59804aee69e301a1e141149929cc8f7e699de4`. Les anciennes mentions « PR #130 en brouillon » et l'ancien head CI sont historiques.
+- Nouvelle étape de suivi documentaire et d'audit : branche `audit/phase-0-security-policy-2026-12-02`, créée depuis `main` après vérification qu'aucune PR n'était ouverte. La décision Option A — Sécurité stricte est consignée dans `AI_CONTROL/09_DECISIONS/APPROVALS.md`. Cette branche ne contient que le suivi de la décision et les constats d'audit ; aucune correction applicative n'est autorisée.
+- Prochaine étape : poursuivre la revue individuelle des 138 routes déléguées, vérifier les services et tests d'accès par rôle, approfondir MFA, emplacements Superadmin et continuité/sauvegardes ; présenter ensuite le diagnostic complet. Phase 1 et toute correction restent soumises à une autorisation distincte.
