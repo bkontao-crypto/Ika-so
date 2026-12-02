@@ -48,7 +48,7 @@ test("Retraits : interrupteur, droits, moyen de paiement, seuils, solde, doublon
     const alice = await register("alice"); // apporteuse A
     const bob = await register("bob");     // apporteur B (concurrence)
     const carl = await register("carl");   // compte ordinaire, pas apporteur
-    const dana = await register("dana");   // administratrice à qui l'on délègue « economie.retraits »
+    const dana = await register("dana");   // administratrice sans accès aux opérations financières sensibles
     const emma = await register("emma");   // apporteuse E (saisies invalides : chaque compte reste sous la limite de 30 écritures par minute)
     const partner = async (id, user, nameText) => {
       await db.query(
