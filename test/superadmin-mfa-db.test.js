@@ -66,6 +66,15 @@ test("Superadmin : deux emplacements, aucun troisième, aucun Admin ne promeut ;
     await moderation.setStaffRole(a, c, "SUPERADMIN");
     assert.equal((await slotOf(c)).superadmin_slot, "SECONDARY");
 
+    // Simule un compte SUPERADMIN historique excédentaire, sans emplacement : aucun privilège ni capacité de rétrograder un titulaire.
+    await setRole(b, "SUPERADMIN");
+    assert.equal((await slotOf(b)).superadmin_slot, null);
+    assert.equal((await outcome(accounts.requireStaff(b, "SUPERADMIN"))).status, 403);
+    assert.equal((await outcome(accounts.requirePermission(b, "owner.stats"))).status, 403);
+    assert.equal((await outcome(moderation.setStaffRole(b, c, "ADMIN"))).status, 403);
+    await moderation.setStaffRole(a, b, "ADMIN"); // le titulaire légitime peut régulariser le surplus
+    assert.equal((await slotOf(b)).staff_role, "ADMIN");
+
     // MFA obligatoire : réglage réservé au Superadmin, qui doit d'abord avoir activé la sienne.
     assert.equal((await outcome(mfa.setRequired(a, true))).status, 400);
     const secretA = await enable(a);
