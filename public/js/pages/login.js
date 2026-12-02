@@ -138,7 +138,7 @@ export async function loginPage() {
     } else {
       let suggestionIndex = 0;
       const nameField = input("Nom complet", "name", {
-        type: "text", autocomplete: "name", placeholder: "Votre nom et prénom",
+        type: "text", autocomplete: "name", placeholder: "Votre nom et prénom", required: true,
         onInput: (event) => { if (!usernameManuallyEdited) applyUsernameSuggestion(event.target.value, false); }
       });
       const usernameInput = h("input", {
