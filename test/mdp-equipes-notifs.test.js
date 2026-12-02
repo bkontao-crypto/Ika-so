@@ -27,7 +27,7 @@ test("mot de passe oublié : e-mail inconnu = même réponse, rien d'envoyé", a
 test("mot de passe oublié : le lien part par e-mail, seul le hachage du jeton est stocké", async () => {
   const sent = [];
   const db = fakeDb([
-    [/select id, email from ika_users where email/, () => [{ id: "u1" }]],
+    [/select id, email from ika_users where email/, () => [{ id: "u1", email: "awa@ex.com" }]],
     [/select \* from ika_profiles/, () => [{ user_id: "u1", account_status: "ACTIVE" }]],
     [/count\(\*\)::int as n from ika_password_resets/, () => [{ n: 0 }]],
   ]);
