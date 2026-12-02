@@ -2,7 +2,7 @@
 
 ## Mise à jour du 2 décembre 2026 — Audit initial actualisé (Phase 0)
 - Audit réalisé en lecture du dépôt GitHub au commit `d82556bf11af1bc10626335d8d43328f0b8ad6fa` ; rapport complet : `AI_CONTROL/08_REPORTS/2026-12-02_AUDIT_INITIAL_ACTUALISE.md`.
-- CI du commit audité : PostgreSQL 16, `npm ci`, `npm run stamp-sw:check`, `npm test) : 846 réussis, 0 échec, 0 ignoré.
+- CI du commit audité : PostgreSQL 16, `npm ci`, `npm run stamp-sw:check`, `npm test`) : 846 réussis, 0 échec, 0 ignoré.
 - État GitHub réconcilié : PR #118 (TASK-019) et PR #121 à #124 sont fusionnées ; les anciens statuts qui les décrivent comme brouillons/en attente sont périmés.
 - Le rapport identifie les contrôles prioritaires encore à mener : permissions par route, deux emplacements Superadmin, persistance du type de compte, configuration MFA, collecte analytique/consentement, sauvegardes et recette réelle.
 - Aucun accès à la base de production, aucun changement Render/Neon, aucune migration réelle, aucune activation commerciale, aucun déploiement et aucune modification de code applicatif effectués.
