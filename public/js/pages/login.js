@@ -3,7 +3,7 @@ import { S, app, refreshSession } from "/js/core/state.js";
 import { brand, brandUpper } from "/js/core/brand.js";
 import { currentRoute, go } from "/js/core/router.js";
 import { askDataConsent } from "/js/components/data-consent.js";
-import { acceptAllIfNoChoice } from "/js/core/consent.js";
+import { acceptAllIfNoChoice, readConsent, saveConsent } from "/js/core/consent.js";
 import { trackConversion } from "/js/core/marketing.js";
 import { clearReferral, pendingReferral } from "/js/core/referral-link.js";
 import { icon } from "/js/icons.js";
@@ -218,9 +218,9 @@ export async function loginPage() {
         if (!accept) return toast("Veuillez accepter les conditions d'utilisation.", true);
         working = true; setBusy(submit, true, "Créer mon compte");
         try {
-          // La case unique vaut acceptation des conditions. Les statistiques facultatives restent désactivées par défaut.
-          // Conserve le choix de confidentialité déjà enregistré sans réafficher le second dialogue.
-          acceptAllIfNoChoice();
+          // La case unique accepte les conditions, pas les catégories facultatives.
+          // Conserver un choix de confidentialité déjà valide ; sans choix, refuser toutes les catégories facultatives.
+          if (!readConsent()) saveConsent([]);
           let body = { name, username, email: email || null, password, acceptTerms: true, dataConsent: "essential" };
           registrationTarget = selectedAccountType === "AGENCY"
             ? "/devenir-annonceur?type=agence"
