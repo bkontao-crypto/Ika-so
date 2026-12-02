@@ -30,8 +30,8 @@ Option A confirmée :
 
 ## Vérifications et limites
 
-- Branche dédiée : `fix/task-016-pause-campaign-on-listing-expiry`.
-- Cette correction est empilée sur la PR 115 (rejet des annonces expirées avant création/commande/paiement) ; la PR 115 doit être intégrée avant cette PR.
+- Branche dédiée : `fix/task-016-pause-campaign-on-listing-expiry-v2`.
+- La correction de rejet des annonces expirées (PR 115) est déjà intégrée dans `main` ; cette branche repart de `main` à jour.
 - Tests non déclarés réussis tant que la CI de cette branche n'a pas terminé.
 - Migration 116 non exécutée sur la base de production.
 - Aucun réglage commercial, compte Neon, Render, déploiement ou donnée réelle modifié.
