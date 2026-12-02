@@ -197,7 +197,7 @@ export async function loginPage() {
       otpMessage = result.message ?? (result.demo ? "Mode démonstration : aucun SMS réel n'a été envoyé." : "Code envoyé par SMS.");
       draw();
     } catch (error) {
-      otpMessage = error instanceof Error ? error.message : "Envoi du code impossible.";
+      otpMessage = `Le compte est créé, mais la vérification n’a pas pu démarrer. ${error instanceof Error ? error.message : "Envoi du code impossible."} Le numéro n’a pas été enregistré ni certifié. Vous pourrez réessayer lorsque le service sera disponible.`;
       otpDemoHint = "";
       draw();
     }
@@ -228,7 +228,7 @@ export async function loginPage() {
       otpDemoHint ? h("p", { class: "ika-auth-demo" }, "Code fourni par le serveur de démonstration : ", h("strong", null, otpDemoHint)) : null,
       form,
       sendAgain,
-      h("button", { type: "button", class: "ika-auth-skip", onClick: goNext }, "Faire cette vérification plus tard"));
+      h("p", { class: "ika-auth-footnote" }, "Sans validation SMS, le numéro ne sera pas certifié et la récupération par téléphone ne sera pas disponible."),\n      h("button", { type: "button", class: "ika-auth-skip", onClick: goNext }, "Continuer sans vérification"));
   }
 
   draw();
