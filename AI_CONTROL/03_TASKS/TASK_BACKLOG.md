@@ -65,6 +65,6 @@ Source : `ETAT_REPRISE_AGENT.md`, section 3 (points ouverts de la Phase 4, de la
 - Branche : `fix/p0-security-2026-12-02`.
 - Autorisation : corrections P0 ciblées sur branche dédiée, sans fusion ni déploiement.
 - Périmètre : gates Owner / hub, services Premium et Badge Étoile, droits financiers non délégables, slots SUPERADMIN, MFA fail-closed, migration additive 117 + rollback, tests.
-- Preuves attendues avant clôture : CI verte sur le dernier head ; tests PostgreSQL sur base jetable ; matrice HTTP négative/positive par rôle ; revue des diffs et de la compatibilité.
+- Preuves obtenues : workflow CI #2424 vert sur le commit code/tests `2db9adf29cb2068adc3fbec9f922e5518815776e` (853 pass, 0 fail, 0 skipped ; npm ci et stamp-sw:check OK), tests PostgreSQL sur base jetable. Restent : matrice HTTP négative/positive par rôle, revue finale des diffs et compatibilité.
 - Exclusions toujours actives : aucune fusion, aucun déploiement, aucune migration en production, aucun changement Neon/Render.
 - Tâches P0 restantes : contrôles HTTP complets et vérification des octrois historiques ; comptes SUPERADMIN sans slot sont désormais privés d'accès privilégié, mais leur régularisation doit rester manuelle et documentée. La vérification opérationnelle de la présence/rotation de MFA_ENCRYPTION_KEY et la recette HTTP complète restent à faire.
