@@ -100,7 +100,7 @@ export function buildRoutes({ services, config, limiter, logger, counters, requi
     limiter.hit(`auth:${req.ip}`, 10, 10 * 60_000);
     // Frein par compte (en plus du frein par adresse) : 5 échecs en 15 minutes sur un même e-mail,
     // même si les essais viennent d'adresses différentes. L'e-mail inconnu compte pareil : rien ne révèle si le compte existe.
-    const failKey = `loginfail:${sha256(String(req.body?.email ?? "").trim().toLowerCase().slice(0, 200))}`;
+    const failKey = `loginfail:${sha256(String(req.body?.identifier ?? req.body?.email ?? "").trim().toLowerCase().slice(0, 200))}`;
     limiter.check(failKey, 5, LOGIN_FAIL_WINDOW_MS);
     let result;
     try {
