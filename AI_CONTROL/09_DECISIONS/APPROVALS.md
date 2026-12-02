@@ -306,3 +306,13 @@ Une autorisation ne s'étend pas automatiquement à une autre tâche, à la prod
 - Branche : `fix/p0-security-2026-12-02`. PR #134 en brouillon.
 - Expiration : à la fin de ce lot P0 ; fusion, déploiement et toute autre famille de corrections nécessitent un accord distinct.
 - État : CI #2424 (853 tests), #2448/#2449 (856 tests), puis #2470 push et #2471 pull_request (861 tests chacun, 0 échec, 0 ignoré) réussies. Matrice HTTP ciblée Premium/Badge/hub/notifications ajoutée ; restore-check renforcé et tests simulés ajoutés ; migration 117 + rollback exact testés sur PostgreSQL jetable CI. Restent la matrice exhaustive des 215 routes, la revue des droits historiques, la vérification opérationnelle MFA et un vrai cycle backup/restore sur instance jetable. Aucun merge/deploy autorisé.
+
+
+### TASK-023 — règle métier P0-05 des comptes Agence
+- Date : 2026-12-02.
+- Formulation exacte du propriétaire : « Pour IKA SÔ, je choisis l'option C pour la gestion des comptes Agence. Applique cette règle au cahier des charges et au suivi, puis poursuis les corrections autorisées sans fusion ni déploiement. »
+- Décision : Option C. Un compte peut déclarer le statut Agence, mais reste « En attente de vérification » jusqu'à acceptation des justificatifs. Les fonctionnalités réservées à la catégorie AGENCY exigent le cumul demande Agence approuvée + justificatif accepté et vérification enregistrée côté serveur.
+- Niveau : A pour la consignation documentaire ; cette décision métier précise P0-05 dans le périmètre de correction P0 déjà autorisé.
+- Opérations : mettre à jour le cahier des charges, le cahier d'ordonnance, les suivis et tests associés ; poursuivre les corrections P0 sur la branche dédiée ; ouvrir/actualiser la PR en brouillon et lire la CI.
+- Exclusions : aucune fusion, aucun déploiement, aucune migration réelle, aucun accès/changement Neon, Render ou production ; aucune activation commerciale ; aucun changement juridique ou validation de RCCM au nom d'une autorité.
+- État : décision consignée ; la logique de catégorie AGENCY vérifie déjà les deux conditions dans la branche P0 ; test de catégorie actualisé. Recette UI/HTTP exhaustive encore ouverte.
