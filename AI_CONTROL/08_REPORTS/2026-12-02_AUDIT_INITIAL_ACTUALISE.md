@@ -168,6 +168,13 @@ Les fusions ci-dessus sont des événements GitHub constatés ; ce rapport ne le
 - Ces retours arrière protègent les données métier déjà utilisées. Ils ne prouvent pas que les migrations ont été appliquées en production ni que les scripts ont été exécutés.
 - Migration 114 (`114_connexion_identifiant.sql`) : rend `email` nullable, ajoute `username` nullable, impose au moins un identifiant email ou username et un format username de 3 à 24 caractères ; un index unique partiel protège les usernames. Le retour arrière `114_connexion_identifiant_down.sql` refuse si des comptes ont un email NULL, puis supprime la colonne username et rétablit email NOT NULL. Cette migration est donc dépendante des comptes sans e-mail ; son état appliqué en production reste inconnu.
 
+## 9 quinquies. Contrôle ciblé du stockage et de l'accès aux pièces
+- `server/lib/file-storage.js` limite les fichiers à JPEG, PNG, WebP et PDF, 2 Mo maximum, et vérifie les signatures binaires (pas uniquement le MIME déclaré). Les contenus sont stockés dans PostgreSQL via `stored_files`, pas sur le disque local Render.
+- La route `GET /api/media/:id` délègue à `listings.publicImage` / `readPublicImage`. Les images publiques sont conditionnées par l'état publié/visible/non expiré de l'annonce ou par une référence publique de page ; les images privées sont servies en cache `private, no-store`. Les réponses ajoutent `nosniff` et `Vary: Cookie`.
+- Les justificatifs PDF ne sont pas servis par la route image publique. `trust.viewProof` exige un compte staff et écrit un audit `VIEW_PROOF` avant de retourner le contenu ; `advertiserApplications.viewDocument` exige `moderation.review` et écrit `VIEW_APPLICATION_DOCUMENT`.
+- Les routes de pièces utilisent la garde de module trust/agencies selon le parcours ; MODERATOR est autorisé pour la revue documentaire conformément à la matrice. Les droits exacts d'accès aux pièces et les journaux n'ont pas été testés en navigateur pendant cette session.
+- Conclusion statique : contrôles de type, taille, stockage et accès ciblés présents ; recette dynamique des accès refusés/accordés et de l'absence de fuite reste à réaliser.
+
 ## 10. Limites de cet audit
 
 Non réalisés dans cette session :
