@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { mkdtempSync, mkdirSync, writeFileSync, chmodSync, readFileSync, rmSync } from "node:fs";
+import { mkdtempSync, mkdirSync, writeFileSync, chmodSync, readFileSync, existsSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { spawnSync } from "node:child_process";
@@ -70,7 +70,7 @@ test("restore-check.sh refuse un hôte différent avant toute connexion PostgreS
     const out = spawnSync("bash", [script, f.archive], { env: f.env, encoding: "utf8" });
     assert.notEqual(out.status, 0);
     assert.match(out.stderr, /hôte PostgreSQL ne correspond pas/);
-    assert.equal(readFileSync(f.calls, "utf8").trim(), "");
+    assert.ok(!existsSync(f.calls) || readFileSync(f.calls, "utf8").trim() === "");
   } finally { rmSync(f.root, { recursive: true, force: true }); }
 });
 
