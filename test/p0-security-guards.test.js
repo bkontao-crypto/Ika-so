@@ -5,20 +5,25 @@ import { createStarBadge } from "../server/services/star-badge.js";
 
 function rank(role) { return ({ USER: 0, MODERATOR: 1, ADMIN: 2, SUPERADMIN: 3 })[role] ?? -1; }
 
-test("Premium : toutes les opérations staff refusent MODERATOR et ADMIN, même si la route Owner est atteinte", async () => {
+test("Premium : ADMIN habilité peut examiner, mais seuls SUPERADMIN peut décider et traiter les remboursements", async () => {
   const calls = [];
-  const accounts = { requireStaff: async (_id, minimum) => {
-    calls.push(minimum);
-    if (rank("ADMIN") < rank(minimum)) throw Object.assign(new Error("Réservé au Superadmin"), { status: 403 });
-    return { staff_role: "ADMIN" };
+  const accounts = { requireStaff: async (id, minimum) => {
+    calls.push({ id, minimum });
+    const role = id === "moderator" ? "MODERATOR" : "ADMIN";
+    if (rank(role) < rank(minimum)) throw Object.assign(new Error("Rang insuffisant"), { status: 403 });
+    return { staff_role: role };
   } };
   const svc = createPremiumRequests({
     db: { query: async () => [], transaction: async (fn) => fn({ query: async () => [] }) },
     accounts, notify: null, superadminSettings: null, moderationAudit: null, payments: {},
   });
-  await assert.rejects(() => svc.listForStaff("admin"), /Réservé au Superadmin/);
-  await assert.rejects(() => svc.decide("admin", "req-1", { action: "REJECT", note: "motif" }), /Réservé au Superadmin/);
-  assert.deepEqual(calls, ["SUPERADMIN", "SUPERADMIN"]);
+  await assert.rejects(() => svc.listForStaff("moderator"), /Rang insuffisant/);
+  const queue = await svc.listForStaff("admin");
+  assert.deepEqual(queue.requests, []);
+  await assert.rejects(() => svc.decide("admin", "req-1", { action: "REJECT", note: "motif" }), /Rang insuffisant/);
+  await assert.rejects(() => svc.completeRefundStep("admin", "refund-1", 1), /Rang insuffisant/);
+  await assert.rejects(() => svc.historyForAccount("admin", "user-1"), /Rang insuffisant/);
+  assert.deepEqual(calls.map((x) => x.minimum), ["ADMIN", "ADMIN", "SUPERADMIN", "SUPERADMIN", "SUPERADMIN"]);
 });
 
 test("Premium : un SUPERADMIN accède à la file de traitement", async () => {
@@ -31,18 +36,24 @@ test("Premium : un SUPERADMIN accède à la file de traitement", async () => {
   assert.deepEqual(result.requests, []);
 });
 
-test("Badge Étoile : revue et pièces exigent la permission trust.agency_badge", async () => {
+test("Badge Étoile : la revue exige ADMIN minimum et la permission trust.agency_badge", async () => {
   const asked = [];
   const svc = createStarBadge({
     db: { query: async () => [] },
     accounts: {
-      requireStaff: async (_id, minimum) => { if (minimum === "SUPERADMIN") throw new Error("Réservé au Superadmin"); assert.equal(minimum, "ADMIN"); return {}; },
-      requirePermission: async (_id, permission) => { asked.push(permission); throw new Error("Permission refusée"); },
+      requireStaff: async (id, minimum) => {
+        const role = id === "admin" ? "ADMIN" : "MODERATOR";
+        if (rank(role) < rank(minimum)) throw new Error("Rang insuffisant");
+        return { staff_role: role };
+      },
+      requirePermission: async (_id, permission) => { asked.push(permission); return {}; },
     },
     superadminSettings: { get: async () => null },
   });
-  await assert.rejects(() => svc.listForStaff("moderator"), /Permission refusée/);
-  await assert.rejects(() => svc.viewDocument("moderator", "r1", "d1"), /Permission refusée/);
+  await assert.rejects(() => svc.listForStaff("moderator"), /Rang insuffisant/);
+  assert.deepEqual((await svc.listForStaff("admin")).requests, []);
+  await assert.rejects(() => svc.viewDocument("moderator", "r1", "d1"), /Rang insuffisant/);
+  await assert.rejects(() => svc.viewDocument("admin", "r1", "d1"), /Pièce introuvable/);
   assert.deepEqual(asked, ["trust.agency_badge", "trust.agency_badge"]);
 });
 
