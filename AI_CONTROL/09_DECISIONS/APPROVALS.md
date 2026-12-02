@@ -295,3 +295,14 @@ Une autorisation ne s'étend pas automatiquement à une autre tâche, à la prod
 - Opérations autorisées : consigner cette décision dans les fichiers de suivi ; poursuivre l'audit Phase 0 en lecture seule (routes, services, permissions, MFA, emplacements Superadmin, sauvegardes/restauration et couverture de tests) ; actualiser les constats et preuves documentaires.
 - Exclusions explicites : aucune correction applicative, aucun SQL/migration, aucune modification de données ou configuration, aucun accès à la production/Neon/Render, aucune activation commerciale, aucune fusion ni aucun déploiement. Toute implémentation fera l'objet d'une demande d'autorisation distincte après clôture du diagnostic.
 - État : décision consignée ; audit Phase 0 toujours en cours.
+
+### TASK-022 — corrections P0 sécurité IKA SÔ
+
+- Date : 2026-12-02.
+- Formulation exacte du propriétaire : « autorise les corrections P0 d’IKA SÔ sur une branche dédiée, sans fusion ni déploiement. »
+- Niveau : autorisation de correction applicative ciblée et de migration additive préparée dans une branche dédiée ; ouverture d'une PR en brouillon et exécution/lecture de CI autorisées.
+- Opérations autorisées : sécuriser les gates Owner contre les accès MODERATOR non autorisés ; protéger les services Premium ; séparer revue Badge Étoile et actes réservés au SUPERADMIN ; rendre les droits financiers sensibles non délégables ; ajouter les tests et une migration additive avec rollback ; mettre à jour le suivi.
+- Exclusions : aucune fusion, aucun déploiement, aucune exécution de migration sur base réelle, aucune modification Neon/Render/production, aucune donnée ou configuration externe modifiée. Les tests PostgreSQL doivent viser exclusivement une base jetable identifiée comme telle.
+- Branche : `fix/p0-security-2026-12-02`. PR #134 en brouillon.
+- Expiration : à la fin de ce lot P0 ; fusion, déploiement et toute autre famille de corrections nécessitent un accord distinct.
+- État : corrections en cours ; non validées avant CI et revue des tests.
