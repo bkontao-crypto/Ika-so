@@ -101,6 +101,14 @@ Les fusions ci-dessus sont des événements GitHub constatés ; ce rapport ne le
 - L'attribution et le retrait de permissions individuelles sont contrôlés dans server/services/permission-grants.js par permissions.grant, avec motif, cible limitée aux MODERATOR/ADMIN, refus des permissions non délégables et journalisation d'audit.
 - Certains services conservent légitimement requireStaff pour des opérations de seuil de rôle (ex. changement de rôle), tandis que d'autres utilisent des permissions nommées. Ce mélange impose une matrice exhaustive avant de conclure à la couverture totale.
 
+### Inventaire des routes administratives du routeur principal
+- Extraction statique de server/routes/index.js au commit audité : 215 déclarations de routes /staff/* (94 GET, 90 POST, 29 PUT et 2 DELETE). Ce chiffre concerne ce routeur principal et ne prétend pas couvrir les routes montées séparément.
+- Sur ces 215 lignes : 59 comportent un requireOwnerGate/requireOwnerModule explicite, 1 un requirePermission explicite, 2 un requireStaff explicite, 110 passent par requireUser et délèguent l'autorisation au service appelé, et 43 sont des handlers multilignes à relire dans leur bloc complet. Ces catégories décrivent la forme du code, pas un verdict de sécurité.
+- Contrôles de services sensibles confirmés : autoBackupNow, listBackups, verifyBackup, logBackup, autoCheckIncidentsNow et les paramètres globaux getSettings/saveSettings exigent owner.stats ; manageOffers et saveLogo exigent également owner.stats. owner.stats est non délégable dans server/lib/permissions.js.
+- ownerCenter.securityLogStatus et setSecurityLog passent par la garde interne ; test/owner-center.test.js contient un scénario qui attend 403 pour les méthodes sensibles quand l'acteur n'est pas Superadmin.
+- Les services de personnalisation du site et de formulaires contrôlent contenu.gerer ; partners.listForStaff le contrôle aussi. La gestion des permissions individuelles passe par permissions.grant et journalise les octrois/retraits.
+- Résultat intermédiaire : plusieurs routes qui ne portent pas leur garde sur la même ligne sont protégées au niveau service. La vérification route par route des 215 handlers, y compris les blocs multilignes, reste à terminer ; aucune absence de garde n'est déduite du seul comptage.
+
 ### Contrôles restant ouverts
 - Établir la liste complète des routes /staff/* et relier chaque route à son contrôle effectif dans le service appelé.
 - Vérifier les endpoints qui délèguent la garde au service plutôt qu'à la route, et leurs tests HTTP négatifs (USER, rôle insuffisant, compte restreint/banni).
