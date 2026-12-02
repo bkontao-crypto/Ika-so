@@ -98,21 +98,21 @@ stats.updateCampaign utilise campaignFieldsWith, qui accepte startsAt et endsAt,
 
 **Action recommandée :** rendre starts_at et ends_at non modifiables pour une campagne payée après son approbation, sauf opération exceptionnelle explicitement autorisée, motivée, journalisée et sans dépasser les règles commerciales. La durée contractuelle devrait rester traçable depuis les lignes de commande.
 
-### S-06 — Pause et reprise : règle propriétaire confirmée et correction préparée
+### S-06 — Pause et reprise : règle propriétaire confirmée et correction intégrée
 **Priorité : élevée avant toute diffusion commerciale.**
 
 Après la première approbation, starts_at et ends_at sont renseignés. Avant correction, une reprise depuis PAUSED remettait le statut ACTIVE sans décaler ends_at : le temps payé continuait donc à courir pendant la pause.
 
 **Décision du propriétaire du 2 décembre 2026 : option B.** Le temps contractuel doit être gelé pendant la pause ; à la reprise, la durée exacte de pause est ajoutée à ends_at.
 
-**Correction préparée dans la PR n°113**, sur la branche fix/task-016-sponsoring-pause-freeze :
+**Correction intégrée dans `main` par la PR n°113** (commit de fusion `22247ae2a438989dc93d66c4ae1d2386c26f370d`) :
 - enregistrement de pause_started_at à la mise en pause ;
 - prolongation transactionnelle de ends_at à la reprise ;
 - cumul des durées dans paused_duration_ms ;
 - dates contractuelles protégées contre l'édition administrative générique ;
 - traitement explicite des campagnes déjà en pause avant migration sans horodatage connu : reprise bloquée pour revue Superadmin, sans inventer une date historique.
 
-La correction reste à valider par la CI PostgreSQL et la revue de la PR. La migration n'a pas été exécutée en production.
+La CI GitHub Actions du HEAD `fbcae40757b3d849ee80808813207236d205e3eb` est réussie (workflow 46800331181, job 143184812309) : `npm ci`, `npm run stamp-sw:check` et `npm test`. La migration additive 115 n'a pas été exécutée en production. Les anciennes campagnes déjà PAUSED sans horodatage restent à examiner manuellement.
 
 ### S-07 — Campagne échue : statut administratif potentiellement toujours ACTIVE
 **Priorité : moyenne — cohérence opérationnelle.**
@@ -179,7 +179,7 @@ Le rollback 113 est volontairement bloqué en présence de données ou de config
 | Approbation Superadmin | Présente ; durée calculée depuis la commande |
 | Placements et ciblage | Implémentation présente ; couverture de tests partielle |
 | Rotation / impressions | Tri et incrément transactionnels ; protection contre abus à renforcer |
-| Pause / reprise / dates | Règles de pause et modification des dates à clarifier/protéger |
+| Pause / reprise / dates | Correction option B intégrée et CI réussie ; migration 115 non exécutée en production ; anciennes pauses sans horodatage à examiner |
 | Remboursement | Activateur de désactivation présent ; test campagne dédié à ajouter |
 | Interface client | Campagne liée à une annonce uniquement ; visuel + lien non accessible dans l'écran |
 | SQL / rollback | Migration additive et rollback protégé présents |
@@ -187,7 +187,7 @@ Le rollback 113 est volontairement bloqué en présence de données ou de config
 
 ## 7. Plan de correction recommandé
 
-1. Décision métier du propriétaire sur pause/reprise et traitement des annonces liées devenues invisibles.
+1. Traiter la règle de pause/reprise comme intégrée (option B) ; obtenir séparément la décision métier sur les annonces liées devenues invisibles.
 2. Corriger la validation d'annonce expirée et sécuriser la période payée contre les modifications involontaires.
 3. Compléter l'interface visuel + lien, si cette option est maintenue dans le périmètre V1.
 4. Protéger le compteur d'impressions contre les répétitions et définir exactement ce qu'est une impression.
