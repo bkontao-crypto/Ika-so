@@ -3,7 +3,7 @@
 - Statut : Phase 0 — audit initial actualisé ; diagnostic préparé sur la branche documentaire dédiée. Aucune correction applicative ni migration structurelle engagée.
 - Base auditée : `main`, commit `d82556bf11af1bc10626335d8d43328f0b8ad6fa` (02/12/2026, 06:24:20 UTC).
 - Rapport : `AI_CONTROL/08_REPORTS/2026-12-02_AUDIT_INITIAL_ACTUALISE.md`.
-- CI du commit audité : workflow `46824376638`, job `143265694082`, PostgreSQL 16 ; `npm ci`, `npm run stamp-sw:check`, `npm test) réussis ; 846 tests passés, 0 échec, 0 ignoré.
+- CI du commit audité : workflow `46824376638`, job `143265694082`, PostgreSQL 16 ; `npm ci`, `npm run stamp-sw:check`, `npm test`) réussis ; 846 tests passés, 0 échec, 0 ignoré.
 - PR #118 (TASK-019) est fusionnée le 02/12/2026 à 04:30:53 UTC ; commit de fusion `89e2ef333f0a6f2852ea23677d97b3a22da84199`. Les décisions Client/Propriétaire/Agence fixes et Mali +223 sont présentes dans le code et les documents, mais la recette réelle reste à faire.
 - PR #121, #122, #123 et #124 sont également fusionnées ; voir le rapport Phase 0 pour les dates et contrôles.
 - Le suivi historique `Important/SUIVI.md` n'avait pas été actualisé depuis le 21/11/2026 ; il est signalé comme écart documentaire et conservé avec son historique.
