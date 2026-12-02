@@ -79,7 +79,7 @@ function bodyIsGuarded(lines, fn, depth = 0) {
   });
 }
 function serviceFunctionHasGuard(serviceVar, fn) {
-  const file = serviceFiles[kebab(serviceVar)] ?? serviceFiles[serviceVar];
+  const serviceKey = kebab(serviceVar);\n  const file = serviceFiles[serviceKey] ?? serviceFiles[serviceKey.replace(/s$/, "")] ?? serviceFiles[serviceVar];
   if (file) return bodyIsGuarded(file, fn);
   return Object.values(serviceFiles).some((lines) => bodiesOf(lines, fn).length > 0) && Object.values(serviceFiles).every((lines) => bodiesOf(lines, fn).length === 0 || bodyIsGuarded(lines, fn));
 }
