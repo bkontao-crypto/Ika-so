@@ -1081,9 +1081,9 @@ router.get("/listings/:id", async (req, res) => {
   });
   router.post("/star-badge/cancel", async (req, res) => res.json(await starBadge.cancel(requireUser(req))));
   // Réglages du badge : superadmin, ou administrateur auquel le module « Confiance » a été délégué.
-  router.get("/staff/star-badge-settings", async (req, res) => { await requireOwnerGate(req, "trust"); res.setHeader("Cache-Control", "no-store"); res.json(await starBadge.settings()); });
+  router.get("/staff/star-badge-settings", async (req, res) => { const staffId = await requireOwnerGate(req, "trust"); res.setHeader("Cache-Control", "no-store"); res.json(await starBadge.settings(staffId)); });
   router.put("/staff/star-badge-settings", async (req, res) => res.json(await starBadge.saveSettings(await requireOwnerGate(req, "trust"), req.body?.value ?? req.body)));
-  router.get("/staff/star-badge-requests", async (req, res) => { await requireOwnerGate(req, "trust"); res.setHeader("Cache-Control", "no-store"); res.json(await starBadge.listForStaff()); });
+  router.get("/staff/star-badge-requests", async (req, res) => { const staffId = await requireOwnerGate(req, "trust"); res.setHeader("Cache-Control", "no-store"); res.json(await starBadge.listForStaff(staffId)); });
   router.post("/staff/star-badge-requests/:id/steps/:step", async (req, res) => res.json(await starBadge.completeStep(await requireOwnerGate(req, "trust"), id(req), req.params.step, { note: clean(req.body?.note, 300) })));
   router.post("/staff/star-badge-requests/:id/steps/:step/undo", async (req, res) => res.json(await starBadge.undoStep(await requireOwnerGate(req, "trust"), id(req), req.params.step, { note: clean(req.body?.note, 300) })));
   router.post("/staff/star-badge-requests/:id/decision", async (req, res) => res.json(await starBadge.decide(await requireOwnerGate(req, "trust"), id(req), { action: clean(req.body?.action, 10), note: clean(req.body?.note, 300) })));
@@ -1286,7 +1286,7 @@ router.get("/staff/owner/places", async (req, res) => { res.setHeader("Cache-Con
     const actor = await requireOwnerModule(req, "users");
     const out = await userCenter.analysis(actor, id(req));
     // Validations Premium (qui, quand), exceptions accordées (jurisprudence) et conditions officielles : lecture seule, côté équipe.
-    const [premiumFiles, ruleExceptions, rules, acquired, premiumState] = await Promise.all([premiumRequests.historyForAccount(id(req)).catch(() => []), services.ruleExceptions.listForUser(id(req)).catch(() => []), services.ruleExceptions.official().catch(() => null), services.ruleExceptions.acquired(id(req)).catch(() => null), services.ruleExceptions.premiumState(id(req)).catch(() => null)]);
+    const [premiumFiles, ruleExceptions, rules, acquired, premiumState] = await Promise.all([premiumRequests.historyForAccount(actor, id(req)).catch(() => []), services.ruleExceptions.listForUser(id(req)).catch(() => []), services.ruleExceptions.official().catch(() => null), services.ruleExceptions.acquired(id(req)).catch(() => null), services.ruleExceptions.premiumState(id(req)).catch(() => null)]);
     res.json({ ...out, premiumFiles, ruleExceptions, rules, acquired, premiumState, exceptionCatalogue: services.ruleExceptions.catalogue });
   });
   router.post("/staff/owner/users/:id/rule-exceptions", async (req, res) => res.status(201).json(await services.ruleExceptions.grant(await requireOwnerGate(req, "users"), id(req), { rule: clean(req.body?.rule, 40), reason: clean(req.body?.reason, 500), days: req.body?.days })));
