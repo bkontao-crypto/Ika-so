@@ -6,7 +6,6 @@ import { acceptAllIfNoChoice } from "/js/core/consent.js";
 import { trackConversion } from "/js/core/marketing.js";
 import { clearReferral, pendingReferral } from "/js/core/referral-link.js";
 
-const OWNER_ROLES = ["Propriétaire direct", "Agence immobilière", "Démarcheur mandaté", "Propriétaire professionnel"];
 const GOOGLE_NOTES = {
   indisponible: "La connexion avec Google n'est pas disponible pour le moment.",
   conditions: "Acceptez les conditions et les données indispensables pour continuer avec Google.",
