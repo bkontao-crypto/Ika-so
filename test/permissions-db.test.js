@@ -127,7 +127,7 @@ test("PostgreSQL : la migration 065 est relançable sans effet, et son retour ar
     // réapplication : la migration redevient « à appliquer » et l'état initial est restauré
     assert.deepEqual(await migrate(db, () => {}), ["065_permissions_contenu_offres_owner.sql"]);
     // Réapplique les verrous de la migration 108 après le test isolé du retour arrière de 065.
-    const lock = await readFile(new URL("../migrations/108_security_p0_lock_financial_permissions.sql", import.meta.url), "utf8");
+    const lock = await readFile(new URL("../migrations/117_security_p0_lock_financial_permissions.sql", import.meta.url), "utf8");
     await db.query(lock);
     assert.deepEqual(await snapshot(), before);
   } finally { await db.close(); }
