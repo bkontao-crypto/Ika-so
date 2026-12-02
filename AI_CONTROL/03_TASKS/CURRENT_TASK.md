@@ -66,3 +66,9 @@
 - La matrice complète des 215 routes staff reste ouverte ; aucune fusion ni aucun déploiement.
 - Contrôle de cohérence documentaire ajouté : le nom légal de l'agence est obligatoire dans la demande et doit correspondre au nom validé sur le RCCM ; tests de soumission et d'approbation adaptés.
 - Arbitrage métier distinct en attente : la suspension de l'ancienne vérification dès le dépôt d'un nouveau RCCM est une mesure conservatoire présente sur la branche, mais non approuvée séparément ; confirmer ce point avant fusion.
+
+## CI confirmé — dernier head de code (02/12/2026)
+- Commit testé : `c528bad3f85f9e4cb749c7992699080eaa56162a`.
+- Workflow push #2762 : `npm ci` réussi, `stamp-sw:check` réussi, **885 tests réussis, 0 échec**.
+- Workflow pull_request #2763 : mêmes résultats, **885 tests réussis, 0 échec**.
+- Ce head correspond à la tête de la PR #134 au dernier contrôle ; PR toujours en brouillon, non fusionnée. Aucun déploiement ni changement de production.
