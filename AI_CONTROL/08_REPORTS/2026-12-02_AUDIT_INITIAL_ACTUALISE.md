@@ -175,6 +175,15 @@ Les fusions ci-dessus sont des événements GitHub constatés ; ce rapport ne le
 - Les routes de pièces utilisent la garde de module trust/agencies selon le parcours ; MODERATOR est autorisé pour la revue documentaire conformément à la matrice. Les droits exacts d'accès aux pièces et les journaux n'ont pas été testés en navigateur pendant cette session.
 - Conclusion statique : contrôles de type, taille, stockage et accès ciblés présents ; recette dynamique des accès refusés/accordés et de l'absence de fuite reste à réaliser.
 
+## 9 sexies. Contrôle ciblé des paiements et webhooks
+- `selectProvider` refuse le fournisseur fake en production. CinetPay et PayDunya ne sont sélectionnés que si leurs clés sont présentes et si `PUBLIC_URL` est HTTPS en production.
+- CinetPay : la notification ne fait foi que comme indice ; le serveur appelle `/payment/check` avec la clé API et le site ID, puis utilise le statut et le montant renvoyés par le fournisseur.
+- PayDunya : vérifie le hash SHA-512 de la clé maître avec comparaison sûre, puis appelle la confirmation de facture chez le fournisseur ; le statut et le montant de cette confirmation font foi.
+- `payments.webhook` exige que les paiements soient activés, vérifie le parseur fournisseur, dédoublonne les événements dans `ika_payment_events` et traite le paiement dans une transaction. Une référence inconnue annule la transaction pour permettre une nouvelle tentative ; le montant différent passe en MISMATCH ; un paiement confirmé est appliqué de façon idempotente.
+- Le remboursement administratif exige `payments.manage`, un motif, un paiement PAID et une transaction avec verrou ; les remboursements partiels du fournisseur sont tracés mais non appliqués automatiquement.
+- `POST /api/payments/webhook` est public par conception, limité en débit ; les opérations de rapprochement et remboursement sont gardées par Owner Center payments et `payments.manage`.
+- Les fichiers CinetPay/PayDunya indiquent explicitement qu'aucun essai réel fournisseur n'a été effectué ; les tests utilisent un faux réseau. Les secrets et l'état effectif de production n'ont pas été consultés. Aucune transaction réelle n'a été créée ou remboursée durant l'audit.
+
 ## 10. Limites de cet audit
 
 Non réalisés dans cette session :
