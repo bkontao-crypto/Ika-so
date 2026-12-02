@@ -15,7 +15,7 @@ const refundStepNo = (v) => { const n = Math.floor(Number(v)); if (!REFUND_STEPS
 const stepNo = (v) => { const n = Math.floor(Number(v)); if (!STEPS[n]) throw badRequest("Étape inconnue (1 étude, 2 vérification, 3 confirmation)."); return n; };
 const cleanPhone = (v) => String(v ?? "").replace(/[^\d+]/g, "").slice(0, 20);
 
-export function createPremiumRequests({ requestsHub, db, accounts, notify, superadminSettings, moderationAudit, payments, rules = null, modules = null }) {
+export function createPremiumRequests({ requestsHub, db, accounts, notify, superadminSettings, moderationAudit, payments, rules = null, modules = null, monetization = null }) {
   // La revue du dossier est ADMIN minimum (la route exige en plus la délégation payments).
   // Les décisions finales et opérations de remboursement restent réservées au SUPERADMIN.
   async function requirePremiumReviewer(staffId) {
@@ -54,7 +54,7 @@ export function createPremiumRequests({ requestsHub, db, accounts, notify, super
   /** Profil certifié = agence vérifiée ou titre foncier contrôlé sur une annonce en ligne (même règle que le centre de contrôle). */
   async function isCertified(userId, q = db) {
       const r = (await q.query(
-        `select p.agency_verified_at is not null as agency,
+        `select (p.agency_verified_at is not null and exists (select 1 from ika_advertiser_applications a where a.user_id = p.user_id and a.type = 'AGENCE' and a.status = 'APPROVED')) as agency,
                 (select count(*)::int from ika_listings l where l.owner_id = p.user_id and l.status = 'PUBLISHED' and l.visibility <> 'HIDDEN' and (l.expires_at is null or l.expires_at > now()) and l.document_verified_at is not null) as titles
            from ika_profiles p where p.user_id = $1`, [userId]))[0];
       return Boolean(r && (r.agency || Number(r.titles) > 0));
@@ -66,6 +66,12 @@ export function createPremiumRequests({ requestsHub, db, accounts, notify, super
     /** L'annonceur demande le Premium pour 1 à maxMois mois. Refusé si le paiement en ligne est ouvert (il doit payer). */
     async create(userId, { months, accountType, phone, message, acceptTerms } = {}) {
       await accounts.requireActive(userId);
+      const type = String(accountType ?? "");
+      if (!ACCOUNT_TYPES.includes(type)) throw badRequest("Indiquez votre type de compte (agence, particulier ou autre).");
+      if (type === "AGENCY") {
+        const categories = monetization ? await monetization.categoriesOf(userId) : [];
+        if (!categories.includes("AGENCY")) throw forbidden("Le compte Agence doit être vérifié et approuvé avant de demander Premium en tant qu'agence.");
+      }
       const owedDossier = await closedModuleDossier(userId);
       const cond = await conditions(userId);
       if (cond.official.phoneConfirmedForPremium && !cond.waived.has("phone")) await accounts.requireVerifiedPhone(userId);
@@ -80,8 +86,6 @@ export function createPremiumRequests({ requestsHub, db, accounts, notify, super
       }
       const m = paid ? 1 : Math.floor(Number(months));
       if (!Number.isFinite(m) || m < 1 || m > p.manualPremiumMaxMonths) throw badRequest(`Durée invalide (1 à ${p.manualPremiumMaxMonths} mois).`);
-      const type = String(accountType ?? "");
-      if (!ACCOUNT_TYPES.includes(type)) throw badRequest("Indiquez votre type de compte (agence, particulier ou autre).");
       const tel = cleanPhone(phone);
       if (tel.replace(/\D/g, "").length < 8) throw badRequest("Indiquez un numéro de téléphone joignable (8 chiffres au moins).");
       const note = String(message ?? "").trim().slice(0, 500);
@@ -130,7 +134,7 @@ export function createPremiumRequests({ requestsHub, db, accounts, notify, super
       await requirePremiumReviewer(staffId);
       const rows = await db.query(
         `select r.*, p.full_name as name, u.email,
-                (p.agency_verified_at is not null or exists (select 1 from ika_listings l where l.owner_id = r.user_id and l.status = 'PUBLISHED' and l.visibility <> 'HIDDEN' and (l.expires_at is null or l.expires_at > now()) and l.document_verified_at is not null)) as certified
+                ((p.agency_verified_at is not null and exists (select 1 from ika_advertiser_applications a where a.user_id = p.user_id and a.type = 'AGENCE' and a.status = 'APPROVED')) or exists (select 1 from ika_listings l where l.owner_id = r.user_id and l.status = 'PUBLISHED' and l.visibility <> 'HIDDEN' and (l.expires_at is null or l.expires_at > now()) and l.document_verified_at is not null)) as certified
            from ika_premium_requests r
            join ika_users u on u.id = r.user_id left join ika_profiles p on p.user_id = r.user_id
           order by (r.status = 'PENDING') desc, r.created_at desc limit 200`);
