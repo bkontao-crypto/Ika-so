@@ -99,3 +99,8 @@ Source : `ETAT_REPRISE_AGENT.md`, section 3 (points ouverts de la Phase 4, de la
 ## Précision P0-05 — dernière demande Agence
 - La dernière demande AGENCE fait foi : une demande plus récente en attente, refusée ou nécessitant des informations retire la catégorie AGENCY, même si un ancien dossier était approuvé.
 - Les surfaces publiques et les fonctions commerciales utilisent le même état serveur : dernière demande approuvée ET RCCM accepté.
+
+## P0-19 — matrice HTTP des routes sensibles
+- Couverture ajoutée : documents privés Star Badge (module trust), documents des demandes Agence (module agencies), blacklist (module trust) et annuaire des comptes (module users). Matrice ciblée : USER, MODERATOR, ADMIN sans délégation, ADMIN avec délégation correspondante et SUPERADMIN.
+- Les tests HTTP P0 existants couvrent aussi paiements/remboursements, Premium, Star Badge, Requests Hub et notifications.
+- Reste ouvert : matrice exhaustive des 215 routes staff, vérification route par route des permissions effectives et des actions destructives. Aucun merge ou déploiement avant clôture.
