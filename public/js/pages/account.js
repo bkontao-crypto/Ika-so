@@ -184,6 +184,13 @@ export async function accountSettings(refresh = () => {}, { embedded = false } =
   const saveStats = async (accepted) => { try { await api("/me/analytics-consent", { method: "PUT", body: { accepted } }); toast(accepted ? "Statistiques autorisées." : "Statistiques refusées."); refresh(); } catch (error) { fail(error); } };
   const savePrefs = async (body) => { try { await api("/me/notify-prefs", { method: "PUT", body }); toast("Préférences enregistrées."); refresh(); } catch (error) { fail(error); } };
   const status = { ACTIVE: "Actif", RESTRICTED: "Restreint", BANNED: "Bloqué" }[m.accountStatus] ?? m.accountStatus;
+  const agencyStatusLabel = {
+    VERIFIED: "Agence vérifiée",
+    PENDING_DOCUMENTS: "Demande approuvée — RCCM attendu",
+    PENDING_APPROVAL: m.agencyProofAccepted ? "RCCM accepté — demande en cours de validation" : "Demande Agence en cours d'examen",
+    DECLARED: "Agence déclarée — en attente de vérification",
+    REJECTED: "Demande Agence refusée",
+  }[m.agencyStatus] ?? "Agence — en attente de vérification";
 
   // Profil unique : tous les rôles et accès dans une seule vue
   const roles = [];
@@ -222,14 +229,16 @@ export async function accountSettings(refresh = () => {}, { embedded = false } =
         access?.premium ? h("p", null, `Premium actif${access.premiumUntil ? ` jusqu'au ${new Date(access.premiumUntil).toLocaleDateString("fr-FR")}` : ""}`) : h("p", { class: "muted" }, "Premium non actif"),
         m.statusReason ? h("p", null, `Motif : ${m.statusReason}`) : null)),
     m.displayRole && /agence|agent/i.test(m.displayRole) ? h("article", { class: "card pad stack" },
-      h("h2", null, "Agence vérifiée"),
-      m.agencyVerified ? h("p", { class: "pill pill-green" }, "Votre agence est vérifiée") : null,
-      h("p", { class: "small muted" }, "Envoyez votre registre de commerce (RCCM) : une personne de l'équipe le contrôle avant tout badge."),
-      h("label", { class: "btn" }, "Envoyer le RCCM", h("input", { class: "sr-only", type: "file", accept: "image/*,application/pdf", "aria-label": "Registre de commerce", onChange: async (e) => {
+      h("h2", null, "Statut de l'agence"),
+      h("p", { class: m.agencyVerified ? "pill pill-green" : "pill" }, agencyStatusLabel),
+      m.agencyVerified
+        ? h("p", { class: "small muted" }, "Les fonctionnalités réservées aux agences vérifiées sont activées.")
+        : h("p", { class: "small muted" }, "Les fonctionnalités professionnelles Agence restent bloquées jusqu'à l'approbation de la demande et l'acceptation du RCCM."),
+      !m.agencyProofAccepted ? h("label", { class: "btn" }, "Envoyer le RCCM", h("input", { class: "sr-only", type: "file", accept: "image/*,application/pdf", "aria-label": "Registre de commerce", onChange: async (e) => {
         const file = e.target.files?.[0];
         if (!file) return;
         try { await api("/me/proofs", { method: "POST", body: { kind: "AGENCE", fileData: await readProofFile(file) } }); toast("Pièce envoyée."); } catch (error) { fail(error); }
-      } }))) : null,
+      } })) : null) : null,
     prefs && (prefs.emailAvailable || prefs.smsAvailable || prefs.whatsappAvailable) ? h("article", { class: "card pad stack" },
       h("h2", null, "Alertes hors du site"),
       h("p", { class: "small muted" }, "Désactivées par défaut. Vous pouvez les activer ou les couper à tout moment. Aucun message privé n'est jamais recopié dans un e-mail ou un SMS : seulement « vous avez un nouveau message »."),
