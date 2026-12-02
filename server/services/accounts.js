@@ -244,7 +244,8 @@ export function createAccounts(ctx) {
       const cleanUsername = String(username ?? "").trim().replace(/^@/, "").toLowerCase();
       const pass = String(password ?? "");
       if (cleanName.length < 2) throw badRequest("Indiquez votre nom.");
-      if (!/^[a-z0-9_]{3,24}$/.test(cleanUsername)) throw badRequest("L'identifiant doit contenir de 3 à 24 caractères : lettres, chiffres ou _.");
+      if (!cleanEmail && !cleanUsername) throw badRequest("Indiquez un @identifiant ou une adresse e-mail.");
+      if (cleanUsername && !/^[a-z0-9_]{3,24}$/.test(cleanUsername)) throw badRequest("L'identifiant doit contenir de 3 à 24 caractères : lettres, chiffres ou _.");
       if (cleanEmail && (cleanEmail.length > 254 || !EMAIL.test(cleanEmail))) throw badRequest("Adresse e-mail invalide.");
       if (pass.length < 8 || pass.length > 200) throw badRequest("Le mot de passe doit contenir au moins 8 caractères.");
       if (cleanEmail) await assertNotBlacklisted(db, "EMAIL", cleanEmail);
