@@ -2,7 +2,7 @@
 
 ## Mise à jour du 2 décembre 2026 — Audit Phase 0 approfondi, délégations et sécurité
 - PR #128 fusionnée dans main le 02/12/2026 à 07:43 UTC par le compte GitHub bkontao-crypto (fusion non effectuée par l'assistant), commit `4cac64495347b1ec2bb3d01c46a28457a22e5033`. Contenu documentaire uniquement.
-- Poursuite sur `audit/phase-0-owner-delegations-2026-12-02`, PR #130 en brouillon. Aucun code applicatif ni migration modifiés.
+- Poursuite sur `audit/phase-0-owner-delegations-2026-12-02`, PR #130 en brouillon. Aucun code applicatif ni migration modifiés. Revue complémentaire de 23 services : contrôles `moderation.*`, `trust.*`, `contenu.gerer`, `permissions.grant`, `economie.*`, `analytics.read`, `owner.stats` et `requireStaff(SUPERADMIN)` vérifiés sur les méthodes ciblées ; les 138 délégations ne sont pas encore toutes validées individuellement.
 - Matrices de routes : 215 routes staff recensées ; 138 routes à garde déléguée et 77 routes à garde explicite cartographiées. Documents sous `docs/etape-0/`.
 - Risque Superadmin critique approfondi : la migration 093 assure au plus un compte par slot, pas deux titulaires permanents ; les comptes SUPERADMIN sans slot restent autorisés par les gardes. Avec un surplus historique, la rétrogradation successive des deux titulaires PRINCIPAL/SECONDARY peut laisser le compte sans slot seul SUPERADMIN actif. Aucun test ne couvre ce scénario.
 - Écart DEC-003 : plusieurs modules annoncés délégables à ADMIN restent bloqués par les gardes SUPERADMIN-only de `ownerCenter` ou par `owner.stats` non délégable. Le centre utilisateurs est une exception fonctionnelle.
@@ -13,7 +13,7 @@
 - Paiements : webhooks et contrôles statiques revus ; tests d'intégration fake, aucun test dédié checkout CinetPay/PayDunya retrouvé, aucun fournisseur réel testé.
 - Stockage des pièces : signatures binaires, taille, stockage PostgreSQL et audit des ouvertures vérifiés statiquement ; recette dynamique non exécutée.
 - Sauvegardes/restauration, migrations 114–116 et protections HTTP revues statiquement ; aucune base de production, Render ou Neon consultés, aucun script de sauvegarde/restauration exécuté.
-- CI PR #130 : run 46836783170 en cours au dernier contrôle ; le run 46836033096 avait réussi sur un commit documentaire antérieur. Le head actuel doit être vérifié.
+- CI PR #130 : run 46836783170 terminé avec succès ; run 46837237677 était en cours sur le head précédent. La mise à jour documentaire du rapport et du suivi déclenche un nouveau contrôle à vérifier.
 - Décisions propriétaire à venir : slots Superadmin historiques ; droits Owner délégués ; place du module moderation ; règle d'approbation d'une Agence.
 - Phase 0 reste ouverte ; Phase 1 et toute modification structurelle nécessitent validation explicite selon l'ordonnance.
 
