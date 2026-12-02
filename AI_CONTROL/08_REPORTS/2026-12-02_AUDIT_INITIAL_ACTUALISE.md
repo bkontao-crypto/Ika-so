@@ -454,7 +454,7 @@ Date : 2026-12-02. Autorisation du propriétaire : « autorise les corrections P
 
 ### Corrections engagées sur la branche dédiée
 - `ownerDelegations.gate` laisse désormais passer SUPERADMIN, ADMIN seulement si le module est explicitement délégué, et MODERATOR uniquement pour le module `moderation`. Le hub des demandes utilise ce même filtre pour les sections nominatives et les notifications.
-- Le service Premium exige désormais SUPERADMIN pour la file, les étapes, le suivi de remboursement, les décisions et l'historique nominatif du compte.
+- Le service Premium exige ADMIN minimum pour la file et les étapes de revue (la route exige en plus la délégation payments). Les décisions finales, le suivi des remboursements et l'historique nominatif du compte exigent SUPERADMIN.
 - Badge Étoile : la revue et l'ouverture de pièces exigent le rang ADMIN ainsi que `trust.agency_badge` ; réglages, décision finale, révocation et balayage/purge exigent SUPERADMIN.
 - Les droits `payments.manage`, `premium.decide`, `offres.tarifs` et tous les codes `economie.*` sont non délégables dans la matrice applicative. `payments.manage` est retirée des droits du rôle ADMIN.
 - Migration additive `108_security_p0_lock_financial_permissions.sql` et script de rollback créés. Aucun script SQL n'a été exécuté sur une base.
