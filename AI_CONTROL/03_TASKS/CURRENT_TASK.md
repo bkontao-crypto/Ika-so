@@ -46,3 +46,10 @@
 - benefitsFor() appelle désormais requireAgency() avant de renvoyer les avantages d'un abonnement ; la perte de la dernière approbation Agence retire immédiatement ces avantages, même si un abonnement historique reste actif.
 - Le test PostgreSQL TASK-016 couvre cette révocation. Les tests Premium ont été alignés sur le critère AGENCY doublement validé et sur la condition téléphonique configurable phoneConfirmedForPremium avec exception autorisée.
 - CI #2642 sur le head antérieur 21b846 : 5 échecs détectés ; corrections des causes identifiées présentes dans la branche. CI #2657/#2658 sur 2ab52 : npm ci + stamp-sw:check réussis, npm test en cours ; le head 548906927f22d27b00a8201ce77481bd51d9816a doit encore être validé.
+
+
+## Extension — garde des routes de modération des comptes
+- GET /staff/accounts et POST /staff/accounts/:id/status sont alignées sur requireOwnerGate(moderation), conformément aux permissions de service moderation.review et moderation.restrict ; l'ancien module users bloquait le rôle MODERATOR malgré les droits de modération définis.
+- Tests HTTP : USER refusé ; MODERATOR autorisé ; ADMIN sans délégation moderation refusé ; ADMIN délégué et SUPERADMIN autorisés.
+- Matrices de routes explicites/cartographie actualisées ; total inventorié : 215 routes.
+- CI #2683 déclenchée sur le head 141c27bae0f2419c5a70f7de95c15bf9738fc35c, état initial queued. Attendre résultat complet avant validation.
