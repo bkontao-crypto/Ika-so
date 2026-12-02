@@ -5,7 +5,7 @@
 - Les fonctions professionnelles réservées à AGENCY exigent les deux conditions : demande Agence approuvée ET justificatif d'agence accepté/enregistré côté serveur. Un seul des deux ne suffit pas.
 - Le candidat peut suivre/compléter son dossier ; l'approbation annonceur seule ne certifie pas l'agence. Refus/révocation = retrait des droits AGENCY sans suppression automatique des données.
 - Le contrôle statique de la branche `fix/p0-security-2026-12-02` confirme que `account-category.js` applique déjà les deux conditions et que les abonnements agence passent par `monetization.categoriesOf`. Le test unitaire avait un attendu ancien et a été actualisé.
-- Restent à valider : affichage clair du statut en attente dans les interfaces, matrice HTTP complète des routes professionnelles, tests dynamiques complémentaires et recette navigateur. Aucune production/Neon/Render, aucune migration réelle, aucune fusion ni aucun déploiement.
+- Vérifié statiquement : `advertiser-apply.js` affiche le statut RCCM et le blocage des fonctions professionnelles ; `listMine` renvoie le dernier statut RCCM sans exposer le fichier. Tests de catégorie, service abonnement et contrat candidat ajoutés. Restent la recette navigateur, la matrice HTTP complète des routes professionnelles et les tests dynamiques complémentaires. Aucune production/Neon/Render, aucune migration réelle, aucune fusion ni aucun déploiement.
 
 ## Mise à jour du 2 décembre 2026 — Audit Phase 0 approfondi, délégations et sécurité
 - PR #128 fusionnée dans main le 02/12/2026 à 07:43 UTC par le compte GitHub bkontao-crypto (fusion non effectuée par l'assistant), commit `4cac64495347b1ec2bb3d01c46a28457a22e5033`. Contenu documentaire uniquement.
