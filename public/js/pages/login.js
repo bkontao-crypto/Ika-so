@@ -219,6 +219,8 @@ export async function loginPage() {
         working = true; setBusy(submit, true, "Créer mon compte");
         try {
           // La case unique vaut acceptation des conditions. Les statistiques facultatives restent désactivées par défaut.
+          // Conserve le choix de confidentialité déjà enregistré sans réafficher le second dialogue.
+          acceptAllIfNoChoice();
           let body = { name, username, email: email || null, password, acceptTerms: true, dataConsent: "essential" };
           registrationTarget = selectedAccountType === "AGENCY"
             ? "/devenir-annonceur?type=agence"
