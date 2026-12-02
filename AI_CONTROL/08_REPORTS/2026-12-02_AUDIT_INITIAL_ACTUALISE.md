@@ -465,7 +465,7 @@ Date : 2026-12-02. Autorisation du propriétaire : « autorise les corrections P
 - Tests de service Premium/Badge pour les seuils de rôle.
 - Tests du gate Owner par rôle et module.
 - Tests unitaires de la matrice de permissions et tests PostgreSQL pour la concordance code/base et le refus des octrois sensibles.
-- Le workflow CI sur le dernier head de PR #134 n'est pas encore confirmé. Ne pas présenter les tests comme réussis avant preuve du workflow ; les tests PostgreSQL nécessitent une base jetable dédiée.
+- Workflow CI #2424 réussi sur le commit code/tests `2db9adf29cb2068adc3fbec9f922e5518815776e` : `npm ci` et `npm run stamp-sw:check` réussis ; `npm test` : 853 réussis, 0 échec, 0 ignoré. Les tests PostgreSQL de ce workflow utilisent la base jetable de CI. Les commits postérieurs à ce head sont documentaires uniquement ; aucune recette manuelle navigateur/Android n'a été exécutée.
 
 ### Limites et travaux restants
 - Vérifier le pipeline CI et corriger tout échec.
