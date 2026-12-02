@@ -1,4 +1,4 @@
-// BUG-004 : les permissions nommées contre un VRAI PostgreSQL (migrations 025 et 065, requirePermission, retour arrière).
+// Permissions nommées contre un vrai PostgreSQL : migrations 025/065/117, requirePermission et retours arrière.
 // Ignoré tant que DATABASE_URL_TEST est absent ; la base doit avoir « test » dans son nom (même garde-fou que integration-pg).
 import test from "node:test";
 import assert from "node:assert/strict";
@@ -130,5 +130,42 @@ test("PostgreSQL : la migration 065 est relançable sans effet, et son retour ar
     const lock = await readFile(new URL("../migrations/117_security_p0_lock_financial_permissions.sql", import.meta.url), "utf8");
     await db.query(lock);
     assert.deepEqual(await snapshot(), before);
+  } finally { await db.close(); }
+});
+
+
+test("PostgreSQL : migration 117 verrouille les droits financiers et son rollback restaure exactement l'état antérieur", { skip }, async () => {
+  const { db } = await open();
+  const codes = [
+    "premium.decide", "payments.manage", "offres.tarifs",
+    "economie.modules", "economie.revenus", "economie.paiements",
+    "economie.tarifs", "economie.produits", "economie.commissions",
+    "economie.retraits", "economie.remboursements", "economie.partenaires",
+    "economie.campagnes", "economie.rapports",
+  ];
+  try {
+    const locked = await db.query("select code, delegable from ika_permissions where code = any($1) order by code", [codes]);
+    assert.equal(locked.length, codes.length);
+    assert.ok(locked.every((p) => p.delegable === false), "tous les droits sensibles sont verrouillés après migration");
+    const adminGrant = await db.query("select 1 from ika_role_permissions where role = 'ADMIN' and permission_code = 'payments.manage'");
+    assert.equal(adminGrant.length, 0, "payments.manage n'est plus attribué par défaut à ADMIN");
+
+    const down = await readFile(new URL("../scripts/rollback/117_security_p0_lock_financial_permissions_down.sql", import.meta.url), "utf8");
+    await db.query(down);
+    const restored = await db.query("select code, delegable from ika_permissions where code = any($1) order by code", [codes]);
+    const restoredMap = Object.fromEntries(restored.map((p) => [p.code, p.delegable]));
+    assert.equal(restoredMap["economie.modules"], false, "le droit déjà non délégable avant 117 reste non délégable");
+    for (const code of codes.filter((c) => c !== "economie.modules")) {
+      assert.equal(restoredMap[code], true, `${code} retrouve sa délégabilité antérieure`);
+    }
+    const adminGrantRestored = await db.query("select 1 from ika_role_permissions where role = 'ADMIN' and permission_code = 'payments.manage'");
+    assert.equal(adminGrantRestored.length, 1, "le rollback restaure le droit ADMIN antérieur");
+
+    const up = await readFile(new URL("../migrations/117_security_p0_lock_financial_permissions.sql", import.meta.url), "utf8");
+    await db.query(up);
+    const relocked = await db.query("select code, delegable from ika_permissions where code = any($1) order by code", [codes]);
+    assert.ok(relocked.every((p) => p.delegable === false), "la réapplication restaure les verrous");
+    const adminGrantRelocked = await db.query("select 1 from ika_role_permissions where role = 'ADMIN' and permission_code = 'payments.manage'");
+    assert.equal(adminGrantRelocked.length, 0);
   } finally { await db.close(); }
 });
