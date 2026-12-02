@@ -27,7 +27,9 @@ test("TASK-019 : compte sans e-mail, @identifiant, e-mail et téléphone SMS vé
     assert.ok(created.token);
 
     assert.equal((await accounts.login({ identifier: `@${tag}`, password: "motdepasse1" })).user.id, userId);
-    assert.equal((await outcome(accounts.login({ identifier: phone, password: "motdepasse1" })).then(x=>x.value)).ok, false);
+    const unverified = await outcome(accounts.login({ identifier: phone, password: "motdepasse1" }));
+    assert.equal(unverified.ok, false);
+    assert.equal(unverified.status, 401);
 
     await db.query("update ika_users set email = $2 where id = $1", [userId, email]);
     assert.equal((await accounts.login({ identifier: email, password: "motdepasse1" })).user.id, userId);
