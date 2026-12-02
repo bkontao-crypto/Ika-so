@@ -394,3 +394,9 @@ Preuve : fichiers livrés.
 - Les matrices explicite et cartographie des routes staff sont mises à jour. Le nombre total de routes reste 215 ; ces deux routes restent dans la catégorie des gardes explicites, seule la nature du module change.
 - CI #2683 (push) déclenchée sur le head documentaire 141c27bae0f2419c5a70f7de95c15bf9738fc35c ; état initial : en attente. Les exécutions précédentes ont montré les tests à corriger ; ne pas considérer ce head validé avant le résultat complet.
 - Aucun merge, déploiement, migration réelle ni accès production.
+
+
+## Complément — affichage du statut Agence dans Mon profil (2 décembre 2026)
+- L'écran Mon profil ne présente plus tous les comptes déclarés comme « Agence vérifiée ». Il affiche le statut réel issu du serveur : DECLARED, PENDING_DOCUMENTS, PENDING_APPROVAL, REJECTED ou VERIFIED.
+- Le texte explique que les fonctions professionnelles restent bloquées jusqu'à la double validation. L'envoi du RCCM n'est proposé que lorsqu'aucun justificatif accepté n'est enregistré.
+- Fichier modifié : public/js/pages/account.js. Recette navigateur/Android à faire ; la CI de cette dernière modification doit encore être confirmée, notamment le contrôle de version du service worker car account.js appartient au shell mis en cache.
