@@ -119,7 +119,7 @@ Aucune donnée de production n'a été consultée. Aucune régularisation automa
 ## 7. Écarts documentaires connexes
 - `Important/PLAN_ROLES_PERMISSIONS.md` contient encore une ancienne proposition de migration indiquant que les Superadmin excédentaires deviendraient ADMIN avec droits conservés ; la migration 093 et la livraison MFA indiquent au contraire qu'un éventuel surplus reste SUPERADMIN sans emplacement, à régulariser manuellement. Le code actuel suit la seconde formulation.
 - L'en-tête de `server/services/mfa.js` affirme que le service n'est pas encore branché aux routes, alors que la porte `staffGate` est raccordée aux gardes comptes et exercée par les tests. Le commentaire est obsolète ; la méthode staffGate documente toutefois le fail-open si la clé manque.
-- La cartographie historique du 11/11 indique que les permissions nommées ne sont pas branchées, ce qui est périmé depuis leur intégration dans les services.
+- La cartographie historique du 11/11 et l'introduction de `docs/etape-1/MATRICE_DROITS.md` indiquent que les permissions nommées ne sont pas branchées, ce qui est périmé depuis leur intégration dans les services. `server/lib/permissions.js` conserve également un commentaire disant que les trois codes de la migration 065 ne sont pas encore en base, contredit par la migration et le test PostgreSQL.
 
 ## 8. Garde-fous
 
