@@ -292,3 +292,91 @@ Le regroupement en six familles proposé au §13 de cette fiche ne doit donc **p
 ### 14.5 Statut de la conception
 
 Cette maquette est une proposition fonctionnelle rédigée pour arbitrage. Elle n'a pas été implémentée, et le regroupement des six familles n'est pas encore validé par le propriétaire. La prochaine validation attendue porte uniquement sur l'organisation et les libellés de l'écran, pas sur l'activation de services réels ni sur la modification des règles métier.
+
+
+## 12. Décision complémentaire du propriétaire — organisation sans doublons (02/12/2026)
+
+Le propriétaire valide le **point A : les six familles proposées** pour organiser le Centre des activations. Cette validation porte sur l'organisation du Centre des activations uniquement ; elle ne remplace ni la navigation générale du Superadmin, ni les pages métier, ni les écrans de configuration existants.
+
+Les six familles retenues sont :
+
+1. **Comptes et accès**
+2. **Annonces et communauté**
+3. **Services et notifications**
+4. **Vérification et confiance**
+5. **Finances et offres**
+6. **Pilotage et sécurité**
+
+Cette organisation doit consolider les propositions précédentes, et non les remplacer : le modèle hybride C, les commandes principales, les réglages automatiques sûrs, les fiches détaillées, les liens vers les écrans métier existants et l'assistant guidé conditionnel restent complémentaires.
+
+### 12.1 Règle impérative : un seul emplacement officiel par commande
+
+- Chaque module ou fonction pilotable possède **un seul emplacement canonique** pour son interrupteur principal.
+- Le même interrupteur ne doit pas être reproduit dans une autre page, un tableau de bord, une fiche de réglage ou un raccourci.
+- Une page secondaire peut afficher l'état en lecture seule et proposer un lien vers l'emplacement canonique, mais ne doit pas offrir une deuxième commande.
+- Les réglages détaillés restent dans leur écran métier de référence ; la fiche du Centre renvoie vers cet écran au lieu de recopier les formulaires ou de créer des réglages concurrents.
+- Chaque réglage possède une seule source de vérité. Si plusieurs écrans semblent modifier le même état, l'audit doit identifier la source réelle avant toute refonte.
+- Une fonction ayant une portée métier, juridique, financière ou de sécurité distincte peut conserver une commande distincte : il ne faut pas fusionner artificiellement des politiques différentes sous prétexte d'éviter les doublons.
+- Les contrôles existants sans interrupteur ne deviennent pas automatiquement activables. Leur nature, leur propriétaire fonctionnel et leur emplacement doivent être validés au préalable.
+
+### 12.2 Fiche d'instruction obligatoire pour chaque module
+
+Chaque module présenté dans le Centre doit disposer d'une fiche d'instruction complète, accessible depuis son entrée, qui retrace le chemin d'activation de bout en bout. Cette fiche est une documentation d'aide et de traçabilité ; elle ne crée pas un second écran de commande.
+
+La fiche doit contenir au minimum :
+
+1. Nom officiel du module, objectif, périmètre et utilisateurs concernés.
+2. Famille de rattachement et emplacement unique de l'interrupteur principal.
+3. Écran métier de référence pour les réglages détaillés, avec lien direct ; préciser les éléments qui restent dans cet écran.
+4. État actuel et signification des états possibles, sans déclarer un service opérationnel sur la seule présence d'une variable ou d'une clé.
+5. Pré requis internes, modules dépendants, services externes et ordre de préparation.
+6. Étapes exactes à suivre avant activation, avec distinction entre automatisation sûre et intervention humaine.
+7. Paramètres obligatoires et facultatifs, emplacement où les renseigner et responsable autorisé à le faire.
+8. Étapes de l'assistant guidé, uniquement lorsque des informations ou validations manquent.
+9. Contrôles réalisables, méthode de test, résultat attendu et limites des vérifications.
+10. Confirmation nécessaire avant activation et effets fonctionnels ou commerciaux éventuels.
+11. Procédure d'activation finale, vérification après activation et preuve à consigner.
+12. Procédure de désactivation, conséquences, opérations en cours, conservation des données et retour à l'état précédent, selon les règles vérifiées.
+13. Permissions requises, contrôles serveur, événements d'audit et informations qui ne doivent jamais être exposées.
+14. Scénarios d'erreur, diagnostic, résolution et cas où l'activation doit rester bloquée.
+15. Tests de non-régression et critères de recette.
+16. Date/version de la fiche, statut de vérification et éléments qui restent à confirmer.
+
+Aucune étape, dépendance, route, variable, permission ou procédure ne doit être inventée : les éléments non vérifiés seront explicitement marqués « à confirmer » ou « non vérifié ».
+
+### 12.3 Assistance complémentaire, sans duplication
+
+L'assistance doit être un mécanisme transversal réutilisable, cohérent avec l'approche C :
+
+- Elle explique pourquoi une étape est nécessaire et indique le chemin exact vers l'écran officiel où agir.
+- Elle peut guider l'utilisateur pas à pas, contrôler les champs manquants et lancer les vérifications autorisées.
+- Elle ne stocke pas une deuxième copie de paramètres métier et ne crée pas de commandes concurrentes.
+- Les secrets sont saisis uniquement dans le parcours sécurisé prévu ; ils ne sont jamais réaffichés ni consignés dans les journaux.
+- Si un réglage existe déjà ailleurs, l'assistant renvoie vers son écran de référence ou utilise le service existant après validation technique ; il ne crée pas un formulaire parallèle.
+- Si l'assistant ne peut pas vérifier un fournisseur ou une action réelle, il le dit clairement et laisse l'état « non vérifié » ou « configuration requise ».
+- L'assistance ne contourne jamais une validation Superadmin, une permission, un consentement utilisateur ou une autorisation commerciale.
+
+## 13. Règles de consolidation et de conception de la maquette
+
+La prochaine maquette devra présenter les six familles, mais aussi démontrer concrètement l'absence de doublons :
+
+- Un catalogue central des modules et politiques pilotables, avec une fiche unique par entrée.
+- Un identifiant stable et un propriétaire fonctionnel pour chaque commande.
+- Une seule commande d'activation/désactivation par module ou politique concernée.
+- Un état en lecture seule dans les autres écrans, avec renvoi vers l'emplacement canonique.
+- Un lien vers les réglages métier existants plutôt qu'une copie des réglages.
+- Une fiche d'instruction complète et un assistant contextuel réutilisable.
+- Une distinction explicite entre activation technique, configuration du fournisseur, disponibilité testée, activation commerciale et consentement du visiteur.
+- Un inventaire des doublons potentiels existants, notamment les contrôles CRM/Premium repérés dans plusieurs vues, avant toute suppression ou déplacement.
+- Une matrice de correspondance entre les 15 interrupteurs actuels, les six familles, leurs écrans de référence, leurs dépendances et leurs fiches d'instruction.
+
+Les six familles sont validées comme structure cible. Le détail de rattachement de chaque commande, les éventuels déplacements d'interrupteurs et les modifications de pages existantes restent à confirmer après inventaire exhaustif. Aucun réglage ne doit être déplacé ou supprimé sur la seule base de cette validation.
+
+## 14. Journal de décision complémentaire
+
+- Le propriétaire a choisi le point A et validé les six familles.
+- Le propriétaire a précisé l'exigence de non-duplication : une commande/interrupteur à un seul emplacement officiel.
+- Le propriétaire demande une fiche d'instruction retraçant le parcours complet d'activation de chaque module.
+- L'assistance guidée est conservée et renforcée comme couche d'accompagnement, sans duplication d'écran, de réglage ou de commande.
+- Suivi documentaire uniquement : aucun code applicatif, SQL, paramètre, fournisseur externe ou environnement de production modifié.
+- Aucune fusion, aucune publication de PR et aucun déploiement effectués.
