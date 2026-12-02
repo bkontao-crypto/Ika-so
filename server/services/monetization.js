@@ -39,7 +39,7 @@ export function createMonetization({ db, accounts, superadminSettings, moderatio
     const [p] = await db.query(
       `select p.staff_role, p.display_role, p.premium_until, p.agency_verified_at,
               exists (select 1 from ika_advertiser_applications a where a.user_id = p.user_id and a.status = 'APPROVED') as advertiser,
-              exists (select 1 from ika_advertiser_applications a where a.user_id = p.user_id and a.type = 'AGENCE' and a.status = 'APPROVED') as agency_approved,
+              coalesce((select a.status = 'APPROVED' from ika_advertiser_applications a where a.user_id = p.user_id and a.type = 'AGENCE' order by a.created_at desc limit 1), false) as agency_approved,
               exists (select 1 from ika_referral_partners r where r.user_id = p.user_id and r.status = 'ACTIVE') as partner
          from ika_profiles p where p.user_id = $1`, [userId]);
     if (!p) return [];
