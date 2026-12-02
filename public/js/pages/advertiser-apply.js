@@ -24,7 +24,7 @@ export async function advertiserApplyPage() {
         try { await api(`/me/advertiser-applications/${encodeURIComponent(a.id)}/reply`, { method: "POST", body: { message: box.value.trim() } }); toast("Réponse envoyée à l'équipe."); location.reload(); } catch (error) { fail(error); }
       } }, "Envoyer ma réponse"));
     })() : null,
-    h("p", { class: "small muted" }, `Pièces jointes : ${a.documents_count ?? 0} sur 5. Toutes sont facultatives.`),
+    h("p", { class: "small muted" }, `Pièces jointes : ${a.documents_count ?? 0} sur 5. Les pièces complémentaires sont facultatives ; le RCCM reste obligatoire pour activer un compte Agence.`),
     h("label", { class: "btn" }, "Ajouter une pièce (photo ou PDF, 700 Ko au plus)", h("input", { class: "sr-only", type: "file", accept: "image/*,application/pdf", "aria-label": "Ajouter une pièce à la demande", onChange: async (e) => {
       const file = e.target.files?.[0];
       if (!file) return;
