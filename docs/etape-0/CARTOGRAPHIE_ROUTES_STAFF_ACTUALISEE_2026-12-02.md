@@ -93,8 +93,8 @@ Ces points sont des vérifications ciblées de services et non une attestation d
 
 ### Écart de garde identifié — restriction de compte par un modérateur
 - La matrice `docs/etape-1/MATRICE_DROITS.md` indique que MODERATOR peut « restreindre » un compte ; `server/lib/permissions.js` place `moderation.restrict` dans les permissions du rôle MODERATOR ; `moderation.setAccountStatus` exige cette permission.
-- Pourtant `POST /staff/accounts/:id/status` dans `server/routes/index.js` passe d'abord par `requireOwnerModule(req, "users")`. `ownerDelegations.canAccess` ne donne au MODERATOR que le module `moderation`, donc le modérateur est rejeté avant que le service puisse vérifier `moderation.restrict`.
-- Il s'agit d'un refus d'accès contraire à la matrice métier, pas d'un accès indu. La règle de la matrice doit être confirmée ; si elle reste applicable, la garde de route doit être alignée avec le module moderation et couverte par un test HTTP. Aucune correction de code n'a été faite.
+- Pourtant `GET /staff/accounts` et `POST /staff/accounts/:id/status` dans `server/routes/index.js` passent par `requireOwnerModule(req, "users")`. `ownerDelegations.canAccess` ne donne au MODERATOR que le module `moderation`, donc le modérateur est rejeté avant que les services puissent vérifier respectivement `moderation.review` et `moderation.restrict`.
+- Il s'agit d'un refus d'accès contraire à la matrice métier, pas d'un accès indu. La règle de la matrice doit être confirmée ; si elle reste applicable, les deux routes doivent avoir une garde adaptée : accès MODERATOR limité à la consultation/modération et restriction, accès ADMIN selon délégation users. Ajouter des tests HTTP positifs/négatifs par rôle. Aucune correction de code n'a été faite.
 
 ## 5. Écart Superadmin à traiter en priorité
 
