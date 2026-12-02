@@ -111,7 +111,12 @@ Aucune donnée de production n'a été consultée. Aucune régularisation automa
 4. Vérifier par tests HTTP les rôles USER, MODERATOR, ADMIN sans délégation, ADMIN avec délégation et SUPERADMIN, y compris compte restreint/banni et MFA.
 5. Comparer cette cartographie au déploiement réel uniquement dans le cadre d'une procédure autorisée.
 
-## 7. Garde-fous
+## 7. Écarts documentaires connexes
+- `Important/PLAN_ROLES_PERMISSIONS.md` contient encore une ancienne proposition de migration indiquant que les Superadmin excédentaires deviendraient ADMIN avec droits conservés ; la migration 093 et la livraison MFA indiquent au contraire qu'un éventuel surplus reste SUPERADMIN sans emplacement, à régulariser manuellement. Le code actuel suit la seconde formulation.
+- L'en-tête de `server/services/mfa.js` affirme que le service n'est pas encore branché aux routes, alors que la porte `staffGate` est raccordée aux gardes comptes et exercée par les tests. Le commentaire est obsolète ; la méthode staffGate documente toutefois le fail-open si la clé manque.
+- La cartographie historique du 11/11 indique que les permissions nommées ne sont pas branchées, ce qui est périmé depuis leur intégration dans les services.
+
+## 8. Garde-fous
 
 - Analyse statique seulement ; pas de base de production, Render ou Neon consultés.
 - Aucun code applicatif, schéma SQL ou script de sauvegarde modifié.
