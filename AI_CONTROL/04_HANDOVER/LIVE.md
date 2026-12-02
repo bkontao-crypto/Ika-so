@@ -42,7 +42,7 @@
 - `scripts/restore-check.sh` vérifie l'hôte et la base de l'URL, puis un marqueur enregistré dans le commentaire PostgreSQL avant toute création/suppression de base.
 - Après restauration, il affiche les nombres d'utilisateurs, profils, annonces, justificatifs et fichiers stockés.
 - Tests simulés de script réussis ; test PostgreSQL migration 117/rollback exact réussi.
-- CI #2470 : 861 tests réussis, 0 échec, 0 ignoré. Aucune restauration réelle, aucun accès Render/Neon.
+- CI #2470 : 861 tests réussis, 0 échec, 0 ignoré. Aucune restauration réelle, aucun accès Render/Neon. Les commits documentaires postérieurs au commit testé bee4940f n'ont pas déclenché de nouvelle CI ; aucun code n'a changé après le commit testé.
 - Prochaine preuve : instance réellement jetable identifiée, marqueur posé, backup réel puis restore-check réel contrôlé.
 
 ## Complément de vérification HTTP — 2026-12-02
