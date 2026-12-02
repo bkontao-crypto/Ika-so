@@ -36,7 +36,7 @@ test("Badge Étoile : revue et pièces exigent la permission trust.agency_badge"
   const svc = createStarBadge({
     db: { query: async () => [] },
     accounts: {
-      requireStaff: async (_id, minimum) => { if (minimum === "SUPERADMIN") throw new Error("Réservé au Superadmin"); return {}; },
+      requireStaff: async (_id, minimum) => { if (minimum === "SUPERADMIN") throw new Error("Réservé au Superadmin"); assert.equal(minimum, "ADMIN"); return {}; },
       requirePermission: async (_id, permission) => { asked.push(permission); throw new Error("Permission refusée"); },
     },
     superadminSettings: { get: async () => null },
