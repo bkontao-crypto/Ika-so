@@ -24,7 +24,12 @@ export function registerEconomyActivators({ orders, payments, agencySubscription
           throw badRequest("Choisissez une campagne et une durée de sponsoring valide.");
         }
         const [campaign] = await q.query(
-          "select id, created_by, kind, status, sponsorship_order_id, listing_id, image_url, link_url from ika_campaigns where id = $1",
+          `select c.id, c.created_by, c.kind, c.status, c.sponsorship_order_id, c.listing_id,
+                  c.image_url, c.link_url, l.status as listing_status, l.visibility as listing_visibility,
+                  l.expires_at as listing_expires_at, l.owner_id as listing_owner_id
+             from ika_campaigns c
+             left join ika_listings l on l.id = c.listing_id
+            where c.id = $1`,
           [target.id],
         );
         if (!campaign || campaign.created_by !== userId) throw notFound("Campagne introuvable.");
@@ -33,6 +38,15 @@ export function registerEconomyActivators({ orders, payments, agencySubscription
         }
         if (!campaign.listing_id && !(campaign.image_url && campaign.link_url)) {
           throw badRequest("La campagne doit comporter une annonce publiée ou un visuel et un lien valides.");
+        }
+        if (campaign.listing_id) {
+          if (campaign.listing_owner_id !== userId) throw notFound("Annonce liée introuvable.");
+          if (campaign.listing_status !== "PUBLISHED" || campaign.listing_visibility === "HIDDEN") {
+            throw badRequest("L'annonce liée doit être publiée et visible au moment du paiement.");
+          }
+          if (campaign.listing_expires_at && new Date(campaign.listing_expires_at) <= new Date()) {
+            throw badRequest("L'annonce liée est expirée ; renouvelez-la avant de payer le sponsoring.");
+          }
         }
         return;
       }

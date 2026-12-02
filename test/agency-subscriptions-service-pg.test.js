@@ -101,6 +101,56 @@ test("TASK-016 : achat agence, prix mensuel × mois, avantages figés et transit
     await services.monetization.setCountry(staff.id, "SPONSORED", "ML", { enabled: true, confirm: true });
     await services.monetization.setProductActive(staff.id, "SPONSOR_CAMPAIGN_7D", { active: true, confirm: true });
     const campaignIds = [];
+    const addListingForSponsoring = async (id, expiresAt) => db.query(
+      `insert into ika_listings
+         (id, owner_id, title, category, transaction_type, price, neighborhood, surface_label,
+          description, image_url, owner_name, owner_phone, owner_role, status, expires_at)
+       values ($1, $2, 'Maison test sponsoring', 'Maison', 'Vente', 1000000, 'ACI 2000',
+          '200 m²', 'Annonce de test', '/media/test.jpg', 'Agence test', '76000000',
+          'Propriétaire', 'PUBLISHED', $3)`,
+      [id, agency.id, expiresAt],
+    );
+
+    // Une annonce déjà expirée ne peut ni créer une campagne, ni recevoir une commande.
+    const expiredBeforeCampaign = new Date(Date.now() - 60_000);
+    await addListingForSponsoring("listing_expired_create", expiredBeforeCampaign);
+    await assert.rejects(
+      services.agencySubscriptions.createCampaign(agency.id, {
+        name: "Campagne annonce expirée", placement: "HOMEPAGE", listingId: "listing_expired_create",
+      }),
+      (error) => error.status === 400 && /annonce liée est expirée/.test(error.message),
+    );
+
+    const expiresSoon = new Date(Date.now() + 60 * 60 * 1000);
+    await addListingForSponsoring("listing_expired_order", expiresSoon);
+    const expiredBeforeOrder = await services.agencySubscriptions.createCampaign(agency.id, {
+      name: "Campagne expirée avant commande", placement: "HOMEPAGE", listingId: "listing_expired_order",
+    });
+    await db.query("update ika_listings set expires_at = $2 where id = $1", [
+      "listing_expired_order", new Date(Date.now() - 60_000),
+    ]);
+    await assert.rejects(
+      services.agencySubscriptions.createSponsorshipOrder(agency.id, {
+        campaignId: expiredBeforeOrder.id, durationDays: 7, termsVersion: 1,
+      }),
+      (error) => error.status === 400 && /annonce liée est expirée/.test(error.message),
+    );
+
+    // Une expiration intervenue après la commande est recontrôlée avant l'initialisation du paiement.
+    await addListingForSponsoring("listing_expired_pay", expiresSoon);
+    const expiredBeforePay = await services.agencySubscriptions.createCampaign(agency.id, {
+      name: "Campagne expirée avant paiement", placement: "HOMEPAGE", listingId: "listing_expired_pay",
+    });
+    const orderForExpiredListing = await services.agencySubscriptions.createSponsorshipOrder(agency.id, {
+      campaignId: expiredBeforePay.id, durationDays: 7, termsVersion: 1,
+    });
+    await db.query("update ika_listings set expires_at = $2 where id = $1", [
+      "listing_expired_pay", new Date(Date.now() - 60_000),
+    ]);
+    await assert.rejects(
+      services.orders.pay(agency.id, orderForExpiredListing.id),
+      (error) => error.status === 400 && /annonce liée est expirée/.test(error.message),
+    );
     for (let n = 1; n <= 4; n += 1) {
       const campaign = await services.agencySubscriptions.createCampaign(agency.id, {
         name: `Campagne test ${n}`, placement: "HOMEPAGE",

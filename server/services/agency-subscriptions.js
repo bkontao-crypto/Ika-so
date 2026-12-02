@@ -332,12 +332,15 @@ export function createAgencySubscriptions({ db, accounts, monetization, orders, 
     let linkUrl = String(input.linkUrl ?? "").trim().slice(0, 500);
     if (listingId) {
       const [listing] = await db.query(
-        "select id, owner_id, status, visibility from ika_listings where id = $1",
+        "select id, owner_id, status, visibility, expires_at from ika_listings where id = $1",
         [listingId],
       );
       if (!listing || listing.owner_id !== userId) throw notFound("Annonce introuvable.");
       if (listing.status !== "PUBLISHED" || listing.visibility === "HIDDEN") {
         throw badRequest("Une campagne liée doit utiliser une annonce publiée et visible.");
+      }
+      if (listing.expires_at && new Date(listing.expires_at) <= new Date()) {
+        throw badRequest("L'annonce liée est expirée ; renouvelez-la avant de créer une campagne sponsorisée.");
       }
       imageUrl = "";
       linkUrl = "";
@@ -376,12 +379,25 @@ export function createAgencySubscriptions({ db, accounts, monetization, orders, 
     const days = Number(durationDays);
     if (!SPONSORSHIP_DURATIONS_DAYS.includes(days)) throw badRequest("Choisissez une durée de 3, 7, 15 ou 30 jours.");
     const [campaign] = await db.query(
-      "select id, created_by, kind, status, sponsorship_order_id from ika_campaigns where id = $1",
+      "select id, created_by, kind, status, sponsorship_order_id, listing_id from ika_campaigns where id = $1",
       [String(campaignId ?? "").trim().slice(0, 80)],
     );
     if (!campaign || campaign.created_by !== userId) throw notFound("Campagne introuvable.");
     if (campaign.kind !== "SPONSORED" || campaign.status !== "DRAFT" || campaign.sponsorship_order_id) {
       throw conflict("Cette campagne ne peut pas recevoir une nouvelle commande de sponsoring.");
+    }
+    if (campaign.listing_id) {
+      const [listing] = await db.query(
+        "select id, owner_id, status, visibility, expires_at from ika_listings where id = $1",
+        [campaign.listing_id],
+      );
+      if (!listing || listing.owner_id !== userId) throw notFound("Annonce liée introuvable.");
+      if (listing.status !== "PUBLISHED" || listing.visibility === "HIDDEN") {
+        throw badRequest("L'annonce liée doit rester publiée et visible pour être sponsorisée.");
+      }
+      if (listing.expires_at && new Date(listing.expires_at) <= new Date()) {
+        throw badRequest("L'annonce liée est expirée ; renouvelez-la avant de commander le sponsoring.");
+      }
     }
     const [pending] = await db.query(
       "select id from ika_commercial_orders where target_type = 'campaign' and target_id = $1 and status in ('PENDING','PAYMENT_INITIATED') order by created_at desc limit 1",
