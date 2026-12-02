@@ -241,7 +241,7 @@ export function createAccounts(ctx) {
       if (acceptTerms !== true) throw badRequest("Vous devez accepter les conditions d'utilisation et la politique de confidentialité.");
       const cleanName = String(name ?? "").trim().slice(0, 120);
       const cleanEmail = String(email ?? "").trim().toLowerCase() || null;
-      const cleanUsername = String(username ?? "").trim().replace(/^@/, "").toLowerCase();
+      const cleanUsername = String(username ?? "").trim().replace(/^@/, "").toLowerCase() || null;
       const pass = String(password ?? "");
       if (cleanName.length < 2) throw badRequest("Indiquez votre nom.");
       if (!cleanEmail && !cleanUsername) throw badRequest("Indiquez un @identifiant ou une adresse e-mail.");
