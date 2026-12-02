@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { createPremiumRequests } from "../server/services/premium-requests.js";
 import { createStarBadge } from "../server/services/star-badge.js";
+import { createAccounts } from "../server/services/accounts.js";
 
 function rank(role) { return ({ USER: 0, MODERATOR: 1, ADMIN: 2, SUPERADMIN: 3 })[role] ?? -1; }
 
@@ -72,4 +73,19 @@ test("Badge Étoile : décision finale, révocation, balayage et réglages exige
   await assert.rejects(() => svc.revoke("admin", "r1", { note: "motif" }), /Réservé au Superadmin/);
   await assert.rejects(() => svc.sweep("admin"), /Réservé au Superadmin/);
   assert.deepEqual(calls, ["SUPERADMIN", "SUPERADMIN", "SUPERADMIN", "SUPERADMIN"]);
+});
+
+
+test("Superadmin historique sans slot : requireStaff et requirePermission refusent l'accès privilégié", async () => {
+  const db = {
+    query: async (sql, params = []) => {
+      if (sql.includes("select * from ika_profiles")) {
+        return [{ user_id: params[0], staff_role: "SUPERADMIN", superadmin_slot: null, account_status: "ACTIVE" }];
+      }
+      return [];
+    },
+  };
+  const accounts = createAccounts({ db, config: {} });
+  await assert.rejects(() => accounts.requireStaff("legacy", "SUPERADMIN"), /sans emplacement valide/);
+  await assert.rejects(() => accounts.requirePermission("legacy", "owner.stats"), /sans emplacement valide/);
 });
