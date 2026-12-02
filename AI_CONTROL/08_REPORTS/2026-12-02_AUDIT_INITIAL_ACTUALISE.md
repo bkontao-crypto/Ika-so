@@ -457,8 +457,9 @@ Date : 2026-12-02. Autorisation du propriétaire : « autorise les corrections P
 - Le service Premium exige ADMIN minimum pour la file et les étapes de revue (la route exige en plus la délégation payments). Les décisions finales, le suivi des remboursements et l'historique nominatif du compte exigent SUPERADMIN.
 - Badge Étoile : la revue et l'ouverture de pièces exigent le rang ADMIN ainsi que `trust.agency_badge` ; réglages, décision finale, révocation et balayage/purge exigent SUPERADMIN.
 - Les gardes communes `requireStaff` et `requirePermission` refusent désormais un compte SUPERADMIN sans slot PRINCIPAL/SECONDARY valide. `moderation.setStaffRole` revérifie le slot de l'acteur sous verrou, protège le dernier titulaire actif et refuse d'attribuer les privilèges si aucun slot n'est libre. Un test PostgreSQL couvre le compte historique sans slot, le refus d'accès et l'impossibilité pour ce compte de rétrograder un titulaire.
+- MFA P0-06 : `staffGate` consulte maintenant le réglage même si la clé est absente. Si l'obligation est OFF, l'accès reste normal ; si elle est ON, SUPERADMIN est bloqué immédiatement sans clé, ADMIN/MODERATOR conservent uniquement leur délai de grâce de 14 jours, puis sont bloqués. Si la date d'activation est absente, aucun délai implicite n'est accordé. Le test PostgreSQL couvre clé absente avec obligation OFF/ON, accès SUPERADMIN et expiration de la grâce.
 - Les droits `payments.manage`, `premium.decide`, `offres.tarifs` et tous les codes `economie.*` sont non délégables dans la matrice applicative. `payments.manage` est retirée des droits du rôle ADMIN.
-- Migration additive `108_security_p0_lock_financial_permissions.sql` et script de rollback créés. Aucun script SQL n'a été exécuté sur une base.
+- Migration additive `117_security_p0_lock_financial_permissions.sql` et script de rollback créés. Aucun script SQL n'a été exécuté sur une base.
 
 ### Tests ajoutés ou adaptés
 - Tests de service Premium/Badge pour les seuils de rôle.
