@@ -35,6 +35,7 @@ test("mot de passe oublié : le lien part par e-mail, seul le hachage du jeton e
   assert.deepEqual(await acc.requestPasswordReset({ email: "Awa@Ex.com " }), { sent: true });
   assert.equal(sent.length, 1);
   assert.equal(sent[0].to, "awa@ex.com");
+  assert.match(sent[0].text, /Bonjour,\n\nVous avez demandé/);
   const token = /token=([\w-]+)/.exec(sent[0].text)[1];
   const insert = db.calls.find((c) => /insert into ika_password_resets/.test(c.sql));
   assert.equal(insert.params[0], sha256(token));
