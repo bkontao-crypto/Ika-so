@@ -14,6 +14,7 @@ const files = walk(join(pub, "js")).map((p) => relative(join(pub, "js"), p)).fil
 // [fichier, extrait de la ligne autorisée, raison]
 const AUTORISES = [
   ["app.js", "Retour à l'accueil", "page introuvable / erreur : seule sortie"],
+  ["pages/login.js", "Retour à l'accueil", "lien explicite vers la page d'accueil demandé dans la maquette d'inscription"],
   ["pages/payments.js", "onClick: paymentsPage }, \"Retour\"", "ferme la facture et réaffiche la liste sans changer d'adresse"],
   ["pages/password-reset.js", "Retour à la connexion", "page ouverte depuis un lien d'e-mail, sans historique"],
   ["pages/centre.js", "Retour au profil", "écran d'erreur"],
