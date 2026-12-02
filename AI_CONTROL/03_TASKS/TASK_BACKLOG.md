@@ -31,6 +31,7 @@
 
 Statuts autorisés : `À FAIRE`, `À PROPOSER`, `EN ATTENTE D'AUTORISATION`, `EN COURS`, `EN PAUSE`, `EN RELAIS`, `EN REVUE`, `EN ATTENTE D'APPROBATION`, `FUSIONNÉE`, `VÉRIFIÉE`, `BLOQUÉE`, `ABANDONNÉE` (définitions dans `00_START_HERE.md`).
 
+| TASK-021 | Centre de contrôle Superadmin : activation hybride des modules (commande principale, configuration automatique, assistant guidé conditionnel) | `EN COURS — CADRAGE DOCUMENTAIRE` | Mise à jour du suivi et formalisation autorisées par le propriétaire le 2026-12-02 ; code, SQL, configuration, activation commerciale, fusion et déploiement non autorisés | Branche `docs/task-021-centre-superadmin-hybride` ; PR non créée | `AI_CONTROL/03_TASKS/TASK-021_CENTRE_SUPERADMIN_HYBRIDE.md`. Décision C étudiée et consignée. Étape suivante : inventaire statique des modules, interrupteurs, dépendances, routes, services et permissions ; maquette à soumettre avant développement. Aucun code modifié, aucun test exécuté, aucune donnée de production consultée |
 ## Agents
 | Agent | État | Tâche | Dernière activité connue |
 |---|---|---|---|
