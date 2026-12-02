@@ -10,3 +10,9 @@
 - Dernier commit code : 3b21fca2743f761d9e9b28c3fdc00c83c10b4798. Le service worker a été restampé après le changement de account.js : ika-so-46503ffc6d. Une nouvelle CI doit confirmer stamp-sw:check et npm test sur le head courant.
 - Restent ouverts : matrice HTTP exhaustive des 215 routes staff ; revue des Superadmin historiques ; contrôle opérationnel MFA_ENCRYPTION_KEY sans lecture de secret ; APDP P0-07 ; restauration réelle sur instance jetable ; recette navigateur/Android.
 - Garde-fous : aucune fusion, aucun déploiement, aucune migration réelle, aucun accès/changement Neon, Render ou production. L'utilisateur conserve la fusion et le déploiement.
+
+## Complément P0-05 / P0-19 — 02/12/2026
+- Option C étendue aux accès indirects : import CSV/XLSX, type AGENCY des demandes Premium, centre de contrôle, certification, profils et badges publics, fiches annonces, annuaire/SEO et règles de contact utilisent la dernière demande AGENCE + RCCM accepté.
+- Le dépôt d'un nouveau RCCM retire l'ancien marqueur de vérification ; seul le justificatif le plus récent peut le rétablir. La lecture des RCCM AGENCE exige le module agencies, la revue générale et le droit trust.agency_badge au niveau service.
+- Tests HTTP ciblés ajoutés pour les documents privés, la blacklist et le module utilisateurs ; la matrice exhaustive des 215 routes staff reste ouverte.
+- Les workflows CI du head contenant les derniers tests sont en cours ; vérifier leurs résultats avant de considérer ces lots validés. PR #134 reste brouillon, sans merge ni déploiement.
