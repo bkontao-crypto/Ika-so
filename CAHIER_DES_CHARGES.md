@@ -1,6 +1,6 @@
 # CAHIER DES CHARGES — IKA SÔ
 
-- Version : 1.0 — 27 novembre 2026
+- Version : 1.1 — 2 décembre 2026
 - Référence métier détaillée : `docs/ordonnance/IKA_SO_CAHIER_ORDONNANCE_TRANSFORMATION_AGENT_IA.txt` (version 1.0 du 11 novembre 2026)
 - Marché de lancement : Mali
 - Devise de référence : FCFA
@@ -179,3 +179,26 @@ Les statuts sont définis dans `SUIVI_EXECUTION.md`. Une réussite CI ne prouve 
 ## 8. Gestion des décisions
 
 Toute modification d'une exigence validée doit comporter : décision, date, auteur/validation du propriétaire, justification, impact métier, impact technique et documents concernés. En l'absence d'arbitrage, conserver la règle existante et signaler le blocage plutôt que l'inventer.
+
+
+## Addendum métier — comptes Agence (décision du propriétaire du 2 décembre 2026)
+
+**Option C retenue.** Un membre peut déclarer son intention d'ouvrir un compte Agence et déposer sa demande ainsi que les justificatifs requis. Tant que les justificatifs de l'agence n'ont pas été contrôlés et acceptés par un membre du personnel habilité, le compte reste identifié comme **« Agence — En attente de vérification »**. La simple sélection du rôle « Agence immobilière », l'envoi d'une demande ou son approbation comme annonceur ne vaut pas vérification de l'agence.
+
+### Règles d'accès
+- Le candidat peut consulter le statut de son dossier, compléter sa demande et transmettre les justificatifs demandés.
+- Les fonctions communes d'un compte annonceur restent soumises à l'approbation annonceur et aux contrôles habituels.
+- Les fonctionnalités réservées à la catégorie commerciale **AGENCY** (notamment formules/abonnements et avantages propres aux agences) ne sont accessibles qu'après **les deux validations** : demande Agence approuvée et justificatif d'agence accepté, avec statut de vérification enregistré côté serveur.
+- Un justificatif en attente, refusé, absent ou expiré ne débloque pas les fonctions professionnelles. Un refus ou une révocation retire l'accès aux fonctions réservées à AGENCY ; les données et annonces existantes ne sont pas supprimées automatiquement.
+- L'état de vérification est déterminé côté serveur à partir des données de confiance ; aucune valeur envoyée par le navigateur ne peut accorder le statut.
+- Les décisions d'acceptation/refus doivent être motivées, journalisées et réservées aux rôles habilités selon la matrice de permissions.
+
+### Critères de recette P0-05
+1. Déclaration Agence seule : statut « En attente de vérification », catégorie AGENCY absente.
+2. Demande annonceur Agence approuvée sans justificatif accepté : catégorie AGENCY toujours absente.
+3. Justificatif accepté sans demande Agence approuvée : catégorie AGENCY absente.
+4. Demande Agence approuvée **et** justificatif accepté : catégorie AGENCY accordée côté serveur.
+5. Justificatif refusé/révoqué : accès AGENCY refusé immédiatement ; aucune suppression de données.
+6. Tentative d'accès direct aux API professionnelles avant validation : HTTP 403, sans fuite d'informations.
+
+Cette décision précise les exigences existantes de contrôle des statuts et justificatifs ; elle ne constitue pas une validation juridique du RCCM ni une preuve de recette en production.
