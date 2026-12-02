@@ -29,3 +29,10 @@
 - Étape suivante : poursuivre la revue route → service → permission → test des 138 routes déléguées ; compléter les vérifications MFA, emplacements Superadmin, sauvegardes/restauration et couverture négative par rôle. Aucun test dynamique ou accès production ne sera déclaré sans preuve. Phase 1 et toute correction attendent une autorisation distincte.
 
 - **Complément §13.15** : revue route→service des commandes, remboursements, tarification agence, pièces privées et exports. Nouvel écart : `updatePlan` autorise la modification du prix mensuel avec `economie.produits` seul, droit délégable. Les commandes et refus de remboursement utilisent des droits économiques délégables ; rapprochement et marquage des remboursements utilisent `payments.manage` avec module payments. Les pièces annonceur restent accessibles au MODERATOR selon le gate agencies + moderation.review et sont journalisées ; exports Owner protégés par owner.stats non délégable. Aucune correction ou exécution de test. Diagnostic détaillé : rapport §13.15.
+
+## Clôture du diagnostic statique — 2026-12-02, §13.16
+- Inventaire de 215 routes staff rapproché : 138 à contrôle délégué au service + 77 à garde explicite.
+- Risques critiques toujours présents : gate Owner qui laisse passer MODERATOR vers Premium/Trust ; services Premium sans garde interne ; services Star Badge sans garde sur décisions/sweep ; hub qui peut exposer des demandes nominatives ; droits financiers accordables individuellement contraires à Option A ; comptes SUPERADMIN historiques sans slot et MFA fail-open.
+- CI tests #2306 sur head b9d42a4f86c2c60b032630d300a85732fd59c588 : 848/848 pass, 0 fail, 0 skipped. Cela ne remplace pas les tests HTTP par rôle sur chaque route.
+- Diagnostic statique consolidé, mais Phase 0 non validée comme recette de sécurité complète. Aucun code/SQL/DB/Render/Neon/production modifié ; aucune fusion/déploiement. PR #133 reste en brouillon.
+- Plan après autorisation : P0 accès Premium/Badge/Hub et droits financiers ; slots SUPERADMIN ; cohérence Owner ; tests HTTP par rôle ; PostgreSQL/migrations/restore ; ensuite lots UX et métier.
