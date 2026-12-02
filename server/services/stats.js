@@ -643,7 +643,7 @@ export function createStats({ db, accounts, analytics = null, clock = () => new 
       const nl = claimed[0];
       const release = (message) => db.query("update ika_newsletters set sent_at = null, last_error = $2 where id = $1", [newsletterId, message]);
       const subscribers = await db.query(
-        "select u.email from ika_newsletter_optin o join ika_users u on u.id = o.user_id order by o.opted_in_at limit 500"
+        "select u.email from ika_newsletter_optin o join ika_users u on u.id = o.user_id where u.email is not null order by o.opted_in_at limit 500"
       );
       if (!subscribers.length) {
         await release("Aucun abonné consentant.");

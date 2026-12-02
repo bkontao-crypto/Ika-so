@@ -20,7 +20,7 @@ export function createUserCenter(ctx, accounts) {
 
   /** Vue de base : une ligne par compte, avec segments calculés. `$n` des filtres est ajouté par l'appelant. */
   const BASE = `
-    select p.user_id, u.email, coalesce(nullif(p.full_name, ''), u.name, 'Sans nom') as full_name, p.phone, p.phone_verified_at,
+    select p.user_id, u.email, u.username, coalesce(nullif(p.full_name, ''), u.name, 'Sans nom') as full_name, p.phone, p.phone_verified_at,
            p.display_role, p.staff_role, p.account_status, p.status_reason, p.status_until, p.created_at, p.last_login_at,
            p.login_count, p.premium_until, p.agency_verified_at,
            (select count(*)::int from ika_listings l where l.owner_id = p.user_id) as listings,
@@ -42,7 +42,7 @@ export function createUserCenter(ctx, accounts) {
     const q = text(params.q, 80).toLowerCase();
     if (q) {
       const n = add(q);
-      where.push(`(position(${n} in lower(user_id)) > 0 or position(${n} in lower(email)) > 0 or position(${n} in lower(full_name)) > 0 or position(${n} in lower(coalesce(phone, ''))) > 0)`);
+      where.push(`(position(${n} in lower(user_id)) > 0 or position(${n} in lower(coalesce(username, ''))) > 0 or position(${n} in lower(coalesce(email, ''))) > 0 or position(${n} in lower(full_name)) > 0 or position(${n} in lower(coalesce(phone, ''))) > 0)`);
     }
     if (SEGMENTS.includes(params.segment)) where.push(`segment = ${add(params.segment)}`);
     if (STATUSES.includes(params.status)) where.push(`account_status = ${add(params.status)}`);
@@ -70,7 +70,7 @@ export function createUserCenter(ctx, accounts) {
   }
 
   const row = (r) => ({
-    userId: r.user_id, email: r.email, fullName: r.full_name, phone: r.phone ?? "", phoneVerified: Boolean(r.phone_verified_at),
+    userId: r.user_id, email: r.email, username: r.username ?? null, fullName: r.full_name, phone: r.phone ?? "", phoneVerified: Boolean(r.phone_verified_at),
     displayRole: r.display_role, staffRole: r.staff_role, accountStatus: r.account_status, statusReason: r.status_reason ?? "",
     statusUntil: iso(r.status_until), createdAt: iso(r.created_at), lastLoginAt: iso(r.last_login_at), loginCount: Number(r.login_count ?? 0),
     logins30d: Number(r.logins_30d ?? 0), listings: Number(r.listings ?? 0), published: Number(r.published ?? 0),

@@ -1,6 +1,6 @@
 # TASK-019 — Nouvelle interface de connexion / inscription
 
-Statut : ÉTAPE 1 EN COURS (audit des usages de `email` : première passe faite, migration non écrite). Branche : `feature/login-interface` (depuis `main` au commit `0db0b9b`). PR en brouillon à ouvrir au premier commit de code.
+Statut : ÉTAPE 2 EN COURS — première implémentation serveur sur `feat/task-019-auth-username-server` (PR brouillon à créer pour lancer la CI). Migration 114 déjà fusionnée dans `main` : e-mail nullable + `username` unique.
 Maquette source : `ika_so_connexion_inscription.html` (fournie par le propriétaire le 02/12/2026, correctifs XSS/données fictives/thème et helpers manquants appliqués côté maquette).
 
 ## Autorisation (propriétaire, 02/12/2026)
@@ -8,7 +8,7 @@ Maquette source : `ika_so_connexion_inscription.html` (fournie par le propriéta
 - E-mail facultatif à l'inscription, comme la maquette (choix explicite malgré le risque).
 - Fournisseur SMS : fourni plus tard par le propriétaire. Aucun secret dans Git. Aucune fusion dans `main`, aucun déploiement, aucune migration en production sans autorisation distincte.
 
-## Constats vérifiés dans le dépôt (commit `0db0b9b`)
+## Constats vérifiés dans le dépôt (branche `main`, après PR #107)
 - Connexion actuelle : `public/js/pages/login.js`, e-mail + mot de passe, appels `/auth/login` et `/auth/register` (`server/routes/index.js`, logique `server/services/accounts.js`). Consentement, MFA (`/mfa/pending`), parrainage, Google sont déjà gérés : à conserver.
 - Freins existants : 10 essais / 10 min par IP, 5 échecs / 15 min par e-mail sur `/auth/login`. Le frein par identifiant devra couvrir @identifiant et téléphone.
 - SMS déjà branché : `server/lib/sms.js`, `smsConfigured(config)` (Twilio ou Infobip via `SMS_PROVIDER`), OTP existant `requestOtp` / `verifyOtp` (6 chiffres, 10 min, essais limités, un numéro vérifié = un compte, liste noire). Sans fournisseur : mode démonstration, refusé en production sauf `allowDemoOtp`. Choisir le fournisseur = variables d'environnement seulement, aucun code.
@@ -21,13 +21,13 @@ Méthode : recherche de code GitHub (résultats possiblement incomplets, à comp
 | Zone | Fichier | Impact si `email` est NULL | Action prévue |
 |---|---|---|---|
 | Session | `services/accounts.js` `sessionUser`, `me` | renvoie `email: null` | front à adapter |
-| Inscription | `accounts.js` `register` | `on conflict (email)`, liste noire EMAIL, validation obligatoire | réécrire (e-mail facultatif, @identifiant, numéro) |
-| Connexion | `accounts.js` `login` | recherche par e-mail seulement | résoudre @identifiant / numéro vérifié / e-mail |
+| Inscription | `accounts.js` `register` | e-mail obligatoire avant TASK-019 | modifié sur la branche : `username` accepté ; exigé lorsque l'e-mail est absent. Compatibilité conservée pour les anciens clients qui inscrivent encore par e-mail seul ; le nouvel écran demandera l'identifiant. Numéro toujours géré par le parcours de vérification distinct |
+| Connexion | `accounts.js` `login` | recherche par e-mail seulement | modifié sur la branche : @identifiant, e-mail, numéro déjà vérifié par SMS ; réponse générique |
 | Mot de passe oublié | `accounts.js` `requestPasswordReset` | exige un e-mail valide | étendre au SMS (numéro vérifié par SMS) |
 | Google | `accounts.js` `loginWithGoogle`, `linkGoogle` | compare les e-mails | inchangé (Google fournit un e-mail), à tester |
-| MFA par e-mail | `services/mfa.js` | refuse déjà « aucune adresse e-mail » | rien |
-| Notifications | `lib/notifier.js` | `u.email` lu si `email_enabled` | garde : pas d'envoi si NULL |
-| Bulletin | `services/stats.js` | `select u.email` des abonnés | filtrer `email is not null` |
+| MFA par e-mail | `services/mfa.js` | refuse déjà « aucune adresse e-mail » avec message explicite | aucun changement nécessaire : destination() protège déjà le cas NULL |
+| Notifications | `lib/notifier.js` | risque d'appel fournisseur avec `to: null` | garde `u.email` ajoutée sur la branche |
+| Bulletin | `services/stats.js` | abonnés sans adresse potentiellement sélectionnés | filtre `email is not null` ajouté sur la branche |
 | Paiement | `services/payments.js` `startWithProvider` | passe `email` au fournisseur | vérifier si CinetPay/PayDunya l'exigent |
 | Listes équipe | `user-center.js`, `star-badge.js`, `premium-requests.js`, `requests-hub.js`, `public/js/owner/v-mfa.js` | affichage vide | afficher « — » |
 | Front compte | `public/js/pages/account.js` | `S.user.email` affiché | afficher @identifiant ou numéro |

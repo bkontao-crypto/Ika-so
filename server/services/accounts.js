@@ -237,47 +237,49 @@ export function createAccounts(ctx) {
     requirePermission,
     audit,
 
-    async register({ name, email, password, acceptTerms, dataConsent }) {
+    async register({ name, email, username, password, acceptTerms, dataConsent }) {
       if (acceptTerms !== true) throw badRequest("Vous devez accepter les conditions d'utilisation et la politique de confidentialité.");
       const cleanName = String(name ?? "").trim().slice(0, 120);
-      const cleanEmail = String(email ?? "").trim().toLowerCase();
+      const cleanEmail = String(email ?? "").trim().toLowerCase() || null;
+      const cleanUsername = String(username ?? "").trim().replace(/^@/, "").toLowerCase() || null;
       const pass = String(password ?? "");
       if (cleanName.length < 2) throw badRequest("Indiquez votre nom.");
-      if (cleanEmail.length > 254 || !EMAIL.test(cleanEmail)) throw badRequest("Adresse e-mail invalide.");
-      if (pass.length < 8 || pass.length > 200) {
-        throw badRequest("Le mot de passe doit contenir au moins 8 caractères.");
-      }
-      await assertNotBlacklisted(db, "EMAIL", cleanEmail);
+      if (!cleanEmail && !cleanUsername) throw badRequest("Indiquez un @identifiant ou une adresse e-mail.");
+      if (cleanUsername && !/^[a-z0-9_]{3,24}$/.test(cleanUsername)) throw badRequest("L'identifiant doit contenir de 3 à 24 caractères : lettres, chiffres ou _.");
+      if (cleanEmail && (cleanEmail.length > 254 || !EMAIL.test(cleanEmail))) throw badRequest("Adresse e-mail invalide.");
+      if (pass.length < 8 || pass.length > 200) throw badRequest("Le mot de passe doit contenir au moins 8 caractères.");
+      if (cleanEmail) await assertNotBlacklisted(db, "EMAIL", cleanEmail);
       const id = newId("u");
       const rows = await db.query(
-        `insert into ika_users (id, email, name, password_hash, terms_version, terms_accepted_at) values ($1, $2, $3, $4, $5, now())
-         on conflict (email) do nothing returning id`,
-        [id, cleanEmail, cleanName, await hashPassword(pass), LEGAL_VERSION],
+        `insert into ika_users (id, email, username, name, password_hash, terms_version, terms_accepted_at) values ($1, $2, $3, $4, $5, $6, now())
+         on conflict do nothing returning id`,
+        [id, cleanEmail, cleanUsername, cleanName, await hashPassword(pass), LEGAL_VERSION],
       );
-      if (!rows[0]) throw conflict("Un compte existe déjà avec cet e-mail.");
+      if (!rows[0]) throw conflict("Cet identifiant ou cette adresse e-mail est déjà utilisé(e).");
       await ensureProfile(id);
       await recordSignupConsent(id, dataConsent);
-      return { token: await createSession(id, "REGISTER"), user: { id, email: cleanEmail, name: cleanName } };
+      return { token: await createSession(id, "REGISTER"), user: { id, email: cleanEmail, username: cleanUsername, name: cleanName } };
     },
 
-    async login({ email, password }) {
-      const cleanEmail = String(email ?? "").trim().toLowerCase();
+    async login({ email, identifier, password }) {
+      const raw = String(identifier ?? email ?? "").trim();
+      const key = raw.replace(/^@/, "").toLowerCase();
+      const phone = normalizePhone(raw);
       const rows = await db.query(
-        "select id, email, name, password_hash, has_password from ika_users where email = $1",
-        [cleanEmail],
+        `select distinct u.id, u.email, u.username, u.name, u.password_hash, u.has_password
+         from ika_users u left join ika_profiles p on p.user_id = u.id
+         where lower(coalesce(u.username, '')) = $1
+            or lower(coalesce(u.email, '')) = $2
+            or ($3::text is not null and p.phone = $3 and p.phone_verified_at is not null and p.phone_channel = 'SMS')
+         limit 2`,
+        [key, raw.toLowerCase(), phone],
       );
-      const user = rows[0];
-      // Même durée de calcul, que l'e-mail existe ou non.
+      const user = rows.length === 1 ? rows[0] : null;
       const ok = await verifyPassword(String(password ?? ""), user ? user.password_hash : DUMMY_HASH);
-      if (!user || !ok || user.has_password === false) throw unauthorized("E-mail ou mot de passe incorrect.");
+      if (!user || !ok || user.has_password === false) throw unauthorized("Identifiant ou mot de passe incorrect.");
       const profile = await ensureProfile(user.id);
-      if (profile.account_status === "BANNED") {
-        throw forbidden(`Ce compte est bloqué.${profile.status_reason ? ` Motif : ${profile.status_reason}` : ""}`);
-      }
-      return {
-        token: await createSession(user.id),
-        user: { id: user.id, email: user.email, name: user.name },
-      };
+      if (profile.account_status === "BANNED") throw forbidden(`Ce compte est bloqué.${profile.status_reason ? ` Motif : ${profile.status_reason}` : ""}`);
+      return { token: await createSession(user.id), user: { id: user.id, email: user.email, username: user.username, name: user.name } };
     },
 
     /** Lie Google à un compte DÉJÀ connecté (preuve : mot de passe ou session). Même adresse e-mail exigée. */
@@ -444,7 +446,7 @@ export function createAccounts(ctx) {
     async sessionUser(token) {
       if (!token || typeof token !== "string" || token.length > 200) return null;
       const rows = await db.query(
-        `select u.id, u.email, u.name from ika_sessions s join ika_users u on u.id = s.user_id
+        `select u.id, u.email, u.username, u.name from ika_sessions s join ika_users u on u.id = s.user_id
          where s.token_hash = $1 and s.expires_at > now()`,
         [sha256(token)],
       );

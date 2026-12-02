@@ -7,6 +7,7 @@ import { CONSENT_SERVICES_KEY, normalizeConsentServices, publicConsentServices }
 import { Router } from "express";
 import { AppError, forbidden } from "../lib/errors.js";
 import { sha256 } from "../lib/security.js";
+import { normalizePhone } from "../lib/rules.js";
 import { clean, readDraft } from "../lib/web.js";
 import { formatReceiptEmail } from "../lib/receipt-email.js";
 import { ficheHtml } from "../lib/fiche.js";
@@ -98,9 +99,11 @@ export function buildRoutes({ services, config, limiter, logger, counters, requi
 
   router.post("/auth/login", async (req, res) => {
     limiter.hit(`auth:${req.ip}`, 10, 10 * 60_000);
-    // Frein par compte (en plus du frein par adresse) : 5 échecs en 15 minutes sur un même e-mail,
+    // Frein par compte (en plus du frein par adresse) : 5 échecs en 15 minutes sur un même identifiant normalisé,
     // même si les essais viennent d'adresses différentes. L'e-mail inconnu compte pareil : rien ne révèle si le compte existe.
-    const failKey = `loginfail:${sha256(String(req.body?.email ?? "").trim().toLowerCase().slice(0, 200))}`;
+    const loginIdentifier = String(req.body?.identifier ?? req.body?.email ?? "").trim();
+    const normalizedLoginIdentifier = normalizePhone(loginIdentifier) ?? loginIdentifier.replace(/^@/, "").toLowerCase();
+    const failKey = `loginfail:${sha256(normalizedLoginIdentifier.slice(0, 200))}`;
     limiter.check(failKey, 5, LOGIN_FAIL_WINDOW_MS);
     let result;
     try {
