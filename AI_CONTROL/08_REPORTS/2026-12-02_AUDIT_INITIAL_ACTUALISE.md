@@ -448,6 +448,17 @@ Le propriétaire valide Option A : un ADMIN consulte et traite uniquement les do
 
 Aucun point ci-dessus n'autorise implicitement l'exécution des corrections.
 
+## §13.18 — Matrice HTTP ciblée Premium / Badge / hub
+
+Date : 2026-12-02. Ajout de `test/p0-security-http.test.js`.
+
+- Les appels HTTP `GET /staff/premium-requests` et `GET /staff/star-badge-requests` sont testés avec le véritable `ownerDelegations.gate` et des rôles USER, MODERATOR, ADMIN sans délégation, ADMIN délégué (payments + trust) et SUPERADMIN.
+- Les refus sont vérifiés pour USER, MODERATOR et ADMIN sans délégation ; les accès sont vérifiés pour ADMIN délégué et SUPERADMIN. Les services de revue ont en plus leurs tests unitaires de garde interne ADMIN/SUPERADMIN.
+- Le vrai service `requests-hub` est testé pour confirmer que les demandes Agence et Premium n'apparaissent qu'aux comptes ayant la délégation correspondante ou au SUPERADMIN ; le MODERATOR n'obtient que les sections permises par le module moderation.
+- Les notifications de demandes Premium sont vérifiées : seuls ADMIN explicitement délégué au module payments et SUPERADMIN sont destinataires, pas MODERATOR ni ADMIN non délégué.
+- Workflow GitHub Actions `tests` #2448, commit `b753ce4e3e0e1d216f736ad89e1bee7b7bd94682` : `npm ci` réussi, `npm run stamp-sw:check` réussi, `npm test` = 856 pass, 0 fail, 0 skipped. Les trois nouveaux tests HTTP sont visibles comme réussis dans les logs (tests 516–518).
+- Portée limitée : cette matrice couvre les routes critiques Premium/Badge/hub et les notifications associées ; elle ne remplace pas la matrice complète route→service→permission pour les 215 routes staff, ni les tests HTTP dédiés aux paiements, remboursements, accès aux pièces, sanctions et états de compte restreints/bannis.
+
 ## §13.17 — Exécution initiale des corrections P0 autorisées
 
 Date : 2026-12-02. Autorisation du propriétaire : « autorise les corrections P0 d’IKA SÔ sur une branche dédiée, sans fusion ni déploiement. »
