@@ -63,6 +63,12 @@ Cet inventaire ne couvre que `server/routes/index.js`. Il ne prétend pas recens
 - Les changements de pondérations, diffusions, statuts de visites et rapports d'administration exigent `owner.stats`.
 - Les paramètres de monétisation exigent `economie.modules`, le catalogue produits `economie.produits`, et les changements de prix `economie.tarifs`.
 - Les services de partenaires contrôlent `contenu.gerer`.
+- Les 48 routes rattachées à `stats` contrôlées dans ce lot vérifient `owner.stats` pour les actions de gestion (offres, sauvegardes et vérifications, réglages globaux, logo, pages légales, SEO, newsletters, langues, catégories, réclamations, incidents, campagnes et exports) ; les vues d'analytique annonceur utilisent `analytics.read`. Les rapports PDF réutilisent une méthode de lecture protégée.
+- Les plans de boost : lecture ADMIN, modification SUPERADMIN. Les alertes sauvegardées et leur suspension exigent ADMIN.
+- Le centre de parrainage utilise `economie.partenaires`, `economie.tarifs` et `economie.commissions` selon l'opération ; l'interrupteur du journal des commissions exige une confirmation explicite.
+- Les abonnements d'agence utilisent `economie.produits` ; les commandes `economie.paiements` et les demandes de remboursement `economie.remboursements`.
+- Le centre des activations, l'octroi Premium administratif et la gestion des pays/quartiers exigent SUPERADMIN.
+- La modération des images de profils, avis, commentaires et signalements utilisateurs exige `moderation.review` et les motifs requis sont journalisés.
 - Les opérations de sauvegarde, paramètres globaux, journal de sécurité et exports Owner Center contrôlent les permissions/rangs Owner requis dans leurs services.
 
 Ces points sont des vérifications ciblées de services et non une attestation de couverture exhaustive des 215 routes.
