@@ -90,7 +90,9 @@ test("contrôle des produits du catalogue", () => {
 test("catégories de comptes, dont « Propriétaire professionnel »", () => {
   assert.deepEqual(resolveCategories({}), ["STANDARD"]);
   assert.deepEqual(resolveCategories({ advertiser: true }), ["ADVERTISER"]);
-  assert.deepEqual(resolveCategories({ displayRole: "Agence immobilière", advertiser: true }), ["AGENCY"]);
+  assert.deepEqual(resolveCategories({ displayRole: "Agence immobilière", advertiser: true }), ["STANDARD"], "déclaration seule");
+  assert.deepEqual(resolveCategories({ displayRole: "Agence immobilière", advertiser: true, agencyApproved: true }), ["STANDARD"], "approbation seule sans justificatif");
+  assert.deepEqual(resolveCategories({ displayRole: "Agence immobilière", advertiser: true, agencyApproved: true, agencyVerified: true }), ["AGENCY"], "approbation et justificatif accepté");
   assert.deepEqual(resolveCategories({ displayRole: PRO_OWNER_ROLE, advertiser: true }), ["PRO_OWNER"]);
   assert.deepEqual(resolveCategories({ displayRole: "Démarcheur mandaté", advertiser: true }), ["ADVERTISER"]);
   assert.deepEqual(resolveCategories({ premiumUntil: "2027-01-01", staffRole: "ADMIN" }, NOW), ["STANDARD", "PREMIUM", "ADMIN"]);
