@@ -31,7 +31,7 @@ test("une demande a un identifiant aléatoire (pas de collision dans la même mi
   const db = fakeDb();
   const svc = createAdvertiserApplications({ db, accounts: staffAccounts() });
   const a = await svc.submit("u1", { type: "PARTICULIER" });
-  const b = await svc.submit("u2", { type: "AGENCE", agencyName: "X" });
+  const b = await svc.submit("u2", { type: "AGENCE", agencyName: "Agence X" });
   assert.notEqual(a.id, b.id);
   assert.match(a.id, /^app_[0-9a-f-]{36}$/);
 });
