@@ -26,7 +26,8 @@ test("Une demande en cours reste prioritaire sur un ancien dossier Agence vérif
     { type: "AGENCE", status: "APPROVED", agency_proof_status: "ACCEPTED" },
   ]);
   assert.equal(state.pending?.status, "PENDING");
-  assert.equal(state.verified?.status, "APPROVED");
+  assert.equal(state.verified, undefined);
+  assert.equal(state.latest?.status, "PENDING");
 });
 
 test("Une demande AGENCE plus récente refusée neutralise un ancien dossier vérifié", () => {
