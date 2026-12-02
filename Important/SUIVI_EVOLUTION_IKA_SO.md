@@ -358,7 +358,7 @@ Preuve : fichiers livrés.
 **Modifications sur la branche dédiée `fix/p0-security-2026-12-02` :**
 - La catégorie AGENCY exige le cumul de la demande AGENCE approuvée et de `agency_verified_at` non nul ; le rôle affiché seul ne suffit plus.
 - L'approbation d'une demande AGENCE exige `trust.agency_badge` et un justificatif accepté ; un MODERATOR ne peut pas valider l'agence.
-- L'envoi d'un nouveau RCCM invalide l'ancienne vérification jusqu'au contrôle du nouveau document ; un ancien justificatif ne peut pas réactiver le badge si un RCCM plus récent existe.
+- Mesure conservatoire en attente d'arbitrage propriétaire avant fusion : l'envoi d'un nouveau RCCM invalide l'ancienne vérification jusqu'au contrôle du nouveau document ; un ancien justificatif ne peut pas réactiver le badge si un RCCM plus récent existe.
 - L'interface du candidat affiche l'état du RCCM et indique que les fonctionnalités professionnelles restent verrouillées.
 - Tests ajoutés pour les catégories, l'approbation agence, le remplacement de RCCM et l'accès HTTP aux formules agence.
 - Les demandes Premium au titre d'une agence, le centre de contrôle Premium, les imports CSV/XLSX, les profils publics, les fiches annonces, l'annuaire/SEO et les règles de contact centralisé vérifient également la catégorie AGENCY complète ; les badges publics ne sont pas affichés avant les deux validations.
