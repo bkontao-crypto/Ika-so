@@ -94,7 +94,7 @@ Activer exige `confirm: true` (sinon 400). Chaque changement est inscrit dans `i
 
 ## 7. Permissions
 
-`economie.modules`, `economie.revenus`, `economie.paiements`, `economie.tarifs`, `economie.produits`, `economie.commissions`, `economie.retraits`, `economie.remboursements`, `economie.partenaires`, `economie.campagnes`, `economie.rapports` — réservées au SUPERADMIN et non délégables (politique P0, migration 108).
+`economie.modules`, `economie.revenus`, `economie.paiements`, `economie.tarifs`, `economie.produits`, `economie.commissions`, `economie.retraits`, `economie.remboursements`, `economie.partenaires`, `economie.campagnes`, `economie.rapports` — réservées au SUPERADMIN et non délégables (politique P0, migration 117).
 
 ## 8. Phases suivantes (rappel)
 
