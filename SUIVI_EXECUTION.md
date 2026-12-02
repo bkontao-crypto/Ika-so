@@ -303,3 +303,12 @@ Lire la CI du HEAD `8569f86`, corriger les derniers écarts, puis effectuer une 
 - La règle est inscrite dans `CAHIER_DES_CHARGES.md` (version 1.1) et dans le cahier d'ordonnance via un addendum.
 - L'écran `advertiser-apply.js` présente le statut RCCM et indique le blocage des fonctions professionnelles ; le service `listMine` renvoie le statut du dernier justificatif sans exposer le fichier. Tests de contrat ajoutés.
 - À vérifier encore : recette navigateur et refus HTTP par rôle sur les routes professionnelles. Aucun contrôle de production, SMS réel ni validation juridique n'est revendiqué.
+
+
+## Complément du 2 décembre 2026 — affichage du statut Agence P0-05
+
+- Correction de l'état visible du dossier : une demande Agence approuvée sans RCCM accepté reste affichée « Agence — En attente de vérification » ; un RCCM accepté sans approbation de la demande ne débloque pas l'agence ; le message « Agence vérifiée » n'apparaît qu'après les deux validations.
+- Logique d'affichage isolée dans public/js/agency-application-state.js et couverte par test/agency-application-state.test.js (4 scénarios : attente de RCCM, validation complète, justificatif seul, priorité à une demande en cours).
+- La protection serveur reste la source de vérité : account-category.js exige approbation + justificatif accepté ; les API professionnelles restent refusées avant ces deux validations.
+- Contrôles : CI #2471 réussie (861/861) sur le commit antérieur bee4940f. Le commit actuel inclut de nouveaux changements d'interface/tests ; sa CI doit être vérifiée séparément. Aucun test navigateur/Android exécuté dans cette étape.
+- Aucun merge, déploiement, migration réelle, accès Neon/Render ou production.
