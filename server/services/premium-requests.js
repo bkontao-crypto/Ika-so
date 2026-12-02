@@ -16,6 +16,10 @@ const stepNo = (v) => { const n = Math.floor(Number(v)); if (!STEPS[n]) throw ba
 const cleanPhone = (v) => String(v ?? "").replace(/[^\d+]/g, "").slice(0, 20);
 
 export function createPremiumRequests({ requestsHub, db, accounts, notify, superadminSettings, moderationAudit, payments, rules = null, modules = null }) {
+  // Toutes les opérations de traitement Premium sont réservées au SUPERADMIN.
+  async function requirePremiumStaff(staffId) {
+    return accounts.requireStaff(staffId, "SUPERADMIN");
+  }
   /** Conditions applicables à UN compte : conditions officielles du superadmin moins les exceptions actives tracées sur ce compte. */
   async function conditions(userId, q = db) {
     const official = rules ? await rules.official() : normalizeRules(null);
@@ -136,7 +140,7 @@ export function createPremiumRequests({ requestsHub, db, accounts, notify, super
     },
 
     /** Valide une étape (1 étude, 2 vérification, 3 confirmation). Les étapes sont indépendantes ; chaque validation est tracée à la personne. */
-    async completeStep(staffId, requestId, step, { note } = {}) {
+    async completeStep(staffId, requestId, step, { note } = {}) {\n      await requirePremiumStaff(staffId);
       const n = stepNo(step);
       const why = String(note ?? "").trim().slice(0, 300);
       return db.transaction(async (tx) => {
@@ -157,7 +161,7 @@ export function createPremiumRequests({ requestsHub, db, accounts, notify, super
     },
 
     /** Retire la validation d'une étape (erreur de saisie, élément nouveau) : motif obligatoire, tracé. */
-    async undoStep(staffId, requestId, step, { note } = {}) {
+    async undoStep(staffId, requestId, step, { note } = {}) {\n      await requirePremiumStaff(staffId);
       const n = stepNo(step);
       const why = String(note ?? "").trim().slice(0, 300);
       if (why.length < 3) throw badRequest("Indiquez pourquoi vous retirez cette validation (3 caractères au moins).");
@@ -173,7 +177,7 @@ export function createPremiumRequests({ requestsHub, db, accounts, notify, super
     },
 
     /** Valide une étape du suivi de remboursement. Indépendantes ; la 3e validée clôt le suivi et notifie l'annonceur (décision finale). */
-    async completeRefundStep(staffId, refundId, step, { note } = {}) {
+    async completeRefundStep(staffId, refundId, step, { note } = {}) {\n      await requirePremiumStaff(staffId);
       const n = refundStepNo(step);
       const why = String(note ?? "").trim().slice(0, 300);
       return db.transaction(async (tx) => {
@@ -194,7 +198,7 @@ export function createPremiumRequests({ requestsHub, db, accounts, notify, super
     },
 
     /** Retire la validation d'une étape de remboursement (suivi encore ouvert) : motif obligatoire, tracé. */
-    async undoRefundStep(staffId, refundId, step, { note } = {}) {
+    async undoRefundStep(staffId, refundId, step, { note } = {}) {\n      await requirePremiumStaff(staffId);
       const n = refundStepNo(step);
       const why = String(note ?? "").trim().slice(0, 300);
       if (why.length < 3) throw badRequest("Indiquez pourquoi vous retirez cette validation (3 caractères au moins).");
@@ -210,7 +214,7 @@ export function createPremiumRequests({ requestsHub, db, accounts, notify, super
     },
 
     /** Approuve (1 à maxMois mois, ajoutés au Premium en cours) ou refuse. */
-    async decide(staffId, requestId, { action, months, note } = {}) {
+    async decide(staffId, requestId, { action, months, note } = {}) {\n      await requirePremiumStaff(staffId);
       const p = await policy();
       const why = String(note ?? "").trim().slice(0, 300);
       return db.transaction(async (tx) => {
