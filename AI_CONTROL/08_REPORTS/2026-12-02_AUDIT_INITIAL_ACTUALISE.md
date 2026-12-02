@@ -158,6 +158,15 @@ Les fusions ci-dessus sont des événements GitHub constatés ; ce rapport ne le
 - La porte MFA comporte toujours un choix fail-open documenté dans la méthode `staffGate` : sans clé, le personnel n'est pas bloqué. Le risque dépend donc de la présence réelle de la clé en production, non consultée.
 - La cartographie historique du 11/11 et l'introduction de `docs/etape-1/MATRICE_DROITS.md` décrivent les permissions nommées comme non branchées ; le code actuel les utilise dans de nombreux services et la suite permissions-db les teste. Le commentaire de `server/lib/permissions.js` affirmant que les codes de la migration 065 ne sont pas en base est également périmé. La nouvelle cartographie du 02/12 doit être la référence de lecture pour cet audit, tout en restant incomplète sur les 138 délégations de routes.
 
+## 9 quater. Contrôle des migrations de sponsoring et du démarrage
+
+- `server/index.js` appelle `migrate(db)` avant de construire les services et d'ouvrir le serveur. Une mise en production peut donc appliquer les migrations en attente au démarrage ; l'état réellement appliqué sur Neon n'a pas été consulté.
+- `server/migrate.js` trie les fichiers SQL par nom, enregistre les migrations dans `_migrations`, applique chaque fichier dans une transaction et utilise `pg_advisory_xact_lock(727001)` avec une seconde vérification sous verrou. Une erreur est annotée avec le nom du fichier et interrompt le démarrage.
+- Migration 115 : ajout des champs de pause et durée cumulée. Son retour arrière refuse de supprimer les colonnes si une campagne possède déjà un historique de pause.
+- Migration 116 : ajout de `pause_reason` et de la table `ika_campaign_automation_events`. Son retour arrière refuse si l'historique d'automatisation existe ou si une campagne porte une cause de pause automatique.
+- Ces retours arrière protègent les données métier déjà utilisées. Ils ne prouvent pas que les migrations ont été appliquées en production ni que les scripts ont été exécutés.
+- La migration 114 mentionnée dans les suivis précédents n'a pas été vérifiée dans cette sous-revue, car son nom de fichier exact n'a pas été retrouvé par les chemins tentés. Son contenu et son script de retour arrière restent à retrouver dans l'inventaire complet des migrations.
+
 ## 10. Limites de cet audit
 
 Non réalisés dans cette session :
