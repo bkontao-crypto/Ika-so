@@ -66,6 +66,14 @@ Source : `ETAT_REPRISE_AGENT.md`, section 3 (points ouverts de la Phase 4, de la
 - CI #2448 : 856 tests réussis, 0 échec, 0 ignoré ; npm ci et stamp-sw:check réussis.
 - Reste à étendre aux 215 routes staff, notamment paiements, remboursements, pièces privées, sanctions et comptes restreints/bannis.
 
+### TASK-022 — Complément P0-08 restauration (2026-12-02)
+
+- Le script `restore-check.sh` vérifie maintenant l'hôte, la base d'administration et un marqueur de base unique avant toute création de base temporaire.
+- Il affiche les volumes utilisateurs/profils/annonces/justificatifs/fichiers après restauration.
+- Tests simulés de refus hôte/marqueur et de parcours de restauration ajoutés ; test PostgreSQL migration 117 + rollback exact ajouté.
+- CI #2470 : 861 pass, 0 fail, 0 skipped ; aucune restauration réelle exécutée.
+- Reste : préparer une instance jetable réelle et exécuter un cycle sauvegarde/restauration contrôlé avant de clôturer P0-08.
+
 ## TASK-022 — Corrections P0 sécurité (autorisée le 2026-12-02)
 
 - Statut : EN COURS — PR #134 en brouillon.
