@@ -45,6 +45,7 @@ export async function loginPage() {
   let otpPhone = "";
   let otpMessage = "";
   let working = false;
+  let usernameManuallyEdited = false;
   const root = h("div", { class: "ika-auth-page" });
 
   const goNext = () => go(next);
@@ -135,6 +136,37 @@ export async function loginPage() {
       card.append(form,
         h("p", { class: "ika-auth-footnote" }, "Le numéro de téléphone peut être vérifié par SMS depuis votre compte. Seul un numéro vérifié par SMS permet la récupération par téléphone."));
     } else {
+      let suggestionIndex = 0;
+      const nameField = input("Nom complet", "name", {
+        type: "text", autocomplete: "name", placeholder: "Votre nom et prénom", required: true,
+        onInput: (event) => { if (!usernameManuallyEdited) applyUsernameSuggestion(event.target.value, false); }
+      });
+      const usernameInput = h("input", {
+        id: "ika-auth-username", class: "ika-auth-input", name: "username", type: "text",
+        autocomplete: "username", placeholder: "moussa_bko", minlength: "3", maxlength: "24",
+        required: true, onInput: () => { usernameManuallyEdited = true; }
+      });
+      const applyUsernameSuggestion = (fullName, manual = true) => {
+        const base = String(fullName || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "")
+          .toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_+|_+$/g, "").slice(0, 18);
+        const suffixes = ["_bko", "_ml", "_immo", "223", "_pro"];
+        const samples = ["moussa_bko", "aminata_ml", "ibrahim_immo", "fatoumata223", "sekou_bamako"];
+        const candidate = base.length >= 3
+          ? `${base}${suffixes[suggestionIndex++ % suffixes.length]}`.slice(0, 24)
+          : samples[suggestionIndex++ % samples.length];
+        usernameInput.value = candidate;
+        if (manual) usernameManuallyEdited = true;
+      };
+      const usernameField = h("div", { class: "ika-auth-field" },
+        h("div", { class: "ika-auth-field-head" },
+          h("label", { for: "ika-auth-username" }, "Identifiant unique (@)"),
+          h("button", { type: "button", class: "ika-auth-suggest", onClick: () => {
+            const fullName = String(nameField.querySelector("input")?.value ?? "");
+            applyUsernameSuggestion(fullName, true);
+          } }, "✧ Suggérer")),
+        h("div", { class: "ika-auth-username-wrap" },
+          h("span", { "aria-hidden": "true" }, "@"), usernameInput),
+        h("small", { class: "ika-auth-username-help" }, "Choisissez une suggestion ou saisissez votre propre identifiant. L’unicité sera vérifiée lors de la création du compte."));
       const form = h("form", { class: "ika-auth-form", onSubmit: async (event) => {
         event.preventDefault();
         if (working) return;
@@ -174,8 +206,8 @@ export async function loginPage() {
           if (S.user) { step = "otp"; draw(); }
         } finally { working = false; }
       } },
-        input("Nom complet", "name", { type: "text", autocomplete: "name", placeholder: "Votre nom et prénom", required: true }),
-        input("Identifiant unique (@)", "username", { type: "text", autocomplete: "username", placeholder: "@exemple_bko", minlength: "3", maxlength: "24", required: true }),
+        nameField,
+        usernameField,
         input("Téléphone malien (+223)", "phone", { type: "tel", autocomplete: "tel", placeholder: "+223 70 00 00 00", required: true }),
         input("Adresse e-mail (facultatif)", "email", { type: "email", autocomplete: "email", placeholder: "vous@exemple.com" }),
         passwordInput("Mot de passe (8 caractères minimum)", "password", "new-password"),

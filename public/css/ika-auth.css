@@ -76,3 +76,13 @@ body:has(.ika-auth-page) { background: #061810; }
 @media(max-width:900px) { .ika-auth-layout { grid-template-columns:1fr; width:min(650px,calc(100% - 32px)); padding:28px 0 44px; } .ika-auth-hero { gap:17px; } .ika-auth-hero h1 { font-size:34px; } .ika-auth-features { grid-template-columns:1fr; } .ika-auth-coverage { display:none; } }
 @media(max-width:560px) { .ika-auth-topbar { min-height:62px; padding:8px 14px; } .ika-auth-logo { width:40px; height:40px; } .ika-auth-brand-text strong { font-size:17px; } .ika-auth-home-link { display:none; } .ika-auth-language { display:none; } .ika-auth-layout { width:calc(100% - 24px); padding:20px 0 34px; } .ika-auth-hero h1 { font-size:29px; letter-spacing:-1px; } .ika-auth-hero-intro { font-size:13px; } .ika-auth-feature { padding:12px; } .ika-auth-card { padding:21px 17px; border-radius:20px; } .ika-auth-card-heading h2 { font-size:20px; } }
 @media(prefers-reduced-motion:no-preference) { .ika-auth-card { animation:ikaAuthEnter .25s ease both; } @keyframes ikaAuthEnter { from { opacity:0; transform:translateY(6px); } to { opacity:1; transform:translateY(0); } } }
+
+/* Suggestion d'identifiant — alignée sur la maquette d'inscription. */
+.ika-auth-field-head { display:flex; align-items:center; justify-content:space-between; gap:10px; }
+.ika-auth-field-head label { color:var(--auth-ink); font-size:12px; font-weight:700; }
+.ika-auth-suggest { display:inline-flex; align-items:center; gap:5px; padding:4px 2px; border:0; background:transparent; color:var(--auth-gold); font-size:11px; font-weight:800; cursor:pointer; }
+.ika-auth-suggest:hover { color:var(--auth-green); }
+.ika-auth-username-wrap { position:relative; display:flex; align-items:center; }
+.ika-auth-username-wrap > span { position:absolute; left:14px; z-index:1; color:var(--auth-green); font-size:15px; font-weight:800; pointer-events:none; }
+.ika-auth-username-wrap .ika-auth-input { padding-left:32px; }
+.ika-auth-username-help { color:var(--auth-muted); font-size:10px; line-height:1.5; font-weight:500; }
