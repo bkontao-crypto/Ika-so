@@ -2,15 +2,15 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { createPremiumRequests } from "../server/services/premium-requests.js";
 
-function build(rows = []) {
+function build(rows = [], categories = []) {
   const calls = [];
   const db = { async query(sql, params) { calls.push({ sql, params }); if (/select id from ika_premium_requests/.test(sql)) return []; if (/returning id/.test(sql)) return rows; return []; } };
-  const svc = createPremiumRequests({ db, accounts: { requireActive: async () => {}, requireVerifiedPhone: async () => {} }, notify: null, superadminSettings: null, moderationAudit: null, payments: { onlineOpen: async () => false } });
+  const svc = createPremiumRequests({ db, accounts: { requireActive: async () => {}, requireVerifiedPhone: async () => {} }, notify: null, superadminSettings: null, moderationAudit: null, payments: { onlineOpen: async () => false }, monetization: { categoriesOf: async () => categories } });
   return { svc, calls };
 }
-const ok = { months: 1, accountType: "AGENCY", phone: "76 00 00 00", message: " Bonjour ", acceptTerms: true };
+const ok = { months: 1, accountType: "INDIVIDUAL", phone: "76 00 00 00", message: " Bonjour ", acceptTerms: true };
 
-test("demande Premium : champs obligatoires contrôlés côté serveur", async () => {
+test("demande Premium Agence : interdite tant que le compte n’a pas la catégorie AGENCY vérifiée", async () => {\n  const agency = { ...ok, accountType: "AGENCY" };\n  await assert.rejects(build().svc.create("u1", agency), /vérifié et approuvé/);\n  await assert.doesNotReject(build([], ["AGENCY"]).svc.create("u1", agency));\n});\ntest("demande Premium : champs obligatoires contrôlés côté serveur", async () => {
   const { svc } = build();
   await assert.rejects(svc.create("u1", { ...ok, accountType: "X" }), /type de compte/);
   await assert.rejects(svc.create("u1", { ...ok, phone: "12" }), /téléphone/);
