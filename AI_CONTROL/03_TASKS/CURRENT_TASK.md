@@ -12,3 +12,11 @@
 - Exclusions strictes : aucune fusion ; aucun déploiement ; aucune exécution de migration réelle ; aucun accès/changement Neon, Render ou production ; aucune activation commerciale ; aucune opération réelle de sauvegarde/restauration.
 - CI : workflow #2471 réussi sur le commit de code/tests bee4940f227f4e20278e1764f1ac03324a28f0d7 (861 tests). Ce résultat ne couvre pas les commits UI/tests ajoutés ensuite. Vérifier le workflow du head courant avant toute conclusion.
 - À poursuivre : vérifier la CI du dernier head ; achever la matrice HTTP des 215 routes staff ; confirmer les états d'accès historiques Superadmin ; vérifier la présence opérationnelle de MFA_ENCRYPTION_KEY sans consulter de secrets ; préparer la recette navigateur/Android et la restauration jetable. Les validations APDP/juridiques restent hors de cette tâche.
+
+## Mise à jour P0-05 — extension des gardes Agence (02/12/2026)
+- Les formules et abonnements agence sont refusés si la catégorie AGENCY n'est pas calculée côté serveur après double validation.
+- L'import professionnel CSV/XLSX vérifie maintenant aussi la catégorie AGENCY ; l'interface ne peut pas contourner ce contrôle. Le test HTTP couvre les routes /me/agency-plans et /me/import.
+- Un nouveau dépôt RCCM efface le statut de vérification précédent jusqu'à examen ; seul le justificatif le plus récent peut être accepté pour rétablir la vérification. Tests dédiés de remplacement et d'ordre des pièces ajoutés.
+- Les demandes AGENCE ne peuvent être approuvées qu'avec trust.agency_badge et agency_verified_at non nul ; les MODERATOR restent exclus de cette décision.
+- CI sur le head avant cette mise à jour documentaire : deux exécutions du workflow tests en cours. Consulter le résultat final avant de déclarer la correction vérifiée.
+- Reste : revue des autres usages de display_role, tests HTTP plus larges sur les routes staff, recette navigateur/Android ; aucune fusion, aucun déploiement, aucune base réelle touchée.
