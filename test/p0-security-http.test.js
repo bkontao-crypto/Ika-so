@@ -20,6 +20,13 @@ function harness({ roles, delegations = {} }) {
       }
       return { user_id: userId, staff_role: role, account_status: "ACTIVE" };
     },
+    async requirePermission(userId, permission) {
+      const role = roles[userId] ?? "USER";
+      if (role !== "SUPERADMIN") {
+        throw Object.assign(new Error("Réservé aux administrateurs."), { status: 403 });
+      }
+      return { user_id: userId, staff_role: role, permission };
+    },
   };
   const db = {
     async query(sql, params = []) {
@@ -53,6 +60,25 @@ function harness({ roles, delegations = {} }) {
     },
     starBadge: {
       async listForStaff(userId) { reached.push("badge:" + userId); return { requests: [] }; },
+    },
+    payments: {
+      async reconcile(userId) {
+        await accounts.requirePermission(userId, "payments.manage");
+        reached.push("reconcile:" + userId);
+        return {};
+      },
+      async markRefunded(userId) {
+        await accounts.requirePermission(userId, "payments.manage");
+        reached.push("refund:" + userId);
+        return { ok: true };
+      },
+    },
+    orders: {
+      async rejectRefund(userId) {
+        await accounts.requirePermission(userId, "economie.remboursements");
+        reached.push("reject-refund:" + userId);
+        return { ok: true };
+      },
     },
   }, {
     get(target, key) {
@@ -147,4 +173,35 @@ test("HTTP P0 : les notifications Premium sont envoyées seulement aux rôles av
     link: "/owner#/requests", exceptUserId: "client", module: "payments",
   });
   assert.deepEqual(h.notifications.sort(), ["delegated", "super"]);
+});
+
+
+test("HTTP P0 — Option A : rapprochement et remboursements refusés aux ADMIN, même avec délégation payments", async () => {
+  const roles = {
+    ordinary: "USER",
+    moderator: "MODERATOR",
+    admin: "ADMIN",
+    delegated: "ADMIN",
+    super: "SUPERADMIN",
+  };
+  const h = harness({ roles, delegations: { delegated: ["payments"] } });
+
+  for (const userId of ["ordinary", "moderator", "admin", "delegated"]) {
+    const reconcile = await call(h.router, "GET", "/staff/payments/reconcile", userId);
+    assert.equal(reconcile.error?.status ?? reconcile.status, 403, `${userId} ne peut pas consulter le rapprochement financier`);
+    const refund = await call(h.router, "POST", "/staff/payments/payment-1/refund", userId);
+    assert.equal(refund.error?.status ?? refund.status, 403, `${userId} ne peut pas marquer un remboursement`);
+    const reject = await call(h.router, "POST", "/staff/economy/orders/order-1/reject-refund", userId);
+    assert.equal(reject.error?.status ?? reject.status, 403, `${userId} ne peut pas décider un refus de remboursement`);
+  }
+
+  for (const [method, path, expected] of [
+    ["GET", "/staff/payments/reconcile", "reconcile:super"],
+    ["POST", "/staff/payments/payment-1/refund", "refund:super"],
+    ["POST", "/staff/economy/orders/order-1/reject-refund", "reject-refund:super"],
+  ]) {
+    const out = await call(h.router, method, path, "super");
+    assert.equal(out.error?.status ?? out.status, 200, `SUPERADMIN autorisé sur ${path}`);
+    assert.ok(h.reached.includes(expected));
+  }
 });
