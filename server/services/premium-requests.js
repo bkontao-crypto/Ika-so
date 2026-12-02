@@ -54,7 +54,7 @@ export function createPremiumRequests({ requestsHub, db, accounts, notify, super
   /** Profil certifié = agence vérifiée ou titre foncier contrôlé sur une annonce en ligne (même règle que le centre de contrôle). */
   async function isCertified(userId, q = db) {
       const r = (await q.query(
-        `select (p.agency_verified_at is not null and exists (select 1 from ika_advertiser_applications a where a.user_id = p.user_id and a.type = 'AGENCE' and a.status = 'APPROVED')) as agency,
+        `select (p.agency_verified_at is not null and coalesce((select a.status = 'APPROVED' from ika_advertiser_applications a where a.user_id = p.user_id and a.type = 'AGENCE' order by a.created_at desc limit 1), false)) as agency,
                 (select count(*)::int from ika_listings l where l.owner_id = p.user_id and l.status = 'PUBLISHED' and l.visibility <> 'HIDDEN' and (l.expires_at is null or l.expires_at > now()) and l.document_verified_at is not null) as titles
            from ika_profiles p where p.user_id = $1`, [userId]))[0];
       return Boolean(r && (r.agency || Number(r.titles) > 0));
@@ -134,7 +134,7 @@ export function createPremiumRequests({ requestsHub, db, accounts, notify, super
       await requirePremiumReviewer(staffId);
       const rows = await db.query(
         `select r.*, p.full_name as name, u.email,
-                ((p.agency_verified_at is not null and exists (select 1 from ika_advertiser_applications a where a.user_id = p.user_id and a.type = 'AGENCE' and a.status = 'APPROVED')) or exists (select 1 from ika_listings l where l.owner_id = r.user_id and l.status = 'PUBLISHED' and l.visibility <> 'HIDDEN' and (l.expires_at is null or l.expires_at > now()) and l.document_verified_at is not null)) as certified
+                ((p.agency_verified_at is not null and coalesce((select a.status = 'APPROVED' from ika_advertiser_applications a where a.user_id = p.user_id and a.type = 'AGENCE' order by a.created_at desc limit 1), false)) or exists (select 1 from ika_listings l where l.owner_id = r.user_id and l.status = 'PUBLISHED' and l.visibility <> 'HIDDEN' and (l.expires_at is null or l.expires_at > now()) and l.document_verified_at is not null)) as certified
            from ika_premium_requests r
            join ika_users u on u.id = r.user_id left join ika_profiles p on p.user_id = r.user_id
           order by (r.status = 'PENDING') desc, r.created_at desc limit 200`);
