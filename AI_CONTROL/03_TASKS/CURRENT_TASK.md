@@ -18,8 +18,8 @@
 - Sauvegarde/restauration : scripts présents ; restore-check.sh ne valide pas l'identité du cluster jetable avant de créer une base temporaire, et ne compare pas les volumes de données métier, justificatifs et médias. Aucun script n'a été exécuté.
 - Limites : aucune lecture de base de production, aucune lecture/modification Render/Neon, aucun SMS ou paiement réel, aucun déploiement.
 - Garde-fous : pas de fusion, déploiement, migration réelle, changement de paramètres ou activation commerciale sans autorisation distincte.
-- CI PR #125 : run 46830646264 réussi sur le commit documentaire `714c621f` (installation, contrôle SW, tests). Le head actuel de la PR est plus récent (`3a640a7b` avant cette mise à jour) et n'avait pas de run associé au dernier contrôle.
 - PR #125 : fusionnée dans main le 02/12/2026 à 07:15:08 UTC par le compte GitHub bkontao-crypto (action non effectuée par l'assistant). La fusion concerne uniquement 7 fichiers de documentation ; commit de fusion `ebe08fc0c7a33fdfd73967e3212929a728194699`.
-- Nouvelle branche de poursuite : `audit/phase-0-owner-delegations-2026-12-02`, PR #130 en brouillon. La revue ciblée continue sur les 138 routes déléguées et les incohérences DEC-003.
-- PR #128 ouverte en brouillon sur `audit/phase-0-services-2026-12-02` : https://github.com/bkontao-crypto/Ika-so/pull/128. Aucun run CI associé au head au dernier contrôle.
-- Prochaine étape : terminer l'audit service par service et présenter le diagnostic au propriétaire ; Phase 1 et tout changement structurel attendent la validation explicite.
+- PR #128 : fusionnée dans main le 02/12/2026 à 07:43 UTC par le compte GitHub bkontao-crypto (non effectuée par l'assistant), commit `4cac64495347b1ec2bb3d01c46a28457a22e5033`, documentation uniquement.
+- Branche de poursuite : `audit/phase-0-owner-delegations-2026-12-02`, PR #130 en brouillon. Matrices disponibles : 138 routes à garde déléguée et 77 routes à garde explicite ; la revue des services et des tests reste en cours.
+- CI PR #130 : run 46836783170 en cours au dernier contrôle ; run 46836033096 réussi sur un commit documentaire antérieur.
+- Prochaine étape : terminer l'audit des services, sauvegardes/restauration, MFA et tests d'accès, puis présenter le diagnostic au propriétaire ; Phase 1 et tout changement structurel attendent la validation explicite.
