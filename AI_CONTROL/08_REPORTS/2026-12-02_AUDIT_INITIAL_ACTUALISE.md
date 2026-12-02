@@ -504,5 +504,6 @@ Date : 2026-12-02. Autorisation du propriétaire : « autorise les corrections P
 
 ## Complément P0-19 — couverture HTTP ciblée
 - Couverture route-level ajoutée : accès aux documents Star Badge et demandes Agence, blacklist et annuaire utilisateurs. Vérification des délégations trust/agencies/users pour USER, MODERATOR, ADMIN sans délégation, ADMIN avec délégation et SUPERADMIN.
+- Le service de lecture des pièces AGENCE exige aussi trust.agency_badge au niveau métier, en plus de moderation.review et du module agencies ; un test vérifie le refus d'un MODERATOR.
 - Les tests HTTP P0 existants couvrent paiements/remboursements, Premium, Requests Hub, notifications et Star Badge.
 - La matrice exhaustive des 215 routes staff reste à exécuter ; cette couverture ciblée ne vaut pas validation exhaustive.
