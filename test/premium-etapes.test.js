@@ -19,7 +19,7 @@ function setup({ paid = false, status = "PENDING" } = {}) {
     return [];
   };
   const db = { query: q, transaction: async (fn) => fn({ query: q }) };
-  const svc = createPremiumRequests({ db, accounts: { requireStaff: async (_u, minimum) => { if (minimum !== "SUPERADMIN") throw new Error("ROLE"); } }, notify: async (u, n) => notes.push(n), superadminSettings: null, moderationAudit: { log: async (who, e) => audit.push({ who, ...e }) }, payments: {} });
+  const svc = createPremiumRequests({ db, accounts: { requireStaff: async (_u, minimum) => { if (!["ADMIN", "SUPERADMIN"].includes(minimum)) throw new Error("ROLE"); } }, notify: async (u, n) => notes.push(n), superadminSettings: null, moderationAudit: { log: async (who, e) => audit.push({ who, ...e }) }, payments: {} });
   return { svc, steps, audit, notes };
 }
 
