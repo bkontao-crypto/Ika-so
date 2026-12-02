@@ -13,7 +13,7 @@
 - Paiements : webhooks et contrôles statiques revus ; tests d'intégration fake, aucun test dédié checkout CinetPay/PayDunya retrouvé, aucun fournisseur réel testé.
 - Stockage des pièces : signatures binaires, taille, stockage PostgreSQL et audit des ouvertures vérifiés statiquement ; recette dynamique non exécutée.
 - Sauvegardes/restauration, migrations 114–116 et protections HTTP revues statiquement ; aucune base de production, Render ou Neon consultés, aucun script de sauvegarde/restauration exécuté.
-- CI PR #130 : run 46836783170 terminé avec succès ; run 46837237677 était en cours sur le head précédent. La mise à jour documentaire du rapport et du suivi déclenche un nouveau contrôle à vérifier.
+- CI PR #130 : runs 46836783170 et 46837254397 terminés avec succès ; run 46837821737 en cours sur le head `933268afd2b54b07b55b994b691b307c7c8d7ce1` (npm ci et stamp-sw:check réussis, npm test en cours).
 - Décisions propriétaire à venir : slots Superadmin historiques ; droits Owner délégués ; place du module moderation ; règle d'approbation d'une Agence.
 - Phase 0 reste ouverte ; Phase 1 et toute modification structurelle nécessitent validation explicite selon l'ordonnance.
 
