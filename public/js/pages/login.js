@@ -228,7 +228,8 @@ export async function loginPage() {
       otpDemoHint ? h("p", { class: "ika-auth-demo" }, "Code fourni par le serveur de démonstration : ", h("strong", null, otpDemoHint)) : null,
       form,
       sendAgain,
-      h("p", { class: "ika-auth-footnote" }, "Sans validation SMS, le numéro ne sera pas certifié et la récupération par téléphone ne sera pas disponible."),\n      h("button", { type: "button", class: "ika-auth-skip", onClick: goNext }, "Continuer sans vérification"));
+      h("p", { class: "ika-auth-footnote" }, "Sans validation SMS, le numéro ne sera pas certifié et la récupération par téléphone ne sera pas disponible."),
+      h("button", { type: "button", class: "ika-auth-skip", onClick: goNext }, "Continuer sans vérification"));
   }
 
   draw();
