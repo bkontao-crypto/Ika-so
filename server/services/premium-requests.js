@@ -106,7 +106,8 @@ export function createPremiumRequests({ requestsHub, db, accounts, notify, super
     },
 
     /** Dossiers Premium d'un compte avec QUI a validé quoi et quand (fiche du compte, côté équipe seulement). */
-    async historyForAccount(userId) {
+    async historyForAccount(staffId, userId) {
+      await requirePremiumStaff(staffId);
       const rows = await db.query("select r.*, dp.full_name as decided_name from ika_premium_requests r left join ika_profiles dp on dp.user_id = r.decided_by where r.user_id = $1 order by r.created_at desc limit 10", [userId]);
       if (!rows.length) return [];
       const ids = rows.map((r) => r.id);
@@ -121,7 +122,8 @@ export function createPremiumRequests({ requestsHub, db, accounts, notify, super
     },
 
     /** File des demandes pour l'équipe (en attente d'abord). */
-    async listForStaff() {
+    async listForStaff(staffId) {
+      await requirePremiumStaff(staffId);
       const rows = await db.query(
         `select r.*, p.full_name as name, u.email,
                 (p.agency_verified_at is not null or exists (select 1 from ika_listings l where l.owner_id = r.user_id and l.status = 'PUBLISHED' and l.visibility <> 'HIDDEN' and (l.expires_at is null or l.expires_at > now()) and l.document_verified_at is not null)) as certified
@@ -140,7 +142,8 @@ export function createPremiumRequests({ requestsHub, db, accounts, notify, super
     },
 
     /** Valide une étape (1 étude, 2 vérification, 3 confirmation). Les étapes sont indépendantes ; chaque validation est tracée à la personne. */
-    async completeStep(staffId, requestId, step, { note } = {}) {\n      await requirePremiumStaff(staffId);
+    async completeStep(staffId, requestId, step, { note } = {}) {
+      await requirePremiumStaff(staffId);
       const n = stepNo(step);
       const why = String(note ?? "").trim().slice(0, 300);
       return db.transaction(async (tx) => {
@@ -161,7 +164,8 @@ export function createPremiumRequests({ requestsHub, db, accounts, notify, super
     },
 
     /** Retire la validation d'une étape (erreur de saisie, élément nouveau) : motif obligatoire, tracé. */
-    async undoStep(staffId, requestId, step, { note } = {}) {\n      await requirePremiumStaff(staffId);
+    async undoStep(staffId, requestId, step, { note } = {}) {
+      await requirePremiumStaff(staffId);
       const n = stepNo(step);
       const why = String(note ?? "").trim().slice(0, 300);
       if (why.length < 3) throw badRequest("Indiquez pourquoi vous retirez cette validation (3 caractères au moins).");
@@ -177,7 +181,8 @@ export function createPremiumRequests({ requestsHub, db, accounts, notify, super
     },
 
     /** Valide une étape du suivi de remboursement. Indépendantes ; la 3e validée clôt le suivi et notifie l'annonceur (décision finale). */
-    async completeRefundStep(staffId, refundId, step, { note } = {}) {\n      await requirePremiumStaff(staffId);
+    async completeRefundStep(staffId, refundId, step, { note } = {}) {
+      await requirePremiumStaff(staffId);
       const n = refundStepNo(step);
       const why = String(note ?? "").trim().slice(0, 300);
       return db.transaction(async (tx) => {
@@ -198,7 +203,8 @@ export function createPremiumRequests({ requestsHub, db, accounts, notify, super
     },
 
     /** Retire la validation d'une étape de remboursement (suivi encore ouvert) : motif obligatoire, tracé. */
-    async undoRefundStep(staffId, refundId, step, { note } = {}) {\n      await requirePremiumStaff(staffId);
+    async undoRefundStep(staffId, refundId, step, { note } = {}) {
+      await requirePremiumStaff(staffId);
       const n = refundStepNo(step);
       const why = String(note ?? "").trim().slice(0, 300);
       if (why.length < 3) throw badRequest("Indiquez pourquoi vous retirez cette validation (3 caractères au moins).");
@@ -214,7 +220,8 @@ export function createPremiumRequests({ requestsHub, db, accounts, notify, super
     },
 
     /** Approuve (1 à maxMois mois, ajoutés au Premium en cours) ou refuse. */
-    async decide(staffId, requestId, { action, months, note } = {}) {\n      await requirePremiumStaff(staffId);
+    async decide(staffId, requestId, { action, months, note } = {}) {
+      await requirePremiumStaff(staffId);
       const p = await policy();
       const why = String(note ?? "").trim().slice(0, 300);
       return db.transaction(async (tx) => {
