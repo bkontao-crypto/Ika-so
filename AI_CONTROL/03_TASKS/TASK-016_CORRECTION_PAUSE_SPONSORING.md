@@ -14,15 +14,15 @@ Décision propriétaire : **Option B** — le compteur contractuel est gelé pen
 - Une campagne payée déjà PAUSED sans pause_started_at est bloquée à la reprise avec un message explicite : la date historique est inconnue et doit être examinée manuellement. Aucune date n'est supposée.
 
 ## Changements préparés
-- migrations/114_sponsored_campaign_pause_freeze.sql : ajout de pause_started_at et paused_duration_ms, sans backfill fictif.
-- scripts/rollback/114_sponsored_campaign_pause_freeze_down.sql : rollback refusé si un historique de pause a été enregistré.
+- migrations/115_sponsored_campaign_pause_freeze.sql : ajout de pause_started_at et paused_duration_ms, sans backfill fictif.
+- scripts/rollback/115_sponsored_campaign_pause_freeze_down.sql : rollback refusé si un historique de pause a été enregistré.
 - server/services/stats.js : transitions transactionnelles avec verrouillage FOR UPDATE, gel/reprise et verrouillage des dates contractuelles en édition.
 - test/agency-subscriptions-service-pg.test.js : scénarios de pause, exclusion de la diffusion, prolongation de deux heures, deuxième pause de trente minutes et refus de modification manuelle de la date de fin.
 - CURRENT_TASK.md et LIVE.md : suivi de la décision et de la correction.
 
 ## Limites / points non réalisés
 - Tests non exécutés dans cette session ; le test PostgreSQL nécessite une base de test jetable et la configuration de test du dépôt.
-- Migration 114 non exécutée sur aucune base.
+- Migration 115 non exécutée sur aucune base.
 - Les campagnes déjà en pause avant la migration sans timestamp ne peuvent pas être réparées automatiquement ; elles doivent être examinées manuellement.
 - Les autres écarts du rapport d'audit sponsoring (annonces expirées, compteur d'impressions, formulaire visuel/lien, webhook, expiration automatique) restent ouverts.
 
