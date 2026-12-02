@@ -7,13 +7,17 @@ export async function advertiserApplyPage() {
   const params = new URLSearchParams(location.hash.split("?")[1] || "");
   const type = params.get("type") === "agence" ? "AGENCE" : "PARTICULIER";
   const mine = await api("/me/advertiser-applications").catch(() => []);
-  const pending = mine.find((a) => ["PENDING", "UNDER_REVIEW", "ADDITIONAL_INFO_REQUIRED"].includes(a.status));
+  const pending = mine.find((a) => ["PENDING", "UNDER_REVIEW", "ADDITIONAL_INFO_REQUIRED"].includes(a.status))
+    ?? mine.find((a) => a.type === "AGENCE" && a.status === "APPROVED" && a.agency_proof_status !== "ACCEPTED");
+  const verifiedAgency = mine.find((a) => a.type === "AGENCE" && a.status === "APPROVED" && a.agency_proof_status === "ACCEPTED");
 
   const STATUS = { PENDING: "en attente d'examen", UNDER_REVIEW: "en cours d'examen", ADDITIONAL_INFO_REQUIRED: "informations complémentaires demandées" };
   // Demande déjà envoyée : on peut y joindre une pièce (utile quand l'équipe demande des informations).
   const openRequest = (a) => h("div", { class: "card pad stack" },
-    h("p", { class: "notice" }, `Vous avez déjà une demande en cours (${STATUS[a.status] || a.status}).`),
-    a.type === "AGENCE" ? h("p", { class: "notice" }, "Statut RCCM : " + (a.agency_proof_status === "ACCEPTED" ? "accepté" : a.agency_proof_status === "PENDING" ? "en attente" : a.agency_proof_status === "REFUSED" ? "refusé" : "non accepté") + ". Les fonctionnalités professionnelles restent bloquées jusqu’à l’acceptation du RCCM et l’approbation de la demande.") : null,
+    h("p", { class: "notice" }, a.status === "APPROVED"
+      ? "Votre demande Agence est approuvée ; le statut Agence reste en attente tant que le RCCM n'est pas accepté."
+      : `Vous avez déjà une demande en cours (${STATUS[a.status] || a.status}).`),
+    a.type === "AGENCE" ? h("p", { class: "notice" }, "Agence — En attente de vérification. Statut RCCM : " + (a.agency_proof_status === "ACCEPTED" ? "accepté" : a.agency_proof_status === "PENDING" ? "en attente" : a.agency_proof_status === "REFUSED" ? "refusé" : "non accepté") + (a.status === "APPROVED" ? ". La demande est approuvée, mais les fonctions professionnelles restent bloquées jusqu'à l'acceptation du RCCM." : ". Les fonctions professionnelles restent bloquées jusqu'à l'acceptation du RCCM et l'approbation de la demande.")) : null,
     (a.messages ?? []).length ? h("div", { class: "stack", "aria-label": "Échanges avec l'équipe" }, a.messages.map((m) => h("p", { class: m.side === "STAFF" ? "notice" : "small" }, h("strong", null, m.side === "STAFF" ? "L'équipe : " : "Vous : "), m.body, h("small", { class: "muted" }, ` · ${new Date(m.at).toLocaleString("fr-FR")}`)))) : (a.status === "ADDITIONAL_INFO_REQUIRED" && a.admin_note ? h("p", null, `Message de l'équipe : ${a.admin_note}`) : null),
     a.status === "ADDITIONAL_INFO_REQUIRED" ? (() => {
       const box = h("textarea", { class: "input", rows: "4", maxlength: "1000", "aria-label": "Votre réponse à l'équipe", placeholder: "Votre réponse à la demande d'informations…" });
@@ -103,6 +107,8 @@ export async function advertiserApplyPage() {
 
   mount(app,
     h("h1", { class: "title" }, "Devenir annonceur"),
-    pending ? openRequest(pending) : form,
+    pending ? openRequest(pending) : verifiedAgency
+      ? h("div", { class: "card pad stack" }, h("p", { class: "notice" }, "Agence vérifiée : votre demande est approuvée et le RCCM a été accepté par un administrateur habilité."))
+      : form,
     ...kept.map(keptNotice));
 }
