@@ -20,7 +20,7 @@
 - Tâche active : finalisation progressive de l'interface connexion/inscription sur la branche feat/task-019-registration-polish, PR brouillon #118.
 - Décisions propriétaire : types de comptes fixes en V1 (Client, Propriétaire, Agence) ; pays d'inscription limité au Mali (+223). Aucun catalogue de types administrable par le Superadmin et aucun autre pays activé.
 - La branche conserve l'authentification multi-identifiant, l'OTP SMS réel, MFA, Google, parrainage, navigation next et consentement essentiel. Les catégories facultatives ne sont pas acceptées par défaut.
-- Correction de l'empreinte Service Worker : commit 641fcf67e19ebc21b73dac34b3e7d3a454012001. Documentation des décisions : commit fd c11cb047d8bc3e02c885dc245c8ba93d919ab3 (SHA exact à vérifier dans l'historique GitHub ; le commit réel est référencé par la PR).
+- Correction de l'empreinte Service Worker : commit 641fcf67e19ebc21b73dac34b3e7d3a454012001. Documentation des décisions : commit fdc11cb047d8bc3e02c885dc245c8ba93d919ab3.
 - Dernière CI connue avant correction : échec à stamp-sw:check ; npm test ignoré. CI après correction et documentation à vérifier avant de déclarer les tests réussis.
 - Restant : ajouter/compléter tests de contrat du formulaire (types fixes et rejet des numéros non maliens), vérifier la normalisation et les limites OTP côté serveur, contrôler le parcours de récupération sans e-mail, exécuter la suite complète CI, puis recette navigateur mobile/ordinateur clair/sombre.
 - Aucun merge vers main, aucun déploiement, aucune migration de production, aucun changement Render/Neon, aucune activation commerciale.
