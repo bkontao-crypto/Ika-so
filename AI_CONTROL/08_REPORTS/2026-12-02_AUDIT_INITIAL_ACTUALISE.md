@@ -101,13 +101,14 @@ Les fusions ci-dessus sont des événements GitHub constatés ; ce rapport ne le
 - L'attribution et le retrait de permissions individuelles sont contrôlés dans server/services/permission-grants.js par permissions.grant, avec motif, cible limitée aux MODERATOR/ADMIN, refus des permissions non délégables et journalisation d'audit.
 - Certains services conservent légitimement requireStaff pour des opérations de seuil de rôle (ex. changement de rôle), tandis que d'autres utilisent des permissions nommées. Ce mélange impose une matrice exhaustive avant de conclure à la couverture totale.
 
-### Inventaire des routes administratives du routeur principal
-- Extraction statique de server/routes/index.js au commit audité : 215 déclarations de routes /staff/* (94 GET, 90 POST, 29 PUT et 2 DELETE). Ce chiffre concerne ce routeur principal et ne prétend pas couvrir les routes montées séparément.
-- Sur ces 215 lignes : 59 comportent un requireOwnerGate/requireOwnerModule explicite, 1 un requirePermission explicite, 2 un requireStaff explicite, 110 passent par requireUser et délèguent l'autorisation au service appelé, et 43 sont des handlers multilignes à relire dans leur bloc complet. Ces catégories décrivent la forme du code, pas un verdict de sécurité.
-- Contrôles de services sensibles confirmés : autoBackupNow, listBackups, verifyBackup, logBackup, autoCheckIncidentsNow et les paramètres globaux getSettings/saveSettings exigent owner.stats ; manageOffers et saveLogo exigent également owner.stats. owner.stats est non délégable dans server/lib/permissions.js.
-- ownerCenter.securityLogStatus et setSecurityLog passent par la garde interne ; test/owner-center.test.js contient un scénario qui attend 403 pour les méthodes sensibles quand l'acteur n'est pas Superadmin.
-- Les services de personnalisation du site et de formulaires contrôlent contenu.gerer ; partners.listForStaff le contrôle aussi. La gestion des permissions individuelles passe par permissions.grant et journalise les octrois/retraits.
-- Résultat intermédiaire : plusieurs routes qui ne portent pas leur garde sur la même ligne sont protégées au niveau service. La vérification route par route des 215 handlers, y compris les blocs multilignes, reste à terminer ; aucune absence de garde n'est déduite du seul comptage.
+### Inventaire actualisé des routes administratives du routeur principal
+- Une extraction des blocs complets de `server/routes/index.js` au commit applicatif audité a recensé 215 routes `/staff/*` : 94 GET, 90 POST, 29 PUT et 2 DELETE.
+- Classification exclusive des gardes visibles dans le bloc : 69 utilisent `requireOwnerGate`/`requireOwnerModule`, 7 `requireStaff`, 1 `requirePermission`, et 138 `requireUser` avec délégation attendue au service métier. 46 déclarations sont multilignes.
+- Les 138 routes authentifiées sans garde métier visible dans le bloc doivent être reliées à leur service et vérifiées individuellement. `requireUser` seul ne constitue pas une autorisation administrative.
+- Une cartographie plus détaillée, avec méthodologie et exemples de contrôles de service, est ajoutée dans `docs/etape-0/CARTOGRAPHIE_ROUTES_STAFF_ACTUALISEE_2026-12-02.md`.
+- Contrôles de services confirmés par lecture ciblée : modération, restrictions de compte, décisions et révocations de badges, liste noire, délégations Owner, attribution de permissions, statistiques, monétisation, partenaires, paramètres de sécurité et exports.
+- Les routes de files de pièces/alertes reposent sur `requireStaff` (MODERATOR minimum), ce qui correspond à la mission de modération documentaire ; les routes de consultation historique/téléchargement des pièces appliquent aussi la garde du module trust.
+- La cartographie historique `docs/etape-0/CARTOGRAPHIE_ROUTES_API_ROLES.md` est datée du 11/11/2026 et affirme que les permissions nommées ne sont pas branchées ; cette affirmation est désormais obsolète. Le nouveau document ne la remplace pas encore et la comparaison exhaustive reste à faire.
 
 ### Contrôles restant ouverts
 - Établir la liste complète des routes /staff/* et relier chaque route à son contrôle effectif dans le service appelé.
