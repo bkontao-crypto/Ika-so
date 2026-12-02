@@ -263,3 +263,32 @@ Non réalisés dans cette session :
 ## 12. Décision et garde-fous
 
 Conformément à l'article 25 de l'ordonnance, cette actualisation reste dans le périmètre de la **Phase 0 — audit**. Elle n'autorise aucune migration réelle, modification de données, modification Render/Neon, activation commerciale, fusion de PR ou déploiement. Les corrections de code et changements structurels seront présentés avec fichiers, risques, tests, sauvegarde et retour arrière, puis exécutés après validation du périmètre correspondant.
+
+
+## 13. Complément après décision propriétaire — Option A « Sécurité stricte » (02/12/2026)
+
+### 13.1 Règle métier désormais validée
+Le propriétaire valide Option A : un ADMIN consulte et traite uniquement les dossiers relevant des modules et permissions qui lui sont explicitement délégués ; les décisions Premium et les opérations financières sensibles restent réservées au SUPERADMIN. Aucun droit supplémentaire n'est implicite. Les contrôles doivent être côté serveur et testés. Cette décision est enregistrée dans `AI_CONTROL/09_DECISIONS/APPROVALS.md`. Elle autorise la poursuite de l'audit et la documentation, pas les corrections applicatives.
+
+### 13.2 Confrontation du code à la règle
+- `server/services/owner-delegations.js` : `gate(userId, module)` appelle `accounts.requireStaff(userId, "MODERATOR")`, puis retourne `true` pour tout rôle différent de ADMIN. Un MODERATOR passe donc la garde quel que soit le module (dont `payments`, `agencies` et `trust`). Seul ADMIN est limité à la liste des modules déléguables et à une délégation enregistrée.
+- `GET /staff/requests-hub` exige explicitement le seuil MODERATOR. `requestsHub.summary` s'appuie sur `ownerDelegations.gate` pour les sections agences et paiements ; le comportement observé expose donc au MODERATOR les noms/e-mails/types/statuts des demandes annonceur et des détails de dossiers Premium (durée, paiement, étapes). `notifyStaff` réutilise la même fonction pour sélectionner les destinataires : les notifications des modules agences/paiements peuvent aussi parvenir aux MODERATOR.
+- Les routes Premium (liste, étapes, suivi de remboursement et décision) utilisent `requireOwnerGate("payments")`. Les méthodes staff correspondantes de `server/services/premium-requests.js` — `listForStaff`, `completeStep`, `undoStep`, `completeRefundStep`, `undoRefundStep`, `decide` — ne vérifient ni rôle staff, ni permission nommée, ni délégation Owner. Le service peut donc lire les dossiers, valider les étapes, approuver/refuser, accorder manuellement du Premium et clôturer un suivi de remboursement. Le chemin d'accès est démontré statiquement ; aucune utilisation réelle n'est démontrée.
+- Conséquence au regard de la nouvelle décision : un ADMIN doté du module `payments` pourrait aussi effectuer la décision Premium, alors que le propriétaire la réserve désormais au SUPERADMIN. Le MODERATOR peut franchir la garde de route et atteindre ces opérations sans délégation, faute de garde service. C'est un écart critique par rapport à la politique validée.
+- Pour le Badge Étoile, `star-badge.js` : `listForStaff`, `completeStep`, `undoStep`, `decide`, `revoke` et `sweep` n'appliquent pas de contrôle de rôle/permission dans le service ; `viewDocument` ne fait qu'un `requireStaff` au seuil par défaut. Avec la garde Owner permissive, un MODERATOR peut atteindre les fonctions de traitement et les pièces. La décision Option A réserve explicitement les décisions Premium et opérations financières sensibles au SUPERADMIN ; elle ne tranche pas à elle seule le niveau final des décisions Badge Étoile. La règle métier existante (ADMIN délégué ou SUPERADMIN, jamais MODERATOR) doit être conservée ou confirmée avant correction.
+- `starBadge.saveSettings` exige seulement `requireStaff` au seuil par défaut ; le niveau de rôle requis pour modifier les paramètres du Badge Étoile reste à confirmer à partir de la matrice métier et du périmètre canonique des réglages.
+
+### 13.3 Couverture de tests observée
+- `test/premium-etapes.test.js`, `test/premium-certification.test.js`, `test/premium-remboursement.test.js`, `test/star-badge.test.js` et `test/star-badge-pg.test.js` utilisent des dépendances de test qui ne vérifient pas les rôles réels (notamment `requireStaff` simulé par un retour générique, ou `accounts: {}`). Ces tests couvrent des règles métier, pas les refus d'accès par rôle.
+- `test/interdictions-http.test.js` couvre des interdictions générales pour USER et ADMIN (promotion Superadmin, auto-octroi de permission, réglage MFA, lecture des slots et accès à l'API permissions). Il n'exerce pas les routes Premium/Badge Étoile avec MODERATOR ou ADMIN délégué.
+- Aucun test HTTP ciblé démontrant le refus d'un MODERATOR sur Premium/Badge Étoile ou le refus d'une décision Premium par ADMIN délégué n'a été identifié dans les fichiers examinés.
+- Les 846 tests réussis cités plus haut proviennent du workflow CI de la base auditée. Aucun nouveau test n'a été exécuté dans cette étape d'audit.
+
+### 13.4 Contrôles à terminer avant toute correction
+1. Définir la matrice cible pour chaque opération Premium : lecture, consultation des pièces, validation d'étapes, décision APPROVE/REJECT, attribution manuelle, suivi et clôture de remboursement ; la décision Premium doit rester SUPERADMIN-only selon Option A.
+2. Définir séparément la matrice Badge Étoile : lecture, pièces, étapes, décision, révocation, balayage et réglages ; le MODERATOR ne doit pas hériter de droits via la garde générique.
+3. Vérifier les routes de demandes annonceur et les notifications par module ; limiter le MODERATOR à son périmètre de modération réellement autorisé.
+4. Compléter les tests HTTP positifs et négatifs pour USER, MODERATOR, ADMIN sans délégation, ADMIN avec délégation, SUPERADMIN, compte restreint/banni et MFA.
+5. Continuer la revue individuelle des 138 routes déléguées. La matrice route→service n'est pas encore une validation exhaustive.
+
+**Statut : audit Phase 0 ouvert. Aucun code, SQL, migration, paramètre ou donnée n'a été modifié. Aucun test dynamique, SMS, paiement, accès production, opération Render/Neon, fusion ou déploiement n'a été effectué par cette étape.**
