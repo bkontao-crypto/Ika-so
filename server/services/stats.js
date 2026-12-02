@@ -7,6 +7,7 @@ import { buildPdf, fmtDate, fmtLong, fmtNumber } from "../lib/simple-pdf.js";
 import { LISTING_COLUMNS, toCard } from "./cards.js";
 import { DEFAULT_BRAND, cleanBrand, setBrand } from "../lib/brand.js";
 import { brand } from "../lib/brand.js";
+import { isAgencyVerified } from "../lib/account-category.js";
 
 const planDays = (opts) => { try { return plan(opts); } catch (error) { throw badRequest(error.message); } };
 
@@ -151,7 +152,7 @@ export function createStats({ db, accounts, analytics = null, clock = () => new 
     if (!rows[0]) throw notFound("Annonceur introuvable.");
     return rows[0];
   }
-  const publicName = (r) => (r.agency_verified_at && r.agency_application_approved === true && r.agency_name ? r.agency_name : r.full_name || r.name);
+  const publicName = (r) => (isAgencyVerified({ displayRole: r.display_role, agencyApproved: r.agency_application_approved === true, agencyVerified: Boolean(r.agency_verified_at) }) && r.agency_name ? r.agency_name : r.full_name || r.name);
   /** Compteurs d'un annonceur (somme de ses annonces) sur la période et la période précédente, lus dans les agrégats. */
   async function performanceOf(ownerId, p, weights) {
     const listings = await db.query("select id, title, status from ika_listings where owner_id = $1", [ownerId]);
@@ -248,7 +249,7 @@ export function createStats({ db, accounts, analytics = null, clock = () => new 
       for (const l of perf.listings) byStatus[l.status] = (byStatus[l.status] ?? 0) + 1;
       return {
         period: { from: p.start, to: p.end, days: p.days, previousFrom: p.prevStart, previousTo: p.prevEnd },
-        advertiser: { id: base.id, name: publicName(base), role: base.display_role, agencyVerified: Boolean(base.agency_verified_at), accountStatus: base.account_status, statusReason: base.status_reason ?? null, memberSince: base.created_at ? new Date(base.created_at).toISOString() : null, phone: base.phone ?? null, phoneVerifiedBySms: Boolean(base.phone_verified_at) },
+        advertiser: { id: base.id, name: publicName(base), role: base.display_role, agencyVerified: isAgencyVerified({ displayRole: base.display_role, agencyApproved: base.agency_application_approved === true, agencyVerified: Boolean(base.agency_verified_at) }), accountStatus: base.account_status, statusReason: base.status_reason ?? null, memberSince: base.created_at ? new Date(base.created_at).toISOString() : null, phone: base.phone ?? null, phoneVerifiedBySms: Boolean(base.phone_verified_at) },
         listingsByStatus: byStatus, listingsTotal: perf.listings.length,
         performance: { current: perf.current, previous: perf.previous }, bestListings: perf.bestListings, weights,
         reviews: { count: reviews[0]?.n ?? 0, average: reviews[0]?.n ? Math.round(reviews[0].avg * 10) / 10 : null },
@@ -269,7 +270,7 @@ export function createStats({ db, accounts, analytics = null, clock = () => new 
         const base = await advertiserBase(id);
         const perf = await performanceOf(base.id, p, weights);
         await accounts.audit(staffId, "VIEW_ADVERTISER_SHEET", null, base.id);
-        return { id: base.id, name: publicName(base), role: base.display_role, agencyVerified: Boolean(base.agency_verified_at), listingsTotal: perf.listings.length, current: perf.current, previous: perf.previous, bestListings: perf.bestListings.slice(0, 3) };
+        return { id: base.id, name: publicName(base), role: base.display_role, agencyVerified: isAgencyVerified({ displayRole: base.display_role, agencyApproved: base.agency_application_approved === true, agencyVerified: Boolean(base.agency_verified_at) }), listingsTotal: perf.listings.length, current: perf.current, previous: perf.previous, bestListings: perf.bestListings.slice(0, 3) };
       };
       const [a, b] = [await side(aId), await side(bId)];
       return { period: { from: p.start, to: p.end, days: p.days }, weights, a, b, notice: "Comparaison sur les mêmes jours et les mêmes pondérations. Un écart de score ne dit rien de la fiabilité de l'annonceur." };
