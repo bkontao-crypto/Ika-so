@@ -275,7 +275,7 @@ Lire la CI du HEAD `8569f86`, corriger les derniers écarts, puis effectuer une 
 - Aucun test exécuté pendant cet audit ; aucune migration réelle, activation commerciale, modification Neon/Render ou déploiement. Corrections métier non réalisées et fusion non autorisée.
 
 
-## 10. Mise à jour du 2 décembre 2026 — intégration de la correction pause sponsoring
+## 11. Mise à jour du 2 décembre 2026 — intégration de la correction pause sponsoring
 
 - PR n°113 fusionnée dans `main` ; commit de fusion `22247ae2a438989dc93d66c4ae1d2386c26f370d`.
 - Règle métier appliquée : option B, gel du temps contractuel pendant PAUSED et ajout de la durée exacte à `ends_at` lors de la reprise ; cumul des pauses successives ; dates payées protégées contre l'édition administrative générique.
