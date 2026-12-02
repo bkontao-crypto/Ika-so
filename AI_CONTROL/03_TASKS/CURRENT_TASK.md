@@ -10,5 +10,7 @@
 - Améliorations de tests proposées : refus API Agence pour chaque verrou fermé ; fermeture d'un verrou entre création et paiement ; parcours webhook de test signé ; compte non-agence et rôle inattendu.
 - Les réglages de production ont été observés sans modification. Ils expliquent l'absence d'offres à l'écran ; ils ne prouvent pas une anomalie du code ou de l'API.
 - Limites : migration 113 non exécutée sur une base réelle ; activation commerciale toujours fermée ; aucun changement Neon/Render ; aucun déploiement de production vérifié ; recette navigateur complète restante.
-- Prochaine action proposée : renforcer les tests négatifs et le parcours de paiement agence sur une branche dédiée, puis recette Android et bureau sur environnement contrôlé.
+- Décision propriétaire du 2026-12-02 pour le sponsoring : option B, le temps contractuel est gelé pendant la pause et la durée de pause est ajoutée à ends_at lors de la reprise.
+- Correction préparée sur la branche dédiée fix/task-016-sponsoring-pause-freeze : suivi du début et du cumul des pauses, reprise transactionnelle, dates contractuelles verrouillées dans l'édition administrative, tests PostgreSQL ajoutés et migration additive 114. Les campagnes déjà en pause avant la migration sans horodatage exploitable doivent être revues manuellement ; aucune date historique n'est inventée.
+- Aucune migration réelle, activation commerciale, modification Neon/Render ou déploiement.
 - Garde-fous : ne pas exécuter de migration réelle, activer commercialement les produits, modifier Neon/Render ou déployer sans autorisation distincte du propriétaire. Aucune fusion de PR sans approbation explicite.
