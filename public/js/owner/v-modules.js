@@ -66,32 +66,6 @@ export const listingsView = (ctx) => page(ctx, {
   },
 });
 
-export const usersView = (ctx) => {
-  let q = "";
-  return page(ctx, {
-    eyebrow: "PILOTAGE", title: "Utilisateurs & comptes", desc: "100 derniers comptes. Les numéros sont masqués ; le dossier de traçage donne tout l'historique d'un compte.",
-    load: () => api("/staff/accounts"),
-    build(rows, reload) {
-      const box = h("div");
-      const draw = () => {
-        const f = rows.filter((r) => !q || `${r.fullName} ${r.userId} ${r.staffRole} ${r.accountStatus}`.toLowerCase().includes(q));
-        box.replaceChildren(table([{ label: "Compte", render: (r) => h("div", { class: "row" }, h("span", { class: "avatar" }, initials(r.fullName)), h("div", { class: "item" }, h("b", null, r.fullName), h("small", null, `${r.phone ? `•••• ${String(r.phone).slice(-2)}` : "sans numéro"} · ${r.userId.slice(0, 12)}`))) },
-          { label: "Rôle", render: (r) => pill(r.staffRole === "USER" ? "neutral" : "info", r.staffRole) }, { label: "Statut", render: (r) => statusPill(r.accountStatus) },
-          { label: "", render: (r) => h("div", { class: "row" }, tracer(ctx, "user", r.userId),
-            h("button", { class: "btn sm", type: "button", title: "Génère un lien à transmettre à la personne (valable 30 minutes, usage unique)", onClick: async () => {
-              try { const link = await api(`/staff/accounts/${encodeURIComponent(r.userId)}/reset-link`, { method: "POST", body: {} }); await formDialog("Lien de réinitialisation", [{ name: "link", label: `Transmettez-le uniquement à ${r.fullName} (valable ${link.validMinutes} min, usage unique)`, value: link.link, max: 500 }], { submit: "Fermer" }); } catch (error) { fail(error); }
-            } }, "Lien mot de passe"),
-            h("button", { class: "btn sm", type: "button", onClick: async () => { const v = await formDialog("Statut du compte", [{ name: "status", label: "Nouveau statut", type: "select", options: ["ACTIVE", "RESTRICTED", "BANNED"], value: r.accountStatus }, { name: "reason", label: "Motif (obligatoire sauf réactivation)", type: "textarea", max: 500 }], { intro: r.fullName }); if (v) act(() => api(`/staff/accounts/${encodeURIComponent(r.userId)}/status`, { method: "POST", body: v }), "Statut mis à jour.", reload); } }, "Statut"),
-            (ctx.isSuperadmin() ? h("button", { class: "btn sm", type: "button", onClick: async () => { const v = await formDialog("Rôle équipe", [{ name: "role", label: "Rôle", type: "select", options: ["USER", "MODERATOR", "ADMIN", "SUPERADMIN"], value: r.staffRole }], { intro: `${r.fullName} · le dernier SUPERADMIN actif ne peut pas être rétrogradé.` }); if (v) act(() => api(`/staff/accounts/${encodeURIComponent(r.userId)}/role`, { method: "POST", body: v }), "Rôle mis à jour.", reload); } }, "Rôle") : null)) }], f, { emptyText: "Aucun compte ne correspond." }));
-      };
-      const input = h("input", { class: "input", type: "search", placeholder: "Filtrer par nom, identifiant, rôle…", "aria-label": "Filtrer" });
-      input.addEventListener("input", () => { q = input.value.trim().toLowerCase(); draw(); });
-      draw();
-      return [h("div", { class: "toolbar" }, input), panel(`Comptes (${rows.length})`, null, box)];
-    },
-  });
-};
-
 // ---------- Permissions du personnel (BUG-004) ----------
 // Droits accordés à titre individuel à un administrateur ou un modérateur, en plus de ceux de leur rôle.
 // Le contrôle des droits reste côté serveur (permission « permissions.grant » : Superadmin) ; chaque octroi est tracé dans le journal d'audit.
