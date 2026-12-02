@@ -1,5 +1,6 @@
 # Tâche en cours
 
+- Complément d'audit §13 ajouté au rapport `AI_CONTROL/08_REPORTS/2026-12-02_AUDIT_INITIAL_ACTUALISE.md` : la garde générique `ownerDelegations.gate` laisse passer MODERATOR sur tous les modules ; les services Premium n'appliquent pas de garde staff/permission et les services Badge Étoile sont insuffisamment gardés ; les tests actuels ne démontrent pas les refus par rôle. Risque critique documenté, sans correction.
 - Décision propriétaire du 2026-12-02 : Option A — Sécurité stricte. ADMIN limités aux dossiers/modules et permissions explicitement délégués ; décisions Premium et opérations financières sensibles réservées au SUPERADMIN. Aucun droit implicite. Consignation : `AI_CONTROL/09_DECISIONS/APPROVALS.md`. Cette décision n'autorise aucune correction applicative.
 
 - Statut : Phase 0 — audit initial actualisé ; diagnostic préparé sur la branche documentaire dédiée. Aucune correction applicative ni migration structurelle engagée.
