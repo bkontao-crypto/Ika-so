@@ -31,7 +31,7 @@ test("MODERATOR : accès au module de modération et aucun autre module Owner", 
   });
   assert.equal(await service.canAccess("modo", "moderation"), true);
   assert.equal(await service.canAccess("modo", "users"), false);
-  assert.equal(await service.canAccess("modo", "payments"), false);
+  assert.equal(await service.canAccess("modo", "payments"), false);\n  assert.equal(await service.gate("modo", "moderation"), true);\n  assert.equal(await service.gate("modo", "trust"), false);\n  assert.equal(await service.gate("modo", "payments"), false);
   assert.equal(await service.canAccess("modo", "settings"), false);
 });
 
@@ -41,7 +41,7 @@ test("ADMIN : conserve uniquement les modules explicitement délégués", async 
     role: "ADMIN", all: false, modules: ["moderation"],
   });
   assert.equal(await service.canAccess("admin", "moderation"), true);
-  assert.equal(await service.canAccess("admin", "users"), false);
+  assert.equal(await service.canAccess("admin", "users"), false);\n  assert.equal(await service.gate("admin", "moderation"), true);\n  assert.equal(await service.gate("admin", "payments"), false);
 });
 
 test("SUPERADMIN : conserve l'accès global", async () => {
@@ -50,5 +50,5 @@ test("SUPERADMIN : conserve l'accès global", async () => {
   assert.equal(access.role, "SUPERADMIN");
   assert.equal(access.all, true);
   assert.ok(access.modules.includes("moderation"));
-  assert.equal(await service.canAccess("super", "payments"), true);
+  assert.equal(await service.canAccess("super", "payments"), true);\n  assert.equal(await service.gate("super", "payments"), true);
 });
