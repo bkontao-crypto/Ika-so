@@ -19,5 +19,5 @@
 - CI PR #125 : run 46830646264 réussi sur le commit documentaire `714c621f` (installation, contrôle SW, tests). Le head actuel de la PR est plus récent (`3a640a7b` avant cette mise à jour) et n'avait pas de run associé au dernier contrôle.
 - PR #125 : fusionnée dans main le 02/12/2026 à 07:15:08 UTC par le compte GitHub bkontao-crypto (action non effectuée par l'assistant). La fusion concerne uniquement 7 fichiers de documentation ; commit de fusion `ebe08fc0c7a33fdfd73967e3212929a728194699`.
 - Nouvelle branche de poursuite : `audit/phase-0-services-2026-12-02`, créée depuis le commit de fusion. La revue ciblée continue sur les 138 routes déléguées.
-- PR #125 CI : run 46830646264 réussi sur commit documentaire `714c621f`. Les mises à jour les plus récentes de la cartographie n'ont pas encore de run associé au dernier contrôle.
+- PR #128 ouverte en brouillon sur `audit/phase-0-services-2026-12-02` : https://github.com/bkontao-crypto/Ika-so/pull/128. Aucun run CI associé au head au dernier contrôle.
 - Prochaine étape : terminer l'audit service par service et présenter le diagnostic au propriétaire ; Phase 1 et tout changement structurel attendent la validation explicite.
