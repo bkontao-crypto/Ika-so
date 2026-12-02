@@ -4,6 +4,8 @@
 - Audit réalisé en lecture du dépôt GitHub au commit `d82556bf11af1bc10626335d8d43328f0b8ad6fa` ; rapport complet : `AI_CONTROL/08_REPORTS/2026-12-02_AUDIT_INITIAL_ACTUALISE.md`.
 - CI du commit audité : PostgreSQL 16, `npm ci`, `npm run stamp-sw:check`, `npm test` : 846 réussis, 0 échec, 0 ignoré.
 - État GitHub réconcilié : PR #118 (TASK-019) et PR #121 à #124 sont fusionnées ; les anciens statuts qui les décrivent comme brouillons/en attente sont périmés.
+- Inventaire complémentaire : 215 routes /staff/* dans server/routes/index.js (94 GET, 90 POST, 29 PUT, 2 DELETE) ; 69 gardes Owner, 7 requireStaff, 1 requirePermission, 138 routes dont la garde doit être vérifiée au niveau service. Cartographie détaillée : docs/etape-0/CARTOGRAPHIE_ROUTES_STAFF_ACTUALISEE_2026-12-02.md. La cartographie historique du 11/11 est périmée sur les permissions nommées.
+- Contrôles ciblés confirmés dans les services : modération/restrictions, pièces et badges, partenaires, formulaires et personnalisation, monétisation, commandes/remboursements, statistiques et exports. La revue exhaustive des 138 routes déléguées reste ouverte.
 - Le rapport identifie les contrôles prioritaires encore à mener : permissions par route, deux emplacements Superadmin, persistance du type de compte, configuration MFA, collecte analytique/consentement, sauvegardes et recette réelle.
 - Aucun accès à la base de production, aucun changement Render/Neon, aucune migration réelle, aucune activation commerciale, aucun déploiement et aucune modification de code applicatif effectués.
 - Cette mise à jour documentaire ne vaut pas autorisation de passer à la Phase 1 ; validation du propriétaire requise conformément au §25 de l'ordonnance.
