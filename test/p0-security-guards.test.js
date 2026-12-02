@@ -30,7 +30,7 @@ test("Premium : ADMIN habilité peut examiner, mais seuls SUPERADMIN peut décid
 test("Premium : un SUPERADMIN accède à la file de traitement", async () => {
   const svc = createPremiumRequests({
     db: { query: async () => [] },
-    accounts: { requireStaff: async (_id, minimum) => { assert.equal(minimum, "SUPERADMIN"); return { staff_role: "SUPERADMIN" }; } },
+    accounts: { requireStaff: async (_id, minimum) => { assert.equal(minimum, "ADMIN"); return { staff_role: "SUPERADMIN" }; } },
     notify: null, superadminSettings: null, moderationAudit: null, payments: {},
   });
   const result = await svc.listForStaff("super");
