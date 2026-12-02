@@ -48,3 +48,16 @@ Méthode : recherche de code GitHub (résultats possiblement incomplets, à comp
 
 ## Preuves
 Aucun test exécuté. Aucune migration écrite.
+
+
+## Décisions complémentaires du propriétaire (02/12/2026)
+- Types de comptes V1 : liste fixe, non administrable par le Superadmin : Client (CLIENT), Propriétaire (OWNER), Agence (AGENCY). Cette liste ne modifie ni les rôles de sécurité ni les permissions.
+- Pays autorisé à l'inscription V1 : Mali uniquement, indicatif +223. Aucun sélecteur international ni autre indicatif ne doit être proposé. Toute extension future dépendra d'un audit de normalisation, d'unicité, de couverture SMS/OTP et de récupération de compte.
+- La validation du numéro reste côté serveur via les routes OTP existantes ; le contrôle navigateur n'est qu'une aide et ne remplace jamais le contrôle serveur.
+- PR #118 reste en brouillon. Aucun merge, déploiement, migration de production, changement Render/Neon ou activation commerciale.
+
+## État de reprise au 02/12/2026
+- Décisions fixe/Mali intégrées au parcours de la branche : le formulaire expose les trois options fixes et n'accepte qu'un numéro malien (8 chiffres ou 11 chiffres commençant par 223).
+- Correction confidentialité : si aucun choix facultatif valide n'existe, l'inscription conserve uniquement le consentement essentiel ; elle ne valide pas automatiquement les catégories facultatives.
+- Le contrôle CI du commit précédent a échoué uniquement à stamp-sw:check car l'empreinte du Service Worker n'avait pas été actualisée ; npm test a été ignoré. L'empreinte a été actualisée sur la branche au commit 641fcf67e19ebc21b73dac34b3e7d3a454012001. La CI de ce commit reste à confirmer.
+- Tests applicatifs complets, contrôle navigateur (mobile/ordinateur, clair/sombre), test SMS réel et compatibilité complète des anciens comptes : non encore validés.
