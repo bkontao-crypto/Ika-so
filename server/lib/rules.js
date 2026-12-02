@@ -111,6 +111,12 @@ export function normalizePhone(value) {
         return null;
     return digits;
 }
+
+/** Téléphone autorisé pour la vérification OTP de la V1 : Mali uniquement (+223, 8 chiffres). */
+export function normalizeMalianPhone(value) {
+    const phone = normalizePhone(value);
+    return phone?.startsWith("+223") ? phone : null;
+}
 export function pricePerSquareMeter(price, surfaceM2, category) {
     if (category !== "Terrain" || !surfaceM2 || surfaceM2 <= 0)
         return null;
