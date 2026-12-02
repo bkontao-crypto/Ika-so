@@ -1528,7 +1528,7 @@ router.get("/staff/owner/places", async (req, res) => { res.setHeader("Cache-Con
     const b = req.body ?? {};
     res.json(await stats.setWeights(userId, { view: b.view, favorite: b.favorite, contactClick: b.contactClick, reason: clean(b.reason, 300) }));
   });
-  router.get("/staff/accounts", async (req, res) => res.json(await moderation.listAccounts(await requireOwnerModule(req, "users"))));
+  router.get("/staff/accounts", async (req, res) => res.json(await moderation.listAccounts(await requireOwnerGate(req, "moderation"))));
 
   router.post("/staff/listings/:id/decision", async (req, res) => {
     const staffId = await requireOwnerGate(req, "moderation");
@@ -1559,7 +1559,7 @@ router.get("/staff/owner/places", async (req, res) => { res.setHeader("Cache-Con
     res.json({ ok: true });
   });
   router.post("/staff/accounts/:id/status", async (req, res) => {
-    const staffId = await requireOwnerModule(req, "users");
+    const staffId = await requireOwnerGate(req, "moderation");
     const status = clean(req.body?.status);
     const reason = clean(req.body?.reason, 500);
     const out = await moderation.setAccountStatus(staffId, id(req), status, reason, req.body?.until ?? null);
