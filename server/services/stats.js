@@ -144,12 +144,14 @@ export function createStats({ db, accounts, analytics = null, clock = () => new 
   async function advertiserBase(advertiserId) {
     const id = String(advertiserId ?? "").slice(0, 80);
     const rows = await db.query(
-      `select u.id, u.name, u.created_at, p.full_name, p.display_role, p.agency_name, p.agency_verified_at, p.account_status, p.status_reason, p.phone, p.phone_verified_at
+      `select u.id, u.name, u.created_at, p.full_name, p.display_role, p.agency_name, p.agency_verified_at,
+              exists (select 1 from ika_advertiser_applications a where a.user_id = p.user_id and a.type = 'AGENCE' and a.status = 'APPROVED') as agency_application_approved,
+              p.account_status, p.status_reason, p.phone, p.phone_verified_at
        from ika_users u join ika_profiles p on p.user_id = u.id where u.id = $1 and u.deleted_at is null`, [id]);
     if (!rows[0]) throw notFound("Annonceur introuvable.");
     return rows[0];
   }
-  const publicName = (r) => (r.agency_verified_at && r.agency_name ? r.agency_name : r.full_name || r.name);
+  const publicName = (r) => (r.agency_verified_at && r.agency_application_approved === true && r.agency_name ? r.agency_name : r.full_name || r.name);
   /** Compteurs d'un annonceur (somme de ses annonces) sur la période et la période précédente, lus dans les agrégats. */
   async function performanceOf(ownerId, p, weights) {
     const listings = await db.query("select id, title, status from ika_listings where owner_id = $1", [ownerId]);
@@ -199,12 +201,14 @@ export function createStats({ db, accounts, analytics = null, clock = () => new 
       }
       const ids = [...per.keys()];
       const info = ids.length ? await db.query(
-        `select l.id, l.title, l.owner_id, p.display_role, p.agency_name, p.agency_verified_at, p.full_name, u.name
+        `select l.id, l.title, l.owner_id, p.display_role, p.agency_name, p.agency_verified_at,
+                exists (select 1 from ika_advertiser_applications a where a.user_id = p.user_id and a.type = 'AGENCE' and a.status = 'APPROVED') as agency_application_approved,
+                p.full_name, u.name
          from ika_listings l join ika_profiles p on p.user_id = l.owner_id join ika_users u on u.id = l.owner_id where l.id = any($1)`, [ids]) : [];
       const listings = []; const owners = new Map();
       for (const l of info) {
         const m = per.get(l.id);
-        const verified = Boolean(l.agency_verified_at);
+        const verified = Boolean(l.agency_verified_at) && l.agency_application_approved === true;
         const name = verified && l.agency_name ? l.agency_name : l.full_name || l.name;
         const entry = { listingId: l.id, title: l.title, ownerId: l.owner_id, ownerName: name, ...scored(m, weights) };
         listings.push(entry);
