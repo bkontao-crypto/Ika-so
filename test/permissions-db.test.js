@@ -55,6 +55,8 @@ test("PostgreSQL : requirePermission avec de vraies lignes (accordée, expirée,
     assert.equal(await outcome(acc.requirePermission(ids.adm, "contenu.gerer")), "ok");
     assert.equal(await outcome(acc.requirePermission(ids.mod, "contenu.gerer")), "403:Réservé aux administrateurs.");
     assert.equal(await outcome(acc.requirePermission(ids.adm, "offres.tarifs")), "403:Réservé aux administrateurs.");
+    assert.equal(await outcome(acc.requirePermission(ids.adm, "payments.manage")), "403:Réservé aux administrateurs.");
+    assert.equal(await outcome(acc.requirePermission(ids.boss, "payments.manage")), "ok");
     assert.equal(await outcome(acc.requirePermission(ids.boss, "offres.tarifs")), "ok");
     assert.equal(await outcome(acc.requirePermission(ids.usr, "moderation.review")), "403:Réservé à la modération.");
 
@@ -74,7 +76,7 @@ test("PostgreSQL : requirePermission avec de vraies lignes (accordée, expirée,
     assert.equal(await outcome(acc.requirePermission(ids.mod, "contenu.gerer")), "ok");
 
     // la base refuse d'accorder une permission non délégable (déclencheur de la migration 025)
-    for (const code of ["owner.stats", "permissions.grant"]) {
+    for (const code of ["owner.stats", "permissions.grant", "offres.tarifs", "payments.manage", "premium.decide", "economie.tarifs", "economie.commissions"]) {
       assert.match(await outcome(grant(ids.adm, code)), /non délégable/, code);
     }
     // un compte ordinaire ne reçoit rien d'une ligne de permission
