@@ -350,3 +350,16 @@ Preuve : fichiers livrés.
 - Stockage : budget limité et modération des fichiers ; stockage PostgreSQL conservé avec quotas.
 - Périmètre : Mali, puis sous-régions, puis panafricain.
 - **Règle de livraison :** à chaque réponse, livrer le projet complet avec les documents de suivi.
+
+## Décision et correction P0-05 — comptes Agence (2 décembre 2026)
+
+**Décision du propriétaire : Option C.** Le membre peut déclarer le rôle Agence, mais son compte reste « En attente de vérification ». Les fonctionnalités professionnelles réservées à la catégorie AGENCY ne sont accessibles qu'après acceptation du RCCM par un administrateur habilité et approbation explicite de la demande AGENCE.
+
+**Modifications sur la branche dédiée `fix/p0-security-2026-12-02` :**
+- La catégorie AGENCY exige le cumul de la demande AGENCE approuvée et de `agency_verified_at` non nul ; le rôle affiché seul ne suffit plus.
+- L'approbation d'une demande AGENCE exige `trust.agency_badge` et un justificatif accepté ; un MODERATOR ne peut pas valider l'agence.
+- L'envoi d'un nouveau RCCM invalide l'ancienne vérification jusqu'au contrôle du nouveau document ; un ancien justificatif ne peut pas réactiver le badge si un RCCM plus récent existe.
+- L'interface du candidat affiche l'état du RCCM et indique que les fonctionnalités professionnelles restent verrouillées.
+- Tests ajoutés pour les catégories, l'approbation agence, le remplacement de RCCM et l'accès HTTP aux formules agence.
+
+**État de vérification :** contrôles CI en cours sur le nouveau head au moment de la mise à jour. Aucune base réelle, migration réelle, production, Neon ou Render touchés. PR #134 maintenue en brouillon ; aucune fusion ni aucun déploiement.
