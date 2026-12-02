@@ -303,7 +303,7 @@ export function createModeration(ctx, accounts, engagement) {
         } catch (error) {
           throw badRequest(error.message);
         }
-        // Protection du dernier SUPERADMIN actif : impossible de le rétrograder.
+        // Protection du dernier titulaire actif d’un emplacement : un Superadmin historique sans slot ne compte pas.
         if (role !== "SUPERADMIN") {
           const target = (await tx.query("select staff_role, superadmin_slot from ika_profiles where user_id = $1", [targetId]))[0];
           if (target?.staff_role === "SUPERADMIN") {
@@ -330,7 +330,7 @@ export function createModeration(ctx, accounts, engagement) {
         );
         if (!updated[0]) throw notFound("Compte introuvable.");
         // Garde-fou final : il doit toujours rester au moins un SUPERADMIN actif.
-        const left = await tx.query("select count(*)::int as n from ika_profiles where staff_role = 'SUPERADMIN' and account_status = 'ACTIVE'");
+        const left = await tx.query("select count(*)::int as n from ika_profiles where staff_role = 'SUPERADMIN' and account_status = 'ACTIVE' and superadmin_slot in ('PRINCIPAL', 'SECONDARY')");
         if (Number(left[0]?.n ?? 0) < 1) throw badRequest("Il doit rester au moins un titulaire actif d’un emplacement Superadmin.");
         await accounts.audit(userId, "STAFF_ROLE", null, `${role} ${targetId}`, tx);
       });
