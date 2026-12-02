@@ -66,7 +66,8 @@ export function createPremiumRequests({ requestsHub, db, accounts, notify, super
     /** L'annonceur demande le Premium pour 1 à maxMois mois. Refusé si le paiement en ligne est ouvert (il doit payer). */
     async create(userId, { months, accountType, phone, message, acceptTerms } = {}) {
       await accounts.requireActive(userId);
-      await accounts.requireVerifiedPhone(userId);
+      const cond = await conditions(userId);
+      if (cond.official.phoneConfirmedForPremium && !cond.waived.has("phone")) await accounts.requireVerifiedPhone(userId);
       const type = String(accountType ?? "");
       if (!ACCOUNT_TYPES.includes(type)) throw badRequest("Indiquez votre type de compte (agence, particulier ou autre).");
       if (type === "AGENCY") {
@@ -74,8 +75,6 @@ export function createPremiumRequests({ requestsHub, db, accounts, notify, super
         if (!categories.includes("AGENCY")) throw forbidden("Le compte Agence doit être vérifié et approuvé avant de demander Premium en tant qu'agence.");
       }
       const owedDossier = await closedModuleDossier(userId);
-      const cond = await conditions(userId);
-      if (cond.official.phoneConfirmedForPremium && !cond.waived.has("phone")) await accounts.requireVerifiedPhone(userId);
       const p = await policy();
       // Paiement en ligne ouvert : on paie d'abord, le dossier est étudié ensuite. Fermé : dossier d'abord, activation à la main après les 3 étapes.
       const online = await payments.onlineOpen("PREMIUM", userId);
