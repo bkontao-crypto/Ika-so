@@ -91,12 +91,12 @@ Le compteur mesure actuellement des campagnes renvoyées par l'API, pas des impr
 
 **Action recommandée :** choisir une définition d'impression (réponse API ou visibilité effective), puis ajouter une protection proportionnée : limitation de fréquence, déduplication par session/fenêtre de temps ou événement d'impression idempotent. Éviter de compter deux fois le même affichage. Tester aussi les appels concurrents ; SKIP LOCKED peut volontairement renvoyer moins de trois campagnes lorsqu'une autre transaction verrouille les lignes candidates.
 
-### S-05 — Les dates d'une campagne payée restent modifiables par l'administration
+### S-05 — Les dates d'une campagne payée étaient modifiables par l'administration — corrigé
 **Priorité : moyenne — intégrité contractuelle.**
 
 stats.updateCampaign utilise campaignFieldsWith, qui accepte startsAt et endsAt, puis met à jour ces colonnes. Aucun garde-fou spécifique aux campagnes avec sponsorship_order_id n'empêche de modifier la période achetée après paiement. Un administrateur habilité peut donc raccourcir ou allonger la diffusion au-delà de la durée issue de la commande.
 
-**Action recommandée :** rendre starts_at et ends_at non modifiables pour une campagne payée après son approbation, sauf opération exceptionnelle explicitement autorisée, motivée, journalisée et sans dépasser les règles commerciales. La durée contractuelle devrait rester traçable depuis les lignes de commande.
+**Correction intégrée par la PR n°113 :** `stats.updateCampaign` verrouille désormais la ligne en transaction et refuse toute modification de `starts_at` / `ends_at` pour une campagne payée. La durée contractuelle est ajustée uniquement par le cycle Pause/Reprendre. La CI du HEAD `fbcae40757b3d849ee80808813207236d205e3eb` est réussie (workflow 46800331181). Migration 115 non exécutée en production.
 
 ### S-06 — Pause et reprise : règle propriétaire confirmée et correction intégrée
 **Priorité : élevée avant toute diffusion commerciale.**
