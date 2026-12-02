@@ -131,7 +131,7 @@ test("Portefeuilles (lecture) : droits, soldes du journal par devise et nature, 
     assert.deepEqual(bruno$.referral, [{ currency: "XOF", pending: 100, validated: 0, blocked: 0, cancelled: 0 }]);
 
     // 7. Équipe : un portefeuille, la liste, et un identifiant inconnu.
-    const one = await ok(call(delegate.cookie, `${S}/${A}`));
+    const one = await ok(call(boss.cookie, `${S}/${A}`));
     assert.deepEqual({ ...one, partner: undefined }, { ...mine, partner: undefined });
     assert.equal((await call(boss.cookie, `${S}/rpa_inconnu`)).status, 404);
     const list = await ok(call(boss.cookie, S));
