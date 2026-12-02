@@ -153,9 +153,8 @@ export async function loginPage() {
         const accept = data.get("acceptTerms") === "on";
         if (name.length < 2) return toast("Indiquez votre nom complet.", true);
         if (!/^[a-z0-9_]{3,24}$/.test(username)) return toast("L'identifiant doit contenir de 3 à 24 caractères : lettres, chiffres ou _.", true);
-        if (!/^\+?223?[\s.-]?\d{2}[\s.-]?\d{2}[\s.-]?\d{2}[\s.-]?\d{2}$/.test(phone.replace(/\s+/g, " ").trim()) && phone.replace(/\D/g, "").length !== 11) {
-          if (phone.replace(/\D/g, "").length !== 8 && phone.replace(/\D/g, "").length !== 11) return toast("Saisissez un numéro malien valide à 8 chiffres (avec ou sans +223).", true);
-        }
+        const phoneDigits = phone.replace(/\D/g, "");
+        if (!(phoneDigits.length === 8 || (phoneDigits.length === 11 && phoneDigits.startsWith("223")))) return toast("Saisissez un numéro malien valide à 8 chiffres (avec ou sans +223).", true);
         if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return toast("Adresse e-mail invalide.", true);
         if (password.length < 8) return toast("Le mot de passe doit contenir au moins 8 caractères.", true);
         if (password !== confirm) return toast("Les deux mots de passe ne correspondent pas.", true);
