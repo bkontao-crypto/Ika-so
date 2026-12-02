@@ -13,6 +13,7 @@ export async function advertiserApplyPage() {
   // Demande déjà envoyée : on peut y joindre une pièce (utile quand l'équipe demande des informations).
   const openRequest = (a) => h("div", { class: "card pad stack" },
     h("p", { class: "notice" }, `Vous avez déjà une demande en cours (${STATUS[a.status] || a.status}).`),
+    a.type === "AGENCE" ? h("p", { class: "notice" }, "Statut RCCM : " + (a.agency_proof_status === "ACCEPTED" ? "accepté" : a.agency_proof_status === "PENDING" ? "en attente" : a.agency_proof_status === "REFUSED" ? "refusé" : "non accepté") + ". Les fonctionnalités professionnelles restent bloquées jusqu’à l’acceptation du RCCM et l’approbation de la demande.") : null,
     (a.messages ?? []).length ? h("div", { class: "stack", "aria-label": "Échanges avec l'équipe" }, a.messages.map((m) => h("p", { class: m.side === "STAFF" ? "notice" : "small" }, h("strong", null, m.side === "STAFF" ? "L'équipe : " : "Vous : "), m.body, h("small", { class: "muted" }, ` · ${new Date(m.at).toLocaleString("fr-FR")}`)))) : (a.status === "ADDITIONAL_INFO_REQUIRED" && a.admin_note ? h("p", null, `Message de l'équipe : ${a.admin_note}`) : null),
     a.status === "ADDITIONAL_INFO_REQUIRED" ? (() => {
       const box = h("textarea", { class: "input", rows: "4", maxlength: "1000", "aria-label": "Votre réponse à l'équipe", placeholder: "Votre réponse à la demande d'informations…" });
@@ -85,10 +86,10 @@ export async function advertiserApplyPage() {
     h("label", { class: "field" }, "Ville / commune", h("input", { class: "input", name: "city" })),
     type === "AGENCE" ? h("label", { class: "field" }, "Nom de l'agence", h("input", { class: "input", name: "agencyName", required: true })) : null,
     h("label", { class: "field" }, "Description de votre activité", h("textarea", { class: "input", name: "description", rows: 4 })),
-    type === "AGENCE" ? fileField("rccm", "Registre de commerce (RCCM), facultatif") : null,
+    type === "AGENCE" ? fileField("rccm", "Registre de commerce (RCCM) — nécessaire pour valider l’agence") : null,
     ...optionalDocs.map(([name, , text]) => fileField(name, text)),
     h("p", { class: "small muted" }, type === "AGENCE"
-      ? "Aucune pièce n'est obligatoire. Le RCCM est contrôlé par l'équipe ; le badge « Agence vérifiée » n'est donné qu'après ce contrôle."
+      ? "Le RCCM est nécessaire pour valider le compte Agence. Après son acceptation par un administrateur habilité, la demande d’agence pourra être approuvée. Les fonctionnalités professionnelles restent indisponibles jusque-là."
       : "Aucune pièce n'est obligatoire : vous pouvez en joindre pour faciliter l'examen de votre demande. L'équipe peut en demander d'autres."),
     h("button", { class: "btn btn-primary", type: "submit" }, "Envoyer la demande"));
 
