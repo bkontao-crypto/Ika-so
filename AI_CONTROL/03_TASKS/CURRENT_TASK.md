@@ -65,3 +65,4 @@
 - Les tests P0 existants couvrent les routes Premium, paiements/remboursements, Requests Hub, notifications et Star Badge.
 - La matrice complète des 215 routes staff reste ouverte ; aucune fusion ni aucun déploiement.
 - Contrôle de cohérence documentaire ajouté : le nom légal de l'agence est obligatoire dans la demande et doit correspondre au nom validé sur le RCCM ; tests de soumission et d'approbation adaptés.
+- Arbitrage métier distinct en attente : la suspension de l'ancienne vérification dès le dépôt d'un nouveau RCCM est une mesure conservatoire présente sur la branche, mais non approuvée séparément ; confirmer ce point avant fusion.
