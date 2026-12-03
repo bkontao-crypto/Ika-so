@@ -40,6 +40,10 @@ function harness({ roles, delegations = {}, permissions = {} }) {
         const [userId, module] = params;
         return (delegations[userId] ?? []).includes(module) ? [{ ok: 1 }] : [];
       }
+      if (sql.includes("select module from ika_owner_delegations")) {
+        const [userId] = params;
+        return (delegations[userId] ?? []).map((module) => ({ module }));
+      }
       if (sql.includes("select user_id, staff_role from ika_profiles")) {
         return Object.entries(roles).filter(([, role]) => role !== "USER")
           .map(([user_id, staff_role]) => ({ user_id, staff_role }));
