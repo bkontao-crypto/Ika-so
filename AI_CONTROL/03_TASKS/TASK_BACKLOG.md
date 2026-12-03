@@ -141,7 +141,7 @@ Source : `ETAT_REPRISE_AGENT.md`, section 3 (points ouverts de la Phase 4, de la
 - Classification : 84 routes à garde explicite, 131 à garde service.
 
 
-## 03/12/2026 — DEC-004 / Option A en application
+## 03/12/2026 — EXEC-001 / Option A en application
 - Le propriétaire a autorisé l'exécution autonome des corrections réversibles sur branche dédiée ; aucun merge, déploiement ou accès production n'est autorisé.
 - ADMIN ne reçoit plus implicitement `trust.agency_badge`, `trust.badge_remove`, `trust.blacklist`, `account.ban`, `audit.read`, `analytics.read` et `contenu.gerer` ; ces permissions sont accordables individuellement par SUPERADMIN. Migration 118 + rollback préparés, jamais exécutés en réel.
 - MODERATOR est refusé sur `/staff/owner/access`, mais conserve les routes du module `moderation`.
