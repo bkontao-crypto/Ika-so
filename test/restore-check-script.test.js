@@ -106,7 +106,7 @@ test("restore-check.sh restaure dans une base temporaire et affiche les volumes 
     assert.match(out.stdout, /Justificatifs : 1/);
     assert.match(out.stdout, /Fichiers stockés : 3/);
     const calls = readFileSync(f.calls, "utf8");
-    assert.match(calls, /CREATE DATABASE/);
+    assert.match(calls, /CREATE DATABASE/);\n    assert.doesNotMatch(calls, /test-password|restore-test\\.example/);
     assert.match(calls, /DROP DATABASE IF EXISTS/);
   } finally { rmSync(f.root, { recursive: true, force: true }); }
 });
