@@ -40,7 +40,7 @@ def getaddrinfo(host, port, type=None):
   writeFileSync(identity, "private-key-fixture");
   const commands = {
     python3: `#!/bin/sh
-printf 'python3 RESTORE_TEST_ADMIN_URL=%s RESTORE_TEST_PRODUCTION_URL=%s\\n' "\${RESTORE_TEST_ADMIN_URL-}" "\${RESTORE_TEST_PRODUCTION_URL-}" >> "$RESTORE_TEST_PROCESS_AUDIT"
+printf 'python3 RESTORE_TEST_ADMIN_URL=%s RESTORE_TEST_PRODUCTION_URL=%s PGHOST=%s PGPASSWORD=%s\\n' "\${RESTORE_TEST_ADMIN_URL-}" "\${RESTORE_TEST_PRODUCTION_URL-}" "\${PGHOST-}" "\${PGPASSWORD-}" >> "$RESTORE_TEST_PROCESS_AUDIT"
 exec ${JSON.stringify(pythonExecutable)} "$@"
 `,
     psql: `#!/bin/sh
@@ -84,6 +84,8 @@ done
     RESTORE_TEST_MARKER_ACTUAL: marker,
     RESTORE_TEST_CALLS: calls,
     RESTORE_TEST_PROCESS_AUDIT: processAudit,
+    PGHOST: "inherited-parent-db.example",
+    PGPASSWORD: "inherited-parent-password",
     BACKUP_AGE_IDENTITY: identity,
     RESTORE_TEST_ALLOW_CREATE_DATABASE: "YES_I_UNDERSTAND_THIS_IS_A_DISPOSABLE_TEST_SERVER",
     ...overrides,
@@ -167,6 +169,6 @@ test("restore-check.sh restaure dans une base temporaire et affiche les volumes 
     assert.match(calls, /pg_restore args=--list .*PGPASSWORD=$/m);
     assert.match(calls, /pg_restore args=--exit-on-error .*PGPASSWORD=test-password$/m);
     const processAudit = readFileSync(f.processAudit, "utf8");
-    assert.match(processAudit, /python3 RESTORE_TEST_ADMIN_URL= RESTORE_TEST_PRODUCTION_URL=$/m);
+    assert.match(processAudit, /python3 RESTORE_TEST_ADMIN_URL= RESTORE_TEST_PRODUCTION_URL= PGHOST= PGPASSWORD=$/m);
   } finally { rmSync(f.root, { recursive: true, force: true }); }
 });
