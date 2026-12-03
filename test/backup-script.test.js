@@ -65,7 +65,8 @@ exit 0
     assert.equal(out.status, 0, [out.stderr, out.stdout, readFileSync(calls, "utf8")].filter(Boolean).join("\\n"));
     assert.match(out.stdout, /SAUVEGARDE CHIFFRÉE ET VÉRIFIÉE/);
     const log = readFileSync(calls, "utf8");
-    assert.doesNotMatch(log, /test-password|database-test\.example/);
+    const argumentLog = log.split("\n").map((line) => line.replace(/ PGPASSWORD=.*$/, "")).join("\n");
+    assert.doesNotMatch(argumentLog, /test-password|database-test\.example/);
     assert.match(log, /pg_dump .*PGPASSWORD=test-password$/m);
     assert.match(log, /pg_restore --list .*PGPASSWORD=$/m);
     assert.match(log, /rclone/);
