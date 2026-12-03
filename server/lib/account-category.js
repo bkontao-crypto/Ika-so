@@ -18,7 +18,7 @@ export const CATEGORY_LABELS = Object.freeze({
 export const CATEGORY_HINTS = Object.freeze({
   STANDARD: "Membre sans statut d'annonceur.",
   ADVERTISER: "Demande « Devenir annonceur » approuvée.",
-  AGENCY: "Rôle affiché « Agence immobilière ».",
+  AGENCY: "Type de compte Agence, validé par l'équipe (demande « Devenir annonceur » approuvée).",
   PREMIUM: "Abonnement Premium en cours (s'ajoute à la catégorie de base).",
   PRO_OWNER: "Personne physique ou morale possédant plusieurs biens et gérant directement son patrimoine, sans être agence.",
   PARTNER: "Programme des apporteurs d'affaires (aucun compte ne relève encore de cette catégorie).",
@@ -30,9 +30,10 @@ export const CATEGORY_HINTS = Object.freeze({
  * plus les catégories qui s'y ajoutent (Premium, administrateur, partenaire).
  * Un service est autorisé si au moins une de ces catégories l'est (règle documentée dans ARCHITECTURE_MONETISATION.md).
  */
-export function resolveCategories({ staffRole = "USER", displayRole = "", premiumUntil = null, advertiser = false, partner = false } = {}, now = new Date()) {
+export function resolveCategories({ staffRole = "USER", displayRole = "", accountType = "CLIENT", premiumUntil = null, advertiser = false, partner = false } = {}, now = new Date()) {
   const out = [];
-  if (displayRole === AGENCY_ROLE) out.push("AGENCY");
+  // TASK-019 : la catégorie Agence vient du type réel du compte (account_type), plus du libellé affiché.
+  if (accountType === "AGENCY") out.push("AGENCY");
   else if (displayRole === PRO_OWNER_ROLE) out.push("PRO_OWNER");
   else if (advertiser === true) out.push("ADVERTISER");
   else out.push("STANDARD");
