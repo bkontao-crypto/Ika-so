@@ -7,7 +7,7 @@ audit/phase-0-staff-routes-2026-12-03
 - Correctifs sur la branche : lecture du répertoire des comptes réservée à ADMIN avec délégation users ou SUPERADMIN ; séparation du contrôle des sanctions dans moderation ; API statistiques soumises au module report ; pondérations explicitement réservées à SUPERADMIN ; modules Owner Center délégués contrôlés par module + permission.
 - Contrôle MFA/slots : les tests PostgreSQL couvrent le refus fail-closed lorsque la clé MFA manque avec obligation active, les deux emplacements Superadmin, le refus du troisième et la protection du dernier titulaire actif. La présence réelle de la clé Render et les comptes de production ne sont pas consultés.
 - CI pull_request #3078 (run 47185084636) sur le HEAD 0d563e6fd3b5eb721ffcac25f3f753ef12c0241f : npm ci réussi, stamp-sw:check réussi, 901 tests réussis, 0 échec, 0 ignoré.
-- Non réalisés : tests HTTP positifs/négatifs exhaustifs pour chaque route et chaque rôle, recette navigateur/Android, contrôle opérationnel Render/Neon, migration 118 réelle, restauration sur instance jetable, validation APDP/juridique.
+- Non réalisés : tests HTTP positifs/négatifs exhaustifs pour chaque route et chaque rôle, recette navigateur/Android, contrôle opérationnel Render/Neon, migration 120 réelle, restauration sur instance jetable, validation APDP/juridique.
 - Aucun merge, déploiement, changement de base, migration réelle, lecture de secret ou opération de production.
 
 ## Dépendance de livraison TASK-019 — migrations
@@ -27,7 +27,6 @@ audit/phase-0-staff-routes-2026-12-03
 - Règles de parcours : Acheteur/Locataire restent utilisateurs ; Propriétaire/Agent/Démarcheur passent par la demande individuelle existante ; Agence par la demande agence ; l'approbation d'annonceur reste le contrôle d'accès.
 - Tests : CI run 47081440051 sur HEAD `4756022e851339485b28445ff143fc6b3bfc5001` en cours au moment de la mise à jour. Résultat complet et empreinte Service Worker à confirmer ; ne pas considérer TASK-019 comme validée avant le CI final.
 - Aucun merge, déploiement, migration réelle, accès/changement Neon ou Render, SMS réel ni activation commerciale.
-main
 
 # Ika So — Suivi du projet
 
