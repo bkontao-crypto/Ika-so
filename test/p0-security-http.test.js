@@ -134,6 +134,7 @@ function harness({ roles, delegations = {}, permissions = {} }) {
       async savePlan(userId) { await accounts.requireStaff(userId, "SUPERADMIN"); reached.push("alerts-save-plan:" + userId); return { ok: true }; },
     },
     stats: {
+      async setWeights(userId) { await accounts.requirePermission(userId, "owner.stats"); reached.push("stats-weights:" + userId); return {}; },
       async overview(userId) { await accounts.requirePermission(userId, "analytics.read"); reached.push("stats-overview:" + userId); return {}; },
       async rankings(userId) { await accounts.requirePermission(userId, "analytics.read"); reached.push("stats-rankings:" + userId); return {}; },
       async advertiserSheet(userId) { await accounts.requirePermission(userId, "analytics.read"); reached.push("stats-advertiser:" + userId); return {}; },
