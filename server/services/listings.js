@@ -376,6 +376,12 @@ export function createListings(ctx, accounts, trust, listingCap = async () => 0,
       return { phone: rows[0].owner_phone };
     },
 
+    /** Propriétaire d'une annonce publiée (pour créer le contact CRM) ; null si introuvable. */
+    async ownerOf(id) {
+      const rows = await db.query("select owner_id from ika_listings where id = $1", [String(id).slice(0, 80)]);
+      return rows[0]?.owner_id ?? null;
+    },
+
     async addComment(userId, id, body) {
       const profile = await accounts.ensureProfile(userId);
       accounts.assertCanPublish(profile);

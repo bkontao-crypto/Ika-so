@@ -406,11 +406,12 @@ router.get("/listings/:id", async (req, res) => {
     const userId = requireUser(req);
     const leads = await crm.list(userId, { status: "NEW", limit: 50 });
     const hot = leads.filter(l => (l.score || 0) >= 80);
-    if (hot.length && notifier?.notify) {
-      await notifier.notify(userId, {
+    if (hot.length) {
+      // Notification dans l'application, puis e-mail si la personne l'a activé (jamais de SMS ni de WhatsApp : payants).
+      await engagement.notify(userId, {
+        kind: "CRM_LEAD",
         title: `${hot.length} lead(s) chaud(s) en attente`,
         body: `Vous avez ${hot.length} lead(s) prioritaire(s) non traité(s).`,
-        channels: ["email", "sms", "whatsapp"],
       }).catch(() => {});
     }
     res.json({ reminded: hot.length });
@@ -428,14 +429,14 @@ router.get("/listings/:id", async (req, res) => {
       notes: clean(req.body?.notes, 2000),
     });
     // Notification nouveau lead (E08)
-    if (created && notifier?.notify) {
+    if (created) {
       const isHot = (created.score || 0) >= 80;
-      await notifier.notify(userId, {
+      await engagement.notify(userId, {
+        kind: "CRM_LEAD",
         title: isHot ? "Lead chaud" : "Nouveau lead",
         body: isHot
           ? `Un lead prioritaire (${created.score}) vient d'arriver.`
           : "Un nouveau lead a été ajouté à votre CRM.",
-        channels: ["email", "sms", "whatsapp"],
       }).catch(() => {});
     }
     res.status(201).json(created);
@@ -634,8 +635,7 @@ router.get("/listings/:id", async (req, res) => {
     track(req, "contact_clicked", { userId, listingId: id(req), metadata: { from: "listing" } });
     track(req, whatsapp ? "whatsapp_clicked" : "phone_clicked", { userId, listingId: id(req), metadata: { from: "listing" } });
     // Création automatique d'un lead pour le propriétaire de l'annonce
-    const listing = await listings.get(id(req)).catch(() => null);
-    const ownerId = listing?.ownerId || listing?.userId || listing?.owner_id;
+    const ownerId = await listings.ownerOf(id(req)).catch(() => null);
     if (ownerId) {
       await crm.create(ownerId, {
         listingId: id(req),
@@ -1117,25 +1117,12 @@ router.get("/listings/:id", async (req, res) => {
   router.post("/payments/webhook", async (req, res) => {
     limiter.hit(`hook:${req.ip}`, 120, 60_000);
     const result = await payments.webhook(req.rawBody, req.headers);
-    // Notification best-effort après paiement réussi (E08)
-    if (result?.status === "succeeded" || result?.paid) {
-      const userId = result.userId || result.user_id;
-      if (userId && notifier?.notify) {
-        const receipt = formatReceiptEmail({
-          reference: result.reference || result.id,
-          amountXof: result.amountXof || result.amount,
-          offerName: result.offerName || result.offer,
-          date: result.paidAt || result.createdAt,
-          invoiceUrl: result.invoiceUrl,
-          userName: result.userName,
-        });
-        await notifier.notify(userId, {
-          title: receipt.subject,
-          body: receipt.text,
-          html: receipt.html,
-          channels: ["email", "sms", "whatsapp"],
-        }).catch(() => {});
-      }
+    // Notification best-effort après paiement confirmé (E08) : `paidPayment` n'existe que si CETTE notification fait passer le paiement à PAID.
+    const paid = result?.paidPayment;
+    if (paid?.user_id) {
+      const receipt = formatReceiptEmail({ reference: paid.provider_ref || paid.id, amountXof: paid.amount_xof, offerName: paid.offer_code, date: paid.paid_at });
+      // Application, puis e-mail si la personne l'a activé (jamais de SMS ni de WhatsApp : payants).
+      await engagement.notify(paid.user_id, { kind: "PAYMENT", title: receipt.subject, body: receipt.text }).catch(() => {});
     }
     res.json(result);
   });
