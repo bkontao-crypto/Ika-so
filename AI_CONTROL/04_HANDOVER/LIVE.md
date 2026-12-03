@@ -36,3 +36,10 @@
 - Migration 119 additive et rollback préparés ; aucune exécution réelle. Fiche détaillée : `AI_CONTROL/03_TASKS/TASK-019_INTERFACE_CONNEXION.md` ; autorisation : `AI_CONTROL/09_DECISIONS/APPROVALS.md`.
 - CI intermédiaire a identifié une empreinte SW périmée ; valeur recalculée par CI : `ika-so-23e1d85871`, appliquée au commit `edb5254355db959df606f9fc5d877dc705a97dc2`. CI final sur ce HEAD à lire.
 - Recette navigateur/Android et SMS réel non exécutés. Aucun merge, déploiement, migration réelle, opération Neon/Render ni activation commerciale.
+
+
+### Validation automatisée TASK-019 — 03/12/2026
+- CI run `47081659234`, job `144166897189`, HEAD `9790cec379bb6934726ef8cf621237e715a8fe14` : succès.
+- `npm ci` réussi ; `stamp-sw:check` réussi (`ika-so-23e1d85871`) ; `npm test` : 863 réussis, 0 échec, 0 ignoré.
+- La branche PR #138 contient ensuite des mises à jour documentaires uniquement. Aucun code applicatif modifié après le HEAD testé.
+- PR #138 reste non fusionnée ; aucune migration réelle, aucun déploiement, aucun changement Neon/Render ; recette navigateur/Android et SMS réel restent à faire.
