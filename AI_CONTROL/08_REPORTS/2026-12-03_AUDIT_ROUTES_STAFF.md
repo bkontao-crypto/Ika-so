@@ -20,23 +20,23 @@ La décision propriétaire Option A réserve les décisions Premium et les opér
 
 ## 2. Inventaire des routes
 
-L'extraction du routeur `server/routes/index.js` recense 215 déclarations `/staff/*` :
+L'extraction du routeur `server/routes/index.js` recense 216 endpoints `/staff/*` (215 déclarations statiques) :
 
 | Méthode | Nombre |
 |---|---:|
-| GET | 94 |
+| GET | 95 |
 | POST | 90 |
 | PUT | 29 |
 | DELETE | 2 |
-| **Total** | **215** |
+| **Total runtime** | **216** |
 
 Répartition de la forme de contrôle recensée : 77 routes comportent une garde explicite (`requireOwnerGate`, `requireOwnerModule`, `requirePermission` ou `requireStaff`) ; 138 routes vérifient la session dans le routeur puis confient la permission métier au service appelé. Cette classification décrit la structure du code, pas une preuve d'autorisation positive/négative pour chaque rôle.
 
 ## 3. Vérifications et corrections réalisées sur la branche
 
-### 3.1 Renforcement du filet de tests des 215 routes
+### 3.1 Renforcement du filet de tests des 216 endpoints
 
-`test/staff-routes-guard.test.js` exige maintenant exactement 215 routes enregistrées et exactement 215 blocs de routes extraits du routeur. Il vérifie que chaque route refuse une requête sans session avec 401 sans atteindre un service.
+`test/staff-routes-guard.test.js` exige maintenant exactement 216 endpoints enregistrés et exactement 215 déclarations statiques de routes extraites du routeur. Il vérifie que chaque route refuse une requête sans session avec 401 sans atteindre un service.
 
 Pour les routes sans garde explicite dans le routeur, le contrôle statique exige une garde sur chaque appel métier identifié qui reçoit l'identité de l'acteur. L'ancien contrôle acceptait la route dès qu'au moins un des appels de service était gardé ; cette règle pouvait laisser passer un appel secondaire non contrôlé. Le journal secondaire `moderationAudit.log` est exclu de cette vérification car il n'autorise pas l'action métier.
 
