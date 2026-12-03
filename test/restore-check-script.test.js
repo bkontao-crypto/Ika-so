@@ -48,6 +48,7 @@ done
     ...process.env,
     PATH: bin + ":" + process.env.PATH,
     RESTORE_TEST_ADMIN_URL: "postgresql://test-user:test-password@restore-test.example:5432/postgres?sslmode=require",
+    RESTORE_TEST_PRODUCTION_URL: "postgresql://prod-user:prod-password@production.example:5432/ika_so?sslmode=require",
     RESTORE_TEST_EXPECTED_HOST: "restore-test.example",
     RESTORE_TEST_EXPECTED_DB: "postgres",
     RESTORE_TEST_EXPECTED_MARKER: marker,
@@ -70,6 +71,17 @@ test("restore-check.sh refuse un hôte différent avant toute connexion PostgreS
     const out = spawnSync("bash", [script, f.archive], { env: f.env, encoding: "utf8" });
     assert.notEqual(out.status, 0);
     assert.match(out.stderr, /hôte PostgreSQL ne correspond pas/);
+    assert.ok(!existsSync(f.calls) || readFileSync(f.calls, "utf8").trim() === "");
+  } finally { rmSync(f.root, { recursive: true, force: true }); }
+});
+
+
+test("restore-check.sh refuse un hôte identique à la production avant toute connexion PostgreSQL", { skip: !hasBash }, () => {
+  const f = fixture({ RESTORE_TEST_PRODUCTION_URL: "postgresql://prod-user:prod-password@restore-test.example:5432/ika_so?sslmode=require" });
+  try {
+    const out = spawnSync("bash", [script, f.archive], { env: f.env, encoding: "utf8" });
+    assert.notEqual(out.status, 0);
+    assert.match(out.stderr, /hôte de test est identique à l'hôte de production/);
     assert.ok(!existsSync(f.calls) || readFileSync(f.calls, "utf8").trim() === "");
   } finally { rmSync(f.root, { recursive: true, force: true }); }
 });
