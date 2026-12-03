@@ -1,6 +1,6 @@
 # Matrice des droits — Étape 1 (v0.2, cible)
 
-**Matrice actualisée selon Option A et DEC-004.** Les permissions nommées sont contrôlées côté serveur ; le rôle ADMIN ne reçoit plus automatiquement les permissions administratives sensibles. Refus par défaut ; masquer un bouton n'est pas une sécurité ; chaque action sensible est journalisée.
+**Matrice actualisée selon Option A et EXEC-001.** Les permissions nommées sont contrôlées côté serveur ; le rôle ADMIN ne reçoit plus automatiquement les permissions administratives sensibles. Refus par défaut ; masquer un bouton n'est pas une sécurité ; chaque action sensible est journalisée.
 
 "sur délégation" = le titulaire du compte principal (ou le Superadmin pour un admin) l'a explicitement accordé.
 
@@ -75,7 +75,7 @@ Un admin n'accède à un module « delegable » que si le Superadmin le lui a at
 | `security-log` | Journal de sécurité | **Superadmin seul** | Contient des traces de sécurité sensibles. |
 | `countries` | Pays | **Superadmin seul** | Active un pays entier de la plateforme. |
 
-**Référence de droits :** DEC-003 conserve 28 modules délégables du Owner Center dans `DELEGABLE_MODULES`. Les deux clés `alerts` (alertes programmées) et `rules` (lecture des conditions officielles) sont des modules de pages staff hors Owner Center ajoutés sous DEC-004 ; le jeu partagé de délégation contient donc 30 clés. Le JSON `matrice-owner-center.json` est un inventaire de segments de routes (46 entrées), pas une liste exhaustive de droits accordables.
+**Référence de droits :** DEC-003 conserve 28 modules délégables du Owner Center dans `DELEGABLE_MODULES`. Les deux clés `alerts` (alertes programmées) et `rules` (lecture des conditions officielles) sont des modules de pages staff hors Owner Center ajoutés sous EXEC-001 ; le jeu partagé de délégation contient donc 30 clés. Le JSON `matrice-owner-center.json` est un inventaire de segments de routes (46 entrées), pas une liste exhaustive de droits accordables.
 
 ### Permissions ADMIN : octroi explicite obligatoire (Option A)
 Le rôle ADMIN hérite uniquement des permissions de modération de base. Les permissions suivantes ne sont plus implicites et doivent être accordées individuellement par SUPERADMIN au personnel autorisé, en plus du module requis lorsque la route en possède un : `trust.agency_badge`, `trust.badge_remove`, `trust.blacklist`, `account.ban`, `audit.read`, `analytics.read`, `contenu.gerer`. Les permissions financières non délégables, `owner.stats` et les décisions Premium restent SUPERADMIN-only. Migration 118 préparée avec rollback ; non exécutée sur une base réelle.
