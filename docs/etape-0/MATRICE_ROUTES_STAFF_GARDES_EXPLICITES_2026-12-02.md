@@ -6,9 +6,9 @@ Source : `server/routes/index.js`
 
 ## Objet et limites
 
-Cette extraction recense les 112 déclarations de routes `/staff/*` dont le bloc contient explicitement `requireOwnerGate`, `requireOwnerModule`, `requirePermission` ou `requireStaff`. Les gardes de service supplémentaires ne sont pas toutes représentées dans la colonne garde. La présence d'une garde de route ne prouve pas que le service applique le bon niveau de droit ; les services doivent être vérifiés séparément.
+Cette extraction recense les 113 déclarations de routes `/staff/*` dont le bloc contient explicitement `requireOwnerGate`, `requireOwnerModule`, `requirePermission` ou `requireStaff`. Les gardes de service supplémentaires ne sont pas toutes représentées dans la colonne garde. La présence d'une garde de route ne prouve pas que le service applique le bon niveau de droit ; les services doivent être vérifiés séparément.
 
-La matrice des 103 déclarations à garde déléguée est dans `MATRICE_ROUTES_STAFF_DELEGUEES_2026-12-02.md`. Les deux documents réunis couvrent l'inventaire du routeur principal, mais ne constituent pas encore une preuve de test HTTP sur chaque route.
+La matrice des 102 déclarations à garde déléguée est dans `MATRICE_ROUTES_STAFF_DELEGUEES_2026-12-02.md`. Les deux documents réunis couvrent l'inventaire du routeur principal, mais ne constituent pas encore une preuve de test HTTP sur chaque route.
 
 ## Routes
 
@@ -119,6 +119,8 @@ La matrice des 103 déclarations à garde déléguée est dans `MATRICE_ROUTES_S
 Aucun code applicatif ni test n'a été exécuté pour produire cette extraction ; aucun accès à la production.
 
 
+> Mise à jour 03/12/2026 : la route POST /staff/stats/weights est classée ici, car elle exige maintenant explicitement owner.stats au niveau route. Répartition finale : 113 gardes explicites / 102 contrôles service.
+
 ## Mise à jour 03/12/2026 — statistiques API
 - Les quatre routes GET `/staff/stats/overview`, `/rankings`, `/advertisers/:id` et `/compare` exigent maintenant `requireOwnerModule(report)` en plus de `analytics.read` au service. L'interface `public/js/owner/main.js` associe la vue `stats` au module `report` ; un ADMIN sans délégation ne peut donc plus contourner le masquage UI en appelant directement ces API.
 - `POST /staff/stats/weights` conserve `owner.stats`, permission SUPERADMIN-only et non délégable.
@@ -137,6 +139,7 @@ Aucun code applicatif ni test n'a été exécuté pour produire cette extraction
 | 1512 | GET | `/staff/stats/rankings` | `requireOwnerModule(report)` | `stats.rankings` |
 | 1516 | GET | `/staff/stats/advertisers/:id` | `requireOwnerModule(report)` | `stats.advertiserSheet` |
 | 1520 | GET | `/staff/stats/compare` | `requireOwnerModule(report)` | `stats.compareAdvertisers` |
+| 1524 | POST | `/staff/stats/weights` | `accounts.requirePermission(owner.stats)` | `stats.setWeights` |
 | 1530 | GET | `/staff/accounts` | `requireOwnerModule(users)` | `moderation.listAccounts` |
 | 1532 | POST | `/staff/listings/:id/decision` | `requireOwnerGate(moderation)` | `moderation.decide`, `moderationAudit.log`, `action.toLowerCase` |
 | 1540 | POST | `/staff/listings/:id/feature` | `requireOwnerGate(moderation)` | `moderation.setFeatured`, `moderationAudit.log` |

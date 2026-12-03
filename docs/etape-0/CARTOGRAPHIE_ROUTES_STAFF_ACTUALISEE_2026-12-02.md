@@ -1,4 +1,5 @@
 # Cartographie des routes administratives — contrôle complémentaire Phase 0
+> État recalculé le 03/12/2026 sur la branche TASK-024 : 216 endpoints runtime (95 GET, 90 POST, 29 PUT, 2 DELETE) issus de 215 déclarations statiques ; 113 gardes explicites et 102 contrôles au niveau service. CI #3078 : 901 tests réussis, 0 échec, 0 ignoré. La revue HTTP exhaustive par rôle reste ouverte.
 
 Date : 2 décembre 2026  
 Commit applicatif examiné : `d82556bf11af1bc10626335d8d43328f0b8ad6fa`  

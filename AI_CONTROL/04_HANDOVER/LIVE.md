@@ -1,5 +1,14 @@
 # Carte de relais — IKA SÔ
 
+## Mission active — TASK-024 / audit approfondi des routes staff (03/12/2026)
+- Branche audit/phase-0-staff-routes-2026-12-03, PR #140 : https://github.com/bkontao-crypto/Ika-so/pull/140 (brouillon, non fusionnée).
+- HEAD validé : 0d563e6fd3b5eb721ffcac25f3f753ef12c0241f. CI pull_request #3078 / run 47185084636 : 901 tests passés, 0 échec, 0 ignoré ; npm ci et stamp-sw:check réussis.
+- Inventaire : 216 endpoints runtime, 215 déclarations statiques ; 113 gardes explicites et 102 contrôles au niveau service.
+- Points corrigés : contrôles du Owner Center délégué, séparation des modules alerts/rules/moderation/trust, permission ADMIN Option A, API stats/report, pondérations SUPERADMIN-only, accès au répertoire comptes ADMIN/users, matrice statique par appel de service.
+- MFA fail-closed et slots Superadmin couverts par tests PostgreSQL ; configuration Render et données Neon non consultées.
+- Restent : couverture HTTP exhaustive par rôle, recette navigateur/Android, contrôle opérationnel MFA sans lecture du secret, migration 118 réelle après autorisation, restauration jetable et validations APDP/juridiques.
+- Garde-fous : aucune fusion, aucun déploiement, aucune migration réelle, aucun accès/changement production. Le propriétaire conserve la fusion et le déploiement.
+
 - Statut actualisé au 03/12/2026 : TASK-023 / corrections P0 — PR #134 FUSIONNÉE dans `main` le 03/12/2026 à 12:22:03 UTC (merge `c9fbe42fb85378f72c1b478e2a210b2087142fca`), CI post-fusion push #2842 réussie. Recettes externes et contrôles restants non clos.
 - Option C Agence : statut professionnel uniquement après approbation de la dernière demande et acceptation du justificatif le plus récent, contrôlées côté serveur.
 - Corrections P0 : cloisonnement Premium/Badge Étoile, permissions financières non délégables, protection slots Superadmin, MFA fail-closed, restauration protégée, migration 117 préparée mais non exécutée.

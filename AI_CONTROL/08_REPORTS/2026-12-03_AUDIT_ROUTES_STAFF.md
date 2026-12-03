@@ -30,7 +30,7 @@ L'extraction du routeur `server/routes/index.js` recense 216 endpoints `/staff/*
 | DELETE | 2 |
 | **Total runtime** | **216** |
 
-Répartition après la correction des API statistiques : 112 déclarations comportent une garde explicite (`requireOwnerGate`, `requireOwnerModule`, `requirePermission` ou `requireStaff`) ; 103 déclarations vérifient la session dans le routeur puis confient la permission métier au service appelé. La boucle CSV/PDF ajoute un endpoint runtime dans la seconde catégorie. Cette classification décrit la structure du code, pas une preuve d'autorisation positive/négative pour chaque rôle.
+Répartition après la correction des API statistiques : 113 déclarations comportent une garde explicite (`requireOwnerGate`, `requireOwnerModule`, `requirePermission` ou `requireStaff`) ; 102 déclarations vérifient la session dans le routeur puis confient la permission métier au service appelé. La boucle CSV/PDF ajoute un endpoint runtime dans la seconde catégorie. Cette classification décrit la structure du code, pas une preuve d'autorisation positive/négative pour chaque rôle.
 
 ## 3. Vérifications et corrections réalisées sur la branche
 
@@ -70,17 +70,15 @@ Ces contrôles sont soutenus par des tests ciblés, mais ne remplacent pas la ma
 
 ## 5. Écarts et travaux non clos
 
-### P0-16 — délégations Owner Center et droits réels
+### P0-16 — délégations Owner Center et droits réels — CORRIGÉ SUR LA BRANCHE
 
-La liste `DELEGABLE_MODULES` expose 28 modules à la délégation ADMIN, mais 20 modules ont des routes/services dont les gardes effectives restent SUPERADMIN-only : `dashboard`, `activity`, `overview`, `crm`, `report.pdf`, `premium-funnel`, `regions`, `subscriptions`, `report`, `pipeline`, `trends`, `charts`, `visits`, `complaints`, `incidents`, `marketing`, `campaigns`, `monitoring`, `health` et `agencies`. Les deux premiers passent par `ownerCenter.dashboard/feed` et `requireStaff(SUPERADMIN)` ; les autres utilisent majoritairement `accounts.requirePermission(userId, "owner.stats")`, code SUPERADMIN-only et non délégable.
+Les modules Owner Center déclarés délégables ne s'appuient plus sur le seul owner.stats SUPERADMIN-only. Les routes exigent le module délégué et les services exigent la permission métier correspondante : analytics.read pour les lectures, audit.read pour le journal et ses exports, contenu.gerer pour pipeline/campagnes et moderation.review pour réclamations, visites et incidents. Les réglages globaux, pondérations, sauvegardes/restaurations, journal de sécurité et opérations financières restent SUPERADMIN-only.
 
-Les routes de lecture principales utilisent souvent `requireOwnerModule`, puis le service renvoie 403 à un ADMIN pourtant délégué. Certaines sous-routes d'action (visites, détails/traitement des réclamations, incidents, mise à jour/statut des campagnes) n'appliquent actuellement que `requireUser` dans le routeur ; elles restent refusées au niveau service par `owner.stats`, mais il faudra ajouter la garde du module exact avant d'ouvrir ces méthodes à ADMIN.
+Tests HTTP ajoutés pour refus si module ou permission manquent et accès si les deux sont présents. Cette couverture est ciblée et ne constitue pas encore la matrice HTTP exhaustive des 216 endpoints.
 
-Le code est donc cohérent avec le caractère non délégable de `owner.stats`, mais contradictoire avec DEC-003 et la matrice qui déclarent ces modules délégables. Les tests `test/permissions-service.test.js` et migration 065 confirment que `owner.stats` doit rester SUPERADMIN-only. Il ne faut pas l'élargir globalement. La correction exige une décision de droits module par module : permissions de lecture dédiées et délégation de module, ou retrait des modules concernés de la liste/UI.
+### P0-17 — accès MODERATOR au shell Owner Center — CORRIGÉ SUR LA BRANCHE
 
-### P0-17 — accès MODERATOR au shell Owner Center
-
-La matrice `docs/etape-1/MATRICE_DROITS.md` indique que MODERATOR et USER n'ont pas accès à l'Owner Center. Pourtant `ownerDelegations.accessFor` renvoie le module `moderation` au MODERATOR, ce qui déclenche le shell ; `public/js/owner/main.js` présente tout rôle non-SUPERADMIN comme « ADMIN · Modules délégués ». L'accès aux tâches de modération est conforme à la fonction du rôle, mais le conteneur et l'étiquette ne correspondent pas à la matrice. Cette contradiction documentaire/métier doit être arbitrée avant une modification de navigation qui pourrait retirer l'interface de modération.
+ownerDelegations.accessFor exige maintenant ADMIN : MODERATOR reçoit 403 sur /staff/owner/access et ne charge plus le shell Owner Center. Ses routes de modération restent disponibles hors du shell via ownerDelegations.gate limité au module moderation. Les tests service et HTTP couvrent le refus du shell et le maintien de l'accès aux actions de modération prévues.
 
 ### Matrice HTTP exhaustive
 
@@ -98,13 +96,13 @@ La matrice `docs/etape-1/MATRICE_DROITS.md` indique que MODERATOR et USER n'ont 
 
 ## 6. CI et état de livraison
 
-La CI du HEAD de cette branche doit être vérifiée après achèvement des commits. Ne pas déclarer les nouveaux tests validés avant la conclusion `success` de `npm ci`, `stamp-sw:check` et `npm test`.
+CI pull_request #3078, run 47185084636, sur le HEAD 0d563e6fd3b5eb721ffcac25f3f753ef12c0241f : npm ci réussi, npm run stamp-sw:check réussi, 901 tests réussis, 0 échec, 0 ignoré. Le test de route des pondérations a été renforcé pour vérifier qu'aucune erreur de route ne soit masquée par le mini-routeur et que le service soit réellement atteint.
 
-Aucun accès à la base de production, Render ou Neon ; aucune migration réelle ; aucun SMS ou paiement réel ; aucun déploiement ; aucune fusion effectuée par cette intervention.
+PR #140 reste en brouillon et n'est pas fusionnée. Migration 118 non exécutée ; aucune base de production, Render ou Neon consultés ; aucun secret lu ; aucun SMS ou paiement réel ; aucun déploiement ni opération de production.
 
 ## 7. Prochaine séquence technique
 
-1. Obtenir la réussite CI sur le HEAD complet de la branche.
+1. CI complète réussie sur le HEAD 0d563e6fd3b5eb721ffcac25f3f753ef12c0241f : 901/901 tests, 0 ignoré.
 2. Compléter la table des 138 appels de services et les 77 gardes explicites.
 3. Cartographier les 20 modules Owner présentant une incohérence de délégation avant de modifier leurs droits.
 4. Ajouter des tests HTTP négatifs/positifs par opération et par rôle selon la table validée.
@@ -149,7 +147,7 @@ Contrôles complémentaires : `/staff/moderation-audit` et son export PDF exigen
 
 Les actions de modération et de confiance sans garde de module ont été alignées : hide comment, fermeture d'alerte, images profil, signalements utilisateur/commentaire, révocation badge. `requireTrustAccess` sépare le parcours MODERATOR (module moderation, hors Owner Center) du parcours ADMIN (module trust). Les services filtrent les preuves AGENCE si `trust.agency_badge` n'est pas accordé ; `viewProof` et `decideProof` vérifient la permission correspondant au type de pièce.
 
-Classification après ces corrections : **112 déclarations avec garde explicite + 103 contrôles au service = 215 déclarations statiques**, soit 216 endpoints runtime avec l'export CSV/PDF dynamique. La couverture HTTP couvre désormais les modules report, alerts, rules, trust, moderation, audit et le shell Owner Center. CI du HEAD `294d8bafb2a1e3d418f20dc005cb3eef3f3caf70` : workflow push #2992 en cours et pull_request #2993 en attente au dernier contrôle.
+Classification après ces corrections : **113 déclarations avec garde explicite + 102 contrôles au service = 215 déclarations statiques**, soit 216 endpoints runtime avec l'export CSV/PDF dynamique. La couverture HTTP couvre désormais les modules report, alerts, rules, trust, moderation, audit et le shell Owner Center. CI du HEAD `294d8bafb2a1e3d418f20dc005cb3eef3f3caf70` : workflow push #2992 en cours et pull_request #2993 en attente au dernier contrôle.
 
 
 ## 3.8 P0-16 — accès effectif aux modules Owner Center délégués
@@ -158,4 +156,11 @@ Le décalage entre la matrice de délégation et les gardes `owner.stats` SUPERA
 
 Les actions d'écriture sont différenciées : pipeline et campagnes exigent `contenu.gerer` ; réclamations, visites et incidents exigent `moderation.review`. Les routes correspondantes vérifient également la délégation du module. Les réglages globaux, pondérations, sauvegardes/restaurations, sécurité du journal, offres et commandes financières restent SUPERADMIN-only. Le dashboard ne divulgue pas son flux détaillé d'activité sans `audit.read`.
 
-Tests HTTP ajoutés : accès refusé si le module manque ; accès refusé si la permission manque ; accès accepté quand module et permission sont présents ; Superadmin conserve l'accès global. Le contrôle des routes passe désormais à **112 gardes explicites + 103 contrôles de service = 215 déclarations statiques** (216 endpoints runtime).
+Tests HTTP ajoutés : accès refusé si le module manque ; accès refusé si la permission manque ; accès accepté quand module et permission sont présents ; Superadmin conserve l'accès global. Le contrôle des routes passe désormais à **113 gardes explicites + 102 contrôles de service = 215 déclarations statiques** (216 endpoints runtime).
+
+
+## 3.9 Protection explicite des pondérations statistiques
+
+POST /staff/stats/weights appelle maintenant accounts.requirePermission(userId, "owner.stats") directement au niveau route, avant le limiteur et le service ; stats.setWeights conserve son propre contrôle. Le rôle ADMIN, même délégué sur report, ne peut pas modifier les pondérations. Le test HTTP vérifie USER/ADMIN refusés et SUPERADMIN autorisé, et exige que la route atteigne le service sans erreur masquée.
+
+Classification finale de la branche : 113 gardes explicites + 102 contrôles de service = 215 déclarations statiques, soit 216 endpoints runtime.

@@ -6,7 +6,9 @@ Source : `server/routes/index.js`
 
 ## Objet et limites
 
-Cette matrice recense les 103 déclarations de routes `/staff/*` qui vérifient la session dans la route (`requireUser`) et confient ensuite l'autorisation métier au(x) service(s) appelé(s). Les gardes Owner, `requireStaff` ou `requirePermission` directement présents dans le bloc ont été classés séparément dans `CARTOGRAPHIE_ROUTES_STAFF_ACTUALISEE_2026-12-02.md`.
+Cette matrice recense les 102 déclarations de routes `/staff/*` qui vérifient la session dans la route (`requireUser`) et confient ensuite l'autorisation métier au(x) service(s) appelé(s). Les gardes Owner, `requireStaff` ou `requirePermission` directement présents dans le bloc ont été classés séparément dans `CARTOGRAPHIE_ROUTES_STAFF_ACTUALISEE_2026-12-02.md`.
+
+> Mise à jour 03/12/2026 : la déclaration POST /staff/stats/weights a été déplacée vers la matrice des gardes explicites car la route appelle maintenant accounts.requirePermission(userId, owner.stats). Répartition : 113 explicites / 102 contrôles au service.
 
 La colonne « service(s) appelé(s) » est une extraction statique des appels visibles dans le bloc de route. Elle ne prouve pas à elle seule que le service protège correctement toutes ses branches ; les services sensibles ont été examinés par lecture ciblée et la couverture de tests HTTP reste partielle.
 
@@ -115,7 +117,6 @@ La colonne « service(s) appelé(s) » est une extraction statique des appels vi
 | 1479 | POST | `/staff/owner/backups` | `stats.logBackup` |
 | 1480 | GET | `/staff/owner/settings` | `stats.getSettings` |
 | 1481 | PUT | `/staff/owner/settings` | `stats.saveSettings` |
-| 1524 | POST | `/staff/stats/weights` | `stats.setWeights` |
 | 1569 | POST | `/staff/accounts/:id/role` | `moderation.setStaffRole`, `moderationAudit.log` |
 
 ## Écarts déjà identifiés
