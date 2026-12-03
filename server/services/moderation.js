@@ -226,7 +226,9 @@ export function createModeration(ctx, accounts, engagement) {
     },
 
     async listAccounts(userId) {
-      await accounts.requirePermission(userId, "moderation.review");
+      // Le répertoire contient des coordonnées personnelles : réservé aux ADMIN/SUPERADMIN.
+      // L'accès ADMIN est en plus conditionné à la délégation Owner « users » dans la route.
+      await accounts.requireStaff(userId, "ADMIN");
       const rows = await db.query(
         `select user_id, full_name, phone, staff_role, account_status, status_reason
          from ika_profiles order by created_at desc limit 100`,
