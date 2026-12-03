@@ -1,41 +1,40 @@
 # TASK-025 — Audit des contrôles de services et délégations staff
 
 Date : 3 décembre 2026  
-Branche : `audit/task-025-staff-service-coverage-2026-12-03`  
-Base : `main` au commit `041db6d98b993d1c7e8d3d05d3beb9397db7e2cc`  
+Branche active : `audit/task-025-batch-2-2026-12-03`  
+Base : `main` au commit `91179fbe5aa92f435deef46b8eb39b253f3585be`  
 Autorisation : EXEC-001 active — corrections réversibles, tests et documentation sur branche dédiée.
 
 ## Objectif
-Poursuivre TASK-024 après la fusion de la PR #140 : rapprocher chaque route staff de sa garde de rôle, de sa permission métier et, lorsqu'elle relève du Owner Center, de son module explicitement délégué.
+Poursuivre TASK-024 après la fusion de la PR #140 et TASK-025 lot 1 après la fusion de la PR #141. Vérifier chaque route staff, son contrôle de rôle, sa permission métier et, pour Owner Center, sa délégation de module.
 
-## Écarts corrigés
+## Corrections livrées
 
-### 1. Ajout groupé de quartiers non atomique
-- Fichier : `server/services/places.js`.
-- Constat : `createZones` annonçait une opération « tout ou rien » mais exécutait les insertions successivement hors transaction.
-- Correction : validation et insertions exécutées dans `db.transaction`, avec une connexion unique ; un échec SQL provoque le rollback du lot.
-- Test : `test/places.test.js` simule l'échec de la deuxième insertion et vérifie qu'aucune insertion n'est validée et qu'aucun audit de succès n'est écrit.
+### Lot 1 — quartiers et partenaires (PR #141, fusionnée dans main)
+- `server/services/places.js` : `createZones` valide et insère un lot sur une seule transaction PostgreSQL ; une erreur SQL annule le lot. Test de rollback ajouté.
+- `server/routes/index.js` : les six routes de gestion des partenaires exigent la délégation Owner `partners` et conservent la permission métier `contenu.gerer` au service.
+- CI code du lot 1 : run #3128, 913 tests réussis, 0 échec, 0 ignoré.
+- PR #141 : https://github.com/bkontao-crypto/Ika-so/pull/141 — fusionnée le 03/12/2026 par le propriétaire ; commit de merge `91179fbe5aa92f435deef46b8eb39b253f3585be`.
 
-### 2. Routes partenaires sans délégation Owner
-- Fichier : `server/routes/index.js`.
-- Constat : les six routes partenaires contrôlaient la permission `contenu.gerer` dans le service, mais ne vérifiaient pas la délégation Owner `partners` pourtant déclarée dans `DELEGABLE_MODULES` et dans le menu Owner.
-- Correction : `requireOwnerModule("partners")` est désormais requis sur les six routes ; la permission `contenu.gerer` reste obligatoire dans le service.
-- Tests : `test/p0-owner-gates-http.test.js` vérifie USER, MODERATOR, ADMIN sans module, ADMIN avec permission seule, ADMIN avec module sans permission, ADMIN avec les deux, et SUPERADMIN.
+### Lot 2 — modération des avis (branche active, PR à ouvrir après CI)
+- `server/services/reviews.js` : `hide` réalise la mise à jour de l'avis, la clôture des signalements et l'audit dans une transaction unique.
+- `dismissReports` verrouille et vérifie d'abord l'existence de l'avis ; un identifiant inconnu renvoie 404 et ne produit aucun audit de réussite.
+- Nouveau fichier `test/reviews-moderation-atomic.test.js` : 6 tests ciblent transaction, 404, permission, journalisation et rollback.
+- CI du HEAD code `26d58d12108d3db9b2be648c5ce81762975e5425` : run #3152, **919 tests réussis, 0 échec, 0 ignoré** ; `npm ci` et `stamp-sw:check` réussis.
 
-## État des contrôles
-- Inventaire : 216 endpoints runtime / 215 déclarations statiques.
-- Répartition après correction : 119 déclarations à garde explicite / 96 contrôles au niveau service.
-- CI code : run #3128, HEAD `780668bfb8b39a548e1423e2bfbcb00abf9d64e7` — 913 tests réussis, 0 échec, 0 ignoré ; `npm ci` et `stamp-sw:check` réussis.
-- CI post-fusion de TASK-024 : run #3117 réussi.
+## Contrôle de la matrice
+- Inventaire maintenu : 216 endpoints runtime / 215 déclarations statiques.
+- Répartition : 119 gardes explicites / 96 déclarations dont les contrôles sont délégués aux services.
+- Services revus dans les lots précédents : places, partners, owner-delegations, rule-exceptions, activations, monetization, agency-subscriptions, orders, referral, referral-journal, owner-center.
+- Revue ciblée supplémentaire du lot 2 : geo, advertiser-center, reviews, alerts, site-header, home-forms, homepage-settings et permission-grants. Les gardes et limites métier de ces services ont été contrôlées ; la correction applicative porte sur reviews.
+- La revue des 96 déclarations et la couverture HTTP exhaustive des 216 endpoints ne sont pas terminées. Les services qui partagent plusieurs routes doivent être rapprochés ligne par ligne de la matrice et des permissions attendues.
 
-## PR de suivi
-PR #141 ouverte en brouillon : https://github.com/bkontao-crypto/Ika-so/pull/141. Elle attend la validation CI finale du HEAD courant et la revue du propriétaire.
-
-## Périmètre restant
-1. Revue individuelle des 96 appels de service encore classés comme garde déléguée.
-2. Compléter les tests HTTP positifs/négatifs pour les 216 endpoints et les combinaisons de rôles, modules et permissions.
-3. Vérifier les flux de refus, erreurs, limites, journalisation et isolation des données.
-4. Mettre à jour les matrices et le rapport Phase 0 après chaque lot.
+## Suite immédiate
+1. Reprendre les routes restantes par lots, en priorisant les opérations qui écrivent des données, modifient les rôles, traitent des pièces privées ou déclenchent des paiements.
+2. Ajouter les tests HTTP positifs/négatifs USER, MODERATOR, ADMIN sans délégation, ADMIN délégué et SUPERADMIN.
+3. Contrôler comptes bannis/restreints, MFA, limites, journaux, isolation des données et erreurs.
+4. Mettre à jour les matrices et le suivi après chaque lot.
+5. Ouvrir une PR en brouillon après validation CI ; fusion et déploiement réservés au propriétaire.
 
 ## Exclusions
-Aucune fusion ni déploiement par l'agent ; aucune migration réelle ; aucun accès/changement Render, Neon ou production ; aucun secret lu ; aucun paiement ou SMS réel ; aucune restauration sur production. Le propriétaire conserve la validation de la PR, la fusion et le déploiement.
+Aucune migration réelle, aucun déploiement, aucun accès/changement Render ou Neon/production, aucun secret lu, aucun paiement ou SMS réel.

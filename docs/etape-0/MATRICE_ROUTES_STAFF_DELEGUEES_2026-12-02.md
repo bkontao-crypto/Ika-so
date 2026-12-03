@@ -132,3 +132,18 @@ Aucun code applicatif, aucune migration et aucune donnée de production n'ont é
 
 ## Mise à jour du 03/12/2026
 Les six routes de gestion des partenaires ne figurent plus dans cette matrice : elles vérifient désormais la délégation Owner `partners` directement dans le routeur, puis la permission `contenu.gerer` dans le service. La matrice actuelle comprend donc 96 déclarations à garde service ; voir la matrice des gardes explicites pour les six routes partenaires.
+
+
+## Mise à jour du 03/12/2026 — revue ciblée du lot 2
+
+Les lignes ci-dessus ont été confrontées aux services et à leurs gardes :
+
+- `GET /staff/listings/:id/geo` → `geo.getForStaff` exige `requireStaff` au niveau service ; lecture réservée au personnel, sans mutation par cette méthode.
+- `POST /staff/premium/:id` → `advertiserCenter.grantPremium` exige `requireStaff(SUPERADMIN)` et regroupe la mise à jour Premium et son audit dans une transaction.
+- `POST /staff/reviews/:id/hide` et `POST /staff/reviews/:id/dismiss-reports` → permission `moderation.review` au service. Correction lot 2 : opérations et audit atomiques ; `dismissReports` verrouille l'avis et renvoie 404 si absent. Tests dans `test/reviews-moderation-atomic.test.js`.
+- `PUT /staff/boost-plans/:id` → `alerts.savePlan` exige `requireStaff(SUPERADMIN)` ; journalisation d'audit best-effort.
+- Routes site header, footer, homepage layout, home forms et homepage settings → les méthodes de lecture/écriture staff examinées exigent `contenu.gerer` dans les services.
+- Routes Owner delegations et permission grants → méthodes sensibles vérifient respectivement `SUPERADMIN` et `permissions.grant`.
+- `PUT /staff/rules` → `ruleExceptions.saveOfficial` exige `SUPERADMIN`.
+
+Cette revue ciblée ne clôt pas les 96 déclarations : les autres lignes, les combinaisons de rôles et la couverture HTTP exhaustive restent à vérifier.

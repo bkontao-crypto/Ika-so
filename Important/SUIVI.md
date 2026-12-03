@@ -2349,3 +2349,12 @@ Branche : `feat/owner-center-unifie` (depuis `main` 9d85141). Non fusionnée. D�
 - Répartition mise à jour : 119 routes à garde explicite et 96 routes dont le contrôle métier reste au service ; total inchangé de 215 déclarations et 216 endpoints runtime.
 
 - PR #141 ouverte en brouillon pour TASK-025 : https://github.com/bkontao-crypto/Ika-so/pull/141. Aucune fusion ni aucun déploiement.
+
+
+## Mise à jour du 3 décembre 2026 — TASK-025 lot 2
+- PR #141 / lot 1 est fusionnée par le propriétaire dans `main` (merge commit `91179fbe5aa92f435deef46b8eb39b253f3585be`).
+- Lot 2 sur `audit/task-025-batch-2-2026-12-03` : correction de l'atomicité de la modération des avis. `hide` regroupe le masquage, la clôture des signalements et l'audit dans une transaction. `dismissReports` vérifie l'existence de l'avis sous verrou avant de traiter les signalements.
+- Nouveau test `test/reviews-moderation-atomic.test.js` : 6 cas de test transaction, 404, permission, audit et rollback.
+- CI du HEAD `26d58d12108d3db9b2be648c5ce81762975e5425` : run #3152 — 919 réussis, 0 échec, 0 ignoré ; `npm ci` et `stamp-sw:check` réussis.
+- Services examinés dans ce lot : geo, advertiser-center, reviews, alerts, site-header, home-forms, homepage-settings, owner-delegations, permission-grants et rule-exceptions.
+- La matrice exhaustive des 96 déclarations de routes à garde service et les tests HTTP par rôle pour les 216 endpoints restent en cours. Aucune action de production.
