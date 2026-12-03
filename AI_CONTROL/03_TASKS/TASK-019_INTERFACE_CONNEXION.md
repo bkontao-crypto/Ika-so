@@ -88,3 +88,12 @@ Le propriétaire valide l'organisation recommandée :
 - Les parcours réels SMS, navigateur/Android, comptes historiques en production et déploiement restent à recetter séparément.
 - Aucun changement de permissions, aucun paiement, aucun SMS réel, aucune modification Neon/Render, aucune migration réelle, aucun déploiement et aucune fusion dans cette étape.
 - Statut technique à actualiser après lecture du CI du HEAD final.
+
+
+## Résultats de validation — CI du 03/12/2026
+- HEAD testé : `9790cec379bb6934726ef8cf621237e715a8fe14` ; workflow GitHub Actions `47081659234`, job `144166897189` : succès.
+- `npm ci` : réussi, 0 vulnérabilité signalée par npm.
+- `npm run stamp-sw:check` : réussi ; empreinte `ika-so-23e1d85871` à jour.
+- `npm test` : 863 tests réussis, 0 échec, 0 ignoré ; durée rapportée 98,18 s.
+- Les tests incluent les nouvelles vérifications des six rôles, de la persistance PostgreSQL, de la cohérence type/rôle, du maintien de `account_type=CLIENT` avant approbation et du maintien de `staff_role=USER`.
+- Non exécutés : recette visuelle navigateur/Android, SMS réel, test de migration sur une base de production. Aucune migration réelle, aucun déploiement ni opération Neon/Render.
