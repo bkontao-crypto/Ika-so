@@ -19,6 +19,9 @@
 - Vérifié : 37 tests ciblés OK ; Playwright 1274/390 px, clair/sombre, logo par défaut, logo personnalisé, image cassée. Suite complète non lancée (PostgreSQL absent du bac à sable) : CI à confirmer.
 - Reste : redéploiement Render manuel + vérification du propriétaire avant toute fusion.
 
+## 03/12/2026 — Récupération de mot de passe : icônes uniformes
+- `password-reset.js` (branche `feat/task-019-maquette-identique`) : caractères texte `◐ ⌑ ✉ ✓ ←` remplacés par les icônes SVG du site (soleil/lune comme la page de connexion, cadenas, courrier, bouclier, coche, flèche). Vérifié 390 px clair/sombre et 1274 px, sans erreur JS.
+
 ## 03/12/2026 — Fix boutons Appeler / WhatsApp (fiche annonce)
 - Cause : `POST /listings/:id/contact` appelait `listings.get()` (méthode inexistante) → TypeError → 500 « Une erreur est survenue » ; le numéro n'était jamais renvoyé.
 - Correctif sur la branche `fix/contact-annonce-boutons` (depuis main) : `listings.ownerOf()` ajouté, route corrigée ; test `test/listing-contact-route.test.js` (2 OK). Non fusionné, non déployé. Suite complète : CI.
