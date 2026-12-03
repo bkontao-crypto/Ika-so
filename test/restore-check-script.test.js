@@ -16,6 +16,20 @@ function fixture(overrides = {}) {
   const bin = join(root, "bin");
   mkdirSync(bin);
   const calls = join(root, "psql-calls.log");
+  const resolver = join(root, "resolver");
+  mkdirSync(resolver);
+  writeFileSync(join(resolver, "socket.py"), `import os
+SOCK_STREAM = 1
+def getaddrinfo(host, port, type=None):
+    if os.environ.get("RESTORE_TEST_DNS_FAIL") == "1":
+        raise OSError("simulated DNS failure")
+    addresses = {
+        "restore-test.example": "192.0.2.10",
+        "production.example": "192.0.2.20",
+        "prod-alias.example": "192.0.2.10",
+    }
+    return [(2, SOCK_STREAM, 6, "", (addresses.get(host, host), port))]
+`);
   const archive = join(root, "backup.dump.age");
   const identity = join(root, "age-identity.txt");
   writeFileSync(archive, "encrypted fixture");
@@ -54,6 +68,7 @@ done
   const env = {
     ...process.env,
     PATH: bin + ":" + process.env.PATH,
+    PYTHONPATH: resolver + (process.env.PYTHONPATH ? ":" + process.env.PYTHONPATH : ""),
     RESTORE_TEST_ADMIN_URL: "postgresql://test-user:test-password@restore-test.example:5432/postgres?sslmode=require",
     RESTORE_TEST_PRODUCTION_URL: "postgresql://prod-user:prod-password@production.example:5432/ika_so?sslmode=require",
     RESTORE_TEST_EXPECTED_HOST: "restore-test.example",
@@ -89,6 +104,26 @@ test("restore-check.sh refuse un hôte identique à la production avant toute co
     const out = spawnSync("bash", [script, f.archive], { env: f.env, encoding: "utf8" });
     assert.notEqual(out.status, 0);
     assert.match(out.stderr, /hôte de test est identique à l'hôte de production/);
+    assert.ok(!existsSync(f.calls) || readFileSync(f.calls, "utf8").trim() === "");
+  } finally { rmSync(f.root, { recursive: true, force: true }); }
+});
+
+test("restore-check.sh refuse un alias DNS qui pointe vers le même point de terminaison que la production", { skip: !hasBash }, () => {
+  const f = fixture({ RESTORE_TEST_PRODUCTION_URL: "postgresql://prod-user:prod-password@prod-alias.example:5432/ika_so?sslmode=require" });
+  try {
+    const out = spawnSync("bash", [script, f.archive], { env: f.env, encoding: "utf8" });
+    assert.notEqual(out.status, 0);
+    assert.match(out.stderr, /même via un alias DNS/);
+    assert.ok(!existsSync(f.calls) || readFileSync(f.calls, "utf8").trim() === "");
+  } finally { rmSync(f.root, { recursive: true, force: true }); }
+});
+
+test("restore-check.sh échoue de façon sûre si la résolution DNS ne permet pas de comparer les serveurs", { skip: !hasBash }, () => {
+  const f = fixture({ RESTORE_TEST_DNS_FAIL: "1" });
+  try {
+    const out = spawnSync("bash", [script, f.archive], { env: f.env, encoding: "utf8" });
+    assert.notEqual(out.status, 0);
+    assert.match(out.stderr, /résolution DNS indisponible/);
     assert.ok(!existsSync(f.calls) || readFileSync(f.calls, "utf8").trim() === "");
   } finally { rmSync(f.root, { recursive: true, force: true }); }
 });
