@@ -1,6 +1,5 @@
 # Carte de relais — IKA SÔ
 
-fix/p0-security-2026-12-02
 - Statut : TASK-023 / corrections P0 — EN COURS, PR #134 en brouillon.
 - Option C Agence : statut professionnel uniquement après approbation de la dernière demande et acceptation du justificatif le plus récent, contrôlées côté serveur.
 - Corrections P0 : cloisonnement Premium/Badge Étoile, permissions financières non délégables, protection slots Superadmin, MFA fail-closed, restauration protégée, migration 117 préparée mais non exécutée.
@@ -48,4 +47,3 @@ fix/p0-security-2026-12-02
 - `whatsapp.listTemplates()` ajoutée (API Meta `{WABA}/message_templates`) ; nouvelle variable d'environnement facultative `WHATSAPP_BUSINESS_ACCOUNT_ID` (sans elle : 503 explicite, rien ne plante).
 - `notifier.notify()` inexistante : rappels/nouveaux leads CRM et paiement confirmé passent par `engagement.notify` (notification interne) + e-mail si la personne l'a activé (types CRM_LEAD, PAYMENT) ; jamais de SMS ni WhatsApp (décision du propriétaire : gratuit seulement). Le bloc paiement ne s'exécutait jamais (mauvais format de résultat) ; il s'appuie maintenant sur `paidPayment`.
 - Inclut le correctif `listings.get` (commit cherry-pické). Test permanent `routes-methodes-services.test.js` (méthodes de services existantes). 77 tests ciblés OK ; suite complète : CI. Non fusionné, non déployé.
-main
