@@ -1,8 +1,8 @@
 # Tâche en cours — TASK-023 / corrections P0 IKA SÔ
 
 - Agent : ChatGPT (session du 2 décembre 2026).
-- Statut : EN COURS — PR #134 maintenue en brouillon.
-- Branche dédiée : fix/p0-security-2026-12-02, base main au commit 5cfc1721dc89a1b87edac05055ace42be6adb60a.
+- Statut actualisé au 03/12/2026 : CORRECTIONS P0 FUSIONNÉES — PR #134 fusionnée par le propriétaire dans `main` le 03/12/2026 à 12:22:03 UTC (commit de fusion `c9fbe42fb85378f72c1b478e2a210b2087142fca`). CI post-fusion push #2842 : succès. Recette réelle et clôture métier/QA non acquises.
+- Branche de développement fusionnée : `fix/p0-security-2026-12-02` ; PR #134 : https://github.com/bkontao-crypto/Ika-so/pull/134. Branche documentaire de synchronisation : `docs/sync-security-status-2026-12-03`.
 - Autorisation : décision explicite du propriétaire du 2 décembre 2026 : Option C pour les comptes Agence, mise à jour du cahier et du suivi, poursuite des corrections déjà autorisées, sans fusion ni déploiement.
 - Règle Option C : le rôle affiché « Agence immobilière » ne suffit pas. La catégorie commerciale AGENCY exige une demande Agence approuvée ET un justificatif accepté/enregistré côté serveur. Tant que l'une des conditions manque, le compte reste « Agence — En attente de vérification » et les fonctions professionnelles AGENCY sont refusées.
 - Périmètre actif : corrections P0 de sécurité déjà autorisées ; cahier des charges et ordonnance ; suivi et registres ; cohérence des états visibles Agence ; tests associés.
@@ -72,3 +72,11 @@
 - Workflow push #2762 : `npm ci` réussi, `stamp-sw:check` réussi, **885 tests réussis, 0 échec**.
 - Workflow pull_request #2763 : mêmes résultats, **885 tests réussis, 0 échec**.
 - Ce head correspond à la tête de la PR #134 au dernier contrôle ; PR toujours en brouillon, non fusionnée. Aucun déploiement ni changement de production.
+
+
+## Synchronisation de statut — 03/12/2026 (contrôle GitHub)
+- PR #134 (corrections P0 sécurité / Option C Agence) : **fusionnée** dans `main` le 03/12/2026 à 12:22:03 UTC ; commit de fusion `c9fbe42fb85378f72c1b478e2a210b2087142fca`.
+- CI du commit de fusion : workflow `tests`, run push #2842 (`47104967268`) terminé avec conclusion `success`. Le workflow PR #134 sur son HEAD `c6453a56203b6714e616e62472edb3491fac3174` est également terminé avec succès (run #2840 push et #2841 pull_request). Les métadonnées consultées ne fournissent pas le nombre détaillé de tests exécutés : aucun total n'est affirmé ici.
+- PR #137 (uniformisation des icônes de récupération de mot de passe) : fusionnée dans `main` le 03/12/2026 à 03:16:57 UTC ; commit de fusion `ac44786c61ed71fee3a85ab8eaae0b39254aec99`.
+- Cette synchronisation documentaire ne vaut pas recette navigateur/Android, validation des paramètres Render/MFA, vérification APDP, restauration réelle sur base jetable ni validation juridique du RCCM. La migration 117 reste à vérifier dans l'environnement cible avant toute exécution ; aucune migration réelle ni action Render/Neon n'a été effectuée par cette mise à jour.
+- Les mentions antérieures « PR #134 en brouillon / non fusionnée » dans l'historique ci-dessus décrivent l'état au moment de leur rédaction et sont supersédées par la présente mise à jour.
