@@ -191,3 +191,11 @@ Base historique : `main`
 - Les variables PG* sont maintenant retirées pour les utilitaires non connectés ; elles restent uniquement pour `psql` et le `pg_restore` qui doit se connecter à la base temporaire.
 - Aucune sauvegarde/restauration réelle effectuée ; aucun secret réel ni environnement Render/Neon/production consulté ou modifié ; aucun déploiement.
 - Suite : attendre CI #146, poursuivre les tests de restauration isolée et compléter la revue des volumes/objets sauvegardés. Le propriétaire garde la fusion et le déploiement.
+
+
+## Synchronisation — PR #146 et garde anti-production (03/12/2026)
+- PR #146 est fusionnée dans `main` par le propriétaire ; commit de fusion `beb5518cbece4f3af398b866720c28c59d1ecd4e`. La correction conserve les variables PG* uniquement pour les commandes PostgreSQL et les retire des utilitaires non connectés.
+- Revue complémentaire de `scripts/restore-check.sh` : le refus du serveur de production comparait les noms DNS, mais ne détectait pas deux noms différents résolvant vers le même couple adresse IP/port.
+- Correction préparée sur la branche dédiée `audit/task-025-restore-endpoint-guard-2026-12-03` : comparaison des points de terminaison résolus pour le serveur de test et celui de production ; arrêt sûr si DNS ne peut pas être vérifié ; tests simulés d'alias DNS et d'échec DNS.
+- CI de cette nouvelle correction : à contrôler sur la PR avant toute validation. Aucun accès réel à Render/Neon/production, aucun secret consulté, aucune sauvegarde/restauration réelle, aucun déploiement.
+- Autorisation EXEC-001 : correction réversible et tests sur branche dédiée uniquement ; fusion et déploiement réservés au propriétaire.
