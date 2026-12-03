@@ -93,3 +93,5 @@
 - Modules `alerts` et `rules` distincts ; journal d'audit exige `audit.read`; lecture des conditions officielles exige `rules`.
 - Preuves : accès Moderator via moderation, accès Admin via trust ; pièces AGENCE filtrées sans `trust.agency_badge`.
 - Inventaire : 91 gardes explicites + 124 contrôles service (215 statiques, 216 runtime). PR #140 draft ; HEAD `294d8bafb2a1e3d418f20dc005cb3eef3f3caf70`; CI #2992 en cours et #2993 queued.
+
+- EXEC-001 : exécution autonome autorisée sur branche dédiée ; merge, déploiement, migration réelle, accès Render/Neon/production et secrets restent interdits sans autorisation distincte.
