@@ -4,7 +4,7 @@
 - Statut : implémentation et tests automatisés de la séparation Particulier/Professionnel et rôle métier validés techniquement sur `feature/task-019-type-compte` ; PR #138 ouverte vers `main`, non fusionnée.
 - Décision du propriétaire : type de compte `INDIVIDUAL` / `PROFESSIONAL`, rôle métier `BUYER` / `TENANT` / `OWNER` / `AGENCY` / `AGENT` / `BROKER` ; rôles de sécurité inchangés.
 - Garde anti-régression : le champ commercial existant `account_type` conserve CLIENT/OWNER/AGENCY ; nouveaux champs `account_kind` et `marketplace_role` séparés ; aucune permission ni droit annonceur accordé par la déclaration.
-- Migration additive 119 et rollback préparés ; migration réelle interdite dans cette tâche. Code, interface et tests unitaires/PostgreSQL ajoutés sur la branche.
+- Migrations additives 118 et 119 et rollbacks préparés ; migration réelle interdite dans cette tâche. PR #134 ouverte porte la migration 117 : ordre de livraison requis 117 → 118 → 119, puis rebase de #138 sur main à jour. Code, interface et tests unitaires/PostgreSQL ajoutés sur la branche.
 - Empreinte Service Worker attendue après le premier contrôle CI : `ika-so-23e1d85871`, écrite dans `public/sw.js` au commit `edb5254355db959df606f9fc5d877dc705a97dc2`.
 - CI final : run `47081659234`, job `144166897189`, HEAD `9790cec379bb6934726ef8cf621237e715a8fe14` réussi ; `npm ci` OK, `stamp-sw:check` OK (`ika-so-23e1d85871`), `npm test` : 863 réussis, 0 échec, 0 ignoré. Les échecs précédents étaient dus à l'empreinte SW périmée, corrigée.
 - Recette visuelle navigateur/Android et SMS réel restent à faire. Aucun merge, déploiement, exécution de migration réelle, changement Neon/Render ni activation commerciale.
