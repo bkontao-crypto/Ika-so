@@ -9,7 +9,7 @@ umask 077
 : "${RESTORE_TEST_ADMIN_URL:?RESTORE_TEST_ADMIN_URL est requis (connexion PostgreSQL de test, jamais production)}"
 : "${RESTORE_TEST_PRODUCTION_URL:?RESTORE_TEST_PRODUCTION_URL est requis sans identifiants, uniquement pour comparer hôte et port}"
 : "${RESTORE_TEST_EXPECTED_HOST:?RESTORE_TEST_EXPECTED_HOST doit correspondre exactement à hôte de test autorisé}"
-: "${RESTORE_TEST_EXPECTED_DB:?RESTORE_TEST_EXPECTED_DB doit correspondre à la base d'administration marquée comme jetable}"
+: "${RESTORE_TEST_EXPECTED_DB:?RESTORE_TEST_EXPECTED_DB doit correspondre à la base admin marquée comme jetable}"
 : "${RESTORE_TEST_EXPECTED_MARKER:?RESTORE_TEST_EXPECTED_MARKER doit être le commentaire unique de la base jetable}"
 : "${BACKUP_AGE_IDENTITY:?BACKUP_AGE_IDENTITY est requis (chemin de la clé privée age)}"
 : "${RESTORE_TEST_ALLOW_CREATE_DATABASE:?Confirmer le serveur jetable avec RESTORE_TEST_ALLOW_CREATE_DATABASE=YES_I_UNDERSTAND_THIS_IS_A_DISPOSABLE_TEST_SERVER}"
@@ -69,7 +69,7 @@ def resolved_endpoints(parts, port, name):
 test_parts, test_port = parse_url("RESTORE_TEST_ADMIN_URL", values[0])
 production_parts, production_port = parse_url("RESTORE_TEST_PRODUCTION_URL", values[1])
 if production_parts.username is not None or production_parts.password is not None:
-    raise SystemExit("Refus : RESTORE_TEST_PRODUCTION_URL doit être sans identifiants (nom d'hôte et port uniquement).")
+    raise SystemExit("Refus : RESTORE_TEST_PRODUCTION_URL doit être sans identifiants (nom du serveur et port uniquement).")
 actual_db = unquote(test_parts.path.lstrip("/").split("/", 1)[0])
 expected_host = os.environ["RESTORE_TEST_EXPECTED_HOST"]
 expected_db = os.environ["RESTORE_TEST_EXPECTED_DB"]
@@ -85,7 +85,7 @@ if test_endpoints.intersection(production_endpoints):
     raise SystemExit("Refus : le point de terminaison PostgreSQL de test correspond à celui de production, même via un alias DNS.")
 
 if actual_db != expected_db:
-    raise SystemExit("Refus : la base d'administration ne correspond pas à RESTORE_TEST_EXPECTED_DB.")
+    raise SystemExit("Refus : la base admin ne correspond pas à RESTORE_TEST_EXPECTED_DB.")
 '
 
 
@@ -112,7 +112,7 @@ test -f "$archive" || { echo "Archive introuvable : $archive" >&2; exit 1; }
 test -f "$archive.sha256" || { echo "Fichier de contrôle SHA-256 absent : $archive.sha256" >&2; exit 1; }
 test -r "$BACKUP_AGE_IDENTITY" || { echo "Clé privée age illisible." >&2; exit 1; }
 
-# Vérifie aussi un marqueur posé dans le commentaire de la base d'administration.
+# Vérifie aussi un marqueur posé dans le commentaire de la base admin.
 # À préparer uniquement sur l'instance jetable : COMMENT ON DATABASE postgres IS 'IKA_SO_RESTORE_TEST:<jeton-aléatoire>';
 identity="$(psql -At -F '|' -v ON_ERROR_STOP=1 -c "SELECT current_database(), coalesce(shobj_description(oid, 'pg_database'), '') FROM pg_database WHERE datname = current_database()")"
 expected_identity="$RESTORE_TEST_EXPECTED_DB|$RESTORE_TEST_EXPECTED_MARKER"
