@@ -21,7 +21,7 @@ test("backup.sh ne transmet jamais l'URL PostgreSQL aux commandes système", { s
     const processAudit = join(root, "process-audit.log");
     const commands = {
       python3: `#!/bin/sh
-printf 'python3 DATABASE_URL=%s\\n' "${DATABASE_URL-}" >> "$BACKUP_TEST_PROCESS_AUDIT"
+printf 'python3 DATABASE_URL=%s\\n' "\${DATABASE_URL-}" >> "$BACKUP_TEST_PROCESS_AUDIT"
 exec ${JSON.stringify(pythonExecutable)} "$@"
 `,
       pg_dump: `#!/bin/sh
