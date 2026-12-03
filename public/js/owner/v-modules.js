@@ -112,6 +112,7 @@ const DELEG_GROUPS = [
   ["Surveillance", [["monitoring", "Surveillance"], ["health", "État du système"], ["incidents", "Incidents"]]],
   ["Clients et croissance", [["agencies", "Agences et annonceurs"], ["crm", "CRM"], ["pipeline", "Pipeline"], ["visits", "Visites"], ["marketing", "Marketing"], ["campaigns", "Campagnes"], ["partners", "Partenaires"]]],
   ["Contenu et confiance", [["moderation", "Annonces et modération"], ["alerts", "Alertes programmées"], ["reviews", "Avis"], ["trust", "Confiance et vérifications"], ["complaints", "Réclamations"], ["imports", "Imports"], ["duplicates", "Doublons"]]],
+  ["Gouvernance", [["rules", "Conditions officielles"]]],
   ["Comptes et finances", [["users", "Utilisateurs et comptes"], ["payments", "Paiements"]]],
 ];
 export const delegationsView = (ctx) => page(ctx, {
