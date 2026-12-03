@@ -25,7 +25,7 @@
 | Owner Center — modules sensibles (sauvegardes, offres, marque, légal, réglages) | — | — | — | — | — | — | — | ✔ |
 | Attribuer rôles et permissions | — | — | — | — | — | — | — | ✔ |
 
-## 2. Owner Center — module par module (DEC-001, proposition à confirmer : DEC-003)
+## 2. Owner Center — module par module (DEC-003 approuvée)
 
 Un admin n'accède à un module « delegable » que si le Superadmin le lui a attribué. Les modules « superadmin » ne sont jamais délégables. Modérateurs et utilisateurs : aucun accès à l'Owner Center. Refus par défaut, contrôlé côté serveur.
 
@@ -86,4 +86,4 @@ Le rôle ADMIN hérite uniquement des permissions de modération de base. Les pe
 - MODERATOR n'accède pas au shell Owner Center ; il conserve les routes de modération autorisées via le module `moderation` hors de ce shell.
 
 ## 3. Tests exigés à l'étape 3
-Pour chaque route `/staff/*` et `/staff/owner/*` : refus (403) pour un utilisateur ordinaire, un modérateur (Owner Center), et un admin sans attribution ; accès accepté pour le rôle prévu ; action journalisée.
+Pour chaque route `/staff/*` et `/staff/owner/*` : USER refusé (403) ; MODERATOR refusé sur toutes les routes Owner Center et les modules hors de son périmètre, mais autorisé sur les routes de modération expressément prévues ; ADMIN sans module ou permission requis refusé ; ADMIN avec la délégation et l'octroi exacts autorisé ; SUPERADMIN autorisé. Toute action sensible est journalisée.
