@@ -84,7 +84,7 @@
 
 ## TASK-024 — Audit approfondi des routes staff (03/12/2026)
 - Branche : `audit/phase-0-staff-routes-2026-12-03` ; PR #140 en brouillon.
-- Inventaire confirmé : 216 endpoints runtime `/staff/*` (95 GET, 90 POST, 29 PUT, 2 DELETE), générés par 215 déclarations statiques ; 84 déclarations ont une garde explicite et 131 délèguent la permission métier au service (139 endpoints runtime dans cette dernière catégorie à cause de la boucle CSV/PDF).
+- Inventaire confirmé : 216 endpoints runtime `/staff/*` (95 GET, 90 POST, 29 PUT, 2 DELETE), générés par 215 déclarations statiques ; 91 déclarations ont une garde explicite et 124 délèguent la permission métier au service (139 endpoints runtime dans cette dernière catégorie à cause de la boucle CSV/PDF).
 - Renforcement des tests : cardinalité exacte 216 endpoints runtime et 215 blocs statiques ; toutes les routes sans session doivent retourner 401 sans atteindre un service ; pour les routes dont l'autorisation est dans le service, chaque appel métier identifié avec l'identité de l'acteur doit disposer de sa propre garde (au lieu de la règle précédente « au moins un appel protégé »).
 - Correction de moindre privilège : `GET /staff/accounts` expose nom, téléphone, rang et statut ; il exige désormais le module `users` délégué et le rang ADMIN minimum. Les MODERATOR ne lisent plus le répertoire complet. La route distincte de sanction reste dans le module `moderation` et conserve le contrôle du rang cible.
 - Tests HTTP et service actualisés ; CI du dernier HEAD en cours au dernier contrôle. Aucun merge, déploiement ou accès production.
