@@ -81,7 +81,7 @@ done
     PATH: bin + ":" + process.env.PATH,
     PYTHONPATH: resolver + (process.env.PYTHONPATH ? ":" + process.env.PYTHONPATH : ""),
     RESTORE_TEST_ADMIN_URL: "postgresql://test-user:test-password@restore-test.example:5432/postgres?sslmode=require",
-    RESTORE_TEST_PRODUCTION_URL: "postgresql://prod-user:prod-password@production.example:5432/ika_so?sslmode=require",
+    RESTORE_TEST_PRODUCTION_URL: "postgresql://production.example:5432/ika_so?sslmode=require",
     RESTORE_TEST_EXPECTED_HOST: "restore-test.example",
     RESTORE_TEST_EXPECTED_DB: "postgres",
     RESTORE_TEST_EXPECTED_MARKER: marker,
@@ -113,7 +113,7 @@ test("restore-check.sh refuse un hôte différent avant toute connexion PostgreS
 
 
 test("restore-check.sh refuse un hôte identique à la production avant toute connexion PostgreSQL", { skip: !hasBash }, () => {
-  const f = fixture({ RESTORE_TEST_PRODUCTION_URL: "postgresql://prod-user:prod-password@restore-test.example:5432/ika_so?sslmode=require" });
+  const f = fixture({ RESTORE_TEST_PRODUCTION_URL: "postgresql://restore-test.example:5432/ika_so?sslmode=require" });
   try {
     const out = spawnSync("bash", [script, f.archive], { env: f.env, encoding: "utf8" });
     assert.notEqual(out.status, 0);
@@ -123,7 +123,7 @@ test("restore-check.sh refuse un hôte identique à la production avant toute co
 });
 
 test("restore-check.sh refuse un alias DNS qui pointe vers le même point de terminaison que la production", { skip: !hasBash }, () => {
-  const f = fixture({ RESTORE_TEST_PRODUCTION_URL: "postgresql://prod-user:prod-password@prod-alias.example:5432/ika_so?sslmode=require" });
+  const f = fixture({ RESTORE_TEST_PRODUCTION_URL: "postgresql://prod-alias.example:5432/ika_so?sslmode=require" });
   try {
     const out = spawnSync("bash", [script, f.archive], { env: f.env, encoding: "utf8" });
     assert.notEqual(out.status, 0);
