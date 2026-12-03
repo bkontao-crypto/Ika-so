@@ -180,3 +180,28 @@ test("confiance : chaque contrôle migré demande la bonne permission nommée", 
   await assert.rejects(createTrust({ db: dbDoc }, accounts).decideProof("s1", "p2", { action: "APPROVE" }), stop);
   assert.deepEqual(asked, ["trust.proof_review"], "un document simple reste au niveau modération");
 });
+
+
+test("confiance : les pièces Agence exigent trust.agency_badge, les pièces personnelles restent modérables", async () => {
+  const asked = [];
+  const forbidden = Object.assign(new Error("permission refusée"), { status: 403 });
+  const accounts = {
+    requirePermission: async (_id, permission) => { asked.push(permission); if (permission === "trust.agency_badge") throw forbidden; return {}; },
+    audit: async () => {},
+  };
+  const queries = [];
+  const db = { query: async (sql, args = []) => {
+    queries.push({ sql, args });
+    if (sql.includes("where p.id = $1")) return [{ kind: args[0] === "agency-proof" ? "AGENCE" : "DOCUMENT_FONCIER", file_type: "application/pdf", file_data: "", content: Buffer.from("pdf"), listing_id: null }];
+    return [];
+  } };
+  const trust = createTrust({ db }, accounts);
+  await trust.proofQueue("moderator");
+  await trust.proofHistory("moderator");
+  assert.equal(queries[0].args[0], false, "la file exclut les dossiers Agence");
+  assert.equal(queries[1].args[1], false, "l'historique exclut les dossiers Agence");
+  await assert.rejects(trust.viewProof("moderator", "agency-proof"), forbidden);
+  const personal = await trust.viewProof("moderator", "personal-proof");
+  assert.equal(personal.fileType, "application/pdf");
+  assert.equal(personal.fileData, "data:application/pdf;base64,cGRm");
+});
