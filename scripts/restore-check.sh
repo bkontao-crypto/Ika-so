@@ -8,7 +8,7 @@ umask 077
 
 : "${RESTORE_TEST_ADMIN_URL:?RESTORE_TEST_ADMIN_URL est requis (connexion PostgreSQL de test, jamais production)}"
 : "${RESTORE_TEST_PRODUCTION_URL:?RESTORE_TEST_PRODUCTION_URL est requis uniquement pour refuser le même hôte que la production}"
-: "${RESTORE_TEST_EXPECTED_HOST:?RESTORE_TEST_EXPECTED_HOST doit correspondre exactement à l'hôte de test autorisé}"
+: "${RESTORE_TEST_EXPECTED_HOST:?RESTORE_TEST_EXPECTED_HOST doit correspondre exactement à hôte de test autorisé}"
 : "${RESTORE_TEST_EXPECTED_DB:?RESTORE_TEST_EXPECTED_DB doit correspondre à la base d'administration marquée comme jetable}"
 : "${RESTORE_TEST_EXPECTED_MARKER:?RESTORE_TEST_EXPECTED_MARKER doit être le commentaire unique de la base jetable}"
 : "${BACKUP_AGE_IDENTITY:?BACKUP_AGE_IDENTITY est requis (chemin de la clé privée age)}"
@@ -72,9 +72,9 @@ expected_host = __import__("os").environ["RESTORE_TEST_EXPECTED_HOST"]
 expected_db = __import__("os").environ["RESTORE_TEST_EXPECTED_DB"]
 
 if test_parts.hostname.lower() == production_parts.hostname.lower():
-    raise SystemExit("Refus : l'hôte de test est identique à l'hôte de production ; utilisez un cluster PostgreSQL séparé.")
+    raise SystemExit("Refus : hôte de test est identique à hôte de production ; utilisez un cluster PostgreSQL séparé.")
 if test_parts.hostname.lower() != expected_host.lower():
-    raise SystemExit("Refus : l'hôte PostgreSQL ne correspond pas à RESTORE_TEST_EXPECTED_HOST.")
+    raise SystemExit("Refus : hôte PostgreSQL ne correspond pas à RESTORE_TEST_EXPECTED_HOST.")
 
 test_endpoints = resolved_endpoints(test_parts, test_port, "RESTORE_TEST_ADMIN_URL")
 production_endpoints = resolved_endpoints(production_parts, production_port, "RESTORE_TEST_PRODUCTION_URL")
