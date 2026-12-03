@@ -1,10 +1,11 @@
 # Carte de relais — IKA SÔ
 
-## Mission active — TASK-025 / protection des sauvegardes et restauration (03/12/2026)
-- PR #145 fusionnée : les URL PostgreSQL ne sont plus transmises en arguments aux outils.
-- PR #146 fusionnée : les variables PG* sont retirées de l'environnement de `age`, `sha256sum` et `pg_restore --list`, et conservées uniquement pour les connexions PostgreSQL nécessaires.
-- Revue suivante : garde anti-production de `scripts/restore-check.sh`. Le contrôle initial comparait les noms d'hôtes, mais deux alias DNS pouvaient désigner le même serveur.
-- Correction et tests ajoutés sur la branche `audit/task-025-restore-endpoint-guard-2026-12-03` : comparaison des couples IP/port résolus, refus si les points de terminaison se recoupent, refus si DNS ne peut pas être vérifié.
-- Fichiers modifiés : `scripts/restore-check.sh`, `test/restore-check-script.test.js`.
-- Statut : code poussé sur branche dédiée ; CI à exécuter via PR brouillon. Pas de fusion, déploiement, migration réelle, accès Render/Neon/production ou secret.
-- Prochaine action : ouvrir/contrôler la PR, corriger tout échec CI, puis reprendre l'audit des scripts de sauvegarde et des contrôles de restauration simulés.
+## Mission active — TASK-025 / sauvegardes et restauration PostgreSQL (03/12/2026)
+- PR #145 fusionnée : URL PostgreSQL retirées des arguments des outils.
+- PR #146 fusionnée : variables PG* retirées des utilitaires non connectés à PostgreSQL.
+- PR #147 en brouillon sur la branche `audit/task-025-restore-endpoint-guard-2026-12-03` : renforcement anti-production et isolation des identifiants.
+- Corrections : comparaison DNS/IP/port pour bloquer les alias vers le serveur de production ; arrêt sûr si DNS échoue ; URL PostgreSQL gardées hors de l'environnement des processus Python ; variables PG* retirées des inspections et utilitaires ; `DATABASE_URL` retirée dès le début du script de sauvegarde.
+- Fichiers : `scripts/backup.sh`, `scripts/restore-check.sh`, tests dédiés, `README.md`, `Important/README.md`.
+- Tests : nouveaux cas ajoutés ; CI du HEAD en cours au dernier contrôle. Les exécutions précédentes ont révélé des défauts de quoting et de fixture Python, corrigés dans les commits suivants ; seul le résultat du HEAD final comptera.
+- Aucun accès Render/Neon/production, aucun secret réel, aucune sauvegarde/restauration réelle, aucune migration, aucun déploiement. Le propriétaire garde la fusion.
+- Prochaine action : contrôler CI du HEAD final, corriger tout échec, puis reprendre l'audit des contrôles de restauration et des flux notifications/newsletters.
