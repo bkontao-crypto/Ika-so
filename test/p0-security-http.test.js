@@ -25,6 +25,9 @@ function harness({ roles, delegations = {} }) {
       if (["moderation.review", "moderation.restrict"].includes(permission) && ["MODERATOR", "ADMIN", "SUPERADMIN"].includes(role)) {
         return { user_id: userId, staff_role: role, permission };
       }
+      if (permission === "analytics.read" && ["ADMIN", "SUPERADMIN"].includes(role)) {
+        return { user_id: userId, staff_role: role, permission };
+      }
       if (role !== "SUPERADMIN") {
         throw Object.assign(new Error("Réservé aux administrateurs."), { status: 403 });
       }
@@ -94,6 +97,12 @@ function harness({ roles, delegations = {} }) {
         reached.push("account-status:" + userId);
         return { ok: true };
       },
+    },
+    stats: {
+      async overview(userId) { await accounts.requirePermission(userId, "analytics.read"); reached.push("stats-overview:" + userId); return {}; },
+      async rankings(userId) { await accounts.requirePermission(userId, "analytics.read"); reached.push("stats-rankings:" + userId); return {}; },
+      async advertiserSheet(userId) { await accounts.requirePermission(userId, "analytics.read"); reached.push("stats-advertiser:" + userId); return {}; },
+      async compareAdvertisers(userId) { await accounts.requirePermission(userId, "analytics.read"); reached.push("stats-compare:" + userId); return {}; },
     },
     moderationAudit: { async log() {} },
     discover: { async dismissAccountReports() {} },
@@ -252,5 +261,30 @@ test("HTTP P0 — Option A : rapprochement et remboursements refusés aux ADMIN,
     const out = await call(h.router, method, path, "super");
     assert.equal(out.error?.status ?? out.status, 200, `SUPERADMIN autorisé sur ${path}`);
     assert.ok(h.reached.includes(expected));
+  }
+});
+
+
+test("HTTP P0 : les statistiques API exigent la délégation explicite du module report", async () => {
+  const h = harness({
+    roles: { ordinary: "USER", moderator: "MODERATOR", admin: "ADMIN", reportAdmin: "ADMIN", super: "SUPERADMIN" },
+    delegations: { reportAdmin: ["report"] },
+  });
+  const targets = [
+    ["GET", "/staff/stats/overview", "stats-overview:"],
+    ["GET", "/staff/stats/rankings", "stats-rankings:"],
+    ["GET", "/staff/stats/advertisers/user-1", "stats-advertiser:"],
+    ["GET", "/staff/stats/compare", "stats-compare:"],
+  ];
+  for (const [method, path, prefix] of targets) {
+    for (const userId of ["ordinary", "moderator", "admin"]) {
+      const out = await call(h.router, method, path, userId);
+      assert.equal(out.error?.status ?? out.status, 403, `${userId} doit être refusé sans délégation report sur ${path}`);
+    }
+    for (const userId of ["reportAdmin", "super"]) {
+      const out = await call(h.router, method, path, userId);
+      assert.equal(out.error?.status ?? out.status, 200, `${userId} doit accéder à ${path}`);
+      assert.ok(h.reached.includes(prefix + userId));
+    }
   }
 });
