@@ -325,7 +325,7 @@ Une autorisation ne s'étend pas automatiquement à une autre tâche, à la prod
 - Ce comportement est **provisoire et non approuvé séparément** ; aucune fusion ni aucun déploiement avant réponse du propriétaire.
 
 
-### DEC-004 — exécution autonome des corrections sur branche dédiée
+### EXEC-001 — exécution autonome des corrections sur branche dédiée
 - Date : 2026-12-03.
 - Formulation du propriétaire : directive impériale « mode d'exécution autonome et résolution définitive », applicable à toutes les tâches de création, développement, correction, optimisation et maintenance de IKA SÔ.
 - Décision : l'agent est autorisé à analyser et modifier directement le code, les tests, les migrations préparées et la documentation sur des branches dédiées ; il prend les décisions techniques réversibles sans sollicitation répétitive et mène les corrections jusqu'aux vérifications disponibles. La politique métier Option A reste la référence : aucun droit ADMIN implicite, accès limité aux modules et permissions explicitement accordés.
