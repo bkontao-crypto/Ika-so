@@ -93,12 +93,12 @@ export function createOwnerCenter({ db, accounts, logger = null, clock = () => n
   return {
     /** Journal des mouvements (lecture). */
     async feed(userId, params = {}) {
-      await guard(userId);
+      await accounts.requirePermission(userId, "audit.read");
       return readFeed(params);
     },
 
     async catalog(userId) {
-      await guard(userId);
+      await accounts.requirePermission(userId, "audit.read");
       const { usable, unavailable } = await availability();
       return {
         categories: CATEGORIES, defaultCategories: DEFAULT_CATEGORIES,
@@ -108,7 +108,7 @@ export function createOwnerCenter({ db, accounts, logger = null, clock = () => n
 
     /** Volumes par jour, catégorie, source, heure et compte, sur la période (max 90 jours). */
     async summary(userId, { days = 7 } = {}) {
-      await guard(userId);
+      await accounts.requirePermission(userId, "audit.read");
       const n = clamp(days, 1, 90, 7);
       const { usable } = await availability();
       const sources = SOURCES.filter((s) => usable.has(s.key));
@@ -152,7 +152,7 @@ export function createOwnerCenter({ db, accounts, logger = null, clock = () => n
      * `since` indique le début réel de la mesure ; avant cette date, aucune donnée n'existe.
      */
     async connections(userId, { days = 30 } = {}) {
-      await guard(userId);
+      await accounts.requirePermission(userId, "audit.read");
       const n = clamp(days, 1, 90, 30);
       const now = clock();
       const upper = new Date(now.getTime() + 60_000).toISOString();
@@ -208,7 +208,7 @@ export function createOwnerCenter({ db, accounts, logger = null, clock = () => n
 
     /** Dossier complet d'un compte ou d'une annonce : fiche + tous ses mouvements. La consultation est elle-même inscrite au journal d'audit. */
     async trace(userId, { type, id, before, limit } = {}) {
-      await guard(userId);
+      await accounts.requirePermission(userId, "audit.read");
       const kind = text(type, 10);
       const target = text(id, 80);
       if (!["listing", "user"].includes(kind) || !target) throw badRequest("Indiquez un type (listing ou user) et un identifiant.");
@@ -254,7 +254,7 @@ export function createOwnerCenter({ db, accounts, logger = null, clock = () => n
 
     /** Export CSV des mouvements filtrés (5 000 lignes au plus). L'export est inscrit au journal d'audit. */
     async exportCsv(userId, params = {}) {
-      await guard(userId);
+      await accounts.requirePermission(userId, "audit.read");
       const feed = await readFeed({ ...params, limit: 5000 }, { maxLimit: 5000 });
       await accounts.audit(userId, "OWNER_ACTIVITY_EXPORT", null, `${feed.events.length} ligne(s) ; catégories ${text(params.categories, 120) || "par défaut"}`);
       return eventsToCsv(feed.events);
@@ -262,7 +262,7 @@ export function createOwnerCenter({ db, accounts, logger = null, clock = () => n
 
     /** Même périmètre et mêmes filtres que le CSV ; imprime les 500 lignes les plus récentes. L'export est inscrit au journal d'audit. */
     async exportPdf(userId, params = {}) {
-      await guard(userId);
+      await accounts.requirePermission(userId, "audit.read");
       const feed = await readFeed({ ...params, limit: 5000 }, { maxLimit: 5000 });
       await accounts.audit(userId, "OWNER_ACTIVITY_EXPORT", null, `PDF ; ${Math.min(feed.events.length, 500)} ligne(s) sur ${feed.events.length} ; catégories ${text(params.categories, 120) || "par défaut"}`);
       return eventsToPdf(feed.events, { generatedAt: clock().toISOString(), total: feed.events.length });
@@ -270,7 +270,7 @@ export function createOwnerCenter({ db, accounts, logger = null, clock = () => n
 
     /** Tableau de bord de la maquette : tout vient de la base ; un bloc illisible vaut null et n'empêche pas le reste. */
     async dashboard(userId, { days = 30 } = {}) {
-      await guard(userId);
+      await accounts.requirePermission(userId, "analytics.read");
       const n = clamp(days, 7, 90, 30);
       const keys = dayList(n);
       const fromDay = `${keys[0]}T00:00:00Z`;
