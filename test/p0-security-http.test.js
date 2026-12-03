@@ -25,7 +25,7 @@ function harness({ roles, delegations = {}, permissions = {} }) {
       if (["moderation.review", "moderation.restrict"].includes(permission) && ["MODERATOR", "ADMIN", "SUPERADMIN"].includes(role)) {
         return { user_id: userId, staff_role: role, permission };
       }
-      if (permission === "analytics.read" && (role === "SUPERADMIN" || (["MODERATOR", "ADMIN"].includes(role) && (permissions[userId] ?? []).includes(permission)))) {
+      if (["analytics.read", "audit.read"].includes(permission) && (role === "SUPERADMIN" || (["MODERATOR", "ADMIN"].includes(role) && (permissions[userId] ?? []).includes(permission)))) {
         return { user_id: userId, staff_role: role, permission };
       }
       if (role !== "SUPERADMIN") {
@@ -98,6 +98,11 @@ function harness({ roles, delegations = {}, permissions = {} }) {
         return { ok: true };
       },
     },
+    ruleExceptions: {
+      async official() { return { alertsEnabled: true }; },
+      catalogue: {},
+      async saveOfficial(userId) { await accounts.requireStaff(userId, "SUPERADMIN"); reached.push("rules-save:" + userId); return {}; },
+    },
     alerts: {
       async listAll(userId) { await accounts.requireStaff(userId, "ADMIN"); reached.push("alerts-list:" + userId); return []; },
       async suspend(userId) { await accounts.requireStaff(userId, "ADMIN"); reached.push("alerts-suspend:" + userId); return { ok: true }; },
@@ -111,7 +116,7 @@ function harness({ roles, delegations = {}, permissions = {} }) {
       async compareAdvertisers(userId) { await accounts.requirePermission(userId, "analytics.read"); reached.push("stats-compare:" + userId); return {}; },
       async setWeights(userId) { await accounts.requirePermission(userId, "owner.stats"); reached.push("stats-weights:" + userId); return {}; },
     },
-    moderationAudit: { async log() {} },
+    moderationAudit: { async log() {}, async list() { reached.push("audit-list"); return []; } },
     discover: { async dismissAccountReports() {} },
   }, {
     get(target, key) {
@@ -338,4 +343,41 @@ test("HTTP P0 : les alertes programmées sont un module ADMIN distinct de la mod
   const saved = await call(h.router, "PUT", "/staff/boost-plans/standard", "super");
   assert.equal(saved.error?.status ?? saved.status, 200);
   assert.ok(h.reached.includes("alerts-save-plan:super"));
+});
+
+
+test("HTTP P0 : le journal d'audit exige l'octroi explicite audit.read", async () => {
+  const h = harness({ roles: { admin: "ADMIN", auditor: "ADMIN", moderator: "MODERATOR", super: "SUPERADMIN" }, permissions: { auditor: ["audit.read"] } });
+  for (const path of ["/staff/moderation-audit", "/staff/moderation-audit.pdf"]) {
+    for (const userId of ["admin", "moderator"]) {
+      const out = await call(h.router, "GET", path, userId);
+      assert.equal(out.error?.status ?? out.status, 403, userId + " ne doit pas lire le journal sans audit.read");
+    }
+    for (const userId of ["auditor", "super"]) {
+      const out = await call(h.router, "GET", path, userId);
+      assert.equal(out.error?.status ?? out.status, 200, userId + " doit lire le journal");
+    }
+  }
+});
+
+test("HTTP P0 : les conditions officielles sont consultables par délégation rules mais modifiables par SUPERADMIN seul", async () => {
+  const h = harness({
+    roles: { user: "USER", moderator: "MODERATOR", admin: "ADMIN", rulesAdmin: "ADMIN", super: "SUPERADMIN" },
+    delegations: { rulesAdmin: ["rules"] },
+  });
+  for (const userId of ["user", "moderator", "admin"]) {
+    const out = await call(h.router, "GET", "/staff/rules", userId);
+    assert.equal(out.error?.status ?? out.status, 403, userId + " ne doit pas lire sans module rules");
+  }
+  for (const userId of ["rulesAdmin", "super"]) {
+    const out = await call(h.router, "GET", "/staff/rules", userId);
+    assert.equal(out.error?.status ?? out.status, 200, userId + " doit lire les conditions officielles");
+  }
+  for (const userId of ["user", "moderator", "admin", "rulesAdmin"]) {
+    const out = await call(h.router, "PUT", "/staff/rules", userId);
+    assert.equal(out.error?.status ?? out.status, 403, userId + " ne doit pas modifier les conditions officielles");
+  }
+  const saved = await call(h.router, "PUT", "/staff/rules", "super");
+  assert.equal(saved.error?.status ?? saved.status, 200);
+  assert.ok(h.reached.includes("rules-save:super"));
 });
