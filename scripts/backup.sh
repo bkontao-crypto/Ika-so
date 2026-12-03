@@ -28,6 +28,7 @@ encrypted="$publish/$name"
 unset PGHOST PGPORT PGUSER PGPASSWORD PGDATABASE PGSSLMODE PGSSLROOTCERT PGSSLCERT PGSSLKEY PGPASSFILE
 # Retire l'URL exportée avant de lancer Python ; le secret est transmis uniquement sur stdin.
 database_url="$DATABASE_URL"
+export -n database_url
 unset DATABASE_URL
 eval "$(printf '%s' "$database_url" | python3 -c '
 import shlex, sys
