@@ -31,8 +31,6 @@ const ROLE_BASED = [
   ["moderation.review", "MODERATOR"],
   ["moderation.review", undefined],
   ["moderation.restrict", "MODERATOR"],
-  ["payments.manage", "SUPERADMIN"],
-  ["owner.stats", "SUPERADMIN"],
 ];
 
 const ADMIN_GRANTABLE = [
