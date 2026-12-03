@@ -6,9 +6,9 @@ Source : `server/routes/index.js`
 
 ## Objet et limites
 
-Cette extraction recense les 113 déclarations de routes `/staff/*` dont le bloc contient explicitement `requireOwnerGate`, `requireOwnerModule`, `requirePermission` ou `requireStaff`. Les gardes de service supplémentaires ne sont pas toutes représentées dans la colonne garde. La présence d'une garde de route ne prouve pas que le service applique le bon niveau de droit ; les services doivent être vérifiés séparément.
+Cette extraction recense les 119 déclarations de routes `/staff/*` dont le bloc contient explicitement `requireOwnerGate`, `requireOwnerModule`, `requirePermission` ou `requireStaff`. Les gardes de service supplémentaires ne sont pas toutes représentées dans la colonne garde. La présence d'une garde de route ne prouve pas que le service applique le bon niveau de droit ; les services doivent être vérifiés séparément.
 
-La matrice des 102 déclarations à garde déléguée est dans `MATRICE_ROUTES_STAFF_DELEGUEES_2026-12-02.md`. Les deux documents réunis couvrent l'inventaire du routeur principal, mais ne constituent pas encore une preuve de test HTTP sur chaque route.
+La matrice des 96 déclarations à garde déléguée est dans `MATRICE_ROUTES_STAFF_DELEGUEES_2026-12-02.md`. Les deux documents réunis couvrent l'inventaire du routeur principal, mais ne constituent pas encore une preuve de test HTTP sur chaque route.
 
 ## Routes
 
@@ -158,3 +158,14 @@ Aucun code applicatif ni test n'a été exécuté pour produire cette extraction
 | 1616 | GET | `/staff/blacklist` | `requireOwnerModule(trust)` | `trust.blacklistList` |
 | 1617 | POST | `/staff/blacklist` | `requireOwnerModule(trust)` | `trust.blacklistAdd` |
 | 1619 | POST | `/staff/blacklist/:id/remove` | `requireOwnerModule(trust)` | `trust.blacklistRemove` |
+
+
+| 1237 | GET | `/staff/partners` | `requireOwnerModule(partners)` | `partners.listForStaff` |
+| 1238 | POST | `/staff/partners` | `requireOwnerModule(partners)` | `partners.create` |
+| 1239 | PUT | `/staff/partners/:id` | `requireOwnerModule(partners)` | `partners.update` |
+| 1240 | POST | `/staff/partners/:id/status` | `requireOwnerModule(partners)` | `partners.setStatus` |
+| 1241 | POST | `/staff/partners/:id/delete` | `requireOwnerModule(partners)` | `partners.remove` |
+| 1242 | POST | `/staff/partner-logo` | `requireOwnerModule(partners)` | `partners.uploadLogo` |
+
+## Mise à jour du 03/12/2026
+La délégation Owner `partners` est contrôlée au niveau route pour ces six opérations ; le service conserve le contrôle `contenu.gerer`. Répartition actuelle : 119 gardes explicites et 96 gardes service.
