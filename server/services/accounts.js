@@ -27,6 +27,7 @@ import { LEGAL_VERSION } from "../lib/legal.js";
 import { CONSENT_TEXT_VERSION } from "./analytics.js";
 import { ROLE_PERMISSIONS, ALL_PERMISSIONS, can } from "../lib/permissions.js";
 import { brand } from "../lib/brand.js";
+import { normalizeAccountIdentity } from "../lib/account-kind.js";
 
 const SESSION_DAYS = 30;
 const RESET_MINUTES = 30;
@@ -238,12 +239,13 @@ export function createAccounts(ctx) {
     requirePermission,
     audit,
 
-    async register({ name, email, username, password, acceptTerms, dataConsent }) {
+    async register({ name, email, username, password, acceptTerms, dataConsent, accountKind, marketplaceRole }) {
       if (acceptTerms !== true) throw badRequest("Vous devez accepter les conditions d'utilisation et la politique de confidentialité.");
       const cleanName = String(name ?? "").trim().slice(0, 120);
       const cleanEmail = String(email ?? "").trim().toLowerCase() || null;
       const cleanUsername = String(username ?? "").trim().replace(/^@/, "").toLowerCase() || null;
       const pass = String(password ?? "");
+      const accountIdentity = normalizeAccountIdentity(accountKind, marketplaceRole);
       if (cleanName.length < 2) throw badRequest("Indiquez votre nom.");
       if (!cleanEmail && !cleanUsername) throw badRequest("Indiquez un @identifiant ou une adresse e-mail.");
       if (cleanUsername && !/^[a-z0-9_]{3,24}$/.test(cleanUsername)) throw badRequest("L'identifiant doit contenir de 3 à 24 caractères : lettres, chiffres ou _.");
@@ -258,6 +260,7 @@ export function createAccounts(ctx) {
       );
       if (!rows[0]) throw conflict("Cet identifiant ou cette adresse e-mail est déjà utilisé(e).");
       await ensureProfile(id);
+      await db.query("update ika_profiles set account_kind = $1, marketplace_role = $2 where user_id = $3", [accountIdentity.accountKind, accountIdentity.marketplaceRole, id]);
       await recordSignupConsent(id, dataConsent);
       return { token: await createSession(id, "REGISTER"), user: { id, email: cleanEmail, username: cleanUsername, name: cleanName } };
     },
@@ -494,6 +497,8 @@ export function createAccounts(ctx) {
         phoneVerified: Boolean(profile.phone_verified_at),
         verifiedBySms: isSmsVerified(profile.phone_channel),
         displayRole: profile.display_role,
+        accountKind: profile.account_kind ?? "INDIVIDUAL",
+        marketplaceRole: profile.marketplace_role ?? "BUYER",
         agencyVerified: Boolean(profile.agency_verified_at),
         fullName: profile.full_name,
         favoriteIds: favs.map((f) => f.listing_id),
