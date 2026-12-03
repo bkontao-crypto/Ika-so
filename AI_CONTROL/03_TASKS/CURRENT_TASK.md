@@ -9,7 +9,7 @@ Branche active : `audit/task-025-staff-service-coverage-2026-12-03`
 - Corrections en cours : (1) ajout groupé de quartiers rendu atomique par transaction PostgreSQL ; test de rollback si une insertion échoue au milieu ; (2) six routes partenaires protégées par le module Owner `partners` en plus de la permission `contenu.gerer`.
 - CI : run #3120 (correction quartiers) réussi ; runs #3121/#3122 ont exposé deux défauts de test (stub partenaire absent et compteurs statiques obsolètes), corrigés ; run #3128 sur HEAD code final : 913/913, 0 échec, 0 ignoré.
 - Limites : la matrice exhaustive des 216 endpoints et des appels de services reste à compléter ; aucune donnée de production, Render, Neon ou secret consultés ; aucune recette réelle effectuée.
-- Prochaine action : poursuivre la revue service par service des 96 déclarations à garde service et compléter la matrice HTTP par rôle ; ouvrir une PR en brouillon après CI documentaire finale.
+- Prochaine action : poursuivre la revue service par service des 96 déclarations à garde service et compléter la matrice HTTP par rôle ; PR #141 ouverte en brouillon ; attendre la CI du HEAD courant et poursuivre les 96 contrôles de service.
 
 ## Historique— TASK-023 / corrections P0 et statut Agence
 
