@@ -91,3 +91,5 @@
 - Restent : tests par rôle des 216 endpoints (la couverture actuelle reste ciblée), revue des modules Owner incohérents, MFA/slots historiques et restauration jetable.
 - P0-21 : quatre API GET `/staff/stats/*` qui n'appliquaient que `requireUser` sont désormais soumises à `requireOwnerModule(report)` ; les tests couvrent les refus ADMIN sans délégation et l'accès ADMIN délégué/SUPERADMIN. `POST /staff/stats/weights` reste SUPERADMIN-only.
 - Module `alerts` séparé de `moderation` : accès aux alertes programmées et plans de boost par délégation explicite ; modification des plans globaux réservée au SUPERADMIN. Test HTTP par rôle ajouté.
+- P0-17 corrigé sur branche : `ownerDelegations.accessFor` exige ADMIN ; MODERATOR reçoit 403 sur `/staff/owner/access`, tout en conservant `ownerDelegations.gate` pour les routes de modération hors Owner Center.
+- Option A implémentée côté code : `ROLE_PERMISSIONS.ADMIN` n'hérite plus des permissions `ADMIN_GRANTABLE` ; migration additive 118 + rollback préparés pour retirer les lignes de rôle ADMIN. Aucune migration réelle exécutée.
