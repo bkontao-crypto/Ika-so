@@ -1298,12 +1298,12 @@ router.get("/staff/owner/places", async (req, res) => { res.setHeader("Cache-Con
     if (value?.whatsappDecisionEnabled === true && !whatsappState().ready) throw new AppError(409, "WhatsApp ne peut pas être activé : jeton, identifiant du numéro et modèle de message ne sont pas tous installés sur le serveur.");
     res.json(await services.ruleExceptions.saveOfficial(requireUser(req), value));
   });
-  router.get("/staff/owner/activity/catalog", async (req, res) => res.json(await ownerCenter.catalog(requireUser(req))));
-  router.get("/staff/owner/activity/summary", async (req, res) => res.json(await ownerCenter.summary(requireUser(req), { days: Number(req.query.days) || 7 })));
-  router.get("/staff/owner/activity/connections", async (req, res) => { res.setHeader("Cache-Control", "no-store"); res.json(await ownerCenter.connections(requireUser(req), { days: Number(req.query.days) || 30 })); });
+  router.get("/staff/owner/activity/catalog", async (req, res) => res.json(await ownerCenter.catalog(await requireOwnerModule(req, "activity"))));
+  router.get("/staff/owner/activity/summary", async (req, res) => res.json(await ownerCenter.summary(await requireOwnerModule(req, "activity"), { days: Number(req.query.days) || 7 })));
+  router.get("/staff/owner/activity/connections", async (req, res) => { res.setHeader("Cache-Control", "no-store"); res.json(await ownerCenter.connections(await requireOwnerModule(req, "activity"), { days: Number(req.query.days) || 30 })); });
   for (const format of ["csv", "pdf"]) {
     router.get(`/staff/owner/activity/connections.${format}`, async (req, res) => {
-      const userId = requireUser(req);
+      const userId = await requireOwnerModule(req, "activity");
       limiter.hit(`activity-export:${userId}`, 10, 60 * 60_000);
       const file = await ownerCenter.exportConnections(userId, { days: Number(req.query.days) || 30, format });
       res.setHeader("Content-Type", file.type);
@@ -1312,9 +1312,9 @@ router.get("/staff/owner/places", async (req, res) => { res.setHeader("Cache-Con
       res.send(file.body);
     });
   }
-  router.get("/staff/owner/activity/trace", async (req, res) => res.json(await ownerCenter.trace(requireUser(req), { type: clean(req.query.type, 10), id: clean(req.query.id, 80), before: clean(req.query.before, 40), limit: req.query.limit })));
+  router.get("/staff/owner/activity/trace", async (req, res) => res.json(await ownerCenter.trace(await requireOwnerModule(req, "activity"), { type: clean(req.query.type, 10), id: clean(req.query.id, 80), before: clean(req.query.before, 40), limit: req.query.limit })));
   router.get("/staff/owner/activity/export.pdf", async (req, res) => {
-    const userId = requireUser(req);
+    const userId = await requireOwnerModule(req, "activity");
     limiter.hit(`activity-export:${userId}`, 10, 60 * 60_000);
     const pdf = await ownerCenter.exportPdf(userId, feedQuery(req.query ?? {}));
     res.setHeader("Content-Type", "application/pdf");
