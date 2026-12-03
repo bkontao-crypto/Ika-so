@@ -1,15 +1,16 @@
-Branche active : `audit/task-025-staff-service-coverage-2026-12-03`
+Branche active : `audit/task-025-batch-2-2026-12-03`
 # Tâche en cours — TASK-025 / audit des contrôles de services et délégations staff
 
 - Agent : ChatGPT, session du 3 décembre 2026.
 - Autorisation : EXEC-001 active — corrections réversibles, tests et documentation sur branche dédiée ; aucune fusion, aucun déploiement, aucune migration réelle, aucun accès/changement Render/Neon/production, aucun secret.
-- Statut : deux corrections ciblées implémentées ; CI code HEAD `780668bfb8b39a548e1423e2bfbcb00abf9d64e7` réussie : 913 tests réussis, 0 échec, 0 ignoré (run #3128). Les mises à jour documentaires sont en cours de validation.
-- Branche de travail : `audit/task-025-staff-service-coverage-2026-12-03` ; base : main au commit `041db6d98b993d1c7e8d3d05d3beb9397db7e2cc`.
-- Périmètre : revue des gardes de service et de module sur les routes staff, correction des écarts réversibles, tests HTTP par rôle, mise à jour des matrices et suivis.
-- Corrections en cours : (1) ajout groupé de quartiers rendu atomique par transaction PostgreSQL ; test de rollback si une insertion échoue au milieu ; (2) six routes partenaires protégées par le module Owner `partners` en plus de la permission `contenu.gerer`.
-- CI : run #3120 (correction quartiers) réussi ; runs #3121/#3122 ont exposé deux défauts de test (stub partenaire absent et compteurs statiques obsolètes), corrigés ; run #3128 sur HEAD code final : 913/913, 0 échec, 0 ignoré.
-- Limites : la matrice exhaustive des 216 endpoints et des appels de services reste à compléter ; aucune donnée de production, Render, Neon ou secret consultés ; aucune recette réelle effectuée.
-- Prochaine action : poursuivre la revue service par service des 96 déclarations à garde service et compléter la matrice HTTP par rôle ; PR #141 ouverte en brouillon ; attendre la CI du HEAD courant et poursuivre les 96 contrôles de service.
+- Statut : lot 1 fusionné par le propriétaire (PR #141) ; lot 2 corrigé sur branche dédiée. CI du HEAD code `26d58d12108d3db9b2be648c5ce81762975e5425` : 919 tests réussis, 0 échec, 0 ignoré (run #3152).
+- Branche de travail : `audit/task-025-batch-2-2026-12-03` ; base : main au commit `91179fbe5aa92f435deef46b8eb39b253f3585be`.
+- Lot 1 : `places.createZones` atomique ; six routes partenaires protégées par délégation Owner `partners` + permission `contenu.gerer`. PR #141 fusionnée.
+- Lot 2 : modération des avis rendue atomique ; avis inexistant désormais refusé en 404 ; tests de rollback, existence, permissions et audit ajoutés.
+- Revue ciblée du lot 2 : geo, advertiser-center, reviews, alerts, site-header, home-forms, homepage-settings, owner-delegations, permission-grants et rule-exceptions.
+- Inventaire : 216 endpoints runtime / 215 déclarations statiques ; 119 gardes explicites / 96 contrôles délégués aux services.
+- Limites : la revue exhaustive des 96 déclarations et la matrice HTTP positive/négative des 216 endpoints restent ouvertes ; recette navigateur/Android et vérifications production non effectuées.
+- Prochaine action : poursuivre l'audit service par service des routes restantes et compléter les tests HTTP par rôle ; ouvrir une PR en brouillon après validation CI documentaire finale.
 
 ## Historique— TASK-023 / corrections P0 et statut Agence
 
