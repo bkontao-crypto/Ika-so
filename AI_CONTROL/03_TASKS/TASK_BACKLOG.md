@@ -120,9 +120,10 @@ Source : `ETAT_REPRISE_AGENT.md`, section 3 (points ouverts de la Phase 4, de la
 - Les statuts plus anciens indiquant PR #134 « en brouillon » ou « non fusionnée » sont historiques et supersédés par cette entrée datée.
 
 
-## 03/12/2026 — Poursuite audit des 215 routes staff
+## 03/12/2026 — Poursuite audit des 216 endpoints staff
 - Corrections P0 antérieures : PR #134 fusionnée, CI post-fusion réussie.
 - Branche active `audit/phase-0-staff-routes-2026-12-03`, PR #140 en brouillon.
+- Inventaire : 216 endpoints runtime, 215 déclarations statiques (la boucle CSV/PDF d'export des connexions crée deux GET). CI #2857 a d'abord échoué car le test attendait 215 endpoints ; le test a été corrigé à 216 runtime / 215 blocs statiques, nouvelle CI attendue.
 - Travail réalisé : test statique/dynamique exigeant exactement 216 endpoints ; vérification renforcée des gardes des services pour les routes sans garde explicite ; lecture du répertoire de comptes réservée à ADMIN délégué `users`/SUPERADMIN, avec sanction de compte conservée dans le module `moderation`.
 - Tests HTTP par rôles et test service ajoutés/actualisés ; CI à confirmer.
 - Suite : analyser les 138 services appelés individuellement, cartographier les 77 gardes explicites par rôle et tester les modules Owner dont la délégation affichée ne correspond pas aux permissions effectives.
