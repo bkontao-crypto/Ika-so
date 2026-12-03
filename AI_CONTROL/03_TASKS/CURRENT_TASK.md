@@ -1,3 +1,18 @@
+# Tâche en cours — TASK-025 / audit des contrôles de services et délégations staff
+
+- Agent : ChatGPT, session du 3 décembre 2026.
+- Statut : lots 1, 2 et 3 fusionnés dans main par le propriétaire. PR #143 (lot 3) fusionnée le 03/12/2026 à 21:23:20 UTC ; commit de fusion `37c987e2030bfb2829fc3b824f9a8af9f8830688`.
+- Lot 3 : `stats.broadcastNotification` applique désormais une liste blanche stricte des cibles `ALL`, `STAFF`, `AGENCIES`. Une cible inconnue produit une erreur 400 avant toute requête DB ; la permission `owner.stats` reste obligatoire.
+- Tests PR #143 : workflow #3163, job #144605576884 — `npm ci`, `npm run stamp-sw:check` et `npm test` réussis. La sortie de test complète n'a pas été extraite ici ; aucun nombre de tests n'est affirmé.
+- PR #143 : https://github.com/bkontao-crypto/Ika-so/pull/143.
+- Branche de poursuite documentaire et audit : `audit/task-025-batch-4-2026-12-03`, basée sur le commit de fusion #143.
+- Inventaire connu : 216 endpoints runtime / 215 déclarations statiques ; 119 gardes explicites / 96 déclarations où le contrôle est délégué aux services.
+- Limites : les 96 déclarations déléguées ne sont pas toutes revues ; les tests HTTP positifs/négatifs exhaustifs des 216 endpoints restent à faire. Recette navigateur/Android, MFA opérationnelle, sauvegarde/restauration jetable et vérifications de production non effectuées.
+- Autorisation EXEC-001 : corrections réversibles, tests et documentation sur branche dédiée ; aucune fusion, aucun déploiement, aucune migration réelle, aucun accès/changement Render/Neon/production, aucun secret. Le propriétaire garde la fusion et le déploiement.
+- Prochaine action : poursuivre l'examen des services appelés par les routes staff restantes, en privilégiant les flux de sauvegarde/restauration, notifications/newsletters et contrôles de rôles ; ajouter des tests de régression ciblés et maintenir les matrices à jour.
+
+---
+
 Branche active : `audit/task-025-batch-2-2026-12-03`
 # Tâche en cours — TASK-025 / audit des contrôles de services et délégations staff
 

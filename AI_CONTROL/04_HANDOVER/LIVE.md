@@ -1,6 +1,21 @@
 # Carte de relais — IKA SÔ
 
 ## Mission active — TASK-025 / audit des services et délégations staff (03/12/2026)
+- Branche active : `audit/task-025-batch-4-2026-12-03`, basée sur le commit de fusion PR #143 `37c987e2030bfb2829fc3b824f9a8af9f8830688`.
+- PR #141 (lot 1), PR #142 (lot 2) et PR #143 (lot 3) sont fusionnées dans main par le propriétaire.
+- Lot 1 : création des quartiers en transaction atomique ; six routes partenaires protégées par le module Owner `partners` et la permission `contenu.gerer`.
+- Lot 2 : modération des avis atomique ; avis inexistant refusé en 404 ; mise à jour, rejet des signalements et audit dans une transaction.
+- Lot 3 : diffusion des notifications — liste blanche stricte `ALL`, `STAFF`, `AGENCIES`, refus HTTP 400 des cibles invalides avant accès DB ; permission `owner.stats` obligatoire.
+- CI lot 3 : workflow #3163, job #144605576884 — npm ci, stamp-sw:check et npm test réussis.
+- Inventaire : 216 endpoints runtime / 215 déclarations statiques ; 119 gardes explicites / 96 déclarations avec contrôle délégué au service.
+- Périmètre restant : revue individuelle des 96 déclarations, tests HTTP positifs/négatifs des 216 endpoints par rôle et délégation, contrôle de l'isolation des données ; sauvegarde/restauration, MFA opérationnelle et recette navigateur/Android non validées.
+- Autorisation EXEC-001 : corrections réversibles, tests et documentation sur branche dédiée uniquement. Pas de merge, déploiement, migration réelle, accès Render/Neon/production ni consultation de secrets. Le propriétaire garde les actions de livraison.
+- Prochaine étape : poursuivre par les services de sauvegarde/restauration et notifications/newsletters, puis les routes restantes et leur couverture HTTP.
+
+---
+
+
+## Mission active — TASK-025 / audit des services et délégations staff (03/12/2026)
 - Branche active : `audit/task-025-batch-2-2026-12-03`, créée depuis `main` au commit `91179fbe5aa92f435deef46b8eb39b253f3585be`.
 - Autorisation EXEC-001 active : corrections réversibles, tests et documentation sur branche dédiée ; aucune fusion, aucun déploiement, aucune migration réelle, aucun accès/changement Render/Neon/production, aucun secret.
 - PR #140 / TASK-024 et PR #141 / TASK-025 lot 1 sont fusionnées par le propriétaire. PR #141 merge commit : `91179fbe5aa92f435deef46b8eb39b253f3585be`.
