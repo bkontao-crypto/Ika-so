@@ -153,3 +153,11 @@ Aucune donnée de production n'a été consultée. Aucune régularisation automa
 - Aucun test de restauration exécuté.
 - Aucune migration, activation commerciale, fusion ou mise en production.
 - La Phase 0 reste ouverte tant que la matrice complète et les preuves de tests ne sont pas terminées.
+
+
+## 03/12/2026 — Revue complémentaire des accès au répertoire des comptes
+- Constat confirmé dans le code : `moderation.listAccounts` renvoyait nom complet, téléphone, rôle et état du compte et ne demandait que `moderation.review`, permission attribuée au MODERATOR. L'ordonnance décrit les Admins comme responsables de la gestion des membres, tandis que le périmètre des Modérateurs porte sur les annonces, contenus, documents et demandes de renseignements.
+- Correction préparée sur la branche `audit/phase-0-staff-routes-2026-12-03` : `GET /staff/accounts` exige `requireOwnerModule("users")` et le service exige `requireStaff("ADMIN")`. Cela applique le principe de moindre privilège et la délégation explicite Option A.
+- La restriction de compte reste séparée : `POST /staff/accounts/:id/status` demeure dans le module `moderation`, avec la permission `moderation.restrict` et la vérification du rang cible par `assertCanSanction`.
+- Tests ajoutés/actualisés : HTTP USER/MODERATOR/ADMIN sans délégation/ADMIN délégué/SUPERADMIN et test service vérifiant qu'un MODERATOR refusé ne déclenche aucune lecture du répertoire.
+- Cette correction est en branche de travail, non fusionnée et non déployée ; résultat CI à confirmer avant toute déclaration de validation.
