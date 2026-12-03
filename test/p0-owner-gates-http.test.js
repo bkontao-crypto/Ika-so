@@ -13,18 +13,24 @@ function setup() {
     adminTrust: "ADMIN",
     adminAgencies: "ADMIN",
     adminUsers: "ADMIN",
+    adminContentOnly: "ADMIN",
+    adminPartners: "ADMIN",
+    adminPartnersNoPermission: "ADMIN",
     super: "SUPERADMIN",
   };
   const delegations = {
     adminTrust: ["trust"],
     adminAgencies: ["agencies"],
     adminUsers: ["users"],
+    adminPartners: ["partners"],
+    adminPartnersNoPermission: ["partners"],
   };
   const accounts = {
     async requirePermission(userId, permission) {
       const role = roles[userId];
       if (role === "SUPERADMIN") return { staff_role: role };
       if (role === "ADMIN" && permission === "trust.agency_badge" && delegations[userId]?.includes("trust")) return { staff_role: role };
+      if (role === "ADMIN" && permission === "contenu.gerer" && ["adminContentOnly", "adminPartners"].includes(userId)) return { staff_role: role };
       if (role === "MODERATOR" && permission === "moderation.review") return { staff_role: role };
       throw Object.assign(new Error("Permission refusée"), { status: 403 });
     },
@@ -55,8 +61,8 @@ function setup() {
   return { router, roles: Object.keys(roles) };
 }
 
-async function call(router, userId, method, path) {
-  return router.call(method, path, { user: { id: userId }, body: {}, query: {}, headers: {} });
+async function call(router, userId, method, path, body = {}) {
+  return router.call(method, path, { user: { id: userId }, body, query: {}, headers: {} });
 }
 const statusOf = (out) => out.error?.status ?? out.status;
 
@@ -83,4 +89,23 @@ test("P0-19 : blacklist et dossier utilisateurs sont limités aux modules explic
   assert.equal((await call(router, "adminUsers", "GET", "/staff/owner/users")).status, 200);
   assert.equal((await call(router, "super", "GET", "/staff/blacklist")).status, 200);
   assert.equal((await call(router, "super", "GET", "/staff/owner/users")).status, 200);
+});
+
+test("Partenaires : le module Owner et la permission métier sont tous deux obligatoires", async () => {
+  const { router } = setup();
+  const routes = [
+    ["GET", "/staff/partners"],
+    ["POST", "/staff/partners"],
+    ["PUT", "/staff/partners/p1"],
+    ["POST", "/staff/partners/p1/status"],
+    ["POST", "/staff/partners/p1/delete"],
+    ["POST", "/staff/partner-logo"],
+  ];
+  for (const [method, path] of routes) {
+    for (const userId of ["user", "moderator", "adminNone", "adminContentOnly", "adminPartnersNoPermission"]) {
+      assert.equal(statusOf(await call(router, userId, method, path)), 403, `${userId} ${method} ${path}`);
+    }
+    assert.equal(statusOf(await call(router, "adminPartners", method, path)), method === "POST" && path === "/staff/partners" || method === "POST" && path === "/staff/partner-logo" ? 201 : 200);
+    assert.equal(statusOf(await call(router, "super", method, path)), method === "POST" && path === "/staff/partners" || method === "POST" && path === "/staff/partner-logo" ? 201 : 200);
+  }
 });
