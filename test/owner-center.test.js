@@ -105,7 +105,7 @@ test("accès délégué : journal via audit.read, tableau de bord via analytics.
   await oc.exportPdf("auditor");
   await assert.rejects(() => oc.dashboard("auditor"), (e) => e.status === 403);
   const dashboard = await oc.dashboard("analyst");
-  assert.deepEqual(dashboard.operations.events, [], "sans audit.read, le dashboard ne divulgue pas le journal détaillé");
+  assert.deepEqual(dashboard.operations, [], "sans audit.read, le dashboard ne divulgue pas le journal détaillé");
   await assert.rejects(() => oc.feed("analyst"), (e) => e.status === 403);
   await assert.rejects(() => oc.securityLogStatus("auditor"), (e) => e.status === 403);
   await assert.rejects(() => oc.setSecurityLog("auditor", true), (e) => e.status === 403);
