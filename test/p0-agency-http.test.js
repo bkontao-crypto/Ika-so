@@ -10,10 +10,10 @@ const { resolveCategories } = await import("../server/lib/account-category.js");
 
 function setup() {
   const states = {
-    declared: { displayRole: "Agence immobilière" },
-    approvedOnly: { displayRole: "Agence immobilière", advertiser: true, agencyApproved: true },
-    proofOnly: { displayRole: "Agence immobilière", agencyVerified: true },
-    verified: { displayRole: "Agence immobilière", advertiser: true, agencyApproved: true, agencyVerified: true },
+    declared: { accountType: "AGENCY", displayRole: "Agence immobilière" },
+    approvedOnly: { accountType: "AGENCY", displayRole: "Agence immobilière", advertiser: true, agencyApproved: true },
+    proofOnly: { accountType: "AGENCY", displayRole: "Agence immobilière", agencyVerified: true },
+    verified: { accountType: "AGENCY", displayRole: "Agence immobilière", advertiser: true, agencyApproved: true, agencyVerified: true },
   };
   const monetization = {
     async categoriesOf(userId) { return resolveCategories(states[userId] ?? {}); },
