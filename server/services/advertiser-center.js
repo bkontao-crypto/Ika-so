@@ -16,11 +16,15 @@ export function createAdvertiserCenter({ db, accounts, ruleExceptions }) {
   async function access(userId) {
     const rows = await db.query(
       `select p.staff_role, p.premium_until, p.phone_verified_at, p.phone_channel, p.agency_verified_at, p.agency_name, p.full_name, p.display_role, p.account_status,
+              coalesce((select aa.status = 'APPROVED' from ika_advertiser_applications aa where aa.user_id = p.user_id and aa.type = 'AGENCE' order by aa.created_at desc limit 1), false) as agency_application_approved,
               (select count(*)::int from ika_listings l where l.owner_id = p.user_id and ${LIVE} and l.document_verified_at is not null) as title_checked
        from ika_profiles p where p.user_id = $1`, [userId]);
     const p = rows[0];
     if (!p) throw notFound("Profil introuvable.");
     if (p.account_status === "RESTRICTED") throw Object.assign(forbidden("Compte restreint : le centre de contrôle est indisponible."), { code: "RESTRICTED" });
+    // Option C : un RCCM accepté seul ne suffit pas ; la demande Agence doit aussi être approuvée.
+    const agencyVerified = Boolean(p.agency_verified_at) && p.agency_application_approved === true;
+    const certificationProfile = { ...p, agency_verified_at: agencyVerified ? p.agency_verified_at : null };
     // Super Administrateur : tous les avantages Premium sans exception, sans durée ni condition de certification (rien n'est écrit en base).
     if (p.staff_role === "SUPERADMIN") {
       return { premium: true, certified: true, phoneVerified: true, certificationOk: true, eligible: true, unlimited: true, premiumUntil: null, daysLeft: null,
@@ -30,12 +34,12 @@ export function createAdvertiserCenter({ db, accounts, ruleExceptions }) {
     let cert = null;
     if (ruleExceptions) {
       const groups = (await ruleExceptions.official()).certificationGroups;
-      const result = evaluateGroups(groups, factsFromRow(p));
+      const result = evaluateGroups(groups, factsFromRow(certificationProfile));
       const byException = !result.satisfied && (await ruleExceptions.activeKeys(userId)).has("certification");
       const byAcquired = !result.satisfied && !byException && Boolean(await ruleExceptions.acquired(userId));
       cert = { satisfied: result.satisfied, byException, byAcquired, eligible: result.satisfied || byException || byAcquired, rule: describeGroups(groups) };
     }
-    return { ...premiumAccess({ premiumUntil: p.premium_until, agencyVerified: p.agency_verified_at, titleChecked: p.title_checked, phoneVerified: Boolean(p.phone_verified_at), certificationOk: cert ? cert.eligible : undefined }), certification: cert, name: p.agency_verified_at && p.agency_name ? p.agency_name : p.full_name, role: p.display_role, status: p.account_status };
+    return { ...premiumAccess({ premiumUntil: p.premium_until, agencyVerified, titleChecked: p.title_checked, phoneVerified: Boolean(p.phone_verified_at), certificationOk: cert ? cert.eligible : undefined }), agencyVerified, certification: cert, name: agencyVerified && p.agency_name ? p.agency_name : p.full_name, role: p.display_role, status: p.account_status };
   }
 
   async function series(userId, days, shift) {
@@ -66,6 +70,7 @@ export function createAdvertiserCenter({ db, accounts, ruleExceptions }) {
       const rows = await db.query(
         `with cand as (
            select u.id, u.name, p.full_name, p.display_role, p.agency_verified_at, p.agency_name, p.phone_verified_at, p.phone_channel, p.created_at as profile_created,
+                  coalesce((select aa.status = 'APPROVED' from ika_advertiser_applications aa where aa.user_id = p.user_id and aa.type = 'AGENCE' order by aa.created_at desc limit 1), false) as agency_application_approved,
                   ap.avatar_url, ap.images_hidden,
                   (select count(*)::int from ika_listings l where l.owner_id = u.id and ${LIVE}) as live
            from ika_users u join ika_profiles p on p.user_id = u.id left join ika_advertiser_profiles ap on ap.user_id = u.id
@@ -87,7 +92,7 @@ export function createAdvertiserCenter({ db, accounts, ruleExceptions }) {
       const all = rows.map((r) => {
         const average = r.review_n ? Math.round(r.review_avg * 10) / 10 : 0;
         const days = Math.max(0, Math.floor((now - new Date(r.profile_created).getTime()) / 86_400_000));
-        const agencyVerified = Boolean(r.agency_verified_at);
+        const agencyVerified = Boolean(r.agency_verified_at) && r.agency_application_approved === true;
         const s = scoreAdvertiser({ average, reviewCount: r.review_n, replied: r.replied, days, live: r.live, closed: r.closed, views30: r.views30, threads: r.threads, answered: r.answered, phoneBySms: r.phone_verified_at && r.phone_channel === "SMS", titleChecked: r.title_checked, agencyVerified });
         return {
           id: r.id, name: agencyVerified && r.agency_name ? r.agency_name : (r.full_name || r.name), role: r.display_role,

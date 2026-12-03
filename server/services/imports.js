@@ -1,4 +1,4 @@
-import { badRequest } from "../lib/errors.js";
+import { badRequest, forbidden } from "../lib/errors.js";
 import { IMPORT_MAX_BYTES, csvTemplate, csvToListings, parseCsv, rowsToListings } from "../lib/csv.js";
 import { buildXlsx, readXlsxRows } from "../lib/xlsx.js";
 import { CATEGORIES, DOCUMENTS, ROAD_ACCESS, TRANSACTIONS, validateListing } from "../lib/rules.js";
@@ -6,13 +6,18 @@ import { ZONES } from "../lib/places.js";
 import { normalizeText } from "../lib/search.js";
 import { findSimilar } from "./duplicates.js";
 
-export function createImports(ctx, accounts, listings) {
+export function createImports(ctx, accounts, listings, getMonetization = null) {
   const { db } = ctx;
   return {
     /** Droit d'importer : annonceur approuvé (ou équipe) et numéro vérifié par SMS. Même règle pour le modèle, le contrôle et l'import. */
     async assertCanImport(userId) {
       const profile = await accounts.assertCanPublishListing(userId);
       if (!profile.phone_verified_at) throw badRequest("Vérifiez votre numéro avant d'importer des annonces.");
+      if (profile.display_role === "Agence immobilière") {
+        const monetization = getMonetization?.();
+        const categories = monetization ? await monetization.categoriesOf(userId) : [];
+        if (!categories.includes("AGENCY")) throw forbidden("L’import professionnel d’agence reste verrouillé jusqu’à l’acceptation du RCCM et l’approbation de la demande Agence.");
+      }
       return profile;
     },
 
@@ -112,10 +117,14 @@ export function createImports(ctx, accounts, listings) {
         [userId],
       );
       const profile = await accounts.ensureProfile(userId);
+      const monetization = getMonetization?.();
+      const categories = monetization ? await monetization.categoriesOf(userId) : [];
+      const agencyVerified = categories.includes("AGENCY");
       return {
         byStatus: Object.fromEntries(status.map((r) => [r.status, r.n])),
         listings: contacts.map((r) => ({ id: r.id, title: r.title, status: r.status, contacts7d: r.contacts7d, contacts: r.contacts })),
-        agencyVerified: Boolean(profile.agency_verified_at), agencyName: profile.agency_name ?? null, publicPage: profile.agency_verified_at ? `/agence/${userId}` : null,
+        agencyVerified, agencyProofAccepted: Boolean(profile.agency_verified_at),
+        agencyName: agencyVerified ? profile.agency_name ?? null : null, publicPage: agencyVerified ? `/agence/${userId}` : null,
       };
     },
   };

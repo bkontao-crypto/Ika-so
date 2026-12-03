@@ -1,4 +1,4 @@
-// BUG-004 : les permissions nommées contre un VRAI PostgreSQL (migrations 025 et 065, requirePermission, retour arrière).
+// Permissions nommées contre un vrai PostgreSQL : migrations 025/065/117, requirePermission et retours arrière.
 // Ignoré tant que DATABASE_URL_TEST est absent ; la base doit avoir « test » dans son nom (même garde-fou que integration-pg).
 import test from "node:test";
 import assert from "node:assert/strict";
@@ -39,9 +39,22 @@ test("PostgreSQL : la base et server/lib/permissions.js sont strictement concord
 test("PostgreSQL : requirePermission avec de vraies lignes (accordée, expirée, non délégable, rôle ordinaire)", { skip }, async () => {
   const { db } = await open();
   const { createAccounts } = await import("../server/services/accounts.js");
-  const acc = createAccounts({ db, config: {} });
   const tag = `tperm${Date.now()}`;
   const ids = { mod: `${tag}-mod`, adm: `${tag}-adm`, usr: `${tag}-usr`, boss: `${tag}-boss` };
+  // Pour isoler la matrice de permissions, ce test simule un slot valide au retour du profil boss ;
+  // la vraie contrainte de slot et le refus d'un profil sans slot sont vérifiés dans superadmin-mfa-db.test.js.
+  const query = db.query.bind(db);
+  const accountDb = {
+    query: async (sql, params = []) => {
+      const rows = await query(sql, params);
+      if (sql.includes("select * from ika_profiles") && params[0] === ids.boss) {
+        return rows.map((row) => ({ ...row, superadmin_slot: "PRINCIPAL" }));
+      }
+      return rows;
+    },
+    transaction: db.transaction.bind(db),
+  };
+  const acc = createAccounts({ db: accountDb, config: {} });
   try {
     for (const [k, id] of Object.entries(ids)) {
       await db.query("insert into ika_users (id, email, password_hash) values ($1, $2, 'x')", [id, `${id}@test.invalid`]);
@@ -55,13 +68,23 @@ test("PostgreSQL : requirePermission avec de vraies lignes (accordée, expirée,
     assert.equal(await outcome(acc.requirePermission(ids.adm, "contenu.gerer")), "ok");
     assert.equal(await outcome(acc.requirePermission(ids.mod, "contenu.gerer")), "403:Réservé aux administrateurs.");
     assert.equal(await outcome(acc.requirePermission(ids.adm, "offres.tarifs")), "403:Réservé aux administrateurs.");
+    assert.equal(await outcome(acc.requirePermission(ids.adm, "payments.manage")), "403:Réservé aux administrateurs.");
+    assert.equal(await outcome(acc.requirePermission(ids.boss, "payments.manage")), "ok");
     assert.equal(await outcome(acc.requirePermission(ids.boss, "offres.tarifs")), "ok");
+    // Option A : toutes les permissions du système économique restent SUPERADMIN-only,
+    // même si un ADMIN dispose d'une délégation de module Owner ailleurs.
+    for (const code of [
+      "economie.modules", "economie.revenus", "economie.paiements", "economie.tarifs",
+      "economie.produits", "economie.commissions", "economie.retraits",
+      "economie.remboursements", "economie.partenaires", "economie.campagnes", "economie.rapports",
+    ]) {
+      assert.equal(await outcome(acc.requirePermission(ids.adm, code)), "403:Réservé aux administrateurs.", code);
+      assert.equal(await outcome(acc.requirePermission(ids.boss, code)), "ok", code);
+    }
     assert.equal(await outcome(acc.requirePermission(ids.usr, "moderation.review")), "403:Réservé à la modération.");
 
-    // permission accordée à un administrateur précis
-    await grant(ids.adm, "offres.tarifs");
-    assert.equal(await outcome(acc.requirePermission(ids.adm, "offres.tarifs")), "ok");
-    // accordée à un modérateur
+    // Les droits financiers sensibles ne sont plus accordables à un administrateur.
+    // Une permission métier ordinaire reste accordable à un modérateur.
     await grant(ids.mod, "contenu.gerer");
     assert.equal(await outcome(acc.requirePermission(ids.mod, "contenu.gerer")), "ok");
     // expirée : refusée par la requête SQL réelle
@@ -74,7 +97,7 @@ test("PostgreSQL : requirePermission avec de vraies lignes (accordée, expirée,
     assert.equal(await outcome(acc.requirePermission(ids.mod, "contenu.gerer")), "ok");
 
     // la base refuse d'accorder une permission non délégable (déclencheur de la migration 025)
-    for (const code of ["owner.stats", "permissions.grant"]) {
+    for (const code of ["owner.stats", "permissions.grant", "offres.tarifs", "payments.manage", "premium.decide", "economie.tarifs", "economie.commissions"]) {
       assert.match(await outcome(grant(ids.adm, code)), /non délégable/, code);
     }
     // un compte ordinaire ne reçoit rien d'une ligne de permission
@@ -113,6 +136,46 @@ test("PostgreSQL : la migration 065 est relançable sans effet, et son retour ar
 
     // réapplication : la migration redevient « à appliquer » et l'état initial est restauré
     assert.deepEqual(await migrate(db, () => {}), ["065_permissions_contenu_offres_owner.sql"]);
+    // Réapplique les verrous de la migration 108 après le test isolé du retour arrière de 065.
+    const lock = await readFile(new URL("../migrations/117_security_p0_lock_financial_permissions.sql", import.meta.url), "utf8");
+    await db.query(lock);
     assert.deepEqual(await snapshot(), before);
+  } finally { await db.close(); }
+});
+
+
+test("PostgreSQL : migration 117 verrouille les droits financiers et son rollback restaure exactement l'état antérieur", { skip }, async () => {
+  const { db } = await open();
+  const codes = [
+    "premium.decide", "payments.manage", "offres.tarifs",
+    "economie.modules", "economie.revenus", "economie.paiements",
+    "economie.tarifs", "economie.produits", "economie.commissions",
+    "economie.retraits", "economie.remboursements", "economie.partenaires",
+    "economie.campagnes", "economie.rapports",
+  ];
+  try {
+    const locked = await db.query("select code, delegable from ika_permissions where code = any($1) order by code", [codes]);
+    assert.equal(locked.length, codes.length);
+    assert.ok(locked.every((p) => p.delegable === false), "tous les droits sensibles sont verrouillés après migration");
+    const adminGrant = await db.query("select 1 from ika_role_permissions where role = 'ADMIN' and permission_code = 'payments.manage'");
+    assert.equal(adminGrant.length, 0, "payments.manage n'est plus attribué par défaut à ADMIN");
+
+    const down = await readFile(new URL("../scripts/rollback/117_security_p0_lock_financial_permissions_down.sql", import.meta.url), "utf8");
+    await db.query(down);
+    const restored = await db.query("select code, delegable from ika_permissions where code = any($1) order by code", [codes]);
+    const restoredMap = Object.fromEntries(restored.map((p) => [p.code, p.delegable]));
+    assert.equal(restoredMap["economie.modules"], false, "le droit déjà non délégable avant 117 reste non délégable");
+    for (const code of codes.filter((c) => c !== "economie.modules")) {
+      assert.equal(restoredMap[code], true, `${code} retrouve sa délégabilité antérieure`);
+    }
+    const adminGrantRestored = await db.query("select 1 from ika_role_permissions where role = 'ADMIN' and permission_code = 'payments.manage'");
+    assert.equal(adminGrantRestored.length, 1, "le rollback restaure le droit ADMIN antérieur");
+
+    const up = await readFile(new URL("../migrations/117_security_p0_lock_financial_permissions.sql", import.meta.url), "utf8");
+    await db.query(up);
+    const relocked = await db.query("select code, delegable from ika_permissions where code = any($1) order by code", [codes]);
+    assert.ok(relocked.every((p) => p.delegable === false), "la réapplication restaure les verrous");
+    const adminGrantRelocked = await db.query("select 1 from ika_role_permissions where role = 'ADMIN' and permission_code = 'payments.manage'");
+    assert.equal(adminGrantRelocked.length, 0);
   } finally { await db.close(); }
 });

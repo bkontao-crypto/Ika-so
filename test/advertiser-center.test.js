@@ -82,6 +82,32 @@ test("centre de contrôle : refusé sans Premium, refusé sans certification, au
   }
 });
 
+test("accès Premium : le RCCM seul ne certifie pas une agence avant approbation de sa demande", async () => {
+  const make = (approved) => {
+    const db = fakeDb([[/from ika_profiles p where p.user_id/, () => [{
+      staff_role: "USER", premium_until: new Date(Date.now() + 864e5), phone_verified_at: new Date(),
+      agency_verified_at: new Date(), agency_name: "Agence Kanu", full_name: "Awa", display_role: "Agence immobilière",
+      account_status: "ACTIVE", agency_application_approved: approved, title_checked: 0,
+    }]]]);
+    const rules = {
+      official: async () => ({ certificationGroups: [["AGENCY_RCCM"]] }),
+      activeKeys: async () => new Set(),
+      acquired: async () => false,
+    };
+    return createAdvertiserCenter({ db, accounts: accounts(), ruleExceptions: rules });
+  };
+  const pending = await make(false).access("u1");
+  assert.equal(pending.certified, false);
+  assert.equal(pending.certification.satisfied, false);
+  assert.equal(pending.eligible, false);
+  assert.equal(pending.name, "Awa");
+  const approved = await make(true).access("u1");
+  assert.equal(approved.certified, true);
+  assert.equal(approved.certification.satisfied, true);
+  assert.equal(approved.eligible, true);
+  assert.equal(approved.name, "Agence Kanu");
+});
+
 test("octroi Premium : super administrateur, motif et durée obligatoires, tracé", async () => {
   const acc = accounts();
   const db = fakeDb([[/update ika_profiles set premium_until/, () => [{ premium_until: new Date("2026-12-31T00:00:00Z") }]]]);
@@ -99,13 +125,21 @@ test("octroi Premium : super administrateur, motif et durée obligatoires, trac�
 
 test("annuaire : boostés d'abord, aucune donnée de contact, requête paramétrée", async () => {
   const row = (id, name, over = {}) => ({ id, name, full_name: name, display_role: "Agence immobilière", agency_verified_at: null, agency_name: null, phone_verified_at: new Date(), phone_channel: "SMS", profile_created: new Date(Date.now() - 400 * 864e5), avatar_url: null, images_hidden: false, live: 3, closed: 1, title_checked: 0, boosted_until: null, hood: "Hamdallaye", review_n: 0, review_avg: 0, replied: 0, threads: 0, answered: 0, views30: 0, phone: "+22370000000", ...over });
-  const db = fakeDb([[/with cand as/, () => [row("a", "Alpha", { review_n: 20, review_avg: 4.9, title_checked: 2 }), row("b", "Bêta", { boosted_until: new Date(Date.now() + 864e5), review_n: 0 }), row("c", "Gamma", { avatar_url: "/api/media/x", images_hidden: true })]]]);
+  const db = fakeDb([[/with cand as/, () => [
+    row("a", "Alpha", { review_n: 20, review_avg: 4.9, title_checked: 2 }),
+    row("b", "Bêta", { boosted_until: new Date(Date.now() + 864e5), review_n: 0 }),
+    row("c", "Gamma", { avatar_url: "/api/media/x", images_hidden: true }),
+    row("pending-agency", "Agence en attente", { agency_verified_at: new Date(), agency_application_approved: false }),
+    row("approved-agency", "Agence validée", { agency_verified_at: new Date(), agency_application_approved: true }),
+  ]]]);
   const svc = createAdvertiserCenter({ db, accounts: accounts() });
   const { items, total } = await svc.directory({});
-  assert.equal(total, 3);
+  assert.equal(total, 5);
   assert.equal(items[0].id, "b");
   assert.equal(items[0].boosted, true);
-  assert.equal(items[2].photoUrl, null, "photo masquée par la modération : jamais affichée");
+  assert.equal(items.find((i) => i.id === "c").photoUrl, null, "photo masquée par la modération : jamais affichée");
+  assert.equal(items.find((i) => i.id === "pending-agency").certified, false, "RCCM seul : pas de badge agence");
+  assert.equal(items.find((i) => i.id === "approved-agency").certified, true, "demande approuvée + RCCM accepté : badge agence");
   assert.ok(!JSON.stringify(items).includes("2237"), "aucun numéro dans l'annuaire");
   assert.ok(!db.calls[0].sql.includes("undefined"));
   assert.equal((db.calls[0].sql.match(/\(/g) ?? []).length, (db.calls[0].sql.match(/\)/g) ?? []).length);

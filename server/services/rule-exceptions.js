@@ -24,7 +24,8 @@ export function createRuleExceptions({ db, superadminSettings, accounts, moderat
   /** Droits acquis : les comptes Premium actifs qui remplissaient l'ancienne règle la gardent jusqu'à la fin de leur Premium en cours. */
   async function protectAcquired(actorId, oldGroups) {
     const rows = await db.query(
-      `select p.user_id, p.premium_until, p.phone_verified_at, p.agency_verified_at,
+      `select p.user_id, p.premium_until, p.phone_verified_at,
+              case when p.agency_verified_at is not null and coalesce((select a.status = 'APPROVED' from ika_advertiser_applications a where a.user_id = p.user_id and a.type = 'AGENCE' order by a.created_at desc limit 1), false) then p.agency_verified_at else null end as agency_verified_at,
               (select count(*)::int from ika_listings l where l.owner_id = p.user_id and ${LIVE} and l.document_verified_at is not null) as title_checked
          from ika_profiles p where p.premium_until > now()`);
     const label = describeGroups(oldGroups);

@@ -285,3 +285,41 @@ Une autorisation ne s'étend pas automatiquement à une autre tâche, à la prod
 - Condition : vérifier les migrations de `main`, les branches et les PR ouvertes avant d'attribuer le numéro. Dernière migration de `main` constatée : 112 ; migration 113 choisie après contrôle de la PR ouverte et des branches référencées.
 - Expiration : à la fusion ou à la fermeture de la PR n°101 ; toute exécution en base réelle exige une autorisation distincte.
 - État : accord consigné ; PR n°101 reste en brouillon et non fusionnée.
+
+
+### TASK-020 — décision de politique d'accès ADMIN (audit Phase 0)
+- Date : 2026-12-02.
+- Formulation exacte du propriétaire : « Pour IKA SÔ, je valide la politique d'accès suivante : Option A — Sécurité stricte. Consignez ce choix dans le suivi et poursuivez l'audit avant toute correction applicative. »
+- Décision métier : Option A — Sécurité stricte. Les ADMIN peuvent consulter et traiter uniquement les dossiers relevant des modules et permissions qui leur sont explicitement délégués. Les décisions Premium et les opérations financières sensibles restent réservées au SUPERADMIN. Aucun droit supplémentaire n'est implicite ; les contrôles doivent être appliqués côté serveur et couverts par des tests.
+- Niveau : A pour l'audit statique et la consignation documentaire uniquement.
+- Opérations autorisées : consigner cette décision dans les fichiers de suivi ; poursuivre l'audit Phase 0 en lecture seule (routes, services, permissions, MFA, emplacements Superadmin, sauvegardes/restauration et couverture de tests) ; actualiser les constats et preuves documentaires.
+- Exclusions explicites : aucune correction applicative, aucun SQL/migration, aucune modification de données ou configuration, aucun accès à la production/Neon/Render, aucune activation commerciale, aucune fusion ni aucun déploiement. Toute implémentation fera l'objet d'une demande d'autorisation distincte après clôture du diagnostic.
+- État : décision consignée ; audit Phase 0 toujours en cours.
+
+### TASK-022 — corrections P0 sécurité IKA SÔ
+
+- Date : 2026-12-02.
+- Formulation exacte du propriétaire : « autorise les corrections P0 d’IKA SÔ sur une branche dédiée, sans fusion ni déploiement. »
+- Niveau : autorisation de correction applicative ciblée et de migration additive préparée dans une branche dédiée ; ouverture d'une PR en brouillon et exécution/lecture de CI autorisées.
+- Opérations autorisées : sécuriser les gates Owner contre les accès MODERATOR non autorisés ; protéger les services Premium ; séparer revue Badge Étoile et actes réservés au SUPERADMIN ; rendre les droits financiers sensibles non délégables ; exiger un slot PRINCIPAL/SECONDARY valide pour tout privilège SUPERADMIN et protéger le dernier titulaire ; rendre la porte MFA fail-closed lorsque la clé manque et que l'obligation est active ; ajouter les tests et une migration additive avec rollback ; mettre à jour le suivi.
+- Exclusions : aucune fusion, aucun déploiement, aucune exécution de migration sur base réelle, aucune modification Neon/Render/production, aucune donnée ou configuration externe modifiée. Les tests PostgreSQL doivent viser exclusivement une base jetable identifiée comme telle.
+- Branche : `fix/p0-security-2026-12-02`. PR #134 en brouillon.
+- Expiration : à la fin de ce lot P0 ; fusion, déploiement et toute autre famille de corrections nécessitent un accord distinct.
+- État : CI #2424 (853 tests), #2448/#2449 (856 tests), puis #2470 push et #2471 pull_request (861 tests chacun, 0 échec, 0 ignoré) réussies. Matrice HTTP ciblée Premium/Badge/hub/notifications ajoutée ; restore-check renforcé et tests simulés ajoutés ; migration 117 + rollback exact testés sur PostgreSQL jetable CI. Restent la matrice exhaustive des 215 routes, la revue des droits historiques, la vérification opérationnelle MFA et un vrai cycle backup/restore sur instance jetable. Aucun merge/deploy autorisé.
+
+
+### TASK-023 — règle métier P0-05 des comptes Agence
+- Date : 2026-12-02.
+- Formulation exacte du propriétaire : « Pour IKA SÔ, je choisis l'option C pour la gestion des comptes Agence. Applique cette règle au cahier des charges et au suivi, puis poursuis les corrections autorisées sans fusion ni déploiement. »
+- Décision : Option C. Un compte peut déclarer le statut Agence, mais reste « En attente de vérification » jusqu'à acceptation des justificatifs. Les fonctionnalités réservées à la catégorie AGENCY exigent le cumul demande Agence approuvée + justificatif accepté et vérification enregistrée côté serveur.
+- Niveau : A pour la consignation documentaire ; cette décision métier précise P0-05 dans le périmètre de correction P0 déjà autorisé.
+- Opérations : mettre à jour le cahier des charges, le cahier d'ordonnance, les suivis et tests associés ; poursuivre les corrections P0 sur la branche dédiée ; ouvrir/actualiser la PR en brouillon et lire la CI.
+- Exclusions : aucune fusion, aucun déploiement, aucune migration réelle, aucun accès/changement Neon, Render ou production ; aucune activation commerciale ; aucun changement juridique ou validation de RCCM au nom d'une autorité.
+- État : décision consignée ; la logique de catégorie AGENCY vérifie déjà les deux conditions dans la branche P0 ; test de catégorie actualisé. Recette UI/HTTP exhaustive encore ouverte.
+
+
+### Arbitrage complémentaire en attente — remplacement du RCCM (2026-12-02)
+- La décision Option C déjà approuvée exige une demande Agence approuvée et un justificatif accepté pour les fonctions AGENCY.
+- Question distincte non encore tranchée : lorsqu'une agence déjà vérifiée dépose un nouveau RCCM, l'ancienne vérification doit-elle être suspendue immédiatement jusqu'au contrôle du nouveau fichier ?
+- Comportement strict actuellement présent dans la branche : le nouveau dépôt efface l'état de vérification antérieur et bloque temporairement les fonctions AGENCY.
+- Ce comportement est **provisoire et non approuvé séparément** ; aucune fusion ni aucun déploiement avant réponse du propriétaire.

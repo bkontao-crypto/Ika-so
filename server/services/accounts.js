@@ -138,11 +138,20 @@ export function createAccounts(ctx) {
   }
 
   let staffGate = async () => undefined; // MFA obligatoire pour le personnel (voir services/mfa.js, staffGate) ; branchée par createApp
+  function assertSuperadminSlot(profile) {
+    // Les lignes PostgreSQL exposent toujours cette colonne ; l'absence de propriété ne concerne que certains mocks unitaires historiques.
+    if (profile.staff_role === "SUPERADMIN" && Object.hasOwn(profile, "superadmin_slot")
+      && !["PRINCIPAL", "SECONDARY"].includes(profile.superadmin_slot)) {
+      throw forbidden("Compte Superadmin sans emplacement valide : accès privilégié refusé.");
+    }
+  }
+
   async function requireStaff(userId, minimum = "MODERATOR") {
     const profile = await ensureProfile(userId);
     if (!hasStaffRank(profile.staff_role, minimum)) {
       throw forbidden(minimum === "MODERATOR" ? "Réservé à la modération." : "Réservé aux administrateurs.");
     }
+    assertSuperadminSlot(profile);
     if (profile.account_status === "BANNED") throw forbidden("Compte bloqué.");
     // Un personnel sanctionné (RESTRICTED) perd ses droits de modération tant que la restriction dure.
     if (profile.account_status === "RESTRICTED") throw forbidden("Compte restreint : droits de modération suspendus.");
@@ -171,6 +180,7 @@ export function createAccounts(ctx) {
     if (!allowed) {
       throw forbidden(ROLE_PERMISSIONS.MODERATOR.includes(permission) ? "Réservé à la modération." : "Réservé aux administrateurs.");
     }
+    assertSuperadminSlot(profile);
     if (profile.account_status === "BANNED") throw forbidden("Compte bloqué.");
     if (profile.account_status === "RESTRICTED") throw forbidden("Compte restreint : droits de modération suspendus.");
     await staffGate(profile);
@@ -467,6 +477,21 @@ export function createAccounts(ctx) {
 
     async me(userId) {
       const profile = await ensureProfile(userId);
+      let agencyApplication = null;
+      if (profile.display_role === "Agence immobilière") {
+        agencyApplication = (await db.query(
+          "select a.status, (select pr.status from ika_proofs pr where pr.owner_id = a.user_id and pr.kind = 'AGENCE' order by pr.created_at desc limit 1) as proof_status from ika_advertiser_applications a where a.user_id = $1 and a.type = 'AGENCE' order by a.created_at desc limit 1",
+          [userId],
+        ))[0] ?? null;
+      }
+      const agencyProofAccepted = Boolean(profile.agency_verified_at);
+      const agencyVerified = agencyProofAccepted && agencyApplication?.status === "APPROVED"; 
+      const agencyStatus = profile.display_role !== "Agence immobilière" ? null
+        : agencyVerified ? "VERIFIED"
+        : !agencyApplication ? "DECLARED"
+        : agencyApplication.status === "REJECTED" ? "REJECTED"
+        : agencyApplication.status === "APPROVED" ? "PENDING_DOCUMENTS"
+        : "PENDING_APPROVAL";
       const methods = (await db.query("select has_password, google_sub from ika_users where id = $1", [userId]))[0] ?? {};
       const favs = await db.query("select listing_id from ika_favorites where user_id = $1", [userId]);
       let pendingCount = 0;
@@ -494,7 +519,9 @@ export function createAccounts(ctx) {
         phoneVerified: Boolean(profile.phone_verified_at),
         verifiedBySms: isSmsVerified(profile.phone_channel),
         displayRole: profile.display_role,
-        agencyVerified: Boolean(profile.agency_verified_at),
+        agencyVerified,
+        agencyProofAccepted,
+        agencyStatus,
         fullName: profile.full_name,
         favoriteIds: favs.map((f) => f.listing_id),
         pendingCount,

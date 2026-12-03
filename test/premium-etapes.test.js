@@ -19,7 +19,7 @@ function setup({ paid = false, status = "PENDING" } = {}) {
     return [];
   };
   const db = { query: q, transaction: async (fn) => fn({ query: q }) };
-  const svc = createPremiumRequests({ db, accounts: {}, notify: async (u, n) => notes.push(n), superadminSettings: null, moderationAudit: { log: async (who, e) => audit.push({ who, ...e }) }, payments: {} });
+  const svc = createPremiumRequests({ db, accounts: { requireStaff: async (_u, minimum) => { if (!["ADMIN", "SUPERADMIN"].includes(minimum)) throw new Error("ROLE"); } }, notify: async (u, n) => notes.push(n), superadminSettings: null, moderationAudit: { log: async (who, e) => audit.push({ who, ...e }) }, payments: {} });
   return { svc, steps, audit, notes };
 }
 
@@ -76,7 +76,7 @@ test("création : paiement ouvert sans Premium actif → refus ; Premium payé �
     db: { query: async (sql, args = []) => { if (/select premium_until/.test(sql)) return [{ premium_until: active ? new Date(Date.now() + 864e5) : null }]; if (/insert into ika_premium_requests/.test(sql)) inserts.push(args); return []; } },
     accounts: { requireActive: async () => ({}), requireVerifiedPhone: async () => ({}) }, notify: null, superadminSettings: { get: async () => ({ reviewDelayDays: 5 }) }, payments: { onlineOpen: async () => true },
   });
-  const body = { accountType: "AGENCY", phone: "76 00 00 00", acceptTerms: true };
+  const body = { accountType: "INDIVIDUAL", phone: "76 00 00 00", acceptTerms: true };
   await assert.rejects(mk(false).create("u1", body), /payez d'abord/);
   const out = await mk(true).create("u1", body);
   assert.equal(out.reviewDelayDays, 5);

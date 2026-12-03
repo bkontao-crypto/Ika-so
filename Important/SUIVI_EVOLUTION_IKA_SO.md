@@ -350,3 +350,68 @@ Preuve : fichiers livrés.
 - Stockage : budget limité et modération des fichiers ; stockage PostgreSQL conservé avec quotas.
 - Périmètre : Mali, puis sous-régions, puis panafricain.
 - **Règle de livraison :** à chaque réponse, livrer le projet complet avec les documents de suivi.
+
+## Décision et correction P0-05 — comptes Agence (2 décembre 2026)
+
+**Décision du propriétaire : Option C.** Le membre peut déclarer le rôle Agence, mais son compte reste « En attente de vérification ». Les fonctionnalités professionnelles réservées à la catégorie AGENCY ne sont accessibles qu'après acceptation du RCCM par un administrateur habilité et approbation explicite de la demande AGENCE.
+
+**Modifications sur la branche dédiée `fix/p0-security-2026-12-02` :**
+- La catégorie AGENCY exige le cumul de la demande AGENCE approuvée et de `agency_verified_at` non nul ; le rôle affiché seul ne suffit plus.
+- L'approbation d'une demande AGENCE exige `trust.agency_badge` et un justificatif accepté ; un MODERATOR ne peut pas valider l'agence.
+- Mesure conservatoire en attente d'arbitrage propriétaire avant fusion : l'envoi d'un nouveau RCCM invalide l'ancienne vérification jusqu'au contrôle du nouveau document ; un ancien justificatif ne peut pas réactiver le badge si un RCCM plus récent existe.
+- L'interface du candidat affiche l'état du RCCM et indique que les fonctionnalités professionnelles restent verrouillées.
+- Tests ajoutés pour les catégories, l'approbation agence, le remplacement de RCCM et l'accès HTTP aux formules agence.
+- Les demandes Premium au titre d'une agence, le centre de contrôle Premium, les imports CSV/XLSX, les profils publics, les fiches annonces, l'annuaire/SEO et les règles de contact centralisé vérifient également la catégorie AGENCY complète ; les badges publics ne sont pas affichés avant les deux validations.
+
+**État de vérification :** contrôles CI en cours sur le nouveau head au moment de la mise à jour. Aucune base réelle, migration réelle, production, Neon ou Render touchés. PR #134 maintenue en brouillon ; aucune fusion ni aucun déploiement.
+
+
+## Complément P0-05 — cohérence des statuts Agence dérivés (2 décembre 2026)
+
+- Correction d'un défaut du centre Premium : les variables de certification Agence n'étaient pas définies dans le service d'accès ; elles sont désormais calculées à partir du justificatif accepté ET de la dernière demande Agence approuvée. Le critère RCCM transmis au moteur de certification est neutralisé tant que les deux conditions ne sont pas réunies.
+- Profil public : le badge « Agence vérifiée », le nom commercial et le critère de confiance ne sont plus dérivés de la seule présence de agency_verified_at ; l'approbation de la demande Agence la plus récente est également exigée.
+- Statistiques annonceur : les indicateurs agencyVerified et le nom public suivent désormais la même double validation.
+- Règle pure centralisée dans server/lib/account-category.js (isAgencyVerified) ; tests ajoutés dans test/account-category.test.js et test/advertiser-center.test.js.
+- Service worker : le contrôle de cohérence du cache est de nouveau valide sur le head 21b846528441c9f052630617edb43556e952b703 (version ika-so-4f09138bea). Les exécutions CI #2641 (push) et #2642 (pull_request) ont franchi npm ci et stamp-sw:check ; npm test était encore en cours au dernier contrôle. Les anciens échecs de stamp sur des heads précédents ne constituent pas le résultat du head courant.
+- Non exécuté : recette navigateur/Android, matrice complète des 215 routes staff, restauration réelle sur instance jetable, contrôle de MFA_ENCRYPTION_KEY en environnement, validation APDP.
+- Garde-fous maintenus : aucune fusion, aucun déploiement, aucune migration réelle, aucun accès ou changement Neon/Render/production.
+
+**Précision Option C :** la dernière demande AGENCE fait foi. Une nouvelle demande en attente, refusée ou nécessitant des informations retire les droits professionnels même si un ancien dossier avait été approuvé. Les surfaces publiques et les règles de contact suivent la même condition serveur.
+
+
+## Complément — accès aux avantages d'abonnement et tests Premium (2 décembre 2026)
+- Défaut de révocation corrigé : benefitsFor() vérifie maintenant la catégorie AGENCY avant de renvoyer les avantages d'un abonnement ; une demande Agence plus récente en attente retire donc immédiatement l'accès aux avantages, même si un ancien abonnement existe encore.
+- Tests d'intégration PostgreSQL : le scénario TASK-016 vérifie désormais le refus de availablePlans() et benefitsFor() après passage de la dernière demande AGENCE à PENDING.
+- Tests Premium actualisés : le profil certifié est simulé selon la requête de double validation actuelle ; l'assertion du numéro confirmé vérifie la règle conditionnelle phoneConfirmedForPremium et l'exception configurée, au lieu d'une position fixe dans le code.
+- CI #2642 (PR, head antérieur 21b846) avait signalé cinq tests en échec ; les causes identifiées ont été corrigées ou les fixtures statiques alignées sur les règles actuelles. Les exécutions #2657/#2658 concernent le head 2ab52 et restaient en cours ; le nouveau head 548906927f22d27b00a8201ce77481bd51d9816a doit encore recevoir une CI complète.
+- Aucun merge, déploiement, migration réelle, ni accès à la production.
+
+
+## Complément — alignement des routes de modération des comptes (2 décembre 2026)
+- Écart de la cartographie fermé : GET /staff/accounts et POST /staff/accounts/:id/status utilisent maintenant requireOwnerGate(moderation), au lieu du module users qui rejetait MODERATOR avant l'appel métier.
+- Les services conservent les gardes fines : moderation.review pour la consultation, moderation.restrict pour la sanction, avec assertCanSanction qui encadre les actions selon le rang de l'acteur et de la cible.
+- Tests HTTP ajoutés : USER refusé ; MODERATOR autorisé pour les actions de modération ; ADMIN sans délégation moderation refusé ; ADMIN délégué et SUPERADMIN autorisés.
+- Les matrices explicite et cartographie des routes staff sont mises à jour. Le nombre total de routes reste 215 ; ces deux routes restent dans la catégorie des gardes explicites, seule la nature du module change.
+- CI #2683 (push) déclenchée sur le head documentaire 141c27bae0f2419c5a70f7de95c15bf9738fc35c ; état initial : en attente. Les exécutions précédentes ont montré les tests à corriger ; ne pas considérer ce head validé avant le résultat complet.
+- Aucun merge, déploiement, migration réelle ni accès production.
+
+
+## Complément — affichage du statut Agence dans Mon profil (2 décembre 2026)
+- L'écran Mon profil ne présente plus tous les comptes déclarés comme « Agence vérifiée ». Il affiche le statut réel issu du serveur : DECLARED, PENDING_DOCUMENTS, PENDING_APPROVAL, REJECTED ou VERIFIED.
+- Le texte explique que les fonctions professionnelles restent bloquées jusqu'à la double validation. L'envoi du RCCM n'est proposé que lorsqu'aucun justificatif accepté n'est enregistré.
+- Fichier modifié : public/js/pages/account.js. Recette navigateur/Android à faire ; la CI de cette dernière modification doit encore être confirmée, notamment le contrôle de version du service worker car account.js appartient au shell mis en cache.
+
+
+## Vérification du cache après l'écran Mon profil (2 décembre 2026)
+- Le contrôle CI a détecté le cache service worker périmé après la modification de public/js/pages/account.js : version attendue ika-so-46503ffc6d.
+- public/sw.js a été restampé avec cette version. Le nouveau head doit encore confirmer npm run stamp-sw:check et l'ensemble des tests ; aucun résultat de CI n'est présumé.
+
+## Extension sécurité P0-19 — matrice HTTP ciblée (2 décembre 2026)
+- Tests route-level ajoutés pour documents privés Agence et Star Badge, blacklist et annuaire des comptes ; contrôles de délégation pour USER, MODERATOR, ADMIN sans délégation, ADMIN avec délégation ciblée et SUPERADMIN.
+- La couverture existante traite également paiements/remboursements, Premium, Requests Hub et notifications. La matrice complète des 215 routes staff reste à réaliser.
+
+
+## Précision de la correction benefitsFor (2 décembre 2026)
+- benefitsFor est un helper interne également consulté par les parcours de publication standard : il ne doit pas lever 403 pour un compte non AGENCY. Il retourne désormais un objet vide lorsque la catégorie AGENCY n'est plus accordée.
+- Pour une agence dont la dernière demande est en attente/refusée, les avantages de l'ancien abonnement ne sont plus appliqués ; pour un annonceur standard, le parcours publication continue normalement.
+- Le test PostgreSQL agence vérifie le retour vide après révocation ; les tests publication génériques vérifient la non-régression.

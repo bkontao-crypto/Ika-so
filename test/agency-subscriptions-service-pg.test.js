@@ -35,6 +35,9 @@ test("TASK-016 : achat agence, prix mensuel × mois, avantages figés et transit
     await services.monetization.setModule(staff.id, "SUBSCRIPTIONS", { enabled: true, confirm: true });
     await services.monetization.setCategory(staff.id, "SUBSCRIPTIONS", "AGENCY", { enabled: true, confirm: true });
     await services.monetization.setCountry(staff.id, "SUBSCRIPTIONS", "ML", { enabled: true, confirm: true });
+    await assert.rejects(services.agencySubscriptions.availablePlans(agency.id), (error) => error.status === 403, "déclaration seule : accès professionnel refusé");
+    await db.query("insert into ika_advertiser_applications (id, user_id, type, status, display_role_requested, data) values ($1, $2, $3, $4, $5, $6::jsonb)", ["app_task016_agency_approved", agency.id, "AGENCE", "APPROVED", "Agence immobilière", "{}"]);
+    await db.query("update ika_profiles set agency_verified_at = now(), agency_name = $2 where user_id = $1", [agency.id, "Agence Test"]);
 
     // Les avantages progressifs se configurent du niveau le plus élevé vers le plus bas.
     await services.agencySubscriptions.updatePlan(staff.id, "ENTREPRISE", {
@@ -351,6 +354,10 @@ test("TASK-016 : achat agence, prix mensuel × mois, avantages figés et transit
       [agency.id],
     );
     assert.equal(events, 4); // CREATED + avertissement J-7 + grâce + suspension
+    // Une demande AGENCE plus récente en attente révoque immédiatement l'accès professionnel, même si une ancienne demande était approuvée.
+    await db.query("update ika_advertiser_applications set status = 'PENDING' where id = $1", ["app_task016_agency_approved"]);
+    await assert.rejects(services.agencySubscriptions.availablePlans(agency.id), (error) => error.status === 403);
+    assert.deepEqual(await services.agencySubscriptions.benefitsFor(agency.id), {});
   } finally {
     await db.close();
     for (let attempt = 0; ; attempt += 1) {

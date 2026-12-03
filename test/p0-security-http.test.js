@@ -1,0 +1,245 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { register } from "node:module";
+
+register("./helpers/express-resolver.mjs", import.meta.url);
+const { buildRoutes } = await import("../server/routes/index.js");
+const { createOwnerDelegations } = await import("../server/services/owner-delegations.js");
+const { createRequestsHub } = await import("../server/services/requests-hub.js");
+
+const RANK = { USER: 0, MODERATOR: 1, ADMIN: 2, SUPERADMIN: 3 };
+
+function harness({ roles, delegations = {} }) {
+  const reached = [];
+  const notifications = [];
+  const accounts = {
+    async requireStaff(userId, minimum = "MODERATOR") {
+      const role = roles[userId] ?? "USER";
+      if ((RANK[role] ?? -1) < (RANK[minimum] ?? 99)) {
+        throw Object.assign(new Error("Rang insuffisant."), { status: 403 });
+      }
+      return { user_id: userId, staff_role: role, account_status: "ACTIVE" };
+    },
+    async requirePermission(userId, permission) {
+      const role = roles[userId] ?? "USER";
+      if (["moderation.review", "moderation.restrict"].includes(permission) && ["MODERATOR", "ADMIN", "SUPERADMIN"].includes(role)) {
+        return { user_id: userId, staff_role: role, permission };
+      }
+      if (role !== "SUPERADMIN") {
+        throw Object.assign(new Error("Réservé aux administrateurs."), { status: 403 });
+      }
+      return { user_id: userId, staff_role: role, permission };
+    },
+  };
+  const db = {
+    async query(sql, params = []) {
+      if (sql.includes("select 1 from ika_owner_delegations")) {
+        const [userId, module] = params;
+        return (delegations[userId] ?? []).includes(module) ? [{ ok: 1 }] : [];
+      }
+      if (sql.includes("select user_id, staff_role from ika_profiles")) {
+        return Object.entries(roles).filter(([, role]) => role !== "USER")
+          .map(([user_id, staff_role]) => ({ user_id, staff_role }));
+      }
+      if (sql.includes("from ika_advertiser_applications")) return [];
+      if (sql.includes("from ika_premium_requests")) return [];
+      if (sql.includes("from ika_listings")) return [];
+      if (sql.includes("from ika_featured_requests")) return [];
+      if (sql.includes("count(*)")) return [{ n: 0 }];
+      return [];
+    },
+  };
+  const ownerDelegations = createOwnerDelegations({ db, accounts });
+  const requestsHub = createRequestsHub({
+    db, ownerDelegations,
+    notify: async (userId) => { notifications.push(userId); },
+  });
+  const services = new Proxy({
+    accounts,
+    ownerDelegations,
+    requestsHub,
+    premiumRequests: {
+      async listForStaff(userId) { reached.push("premium:" + userId); return { requests: [] }; },
+    },
+    starBadge: {
+      async listForStaff(userId) { reached.push("badge:" + userId); return { requests: [] }; },
+    },
+    payments: {
+      async reconcile(userId) {
+        await accounts.requirePermission(userId, "payments.manage");
+        reached.push("reconcile:" + userId);
+        return {};
+      },
+      async markRefunded(userId) {
+        await accounts.requirePermission(userId, "payments.manage");
+        reached.push("refund:" + userId);
+        return { ok: true };
+      },
+    },
+    orders: {
+      async rejectRefund(userId) {
+        await accounts.requirePermission(userId, "economie.remboursements");
+        reached.push("reject-refund:" + userId);
+        return { ok: true };
+      },
+    },
+    moderation: {
+      async listAccounts(userId) {
+        await accounts.requirePermission(userId, "moderation.review");
+        reached.push("accounts-list:" + userId);
+        return [];
+      },
+      async setAccountStatus(userId) {
+        await accounts.requirePermission(userId, "moderation.restrict");
+        reached.push("account-status:" + userId);
+        return { ok: true };
+      },
+    },
+    moderationAudit: { async log() {} },
+    discover: { async dismissAccountReports() {} },
+  }, {
+    get(target, key) {
+      if (key in target) return target[key];
+      return undefined;
+    },
+  });
+  const router = buildRoutes({
+    services, config: {}, limiter: () => {},
+    logger: { info() {}, warn() {}, error() {} }, counters: {},
+    requireUser(req) {
+      if (!req.user?.id) throw Object.assign(new Error("Connexion requise."), { status: 401 });
+      return req.user.id;
+    },
+    setSession() {}, clearSession() {},
+  });
+  return { router, reached, ownerDelegations, requestsHub, notifications };
+}
+
+async function call(router, method, path, userId) {
+  return router.call(method, path, {
+    user: userId ? { id: userId } : undefined,
+    body: {}, query: {}, headers: {},
+  });
+}
+
+test("HTTP P0 : Premium et Badge refusent USER, MODERATOR et ADMIN sans délégation ; autorisent ADMIN délégué et SUPERADMIN", async () => {
+  const roles = {
+    ordinary: "USER",
+    moderator: "MODERATOR",
+    admin: "ADMIN",
+    delegated: "ADMIN",
+    super: "SUPERADMIN",
+  };
+  const h = harness({ roles, delegations: { delegated: ["payments", "trust"] } });
+  const targets = [
+    ["GET", "/staff/premium-requests", "premium:"],
+    ["GET", "/staff/star-badge-requests", "badge:"],
+  ];
+  for (const [method, path, prefix] of targets) {
+    for (const userId of ["ordinary", "moderator", "admin"]) {
+      const out = await call(h.router, method, path, userId);
+      assert.equal(out.error?.status ?? out.status, 403, `${userId} doit être refusé sur ${path}`);
+    }
+    for (const userId of ["delegated", "super"]) {
+      const out = await call(h.router, method, path, userId);
+      assert.equal(out.error?.status ?? out.status, 200, `${userId} doit accéder à ${path}`);
+      assert.ok(h.reached.includes(prefix + userId));
+    }
+  }
+});
+
+test("HTTP P0 : consultation et sanctions de comptes suivent le module moderation", async () => {
+  const h = harness({
+    roles: { ordinary: "USER", moderator: "MODERATOR", admin: "ADMIN", delegated: "ADMIN", super: "SUPERADMIN" },
+    delegations: { delegated: ["moderation"] },
+  });
+  for (const [method, path, body, prefix] of [
+    ["GET", "/staff/accounts", {}, "accounts-list:"],
+    ["POST", "/staff/accounts/user-1/status", { status: "RESTRICTED", reason: "Contrôle de sécurité" }, "account-status:"],
+  ]) {
+    for (const userId of ["ordinary", "admin"]) {
+      const out = await h.router.call(method, path, { user: { id: userId }, body, query: {}, headers: {} });
+      assert.equal(out.error?.status ?? out.status, 403, `${userId} doit être refusé sans module moderation sur ${path}`);
+    }
+    for (const userId of ["moderator", "delegated", "super"]) {
+      const out = await h.router.call(method, path, { user: { id: userId }, body, query: {}, headers: {} });
+      assert.equal(out.error?.status ?? out.status, 200, `${userId} doit accéder à ${path}`);
+      assert.ok(h.reached.includes(prefix + userId));
+    }
+  }
+});
+
+test("HTTP P0 : le hub ne divulgue pas les demandes Agence/Premium au MODERATOR ni à l'ADMIN sans délégation", async () => {
+  const h = harness({
+    roles: { moderator: "MODERATOR", admin: "ADMIN", agencies: "ADMIN", payments: "ADMIN", super: "SUPERADMIN" },
+    delegations: { agencies: ["agencies"], payments: ["payments"] },
+  });
+  const moderator = await call(h.router, "GET", "/staff/requests-hub", "moderator");
+  const moderatorKeys = moderator.body?.sections?.map((s) => s.key) ?? [];
+  assert.equal(moderator.error?.status ?? moderator.status, 200);
+  assert.ok(!moderatorKeys.includes("advertisers"));
+  assert.ok(!moderatorKeys.includes("premium"));
+
+  const admin = await call(h.router, "GET", "/staff/requests-hub", "admin");
+  const adminKeys = admin.body?.sections?.map((s) => s.key) ?? [];
+  assert.ok(!adminKeys.includes("advertisers"));
+  assert.ok(!adminKeys.includes("premium"));
+
+  const agencyAdmin = await call(h.router, "GET", "/staff/requests-hub", "agencies");
+  const agencyKeys = agencyAdmin.body?.sections?.map((s) => s.key) ?? [];
+  assert.ok(agencyKeys.includes("advertisers"));
+  assert.ok(!agencyKeys.includes("premium"));
+
+  const paymentAdmin = await call(h.router, "GET", "/staff/requests-hub", "payments");
+  const paymentKeys = paymentAdmin.body?.sections?.map((s) => s.key) ?? [];
+  assert.ok(paymentKeys.includes("premium"));
+  assert.ok(!paymentKeys.includes("advertisers"));
+
+  const superadmin = await call(h.router, "GET", "/staff/requests-hub", "super");
+  const superKeys = superadmin.body?.sections?.map((s) => s.key) ?? [];
+  assert.ok(superKeys.includes("advertisers"));
+  assert.ok(superKeys.includes("premium"));
+});
+
+test("HTTP P0 : les notifications Premium sont envoyées seulement aux rôles avec module payments autorisé", async () => {
+  const h = harness({
+    roles: { moderator: "MODERATOR", admin: "ADMIN", delegated: "ADMIN", super: "SUPERADMIN" },
+    delegations: { delegated: ["payments"] },
+  });
+  await h.requestsHub.notifyStaff({
+    kind: "PREMIUM_REQUEST", title: "Demande", body: "Nouvelle demande",
+    link: "/owner#/requests", exceptUserId: "client", module: "payments",
+  });
+  assert.deepEqual(h.notifications.sort(), ["delegated", "super"]);
+});
+
+
+test("HTTP P0 — Option A : rapprochement et remboursements refusés aux ADMIN, même avec délégation payments", async () => {
+  const roles = {
+    ordinary: "USER",
+    moderator: "MODERATOR",
+    admin: "ADMIN",
+    delegated: "ADMIN",
+    super: "SUPERADMIN",
+  };
+  const h = harness({ roles, delegations: { delegated: ["payments"] } });
+
+  for (const userId of ["ordinary", "moderator", "admin", "delegated"]) {
+    const reconcile = await call(h.router, "GET", "/staff/payments/reconcile", userId);
+    assert.equal(reconcile.error?.status ?? reconcile.status, 403, `${userId} ne peut pas consulter le rapprochement financier`);
+    const refund = await call(h.router, "POST", "/staff/payments/payment-1/refund", userId);
+    assert.equal(refund.error?.status ?? refund.status, 403, `${userId} ne peut pas marquer un remboursement`);
+    const reject = await call(h.router, "POST", "/staff/economy/orders/order-1/reject-refund", userId);
+    assert.equal(reject.error?.status ?? reject.status, 403, `${userId} ne peut pas décider un refus de remboursement`);
+  }
+
+  for (const [method, path, expected] of [
+    ["GET", "/staff/payments/reconcile", "reconcile:super"],
+    ["POST", "/staff/payments/payment-1/refund", "refund:super"],
+    ["POST", "/staff/economy/orders/order-1/reject-refund", "reject-refund:super"],
+  ]) {
+    const out = await call(h.router, method, path, "super");
+    assert.equal(out.error?.status ?? out.status, 200, `SUPERADMIN autorisé sur ${path}`);
+    assert.ok(h.reached.includes(expected));
+  }
+});

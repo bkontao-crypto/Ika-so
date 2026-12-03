@@ -41,11 +41,12 @@ export function createOwnerDelegations({ db, accounts }) {
       return { ok: true };
     },
 
-    // Garde des actions de modération, pièces, demandes et paiements. SUPERADMIN : oui. ADMIN : seulement si le module lui est délégué.
-    // MODERATOR : inchangé (les services contrôlent déjà leurs droits) ; cette garde ne le retire donc d'aucune action existante.
+    // Garde des actions Owner sensibles : SUPERADMIN toujours autorisé ; ADMIN seulement sur délégation explicite.
+    // MODERATOR reste limité au module de modération et ne traverse jamais les gates agencies/trust/payments.
     async gate(userId, module) {
       const profile = await accounts.requireStaff(userId, "MODERATOR");
-      if (profile.staff_role !== "ADMIN") return true;
+      if (profile.staff_role === "SUPERADMIN") return true;
+      if (profile.staff_role === "MODERATOR") return module === "moderation";
       if (!DELEGABLE_MODULES.has(module)) return false;
       const rows = await db.query("select 1 from ika_owner_delegations where user_id = $1 and module = $2", [userId, module]);
       return rows.length > 0;

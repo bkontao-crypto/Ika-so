@@ -31,11 +31,15 @@ test("une demande a un identifiant aléatoire (pas de collision dans la même mi
   const db = fakeDb();
   const svc = createAdvertiserApplications({ db, accounts: staffAccounts() });
   const a = await svc.submit("u1", { type: "PARTICULIER" });
-  const b = await svc.submit("u2", { type: "AGENCE", agencyName: "X" });
+  const b = await svc.submit("u2", { type: "AGENCE", agencyName: "Agence X" });
   assert.notEqual(a.id, b.id);
   assert.match(a.id, /^app_[0-9a-f-]{36}$/);
 });
 
+test("demande AGENCE : nom légal obligatoire pour comparer le RCCM", async () => {
+  const svc = createAdvertiserApplications({ db: fakeDb(), accounts: staffAccounts() });
+  await rejects(svc.submit("u1", { type: "AGENCE" }), /nom légal/);
+});
 test("une seule demande en cours par compte", async () => {
   const db = fakeDb([[/status in \('PENDING', 'UNDER_REVIEW', 'ADDITIONAL_INFO_REQUIRED'\)/, () => [{ id: "app_x" }]]]);
   const svc = createAdvertiserApplications({ db, accounts: staffAccounts() });
@@ -74,6 +78,38 @@ test("approbation : statut, rôle affiché, journal et notification", async () =
   assert.equal(sent[0][1].kind, "ADVERTISER_APPROVED");
 });
 
+test("agence : un modérateur ne peut pas approuver le compte avec la seule permission de revue", async () => {
+  const db = fakeDb([[/select \* from ika_advertiser_applications/, () => [{ id: "a1", user_id: "u1", type: "AGENCE", status: "PENDING", display_role_requested: "Agence immobilière" }]]]);
+  const accounts = staffAccounts({ requirePermission: async (_id, permission) => {
+    if (permission === "moderation.review") return { staff_role: "MODERATOR" };
+    const e = new Error("Réservé aux administrateurs habilités."); e.status = 403; throw e;
+  } });
+  const svc = createAdvertiserApplications({ db, accounts });
+  await rejects(svc.decide("mod", "a1", { action: "APPROVE" }), /administrateurs habilités/);
+  assert.ok(!db.calls.some((call) => /update ika_advertiser_applications/.test(call.sql)));
+});
+
+test("agence : approbation refusée sans RCCM accepté, puis autorisée à un ADMIN habilité", async () => {
+  const makeDb = (verified, verifiedName = "Agence Test") => fakeDb([
+    [/select \* from ika_advertiser_applications/, () => [{ id: "a1", user_id: "u1", type: "AGENCE", status: "PENDING", display_role_requested: "Agence immobilière", data: { agencyName: "Agence Test" } }]],
+    [/select agency_verified_at, agency_name from ika_profiles/, () => [{ agency_verified_at: verified ? new Date() : null, agency_name: verifiedName }]],
+  ]);
+  const accounts = staffAccounts({ requirePermission: async (_id, permission) => {
+    if (permission === "moderation.review") return { staff_role: "MODERATOR" };
+    if (permission === "trust.agency_badge") return { staff_role: "ADMIN" };
+    throw new Error("Permission refusée");
+  } });
+  const deniedDb = makeDb(false);
+  await rejects(createAdvertiserApplications({ db: deniedDb, accounts }).decide("admin", "a1", { action: "APPROVE" }), /RCCM/);
+  assert.ok(!deniedDb.calls.some((call) => /update ika_advertiser_applications/.test(call.sql)));
+  const mismatchDb = makeDb(true, "Autre agence");
+  await rejects(createAdvertiserApplications({ db: mismatchDb, accounts }).decide("admin", "a1", { action: "APPROVE" }), /correspondre/);
+  assert.ok(!mismatchDb.calls.some((call) => /update ika_advertiser_applications/.test(call.sql)));
+  const approvedDb = makeDb(true);
+  const result = await createAdvertiserApplications({ db: approvedDb, accounts }).decide("admin", "a1", { action: "APPROVE" });
+  assert.equal(result.status, "APPROVED");
+  assert.ok(approvedDb.calls.some((call) => /update ika_profiles set display_role/.test(call.sql) && call.params[0] === "Agence immobilière"));
+});
 test("demande d'infos : statut dédié, motif transmis, rôle inchangé ; un échec de notification n'annule rien", async () => {
   const db = fakeDb([[/select \* from ika_advertiser_applications/, () => [{ id: "a1", user_id: "u1", status: "UNDER_REVIEW" }]]]);
   const svc = createAdvertiserApplications({ db, accounts: staffAccounts(), notify: async () => { throw new Error("boom"); } });
@@ -104,6 +140,17 @@ test("publication : USER approuvé et personnel acceptés ; compte restreint ou 
   await rejects(accountsWith({ user_id: "u1", staff_role: "USER", account_status: "BANNED" }, true).assertCanPublishListing("u1"), /bloqué/);
 });
 
+test("candidat : le statut du dernier RCCM est renvoyé avec sa demande, sans exposer le fichier", async () => {
+  const db = fakeDb();
+  const svc = createAdvertiserApplications({ db, accounts: staffAccounts() });
+  await svc.listMine("u1");
+  const sql = db.calls.find((call) => /from ika_advertiser_applications a/.test(call.sql)).sql;
+  assert.match(sql, /kind = 'AGENCE'/);
+  assert.match(sql, /as agency_proof_status/);
+  assert.match(sql, /where a\.user_id = \$1/);
+  assert.ok(!/file_data|file_id/.test(sql));
+});
+
 test("liste équipe : l'état du dernier RCCM du candidat est joint, sans exposer le fichier", async () => {
   const db = fakeDb();
   const svc = createAdvertiserApplications({ db, accounts: staffAccounts() });
@@ -118,7 +165,7 @@ test("liste équipe : l'état du dernier RCCM du candidat est joint, sans expose
 const pdf = "data:application/pdf;base64," + Buffer.from("%PDF-1.4\n" + "x".repeat(400)).toString("base64");
 const withApp = (row, files = []) => fakeDb([
   [/select status, documents from ika_advertiser_applications/, () => (row ? [row] : [])],
-  [/select user_id, documents from ika_advertiser_applications/, () => (row ? [row] : [])],
+  [/select user_id, type, documents from ika_advertiser_applications/, () => (row ? [row] : [])],
   [/select mime_type, content from stored_files/, () => files],
 ]);
 
@@ -151,7 +198,7 @@ test("pièce jointe : acceptée aussi quand l'équipe a demandé des information
 });
 
 test("lecture d'une pièce : équipe seulement, pièce réellement jointe à la demande, lecture journalisée", async () => {
-  const row = { user_id: "u1", documents: [{ id: "d1", fileId: "f1", label: "RCCM" }] };
+  const row = { user_id: "u1", type: "PARTICULIER", documents: [{ id: "d1", fileId: "f1", label: "PIECE_IDENTITE" }] };
   const files = [{ mime_type: "application/pdf", content: Buffer.from("%PDF-1.4") }];
   const accounts = staffAccounts();
   const svc = createAdvertiserApplications({ db: withApp(row, files), accounts });
@@ -242,6 +289,22 @@ test("rappel : un échec de notification n'empêche pas les autres ; sans notifi
   assert.equal(silent.calls.length, 0);
 });
 
+test("document privé AGENCE : un modérateur ne peut pas lire le RCCM ; trust.agency_badge est requis", async () => {
+  const db = fakeDb([
+    [/select user_id, type, documents from ika_advertiser_applications/, () => [{ user_id: "u1", type: "AGENCE", documents: [{ id: "d1", fileId: "f1", label: "RCCM" }] }]],
+    [/select mime_type, content from stored_files/, () => [{ mime_type: "application/pdf", content: Buffer.from("%PDF-1.4") }]],
+  ]);
+  const accounts = staffAccounts({ requirePermission: async (id, permission) => {
+    if (id === "mod" && permission === "moderation.review") return { staff_role: "MODERATOR" };
+    if (id === "admin" && ["moderation.review", "trust.agency_badge"].includes(permission)) return { staff_role: "ADMIN" };
+    const e = new Error("Réservé."); e.status = 403; throw e;
+  } });
+  const svc = createAdvertiserApplications({ db, accounts });
+  await rejects(svc.viewDocument("mod", "a1", "d1"), /Réservé/);
+  const result = await svc.viewDocument("admin", "a1", "d1");
+  assert.equal(result.fileType, "application/pdf");
+  assert.match(result.fileData, /^data:application\/pdf;base64,/);
+});
 test("renouvellement : remet le rappel à zéro pour la nouvelle échéance", async () => {
   const db = fakeDb([[/update ika_advertiser_applications set documents_expire_at/, () => [{ documents_expire_at: "2027-11-10" }]]]);
   await createAdvertiserApplications({ db, accounts: staffAccounts() }).renewDocuments("u1", "a1");

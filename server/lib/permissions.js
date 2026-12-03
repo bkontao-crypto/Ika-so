@@ -1,13 +1,12 @@
 import { badRequest, forbidden } from "./errors.js";
 
-// Permissions nommées, refus par défaut. Module pur (sans base) : reflète l'amorçage de la migration 025,
-// plus 3 codes ajoutés ensuite (contenu.gerer, offres.tarifs, owner.stats) qui NE SONT PAS ENCORE en base :
-// une migration additive (ika_permissions + ika_role_permissions) est requise avant tout octroi individuel (clé étrangère).
+// Permissions nommées, refus par défaut. Les codes et leur délégabilité sont synchronisés avec les migrations 025, 065, 098 et 117.
+// Les opérations financières sensibles et les décisions Premium ne peuvent jamais être octroyées individuellement.
 // Branché progressivement via accounts.requirePermission (BUG-004) ; requireStaff reste en place pour le reste.
 const MOD = ["moderation.review", "moderation.restrict", "trust.proof_review"];
-const ADMIN_ONLY = ["trust.agency_badge", "trust.badge_remove", "trust.blacklist", "account.ban", "payments.manage", "audit.read", "analytics.read", "contenu.gerer"];
-const SUPER_ONLY = ["premium.decide", "staff.role_change", "superadmin.slot_manage", "permissions.grant", "offres.tarifs", "owner.stats"];
-// Système économique (migration 098) : SUPERADMIN seul ; délégables individuellement, sauf « economie.modules ».
+const ADMIN_ONLY = ["trust.agency_badge", "trust.badge_remove", "trust.blacklist", "account.ban", "audit.read", "analytics.read", "contenu.gerer"];
+const SUPER_ONLY = ["premium.decide", "payments.manage", "staff.role_change", "superadmin.slot_manage", "permissions.grant", "offres.tarifs", "owner.stats"];
+// Système économique : tous les droits sont réservés au SUPERADMIN et non délégables (migration 117).
 export const ECONOMY_PERMISSIONS = Object.freeze(["economie.modules", "economie.revenus", "economie.paiements", "economie.tarifs", "economie.produits",
   "economie.commissions", "economie.retraits", "economie.remboursements", "economie.partenaires", "economie.campagnes", "economie.rapports"]);
 
@@ -17,7 +16,7 @@ export const ROLE_PERMISSIONS = Object.freeze({
   SUPERADMIN: Object.freeze([...MOD, ...ADMIN_ONLY, ...SUPER_ONLY, ...ECONOMY_PERMISSIONS]),
 });
 /** Jamais accordables à titre individuel. */
-export const NON_DELEGABLE = Object.freeze(["staff.role_change", "superadmin.slot_manage", "permissions.grant", "owner.stats", "economie.modules"]);
+export const NON_DELEGABLE = Object.freeze(["premium.decide", "payments.manage", "staff.role_change", "superadmin.slot_manage", "permissions.grant", "offres.tarifs", "owner.stats", ...ECONOMY_PERMISSIONS]);
 export const ALL_PERMISSIONS = ROLE_PERMISSIONS.SUPERADMIN;
 
 /** `grants` : codes accordés individuellement et non expirés. Permission inconnue ou rôle inconnu : refus. */

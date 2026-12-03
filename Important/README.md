@@ -101,14 +101,22 @@ Le script produit un dump PostgreSQL au format custom, vérifie que `pg_restore`
 
 **Utiliser exclusivement un serveur PostgreSQL de test isolé**, jamais `DATABASE_URL` de production. L'URL d'administration doit pointer vers une instance jetable où le compte peut créer puis supprimer une base. Télécharger localement le fichier `.dump.age` et son fichier `.sha256`, puis fournir la clé privée `age` depuis un emplacement sécurisé :
 
+Avant l'exécution, poser un marqueur unique sur la base d'administration de l'instance jetable (exemple à adapter, jamais sur la production) :
+```sql
+COMMENT ON DATABASE postgres IS 'IKA_SO_RESTORE_TEST:remplacer-par-un-jeton-aleatoire-long-de-32-caracteres';
+```
+
 ```bash
-RESTORE_TEST_ADMIN_URL="postgresql://.../postgres" \
+RESTORE_TEST_ADMIN_URL="postgresql://...@restore-test.example:5432/postgres?sslmode=require" \
+RESTORE_TEST_EXPECTED_HOST="restore-test.example" \
+RESTORE_TEST_EXPECTED_DB="postgres" \
+RESTORE_TEST_EXPECTED_MARKER="IKA_SO_RESTORE_TEST:remplacer-par-un-jeton-aleatoire-long-de-32-caracteres" \
 BACKUP_AGE_IDENTITY="/chemin/protege/age-identity.txt" \
 RESTORE_TEST_ALLOW_CREATE_DATABASE="YES_I_UNDERSTAND_THIS_IS_A_DISPOSABLE_TEST_SERVER" \
 scripts/restore-check.sh "/chemin/ika-so-....dump.age"
 ```
 
-Le script exige une confirmation explicite que le serveur est jetable, vérifie l'empreinte, déchiffre dans un répertoire temporaire, restaure dans une nouvelle base au nom généré, vérifie que la base restaurée répond et contient des tables applicatives, puis supprime la base temporaire. Il ne compare pas la sauvegarde à la base de production et ne prend pas `DATABASE_URL` comme cible. La base d'administration fournie reste néanmoins une ressource sensible : ne renseigner qu'une instance de test dédiée.
+Le script compare l'hôte et la base de l'URL aux valeurs attendues, puis vérifie le commentaire-marqueur stocké sur cette base avant toute création/suppression. Il vérifie l'empreinte, déchiffre dans un répertoire temporaire, restaure dans une nouvelle base au nom généré, contrôle le schéma et affiche les volumes des utilisateurs, profils, annonces, justificatifs et fichiers stockés, puis supprime la base temporaire. Il ne compare pas les données à la base de production et ne prend pas `DATABASE_URL` comme cible. La base d'administration fournie reste sensible : ne renseigner qu'une instance de test isolée dont l'hôte et le marqueur ont été vérifiés.
 
 Cette vérification prouve qu'une archive peut être restaurée dans cet environnement de test ; elle ne remplace pas un exercice périodique de reprise complet, la vérification des pièces `stored_files`, ni une procédure de récupération testée après incident.
 

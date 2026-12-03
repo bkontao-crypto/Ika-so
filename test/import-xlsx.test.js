@@ -7,7 +7,7 @@ import { CSV_COLUMNS, rowsToListings, parseCsv, csvTemplate } from "../server/li
 import { createImports } from "../server/services/imports.js";
 
 const fixture = (name) => readFileSync(new URL(`./fixtures/${name}`, import.meta.url));
-const imports = (accounts, db = { query: async () => [] }) => createImports({ db }, accounts, { create: async () => ({ similarCount: 0 }) });
+const imports = (accounts, db = { query: async () => [] }, getMonetization = null) => createImports({ db }, accounts, { create: async () => ({ similarCount: 0 }) }, getMonetization);
 
 test("aller-retour : accents, guillemets, point-virgule, retour à la ligne, nombres, cellules vides", () => {
   const rows = [["titre", "description", "prix"], ['Maison « Ouest » ; 3 pièces', "Ligne 1\nLigne 2 & <fin>", "45000000"], ["", "é à ç", "1.5"]];
@@ -69,6 +69,12 @@ test("droit d'import : téléphone non vérifié refusé, statut explicite, impo
   const status = await refused.importStatus("u2");
   assert.equal(status.canImport, false);
   assert.match(status.reason, /approuvé comme annonceur/);
+
+  const agencyProfile = { phone_verified_at: new Date(), full_name: "Agence", display_role: "Agence immobilière" };
+  const agencyPending = imports({ assertCanPublishListing: async () => agencyProfile }, undefined, () => ({ categoriesOf: async () => ["ADVERTISER"] }));
+  await assert.rejects(() => agencyPending.assertCanImport("agency"), /RCCM/);
+  const agencyVerified = imports({ assertCanPublishListing: async () => agencyProfile }, undefined, () => ({ categoriesOf: async () => ["AGENCY"] }));
+  await assert.doesNotReject(() => agencyVerified.assertCanImport("agency"));
 
   const ok = imports({ assertCanPublishListing: async () => ({ phone_verified_at: new Date(), full_name: "A", display_role: "Agence" }) });
   assert.deepEqual(await ok.importStatus("u3"), { canImport: true, reason: null });

@@ -21,6 +21,7 @@ test("Superadmin : deux emplacements, aucun troisième, aucun Admin ne promeut ;
   const services = createServices({ db, config, sendSms: async () => ({}) });
   const { accounts, moderation } = services;
   const mfa = createMfa({ db, key: parseKey("e".repeat(64)) });
+  const mfaNoKey = createMfa({ db, key: null });
   accounts.setStaffGate((p) => mfa.staffGate(p));
   const tag = `sa${Date.now()}`;
   const mk = async (label) => {
@@ -66,12 +67,23 @@ test("Superadmin : deux emplacements, aucun troisième, aucun Admin ne promeut ;
     await moderation.setStaffRole(a, c, "SUPERADMIN");
     assert.equal((await slotOf(c)).superadmin_slot, "SECONDARY");
 
+    // Simule un compte SUPERADMIN historique excédentaire, sans emplacement : aucun privilège ni capacité de rétrograder un titulaire.
+    await setRole(b, "SUPERADMIN");
+    assert.equal((await slotOf(b)).superadmin_slot, null);
+    assert.equal((await outcome(accounts.requireStaff(b, "SUPERADMIN"))).status, 403);
+    assert.equal((await outcome(accounts.requirePermission(b, "owner.stats"))).status, 403);
+    assert.equal((await outcome(moderation.setStaffRole(b, c, "ADMIN"))).status, 403);
+    await moderation.setStaffRole(a, b, "ADMIN"); // le titulaire légitime peut régulariser le surplus
+    assert.equal((await slotOf(b)).staff_role, "ADMIN");
+
     // MFA obligatoire : réglage réservé au Superadmin, qui doit d'abord avoir activé la sienne.
     assert.equal((await outcome(mfa.setRequired(a, true))).status, 400);
     const secretA = await enable(a);
     await db.query("delete from ika_settings where key = 'mfa_required_since'");
     assert.equal((await mfa.requirement()).required, false);
-    await accounts.requireStaff(c, "SUPERADMIN"); // pas obligatoire : tout passe
+    accounts.setStaffGate((p) => mfaNoKey.staffGate(p));
+    await accounts.requireStaff(c, "SUPERADMIN"); // obligation OFF : l'absence de clé ne bloque personne
+    accounts.setStaffGate((p) => mfa.staffGate(p));
     const on = await mfa.setRequired(a, true);
     assert.equal(on.required, true);
     assert.ok(on.graceEndsAt > new Date(Date.now() + 13 * 86_400_000));
@@ -80,9 +92,17 @@ test("Superadmin : deux emplacements, aucun troisième, aucun Admin ne promeut ;
     // Admin et Modérateur : tolérés pendant 14 jours, bloqués ensuite.
     await accounts.requireStaff(admin, "ADMIN");
     await accounts.requireStaff(mod, "MODERATOR");
+    // Si la clé disparaît alors que l'obligation est active, Superadmin est bloqué immédiatement.
+    // Les rôles ADMIN/MODERATOR conservent seulement leur délai de grâce de 14 jours.
+    accounts.setStaffGate((p) => mfaNoKey.staffGate(p));
+    assert.equal((await outcome(accounts.requireStaff(a, "SUPERADMIN"))).status, 403);
+    assert.equal((await outcome(accounts.requirePermission(a, "owner.stats"))).status, 403);
+    await accounts.requireStaff(admin, "ADMIN");
+    await accounts.requireStaff(mod, "MODERATOR");
     await db.query("update ika_settings set value = $1 where key = 'mfa_required_since'", [new Date(Date.now() - 15 * 86_400_000).toISOString()]);
     assert.equal((await outcome(accounts.requireStaff(admin, "ADMIN"))).status, 403);
     assert.equal((await outcome(accounts.requireStaff(mod, "MODERATOR"))).status, 403);
+    accounts.setStaffGate((p) => mfa.staffGate(p));
     // L'obligation ne touche pas un compte ordinaire, et la MFA du personnel ne peut plus être désactivée.
     await accounts.requireActive?.(user);
     const secretMod = await enable(mod);
