@@ -6,7 +6,7 @@ Source : `server/routes/index.js`
 
 ## Objet et limites
 
-Cette matrice recense les 124 déclarations de routes `/staff/*` qui vérifient la session dans la route (`requireUser`) et confient ensuite l'autorisation métier au(x) service(s) appelé(s). Les gardes Owner, `requireStaff` ou `requirePermission` directement présents dans le bloc ont été classés séparément dans `CARTOGRAPHIE_ROUTES_STAFF_ACTUALISEE_2026-12-02.md`.
+Cette matrice recense les 103 déclarations de routes `/staff/*` qui vérifient la session dans la route (`requireUser`) et confient ensuite l'autorisation métier au(x) service(s) appelé(s). Les gardes Owner, `requireStaff` ou `requirePermission` directement présents dans le bloc ont été classés séparément dans `CARTOGRAPHIE_ROUTES_STAFF_ACTUALISEE_2026-12-02.md`.
 
 La colonne « service(s) appelé(s) » est une extraction statique des appels visibles dans le bloc de route. Elle ne prouve pas à elle seule que le service protège correctement toutes ses branches ; les services sensibles ont été examinés par lecture ciblée et la couverture de tests HTTP reste partielle.
 
@@ -58,13 +58,6 @@ La colonne « service(s) appelé(s) » est une extraction statique des appels vi
 | 1241 | POST | `/staff/partners/:id/delete` | `partners.remove` |
 | 1242 | POST | `/staff/partner-logo` | `partners.uploadLogo` |
 | 1296 | PUT | `/staff/rules` | `services.ruleExceptions.saveOfficial` |
-| 1301 | GET | `/staff/owner/activity/catalog` | `ownerCenter.catalog` |
-| 1302 | GET | `/staff/owner/activity/summary` | `ownerCenter.summary` |
-| 1303 | GET | `/staff/owner/activity/connections` | `ownerCenter.connections` |
-| 1305 | GET | `/staff/owner/activity/connections.${format}` | `ownerCenter.exportConnections` |
-| 1315 | GET | `/staff/owner/activity/trace` | `ownerCenter.trace` |
-| 1316 | GET | `/staff/owner/activity/export.pdf` | `ownerCenter.exportPdf` |
-| 1325 | GET | `/staff/owner/activity/export.csv` | `ownerCenter.exportCsv` |
 | 1335 | GET | `/staff/owner/security-log` | `ownerCenter.securityLogStatus` |
 | 1336 | PUT | `/staff/owner/security-log` | `ownerCenter.setSecurityLog` |
 | 1339 | GET | `/staff/economy/monetization` | `services.monetization.overview` |
@@ -92,52 +85,38 @@ La colonne « service(s) appelé(s) » est une extraction statique des appels vi
 | 1405 | POST | `/staff/economy/orders/:id/reject-refund` | `services.orders.rejectRefund` |
 | 1407 | GET | `/staff/owner/activations` | `services.activations.overview` |
 | 1408 | PUT | `/staff/owner/activations/:key` | `services.activations.set` |
-| 1420 | GET | `/staff/owner/offers` | `stats.manageOffers` |
-| 1421 | POST | `/staff/owner/offers` | `stats.manageOffers` |
-| 1422 | POST | `/staff/owner/offers/toggle` | `stats.manageOffers` |
-| 1423 | GET | `/staff/owner/restores` | `stats.listRestores` |
-| 1424 | POST | `/staff/owner/restores` | `stats.logRestore` |
-| 1426 | POST | `/staff/owner/ai/write` | `stats.aiWriteAssist` |
-| 1427 | GET | `/staff/owner/ai` | `stats.aiAssist` |
-| 1429 | GET | `/staff/owner/logo` | `stats.getLogo` |
-| 1430 | PUT | `/staff/owner/logo` | `stats.saveLogo` |
-| 1431 | GET | `/staff/owner/newsletters` | `stats.listNewsletters` |
-| 1432 | POST | `/staff/owner/newsletters` | `stats.createNewsletter` |
-| 1433 | POST | `/staff/owner/newsletters/:id/send` | `stats.sendNewsletter` |
-| 1434 | GET | `/staff/owner/legal` | `stats.getLegalPages` |
-| 1435 | PUT | `/staff/owner/legal` | `stats.saveLegalPages` |
-| 1438 | GET | `/staff/owner/seo` | `stats.getSeoSettings` |
-| 1439 | PUT | `/staff/owner/seo` | `stats.saveSeoSettings` |
-| 1440 | POST | `/staff/owner/broadcast` | `stats.broadcastNotification` |
-| 1447 | GET | `/staff/owner/languages` | `stats.getLanguages` |
-| 1448 | POST | `/staff/owner/languages/toggle` | `stats.toggleLanguage` |
-| 1449 | GET | `/staff/owner/redirects` | `stats.getRedirects` |
-| 1450 | POST | `/staff/owner/redirects` | `stats.createRedirect` |
-| 1451 | GET | `/staff/owner/categories` | `stats.getCategories` |
-| 1452 | POST | `/staff/owner/categories/toggle` | `stats.toggleCategory` |
-| 1455 | POST | `/staff/owner/visits/:id/status` | `stats.updateVisitStatus` |
-| 1465 | GET | `/staff/owner/complaints/:id` | `stats.getComplaint` |
-| 1466 | POST | `/staff/owner/complaints/:id/assign` | `stats.assignComplaint` |
-| 1467 | POST | `/staff/owner/complaints/:id/comment` | `stats.addComplaintComment` |
-| 1468 | POST | `/staff/owner/complaints/:id/close` | `stats.closeComplaint` |
-| 1469 | POST | `/staff/owner/complaints/:id/resolve` | `stats.resolveComplaint` |
-| 1470 | GET | `/staff/owner/incidents` | `stats.listIncidents` |
-| 1471 | POST | `/staff/owner/incidents` | `stats.createIncident` |
-| 1472 | POST | `/staff/owner/incidents/:id/resolve` | `stats.resolveIncident` |
-| 1474 | POST | `/staff/owner/backup/auto` | `stats.autoBackupNow` |
-| 1475 | POST | `/staff/owner/incidents/check` | `stats.autoCheckIncidentsNow` |
-| 1476 | GET | `/staff/owner/backups` | `stats.listBackups` |
-| 1477 | POST | `/staff/owner/backups/:id/verify` | `stats.verifyBackup` |
-| 1478 | POST | `/staff/owner/backups` | `stats.logBackup` |
-| 1479 | GET | `/staff/owner/settings` | `stats.getSettings` |
-| 1480 | PUT | `/staff/owner/settings` | `stats.saveSettings` |
-| 1481 | PUT | `/staff/owner/campaigns/:id` | `stats.updateCampaign` |
-| 1482 | POST | `/staff/owner/campaigns/:id/status` | `stats.setCampaignStatus` |
-| 1488 | GET | `/staff/owner/listings.csv` | `stats.listingsReportCsv` |
-| 1494 | GET | `/staff/owner/listings.pdf` | `stats.listingsReportPdf` |
-| 1501 | GET | `/staff/owner/export.csv` | `stats.ownerExportCsv` |
-| 1523 | POST | `/staff/stats/weights` | `stats.setWeights` |
-| 1568 | POST | `/staff/accounts/:id/role` | `moderation.setStaffRole`, `moderationAudit.log` |
+| 1421 | GET | `/staff/owner/offers` | `stats.manageOffers` |
+| 1422 | POST | `/staff/owner/offers` | `stats.manageOffers` |
+| 1423 | POST | `/staff/owner/offers/toggle` | `stats.manageOffers` |
+| 1424 | GET | `/staff/owner/restores` | `stats.listRestores` |
+| 1425 | POST | `/staff/owner/restores` | `stats.logRestore` |
+| 1427 | POST | `/staff/owner/ai/write` | `stats.aiWriteAssist` |
+| 1428 | GET | `/staff/owner/ai` | `stats.aiAssist` |
+| 1430 | GET | `/staff/owner/logo` | `stats.getLogo` |
+| 1431 | PUT | `/staff/owner/logo` | `stats.saveLogo` |
+| 1432 | GET | `/staff/owner/newsletters` | `stats.listNewsletters` |
+| 1433 | POST | `/staff/owner/newsletters` | `stats.createNewsletter` |
+| 1434 | POST | `/staff/owner/newsletters/:id/send` | `stats.sendNewsletter` |
+| 1435 | GET | `/staff/owner/legal` | `stats.getLegalPages` |
+| 1436 | PUT | `/staff/owner/legal` | `stats.saveLegalPages` |
+| 1439 | GET | `/staff/owner/seo` | `stats.getSeoSettings` |
+| 1440 | PUT | `/staff/owner/seo` | `stats.saveSeoSettings` |
+| 1441 | POST | `/staff/owner/broadcast` | `stats.broadcastNotification` |
+| 1448 | GET | `/staff/owner/languages` | `stats.getLanguages` |
+| 1449 | POST | `/staff/owner/languages/toggle` | `stats.toggleLanguage` |
+| 1450 | GET | `/staff/owner/redirects` | `stats.getRedirects` |
+| 1451 | POST | `/staff/owner/redirects` | `stats.createRedirect` |
+| 1452 | GET | `/staff/owner/categories` | `stats.getCategories` |
+| 1453 | POST | `/staff/owner/categories/toggle` | `stats.toggleCategory` |
+| 1475 | POST | `/staff/owner/backup/auto` | `stats.autoBackupNow` |
+| 1476 | POST | `/staff/owner/incidents/check` | `stats.autoCheckIncidentsNow` |
+| 1477 | GET | `/staff/owner/backups` | `stats.listBackups` |
+| 1478 | POST | `/staff/owner/backups/:id/verify` | `stats.verifyBackup` |
+| 1479 | POST | `/staff/owner/backups` | `stats.logBackup` |
+| 1480 | GET | `/staff/owner/settings` | `stats.getSettings` |
+| 1481 | PUT | `/staff/owner/settings` | `stats.saveSettings` |
+| 1524 | POST | `/staff/stats/weights` | `stats.setWeights` |
+| 1569 | POST | `/staff/accounts/:id/role` | `moderation.setStaffRole`, `moderationAudit.log` |
 
 ## Écarts déjà identifiés
 
