@@ -28,7 +28,7 @@ exit 0
       age: `#!/bin/sh
 printf 'age %s\\n' "$*" >> "$BACKUP_TEST_CALLS"
 while [ "$#" -gt 0 ]; do
-  if [ "$1" = "--output" ]; then shift; : > "$1"; fi
+  if [ "$1" = "--output" ]; then shift; printf "encrypted-fixture" > "$1"; fi
   shift
 done
 `,
