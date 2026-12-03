@@ -183,3 +183,12 @@ La revue étendue identifie 20 modules annoncés délégables mais bloqués côt
 - Les endpoints `/staff/alerts`, `/staff/alerts/:id/suspend` et `/staff/boost-plans` étaient protégés uniquement par le rang ADMIN dans le service, sans délégation de module. Un ADMIN sans délégation pouvait donc les appeler directement.
 - Création du module distinct `alerts` dans `DELEGABLE_MODULES`, le catalogue de délégation et `MODULE_OF` (la page n'est plus rattachée à `moderation`). Les trois routes exigent `requireOwnerModule(alerts)` ; l'édition globale des formules reste SUPERADMIN-only.
 - Reclassification : 91 gardes explicites + 124 contrôles service = 215 déclarations statiques ; 216 endpoints runtime.
+
+
+## 03/12/2026 — Option A / accès modules / documents
+- ADMIN ne reçoit plus implicitement les permissions administratives sensibles ; les octrois individuels restent gérés par le Superadmin. Migration 118 préparée avec rollback, non exécutée.
+- `/staff/moderation-audit` et PDF exigent `audit.read`; lecture des règles officielles exige `rules`, écriture Superadmin-only.
+- Modules `alerts` et `rules` séparés du Owner Center ; `alerts` n'est plus accessible par simple délégation `moderation`.
+- MODERATOR n'ouvre plus le shell Owner Center ; il conserve les routes de modération autorisées hors de ce shell. Les routes de confiance utilisent `requireTrustAccess` : Moderator via moderation, Admin via trust.
+- Les preuves AGENCE sont masquées sans `trust.agency_badge` ; les pièces personnelles restent accessibles aux rôles disposant de `trust.proof_review` et du module requis.
+- Répartition actuelle : 91 gardes explicites + 124 gardes de service = 215 déclarations / 216 endpoints runtime.
