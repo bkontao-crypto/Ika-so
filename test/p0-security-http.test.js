@@ -381,3 +381,22 @@ test("HTTP P0 : les conditions officielles sont consultables par délégation ru
   assert.equal(saved.error?.status ?? saved.status, 200);
   assert.ok(h.reached.includes("rules-save:super"));
 });
+
+
+test("HTTP P0 : MODERATOR ne peut pas ouvrir le shell Owner Center", async () => {
+  const h = harness({
+    roles: { moderator: "MODERATOR", admin: "ADMIN", delegated: "ADMIN", super: "SUPERADMIN" },
+    delegations: { delegated: ["moderation", "alerts"] },
+  });
+  const denied = await call(h.router, "GET", "/staff/owner/access", "moderator");
+  assert.equal(denied.error?.status ?? denied.status, 403);
+  const admin = await call(h.router, "GET", "/staff/owner/access", "admin");
+  assert.equal(admin.error?.status ?? admin.status, 200);
+  assert.deepEqual(admin.body?.modules ?? admin.data?.modules ?? admin.modules, []);
+  const delegated = await call(h.router, "GET", "/staff/owner/access", "delegated");
+  assert.equal(delegated.error?.status ?? delegated.status, 200);
+  assert.deepEqual((delegated.body ?? delegated.data ?? delegated).modules, ["moderation", "alerts"]);
+  const superAccess = await call(h.router, "GET", "/staff/owner/access", "super");
+  assert.equal(superAccess.error?.status ?? superAccess.status, 200);
+  assert.equal((superAccess.body ?? superAccess.data ?? superAccess).all, true);
+});
