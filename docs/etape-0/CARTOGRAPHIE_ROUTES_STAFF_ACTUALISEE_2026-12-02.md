@@ -169,9 +169,11 @@ Aucune donnée de production n'a été consultée. Aucune régularisation automa
 
 ## 03/12/2026 — Réconciliation du nombre d'endpoints réellement enregistrés
 - Le tableau historique ci-dessus compte 215 déclarations statiques de route dans `server/routes/index.js`. Une déclaration se trouve dans une boucle `for (const format of ["csv", "pdf"])` et enregistre deux chemins GET distincts : `/staff/owner/activity/connections.csv` et `.pdf`.
-- Le routeur construit en test enregistre donc **216 endpoints runtime** : 95 GET, 90 POST, 29 PUT et 2 DELETE. Les 215 blocs statiques restent : 77 gardes explicites et 138 blocs dont la permission métier est contrôlée dans le service. La boucle ajoute un endpoint GET supplémentaire dans la seconde catégorie.
+- Le routeur construit en test enregistre donc **216 endpoints runtime** : 95 GET, 90 POST, 29 PUT et 2 DELETE. Les 215 blocs statiques sont maintenant classés : 81 gardes explicites et 134 blocs dont la permission métier est contrôlée dans le service. La boucle ajoute un endpoint GET supplémentaire dans la seconde catégorie.
 - Le test `test/staff-routes-guard.test.js` distingue maintenant les deux cardinalités : 216 endpoints dynamiques et 215 déclarations statiques. Le contrôle statique des appels de service a aussi été renforcé pour vérifier chaque appel métier identifié, et non seulement un appel quelconque dans le bloc.
 
 
 ### Complément P0-16 — décompte des modules incohérents
 La revue étendue identifie 20 modules annoncés délégables mais bloqués côté service pour un ADMIN : `dashboard`, `activity`, `overview`, `crm`, `report.pdf`, `premium-funnel`, `regions`, `subscriptions`, `report`, `pipeline`, `trends`, `charts`, `visits`, `complaints`, `incidents`, `marketing`, `campaigns`, `monitoring`, `health` et `agencies`. `owner.stats` demeure non délégable par décision de sécurité (migration 065) ; ne pas le rendre délégable globalement. La résolution doit préserver DEC-003 tout en introduisant des permissions spécifiques par module, ou faire arbitrer la liste des modules réellement délégables.
+
+- Après ajout de `requireOwnerModule("report")` aux quatre API GET `/staff/stats/*`, la classification statique est 81 déclarations à garde explicite + 134 à garde de service. En runtime, cela donne 81 endpoints explicites + 135 endpoints service (boucle CSV/PDF incluse).
