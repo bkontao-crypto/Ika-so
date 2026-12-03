@@ -84,7 +84,7 @@
 
 ## TASK-024 — Audit approfondi des routes staff (03/12/2026)
 - Branche : `audit/phase-0-staff-routes-2026-12-03` ; PR #140 en brouillon.
-- Inventaire confirmé : 215 routes `/staff/*` (94 GET, 90 POST, 29 PUT, 2 DELETE), dont 77 avec garde explicite et 138 avec contrôle délégué au service.
+- Inventaire confirmé : 216 endpoints `/staff/*` (95 GET, 90 POST, 29 PUT, 2 DELETE), générés par 215 déclarations statiques, dont 77 avec garde explicite et 138 avec contrôle délégué au service.
 - Renforcement des tests : cardinalité exacte 215 ; toutes les routes sans session doivent retourner 401 sans atteindre un service ; pour les routes dont l'autorisation est dans le service, chaque appel métier identifié avec l'identité de l'acteur doit disposer de sa propre garde (au lieu de la règle précédente « au moins un appel protégé »).
 - Correction de moindre privilège : `GET /staff/accounts` expose nom, téléphone, rang et statut ; il exige désormais le module `users` délégué et le rang ADMIN minimum. Les MODERATOR ne lisent plus le répertoire complet. La route distincte de sanction reste dans le module `moderation` et conserve le contrôle du rang cible.
 - Tests HTTP et service actualisés ; CI du dernier HEAD en cours au dernier contrôle. Aucun merge, déploiement ou accès production.
