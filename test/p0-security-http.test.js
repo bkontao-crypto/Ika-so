@@ -85,7 +85,7 @@ function harness({ roles, delegations = {} }) {
     },
     moderation: {
       async listAccounts(userId) {
-        await accounts.requirePermission(userId, "moderation.review");
+        await accounts.requireStaff(userId, "ADMIN");
         reached.push("accounts-list:" + userId);
         return [];
       },
@@ -148,24 +148,34 @@ test("HTTP P0 : Premium et Badge refusent USER, MODERATOR et ADMIN sans déléga
   }
 });
 
-test("HTTP P0 : consultation et sanctions de comptes suivent le module moderation", async () => {
+test("HTTP P0 : le répertoire des comptes est réservé au module users ; les sanctions restent dans moderation", async () => {
   const h = harness({
-    roles: { ordinary: "USER", moderator: "MODERATOR", admin: "ADMIN", delegated: "ADMIN", super: "SUPERADMIN" },
-    delegations: { delegated: ["moderation"] },
+    roles: { ordinary: "USER", moderator: "MODERATOR", admin: "ADMIN", usersAdmin: "ADMIN", delegated: "ADMIN", super: "SUPERADMIN" },
+    delegations: { usersAdmin: ["users"], delegated: ["moderation"] },
   });
-  for (const [method, path, body, prefix] of [
-    ["GET", "/staff/accounts", {}, "accounts-list:"],
-    ["POST", "/staff/accounts/user-1/status", { status: "RESTRICTED", reason: "Contrôle de sécurité" }, "account-status:"],
-  ]) {
-    for (const userId of ["ordinary", "admin"]) {
-      const out = await h.router.call(method, path, { user: { id: userId }, body, query: {}, headers: {} });
-      assert.equal(out.error?.status ?? out.status, 403, `${userId} doit être refusé sans module moderation sur ${path}`);
-    }
-    for (const userId of ["moderator", "delegated", "super"]) {
-      const out = await h.router.call(method, path, { user: { id: userId }, body, query: {}, headers: {} });
-      assert.equal(out.error?.status ?? out.status, 200, `${userId} doit accéder à ${path}`);
-      assert.ok(h.reached.includes(prefix + userId));
-    }
+
+  // Le répertoire expose noms, téléphones et statuts : aucun MODERATOR ni ADMIN non délégué ne le consulte.
+  for (const userId of ["ordinary", "moderator", "admin", "delegated"]) {
+    const out = await call(h.router, "GET", "/staff/accounts", userId);
+    assert.equal(out.error?.status ?? out.status, 403, `${userId} ne doit pas accéder au répertoire`);
+  }
+  for (const userId of ["usersAdmin", "super"]) {
+    const out = await call(h.router, "GET", "/staff/accounts", userId);
+    assert.equal(out.error?.status ?? out.status, 200, `${userId} doit accéder au répertoire`);
+    assert.ok(h.reached.includes("accounts-list:" + userId));
+  }
+
+  // La sanction est une opération distincte : le MODERATOR peut restreindre un rang inférieur,
+  // l'ADMIN doit avoir le module moderation, et le SUPERADMIN conserve l'accès global.
+  const body = { status: "RESTRICTED", reason: "Contrôle de sécurité" };
+  for (const userId of ["ordinary", "admin", "usersAdmin"]) {
+    const out = await call(h.router, "POST", "/staff/accounts/user-1/status", userId);
+    assert.equal(out.error?.status ?? out.status, 403, `${userId} ne doit pas sanctionner sans module moderation`);
+  }
+  for (const userId of ["moderator", "delegated", "super"]) {
+    const out = await h.router.call("POST", "/staff/accounts/user-1/status", { user: { id: userId }, body, query: {}, headers: {} });
+    assert.equal(out.error?.status ?? out.status, 200, `${userId} doit accéder à la sanction`);
+    assert.ok(h.reached.includes("account-status:" + userId));
   }
 });
 
