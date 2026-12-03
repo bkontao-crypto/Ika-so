@@ -1231,7 +1231,7 @@ router.get("/staff/owner/places", async (req, res) => { res.setHeader("Cache-Con
   router.post("/staff/partner-logo", async (req, res) => res.status(201).json(await partners.uploadLogo(requireUser(req), req.body?.dataUrl)));
 
   router.get("/staff/moderation-audit.pdf", async (req, res) => {
-    await accounts.requireStaff(requireUser(req), "ADMIN");
+    await accounts.requirePermission(requireUser(req), "audit.read");
     const rows = await moderationAudit.list({ targetType: req.query.targetType || undefined, targetId: req.query.targetId || undefined, actorId: req.query.actorId || undefined, limit: 500, offset: 0 });
     res.setHeader("Content-Type", "application/pdf");
     res.setHeader("Content-Disposition", "attachment; filename=audit-moderation.pdf");
@@ -1242,7 +1242,7 @@ router.get("/staff/owner/places", async (req, res) => { res.setHeader("Cache-Con
   router.get("/staff/queue", async (req, res) => res.json(await moderation.queue(await requireOwnerGate(req, "moderation"))));
   // ---------- Journal d'audit de modération (E09) ----------
   router.get("/staff/moderation-audit", async (req, res) => {
-    await accounts.requireStaff(requireUser(req), "ADMIN");
+    await accounts.requirePermission(requireUser(req), "audit.read");
     res.setHeader("Cache-Control", "no-store");
     res.json(await moderationAudit.list({
       targetType: req.query.targetType || undefined,
@@ -1281,7 +1281,7 @@ router.get("/staff/owner/places", async (req, res) => { res.setHeader("Cache-Con
   router.post("/staff/rule-exceptions/:id/revoke", async (req, res) => res.json(await services.ruleExceptions.revoke(await requireOwnerGate(req, "users"), id(req), { reason: clean(req.body?.reason, 300) })));
   // Conditions officielles : lecture pour l'équipe, décision du superadmin seul (contrôle dans le service).
   const whatsappState = () => { const w = config.whatsapp ?? {}; return { token: Boolean(w.token), phoneNumberId: Boolean(w.phoneNumberId), template: Boolean(w.templatePremium), ready: Boolean(w.token && w.phoneNumberId && w.templatePremium) }; };
-  router.get("/staff/rules", async (req, res) => { await accounts.requireStaff(requireUser(req), "ADMIN"); res.setHeader("Cache-Control", "no-store"); res.json({ rules: await services.ruleExceptions.official(), criteria: Object.entries(CRITERIA).map(([code, label]) => ({ code, label })), catalogue: services.ruleExceptions.catalogue, whatsapp: whatsappState() }); });
+  router.get("/staff/rules", async (req, res) => { await requireOwnerModule(req, "rules"); res.setHeader("Cache-Control", "no-store"); res.json({ rules: await services.ruleExceptions.official(), criteria: Object.entries(CRITERIA).map(([code, label]) => ({ code, label })), catalogue: services.ruleExceptions.catalogue, whatsapp: whatsappState() }); });
   router.put("/staff/rules", async (req, res) => {
     const value = req.body?.value ?? req.body;
     if (value?.whatsappDecisionEnabled === true && !whatsappState().ready) throw new AppError(409, "WhatsApp ne peut pas être activé : jeton, identifiant du numéro et modèle de message ne sont pas tous installés sur le serveur.");
