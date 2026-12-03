@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { createPremiumRequests } from "../server/services/premium-requests.js";
 import { createStarBadge } from "../server/services/star-badge.js";
 import { createAccounts } from "../server/services/accounts.js";
+import { createModeration } from "../server/services/moderation.js";
 
 function rank(role) { return ({ USER: 0, MODERATOR: 1, ADMIN: 2, SUPERADMIN: 3 })[role] ?? -1; }
 
@@ -89,4 +90,25 @@ test("Superadmin historique sans slot : requireStaff et requirePermission refuse
   const accounts = createAccounts({ db, config: {} });
   await assert.rejects(() => accounts.requireStaff("legacy", "SUPERADMIN"), /sans emplacement valide/);
   await assert.rejects(() => accounts.requirePermission("legacy", "owner.stats"), /sans emplacement valide/);
+});
+
+
+test("Répertoire des comptes : accès ADMIN/SUPERADMIN seulement, avant toute lecture des coordonnées", async () => {
+  const reads = [];
+  const accounts = {
+    async requireStaff(userId, minimum) {
+      const role = userId === "moderator" ? "MODERATOR" : userId === "admin" ? "ADMIN" : "SUPERADMIN";
+      if (rank(role) < rank(minimum)) throw Object.assign(new Error("Rang insuffisant"), { status: 403 });
+      return { staff_role: role };
+    },
+  };
+  const service = createModeration({
+    db: { async query(sql) { reads.push(sql); return [{ user_id: "member-1", full_name: "Membre", phone: "+22370000000", staff_role: "USER", account_status: "ACTIVE", status_reason: null }]; } },
+  }, accounts, {});
+  await assert.rejects(() => service.listAccounts("moderator"), /Rang insuffisant/);
+  assert.equal(reads.length, 0, "un MODERATOR refusé ne doit déclencher aucune lecture du répertoire");
+  const rows = await service.listAccounts("admin");
+  assert.equal(rows.length, 1);
+  assert.equal(rows[0].phone, "+22370000000");
+  assert.equal(reads.length, 1);
 });
