@@ -1,3 +1,6 @@
+## Dépendance de livraison TASK-019 — migrations
+- PR #134 ouverte contient migration 117 et rollback ; PR #138 contient 118 et 119. Ordre requis avant livraison : 117, puis 118, puis 119. Vérifier intégration/rebase de #134 avant fusion de #138. Aucune migration réelle exécutée.
+
 ## Résultat final des tests — TASK-019 (03/12/2026)
 - CI run `47081659234`, job `144166897189`, HEAD `9790cec379bb6934726ef8cf621237e715a8fe14` : succès.
 - `npm ci` réussi ; `npm run stamp-sw:check` réussi (`ika-so-23e1d85871`) ; `npm test` : 863/863 réussis, 0 échec, 0 ignoré (98,18 s).
