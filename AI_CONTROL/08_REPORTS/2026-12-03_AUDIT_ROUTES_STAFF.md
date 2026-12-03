@@ -137,3 +137,16 @@ Constat : la matrice `docs/etape-1/MATRICE_DROITS.md` et `matrice-owner-center.j
 Correction préparée : `accessFor` exige maintenant le rang ADMIN minimum ; MODERATOR reçoit 403 sur `/staff/owner/access` et ne charge plus le shell. La garde distincte `ownerDelegations.gate/canAccess` continue d'autoriser le MODERATOR uniquement sur les routes du module `moderation`, pour préserver son travail de modération hors Owner Center.
 
 Tests : service `owner-delegations-moderator.test.js` (accessFor refusé, gate moderation autorisé, autres modules refusés) et test HTTP de `/staff/owner/access` pour MODERATOR, ADMIN sans délégation, ADMIN délégué et SUPERADMIN.
+
+
+## 3.7 Option A — suppression des permissions ADMIN implicites
+
+Constat : `ROLE_PERMISSIONS.ADMIN` héritait automatiquement des permissions administratives sensibles (`trust.agency_badge`, `trust.badge_remove`, `trust.blacklist`, `account.ban`, `audit.read`, `analytics.read`, `contenu.gerer`). Cela contredisait Option A, qui exige un octroi explicite.
+
+Correction préparée : `ROLE_PERMISSIONS.ADMIN` n'hérite plus que des permissions de modération de base ; les permissions administratives sensibles restent dans le catalogue et doivent être attribuées individuellement par SUPERADMIN. Les droits SUPERADMIN et les permissions financières non délégables restent inchangés. Migration additive `118_admin_permissions_explicit.sql` et rollback préparés ; aucune migration réelle exécutée.
+
+Contrôles complémentaires : `/staff/moderation-audit` et son export PDF exigent `audit.read` ; `/staff/rules` exige le module `rules` pour la lecture, tandis que `PUT /staff/rules` reste SUPERADMIN-only. Les alertes programmées utilisent un module `alerts` distinct de `moderation`.
+
+Les actions de modération et de confiance sans garde de module ont été alignées : hide comment, fermeture d'alerte, images profil, signalements utilisateur/commentaire, révocation badge. `requireTrustAccess` sépare le parcours MODERATOR (module moderation, hors Owner Center) du parcours ADMIN (module trust). Les services filtrent les preuves AGENCE si `trust.agency_badge` n'est pas accordé ; `viewProof` et `decideProof` vérifient la permission correspondant au type de pièce.
+
+Classification après ces corrections : **91 déclarations avec garde explicite + 124 contrôles au service = 215 déclarations statiques**, soit 216 endpoints runtime avec l'export CSV/PDF dynamique. La couverture HTTP couvre désormais les modules report, alerts, rules, trust, moderation, audit et le shell Owner Center. CI du HEAD `294d8bafb2a1e3d418f20dc005cb3eef3f3caf70` : workflow push #2992 en cours et pull_request #2993 en attente au dernier contrôle.
