@@ -31,24 +31,46 @@ done
 # Vérifie l'hôte et la base présents dans l'URL avant toute connexion ou commande destructive.
 python3 <<'PY'
 import os
+import socket
 from urllib.parse import urlsplit, unquote
 
 def parse_url(name):
     value = os.environ[name]
-    parts = urlsplit(value)
+    try:
+        parts = urlsplit(value)
+        port = parts.port or 5432
+    except ValueError:
+        raise SystemExit(f"{name} doit être une URL PostgreSQL valide.")
     if parts.scheme not in ("postgres", "postgresql") or not parts.hostname:
         raise SystemExit(f"{name} doit être une URL PostgreSQL valide.")
-    return parts
+    return parts, port
 
-test_parts = parse_url("RESTORE_TEST_ADMIN_URL")
-production_parts = parse_url("RESTORE_TEST_PRODUCTION_URL")
+def resolved_endpoints(parts, port, name):
+    try:
+        records = socket.getaddrinfo(parts.hostname, port, type=socket.SOCK_STREAM)
+    except OSError:
+        raise SystemExit(f"Refus : impossible de vérifier le point de terminaison de {name} ; résolution DNS indisponible.")
+    endpoints = {(record[4][0].split("%", 1)[0], record[4][1]) for record in records}
+    if not endpoints:
+        raise SystemExit(f"Refus : aucun point de terminaison résolu pour {name}.")
+    return endpoints
+
+test_parts, test_port = parse_url("RESTORE_TEST_ADMIN_URL")
+production_parts, production_port = parse_url("RESTORE_TEST_PRODUCTION_URL")
 actual_db = unquote(test_parts.path.lstrip("/").split("/", 1)[0])
 expected_host = os.environ["RESTORE_TEST_EXPECTED_HOST"]
 expected_db = os.environ["RESTORE_TEST_EXPECTED_DB"]
+
 if test_parts.hostname.lower() == production_parts.hostname.lower():
     raise SystemExit("Refus : l'hôte de test est identique à l'hôte de production ; utilisez un cluster PostgreSQL séparé.")
 if test_parts.hostname.lower() != expected_host.lower():
     raise SystemExit("Refus : l'hôte PostgreSQL ne correspond pas à RESTORE_TEST_EXPECTED_HOST.")
+
+test_endpoints = resolved_endpoints(test_parts, test_port, "RESTORE_TEST_ADMIN_URL")
+production_endpoints = resolved_endpoints(production_parts, production_port, "RESTORE_TEST_PRODUCTION_URL")
+if test_endpoints.intersection(production_endpoints):
+    raise SystemExit("Refus : le point de terminaison PostgreSQL de test correspond à celui de production, même via un alias DNS.")
+
 if actual_db != expected_db:
     raise SystemExit("Refus : la base d'administration ne correspond pas à RESTORE_TEST_EXPECTED_DB.")
 PY
