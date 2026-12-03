@@ -1,13 +1,17 @@
 // Routes de la boîte WhatsApp : /api/whatsapp/*. Réservées au personnel autorisé (permission « contenu.gerer »), refus par défaut.
 // Le webhook Meta reste celui qui existe déjà (/api/webhooks/whatsapp) : server/app.js y enregistre les messages avant son traitement habituel.
 import { Router } from "express";
+import { forbidden } from "../lib/errors.js";
 
-export function buildWhatsAppInboxRoutes({ inbox, accounts, requireUser, limiter }) {
+export function buildWhatsAppInboxRoutes({ inbox, accounts, ownerDelegations, requireUser, limiter }) {
   const router = Router();
 
   router.use(async (req, res, next) => {
     res.setHeader("Cache-Control", "no-store"); // messages de tiers : jamais mis en cache
     const userId = requireUser(req);
+    if (!ownerDelegations || !(await ownerDelegations.canAccess(userId, "marketing"))) {
+      throw forbidden("Accès refusé au module marketing.");
+    }
     await accounts.requirePermission(userId, "contenu.gerer");
     req.waUserId = userId;
     next();
