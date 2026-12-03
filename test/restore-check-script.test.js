@@ -40,7 +40,7 @@ def getaddrinfo(host, port, type=None):
   writeFileSync(identity, "private-key-fixture");
   const commands = {
     python3: `#!/bin/sh
-printf 'python3 RESTORE_TEST_ADMIN_URL=%s RESTORE_TEST_PRODUCTION_URL=%s\\n' "${RESTORE_TEST_ADMIN_URL-}" "${RESTORE_TEST_PRODUCTION_URL-}" >> "$RESTORE_TEST_PROCESS_AUDIT"
+printf 'python3 RESTORE_TEST_ADMIN_URL=%s RESTORE_TEST_PRODUCTION_URL=%s\\n' "\${RESTORE_TEST_ADMIN_URL-}" "\${RESTORE_TEST_PRODUCTION_URL-}" >> "$RESTORE_TEST_PROCESS_AUDIT"
 exec ${JSON.stringify(pythonExecutable)} "$@"
 `,
     psql: `#!/bin/sh
