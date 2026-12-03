@@ -1,13 +1,13 @@
 #!/usr/bin/env bash
 # Teste une restauration dans une NOUVELLE base temporaire dédiée aux tests.
 # N'accepte jamais DATABASE_URL comme cible implicite et ne compare jamais au serveur de production.
-# Variables obligatoires : RESTORE_TEST_ADMIN_URL, RESTORE_TEST_PRODUCTION_URL (comparaison d'hôte uniquement), RESTORE_TEST_EXPECTED_HOST/DB/MARKER, BACKUP_AGE_IDENTITY.
+# Variables obligatoires : RESTORE_TEST_ADMIN_URL, RESTORE_TEST_PRODUCTION_URL (comparaison DNS/IP/port sans connexion), RESTORE_TEST_EXPECTED_HOST/DB/MARKER, BACKUP_AGE_IDENTITY.
 # Usage : scripts/restore-check.sh /chemin/ika-so-....dump.age
 set -Eeuo pipefail
 umask 077
 
 : "${RESTORE_TEST_ADMIN_URL:?RESTORE_TEST_ADMIN_URL est requis (connexion PostgreSQL de test, jamais production)}"
-: "${RESTORE_TEST_PRODUCTION_URL:?RESTORE_TEST_PRODUCTION_URL est requis uniquement pour refuser le même hôte que la production}"
+: "${RESTORE_TEST_PRODUCTION_URL:?RESTORE_TEST_PRODUCTION_URL est requis pour refuser un point de terminaison identique à la production}"
 : "${RESTORE_TEST_EXPECTED_HOST:?RESTORE_TEST_EXPECTED_HOST doit correspondre exactement à hôte de test autorisé}"
 : "${RESTORE_TEST_EXPECTED_DB:?RESTORE_TEST_EXPECTED_DB doit correspondre à la base d'administration marquée comme jetable}"
 : "${RESTORE_TEST_EXPECTED_MARKER:?RESTORE_TEST_EXPECTED_MARKER doit être le commentaire unique de la base jetable}"
