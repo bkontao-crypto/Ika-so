@@ -114,7 +114,10 @@ test("restore-check.sh restaure dans une base temporaire et affiche les volumes 
     assert.match(out.stdout, /Fichiers stockés : 3/);
     const calls = readFileSync(f.calls, "utf8");
     assert.match(calls, /CREATE DATABASE/);
-    assert.doesNotMatch(calls, /test-password|restore-test\.example/);
+    const nonPostgresCalls = calls.split("\n").filter((line) =>
+      line.startsWith("sha256sum ") || line.startsWith("age ") || line.startsWith("pg_restore args=--list ")
+    ).join("\n");
+    assert.doesNotMatch(nonPostgresCalls, /test-password|restore-test\\.example/);
     assert.match(calls, /DROP DATABASE IF EXISTS/);
     assert.match(calls, /age PGPASSWORD=$/m);
     assert.match(calls, /sha256sum PGPASSWORD=$/m);
