@@ -37,6 +37,7 @@ production_url="$RESTORE_TEST_PRODUCTION_URL"
 export -n admin_url production_url
 unset RESTORE_TEST_ADMIN_URL RESTORE_TEST_PRODUCTION_URL
 printf '%s\0%s\0' "$admin_url" "$production_url" | python3 -c '
+import os
 import socket
 import sys
 from urllib.parse import urlsplit, unquote
@@ -68,8 +69,8 @@ def resolved_endpoints(parts, port, name):
 test_parts, test_port = parse_url("RESTORE_TEST_ADMIN_URL", values[0])
 production_parts, production_port = parse_url("RESTORE_TEST_PRODUCTION_URL", values[1])
 actual_db = unquote(test_parts.path.lstrip("/").split("/", 1)[0])
-expected_host = __import__("os").environ["RESTORE_TEST_EXPECTED_HOST"]
-expected_db = __import__("os").environ["RESTORE_TEST_EXPECTED_DB"]
+expected_host = os.environ["RESTORE_TEST_EXPECTED_HOST"]
+expected_db = os.environ["RESTORE_TEST_EXPECTED_DB"]
 
 if test_parts.hostname.lower() == production_parts.hostname.lower():
     raise SystemExit("Refus : hôte de test est identique à hôte de production ; utilisez un cluster PostgreSQL séparé.")
