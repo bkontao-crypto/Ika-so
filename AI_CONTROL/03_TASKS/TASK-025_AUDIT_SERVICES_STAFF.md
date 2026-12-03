@@ -28,6 +28,9 @@ Poursuivre TASK-024 après la fusion de la PR #140 : rapprocher chaque route sta
 - CI code : run #3128, HEAD `780668bfb8b39a548e1423e2bfbcb00abf9d64e7` — 913 tests réussis, 0 échec, 0 ignoré ; `npm ci` et `stamp-sw:check` réussis.
 - CI post-fusion de TASK-024 : run #3117 réussi.
 
+## PR de suivi
+PR #141 ouverte en brouillon : https://github.com/bkontao-crypto/Ika-so/pull/141. Elle attend la validation CI finale du HEAD courant et la revue du propriétaire.
+
 ## Périmètre restant
 1. Revue individuelle des 96 appels de service encore classés comme garde déléguée.
 2. Compléter les tests HTTP positifs/négatifs pour les 216 endpoints et les combinaisons de rôles, modules et permissions.
