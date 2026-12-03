@@ -1523,6 +1523,7 @@ router.get("/staff/owner/places", async (req, res) => { res.setHeader("Cache-Con
   });
   router.post("/staff/stats/weights", async (req, res) => {
     const userId = requireUser(req);
+    await accounts.requirePermission(userId, "owner.stats");
     limiter.hit(`weights:${userId}`, 20, 60 * 60_000);
     const b = req.body ?? {};
     res.json(await stats.setWeights(userId, { view: b.view, favorite: b.favorite, contactClick: b.contactClick, reason: clean(b.reason, 300) }));
