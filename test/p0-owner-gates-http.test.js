@@ -48,6 +48,10 @@ function setup() {
     advertiserApplications: { async viewDocument() { return { ok: true }; } },
     trust: { async blacklistList() { return []; } },
     userCenter: { async directory() { return []; } },
+    partners: Object.fromEntries(["listForStaff", "create", "update", "setStatus", "remove", "uploadLogo"].map((method) => [method, async (userId) => {
+      await accounts.requirePermission(userId, "contenu.gerer");
+      return { ok: true };
+    }])),
   }, { get(target, key) { return target[key]; } });
   const router = buildRoutes({
     services, config: {}, limiter: { hit() {} },
