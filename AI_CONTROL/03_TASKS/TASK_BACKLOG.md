@@ -123,6 +123,6 @@ Source : `ETAT_REPRISE_AGENT.md`, section 3 (points ouverts de la Phase 4, de la
 ## 03/12/2026 — Poursuite audit des 215 routes staff
 - Corrections P0 antérieures : PR #134 fusionnée, CI post-fusion réussie.
 - Branche active `audit/phase-0-staff-routes-2026-12-03`, PR #140 en brouillon.
-- Travail réalisé : test statique/dynamique exigeant exactement 215 routes ; vérification renforcée des gardes des services pour les routes sans garde explicite ; lecture du répertoire de comptes réservée à ADMIN délégué `users`/SUPERADMIN, avec sanction de compte conservée dans le module `moderation`.
+- Travail réalisé : test statique/dynamique exigeant exactement 216 endpoints ; vérification renforcée des gardes des services pour les routes sans garde explicite ; lecture du répertoire de comptes réservée à ADMIN délégué `users`/SUPERADMIN, avec sanction de compte conservée dans le module `moderation`.
 - Tests HTTP par rôles et test service ajoutés/actualisés ; CI à confirmer.
 - Suite : analyser les 138 services appelés individuellement, cartographier les 77 gardes explicites par rôle et tester les modules Owner dont la délégation affichée ne correspond pas aux permissions effectives.
