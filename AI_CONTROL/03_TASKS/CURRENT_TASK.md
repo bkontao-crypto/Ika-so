@@ -172,3 +172,12 @@ Branche historique : `audit/phase-0-staff-routes-2026-12-03`
 - Inventaire recalculé après ajout des gardes Owner Center : 112 routes à garde explicite et 103 à contrôle service (215 déclarations / 216 endpoints runtime).
 
 Base historique : `main`
+
+
+## Lot sauvegardes — protection des identifiants PostgreSQL (03/12/2026)
+- Branche : `audit/task-025-backup-credentials-2026-12-03`.
+- Défaut traité : `backup.sh` et `restore-check.sh` transmettaient les URL PostgreSQL complètes en arguments à `pg_dump` / `psql` / `pg_restore`, exposant potentiellement les identifiants dans la liste des processus.
+- Correction : décomposition de l'URL via Python sur stdin, puis variables d'environnement libpq `PGHOST`, `PGPORT`, `PGUSER`, `PGPASSWORD`, `PGDATABASE` et paramètres TLS ; les URL complètes sont retirées de l'environnement après extraction. Les commandes ne reçoivent plus le mot de passe dans leurs arguments.
+- Test ajouté : vérifie que les arguments enregistrés des commandes de restauration ne contiennent ni le mot de passe de test ni l'hôte de connexion.
+- CI à confirmer ; aucune sauvegarde ni restauration réelle exécutée. La validation reste sur fixtures simulées et pipeline CI.
+- Aucun secret réel, aucune base Render/Neon/production consultée ou modifiée ; aucune fusion ni aucun déploiement.

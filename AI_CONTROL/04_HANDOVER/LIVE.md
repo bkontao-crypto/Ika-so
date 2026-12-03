@@ -25,3 +25,11 @@
 - Tests lot 2 : run #3152 sur HEAD `26d58d12108d3db9b2be648c5ce81762975e5425` — 919 réussis, 0 échec, 0 ignoré ; `npm ci` et `stamp-sw:check` réussis.
 - Services revus dans ce lot : geo, advertiser-center, reviews, alerts, site-header, home-forms, homepage-settings, owner-delegations, permission-grants, rule-exceptions.
 - Suite : audit des routes restantes, matrice HTTP par rôle et mise à jour du rapport Phase 0 ; ouvrir une PR brouillon après CI documentaire. Le propriétaire garde fusion et déploiement.
+
+
+## TASK-025 — lot sauvegardes / identifiants PostgreSQL (03/12/2026)
+- Branche de travail : `audit/task-025-backup-credentials-2026-12-03`.
+- Correction préparée : les scripts externes `scripts/backup.sh` et `scripts/restore-check.sh` ne passent plus l'URL PostgreSQL (avec mot de passe) dans les arguments des outils système ; les paramètres de connexion sont chargés dans les variables libpq et l'URL est retirée de l'environnement après extraction.
+- Test de régression ajouté pour vérifier l'absence du mot de passe et de l'hôte dans les arguments des commandes simulées.
+- CI en attente de validation. Les scripts n'ont pas été exécutés sur une base réelle ; aucune connexion de production n'a été effectuée.
+- Étape restante : vérifier les tests CI, puis poursuivre la revue des volumes restaurés et des autres flux de sauvegarde.

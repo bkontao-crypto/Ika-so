@@ -1,0 +1,67 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { mkdtempSync, mkdirSync, writeFileSync, chmodSync, readFileSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { spawnSync } from "node:child_process";
+import { fileURLToPath } from "node:url";
+
+const script = fileURLToPath(new URL("../scripts/backup.sh", import.meta.url));
+const bash = spawnSync("bash", ["-n", script], { encoding: "utf8" });
+const hasBash = bash.error == null;
+
+test("backup.sh ne transmet jamais l'URL PostgreSQL aux commandes système", { skip: !hasBash }, () => {
+  const root = mkdtempSync(join(tmpdir(), "ika-backup-script-test-"));
+  try {
+    const bin = join(root, "bin");
+    mkdirSync(bin);
+    const calls = join(root, "calls.log");
+    const commands = {
+      pg_dump: `#!/bin/sh
+printf 'pg_dump %s\\n' "$*" >> "$BACKUP_TEST_CALLS"
+for arg in "$@"; do case "$arg" in --file=*) file=$(printf '%s' "$arg" | cut -d= -f2-); : > "$file";; esac; done
+`,
+      pg_restore: `#!/bin/sh
+printf 'pg_restore %s\\n' "$*" >> "$BACKUP_TEST_CALLS"
+exit 0
+`,
+      age: `#!/bin/sh
+printf 'age %s\\n' "$*" >> "$BACKUP_TEST_CALLS"
+while [ "$#" -gt 0 ]; do
+  if [ "$1" = "--output" ]; then shift; printf "encrypted-fixture" > "$1"; fi
+  shift
+done
+`,
+      sha256sum: `#!/bin/sh
+printf 'sha256-fixture  %s\\n' "$1"
+`,
+      rclone: `#!/bin/sh
+printf 'rclone %s PGPASSWORD=%s\\n' "$*" "\${PGPASSWORD-}" >> "$BACKUP_TEST_CALLS"
+exit 0
+`,
+    };
+    for (const [name, body] of Object.entries(commands)) {
+      const path = join(bin, name);
+      writeFileSync(path, body);
+      chmodSync(path, 0o700);
+    }
+    const env = {
+      ...process.env,
+      PATH: bin + ":" + process.env.PATH,
+      DATABASE_URL: "postgresql://test-user:test-password@database-test.example:5432/ika_so?sslmode=require",
+      BACKUP_REMOTE: "r2:ika-so-test/backups",
+      BACKUP_AGE_RECIPIENT: "age1testrecipient",
+      BACKUP_TEST_CALLS: calls,
+    };
+    const out = spawnSync("bash", [script], { env, encoding: "utf8" });
+    assert.equal(out.status, 0, [out.stderr, out.stdout, readFileSync(calls, "utf8")].filter(Boolean).join("\\n"));
+    assert.match(out.stdout, /SAUVEGARDE CHIFFRÉE ET VÉRIFIÉE/);
+    const log = readFileSync(calls, "utf8");
+    assert.doesNotMatch(log, /test-password|database-test\.example/);
+    assert.match(log, /pg_dump/);
+    assert.match(log, /rclone/);
+    assert.match(log, /PGPASSWORD=$/m);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});

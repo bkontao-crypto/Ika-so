@@ -53,13 +53,27 @@ if actual_db != expected_db:
     raise SystemExit("Refus : la base d'administration ne correspond pas à RESTORE_TEST_EXPECTED_DB.")
 PY
 
+# Décompose l'URL PostgreSQL sans la placer dans les arguments des processus.
+unset PGHOST PGPORT PGUSER PGPASSWORD PGDATABASE PGSSLMODE PGSSLROOTCERT PGSSLCERT PGSSLKEY PGPASSFILE
+eval "$(printf '%s' "$RESTORE_TEST_ADMIN_URL" | python3 -c '
+import shlex, sys
+from urllib.parse import urlsplit, unquote, parse_qs
+u = urlsplit(sys.stdin.read())
+if u.scheme not in ("postgres", "postgresql") or not u.hostname: raise SystemExit("URL PostgreSQL invalide.")
+q = parse_qs(u.query)
+v = {"PGHOST":u.hostname,"PGPORT":str(u.port or 5432),"PGUSER":unquote(u.username),"PGPASSWORD":unquote(u.password),"PGDATABASE":unquote(u.path.lstrip("/").split("/",1)[0])}
+for key in ("sslmode","sslrootcert","sslcert","sslkey"):
+    if q.get(key): v[{"sslmode":"PGSSLMODE","sslrootcert":"PGSSLROOTCERT","sslcert":"PGSSLCERT","sslkey":"PGSSLKEY"}[key]] = q[key][0]
+for k, value in v.items(): print("export " + k + "=" + shlex.quote(value))
+')"
+unset RESTORE_TEST_ADMIN_URL RESTORE_TEST_PRODUCTION_URL
 test -f "$archive" || { echo "Archive introuvable : $archive" >&2; exit 1; }
 test -f "$archive.sha256" || { echo "Fichier de contrôle SHA-256 absent : $archive.sha256" >&2; exit 1; }
 test -r "$BACKUP_AGE_IDENTITY" || { echo "Clé privée age illisible." >&2; exit 1; }
 
 # Vérifie aussi un marqueur posé dans le commentaire de la base d'administration.
 # À préparer uniquement sur l'instance jetable : COMMENT ON DATABASE postgres IS 'IKA_SO_RESTORE_TEST:<jeton-aléatoire>';
-identity="$(psql "$RESTORE_TEST_ADMIN_URL" -At -F '|' -v ON_ERROR_STOP=1 -c "SELECT current_database(), coalesce(shobj_description(oid, 'pg_database'), '') FROM pg_database WHERE datname = current_database()")"
+identity="$(psql -At -F '|' -v ON_ERROR_STOP=1 -c "SELECT current_database(), coalesce(shobj_description(oid, 'pg_database'), '') FROM pg_database WHERE datname = current_database()")"
 expected_identity="$RESTORE_TEST_EXPECTED_DB|$RESTORE_TEST_EXPECTED_MARKER"
 if [ "$identity" != "$expected_identity" ]; then
   echo "Refus : le nom ou le marqueur de la base PostgreSQL ne correspond pas à l'instance jetable attendue." >&2
@@ -79,7 +93,7 @@ tmpdb="ika_restore_test_$(date -u +%Y%m%d%H%M%S)_$$"
 target_created=0
 cleanup() {
   if [ "$target_created" -eq 1 ]; then
-    psql "$RESTORE_TEST_ADMIN_URL" -v ON_ERROR_STOP=1 -c "DROP DATABASE IF EXISTS \"$tmpdb\"" >/dev/null || echo "ATTENTION : suppression de la base temporaire $tmpdb à effectuer manuellement." >&2
+    psql -v ON_ERROR_STOP=1 -c "DROP DATABASE IF EXISTS \"$tmpdb\"" >/dev/null || echo "ATTENTION : suppression de la base temporaire $tmpdb à effectuer manuellement." >&2
   fi
   rm -rf "$tmpdir"
 }
@@ -89,24 +103,13 @@ raw="$tmpdir/restore.dump"
 age --decrypt --identity "$BACKUP_AGE_IDENTITY" --output "$raw" "$archive"
 pg_restore --list "$raw" >/dev/null
 
-# Le nom est généré localement et limité à [a-z0-9_]. L'URL cible conserve les paramètres TLS.
-target_url="$(python3 - "$RESTORE_TEST_ADMIN_URL" "$tmpdb" <<'PY'
-import sys
-from urllib.parse import urlsplit, urlunsplit
-source, database = sys.argv[1:]
-parts = urlsplit(source)
-if parts.scheme not in ("postgres", "postgresql") or not parts.netloc:
-    raise SystemExit("RESTORE_TEST_ADMIN_URL doit être une URL PostgreSQL postgres:// ou postgresql://")
-print(urlunsplit((parts.scheme, parts.netloc, "/" + database, parts.query, parts.fragment)))
-PY
-)"
-
-psql "$RESTORE_TEST_ADMIN_URL" -v ON_ERROR_STOP=1 -c "CREATE DATABASE \"$tmpdb\""
+# Le nom de base temporaire est généré localement ; les paramètres de connexion restent dans PG*.
+psql -v ON_ERROR_STOP=1 -c "CREATE DATABASE \"$tmpdb\""
 target_created=1
-pg_restore --exit-on-error --no-owner --no-privileges --dbname="$target_url" "$raw"
+PGDATABASE="$tmpdb" pg_restore --exit-on-error --no-owner --no-privileges --dbname="$tmpdb" "$raw"
 
 # Contrôle de schéma et volumes métier essentiels : utilisateurs, profils, annonces, justificatifs et fichiers.
-table_count="$(psql "$target_url" -At -v ON_ERROR_STOP=1 -c "SELECT count(*) FROM information_schema.tables WHERE table_schema = 'public' AND table_type = 'BASE TABLE'")"
+table_count="$(PGDATABASE="$tmpdb" psql -At -v ON_ERROR_STOP=1 -c "SELECT count(*) FROM information_schema.tables WHERE table_schema = 'public' AND table_type = 'BASE TABLE'")"
 case "$table_count" in
   ''|*[!0-9]*) echo "Nombre de tables illisible après restauration : $table_count" >&2; exit 1 ;;
 esac
@@ -114,7 +117,7 @@ if [ "$table_count" -lt 1 ]; then
   echo "Restauration incomplète : aucune table applicative trouvée." >&2
   exit 1
 fi
-core_counts="$(psql "$target_url" -At -F '|' -v ON_ERROR_STOP=1 -c "SELECT (SELECT count(*) FROM ika_users), (SELECT count(*) FROM ika_profiles), (SELECT count(*) FROM ika_listings), (SELECT count(*) FROM ika_proofs), (SELECT count(*) FROM stored_files)")"
+core_counts="$(PGDATABASE="$tmpdb" psql -At -F '|' -v ON_ERROR_STOP=1 -c "SELECT (SELECT count(*) FROM ika_users), (SELECT count(*) FROM ika_profiles), (SELECT count(*) FROM ika_listings), (SELECT count(*) FROM ika_proofs), (SELECT count(*) FROM stored_files)")"
 IFS='|' read -r users profiles listings proofs files <<< "$core_counts"
 for count in "$users" "$profiles" "$listings" "$proofs" "$files"; do
   case "$count" in ''|*[!0-9]*) echo "Volumes métier illisibles après restauration : $core_counts" >&2; exit 1 ;; esac
