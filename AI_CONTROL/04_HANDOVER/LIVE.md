@@ -62,3 +62,9 @@
 - Travail actif sur `audit/phase-0-staff-routes-2026-12-03`, PR #140 brouillon : renforcement du test d'inventaire et de garde des 215 routes ; séparation des droits de lecture du répertoire de comptes et de sanction ; tests et matrices documentaires actualisés.
 - `GET /staff/accounts` : ADMIN avec délégation `users` ou SUPERADMIN seulement ; `POST /staff/accounts/:id/status` : module `moderation`, permission `moderation.restrict`, hiérarchie des rangs vérifiée dans le service.
 - CI du dernier HEAD en cours ; ne pas déclarer validé avant succès. Recette navigateur/Android, état réel de MFA, migration 117 et restauration réelle non vérifiés. Aucun changement Render/Neon/production.
+
+
+## 03/12/2026 — Inventaire runtime corrigé
+- Le routeur enregistre 216 endpoints `/staff/*` : 95 GET, 90 POST, 29 PUT et 2 DELETE. Il y a 215 déclarations statiques ; la boucle d'export des connexions crée deux endpoints (CSV et PDF) depuis une seule déclaration GET.
+- Le test différencie désormais 216 endpoints dynamiques et 215 blocs statiques. Le contrôle de rôle des 216 endpoints reste ouvert au-delà des tests ciblés.
+- Travail actif : PR #140 en brouillon, branche `audit/phase-0-staff-routes-2026-12-03`. CI #2857 a échoué uniquement sur l'attente erronée de 215 endpoints dynamiques (216 observés) ; le test a été corrigé pour utiliser 216/215. Une nouvelle CI doit confirmer le HEAD corrigé.
