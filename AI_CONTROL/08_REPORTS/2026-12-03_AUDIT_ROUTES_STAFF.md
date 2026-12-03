@@ -98,7 +98,7 @@ ownerDelegations.accessFor exige maintenant ADMIN : MODERATOR reçoit 403 sur /s
 
 CI pull_request #3078, run 47185084636, sur le HEAD 0d563e6fd3b5eb721ffcac25f3f753ef12c0241f : npm ci réussi, npm run stamp-sw:check réussi, 901 tests réussis, 0 échec, 0 ignoré. Le test de route des pondérations a été renforcé pour vérifier qu'aucune erreur de route ne soit masquée par le mini-routeur et que le service soit réellement atteint.
 
-PR #140 reste en brouillon et n'est pas fusionnée. Migration 118 non exécutée ; aucune base de production, Render ou Neon consultés ; aucun secret lu ; aucun SMS ou paiement réel ; aucun déploiement ni opération de production.
+PR #140 est fusionnée dans `main` (commit `041db6d98b993d1c7e8d3d05d3beb9397db7e2cc`) ; CI post-fusion run #3117 réussie. Migration 120 non exécutée ; aucune base de production, Render ou Neon consultés ; aucun secret lu ; aucun SMS ou paiement réel ; aucun déploiement ni opération de production.
 
 ## 7. Prochaine séquence technique
 
@@ -141,7 +141,7 @@ Tests : service `owner-delegations-moderator.test.js` (accessFor refusé, gate m
 
 Constat : `ROLE_PERMISSIONS.ADMIN` héritait automatiquement des permissions administratives sensibles (`trust.agency_badge`, `trust.badge_remove`, `trust.blacklist`, `account.ban`, `audit.read`, `analytics.read`, `contenu.gerer`). Cela contredisait Option A, qui exige un octroi explicite.
 
-Correction préparée : `ROLE_PERMISSIONS.ADMIN` n'hérite plus que des permissions de modération de base ; les permissions administratives sensibles restent dans le catalogue et doivent être attribuées individuellement par SUPERADMIN. Les droits SUPERADMIN et les permissions financières non délégables restent inchangés. Migration additive `118_admin_permissions_explicit.sql` et rollback préparés ; aucune migration réelle exécutée.
+Correction préparée : `ROLE_PERMISSIONS.ADMIN` n'hérite plus que des permissions de modération de base ; les permissions administratives sensibles restent dans le catalogue et doivent être attribuées individuellement par SUPERADMIN. Les droits SUPERADMIN et les permissions financières non délégables restent inchangés. Migration additive `120_admin_permissions_explicit.sql` et rollback préparés ; aucune migration réelle exécutée.
 
 Contrôles complémentaires : `/staff/moderation-audit` et son export PDF exigent `audit.read` ; `/staff/rules` exige le module `rules` pour la lecture, tandis que `PUT /staff/rules` reste SUPERADMIN-only. Les alertes programmées utilisent un module `alerts` distinct de `moderation`.
 
@@ -164,3 +164,16 @@ Tests HTTP ajoutés : accès refusé si le module manque ; accès refusé si la 
 POST /staff/stats/weights appelle maintenant accounts.requirePermission(userId, "owner.stats") directement au niveau route, avant le limiteur et le service ; stats.setWeights conserve son propre contrôle. Le rôle ADMIN, même délégué sur report, ne peut pas modifier les pondérations. Le test HTTP vérifie USER/ADMIN refusés et SUPERADMIN autorisé, et exige que la route atteigne le service sans erreur masquée.
 
 Classification finale de la branche : 113 gardes explicites + 102 contrôles de service = 215 déclarations statiques, soit 216 endpoints runtime.
+
+
+## 8. Mise à jour du 03/12/2026 — TASK-025 après fusion de la PR #140
+
+- La PR #140 est fusionnée dans `main` ; le contrôle post-fusion `push #3117` est réussi. Aucune mise en production n'en découle.
+- L'audit service par service a identifié deux écarts supplémentaires :
+  1. `places.createZones` annonçait un ajout « tout ou rien » sans transaction. La validation et les insertions utilisent maintenant `db.transaction` ; un échec SQL au milieu annule le lot. Un test simule l'échec de la deuxième insertion et vérifie qu'aucun lot n'est validé.
+  2. Les six routes de gestion des partenaires n'exigeaient que la permission `contenu.gerer` au niveau service, sans la délégation Owner `partners`. Les routes exigent désormais `requireOwnerModule("partners")` et conservent le contrôle métier du service.
+- La matrice HTTP ciblée couvre désormais les cas sans module, permission seule, module seul, module + permission, USER, MODERATOR et SUPERADMIN.
+- Répartition après correction : **119 déclarations à garde explicite + 96 déclarations à garde service = 215 déclarations statiques**, soit 216 endpoints runtime.
+- CI du code TASK-025 : run #3128, HEAD `780668bfb8b39a548e1423e2bfbcb00abf9d64e7` : **913 tests réussis, 0 échec, 0 ignoré** ; installation `npm ci` et contrôle `stamp-sw:check` réussis.
+- Limite : la revue exhaustive des 96 contrôles au niveau service et les tests positifs/négatifs de chacun des 216 endpoints restent ouverts. Les contrôles Render/Neon, la recette navigateur/Android et la restauration sur base jetable ne sont pas effectués.
+- Aucun déploiement, aucune migration réelle, aucune fusion de TASK-025, aucun accès de production ou secret.
