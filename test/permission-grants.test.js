@@ -95,7 +95,7 @@ test("attribution : refus des octrois interdits ou mal formés", { skip }, async
     assert.equal(await g({ userId: ids.boss2 }), "400:La cible doit être un administrateur ou un modérateur.");
     assert.equal(await g({ userId: "inconnu" }), "404:Compte introuvable.");
     assert.equal(await g({ userId: ids.boss }), "403:Nul ne peut s'accorder une permission.");
-    assert.equal(await g({ userId: ids.adm, permission: "contenu.gerer" }), "400:Son rôle lui donne déjà cette permission.");
+    assert.equal(await g({ userId: ids.adm, permission: "moderation.review" }), "400:Son rôle lui donne déjà cette permission.");
     for (const days of [0, -1, 366, 1.5, "abc"]) assert.match(await g({ days }), /^400:Durée invalide/, `days=${days}`);
     assert.equal((await db.query("select count(*)::int as n from ika_user_permissions where user_id = any($1)", [Object.values(ids)]))[0].n, 0, "rien n'a été enregistré");
   } finally { await cleanup(); }
@@ -121,7 +121,7 @@ test("session : permissions effectives selon le rôle ; vide pour un compte ordi
     const mod = (await accounts.me(ids.mod)).permissions;
     assert.ok(mod.includes("moderation.review") && !mod.includes("contenu.gerer"));
     const adm = (await accounts.me(ids.adm)).permissions;
-    assert.ok(adm.includes("contenu.gerer") && !adm.includes("offres.tarifs") && !adm.includes("owner.stats"));
+    assert.ok(!adm.includes("contenu.gerer") && !adm.includes("offres.tarifs") && !adm.includes("owner.stats"));
     assert.deepEqual([...(await accounts.me(ids.boss)).permissions].sort(), [...ALL_PERMISSIONS].sort());
   } finally { await cleanup(); }
 });
