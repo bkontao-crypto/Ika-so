@@ -24,8 +24,21 @@ publish="$tmpdir/publish"
 mkdir -m 700 "$publish"
 encrypted="$publish/$name"
 
+# Décompose DATABASE_URL dans les variables libpq : le secret ne passe pas dans les arguments de pg_dump.
+eval "$(printf '%s' "$DATABASE_URL" | python3 -c '
+import shlex, sys
+from urllib.parse import urlsplit, unquote, parse_qs
+u = urlsplit(sys.stdin.read())
+if u.scheme not in ("postgres", "postgresql") or not u.hostname: raise SystemExit("DATABASE_URL PostgreSQL invalide.")
+q = parse_qs(u.query)
+v = {"PGHOST":u.hostname,"PGPORT":str(u.port or 5432),"PGUSER":unquote(u.username),"PGPASSWORD":unquote(u.password),"PGDATABASE":unquote(u.path.lstrip("/").split("/",1)[0])}
+for key in ("sslmode","sslrootcert","sslcert","sslkey"):
+    if q.get(key): v[{"sslmode":"PGSSLMODE","sslrootcert":"PGSSLROOTCERT","sslcert":"PGSSLCERT","sslkey":"PGSSLKEY"}[key]] = q[key][0]
+for k, value in v.items(): print("export " + k + "=" + shlex.quote(value))
+')"
+unset DATABASE_URL
 # pg_dump produit un format custom ; aucun fichier non chiffré ne quitte le répertoire temporaire.
-pg_dump --format=custom --no-owner --no-privileges --dbname="$DATABASE_URL" --file="$raw"
+pg_dump --format=custom --no-owner --no-privileges --file="$raw"
 pg_restore --list "$raw" >/dev/null
 age --recipient "$BACKUP_AGE_RECIPIENT" --output "$encrypted" "$raw"
 test -s "$encrypted"
