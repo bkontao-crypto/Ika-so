@@ -181,3 +181,13 @@ Base historique : `main`
 - Test ajouté : vérifie que les arguments enregistrés des commandes de restauration ne contiennent ni le mot de passe de test ni l'hôte de connexion.
 - CI à confirmer ; aucune sauvegarde ni restauration réelle exécutée. La validation reste sur fixtures simulées et pipeline CI.
 - Aucun secret réel, aucune base Render/Neon/production consultée ou modifiée ; aucune fusion ni aucun déploiement.
+
+
+## Synchronisation — PR #145 et nouveau contrôle de restauration (03/12/2026)
+- PR #145 — protection des URL PostgreSQL dans les scripts de sauvegarde/restauration : fusionnée par le propriétaire le 03/12/2026 à 22:39:54 UTC ; merge commit `78d6c43d03487b2a104f5424c72bbbb9cd14eb8b`.
+- CI du HEAD de PR #145 : 923 tests réussis, 0 échec ; contrôle `stamp-sw:check` réussi. CI du commit de fusion #47219730678 : 923 tests réussis, 0 échec ; contrôle `stamp-sw:check` réussi.
+- Revue post-fusion : détection d'une propagation inutile des variables PG* vers `age`, `sha256sum` et `pg_restore --list` dans `restore-check.sh`.
+- Correction isolée sur la branche `audit/task-025-restore-env-isolation-2026-12-03`, PR #146 en brouillon ; CI en cours au dernier contrôle.
+- Les variables PG* sont maintenant retirées pour les utilitaires non connectés ; elles restent uniquement pour `psql` et le `pg_restore` qui doit se connecter à la base temporaire.
+- Aucune sauvegarde/restauration réelle effectuée ; aucun secret réel ni environnement Render/Neon/production consulté ou modifié ; aucun déploiement.
+- Suite : attendre CI #146, poursuivre les tests de restauration isolée et compléter la revue des volumes/objets sauvegardés. Le propriétaire garde la fusion et le déploiement.

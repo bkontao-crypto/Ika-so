@@ -30,9 +30,16 @@ case "$*" in
   *"SELECT (SELECT count(*) FROM ika_users"*) echo "2|2|1|1|3" ;;
 esac
 `,
-    pg_restore: "#!/bin/sh\nexit 0\n",
-    sha256sum: "#!/bin/sh\nexit 0\n",
+    pg_restore: `#!/bin/sh
+printf 'pg_restore args=%s PGPASSWORD=%s\\n' "$*" "\${PGPASSWORD-}" >> "$RESTORE_TEST_CALLS"
+exit 0
+`,
+    sha256sum: `#!/bin/sh
+printf 'sha256sum PGPASSWORD=%s\\n' "\${PGPASSWORD-}" >> "$RESTORE_TEST_CALLS"
+exit 0
+`,
     age: `#!/bin/sh
+printf 'age PGPASSWORD=%s\\n' "\${PGPASSWORD-}" >> "$RESTORE_TEST_CALLS"
 while [ "$#" -gt 0 ]; do
   if [ "$1" = "--output" ]; then shift; : > "$1"; fi
   shift
@@ -107,7 +114,14 @@ test("restore-check.sh restaure dans une base temporaire et affiche les volumes 
     assert.match(out.stdout, /Fichiers stockés : 3/);
     const calls = readFileSync(f.calls, "utf8");
     assert.match(calls, /CREATE DATABASE/);
-    assert.doesNotMatch(calls, /test-password|restore-test\.example/);
+    const nonPostgresCalls = calls.split("\n").filter((line) =>
+      line.startsWith("sha256sum ") || line.startsWith("age ") || line.startsWith("pg_restore args=--list ")
+    ).join("\n");
+    assert.doesNotMatch(nonPostgresCalls, /test-password|restore-test\\.example/);
     assert.match(calls, /DROP DATABASE IF EXISTS/);
+    assert.match(calls, /age PGPASSWORD=$/m);
+    assert.match(calls, /sha256sum PGPASSWORD=$/m);
+    assert.match(calls, /pg_restore args=--list .*PGPASSWORD=$/m);
+    assert.match(calls, /pg_restore args=--exit-on-error .*PGPASSWORD=test-password$/m);
   } finally { rmSync(f.root, { recursive: true, force: true }); }
 });

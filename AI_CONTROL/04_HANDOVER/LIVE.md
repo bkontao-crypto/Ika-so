@@ -33,3 +33,12 @@
 - Test de régression ajouté pour vérifier l'absence du mot de passe et de l'hôte dans les arguments des commandes simulées.
 - CI en attente de validation. Les scripts n'ont pas été exécutés sur une base réelle ; aucune connexion de production n'a été effectuée.
 - Étape restante : vérifier les tests CI, puis poursuivre la revue des volumes restaurés et des autres flux de sauvegarde.
+
+
+## Mise à jour de relais — sauvegardes et restauration (03/12/2026)
+- PR #145 fusionnée par le propriétaire : merge commit `78d6c43d03487b2a104f5424c72bbbb9cd14eb8b`.
+- Validation sur le HEAD PR #145 et sur le commit de fusion : `npm ci`, `stamp-sw:check` et `npm test` réussis ; 923 tests, 0 échec.
+- Nouvelle anomalie trouvée en revue : les variables PG* restaient présentes dans l'environnement des utilitaires de chiffrement/vérification de restauration.
+- Correction en cours : branche `audit/task-025-restore-env-isolation-2026-12-03`, PR #146 en brouillon. CI push et pull_request en cours au dernier contrôle.
+- Aucun test de restauration réelle, aucun accès base de production, aucun secret consulté, aucun déploiement effectué.
+- Prochaine étape : confirmer les deux CI de la PR #146, puis poursuivre l'audit des sauvegardes et contrôles de volumes métier sur une instance jetable uniquement après autorisation adaptée.
