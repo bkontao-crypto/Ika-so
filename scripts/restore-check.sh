@@ -34,12 +34,12 @@ admin_url="$RESTORE_TEST_ADMIN_URL"
 production_url="$RESTORE_TEST_PRODUCTION_URL"
 export -n admin_url production_url
 unset RESTORE_TEST_ADMIN_URL RESTORE_TEST_PRODUCTION_URL
-printf '%s\\0%s\\0' "$admin_url" "$production_url" | python3 -c '
+printf '%s\0%s\0' "$admin_url" "$production_url" | python3 -c '
 import socket
 import sys
 from urllib.parse import urlsplit, unquote
 
-values = sys.stdin.buffer.read().split(b"\\0")
+values = sys.stdin.buffer.read().split(b"\0")
 if len(values) < 3 or not values[0] or not values[1]:
     raise SystemExit("Refus : les URL PostgreSQL de test et de production sont incomplètes.")
 
