@@ -85,3 +85,11 @@
 - `accessFor` exige désormais ADMIN : MODERATOR ne peut plus charger le shell Owner Center ; ses routes de modération restent autorisées uniquement par `gate(moderation)`.
 - Les permissions administratives sensibles sont retirées des droits hérités ADMIN et deviennent des octrois explicites ; migration 118 et rollback préparés, non exécutés en réel.
 - Modules hors Owner Center : `alerts` séparé de `moderation` et `rules` (lecture) délégables à ADMIN ; édition des plans d'alertes et des règles réservée au SUPERADMIN.
+
+
+## 03/12/2026 — état courant de la branche Phase 0
+- Option A appliquée au code : permissions ADMIN sensibles désormais explicites, migration 118 préparée + rollback, non exécutée.
+- MODERATOR refusé sur le shell Owner Center ; routes de modération conservées via `moderation` hors shell.
+- Modules `alerts` et `rules` distincts ; journal d'audit exige `audit.read`; lecture des conditions officielles exige `rules`.
+- Preuves : accès Moderator via moderation, accès Admin via trust ; pièces AGENCE filtrées sans `trust.agency_badge`.
+- Inventaire : 91 gardes explicites + 124 contrôles service (215 statiques, 216 runtime). PR #140 draft ; HEAD `294d8bafb2a1e3d418f20dc005cb3eef3f3caf70`; CI #2992 en cours et #2993 queued.
