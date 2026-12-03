@@ -30,7 +30,7 @@ L'extraction du routeur `server/routes/index.js` recense 216 endpoints `/staff/*
 | DELETE | 2 |
 | **Total runtime** | **216** |
 
-Répartition après la correction des API statistiques : 81 déclarations comportent une garde explicite (`requireOwnerGate`, `requireOwnerModule`, `requirePermission` ou `requireStaff`) ; 134 déclarations vérifient la session dans le routeur puis confient la permission métier au service appelé. La boucle CSV/PDF ajoute un endpoint runtime dans la seconde catégorie. Cette classification décrit la structure du code, pas une preuve d'autorisation positive/négative pour chaque rôle.
+Répartition après la correction des API statistiques : 84 déclarations comportent une garde explicite (`requireOwnerGate`, `requireOwnerModule`, `requirePermission` ou `requireStaff`) ; 131 déclarations vérifient la session dans le routeur puis confient la permission métier au service appelé. La boucle CSV/PDF ajoute un endpoint runtime dans la seconde catégorie. Cette classification décrit la structure du code, pas une preuve d'autorisation positive/négative pour chaque rôle.
 
 ## 3. Vérifications et corrections réalisées sur la branche
 
@@ -119,3 +119,12 @@ Les routes GET `/staff/stats/overview`, `/rankings`, `/advertisers/:id` et `/com
 Correction préparée : les quatre routes exigent maintenant `requireOwnerModule(req, "report")` avant le service. Les services conservent `analytics.read`. `POST /staff/stats/weights` conserve `owner.stats`, qui est SUPERADMIN-only et non délégable.
 
 Tests HTTP : USER, MODERATOR et ADMIN sans délégation refusés ; ADMIN avec `report` et SUPERADMIN autorisés ; ADMIN avec ou sans `report` refusé sur les pondérations ; SUPERADMIN autorisé.
+
+
+## 3.5 Séparation des alertes programmées et de la modération
+
+Constat : `/staff/alerts`, `/staff/alerts/:id/suspend` et `/staff/boost-plans` n'avaient aucune délégation Owner au niveau routeur ; les services exigeaient seulement le rang ADMIN. Tous les ADMIN pouvaient donc consulter/suspendre les alertes et lire les plans sans délégation.
+
+Correction préparée : création du module délégable distinct `alerts`, séparé du module `moderation` ; ajout au catalogue de délégation et au mapping UI ; les trois routes exigent maintenant `requireOwnerModule("alerts")`. Le service conserve le rang ADMIN minimum. `PUT /staff/boost-plans/:id` reste SUPERADMIN-only dans le service.
+
+Tests HTTP : USER, MODERATOR, ADMIN sans délégation et ADMIN avec seule délégation `moderation` refusés ; ADMIN avec `alerts` et SUPERADMIN autorisés ; modification des formules globales réservée au SUPERADMIN.
