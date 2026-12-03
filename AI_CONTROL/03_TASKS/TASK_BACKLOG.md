@@ -111,3 +111,10 @@ Source : `ETAT_REPRISE_AGENT.md`, section 3 (points ouverts de la Phase 4, de la
 - Commit `c528bad3f85f9e4cb749c7992699080eaa56162a` : push #2762 et pull_request #2763 réussis.
 - `npm ci` et `npm run stamp-sw:check` réussis ; **885 tests passés, 0 échec** sur chaque workflow.
 - P0-05 Option C : tests ciblés passent ; P0-19 : couverture HTTP ciblée passe. La matrice exhaustive de 215 routes, la recette navigateur/Android et les autres points P0 ouverts ne sont pas clos.
+
+
+## Synchronisation du registre — 03/12/2026
+- **PR #134 — corrections P0 sécurité et règle Agence Option C : FUSIONNÉE** dans `main` le 03/12/2026 à 12:22:03 UTC, commit `c9fbe42fb85378f72c1b478e2a210b2087142fca`. CI post-fusion push #2842 : succès. La fusion a été réalisée depuis GitHub par le propriétaire, pas par cette intervention.
+- **PR #137 — icônes de récupération de mot de passe : FUSIONNÉE** le 03/12/2026 à 03:16:57 UTC, commit `ac44786c61ed71fee3a85ab8eaae0b39254aec99`.
+- La fusion des correctifs P0 ne clôt pas les recettes restantes : matrice exhaustive des 215 routes staff, revue des Superadmin historiques, contrôle opérationnel de MFA_ENCRYPTION_KEY, restauration réelle sur instance jetable, recette navigateur/Android, validation APDP/juridique et vérification de la migration 117 en environnement cible. Aucun de ces points n'est déclaré validé par la seule réussite CI.
+- Les statuts plus anciens indiquant PR #134 « en brouillon » ou « non fusionnée » sont historiques et supersédés par cette entrée datée.
