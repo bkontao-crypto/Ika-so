@@ -1,3 +1,12 @@
+## Mise à jour du 3 décembre 2026 — TASK-019 : séparation Particulier/Professionnel et rôle métier
+- Décision explicite du propriétaire : type de compte distinct du rôle métier ; types Particulier/Professionnel ; rôles Acheteur, Locataire, Propriétaire, Agence immobilière, Agent immobilier et Démarcheur mandaté.
+- Travail engagé sur la branche `feature/task-019-type-compte`, PR #138 ouverte vers `main` (non fusionnée). La branche comprend déjà la migration 118 et les correctifs de la catégorie commerciale ; l'extension utilise une migration additive 119.
+- Protection anti-régression : `account_type` (CLIENT/OWNER/AGENCY) conserve son usage commercial ; nouveaux champs `account_kind` et `marketplace_role` pour la déclaration ; aucune permission ou autorisation de publication n'est accordée par la déclaration.
+- Code ajouté/modifié : `server/lib/account-kind.js`, `server/services/accounts.js`, `public/js/pages/login.js`, migration 119 et rollback ; tests unitaires et PostgreSQL ajoutés/actualisés.
+- Règles de parcours : Acheteur/Locataire restent utilisateurs ; Propriétaire/Agent/Démarcheur passent par la demande individuelle existante ; Agence par la demande agence ; l'approbation d'annonceur reste le contrôle d'accès.
+- Tests : CI run 47081440051 sur HEAD `4756022e851339485b28445ff143fc6b3bfc5001` en cours au moment de la mise à jour. Résultat complet et empreinte Service Worker à confirmer ; ne pas considérer TASK-019 comme validée avant le CI final.
+- Aucun merge, déploiement, migration réelle, accès/changement Neon ou Render, SMS réel ni activation commerciale.
+
 # Ika So — Suivi du projet
 
 ## Mise à jour du 2 décembre 2026 — Audit Phase 0 approfondi, délégations et sécurité
