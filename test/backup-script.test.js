@@ -57,7 +57,7 @@ exit 0
     assert.equal(out.status, 0, out.stderr + out.stdout);
     assert.match(out.stdout, /SAUVEGARDE CHIFFRÉE ET VÉRIFIÉE/);
     const log = readFileSync(calls, "utf8");
-    assert.doesNotMatch(log, /test-password|database-test\\.example/);
+    assert.doesNotMatch(log, /test-password|database-test\.example/);
     assert.match(log, /pg_dump/);
     assert.match(log, /rclone/);
     assert.match(log, /PGPASSWORD=$/m);
