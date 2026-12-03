@@ -1,12 +1,12 @@
 # Carte de relais — IKA SÔ
 
-- Statut : TASK-023 / corrections P0 — EN COURS, PR #134 en brouillon.
+- Statut actualisé au 03/12/2026 : TASK-023 / corrections P0 — PR #134 FUSIONNÉE dans `main` le 03/12/2026 à 12:22:03 UTC (merge `c9fbe42fb85378f72c1b478e2a210b2087142fca`), CI post-fusion push #2842 réussie. Recettes externes et contrôles restants non clos.
 - Option C Agence : statut professionnel uniquement après approbation de la dernière demande et acceptation du justificatif le plus récent, contrôlées côté serveur.
 - Corrections P0 : cloisonnement Premium/Badge Étoile, permissions financières non délégables, protection slots Superadmin, MFA fail-closed, restauration protégée, migration 117 préparée mais non exécutée.
 - P0-05 : double validation appliquée aux abonnements, avantages, imports, contacts, profils publics, statistiques, centre Premium et annuaire. La suspension de l'ancienne preuve lors d'un nouveau dépôt RCCM est une mesure conservatoire en attente d'arbitrage propriétaire avant fusion.
 - Mon profil affiche maintenant le vrai état Agence (déclarée, pièces attendues, demande en cours, refusée, vérifiée) et ne présente plus le titre « Agence vérifiée » à un compte non vérifié.
 - Routes de modération comptes alignées sur le module moderation ; tests HTTP couvrent USER, MODERATOR, ADMIN sans délégation, ADMIN délégué et SUPERADMIN.
-- Branche : fix/p0-security-2026-12-02 ; PR #134 : https://github.com/bkontao-crypto/Ika-so/pull/134.
+- Branche fusionnée : `fix/p0-security-2026-12-02` ; PR #134 : https://github.com/bkontao-crypto/Ika-so/pull/134.
 - Dernier commit code : 3b21fca2743f761d9e9b28c3fdc00c83c10b4798. Le service worker a été restampé après le changement de account.js : ika-so-46503ffc6d. Une nouvelle CI doit confirmer stamp-sw:check et npm test sur le head courant.
 - Restent ouverts : matrice HTTP exhaustive des 215 routes staff ; revue des Superadmin historiques ; contrôle opérationnel MFA_ENCRYPTION_KEY sans lecture de secret ; APDP P0-07 ; restauration réelle sur instance jetable ; recette navigateur/Android.
 - Garde-fous : aucune fusion, aucun déploiement, aucune migration réelle, aucun accès/changement Neon, Render ou production. L'utilisateur conserve la fusion et le déploiement.
@@ -47,3 +47,10 @@
 - `whatsapp.listTemplates()` ajoutée (API Meta `{WABA}/message_templates`) ; nouvelle variable d'environnement facultative `WHATSAPP_BUSINESS_ACCOUNT_ID` (sans elle : 503 explicite, rien ne plante).
 - `notifier.notify()` inexistante : rappels/nouveaux leads CRM et paiement confirmé passent par `engagement.notify` (notification interne) + e-mail si la personne l'a activé (types CRM_LEAD, PAYMENT) ; jamais de SMS ni WhatsApp (décision du propriétaire : gratuit seulement). Le bloc paiement ne s'exécutait jamais (mauvais format de résultat) ; il s'appuie maintenant sur `paidPayment`.
 - Inclut le correctif `listings.get` (commit cherry-pické). Test permanent `routes-methodes-services.test.js` (méthodes de services existantes). 77 tests ciblés OK ; suite complète : CI. Non fusionné, non déployé.
+
+
+## Synchronisation GitHub — 03/12/2026
+- PR #134 fusionnée dans `main` : commit `c9fbe42fb85378f72c1b478e2a210b2087142fca`, 12:22:03 UTC. CI post-fusion push #2842 : `success`.
+- PR #137 fusionnée : commit `ac44786c61ed71fee3a85ab8eaae0b39254aec99`, 03:16:57 UTC.
+- La migration 117, la configuration Render/Neon, la présence opérationnelle de `MFA_ENCRYPTION_KEY`, la recette navigateur/Android, la matrice exhaustive des 215 routes, le contrôle des Superadmin historiques, la validation APDP/juridique et le cycle de restauration réel sur instance jetable restent à contrôler séparément. Aucune de ces opérations n'est déclarée réalisée.
+- Les paragraphes historiques indiquant PR #134 « en brouillon » décrivent l'état antérieur à sa fusion et ne constituent plus le statut courant.
