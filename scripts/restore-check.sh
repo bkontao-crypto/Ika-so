@@ -68,6 +68,8 @@ def resolved_endpoints(parts, port, name):
 
 test_parts, test_port = parse_url("RESTORE_TEST_ADMIN_URL", values[0])
 production_parts, production_port = parse_url("RESTORE_TEST_PRODUCTION_URL", values[1])
+if production_parts.username is not None or production_parts.password is not None:
+    raise SystemExit("Refus : RESTORE_TEST_PRODUCTION_URL doit être sans identifiants (nom d'hôte et port uniquement).")
 actual_db = unquote(test_parts.path.lstrip("/").split("/", 1)[0])
 expected_host = os.environ["RESTORE_TEST_EXPECTED_HOST"]
 expected_db = os.environ["RESTORE_TEST_EXPECTED_DB"]
