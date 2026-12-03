@@ -22,7 +22,7 @@ const router = buildRoutes({ services, config: {}, limiter: () => {}, logger: { 
 const staffRoutes = router.routes.filter((r) => r.path.startsWith("/staff/"));
 
 test("il existe des routes /staff/* à contrôler", () => {
-  assert.equal(staffRoutes.length, 215, `nombre de routes /staff/* inattendu : ${staffRoutes.length}`);
+  assert.equal(staffRoutes.length, 216, `nombre de routes /staff/* enregistrées inattendu : ${staffRoutes.length}`);
 });
 
 test("sans connexion, aucune route /staff/* n'atteint un service : toutes répondent 401", async () => {
