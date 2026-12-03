@@ -27,7 +27,7 @@ import { LEGAL_VERSION } from "../lib/legal.js";
 import { CONSENT_TEXT_VERSION } from "./analytics.js";
 import { ROLE_PERMISSIONS, ALL_PERMISSIONS, can } from "../lib/permissions.js";
 import { brand } from "../lib/brand.js";
-import { normalizeAccountIdentity } from "../lib/account-kind.js";
+import { ACCOUNT_KINDS, MARKETPLACE_ROLES, normalizeAccountIdentity } from "../lib/account-kind.js";
 
 const SESSION_DAYS = 30;
 const RESET_MINUTES = 30;
@@ -245,7 +245,9 @@ export function createAccounts(ctx) {
       const cleanEmail = String(email ?? "").trim().toLowerCase() || null;
       const cleanUsername = String(username ?? "").trim().replace(/^@/, "").toLowerCase() || null;
       const pass = String(password ?? "");
+      if (accountKind !== undefined && !ACCOUNT_KINDS.includes(accountKind)) throw badRequest("Type de compte invalide.");
       const accountIdentity = normalizeAccountIdentity(accountKind, marketplaceRole);
+      if (marketplaceRole !== undefined && !MARKETPLACE_ROLES[accountIdentity.accountKind].includes(marketplaceRole)) throw badRequest("Le rôle choisi ne correspond pas au type de compte.");
       if (cleanName.length < 2) throw badRequest("Indiquez votre nom.");
       if (!cleanEmail && !cleanUsername) throw badRequest("Indiquez un @identifiant ou une adresse e-mail.");
       if (cleanUsername && !/^[a-z0-9_]{3,24}$/.test(cleanUsername)) throw badRequest("L'identifiant doit contenir de 3 à 24 caractères : lettres, chiffres ou _.");
