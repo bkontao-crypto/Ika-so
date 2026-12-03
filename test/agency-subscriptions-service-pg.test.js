@@ -29,7 +29,8 @@ test("TASK-016 : achat agence, prix mensuel × mois, avantages figés et transit
     });
     const { user: staff } = await register("superadmin");
     const { user: agency } = await register("agence");
-    await db.query("update ika_profiles set display_role = 'Agence immobilière' where user_id = $1", [agency.id]);
+    // TASK-019 : la catégorie Agence vient du type réel du compte (account_type), plus du seul libellé affiché.
+    await db.query("update ika_profiles set display_role = 'Agence immobilière', account_type = 'AGENCY' where user_id = $1", [agency.id]);
 
     await services.monetization.setGlobal(staff.id, { enabled: true, confirm: true });
     await services.monetization.setModule(staff.id, "SUBSCRIPTIONS", { enabled: true, confirm: true });

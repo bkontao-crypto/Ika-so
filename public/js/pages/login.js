@@ -115,7 +115,6 @@ export async function loginPage() {
   let working = false;
   let usernameManuallyEdited = false;
   let registrationTarget = "";
-  let registrationDisplayRole = "";
   let resendAt = 0;
   let resendTimer = 0;
   const root = h("div", { class: "ika-auth-page" });
@@ -305,7 +304,7 @@ export async function loginPage() {
         required: true, onInput: () => { usernameManuallyEdited = true; }
       });
       const applyUsernameSuggestion = (fullName, manual = true) => {
-        const base = String(fullName || "").normalize("NFD").replace(/[̀-ͯ]/g, "")
+        const base = String(fullName || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "")
           .toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_+|_+$/g, "").slice(0, 18);
         const suffixes = ["_bko", "_ml", "_immo", "223", "_pro"];
         const samples = ["moussa_bko", "aminata_ml", "ibrahim_immo", "fatoumata223", "sekou_bamako"];
@@ -367,12 +366,11 @@ export async function loginPage() {
           // Conserver un choix de confidentialité déjà valide ; sans choix, refuser toutes les catégories facultatives.
           if (!readConsent()) saveConsent([]);
           let body = { name, username, email: email || null, password: passwordValue, acceptTerms: true, dataConsent: "essential" };
+          // TASK-019 : le type choisi oriente seulement la redirection après le code OTP.
+          // Le type réel du compte n'est donné que par l'équipe, à l'approbation de la demande « Devenir annonceur ».
           registrationTarget = selectedAccountType === "AGENCY"
             ? "/devenir-annonceur?type=agence"
             : selectedAccountType === "OWNER" ? "/devenir-annonceur?type=particulier" : "";
-          registrationDisplayRole = selectedAccountType === "AGENCY"
-            ? "Agence immobilière"
-            : selectedAccountType === "OWNER" ? "Propriétaire direct" : "";
           const ref = pendingReferral();
           if (ref) body = { ...body, referralCode: ref, referralOrigin: "LINK" };
           await api("/auth/register", { method: "POST", body });
@@ -411,7 +409,7 @@ export async function loginPage() {
     try {
       const result = await api("/me/otp", {
         method: "POST",
-        body: { phone: otpPhone, ...(registrationDisplayRole ? { displayRole: registrationDisplayRole } : {}) }
+        body: { phone: otpPhone }
       });
       otpDemoHint = result.demo ? String(result.hint ?? "") : "";
       otpMessage = result.message ?? (result.demo ? "Mode démonstration : aucun SMS réel n'a été envoyé." : "Code envoyé par SMS.");

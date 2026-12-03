@@ -90,7 +90,11 @@ test("contrôle des produits du catalogue", () => {
 test("catégories de comptes, dont « Propriétaire professionnel »", () => {
   assert.deepEqual(resolveCategories({}), ["STANDARD"]);
   assert.deepEqual(resolveCategories({ advertiser: true }), ["ADVERTISER"]);
-  assert.deepEqual(resolveCategories({ displayRole: "Agence immobilière", advertiser: true }), ["AGENCY"]);
+  // TASK-019 : la catégorie Agence vient du type réel du compte (account_type), pas du libellé affiché.
+  assert.deepEqual(resolveCategories({ accountType: "AGENCY", advertiser: true }), ["AGENCY"]);
+  assert.deepEqual(resolveCategories({ displayRole: "Agence immobilière", advertiser: true }), ["ADVERTISER"], "le libellé seul ne donne plus la catégorie Agence");
+  assert.deepEqual(resolveCategories({ displayRole: "Agence immobilière" }), ["STANDARD"], "libellé sans demande approuvée : compte standard");
+  assert.deepEqual(resolveCategories({ accountType: "OWNER", advertiser: true }), ["ADVERTISER"], "le type Propriétaire n'ouvre pas la catégorie Agence");
   assert.deepEqual(resolveCategories({ displayRole: PRO_OWNER_ROLE, advertiser: true }), ["PRO_OWNER"]);
   assert.deepEqual(resolveCategories({ displayRole: "Démarcheur mandaté", advertiser: true }), ["ADVERTISER"]);
   assert.deepEqual(resolveCategories({ premiumUntil: "2027-01-01", staffRole: "ADMIN" }, NOW), ["STANDARD", "PREMIUM", "ADMIN"]);

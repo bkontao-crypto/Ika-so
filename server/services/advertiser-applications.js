@@ -201,15 +201,20 @@ export function createAdvertiserApplications({ db, accounts, notify = null, onAp
       const cleanNote = String(note ?? "").trim().slice(0, 500);
       if (action !== "APPROVE" && !cleanNote) throw badRequest("Un motif est obligatoire pour refuser ou demander des informations.");
       const newStatus = decision.status;
-      await db.query(
-        `update ika_advertiser_applications set status = $1, admin_note = $2, reviewed_by = $3, reviewed_at = now(), updated_at = now(),
-           documents_expire_at = case when $1 in ('APPROVED', 'REJECTED') and documents <> '[]'::jsonb then now() + interval '${DOCUMENT_RETENTION_YEARS} year' else null end
-         where id = $4`,
-        [newStatus, cleanNote || null, userId, applicationId]
-      );
-      if (action === "APPROVE") {
-        await db.query("update ika_profiles set display_role = $1 where user_id = $2", [app.display_role_requested || "Propriétaire direct", app.user_id]);
-      }
+      // TASK-019 : le type réel du compte (account_type) n'est posé qu'à l'approbation, avec la décision et dans la même transaction.
+      // Demande d'agence -> AGENCY ; toute autre demande approuvée -> OWNER. Le libellé affiché (display_role) ne suffit plus à donner le type Agence.
+      const accountType = app.type === "AGENCE" ? "AGENCY" : "OWNER";
+      await db.transaction(async (tx) => {
+        await tx.query(
+          `update ika_advertiser_applications set status = $1, admin_note = $2, reviewed_by = $3, reviewed_at = now(), updated_at = now(),
+             documents_expire_at = case when $1 in ('APPROVED', 'REJECTED') and documents <> '[]'::jsonb then now() + interval '${DOCUMENT_RETENTION_YEARS} year' else null end
+           where id = $4`,
+          [newStatus, cleanNote || null, userId, applicationId]
+        );
+        if (action === "APPROVE") {
+          await tx.query("update ika_profiles set display_role = $1, account_type = $3 where user_id = $2", [app.display_role_requested || "Propriétaire direct", app.user_id, accountType]);
+        }
+      });
       if (action === "NEED_INFO") await db.query("insert into ika_advertiser_app_messages (id, application_id, author_id, side, body) values ($1, $2, $3, 'STAFF', $4)", [`am_${randomUUID()}`, applicationId, userId, cleanNote]);
       await accounts.audit(userId, "ADVERTISER_APPLICATION_" + action, null, `${app.user_id} -> ${newStatus}`);
       if (action === "APPROVE") await onApproved?.(app);
