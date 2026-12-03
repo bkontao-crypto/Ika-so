@@ -6,9 +6,9 @@ Source : `server/routes/index.js`
 
 ## Objet et limites
 
-Cette extraction recense les 81 déclarations de routes `/staff/*` dont le bloc contient explicitement `requireOwnerGate`, `requireOwnerModule`, `requirePermission` ou `requireStaff`. Les gardes de service supplémentaires ne sont pas toutes représentées dans la colonne garde. La présence d'une garde de route ne prouve pas que le service applique le bon niveau de droit ; les services doivent être vérifiés séparément.
+Cette extraction recense les 84 déclarations de routes `/staff/*` dont le bloc contient explicitement `requireOwnerGate`, `requireOwnerModule`, `requirePermission` ou `requireStaff`. Les gardes de service supplémentaires ne sont pas toutes représentées dans la colonne garde. La présence d'une garde de route ne prouve pas que le service applique le bon niveau de droit ; les services doivent être vérifiés séparément.
 
-La matrice des 134 déclarations à garde déléguée est dans `MATRICE_ROUTES_STAFF_DELEGUEES_2026-12-02.md`. Les deux documents réunis couvrent l'inventaire du routeur principal, mais ne constituent pas encore une preuve de test HTTP sur chaque route.
+La matrice des 131 déclarations à garde déléguée est dans `MATRICE_ROUTES_STAFF_DELEGUEES_2026-12-02.md`. Les deux documents réunis couvrent l'inventaire du routeur principal, mais ne constituent pas encore une preuve de test HTTP sur chaque route.
 
 ## Routes
 
@@ -80,6 +80,9 @@ La matrice des 134 déclarations à garde déléguée est dans `MATRICE_ROUTES_S
 | 1487 | GET | `/staff/owner/monitoring` | `requireOwnerModule(monitoring)` | `stats.advancedMonitoring` |
 | 1488 | GET | `/staff/owner/health` | `requireOwnerModule(health)` | `stats.health` |
 | 1489 | GET | `/staff/owner/agencies` | `requireOwnerModule(agencies)` | `stats.agenciesOverview` |
+| 946 | GET | `/staff/alerts` | `requireOwnerModule(alerts)` | `services.alerts.listAll` |
+| 947 | POST | `/staff/alerts/:id/suspend` | `requireOwnerModule(alerts)` | `services.alerts.suspend` |
+| 948 | GET | `/staff/boost-plans` | `requireOwnerModule(alerts)` | `services.alerts.plans` |
 | 1496 | GET | `/staff/stats/overview` | `requireOwnerModule(report)` | `stats.overview` |
 | 1500 | GET | `/staff/stats/rankings` | `requireOwnerModule(report)` | `stats.rankings` |
 | 1504 | GET | `/staff/stats/advertisers/:id` | `requireOwnerModule(report)` | `stats.advertiserSheet` |
@@ -112,3 +115,8 @@ Aucun code applicatif ni test n'a été exécuté pour produire cette extraction
 ## Mise à jour 03/12/2026 — statistiques API
 - Les quatre routes GET `/staff/stats/overview`, `/rankings`, `/advertisers/:id` et `/compare` exigent maintenant `requireOwnerModule(report)` en plus de `analytics.read` au service. L'interface `public/js/owner/main.js` associe la vue `stats` au module `report` ; un ADMIN sans délégation ne peut donc plus contourner le masquage UI en appelant directement ces API.
 - `POST /staff/stats/weights` conserve `owner.stats`, permission SUPERADMIN-only et non délégable.
+
+
+## Mise à jour 03/12/2026 — module Alertes programmées
+- `GET /staff/alerts`, `POST /staff/alerts/:id/suspend` et `GET /staff/boost-plans` exigent maintenant le module dédié `alerts`. Il est distinct de `moderation` : un MODERATOR ne voit plus la page Alertes programmées ; un ADMIN doit recevoir `alerts` dans ses délégations.
+- `PUT /staff/boost-plans/:id` reste protégé par `requireStaff(SUPERADMIN)` dans le service ; l'édition des formules globales n'est pas délégable.
