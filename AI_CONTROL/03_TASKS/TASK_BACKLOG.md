@@ -127,3 +127,9 @@ Source : `ETAT_REPRISE_AGENT.md`, section 3 (points ouverts de la Phase 4, de la
 - Travail réalisé : test statique/dynamique exigeant exactement 216 endpoints ; vérification renforcée des gardes des services pour les routes sans garde explicite ; lecture du répertoire de comptes réservée à ADMIN délégué `users`/SUPERADMIN, avec sanction de compte conservée dans le module `moderation`.
 - Tests HTTP par rôles et test service ajoutés/actualisés ; CI à confirmer.
 - Suite : analyser les 138 services appelés individuellement, cartographier les 77 gardes explicites par rôle et tester les modules Owner dont la délégation affichée ne correspond pas aux permissions effectives.
+
+
+## 03/12/2026 — P0-21 : contrôle des API statistiques
+- Les API GET `/staff/stats/*` autorisaient auparavant tout ADMIN possédant `analytics.read` sans vérifier la délégation `report`, contrairement à la navigation UI. Correction préparée : `requireOwnerModule(report)` sur les quatre GET (overview, rankings, advertisers, compare).
+- Tests HTTP : USER/MODERATOR/ADMIN sans délégation refusés ; ADMIN avec module report et SUPERADMIN autorisés. Les pondérations restent réservées au SUPERADMIN.
+- Reclassification : 81 gardes explicites et 134 gardes service, sur 215 déclarations statiques / 216 endpoints runtime.
