@@ -10,12 +10,15 @@ const script = fileURLToPath(new URL("../scripts/restore-check.sh", import.meta.
 const marker = "IKA_SO_RESTORE_TEST:0123456789abcdef01234567";
 const bash = spawnSync("bash", ["-n", script], { encoding: "utf8" });
 const hasBash = bash.error == null;
+const pythonProbe = spawnSync("python3", ["-c", "import sys; print(sys.executable)"], { encoding: "utf8" });
+const pythonExecutable = pythonProbe.status === 0 ? pythonProbe.stdout.trim() : "python3";
 
 function fixture(overrides = {}) {
   const root = mkdtempSync(join(tmpdir(), "ika-restore-script-test-"));
   const bin = join(root, "bin");
   mkdirSync(bin);
   const calls = join(root, "psql-calls.log");
+  const processAudit = join(root, "process-audit.log");
   const resolver = join(root, "resolver");
   mkdirSync(resolver);
   writeFileSync(join(resolver, "socket.py"), `import os
@@ -36,6 +39,10 @@ def getaddrinfo(host, port, type=None):
   writeFileSync(archive + ".sha256", "fixture");
   writeFileSync(identity, "private-key-fixture");
   const commands = {
+    python3: `#!/bin/sh
+printf 'python3 RESTORE_TEST_ADMIN_URL=%s RESTORE_TEST_PRODUCTION_URL=%s\\n' "${RESTORE_TEST_ADMIN_URL-}" "${RESTORE_TEST_PRODUCTION_URL-}" >> "$RESTORE_TEST_PROCESS_AUDIT"
+exec ${JSON.stringify(pythonExecutable)} "$@"
+`,
     psql: `#!/bin/sh
 printf '%s\\n' "$*" >> "$RESTORE_TEST_CALLS"
 case "$*" in
@@ -76,11 +83,12 @@ done
     RESTORE_TEST_EXPECTED_MARKER: marker,
     RESTORE_TEST_MARKER_ACTUAL: marker,
     RESTORE_TEST_CALLS: calls,
+    RESTORE_TEST_PROCESS_AUDIT: processAudit,
     BACKUP_AGE_IDENTITY: identity,
     RESTORE_TEST_ALLOW_CREATE_DATABASE: "YES_I_UNDERSTAND_THIS_IS_A_DISPOSABLE_TEST_SERVER",
     ...overrides,
   };
-  return { root, calls, archive, env };
+  return { root, calls, processAudit, archive, env };
 }
 
 test("restore-check.sh respecte la syntaxe Bash", { skip: !hasBash }, () => {
@@ -158,5 +166,7 @@ test("restore-check.sh restaure dans une base temporaire et affiche les volumes 
     assert.match(calls, /sha256sum PGPASSWORD=$/m);
     assert.match(calls, /pg_restore args=--list .*PGPASSWORD=$/m);
     assert.match(calls, /pg_restore args=--exit-on-error .*PGPASSWORD=test-password$/m);
+    const processAudit = readFileSync(f.processAudit, "utf8");
+    assert.match(processAudit, /python3 RESTORE_TEST_ADMIN_URL= RESTORE_TEST_PRODUCTION_URL=$/m);
   } finally { rmSync(f.root, { recursive: true, force: true }); }
 });
