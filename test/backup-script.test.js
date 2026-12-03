@@ -19,7 +19,7 @@ test("backup.sh ne transmet jamais l'URL PostgreSQL aux commandes système", { s
     const commands = {
       pg_dump: `#!/bin/sh
 printf 'pg_dump %s\\n' "$*" >> "$BACKUP_TEST_CALLS"
-for arg in "$@"; do case "$arg" in --file=*) : > "\${arg#--file=}";; esac; done
+for arg in "$@"; do case "$arg" in --file=*) file=$(printf '%s' "$arg" | cut -d= -f2-); : > "$file";; esac; done
 `,
       pg_restore: `#!/bin/sh
 printf 'pg_restore %s\\n' "$*" >> "$BACKUP_TEST_CALLS"
