@@ -9,7 +9,7 @@ const { createRequestsHub } = await import("../server/services/requests-hub.js")
 
 const RANK = { USER: 0, MODERATOR: 1, ADMIN: 2, SUPERADMIN: 3 };
 
-function harness({ roles, delegations = {} }) {
+function harness({ roles, delegations = {}, permissions = {} }) {
   const reached = [];
   const notifications = [];
   const accounts = {
@@ -25,7 +25,7 @@ function harness({ roles, delegations = {} }) {
       if (["moderation.review", "moderation.restrict"].includes(permission) && ["MODERATOR", "ADMIN", "SUPERADMIN"].includes(role)) {
         return { user_id: userId, staff_role: role, permission };
       }
-      if (permission === "analytics.read" && ["ADMIN", "SUPERADMIN"].includes(role)) {
+      if (permission === "analytics.read" && (role === "SUPERADMIN" || (["MODERATOR", "ADMIN"].includes(role) && (permissions[userId] ?? []).includes(permission)))) {
         return { user_id: userId, staff_role: role, permission };
       }
       if (role !== "SUPERADMIN") {
@@ -146,7 +146,7 @@ test("HTTP P0 : Premium et Badge refusent USER, MODERATOR et ADMIN sans déléga
     ["GET", "/staff/star-badge-requests", "badge:"],
   ];
   for (const [method, path, prefix] of targets) {
-    for (const userId of ["ordinary", "moderator", "admin"]) {
+    for (const userId of ["ordinary", "moderator", "admin", "grantedNoModule"]) {
       const out = await call(h.router, method, path, userId);
       assert.equal(out.error?.status ?? out.status, 403, `${userId} doit être refusé sur ${path}`);
     }
@@ -268,8 +268,9 @@ test("HTTP P0 — Option A : rapprochement et remboursements refusés aux ADMIN,
 
 test("HTTP P0 : les statistiques API exigent la délégation explicite du module report", async () => {
   const h = harness({
-    roles: { ordinary: "USER", moderator: "MODERATOR", admin: "ADMIN", reportAdmin: "ADMIN", super: "SUPERADMIN" },
+    roles: { ordinary: "USER", moderator: "MODERATOR", admin: "ADMIN", grantedNoModule: "ADMIN", reportAdmin: "ADMIN", super: "SUPERADMIN" },
     delegations: { reportAdmin: ["report"] },
+    permissions: { grantedNoModule: ["analytics.read"], reportAdmin: ["analytics.read"] },
   });
   const targets = [
     ["GET", "/staff/stats/overview", "stats-overview:"],
