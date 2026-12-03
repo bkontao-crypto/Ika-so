@@ -154,3 +154,6 @@ Source : `ETAT_REPRISE_AGENT.md`, section 3 (points ouverts de la Phase 4, de la
 - MODERATOR n'accède pas au shell Owner Center mais conserve les routes moderation prévues ; `requireTrustAccess` différencie Moderator et Admin pour les preuves. Les dossiers AGENCE sont filtrés sans `trust.agency_badge`.
 - Les actions de modération (commentaires, signalements, images, alertes) sont désormais sous le module moderation ; badge/blacklist sous trust.
 - Inventaire Phase 0 : 91 gardes explicites + 124 gardes service ; 215 déclarations statiques / 216 endpoints runtime.
+
+- P0-16 : alignement des modules Owner Center délégués avec `analytics.read`, `audit.read`, `contenu.gerer` et `moderation.review`, en complément du module. Réglages globaux, finance, sécurité et restauration restent Superadmin-only.
+- Classification actuelle après correction : 112 gardes explicites + 103 contrôles de service.
