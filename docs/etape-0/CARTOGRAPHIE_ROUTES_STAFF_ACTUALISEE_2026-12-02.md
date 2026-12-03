@@ -1,5 +1,5 @@
 # Cartographie des routes administratives — contrôle complémentaire Phase 0
-> État recalculé le 03/12/2026 sur la branche TASK-024 : 216 endpoints runtime (95 GET, 90 POST, 29 PUT, 2 DELETE) issus de 215 déclarations statiques ; 119 gardes explicites et 96 contrôles au niveau service. CI #3078 : 901 tests réussis, 0 échec, 0 ignoré. La revue HTTP exhaustive par rôle reste ouverte.
+> État recalculé le 03/12/2026 sur la branche TASK-025 : 216 endpoints runtime (95 GET, 90 POST, 29 PUT, 2 DELETE) issus de 215 déclarations statiques ; 119 gardes explicites et 96 contrôles au niveau service. CI code #3128 : 913 tests réussis, 0 échec, 0 ignoré. La revue HTTP exhaustive par rôle reste ouverte.
 
 Date : 2 décembre 2026  
 Commit applicatif examiné : `d82556bf11af1bc10626335d8d43328f0b8ad6fa`  
@@ -30,7 +30,7 @@ Classification de la forme du contrôle présent dans chaque bloc de route (cat�
 
 46 déclarations occupent plusieurs lignes. Le comptage est établi sur les blocs complets de déclarations, pas uniquement sur la première ligne.
 
-Attention : `requireUser` vérifie l'authentification, pas à lui seul le droit d'effectuer une action administrative. Les 132 routes de cette catégorie ne sont donc pas déclarées sécurisées sur cette seule base ; elles doivent être reliées et vérifiées service par service.
+Attention : `requireUser` vérifie l'authentification, pas à lui seul le droit d'effectuer une action administrative. Les 96 routes de cette catégorie ne sont donc pas déclarées sécurisées sur cette seule base ; elles doivent être reliées et vérifiées service par service.
 
 Cet inventaire ne couvre que `server/routes/index.js`. Il ne prétend pas recenser les routes éventuellement montées par d'autres routeurs.
 
@@ -141,7 +141,7 @@ Aucune donnée de production n'a été consultée. Aucune régularisation automa
 ## 6. Limites et travaux restants
 
 1. Établir une table route → service → garde métier → test HTTP négatif pour chacune des 215 routes, en traitant l'écart MODERATOR → restriction de compte.
-2. Examiner les 132 routes dont la garde est déléguée au service, en particulier les actions de paiement, remboursements, campagnes, paramètres, utilisateurs, pièces, partenaires et exports.
+2. Examiner les 96 routes dont la garde est déléguée au service, en particulier les actions de paiement, remboursements, campagnes, paramètres, utilisateurs, pièces, partenaires et exports.
 3. Ajouter, après autorisation de modification applicative, un test pour un compte `SUPERADMIN` sans `superadmin_slot` et décider de la politique de refus/régularisation.
 4. Vérifier par tests HTTP les rôles USER, MODERATOR, ADMIN sans délégation, ADMIN avec délégation et SUPERADMIN, y compris compte restreint/banni et MFA.
 5. Comparer cette cartographie au déploiement réel uniquement dans le cadre d'une procédure autorisée.
