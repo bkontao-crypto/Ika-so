@@ -30,7 +30,7 @@ L'extraction du routeur `server/routes/index.js` recense 216 endpoints `/staff/*
 | DELETE | 2 |
 | **Total runtime** | **216** |
 
-Répartition après la correction des API statistiques : 91 déclarations comportent une garde explicite (`requireOwnerGate`, `requireOwnerModule`, `requirePermission` ou `requireStaff`) ; 124 déclarations vérifient la session dans le routeur puis confient la permission métier au service appelé. La boucle CSV/PDF ajoute un endpoint runtime dans la seconde catégorie. Cette classification décrit la structure du code, pas une preuve d'autorisation positive/négative pour chaque rôle.
+Répartition après la correction des API statistiques : 112 déclarations comportent une garde explicite (`requireOwnerGate`, `requireOwnerModule`, `requirePermission` ou `requireStaff`) ; 103 déclarations vérifient la session dans le routeur puis confient la permission métier au service appelé. La boucle CSV/PDF ajoute un endpoint runtime dans la seconde catégorie. Cette classification décrit la structure du code, pas une preuve d'autorisation positive/négative pour chaque rôle.
 
 ## 3. Vérifications et corrections réalisées sur la branche
 
@@ -149,4 +149,13 @@ Contrôles complémentaires : `/staff/moderation-audit` et son export PDF exigen
 
 Les actions de modération et de confiance sans garde de module ont été alignées : hide comment, fermeture d'alerte, images profil, signalements utilisateur/commentaire, révocation badge. `requireTrustAccess` sépare le parcours MODERATOR (module moderation, hors Owner Center) du parcours ADMIN (module trust). Les services filtrent les preuves AGENCE si `trust.agency_badge` n'est pas accordé ; `viewProof` et `decideProof` vérifient la permission correspondant au type de pièce.
 
-Classification après ces corrections : **91 déclarations avec garde explicite + 124 contrôles au service = 215 déclarations statiques**, soit 216 endpoints runtime avec l'export CSV/PDF dynamique. La couverture HTTP couvre désormais les modules report, alerts, rules, trust, moderation, audit et le shell Owner Center. CI du HEAD `294d8bafb2a1e3d418f20dc005cb3eef3f3caf70` : workflow push #2992 en cours et pull_request #2993 en attente au dernier contrôle.
+Classification après ces corrections : **112 déclarations avec garde explicite + 103 contrôles au service = 215 déclarations statiques**, soit 216 endpoints runtime avec l'export CSV/PDF dynamique. La couverture HTTP couvre désormais les modules report, alerts, rules, trust, moderation, audit et le shell Owner Center. CI du HEAD `294d8bafb2a1e3d418f20dc005cb3eef3f3caf70` : workflow push #2992 en cours et pull_request #2993 en attente au dernier contrôle.
+
+
+## 3.8 P0-16 — accès effectif aux modules Owner Center délégués
+
+Le décalage entre la matrice de délégation et les gardes `owner.stats` SUPERADMIN-only est corrigé pour les modules de lecture et d'exploitation autorisés : `ownerCenter.dashboard` exige `analytics.read` ; les vues, recherches et exports du journal exigent `audit.read` ; les lectures statistiques (overview, CRM, funnel Premium, régions, abonnements, pipeline, tendances, graphiques, réclamations, marketing, monitoring, santé, agences et rapports) exigent `analytics.read` en plus du module de route.
+
+Les actions d'écriture sont différenciées : pipeline et campagnes exigent `contenu.gerer` ; réclamations, visites et incidents exigent `moderation.review`. Les routes correspondantes vérifient également la délégation du module. Les réglages globaux, pondérations, sauvegardes/restaurations, sécurité du journal, offres et commandes financières restent SUPERADMIN-only. Le dashboard ne divulgue pas son flux détaillé d'activité sans `audit.read`.
+
+Tests HTTP ajoutés : accès refusé si le module manque ; accès refusé si la permission manque ; accès accepté quand module et permission sont présents ; Superadmin conserve l'accès global. Le contrôle des routes passe désormais à **112 gardes explicites + 103 contrôles de service = 215 déclarations statiques** (216 endpoints runtime).
