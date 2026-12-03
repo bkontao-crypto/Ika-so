@@ -1,7 +1,7 @@
 import { badRequest, forbidden } from "./errors.js";
 
 // Permissions nommées, refus par défaut. Les codes et leur délégabilité sont synchronisés avec les migrations 025, 065, 098, 117 et 118.
-// Option A : les permissions ADMIN_ONLY ne sont plus héritées automatiquement par ADMIN ; elles doivent être accordées individuellement par SUPERADMIN.
+// Option A : les permissions administratives sensibles ne sont plus héritées automatiquement par ADMIN ; elles doivent être accordées individuellement par SUPERADMIN.
 // Les opérations financières sensibles et les décisions Premium ne peuvent jamais être octroyées individuellement.
 const MOD = ["moderation.review", "moderation.restrict", "trust.proof_review"];
 const ADMIN_GRANTABLE = ["trust.agency_badge", "trust.badge_remove", "trust.blacklist", "account.ban", "audit.read", "analytics.read", "contenu.gerer"];
