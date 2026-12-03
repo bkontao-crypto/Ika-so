@@ -10,7 +10,7 @@ umask 077
 : "${BACKUP_REMOTE:?BACKUP_REMOTE est requis (destination rclone hors du serveur)}"
 : "${BACKUP_AGE_RECIPIENT:?BACKUP_AGE_RECIPIENT est requis (clé publique age)}"
 
-for cmd in pg_dump pg_restore age rclone sha256sum; do
+for cmd in pg_dump pg_restore age rclone sha256sum python3; do
   command -v "$cmd" >/dev/null 2>&1 || { echo "Commande requise absente : $cmd" >&2; exit 127; }
 done
 
