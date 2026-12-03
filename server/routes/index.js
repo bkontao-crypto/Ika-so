@@ -1323,7 +1323,7 @@ router.get("/staff/owner/places", async (req, res) => { res.setHeader("Cache-Con
     res.send(pdf);
   });
   router.get("/staff/owner/activity/export.csv", async (req, res) => {
-    const userId = requireUser(req);
+    const userId = await requireOwnerModule(req, "activity");
     limiter.hit(`activity-export:${userId}`, 10, 60 * 60_000);
     const csv = await ownerCenter.exportCsv(userId, feedQuery(req.query ?? {}));
     res.setHeader("Content-Type", "text/csv; charset=utf-8");
