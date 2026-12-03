@@ -32,6 +32,7 @@ done
 # Les URL restent dans des variables shell non exportées et sont transmises uniquement sur stdin.
 admin_url="$RESTORE_TEST_ADMIN_URL"
 production_url="$RESTORE_TEST_PRODUCTION_URL"
+export -n admin_url production_url
 unset RESTORE_TEST_ADMIN_URL RESTORE_TEST_PRODUCTION_URL
 printf '%s\\0%s\\0' "$admin_url" "$production_url" | python3 -c '
 import socket
