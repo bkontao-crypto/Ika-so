@@ -1515,7 +1515,7 @@ router.get("/staff/owner/places", async (req, res) => { res.setHeader("Cache-Con
     const b = req.body ?? {};
     res.json(await stats.setWeights(userId, { view: b.view, favorite: b.favorite, contactClick: b.contactClick, reason: clean(b.reason, 300) }));
   });
-  router.get("/staff/accounts", async (req, res) => res.json(await moderation.listAccounts(await requireOwnerModule(req, "users"))));
+  router.get("/staff/accounts", async (req, res) => { res.setHeader("Cache-Control", "no-store"); res.json(await moderation.listAccounts(await requireOwnerModule(req, "users"))); });
 
   router.post("/staff/listings/:id/decision", async (req, res) => {
     const staffId = await requireOwnerGate(req, "moderation");
