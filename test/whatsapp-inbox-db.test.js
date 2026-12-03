@@ -145,6 +145,7 @@ test("WhatsApp : webhook signé enregistré, statuts qui n'en reculent pas, droi
   } finally {
     if (server) { server.close(); await once(server, "close").catch(() => {}); }
     await db.query("delete from ika_whatsapp_messages where phone_number = $1", [phone]).catch(() => undefined);
+    await db.query("delete from ika_audit where actor_id in (select id from ika_users where email = any($1))", [[email, bossEmail]]).catch(() => undefined);
     await db.query("delete from ika_users where email = any($1)", [[email, bossEmail]]).catch(() => undefined);
     await db.close();
   }
