@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Teste une restauration dans une NOUVELLE base temporaire dédiée aux tests.
 # N'accepte jamais DATABASE_URL comme cible implicite et ne compare jamais au serveur de production.
-# Variables obligatoires : RESTORE_TEST_ADMIN_URL, RESTORE_TEST_EXPECTED_HOST/DB/MARKER, BACKUP_AGE_IDENTITY.
+# Variables obligatoires : RESTORE_TEST_ADMIN_URL, RESTORE_TEST_PRODUCTION_URL (comparaison d'hôte uniquement), RESTORE_TEST_EXPECTED_HOST/DB/MARKER, BACKUP_AGE_IDENTITY.
 # Usage : scripts/restore-check.sh /chemin/ika-so-....dump.age
 set -Eeuo pipefail
 umask 077
