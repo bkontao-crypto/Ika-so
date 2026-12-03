@@ -170,8 +170,9 @@ export function createAccounts(ctx) {
 
   /**
    * Même contrôle que requireStaff, exprimé en permission nommée (PLAN_ROLES_PERMISSIONS, « Code A »).
-   * Les droits par rang sont ceux de la migration 025 (identiques à requireStaff) ; s'y ajoutent les permissions
-   * accordées individuellement. Refus par défaut : permission inconnue, compte ordinaire, banni ou restreint.
+   * ADMIN hérite uniquement des permissions de modération de base ; les permissions administratives sensibles
+   * exigent un octroi individuel actif (Option A). SUPERADMIN conserve les droits globaux non délégables.
+   * Refus par défaut : permission inconnue, compte ordinaire, banni ou restreint.
    */
   async function requirePermission(userId, permission) {
     const profile = await ensureProfile(userId);
