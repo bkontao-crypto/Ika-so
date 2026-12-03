@@ -6,7 +6,7 @@ audit/phase-0-staff-routes-2026-12-03
 - Branche : audit/phase-0-staff-routes-2026-12-03 ; PR #140 : https://github.com/bkontao-crypto/Ika-so/pull/140 ; brouillon, non fusionnée.
 - Inventaire : 216 endpoints runtime /staff/* (95 GET, 90 POST, 29 PUT, 2 DELETE), issus de 215 déclarations statiques ; classification actuelle : 113 gardes explicites + 102 contrôles au niveau service.
 - Correctifs vérifiés par tests : répertoire des comptes réservé à ADMIN avec module users ou SUPERADMIN ; sanctions séparées via moderation et hiérarchie des rangs ; API statistiques GET soumises à la délégation report ; pondérations owner.stats explicitement protégées côté route et service ; modules Owner Center soumis au couple module + permission.
-- Option A : permissions administratives sensibles ADMIN sur octroi explicite ; migration 118 additive et rollback préparés, non exécutés.
+- Option A : permissions administratives sensibles ADMIN sur octroi explicite ; migration 120 additive et rollback préparés, non exécutés.
 - MFA/slots : les tests PostgreSQL couvrent le fail-closed si la clé manque alors que la MFA est obligatoire, les deux slots, le refus d'un troisième et la protection du dernier titulaire actif. Configuration réelle Render et comptes Neon non vérifiés.
 - Autorisation EXEC-001 : développement/test réversible sur branche autorisé ; aucune fusion, aucun déploiement, aucune migration réelle, aucun accès/changement Render/Neon/production, aucun secret lu.
 - À poursuivre : tests HTTP positifs/négatifs exhaustifs des 216 endpoints par rôle et permission ; revue des comptes Superadmin historiques via procédure autorisée ; recette navigateur/Android ; restauration sur PostgreSQL jetable ; validation APDP/juridique.
@@ -52,7 +52,6 @@ Branche active : `feature/task-019-type-compte`
 - Prochaine étape : terminer l'audit des services, sauvegardes/restauration, MFA et tests d'accès, puis présenter le diagnostic au propriétaire ; Phase 1 et tout changement structurel attendent la validation explicite.
 
 # Tâche en cours — TASK-023 / corrections P0 IKA SÔ
-main
 
 - Agent : ChatGPT (session du 2 décembre 2026).
 - Statut actualisé au 03/12/2026 : CORRECTIONS P0 FUSIONNÉES — PR #134 fusionnée par le propriétaire dans `main` le 03/12/2026 à 12:22:03 UTC (commit de fusion `c9fbe42fb85378f72c1b478e2a210b2087142fca`). CI post-fusion push #2842 : succès. Recette réelle et clôture métier/QA non acquises.
@@ -157,4 +156,3 @@ audit/phase-0-staff-routes-2026-12-03
 - Inventaire recalculé après ajout des gardes Owner Center : 112 routes à garde explicite et 103 à contrôle service (215 déclarations / 216 endpoints runtime).
 
 Base historique : `main`
-main
