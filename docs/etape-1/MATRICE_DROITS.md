@@ -87,3 +87,14 @@ Le rôle ADMIN hérite uniquement des permissions de modération de base. Les pe
 
 ## 3. Tests exigés à l'étape 3
 Pour chaque route `/staff/*` et `/staff/owner/*` : USER refusé (403) ; MODERATOR refusé sur toutes les routes Owner Center et les modules hors de son périmètre, mais autorisé sur les routes de modération expressément prévues ; ADMIN sans module ou permission requis refusé ; ADMIN avec la délégation et l'octroi exacts autorisé ; SUPERADMIN autorisé. Toute action sensible est journalisée.
+
+
+## 3. Accès effectif aux modules Owner Center délégués
+
+La délégation d'un module est nécessaire mais ne remplace pas la permission métier :
+- Lectures statistiques, tableaux, rapports, CRM, funnel Premium, régions, abonnements, tendances, graphiques, marketing, monitoring, santé et agences : `analytics.read` + module correspondant.
+- Journal, connexions, traçage et exports d'activité : `audit.read` + module `activity`.
+- Écriture pipeline et campagnes : `contenu.gerer` + module `pipeline` ou `campaigns`.
+- Réclamations, visites et incidents : `moderation.review` + module correspondant.
+- Le tableau de bord masque son flux d'événements sans `audit.read`.
+- Les réglages globaux, pondérations, offres, sauvegardes/restaurations, journal de sécurité et opérations financières restent réservés au SUPERADMIN (`owner.stats` ou permission financière non délégable).
