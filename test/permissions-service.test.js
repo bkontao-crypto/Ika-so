@@ -45,7 +45,9 @@ test("requirePermission : les droits de base suivent le rôle et l'état du comp
         const { acc } = accountsFor({ role, status });
         const before = await outcome(acc.requireStaff("u1", minimum));
         const after = await outcome(acc.requirePermission("u1", permission));
-        assert.equal(after, before, `${permission} / ${role} / ${status}`);
+        if (status === "BANNED") assert.equal(after, "403:Compte bloqué.", `${permission} / ${role} / ${status}`);
+        else if (status === "RESTRICTED") assert.equal(after, "403:Compte restreint : droits de modération suspendus.", `${permission} / ${role} / ${status}`);
+        else assert.equal(after, before, `${permission} / ${role} / ${status}`);
       }
     }
   }
