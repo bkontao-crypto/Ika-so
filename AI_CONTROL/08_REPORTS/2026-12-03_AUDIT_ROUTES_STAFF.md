@@ -177,3 +177,16 @@ Classification finale de la branche : 113 gardes explicites + 102 contrôles de 
 - CI du code TASK-025 : run #3128, HEAD `780668bfb8b39a548e1423e2bfbcb00abf9d64e7` : **913 tests réussis, 0 échec, 0 ignoré** ; installation `npm ci` et contrôle `stamp-sw:check` réussis.
 - Limite : la revue exhaustive des 96 contrôles au niveau service et les tests positifs/négatifs de chacun des 216 endpoints restent ouverts. Les contrôles Render/Neon, la recette navigateur/Android et la restauration sur base jetable ne sont pas effectués.
 - Aucun déploiement, aucune migration réelle, aucune fusion de TASK-025, aucun accès de production ou secret.
+
+
+## 9. Mise à jour TASK-025 — lot 2 (03/12/2026)
+
+- PR #141 / lot 1 fusionnée par le propriétaire dans `main`, merge commit `91179fbe5aa92f435deef46b8eb39b253f3585be`.
+- Branche lot 2 : `audit/task-025-batch-2-2026-12-03`, basée sur ce commit.
+- Défaut corrigé : `reviews.hide` exécutait la mise à jour de l'avis, la clôture des signalements et l'audit hors transaction commune. En cas d'échec intermédiaire, l'état pouvait être partiel. Les trois opérations sont maintenant réunies dans une transaction.
+- Défaut corrigé : `reviews.dismissReports` pouvait journaliser le traitement d'un identifiant d'avis inexistant. Le service verrouille maintenant l'avis, vérifie son existence et renvoie 404 avant toute modification/audit si absent.
+- Tests ajoutés : `test/reviews-moderation-atomic.test.js` couvre la transaction, le 404, la permission `moderation.review`, l'audit transactionnel et le rollback après échec.
+- CI HEAD `26d58d12108d3db9b2be648c5ce81762975e5425`, run #3152 : **919 tests réussis, 0 échec, 0 ignoré** ; `npm ci` et `stamp-sw:check` réussis.
+- Revue ciblée complémentaire : geo, advertiser-center, reviews, alerts, site-header, home-forms, homepage-settings, owner-delegations, permission-grants et rule-exceptions. Les contrôles service examinés sont documentés dans la matrice des 96 routes.
+- Restant : revue exhaustive des 96 déclarations, tests HTTP positifs/négatifs des 216 endpoints, contrôle complet des comptes bannis/restricts/MFA et vérification de l'isolation des données. Aucune recette réelle navigateur/Android ni test sur production.
+- Aucune migration réelle, aucun déploiement, aucune fusion du lot 2, aucun accès Render/Neon/production, aucun secret consulté.
