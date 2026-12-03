@@ -179,7 +179,7 @@ function harness({ roles, delegations = {}, permissions = {} }) {
     },
   });
   const router = buildRoutes({
-    services, config: {}, limiter: () => {},
+    services, config: {}, limiter: Object.assign(() => {}, { hit() {} }),
     logger: { info() {}, warn() {}, error() {} }, counters: {},
     requireUser(req) {
       if (!req.user?.id) throw Object.assign(new Error("Connexion requise."), { status: 401 });
