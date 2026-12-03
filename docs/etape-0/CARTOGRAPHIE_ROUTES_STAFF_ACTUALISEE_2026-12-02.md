@@ -177,3 +177,9 @@ Aucune donnée de production n'a été consultée. Aucune régularisation automa
 La revue étendue identifie 20 modules annoncés délégables mais bloqués côté service pour un ADMIN : `dashboard`, `activity`, `overview`, `crm`, `report.pdf`, `premium-funnel`, `regions`, `subscriptions`, `report`, `pipeline`, `trends`, `charts`, `visits`, `complaints`, `incidents`, `marketing`, `campaigns`, `monitoring`, `health` et `agencies`. `owner.stats` demeure non délégable par décision de sécurité (migration 065) ; ne pas le rendre délégable globalement. La résolution doit préserver DEC-003 tout en introduisant des permissions spécifiques par module, ou faire arbitrer la liste des modules réellement délégables.
 
 - Après ajout de `requireOwnerModule("report")` aux quatre API GET `/staff/stats/*`, la classification statique est 81 déclarations à garde explicite + 134 à garde de service. En runtime, cela donne 81 endpoints explicites + 135 endpoints service (boucle CSV/PDF incluse).
+
+
+## 03/12/2026 — module Alertes programmées
+- Les endpoints `/staff/alerts`, `/staff/alerts/:id/suspend` et `/staff/boost-plans` étaient protégés uniquement par le rang ADMIN dans le service, sans délégation de module. Un ADMIN sans délégation pouvait donc les appeler directement.
+- Création du module distinct `alerts` dans `DELEGABLE_MODULES`, le catalogue de délégation et `MODULE_OF` (la page n'est plus rattachée à `moderation`). Les trois routes exigent `requireOwnerModule(alerts)` ; l'édition globale des formules reste SUPERADMIN-only.
+- Reclassification : 84 gardes explicites + 131 contrôles service = 215 déclarations statiques ; 216 endpoints runtime.
