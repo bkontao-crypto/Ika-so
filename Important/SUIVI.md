@@ -1,4 +1,11 @@
-audit/phase-0-staff-routes-2026-12-03
+# Suivi principal IKA SÔ
+
+## Mise à jour du 3 décembre 2026 — TASK-025 / audit des services staff
+- PR #140 / TASK-024 est fusionnée dans main ; CI post-fusion run #3117 réussie. L'audit exhaustif des permissions staff continue dans TASK-025.
+- Correction : l'ajout groupé de quartiers est maintenant transactionnel ; si une insertion SQL échoue au milieu, aucune insertion du lot n'est validée. Test de rollback ajouté ; run #3120 réussi (npm ci, stamp-sw:check, npm test).
+- Correction en cours de validation : les six routes de gestion des partenaires exigent désormais la délégation Owner `partners` ET la permission métier `contenu.gerer`. Tests HTTP par rôle ajoutés ; les runs #3121/#3122 ont détecté une fixture manquante et des compteurs obsolètes, corrigés avant le run #3128.
+- Revue ciblée de 11 services : places, partners, owner-delegations, rule-exceptions, activations, monetization, agency-subscriptions, orders, referral, referral-journal et owner-center. La revue exhaustive des 96 appels service et les tests HTTP positifs/négatifs des 216 endpoints restent à compléter.
+- Aucune fusion, aucun déploiement, aucune migration réelle, aucun accès Render/Neon/production ni secret.
 ## Mise à jour du 3 décembre 2026 — TASK-024 / audit staff (PR #140)
 - Branche dédiée : audit/phase-0-staff-routes-2026-12-03 ; PR #140 maintenue en brouillon, non fusionnée.
 - Inventaire runtime vérifié par le routeur de test : 216 endpoints /staff/* (95 GET, 90 POST, 29 PUT, 2 DELETE), issus de 215 déclarations statiques.
@@ -2336,3 +2343,9 @@ Branche : `feat/owner-center-unifie` (depuis `main` 9d85141). Non fusionnée. D�
 - **Vérifié :** 487 tests réussis, 0 échec (dont un test PostgreSQL réel du cycle complet) ; migration 089 jouée, retour arrière puis rejeu sur PostgreSQL 16 ; parcours navigateur de bout en bout (Chromium) : réglages superadmin, formulaire mobile, dépôt de 3 pièces, envoi, ouverture tracée d'une pièce, 3 étapes, « Accorder » bloqué tant qu'il en manque, badge accordé, annonceur notifié, retrait avec motif, nouvelle demande possible, aucune erreur console. **Non vérifié :** essai sur Render ; paiement réel (lot 3).
 - **En cours / À faire :** lot 3 = paiement en ligne du badge (si « payant » est coché, l'approbation est refusée tant que le dossier n'est pas marqué payé) et étoile affichée partout (profil, carte annonceur, annonces, listes, Découvrir). Aucune étoile n'est encore affichée publiquement.
 - **Risques :** si le superadmin coche « payant » avant le lot 3, aucun dossier ne peut être approuvé. Durée de conservation des pièces d'identité (0 = illimitée) à fixer selon la loi. Retour arrière : `git revert -m 1 <fusion>` puis `scripts/rollback/089_badge_etoile_etapes_down.sql` si besoin.
+
+
+- Résultat CI du code TASK-025 : run #3128, HEAD `780668bfb8b39a548e1423e2bfbcb00abf9d64e7` : 913 tests réussis, 0 échec, 0 ignoré ; `npm ci` et `stamp-sw:check` réussis.
+- Répartition mise à jour : 119 routes à garde explicite et 96 routes dont le contrôle métier reste au service ; total inchangé de 215 déclarations et 216 endpoints runtime.
+
+- PR #141 ouverte en brouillon pour TASK-025 : https://github.com/bkontao-crypto/Ika-so/pull/141. Aucune fusion ni aucun déploiement.

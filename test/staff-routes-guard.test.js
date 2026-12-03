@@ -88,8 +88,8 @@ function serviceFunctionHasGuard(serviceVar, fn) {
 test("chaque route /staff/* a une garde de rôle (dans la route ou dans le service appelé)", () => {
   assert.equal(staffBlocks.length, 215, `blocs /staff/* trouvés : ${staffBlocks.length}`);
   const explicitCount = staffBlocks.filter((b) => GUARD.test(b.text)).length;
-  assert.equal(explicitCount, 113, "la matrice explicite doit rester synchronisée");
-  assert.equal(staffBlocks.length - explicitCount, 102, "la matrice des gardes service doit rester synchronisée");
+  assert.equal(explicitCount, 119, "la matrice explicite doit rester synchronisée");
+  assert.equal(staffBlocks.length - explicitCount, 96, "la matrice des gardes service doit rester synchronisée");
   const unguarded = [];
   for (const b of staffBlocks) {
     if (GUARD.test(b.text)) continue;

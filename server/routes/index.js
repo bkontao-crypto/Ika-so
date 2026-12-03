@@ -1234,12 +1234,12 @@ router.get("/staff/owner/places", async (req, res) => { res.setHeader("Cache-Con
   router.post("/staff/owner/countries/:code/active", async (req, res) => res.json(await places.setCountryActive(requireUser(req), clean(req.params.code, 2), req.body?.active)));
   router.post("/staff/owner/countries/:code/delete", async (req, res) => res.json(await places.removeCountry(requireUser(req), clean(req.params.code, 2))));
   router.get("/partners", async (_req, res) => { res.setHeader("Cache-Control", "no-store"); res.json(await partners.listPublic()); });
-  router.get("/staff/partners", async (req, res) => { res.setHeader("Cache-Control", "no-store"); res.json(await partners.listForStaff(requireUser(req))); });
-  router.post("/staff/partners", async (req, res) => res.status(201).json(await partners.create(requireUser(req), req.body ?? {})));
-  router.put("/staff/partners/:id", async (req, res) => res.json(await partners.update(requireUser(req), id(req), req.body ?? {})));
-  router.post("/staff/partners/:id/status", async (req, res) => res.json(await partners.setStatus(requireUser(req), id(req), clean(req.body?.status, 10))));
-  router.post("/staff/partners/:id/delete", async (req, res) => res.json(await partners.remove(requireUser(req), id(req))));
-  router.post("/staff/partner-logo", async (req, res) => res.status(201).json(await partners.uploadLogo(requireUser(req), req.body?.dataUrl)));
+  router.get("/staff/partners", async (req, res) => { const staffId = await requireOwnerModule(req, "partners"); res.setHeader("Cache-Control", "no-store"); res.json(await partners.listForStaff(staffId)); });
+  router.post("/staff/partners", async (req, res) => { const staffId = await requireOwnerModule(req, "partners"); return res.status(201).json(await partners.create(staffId, req.body ?? {})); });
+  router.put("/staff/partners/:id", async (req, res) => { const staffId = await requireOwnerModule(req, "partners"); res.json(await partners.update(staffId, id(req), req.body ?? {})); });
+  router.post("/staff/partners/:id/status", async (req, res) => { const staffId = await requireOwnerModule(req, "partners"); res.json(await partners.setStatus(staffId, id(req), clean(req.body?.status, 10))); });
+  router.post("/staff/partners/:id/delete", async (req, res) => { const staffId = await requireOwnerModule(req, "partners"); res.json(await partners.remove(staffId, id(req))); });
+  router.post("/staff/partner-logo", async (req, res) => { const staffId = await requireOwnerModule(req, "partners"); return res.status(201).json(await partners.uploadLogo(staffId, req.body?.dataUrl)); });
 
   router.get("/staff/moderation-audit.pdf", async (req, res) => {
     await accounts.requirePermission(requireUser(req), "audit.read");

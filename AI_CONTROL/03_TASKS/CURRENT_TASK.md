@@ -1,15 +1,15 @@
-audit/phase-0-staff-routes-2026-12-03
-# Tâche en cours — TASK-024 / Audit approfondi des routes staff IKA SÔ
+Branche active : `audit/task-025-staff-service-coverage-2026-12-03`
+# Tâche en cours — TASK-025 / audit des contrôles de services et délégations staff
 
 - Agent : ChatGPT, session du 3 décembre 2026.
-- Statut : CI validée sur le HEAD 0d563e6fd3b5eb721ffcac25f3f753ef12c0241f : 901 tests réussis, 0 échec, 0 ignoré (workflow pull_request #3078, run 47185084636). npm ci et npm run stamp-sw:check réussis.
-- Branche : audit/phase-0-staff-routes-2026-12-03 ; PR #140 : https://github.com/bkontao-crypto/Ika-so/pull/140 ; brouillon, non fusionnée.
-- Inventaire : 216 endpoints runtime /staff/* (95 GET, 90 POST, 29 PUT, 2 DELETE), issus de 215 déclarations statiques ; classification actuelle : 113 gardes explicites + 102 contrôles au niveau service.
-- Correctifs vérifiés par tests : répertoire des comptes réservé à ADMIN avec module users ou SUPERADMIN ; sanctions séparées via moderation et hiérarchie des rangs ; API statistiques GET soumises à la délégation report ; pondérations owner.stats explicitement protégées côté route et service ; modules Owner Center soumis au couple module + permission.
-- Option A : permissions administratives sensibles ADMIN sur octroi explicite ; migration 120 additive et rollback préparés, non exécutés.
-- MFA/slots : les tests PostgreSQL couvrent le fail-closed si la clé manque alors que la MFA est obligatoire, les deux slots, le refus d'un troisième et la protection du dernier titulaire actif. Configuration réelle Render et comptes Neon non vérifiés.
-- Autorisation EXEC-001 : développement/test réversible sur branche autorisé ; aucune fusion, aucun déploiement, aucune migration réelle, aucun accès/changement Render/Neon/production, aucun secret lu.
-- À poursuivre : tests HTTP positifs/négatifs exhaustifs des 216 endpoints par rôle et permission ; revue des comptes Superadmin historiques via procédure autorisée ; recette navigateur/Android ; restauration sur PostgreSQL jetable ; validation APDP/juridique.
+- Autorisation : EXEC-001 active — corrections réversibles, tests et documentation sur branche dédiée ; aucune fusion, aucun déploiement, aucune migration réelle, aucun accès/changement Render/Neon/production, aucun secret.
+- Statut : deux corrections ciblées implémentées ; CI code HEAD `780668bfb8b39a548e1423e2bfbcb00abf9d64e7` réussie : 913 tests réussis, 0 échec, 0 ignoré (run #3128). Les mises à jour documentaires sont en cours de validation.
+- Branche de travail : `audit/task-025-staff-service-coverage-2026-12-03` ; base : main au commit `041db6d98b993d1c7e8d3d05d3beb9397db7e2cc`.
+- Périmètre : revue des gardes de service et de module sur les routes staff, correction des écarts réversibles, tests HTTP par rôle, mise à jour des matrices et suivis.
+- Corrections en cours : (1) ajout groupé de quartiers rendu atomique par transaction PostgreSQL ; test de rollback si une insertion échoue au milieu ; (2) six routes partenaires protégées par le module Owner `partners` en plus de la permission `contenu.gerer`.
+- CI : run #3120 (correction quartiers) réussi ; runs #3121/#3122 ont exposé deux défauts de test (stub partenaire absent et compteurs statiques obsolètes), corrigés ; run #3128 sur HEAD code final : 913/913, 0 échec, 0 ignoré.
+- Limites : la matrice exhaustive des 216 endpoints et des appels de services reste à compléter ; aucune donnée de production, Render, Neon ou secret consultés ; aucune recette réelle effectuée.
+- Prochaine action : poursuivre la revue service par service des 96 déclarations à garde service et compléter la matrice HTTP par rôle ; PR #141 ouverte en brouillon ; attendre la CI du HEAD courant et poursuivre les 96 contrôles de service.
 
 ## Historique— TASK-023 / corrections P0 et statut Agence
 
@@ -125,7 +125,7 @@ Branche active : `feature/task-019-type-compte`
 - Workflow push #2762 : `npm ci` réussi, `stamp-sw:check` réussi, **885 tests réussis, 0 échec**.
 - Workflow pull_request #2763 : mêmes résultats, **885 tests réussis, 0 échec**.
 - Ce head correspond à la tête de la PR #134 au dernier contrôle ; PR toujours en brouillon, non fusionnée. Aucun déploiement ni changement de production.
-audit/phase-0-staff-routes-2026-12-03
+Branche historique : `audit/phase-0-staff-routes-2026-12-03`
 
 
 ## Synchronisation de statut — 03/12/2026 (contrôle GitHub)
