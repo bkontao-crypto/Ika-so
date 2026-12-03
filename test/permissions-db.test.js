@@ -111,7 +111,7 @@ test("PostgreSQL : requirePermission avec de vraies lignes (accordée, expirée,
   }
 });
 
-test("PostgreSQL : 065, 117 et 118 se rejouent dans l'ordre ; rollback inverse restaure l'état", { skip }, async () => {
+test("PostgreSQL : 065, 117 et 120 se rejouent dans l'ordre ; rollback inverse restaure l'état", { skip }, async () => {
   const { db, migrate } = await open();
   try {
     const NEW = ["contenu.gerer", "offres.tarifs", "owner.stats"];
@@ -127,7 +127,7 @@ test("PostgreSQL : 065, 117 et 118 se rejouent dans l'ordre ; rollback inverse r
 
     const [{ n: otherBefore }] = await db.query("select count(*)::int as n from ika_permissions where code <> all($1)", [NEW]);
     // Rollback strictement inverse de l'ordre d'application : 118, 117, puis 065.
-    const down118 = await readFile(new URL("../scripts/rollback/118_admin_permissions_explicit_down.sql", import.meta.url), "utf8");
+    const down118 = await readFile(new URL("../scripts/rollback/120_admin_permissions_explicit_down.sql", import.meta.url), "utf8");
     await db.query(down118);
     const down117 = await readFile(new URL("../scripts/rollback/117_security_p0_lock_financial_permissions_down.sql", import.meta.url), "utf8");
     await db.query(down117);
@@ -141,7 +141,7 @@ test("PostgreSQL : 065, 117 et 118 se rejouent dans l'ordre ; rollback inverse r
     assert.deepEqual(reapplied, [
       "065_permissions_contenu_offres_owner.sql",
       "117_security_p0_lock_financial_permissions.sql",
-      "118_admin_permissions_explicit.sql",
+      "120_admin_permissions_explicit.sql",
     ]);
     assert.deepEqual(await snapshot(), before, "le régime Option A est restauré après réapplication complète");
   } finally { await db.close(); }
@@ -164,7 +164,7 @@ test("PostgreSQL : migration 117 verrouille les droits financiers et son rollbac
     assert.equal(adminGrant.length, 0, "payments.manage n'est plus attribué par défaut à ADMIN");
 
     // Respecter l'ordre inverse : rollback 118, puis 117.
-    const down118 = await readFile(new URL("../scripts/rollback/118_admin_permissions_explicit_down.sql", import.meta.url), "utf8");
+    const down118 = await readFile(new URL("../scripts/rollback/120_admin_permissions_explicit_down.sql", import.meta.url), "utf8");
     await db.query(down118);
     const down = await readFile(new URL("../scripts/rollback/117_security_p0_lock_financial_permissions_down.sql", import.meta.url), "utf8");
     await db.query(down);
@@ -179,7 +179,7 @@ test("PostgreSQL : migration 117 verrouille les droits financiers et son rollbac
 
     const up = await readFile(new URL("../migrations/117_security_p0_lock_financial_permissions.sql", import.meta.url), "utf8");
     await db.query(up);
-    const up118 = await readFile(new URL("../migrations/118_admin_permissions_explicit.sql", import.meta.url), "utf8");
+    const up118 = await readFile(new URL("../migrations/120_admin_permissions_explicit.sql", import.meta.url), "utf8");
     await db.query(up118);
     const relocked = await db.query("select code, delegable from ika_permissions where code = any($1) order by code", [codes]);
     assert.ok(relocked.every((p) => p.delegable === false), "la réapplication restaure les verrous");
