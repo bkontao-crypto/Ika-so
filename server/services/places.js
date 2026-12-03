@@ -39,18 +39,18 @@ export function createPlaces({ db, accounts }) {
     } catch { return false; }
   }
 
-  async function zoneFields(input, current = null) {
+  async function zoneFields(input, current = null, sourceDb = db) {
     if (!input || typeof input !== "object" || Array.isArray(input)) throw badRequest("Quartier invalide.");
     const name = oneLine(input.name, 60);
     if (name.length < 2 || name.length > 60) throw badRequest("Le nom du quartier est obligatoire (2 à 60 caractères).");
     const countryCode = String(input.countryCode ?? "").trim().toUpperCase();
-    const country = (await db.query("select code, active from ika_countries where code = $1", [countryCode]))[0];
+    const country = (await sourceDb.query("select code, active from ika_countries where code = $1", [countryCode]))[0];
     if (!country) throw badRequest("Choisissez un pays de la liste.");
     const lat = toNumber(input.lat); const lng = toNumber(input.lng);
     if (!Number.isFinite(lat) || lat < -90 || lat > 90) throw badRequest("Latitude invalide (entre -90 et 90, ex. 12.639).");
     if (!Number.isFinite(lng) || lng < -180 || lng > 180) throw badRequest("Longitude invalide (entre -180 et 180, ex. -8.002).");
     // Nom et adresse de page (/quartiers/<nom>) uniques.
-    const all = await db.query("select id, name from ika_zones");
+    const all = await sourceDb.query("select id, name from ika_zones");
     const slug = slugify(name);
     if (!slug) throw badRequest("Le nom du quartier doit contenir des lettres ou des chiffres.");
     const twin = all.find((z) => z.id !== current?.id && (z.name.toLowerCase() === name.toLowerCase() || slugify(z.name) === slug));
@@ -120,17 +120,22 @@ export function createPlaces({ db, accounts }) {
       }
       const seen = new Set();
       for (const [i, p] of parsed.entries()) {
-        try { await zoneFields(p); } catch (error) { throw badRequest(`Ligne ${i + 1} : ${error.message}`); }
         const key = slugify(p.name);
-        if (seen.has(key)) throw badRequest(`Ligne ${i + 1} : « ${p.name} » apparaît deux fois.`);
+        if (!key || seen.has(key)) throw badRequest(`Ligne ${i + 1} : « ${p.name} » apparaît deux fois ou est invalide.`);
         seen.add(key);
       }
-      const [{ n }] = await db.query("select count(*)::int as n from ika_zones");
-      if (n + parsed.length > ZONES_MAX) throw badRequest(`Limite atteinte : ${ZONES_MAX} quartiers au maximum.`);
-      for (const p of parsed) {
-        const f = await zoneFields(p);
-        await db.query("insert into ika_zones (id, name, country_code, latitude, longitude, created_by) values ($1, $2, $3, $4, $5, $6)", [`zone-${randomUUID()}`, f.name, f.countryCode, f.lat, f.lng, userId]);
-      }
+      // Les validations et insertions partagent une connexion : aucun lot partiel en cas d'erreur SQL.
+      await db.transaction(async (tx) => {
+        for (const [i, p] of parsed.entries()) {
+          try { await zoneFields(p, null, tx); } catch (error) { throw badRequest(`Ligne ${i + 1} : ${error.message}`); }
+        }
+        const [{ n }] = await tx.query("select count(*)::int as n from ika_zones");
+        if (n + parsed.length > ZONES_MAX) throw badRequest(`Limite atteinte : ${ZONES_MAX} quartiers au maximum.`);
+        for (const [i, p] of parsed.entries()) {
+          const f = await zoneFields(p, null, tx);
+          await tx.query("insert into ika_zones (id, name, country_code, latitude, longitude, created_by) values ($1, $2, $3, $4, $5, $6)", [`zone-${randomUUID()}`, f.name, f.countryCode, f.lat, f.lng, userId]);
+        }
+      });
       await accounts.audit(userId, "ZONE_BULK_CREATE", null, `${parsed.length} quartier(s) · ${String(countryCode).toUpperCase()}`);
       await reload();
       return { added: parsed.length };
