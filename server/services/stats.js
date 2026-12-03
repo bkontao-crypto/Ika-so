@@ -738,9 +738,14 @@ export function createStats({ db, accounts, analytics = null, clock = () => new 
       const t = String(title || "").trim().slice(0, 120);
       const b = String(body || "").trim().slice(0, 500);
       if (!t || !b) throw badRequest("Titre et message obligatoires.");
-      let where = "account_status = 'ACTIVE'";
-      if (target === "STAFF") where = "staff_role <> 'USER' and account_status = 'ACTIVE'";
-      if (target === "AGENCIES") where = "agency_name is not null and account_status = 'ACTIVE'";
+      // Refuser toute cible inconnue : une faute de frappe ne doit jamais élargir l'envoi à ALL.
+      const targets = {
+        ALL: "account_status = 'ACTIVE'",
+        STAFF: "staff_role <> 'USER' and account_status = 'ACTIVE'",
+        AGENCIES: "agency_name is not null and account_status = 'ACTIVE'",
+      };
+      if (!Object.hasOwn(targets, target)) throw badRequest("Cible de notification invalide.");
+      const where = targets[target];
       const users = await db.query(`select user_id from ika_profiles where ${where} limit 500`);
       let sent = 0;
       for (const u of users) {
