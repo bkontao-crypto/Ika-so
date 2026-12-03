@@ -420,3 +420,55 @@ test("HTTP P0 : MODERATOR ne peut pas ouvrir le shell Owner Center", async () =>
   assert.equal(superAccess.error?.status ?? superAccess.status, 200);
   assert.equal((superAccess.body ?? superAccess.data ?? superAccess).all, true);
 });
+
+
+test("HTTP P0 : les routes de modération et de confiance exigent le bon module et les permissions", async () => {
+  const h = harness({
+    roles: { moderator: "MODERATOR", admin: "ADMIN", adminModeration: "ADMIN", adminTrust: "ADMIN", super: "SUPERADMIN" },
+    delegations: { moderator: ["moderation"], adminModeration: ["moderation"], adminTrust: ["trust"] },
+    permissions: { adminTrust: ["trust.blacklist", "trust.badge_remove"] },
+  });
+  const trustRoutes = [
+    ["GET", "/staff/trust"],
+    ["GET", "/staff/proofs/history"],
+    ["GET", "/staff/proofs/proof-1/file"],
+    ["POST", "/staff/proofs/proof-1/decision"],
+  ];
+  for (const [method, path] of trustRoutes) {
+    for (const userId of ["admin", "adminModeration"]) {
+      const out = await call(h.router, method, path, userId);
+      assert.equal(out.error?.status ?? out.status, 403, userId + " doit posséder le module trust");
+    }
+    for (const userId of ["moderator", "adminTrust", "super"]) {
+      const out = await call(h.router, method, path, userId);
+      assert.equal(out.error?.status ?? out.status, 200, userId + " doit accéder à son périmètre de preuve");
+    }
+  }
+  const moderationRoutes = [
+    ["POST", "/staff/comments/comment-1/hide"],
+    ["POST", "/staff/alerts/alert-1/close"],
+    ["POST", "/staff/profiles/profile-1/images"],
+    ["POST", "/staff/user-reports/user-1/dismiss"],
+    ["POST", "/staff/comments/comment-1/dismiss-reports"],
+  ];
+  for (const [method, path] of moderationRoutes) {
+    for (const userId of ["admin", "adminTrust"]) {
+      const out = await call(h.router, method, path, userId);
+      assert.equal(out.error?.status ?? out.status, 403, userId + " doit posséder le module moderation");
+    }
+    for (const userId of ["moderator", "adminModeration", "super"]) {
+      const out = await call(h.router, method, path, userId);
+      assert.equal(out.error?.status ?? out.status, 200, userId + " doit accéder au périmètre moderation");
+    }
+  }
+  for (const userId of ["moderator", "admin", "adminModeration"]) {
+    const out = await call(h.router, "POST", "/staff/badges/revoke", userId);
+    assert.equal(out.error?.status ?? out.status, 403, userId + " ne peut pas révoquer sans trust + permission");
+  }
+  const revoked = await call(h.router, "POST", "/staff/badges/revoke", "adminTrust");
+  assert.equal(revoked.error?.status ?? revoked.status, 200);
+  const superRevoked = await call(h.router, "POST", "/staff/badges/revoke", "super");
+  assert.equal(superRevoked.error?.status ?? superRevoked.status, 200);
+  const blacklist = await call(h.router, "GET", "/staff/blacklist", "adminTrust");
+  assert.equal(blacklist.error?.status ?? blacklist.status, 200);
+});
