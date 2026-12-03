@@ -131,11 +131,11 @@ Ainsi, le plafond des emplacements est garanti, mais l'exclusivité des privilè
 
 Aucune donnée de production n'a été consultée. Aucune régularisation automatique n'est proposée sans décision du propriétaire.
 
-### Accès MODERATOR à l'Owner Control Center — contradiction de rôle
-- La matrice `docs/etape-1/matrice-owner-center.json` dit explicitement que les modérateurs et utilisateurs n'ont aucun accès à l'Owner Center.
-- Le code `ownerDelegations.accessFor` renvoie volontairement `{ role: "MODERATOR", modules: ["moderation"] }` au rôle MODERATOR ; `test/owner-delegations-moderator.test.js` confirme l'accès à ce seul module, sans accès users/payments/settings.
-- `public/js/owner/main.js` charge le shell dès qu'un module est présent et affiche tout utilisateur non-SUPERADMIN comme « ADMIN · Modules délégués ». Un MODERATOR peut donc entrer dans le shell Owner Control Center avec le seul module moderation et y être présenté à tort comme ADMIN.
-- La capacité de modération elle-même est légitime ; l'écart porte sur le conteneur Owner Center et l'étiquette du rôle. Confirmer si le module moderation doit rester dans le shell Owner Center ; si oui, mettre à jour la matrice et afficher le vrai rôle MODERATOR ; sinon, déplacer ce module dans un espace séparé et retirer l'accès MODERATOR à /staff/owner/access.
+### Accès MODERATOR à l'Owner Control Center — corrigé sur branche
+- La matrice `docs/etape-1/matrice-owner-center.json` dit que les modérateurs et utilisateurs n'ont aucun accès à l'Owner Center.
+- Correction préparée : `ownerDelegations.accessFor` exige maintenant le rang ADMIN minimum. MODERATOR reçoit 403 sur `/staff/owner/access` et ne charge plus le shell.
+- La capacité de modération reste disponible hors Owner Center : `ownerDelegations.gate/canAccess` continue d'autoriser le MODERATOR uniquement sur le module `moderation`. Les routes de modération ne sont donc pas retirées.
+- Tests service et HTTP ajoutés pour vérifier le refus du shell et la conservation de la garde de modération. Non fusionné/non déployé.
 
 ## 6. Limites et travaux restants
 
