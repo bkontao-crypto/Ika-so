@@ -10,6 +10,7 @@ function fakeDb(app) {
   const query = async (sql, params = []) => {
     calls.push({ sql, params });
     if (/select \* from ika_advertiser_applications/.test(sql)) return [app];
+    if (/select agency_verified_at, agency_name from ika_profiles/.test(sql)) return [{ agency_verified_at: "2026-12-01T00:00:00Z", agency_name: "Agence Awa" }];
     return [];
   };
   return { calls, state, query, transaction: async (fn) => { state.transactions += 1; return fn({ query }); } };
@@ -22,7 +23,7 @@ const staffAccounts = () => ({
 const profileUpdates = (db) => db.calls.filter((c) => /update ika_profiles/.test(c.sql));
 
 test("TASK-019 : approuver une demande d'agence pose account_type = AGENCY", async () => {
-  const db = fakeDb({ id: "a1", user_id: "u1", type: "AGENCE", status: "PENDING", display_role_requested: "Agence immobilière" });
+  const db = fakeDb({ id: "a1", user_id: "u1", type: "AGENCE", status: "PENDING", display_role_requested: "Agence immobilière", data: { agencyName: "Agence Awa" } });
   const result = await createAdvertiserApplications({ db, accounts: staffAccounts() }).decide("mod", "a1", { action: "APPROVE" });
   assert.equal(result.status, "APPROVED");
   const updates = profileUpdates(db);
@@ -38,7 +39,7 @@ test("TASK-019 : approuver une demande de particulier pose account_type = OWNER"
 });
 
 test("TASK-019 : la décision et le type du compte sont écrits dans la même transaction", async () => {
-  const db = fakeDb({ id: "a3", user_id: "u3", type: "AGENCE", status: "PENDING", display_role_requested: "Agence immobilière" });
+  const db = fakeDb({ id: "a3", user_id: "u3", type: "AGENCE", status: "PENDING", display_role_requested: "Agence immobilière", data: { agencyName: "Agence Awa" } });
   await createAdvertiserApplications({ db, accounts: staffAccounts() }).decide("mod", "a3", { action: "APPROVE" });
   assert.equal(db.state.transactions, 1);
   const statusAt = db.calls.findIndex((c) => /update ika_advertiser_applications set status/.test(c.sql));
