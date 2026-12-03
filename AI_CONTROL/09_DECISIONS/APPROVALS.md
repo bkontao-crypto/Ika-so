@@ -333,7 +333,7 @@ TASK-020 — décision de politique d'accès ADMIN (audit Phase 0)
 - Question distincte non encore tranchée : lorsqu'une agence déjà vérifiée dépose un nouveau RCCM, l'ancienne vérification doit-elle être suspendue immédiatement jusqu'au contrôle du nouveau fichier ?
 - Comportement strict actuellement présent dans la branche : le nouveau dépôt efface l'état de vérification antérieur et bloque temporairement les fonctions AGENCY.
 - Ce comportement est **provisoire et non approuvé séparément** ; aucune fusion ni aucun déploiement avant réponse du propriétaire.
-audit/phase-0-staff-routes-2026-12-03
+Branche historique : `audit/phase-0-staff-routes-2026-12-03`
 
 
 ### EXEC-001 — exécution autonome des corrections sur branche dédiée
