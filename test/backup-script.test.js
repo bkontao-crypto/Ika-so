@@ -9,6 +9,8 @@ import { fileURLToPath } from "node:url";
 const script = fileURLToPath(new URL("../scripts/backup.sh", import.meta.url));
 const bash = spawnSync("bash", ["-n", script], { encoding: "utf8" });
 const hasBash = bash.error == null;
+const pythonProbe = spawnSync("python3", ["-c", "import sys; print(sys.executable)"], { encoding: "utf8" });
+const pythonExecutable = pythonProbe.status === 0 ? pythonProbe.stdout.trim() : "python3";
 
 test("backup.sh ne transmet jamais l'URL PostgreSQL aux commandes système", { skip: !hasBash }, () => {
   const root = mkdtempSync(join(tmpdir(), "ika-backup-script-test-"));
@@ -16,7 +18,12 @@ test("backup.sh ne transmet jamais l'URL PostgreSQL aux commandes système", { s
     const bin = join(root, "bin");
     mkdirSync(bin);
     const calls = join(root, "calls.log");
+    const processAudit = join(root, "process-audit.log");
     const commands = {
+      python3: `#!/bin/sh
+printf 'python3 DATABASE_URL=%s\\n' "${DATABASE_URL-}" >> "$BACKUP_TEST_PROCESS_AUDIT"
+exec ${JSON.stringify(pythonExecutable)} "$@"
+`,
       pg_dump: `#!/bin/sh
 printf 'pg_dump %s\\n' "$*" >> "$BACKUP_TEST_CALLS"
 for arg in "$@"; do case "$arg" in --file=*) file=$(printf '%s' "$arg" | cut -d= -f2-); : > "$file";; esac; done
@@ -52,6 +59,7 @@ exit 0
       BACKUP_REMOTE: "r2:ika-so-test/backups",
       BACKUP_AGE_RECIPIENT: "age1testrecipient",
       BACKUP_TEST_CALLS: calls,
+      BACKUP_TEST_PROCESS_AUDIT: processAudit,
     };
     const out = spawnSync("bash", [script], { env, encoding: "utf8" });
     assert.equal(out.status, 0, [out.stderr, out.stdout, readFileSync(calls, "utf8")].filter(Boolean).join("\\n"));
@@ -61,6 +69,7 @@ exit 0
     assert.match(log, /pg_dump/);
     assert.match(log, /rclone/);
     assert.match(log, /PGPASSWORD=$/m);
+    assert.match(readFileSync(processAudit, "utf8"), /python3 DATABASE_URL=$/m);
   } finally {
     rmSync(root, { recursive: true, force: true });
   }
