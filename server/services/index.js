@@ -82,7 +82,7 @@ export function createServices({ db, config, sendSms, paymentProvider, notifiers
   const properties = createProperties(ctx);
   const transactions = createTransactions({ db, accounts });
   const engagement = createEngagement(ctx, accounts, { alertsEnabled: async () => (await ruleExceptions.official()).alertsEnabled });
-  const imports = createImports(ctx, accounts, listings);
+  const imports = createImports(ctx, accounts, listings, () => monetization);
   const moderation = createModeration(ctx, accounts, engagement);
   const moderationAudit = createModerationAudit(ctx);
   const crm = createCrm(ctx);
@@ -93,7 +93,7 @@ export function createServices({ db, config, sendSms, paymentProvider, notifiers
   const seo = createSeo(ctx, listings);
   const rights = createRights(ctx, accounts);
   const notifier = givenNotifier ?? createNotifier({ db, config });
-  const advertiserProfiles = createAdvertiserProfiles(ctx, accounts);
+  const advertiserProfiles = createAdvertiserProfiles(ctx, accounts, () => monetization);
   const reviews = createReviews(ctx, accounts, advertiserProfiles, (userId, note) => engagement.notify(userId, note));
   const geo = createGeo(ctx, accounts);
   const analytics = createAnalytics({ db, config, logger });
@@ -159,7 +159,7 @@ export function createServices({ db, config, sendSms, paymentProvider, notifiers
   // Durée de publication : expiration, avertissements, archivage automatique (tâche lancée par server/index.js).
   const listingExpiry = createListingExpiry({ db, accounts, settings: superadminSettings, engagement, moderationAudit });
   const discover = createDiscover({ db, accounts, rules: ruleExceptions, engagement, moderationAudit, requestsHub });
-  const premiumRequests = createPremiumRequests({ requestsHub, db, accounts, notify: (userId, note) => engagement.notify(userId, note), superadminSettings, moderationAudit, payments, rules: ruleExceptions, modules });
+  const premiumRequests = createPremiumRequests({ requestsHub, db, accounts, notify: (userId, note) => engagement.notify(userId, note), superadminSettings, moderationAudit, payments, rules: ruleExceptions, modules, monetization });
   const starBadge = createStarBadge({ db, accounts, superadminSettings, requestsHub, moderationAudit, notify: (userId, note) => engagement.notify(userId, note) });
   // Sauvegarde réelle (pg_dump) : injectable dans les tests ; absente sans DATABASE_URL (le journal indique alors « non configurée »).
   const backup = givenBackup !== undefined ? givenBackup : (config?.databaseUrl ? createBackupRunner({ databaseUrl: config.databaseUrl, dir: config.backup?.dir, keep: config.backup?.keep }) : null);

@@ -39,7 +39,7 @@ Une catégorie de base exclusive (agence > propriétaire professionnel > annonce
 |---|---|---|
 | STANDARD | Compte standard | Aucun autre statut |
 | ADVERTISER | Compte annonceur | Demande annonceur approuvée |
-| AGENCY | Compte agence | Rôle affiché « Agence immobilière » |
+| AGENCY | Compte agence | Rôle déclaré « Agence immobilière » + dernière demande de type `AGENCE` au statut `APPROVED` + `agency_verified_at` non nul (RCCM le plus récent accepté par un ADMIN habilité) |
 | PRO_OWNER | Propriétaire professionnel | Rôle affiché « Propriétaire professionnel » (nouveau, décision B) |
 | PREMIUM | Compte Premium | `premium_until` dans le futur |
 | PARTNER | Compte partenaire | Réservé à la Phase 4 (aucun compte aujourd'hui) |
@@ -94,7 +94,7 @@ Activer exige `confirm: true` (sinon 400). Chaque changement est inscrit dans `i
 
 ## 7. Permissions
 
-`economie.modules` (non délégable : seul le Superadmin modifie la configuration globale), `economie.revenus`, `economie.paiements`, `economie.tarifs`, `economie.produits`, `economie.commissions`, `economie.retraits`, `economie.remboursements`, `economie.partenaires`, `economie.campagnes`, `economie.rapports` — accordées au seul SUPERADMIN, délégables individuellement.
+`economie.modules`, `economie.revenus`, `economie.paiements`, `economie.tarifs`, `economie.produits`, `economie.commissions`, `economie.retraits`, `economie.remboursements`, `economie.partenaires`, `economie.campagnes`, `economie.rapports` — réservées au SUPERADMIN et non délégables (politique P0, migration 117).
 
 ## 8. Phases suivantes (rappel)
 

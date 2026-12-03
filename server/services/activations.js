@@ -51,7 +51,7 @@ export function createActivations({ db, config, accounts, superadminSettings, ru
       blocked: () => (providerSet() ? null : "Aucun fournisseur de paiement n’est configuré sur le serveur."),
       off: "Aucun paiement en ligne ne peut être démarré ; les demandes sont traitées à la main. Les paiements déjà lancés restent confirmés." },
     { key: "starBadge", group: "Paiements et badges", label: "Badge Étoile", scope: "server", screen: "#/trust", read: (s) => s.star.enabled,
-      write: async (actorId, on) => starBadge.saveSettings(actorId, { ...(await starBadge.settings()), enabled: on }),
+      write: async (actorId, on) => starBadge.saveSettings(actorId, { ...(await starBadge.settings(actorId)), enabled: on }),
       off: "Les nouvelles démarches de badge sont fermées." },
     { key: "whatsappDecision", group: "Paiements et badges", label: "WhatsApp à la décision Premium", scope: "server", screen: RULES, read: (s) => s.rules.whatsappDecisionEnabled, write: setRule("whatsappDecisionEnabled"),
       blocked: () => (whatsappReady() ? null : "Jeton, numéro et modèle WhatsApp ne sont pas tous installés."),
@@ -73,7 +73,7 @@ export function createActivations({ db, config, accounts, superadminSettings, ru
 
   async function snapshot(actorId) {
     const [main, rules, payment, star, analyticsState, securityLog, consent] = await Promise.all([
-      superadminSettings.get("main"), ruleExceptions.official(), superadminSettings.get(POLICY_KEY), starBadge.settings(), analytics.status(),
+      superadminSettings.get("main"), ruleExceptions.official(), superadminSettings.get(POLICY_KEY), starBadge.settings(actorId), analytics.status(),
       ownerCenter.securityLogStatus(actorId), superadminSettings.get(CONSENT_SERVICES_KEY)]);
     return { main, rules, payment: normalizePolicy(payment), star, analytics: analyticsState, securityLog, consent: normalizeConsentServices(consent) };
   }

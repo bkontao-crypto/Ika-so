@@ -7,6 +7,7 @@ import { createHmac } from "node:crypto";
 
 const url = process.env.DATABASE_URL_TEST;
 const SECRET = "essai-apporteurs";
+const agencyPdf = "data:application/pdf;base64," + Buffer.from("%PDF-1.4\n" + "x".repeat(400)).toString("base64");
 const skip = url ? false : "DATABASE_URL_TEST absent : test d'intégration PostgreSQL ignoré.";
 
 test("Apporteurs : fermé par défaut, inscription validée, lien, premier apporteur, commissions manuelles, contestation, aucun multiniveau", { skip }, async () => {
@@ -53,7 +54,21 @@ test("Apporteurs : fermé par défaut, inscription validée, lien, premier appor
     const application = (who, extra = {}) => call(who.cookie, "/referral/apply", "POST", {
       name: "Alice Apporteuse", phone: "76 11 22 33", country: "ML", city: "Bamako", activityType: "Agent indépendant", payoutMethod: "Mobile Money", rulesVersion: 1, ...extra });
     const advertiser = async (who, type) => {
-      const a = await ok(call(who.cookie, "/me/advertiser-applications", "POST", { type, fullName: "Prospect Essai", phone: "76 00 00 00", city: "Bamako" }), 201);
+      const a = await ok(call(who.cookie, "/me/advertiser-applications", "POST", {
+        type, fullName: "Prospect Essai", phone: "76 00 00 00", city: "Bamako",
+        agencyName: type === "AGENCE" ? "Agence Essai" : undefined,
+      }), 201);
+      if (type === "AGENCE") {
+        // Option C : l'approbation sans RCCM accepté est refusée, puis réussit après contrôle.
+        await assert.rejects(
+          services.advertiserApplications.decide(boss.id, a.id, { action: "APPROVE" }),
+          (error) => error.status === 409,
+        );
+        const proof = await ok(call(who.cookie, "/me/proofs", "POST", { kind: "AGENCE", fileData: agencyPdf }), 201);
+        await services.trust.decideProof(boss.id, proof.id, {
+          action: "ACCEPT", note: "RCCM contrôlé auprès du registre.", agencyName: "Agence Essai",
+        });
+      }
       await services.advertiserApplications.decide(boss.id, a.id, { action: "APPROVE" });
       return a;
     };

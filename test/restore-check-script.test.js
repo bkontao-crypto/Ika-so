@@ -1,0 +1,100 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { mkdtempSync, mkdirSync, writeFileSync, chmodSync, readFileSync, existsSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { spawnSync } from "node:child_process";
+import { fileURLToPath } from "node:url";
+
+const script = fileURLToPath(new URL("../scripts/restore-check.sh", import.meta.url));
+const marker = "IKA_SO_RESTORE_TEST:0123456789abcdef01234567";
+const bash = spawnSync("bash", ["-n", script], { encoding: "utf8" });
+const hasBash = bash.error == null;
+
+function fixture(overrides = {}) {
+  const root = mkdtempSync(join(tmpdir(), "ika-restore-script-test-"));
+  const bin = join(root, "bin");
+  mkdirSync(bin);
+  const calls = join(root, "psql-calls.log");
+  const archive = join(root, "backup.dump.age");
+  const identity = join(root, "age-identity.txt");
+  writeFileSync(archive, "encrypted fixture");
+  writeFileSync(archive + ".sha256", "fixture");
+  writeFileSync(identity, "private-key-fixture");
+  const commands = {
+    psql: `#!/bin/sh
+printf '%s\\n' "$*" >> "$RESTORE_TEST_CALLS"
+case "$*" in
+  *"current_database()"*) printf '%s|%s\\n' "$RESTORE_TEST_EXPECTED_DB" "$RESTORE_TEST_MARKER_ACTUAL" ;;
+  *"information_schema.tables"*) echo 5 ;;
+  *"SELECT (SELECT count(*) FROM ika_users"*) echo "2|2|1|1|3" ;;
+esac
+`,
+    pg_restore: "#!/bin/sh\nexit 0\n",
+    sha256sum: "#!/bin/sh\nexit 0\n",
+    age: `#!/bin/sh
+while [ "$#" -gt 0 ]; do
+  if [ "$1" = "--output" ]; then shift; : > "$1"; fi
+  shift
+done
+`,
+  };
+  for (const [name, body] of Object.entries(commands)) {
+    const path = join(bin, name);
+    writeFileSync(path, body);
+    chmodSync(path, 0o700);
+  }
+  const env = {
+    ...process.env,
+    PATH: bin + ":" + process.env.PATH,
+    RESTORE_TEST_ADMIN_URL: "postgresql://test-user:test-password@restore-test.example:5432/postgres?sslmode=require",
+    RESTORE_TEST_EXPECTED_HOST: "restore-test.example",
+    RESTORE_TEST_EXPECTED_DB: "postgres",
+    RESTORE_TEST_EXPECTED_MARKER: marker,
+    RESTORE_TEST_MARKER_ACTUAL: marker,
+    RESTORE_TEST_CALLS: calls,
+    BACKUP_AGE_IDENTITY: identity,
+    RESTORE_TEST_ALLOW_CREATE_DATABASE: "YES_I_UNDERSTAND_THIS_IS_A_DISPOSABLE_TEST_SERVER",
+    ...overrides,
+  };
+  return { root, calls, archive, env };
+}
+
+test("restore-check.sh respecte la syntaxe Bash", { skip: !hasBash }, () => {
+  assert.equal(bash.status, 0, bash.stderr);
+});
+
+test("restore-check.sh refuse un hôte différent avant toute connexion PostgreSQL", { skip: !hasBash }, () => {
+  const f = fixture({ RESTORE_TEST_EXPECTED_HOST: "production.example" });
+  try {
+    const out = spawnSync("bash", [script, f.archive], { env: f.env, encoding: "utf8" });
+    assert.notEqual(out.status, 0);
+    assert.match(out.stderr, /hôte PostgreSQL ne correspond pas/);
+    assert.ok(!existsSync(f.calls) || readFileSync(f.calls, "utf8").trim() === "");
+  } finally { rmSync(f.root, { recursive: true, force: true }); }
+});
+
+test("restore-check.sh refuse un marqueur de base incorrect avant CREATE DATABASE", { skip: !hasBash }, () => {
+  const f = fixture({ RESTORE_TEST_MARKER_ACTUAL: "IKA_SO_RESTORE_TEST:autre-marqueur-invalide-0000" });
+  try {
+    const out = spawnSync("bash", [script, f.archive], { env: f.env, encoding: "utf8" });
+    assert.notEqual(out.status, 0);
+    assert.match(out.stderr, /marqueur de la base PostgreSQL ne correspond pas/);
+    assert.doesNotMatch(readFileSync(f.calls, "utf8"), /CREATE DATABASE/);
+  } finally { rmSync(f.root, { recursive: true, force: true }); }
+});
+
+test("restore-check.sh restaure dans une base temporaire et affiche les volumes métier", { skip: !hasBash }, () => {
+  const f = fixture();
+  try {
+    const out = spawnSync("bash", [script, f.archive], { env: f.env, encoding: "utf8" });
+    assert.equal(out.status, 0, out.stderr + out.stdout);
+    assert.match(out.stdout, /Utilisateurs : 2/);
+    assert.match(out.stdout, /Annonces : 1/);
+    assert.match(out.stdout, /Justificatifs : 1/);
+    assert.match(out.stdout, /Fichiers stockés : 3/);
+    const calls = readFileSync(f.calls, "utf8");
+    assert.match(calls, /CREATE DATABASE/);
+    assert.match(calls, /DROP DATABASE IF EXISTS/);
+  } finally { rmSync(f.root, { recursive: true, force: true }); }
+});

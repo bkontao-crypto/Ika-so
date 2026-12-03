@@ -37,12 +37,21 @@ export function createMonetization({ db, accounts, superadminSettings, moderatio
 
   async function categoriesOf(userId) {
     const [p] = await db.query(
+ feature/task-019-type-compte
       `select p.staff_role, p.display_role, p.account_type, p.premium_until,
+
+      `select p.staff_role, p.display_role, p.premium_until, p.agency_verified_at,
+ main
               exists (select 1 from ika_advertiser_applications a where a.user_id = p.user_id and a.status = 'APPROVED') as advertiser,
+              coalesce((select a.status = 'APPROVED' from ika_advertiser_applications a where a.user_id = p.user_id and a.type = 'AGENCE' order by a.created_at desc limit 1), false) as agency_approved,
               exists (select 1 from ika_referral_partners r where r.user_id = p.user_id and r.status = 'ACTIVE') as partner
          from ika_profiles p where p.user_id = $1`, [userId]);
     if (!p) return [];
+ feature/task-019-type-compte
     return resolveCategories({ staffRole: p.staff_role, displayRole: p.display_role, accountType: p.account_type, premiumUntil: p.premium_until, advertiser: p.advertiser === true, partner: p.partner === true }, now());
+
+    return resolveCategories({ staffRole: p.staff_role, displayRole: p.display_role, premiumUntil: p.premium_until, advertiser: p.advertiser === true, agencyApproved: p.agency_approved === true, agencyVerified: Boolean(p.agency_verified_at), partner: p.partner === true }, now());
+ main
   }
 
   async function productByCode(code) {

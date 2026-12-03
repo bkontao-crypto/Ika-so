@@ -94,7 +94,7 @@ test("qui accorde une exception est décidé par le superadmin : défaut superad
 });
 
 test("numéro : exigé par défaut ; levé par la condition officielle ou par une exception sur le compte", async () => {
-  const body = { accountType: "AGENCY", phone: "76 00 00 00", acceptTerms: true, months: 1 };
+  const body = { accountType: "INDIVIDUAL", phone: "76 00 00 00", acceptTerms: true, months: 1 };
   await assert.rejects(world().svc.create("u1", body), /PHONE/);
   const off = world({ settings: { phoneConfirmedForPremium: false } });
   assert.equal((await off.svc.create("u1", body)).ok, true);

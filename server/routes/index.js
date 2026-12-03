@@ -18,7 +18,7 @@ const LOGIN_FAIL_WINDOW_MS = 15 * 60_000;
 
 export function buildRoutes({ services, config, limiter, logger, counters, requireUser, setSession, clearSession }) {
 
-  // Garde par module pour les actions de staff (DEC-008) : ADMIN soumis à la délégation, SUPERADMIN et MODERATOR inchangés.
+  // Garde par module : SUPERADMIN global, ADMIN sur délégation explicite, MODERATOR limité au module moderation.
   async function requireOwnerGate(req, module) {
     const userId = requireUser(req);
     if (!(await services.ownerDelegations.gate(userId, module))) throw forbidden("Accès refusé à ce module.");
@@ -1080,10 +1080,10 @@ router.get("/listings/:id", async (req, res) => {
     res.status(201).json(await starBadge.submit(userId, { phone: req.body?.phone, message: req.body?.message, acceptTerms: req.body?.acceptTerms }));
   });
   router.post("/star-badge/cancel", async (req, res) => res.json(await starBadge.cancel(requireUser(req))));
-  // Réglages du badge : superadmin, ou administrateur auquel le module « Confiance » a été délégué.
-  router.get("/staff/star-badge-settings", async (req, res) => { await requireOwnerGate(req, "trust"); res.setHeader("Cache-Control", "no-store"); res.json(await starBadge.settings()); });
+  // Réglages du badge : Superadmin uniquement ; revue des dossiers réservée aux ADMIN habilités.
+  router.get("/staff/star-badge-settings", async (req, res) => { const staffId = await requireOwnerGate(req, "trust"); res.setHeader("Cache-Control", "no-store"); res.json(await starBadge.settings(staffId)); });
   router.put("/staff/star-badge-settings", async (req, res) => res.json(await starBadge.saveSettings(await requireOwnerGate(req, "trust"), req.body?.value ?? req.body)));
-  router.get("/staff/star-badge-requests", async (req, res) => { await requireOwnerGate(req, "trust"); res.setHeader("Cache-Control", "no-store"); res.json(await starBadge.listForStaff()); });
+  router.get("/staff/star-badge-requests", async (req, res) => { const staffId = await requireOwnerGate(req, "trust"); res.setHeader("Cache-Control", "no-store"); res.json(await starBadge.listForStaff(staffId)); });
   router.post("/staff/star-badge-requests/:id/steps/:step", async (req, res) => res.json(await starBadge.completeStep(await requireOwnerGate(req, "trust"), id(req), req.params.step, { note: clean(req.body?.note, 300) })));
   router.post("/staff/star-badge-requests/:id/steps/:step/undo", async (req, res) => res.json(await starBadge.undoStep(await requireOwnerGate(req, "trust"), id(req), req.params.step, { note: clean(req.body?.note, 300) })));
   router.post("/staff/star-badge-requests/:id/decision", async (req, res) => res.json(await starBadge.decide(await requireOwnerGate(req, "trust"), id(req), { action: clean(req.body?.action, 10), note: clean(req.body?.note, 300) })));
@@ -1273,7 +1273,7 @@ router.get("/staff/owner/places", async (req, res) => { res.setHeader("Cache-Con
     const actor = await requireOwnerModule(req, "users");
     const out = await userCenter.analysis(actor, id(req));
     // Validations Premium (qui, quand), exceptions accordées (jurisprudence) et conditions officielles : lecture seule, côté équipe.
-    const [premiumFiles, ruleExceptions, rules, acquired, premiumState] = await Promise.all([premiumRequests.historyForAccount(id(req)).catch(() => []), services.ruleExceptions.listForUser(id(req)).catch(() => []), services.ruleExceptions.official().catch(() => null), services.ruleExceptions.acquired(id(req)).catch(() => null), services.ruleExceptions.premiumState(id(req)).catch(() => null)]);
+    const [premiumFiles, ruleExceptions, rules, acquired, premiumState] = await Promise.all([premiumRequests.historyForAccount(actor, id(req)).catch(() => []), services.ruleExceptions.listForUser(id(req)).catch(() => []), services.ruleExceptions.official().catch(() => null), services.ruleExceptions.acquired(id(req)).catch(() => null), services.ruleExceptions.premiumState(id(req)).catch(() => null)]);
     res.json({ ...out, premiumFiles, ruleExceptions, rules, acquired, premiumState, exceptionCatalogue: services.ruleExceptions.catalogue });
   });
   router.post("/staff/owner/users/:id/rule-exceptions", async (req, res) => res.status(201).json(await services.ruleExceptions.grant(await requireOwnerGate(req, "users"), id(req), { rule: clean(req.body?.rule, 40), reason: clean(req.body?.reason, 500), days: req.body?.days })));
@@ -1515,7 +1515,7 @@ router.get("/staff/owner/places", async (req, res) => { res.setHeader("Cache-Con
     const b = req.body ?? {};
     res.json(await stats.setWeights(userId, { view: b.view, favorite: b.favorite, contactClick: b.contactClick, reason: clean(b.reason, 300) }));
   });
-  router.get("/staff/accounts", async (req, res) => res.json(await moderation.listAccounts(await requireOwnerModule(req, "users"))));
+  router.get("/staff/accounts", async (req, res) => res.json(await moderation.listAccounts(await requireOwnerGate(req, "moderation"))));
 
   router.post("/staff/listings/:id/decision", async (req, res) => {
     const staffId = await requireOwnerGate(req, "moderation");
@@ -1546,7 +1546,7 @@ router.get("/staff/owner/places", async (req, res) => { res.setHeader("Cache-Con
     res.json({ ok: true });
   });
   router.post("/staff/accounts/:id/status", async (req, res) => {
-    const staffId = await requireOwnerModule(req, "users");
+    const staffId = await requireOwnerGate(req, "moderation");
     const status = clean(req.body?.status);
     const reason = clean(req.body?.reason, 500);
     const out = await moderation.setAccountStatus(staffId, id(req), status, reason, req.body?.until ?? null);

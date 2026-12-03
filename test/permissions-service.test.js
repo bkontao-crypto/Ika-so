@@ -31,7 +31,7 @@ const MIGRATED = [
   ["trust.agency_badge", "ADMIN"],
   ["trust.badge_remove", "ADMIN"],
   ["trust.blacklist", "ADMIN"],
-  ["payments.manage", "ADMIN"], // lot 2 : server/services/payments.js
+  ["payments.manage", "SUPERADMIN"], // P0 : rapprochement et remboursements réservés au Superadmin
   ["analytics.read", "ADMIN"],  // lot 2 : server/services/stats.js
   ["moderation.review", "MODERATOR"],   // lot 3 : modération, avis, signalements, candidatures d'annonceurs
   ["moderation.review", undefined],     // lot 3 : requireStaff(userId) sans niveau = MODERATOR
@@ -101,13 +101,14 @@ test("requirePermission : les permissions expirées sont écartées par la requ�
 });
 
 // CHANGEMENT DE DROITS DÉCIDÉ PAR LE PROPRIÉTAIRE (lot 4) : le prix d'une offre n'est plus un droit d'administrateur par défaut.
-test("offres.tarifs : Superadmin par défaut, accordable à un administrateur précis, jamais à un modérateur non accordé", async () => {
+test("offres.tarifs et paiements sensibles : Superadmin seulement, même avec un octroi individuel", async () => {
   assert.equal(await outcome(accountsFor({ role: "SUPERADMIN" }).acc.requirePermission("u1", "offres.tarifs")), "ok");
   assert.equal(await outcome(accountsFor({ role: "ADMIN" }).acc.requirePermission("u1", "offres.tarifs")), "403:Réservé aux administrateurs.");
   assert.equal(await outcome(accountsFor({ role: "MODERATOR" }).acc.requirePermission("u1", "offres.tarifs")), "403:Réservé aux administrateurs.");
-  assert.equal(await outcome(accountsFor({ role: "ADMIN", grants: ["offres.tarifs"] }).acc.requirePermission("u1", "offres.tarifs")), "ok");
-  // les autres actions de paiement restent au niveau administrateur
-  assert.equal(await outcome(accountsFor({ role: "ADMIN" }).acc.requirePermission("u1", "payments.manage")), "ok");
+  assert.equal(await outcome(accountsFor({ role: "ADMIN", grants: ["offres.tarifs"] }).acc.requirePermission("u1", "offres.tarifs")), "403:Réservé aux administrateurs.");
+  // Les opérations financières sensibles restent réservées au Superadmin.
+  assert.equal(await outcome(accountsFor({ role: "ADMIN" }).acc.requirePermission("u1", "payments.manage")), "403:Réservé aux administrateurs.");
+  assert.equal(await outcome(accountsFor({ role: "SUPERADMIN" }).acc.requirePermission("u1", "payments.manage")), "ok");
 });
 
 test("paiements : chaque action demande la bonne permission (prix d'une offre = offres.tarifs, le reste = payments.manage)", async () => {

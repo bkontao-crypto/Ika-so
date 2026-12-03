@@ -3,6 +3,7 @@ import { api, fail, h, mount, toast } from "/js/dom.js";
 import { S, app } from "/js/core/state.js";
 import { currentRoute, go } from "/js/core/router.js";
 import { brand } from "../core/brand.js";
+import { icon } from "/js/icons.js";
 import { authLogoTile, syncAuthLogo } from "/js/components/auth-brand.js";
 
 const field = (label, name, attrs = {}) => h("label", { class: "ika-auth-field" },
@@ -17,6 +18,14 @@ const password = (label, name) => {
   return h("label", { class: "ika-auth-field" }, h("span", null, label), h("span", { class: "ika-auth-password-wrap" }, control, toggle));
 };
 
+const themeToggle = () => {
+  const rootEl = document.documentElement;
+  const nextTheme = rootEl.dataset.theme === "dark" ? "light" : "dark";
+  rootEl.dataset.theme = nextTheme;
+  rootEl.style.colorScheme = nextTheme;
+  try { localStorage.setItem("ika_theme", nextTheme); } catch { /* stockage indisponible */ }
+};
+
 export async function passwordResetPage() {
   if (S.user) return go("/profil");
   const token = currentRoute().params.get("token") || "";
@@ -29,8 +38,9 @@ export async function passwordResetPage() {
           authLogoTile(),
           h("span", { class: "ika-auth-brand-text" }, h("strong", null, brand()), h("small", null, "L'IMMOBILIER SIMPLEMENT"))),
         h("div", { class: "ika-auth-top-actions" },
-          h("a", { class: "ika-auth-home-link", href: "#/connexion" }, "← Retour à la connexion"),
-          h("button", { class: "ika-auth-icon-btn", type: "button", "aria-label": "Changer de thème", onClick: () => { document.documentElement.dataset.theme = document.documentElement.dataset.theme === "dark" ? "light" : "dark"; } }, "◐"),
+          h("a", { class: "ika-auth-home-link", href: "#/connexion" }, icon("arrow-left"), h("span", null, "Retour à la connexion")),
+          h("button", { class: "ika-auth-icon-btn ika-auth-theme", type: "button", title: "Changer de thème (sombre / clair)", "aria-label": "Basculer entre le thème sombre et le thème clair", onClick: themeToggle },
+            icon("sun", "ika-auth-sun"), icon("moon", "ika-auth-moon")),
           h("span", { class: "ika-auth-language" }, "FR"))),
       h("main", { class: "ika-auth-layout" },
         h("section", { class: "ika-auth-hero" },
@@ -38,8 +48,8 @@ export async function passwordResetPage() {
           h("h1", null, "Retrouvez l'accès à votre compte ", h("span", null, "en toute sécurité.")),
           h("p", { class: "ika-auth-hero-intro" }, "La récupération est protégée par un lien à usage unique. Vous pouvez utiliser votre e-mail ou votre téléphone déjà vérifié par SMS."),
           h("div", { class: "ika-auth-features" },
-            h("div", { class: "ika-auth-feature" }, h("span", { class: "ika-auth-feature-icon" }, "✉"), h("div", null, h("h3", null, "E-mail ou téléphone vérifié"), h("p", null, "Le serveur choisit un canal de récupération disponible sans révéler si le compte existe."))),
-            h("div", { class: "ika-auth-feature" }, h("span", { class: "ika-auth-feature-icon is-gold" }, "⌑"), h("div", null, h("h3", null, "Lien temporaire et sécurisé"), h("p", null, "Le lien est à usage unique et expire après 30 minutes."))))),
+            h("div", { class: "ika-auth-feature" }, h("span", { class: "ika-auth-feature-icon" }, icon("mail")), h("div", null, h("h3", null, "E-mail ou téléphone vérifié"), h("p", null, "Le serveur choisit un canal de récupération disponible sans révéler si le compte existe."))),
+            h("div", { class: "ika-auth-feature" }, h("span", { class: "ika-auth-feature-icon is-gold" }, icon("shield-check")), h("div", null, h("h3", null, "Lien temporaire et sécurisé"), h("p", null, "Le lien est à usage unique et expire après 30 minutes."))))),
         h("section", { class: "ika-auth-card-wrap" }, card)));
   };
   token ? resetForm(token, shell) : requestForm(shell);
@@ -53,7 +63,7 @@ function requestForm(shell) {
       h("div", { class: "ika-auth-card-heading" }, h("div", null,
         h("h2", null, "Mot de passe oublié"),
         h("p", null, "Indiquez une coordonnée liée à votre compte.")),
-        h("span", { class: "ika-auth-lock" }, "⌑")));
+        h("span", { class: "ika-auth-lock" }, icon("lock"))));
     if (sent) {
       card.append(h("p", { class: "ika-auth-alert", role: "status" }, "Si un compte correspond à cet identifiant, un lien de réinitialisation a été envoyé si une méthode de contact vérifiée est disponible. Le lien expire après 30 minutes."),
         h("p", { class: "ika-auth-footnote" }, "Si vous ne recevez rien, vérifiez vos coordonnées ou contactez l'équipe " + brand() + "."));
@@ -81,7 +91,7 @@ function resetForm(token, shell) {
     h("div", { class: "ika-auth-card-heading" }, h("div", null,
       h("h2", null, "Nouveau mot de passe"),
       h("p", null, "Choisissez un nouveau mot de passe sécurisé.")),
-      h("span", { class: "ika-auth-lock" }, "✓")));
+      h("span", { class: "ika-auth-lock" }, icon("check"))));
   const form = h("form", { class: "ika-auth-form", onSubmit: async (event) => {
     event.preventDefault();
     const data = new FormData(form);

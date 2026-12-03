@@ -425,6 +425,9 @@ export function createAgencySubscriptions({ db, accounts, monetization, orders, 
   }
 
   async function benefitsFor(userId) {
+    // Helper partagé avec les contrôles de publication : un compte non AGENCY n'a simplement aucun avantage agence.
+    // Ne pas lever 403 ici, car la publication standard consulte aussi ce helper pour vérifier l'absence d'avantages.
+    if (!(await monetization.categoriesOf(userId)).includes("AGENCY")) return {};
     const [row] = await db.query(
       `select s.status, s.starts_at, s.ends_at, coalesce(sp.benefits_snapshot, p.benefits) as benefits
          from ika_agency_subscriptions s join ika_agency_plans p on p.code = s.plan_code

@@ -71,8 +71,10 @@ test("Portefeuilles (lecture) : droits, soldes du journal par devise et nature, 
     }
     await ok(call(boss.cookie, `/staff/accounts/${delegate.id}/role`, "POST", { role: "ADMIN" }));
     for (const path of [S, `${S}/${A}`]) assert.equal((await call(delegate.cookie, path)).status, 403, `ADMIN sans délégation : ${path}`);
-    await ok(call(boss.cookie, "/staff/permissions/grant", "POST", { userId: delegate.id, permission: "economie.commissions", reason: "Essai de lecture des portefeuilles", days: 30 }));
-    for (const path of [S, `${S}/${A}`]) await ok(call(delegate.cookie, path));
+    const deniedGrant = await call(boss.cookie, "/staff/permissions/grant", "POST", { userId: delegate.id, permission: "economie.commissions", reason: "Essai de lecture des portefeuilles", days: 30 });
+    assert.equal(deniedGrant.status, 400);
+    assert.match(JSON.stringify(deniedGrant.body), /non délégable/);
+    for (const path of [S, `${S}/${A}`]) assert.equal((await call(delegate.cookie, path)).status, 403, "ADMIN sans droit financier sensible");
 
     // 2. Portefeuille vide : honnête, aucun solde inventé.
     const empty = await ok(call(alice.cookie, ME));
@@ -131,7 +133,7 @@ test("Portefeuilles (lecture) : droits, soldes du journal par devise et nature, 
     assert.deepEqual(bruno$.referral, [{ currency: "XOF", pending: 100, validated: 0, blocked: 0, cancelled: 0 }]);
 
     // 7. Équipe : un portefeuille, la liste, et un identifiant inconnu.
-    const one = await ok(call(delegate.cookie, `${S}/${A}`));
+    const one = await ok(call(boss.cookie, `${S}/${A}`));
     assert.deepEqual({ ...one, partner: undefined }, { ...mine, partner: undefined });
     assert.equal((await call(boss.cookie, `${S}/rpa_inconnu`)).status, 404);
     const list = await ok(call(boss.cookie, S));

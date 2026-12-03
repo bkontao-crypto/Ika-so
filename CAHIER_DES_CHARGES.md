@@ -1,6 +1,6 @@
 # CAHIER DES CHARGES — IKA SÔ
 
-- Version : 1.0 — 27 novembre 2026
+- Version : 1.1 — 2 décembre 2026
 - Référence métier détaillée : `docs/ordonnance/IKA_SO_CAHIER_ORDONNANCE_TRANSFORMATION_AGENT_IA.txt` (version 1.0 du 11 novembre 2026)
 - Marché de lancement : Mali
 - Devise de référence : FCFA
@@ -54,6 +54,20 @@ Objectifs :
 - MFA : protéger les comptes privilégiés ; documenter activation, récupération et codes de secours.
 
 Les rôles et permissions doivent être contrôlés côté serveur. L'interface ne remplace jamais le contrôle d'autorisation.
+
+### 3.1 Compte Agence — vérification préalable obligatoire (décision du propriétaire du 2 décembre 2026)
+
+- Le choix « Agence immobilière » à l'inscription constitue une **déclaration de statut**, pas une validation professionnelle. Le compte est affiché « En attente de vérification » tant que le dossier n'a pas franchi les contrôles requis.
+- Le candidat dépose une demande annonceur de type `AGENCE` et transmet le RCCM de l'agence par le circuit de justificatifs `AGENCE` déjà existant. Le RCCM est requis pour l'approbation ; les autres pièces restent complémentaires selon les besoins du dossier.
+- Le nom légal de l'agence doit être renseigné dans la demande et correspondre au nom de l'entreprise relevé sur le RCCM accepté ; toute divergence bloque l'approbation jusqu'à correction.
+- Le justificatif doit être accepté par un administrateur habilité disposant de `trust.agency_badge`. Une simple pièce jointe, une demande soumise ou une revue par MODERATOR ne constitue pas une validation documentaire.
+- Après acceptation du RCCM, un administrateur habilité approuve explicitement la demande `AGENCE`. L'approbation doit être refusée tant que `agency_verified_at` n'est pas renseigné par le circuit de contrôle du justificatif.
+- La catégorie professionnelle `AGENCY` est accordée uniquement si les deux conditions sont simultanément vraies : demande `AGENCE` au statut `APPROVED` et justificatif accepté (`agency_verified_at` non nul). Avant cela, le compte ne bénéficie pas des droits ni des parcours commerciaux réservés aux agences.
+- Si le RCCM est refusé, si des informations sont demandées, ou si le badge est révoqué, les fonctionnalités professionnelles dépendant de la catégorie `AGENCY` restent verrouillées. Le titulaire peut compléter ou soumettre à nouveau les justificatifs selon le parcours prévu.
+- Toute consultation de pièce, décision d'approbation, refus ou révocation doit rester journalisée. Les justificatifs sont privés et ne doivent jamais être exposés dans les réponses publiques.
+- La lecture du RCCM d'une demande AGENCE exige l'accès au module « agences » et le droit explicite trust.agency_badge au niveau du service ; la permission de modération seule ne suffit pas. Un MODERATOR ne peut pas consulter ces pièces.
+- Cette règle ne change pas les rôles de sécurité (`USER`, `MODERATOR`, `ADMIN`, `SUPERADMIN`) et ne crée aucun droit implicite. La validation documentaire d'agence relève du droit `trust.agency_badge` ; les décisions financières et Superadmin restent régies par la politique de sécurité stricte.
+- Le statut est déterminé à partir des données existantes (demande annonceur et preuve agence) ; aucune migration de production ni activation commerciale n'est autorisée par cette décision.
 
 ## 4. Périmètre fonctionnel
 
@@ -179,3 +193,30 @@ Les statuts sont définis dans `SUIVI_EXECUTION.md`. Une réussite CI ne prouve 
 ## 8. Gestion des décisions
 
 Toute modification d'une exigence validée doit comporter : décision, date, auteur/validation du propriétaire, justification, impact métier, impact technique et documents concernés. En l'absence d'arbitrage, conserver la règle existante et signaler le blocage plutôt que l'inventer.
+
+
+## Addendum métier — comptes Agence (décision du propriétaire du 2 décembre 2026)
+
+**Option C retenue.** Un membre peut déclarer son intention d'ouvrir un compte Agence et déposer sa demande ainsi que les justificatifs requis. Tant que les justificatifs de l'agence n'ont pas été contrôlés et acceptés par un membre du personnel habilité, le compte reste identifié comme **« Agence — En attente de vérification »**. La simple sélection du rôle « Agence immobilière », l'envoi d'une demande ou son approbation comme annonceur ne vaut pas vérification de l'agence.
+
+### Règles d'accès
+- Le candidat peut consulter le statut de son dossier, compléter sa demande et transmettre les justificatifs demandés.
+- Les fonctions communes d'un compte annonceur restent soumises à l'approbation annonceur et aux contrôles habituels.
+- Les fonctionnalités réservées à la catégorie commerciale **AGENCY** (notamment import professionnel CSV/XLSX, formules/abonnements et avantages propres aux agences) ne sont accessibles qu'après **les deux validations** : demande Agence approuvée et justificatif d'agence accepté, avec statut de vérification enregistré côté serveur.
+- Un justificatif en attente, refusé, absent ou expiré ne débloque pas les fonctions professionnelles. Un refus ou une révocation retire l'accès aux fonctions réservées à AGENCY ; les données et annonces existantes ne sont pas supprimées automatiquement.
+- **Règle complémentaire provisoire, à confirmer par le propriétaire avant fusion :** le dépôt d'un nouveau RCCM suspendrait l'ancienne vérification jusqu'au contrôle du nouveau document ; seul le justificatif le plus récent rétablirait la vérification. Cette règle n'est pas incluse dans l'Option C déjà validée ; voir l'arbitrage en attente dans le suivi.
+- La demande AGENCE la plus récente fait foi. Une nouvelle demande en attente, refusée ou nécessitant des informations retire immédiatement la catégorie AGENCY, même si une ancienne demande avait été approuvée ; une nouvelle approbation et un RCCM accepté sont requis pour réactiver les fonctions.
+- L'état de vérification est déterminé côté serveur à partir des données de confiance ; aucune valeur envoyée par le navigateur ne peut accorder le statut.
+- Les parcours professionnels secondaires (import CSV/XLSX, demande Premium au titre d'une agence, centre de contrôle et règles de contact propres aux agences) doivent utiliser la même catégorie AGENCY calculée côté serveur ; un type de compte transmis par le navigateur ne suffit jamais.
+- Le badge public « Agence vérifiée », le nom commercial vérifié et les pages publiques d'agence ne sont affichés qu'après les deux validations. Une agence en attente peut préparer son dossier, mais ne peut pas se présenter publiquement comme vérifiée.
+- Les décisions d'acceptation/refus doivent être motivées, journalisées et réservées aux rôles habilités selon la matrice de permissions.
+
+### Critères de recette P0-05
+1. Déclaration Agence seule : statut « En attente de vérification », catégorie AGENCY absente.
+2. Demande annonceur Agence approuvée sans justificatif accepté : catégorie AGENCY toujours absente.
+3. Justificatif accepté sans demande Agence approuvée : catégorie AGENCY absente.
+4. Demande Agence approuvée **et** justificatif accepté : catégorie AGENCY accordée côté serveur.
+5. Justificatif refusé/révoqué : accès AGENCY refusé immédiatement ; aucune suppression de données.
+6. Tentative d'accès direct aux API professionnelles avant validation : HTTP 403, sans fuite d'informations.
+
+Cette décision précise les exigences existantes de contrôle des statuts et justificatifs ; elle ne constitue pas une validation juridique du RCCM ni une preuve de recette en production.

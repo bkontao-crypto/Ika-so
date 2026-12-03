@@ -2,14 +2,19 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { createPremiumRequests } from "../server/services/premium-requests.js";
 
-function build(rows = []) {
+function build(rows = [], categories = []) {
   const calls = [];
   const db = { async query(sql, params) { calls.push({ sql, params }); if (/select id from ika_premium_requests/.test(sql)) return []; if (/returning id/.test(sql)) return rows; return []; } };
-  const svc = createPremiumRequests({ db, accounts: { requireActive: async () => {}, requireVerifiedPhone: async () => {} }, notify: null, superadminSettings: null, moderationAudit: null, payments: { onlineOpen: async () => false } });
+  const svc = createPremiumRequests({ db, accounts: { requireActive: async () => {}, requireVerifiedPhone: async () => {} }, notify: null, superadminSettings: null, moderationAudit: null, payments: { onlineOpen: async () => false }, monetization: { categoriesOf: async () => categories } });
   return { svc, calls };
 }
-const ok = { months: 1, accountType: "AGENCY", phone: "76 00 00 00", message: " Bonjour ", acceptTerms: true };
+const ok = { months: 1, accountType: "INDIVIDUAL", phone: "76 00 00 00", message: " Bonjour ", acceptTerms: true };
 
+test("demande Premium Agence : interdite tant que le compte n’a pas la catégorie AGENCY vérifiée", async () => {
+  const agency = { ...ok, accountType: "AGENCY" };
+  await assert.rejects(build().svc.create("u1", agency), /vérifié et approuvé/);
+  await assert.doesNotReject(build([], ["AGENCY"]).svc.create("u1", agency));
+});
 test("demande Premium : champs obligatoires contrôlés côté serveur", async () => {
   const { svc } = build();
   await assert.rejects(svc.create("u1", { ...ok, accountType: "X" }), /type de compte/);
@@ -35,6 +40,6 @@ test("annulation : seulement une demande en attente de l'annonceur", async () =>
 
 test("refus : le motif est obligatoire", async () => {
   const db = { async query() { return []; }, async transaction(fn) { return fn({ query: async () => [{ id: "pr_1", status: "PENDING", user_id: "u1" }] }); } };
-  const svc = createPremiumRequests({ db, accounts: {}, notify: null, superadminSettings: null, moderationAudit: null, payments: {} });
+  const svc = createPremiumRequests({ db, accounts: { requireStaff: async () => ({ staff_role: "SUPERADMIN" }) }, notify: null, superadminSettings: null, moderationAudit: null, payments: {} });
   await assert.rejects(svc.decide("s1", "pr_1", { action: "REJECT", note: "" }), /motif/);
 });

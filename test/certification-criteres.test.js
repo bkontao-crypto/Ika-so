@@ -91,7 +91,7 @@ test("centre Premium : la règle officielle ouvre ou ferme l'accès sans toucher
   const rccm = { certificationGroups: [["AGENCY_RCCM", "TITRE_FONCIER"]] };
   await assert.rejects(center({ phone_verified_at: new Date() }, rccm).mapPins("u1"), (e) => e.status === 403);
   assert.deepEqual(await center({ title_checked: 1 }, rccm).mapPins("u1"), []);
-  assert.deepEqual(await center({ agency_verified_at: new Date() }, rccm).mapPins("u1"), []);
+  assert.deepEqual(await center({ agency_verified_at: new Date(), agency_application_approved: true }, rccm).mapPins("u1"), []);
 });
 
 test("centre Premium : le refus cite la règle en vigueur et l'exception ; l'exception tracée ouvre l'accès à ce compte seulement", async () => {

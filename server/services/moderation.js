@@ -296,22 +296,22 @@ export function createModeration(ctx, accounts, engagement) {
         // Les changements de rôle sont sérialisés : deux SUPERADMIN qui se rétrogradent en même temps
         // sont traités l'un après l'autre, et le second voit que ses droits ont déjà disparu.
         await tx.query("select pg_advisory_xact_lock(727003)");
-        const actor = (await tx.query("select staff_role, account_status from ika_profiles where user_id = $1", [userId]))[0];
-        if (!actor || actor.staff_role !== "SUPERADMIN" || actor.account_status !== "ACTIVE") throw forbidden("Réservé au super administrateur.");
+        const actor = (await tx.query("select staff_role, account_status, superadmin_slot from ika_profiles where user_id = $1", [userId]))[0];
+        if (!actor || actor.staff_role !== "SUPERADMIN" || actor.account_status !== "ACTIVE" || !["PRINCIPAL", "SECONDARY"].includes(actor.superadmin_slot)) throw forbidden("Réservé au super administrateur titulaire d’un emplacement.");
         try {
           assertStaffRoleChange(actor.staff_role, role);
         } catch (error) {
           throw badRequest(error.message);
         }
-        // Protection du dernier SUPERADMIN actif : impossible de le rétrograder.
+        // Protection du dernier titulaire actif d’un emplacement : un Superadmin historique sans slot ne compte pas.
         if (role !== "SUPERADMIN") {
-          const target = (await tx.query("select staff_role from ika_profiles where user_id = $1", [targetId]))[0];
+          const target = (await tx.query("select staff_role, superadmin_slot from ika_profiles where user_id = $1", [targetId]))[0];
           if (target?.staff_role === "SUPERADMIN") {
             const others = await tx.query(
-              "select count(*)::int as n from ika_profiles where staff_role = 'SUPERADMIN' and account_status = 'ACTIVE' and user_id <> $1",
+              "select count(*)::int as n from ika_profiles where staff_role = 'SUPERADMIN' and account_status = 'ACTIVE' and superadmin_slot in ('PRINCIPAL', 'SECONDARY') and user_id <> $1",
               [targetId]
             );
-            if (others[0].n === 0) throw forbidden("Impossible de rétrograder le dernier super administrateur actif.");
+            if (target.superadmin_slot && Number(others[0]?.n ?? 0) === 0) throw forbidden("Impossible de rétrograder le dernier titulaire d’un emplacement Superadmin actif.");
           }
         }
         // Deux emplacements Superadmin exactement (principal, secondaire), jamais de troisième ; l'emplacement suit le rôle.
@@ -321,7 +321,8 @@ export function createModeration(ctx, accounts, engagement) {
           const mine = taken.find((r) => r.user_id === targetId);
           if (!mine && taken.length >= 2) throw forbidden("Les deux emplacements de super administrateur sont déjà occupés.");
           const used = new Set(taken.map((r) => r.superadmin_slot));
-          slot = mine?.superadmin_slot ?? ["PRINCIPAL", "SECONDARY"].find((x) => !used.has(x)) ?? null; // surplus ancien sans emplacement : reste sans
+          slot = mine?.superadmin_slot ?? ["PRINCIPAL", "SECONDARY"].find((x) => !used.has(x)) ?? null;
+          if (!slot) throw forbidden("Aucun emplacement Superadmin libre : le compte ne peut pas recevoir ces privilèges.");
         }
         const updated = await tx.query(
           "update ika_profiles set staff_role = $2, superadmin_slot = $3 where user_id = $1 returning user_id",
@@ -329,8 +330,8 @@ export function createModeration(ctx, accounts, engagement) {
         );
         if (!updated[0]) throw notFound("Compte introuvable.");
         // Garde-fou final : il doit toujours rester au moins un SUPERADMIN actif.
-        const left = await tx.query("select count(*)::int as n from ika_profiles where staff_role = 'SUPERADMIN' and account_status = 'ACTIVE'");
-        if (Number(left[0]?.n ?? 0) < 1) throw badRequest("Il doit rester au moins un super administrateur actif.");
+        const left = await tx.query("select count(*)::int as n from ika_profiles where staff_role = 'SUPERADMIN' and account_status = 'ACTIVE' and superadmin_slot in ('PRINCIPAL', 'SECONDARY')");
+        if (Number(left[0]?.n ?? 0) < 1) throw badRequest("Il doit rester au moins un titulaire actif d’un emplacement Superadmin.");
         await accounts.audit(userId, "STAFF_ROLE", null, `${role} ${targetId}`, tx);
       });
       return { ok: true };

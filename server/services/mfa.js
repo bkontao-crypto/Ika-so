@@ -178,12 +178,14 @@ export function createMfa(ctx) {
       return { slots, withoutSlot: rows.filter((x) => !x.slot).length };
     },
 
-    /** Porte du personnel : appelée par requireStaff / requirePermission. Sans clé de chiffrement, personne ne peut s'inscrire : on ne bloque jamais. */
+    /** Porte du personnel : si l'obligation est active, l'absence de clé ne doit jamais la désactiver (fail-closed). */
     async staffGate(profile) {
-      if (!key || !STAFF.has(profile.staff_role)) return;
+      if (!STAFF.has(profile.staff_role)) return;
       const r = await requirement();
       if (!r.required) return;
-      if (profile.staff_role !== "SUPERADMIN" && (!r.graceEndsAt || Date.now() < r.graceEndsAt.getTime())) return;
+      const graceActive = profile.staff_role !== "SUPERADMIN" && r.graceEndsAt && Date.now() < r.graceEndsAt.getTime();
+      if (graceActive) return;
+      if (!key) throw forbidden("La double authentification est obligatoire mais la clé de chiffrement est absente ; accès du personnel suspendu jusqu'à sa restauration.");
       if (await isEnabled(profile.user_id)) return;
       throw forbidden("La double authentification est obligatoire pour votre rôle. Activez-la dans Mon profil, section Double authentification.");
     },

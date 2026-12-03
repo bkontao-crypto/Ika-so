@@ -1,4 +1,5 @@
 import { test } from "node:test";
+import { createAgencySubscriptions } from "../server/services/agency-subscriptions.js";
 import assert from "node:assert/strict";
 import {
   AGENCY_PLAN_DEFAULTS, AGENCY_DURATIONS_MONTHS, AGENCY_WARNING_DAYS, AGENCY_GRACE_DAYS,
@@ -108,4 +109,28 @@ test("compteur d'impressions : incrément strict et sans débordement", () => {
   assert.equal(incrementSponsorshipImpressions(10), 11);
   assert.throws(() => incrementSponsorshipImpressions(-1), /Compteur/);
   assert.throws(() => incrementSponsorshipImpressions(Number.MAX_SAFE_INTEGER), /Compteur/);
+});
+
+
+test("Option C : le service abonnements refuse un compte agence non vérifié", async () => {
+  const calls = [];
+  const db = { query: async (sql) => { calls.push(sql); return []; } };
+  const svc = createAgencySubscriptions({
+    db, accounts: {}, orders: {}, moderationAudit: {},
+    monetization: { categoriesOf: async () => ["ADVERTISER"] },
+  });
+  await assert.rejects(svc.mine("agency-pending"), (error) =>
+    error.status === 403 && /comptes agence/.test(error.message));
+  assert.equal(calls.length, 0, "aucune donnée d'abonnement consultée avant validation AGENCY");
+});
+
+test("Option C : le service abonnements laisse passer une catégorie AGENCY validée", async () => {
+  const db = { query: async () => [] };
+  const svc = createAgencySubscriptions({
+    db, accounts: {}, orders: {}, moderationAudit: {},
+    monetization: { categoriesOf: async () => ["AGENCY"] },
+  });
+  const result = await svc.mine("agency-verified");
+  assert.equal(result.current, null);
+  assert.deepEqual(result.history, []);
 });

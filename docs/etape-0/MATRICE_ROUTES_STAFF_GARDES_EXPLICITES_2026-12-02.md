@@ -80,11 +80,11 @@ La matrice des 138 routes à garde déléguée est dans `MATRICE_ROUTES_STAFF_DE
 | 1487 | GET | `/staff/owner/monitoring` | `requireOwnerModule(monitoring)` | `stats.advancedMonitoring` |
 | 1488 | GET | `/staff/owner/health` | `requireOwnerModule(health)` | `stats.health` |
 | 1489 | GET | `/staff/owner/agencies` | `requireOwnerModule(agencies)` | `stats.agenciesOverview` |
-| 1531 | GET | `/staff/accounts` | `requireOwnerModule(users)` | `moderation.listAccounts` |
+| 1531 | GET | `/staff/accounts` | `requireOwnerGate(moderation)` | `moderation.listAccounts` |
 | 1533 | POST | `/staff/listings/:id/decision` | `requireOwnerGate(moderation)` | `moderation.decide`, `moderationAudit.log`, `action.toLowerCase` |
 | 1541 | POST | `/staff/listings/:id/feature` | `requireOwnerGate(moderation)` | `moderation.setFeatured`, `moderationAudit.log` |
 | 1548 | POST | `/staff/reports/:id/dismiss` | `requireOwnerGate(moderation)` | `moderation.dismissReport`, `moderationAudit.log` |
-| 1561 | POST | `/staff/accounts/:id/status` | `requireOwnerModule(users)` | `moderation.setAccountStatus`, `moderationAudit.log`, `services.discover.dismissAccountReports` |
+| 1561 | POST | `/staff/accounts/:id/status` | `requireOwnerGate(moderation)` | `moderation.setAccountStatus`, `moderationAudit.log`, `services.discover.dismissAccountReports` |
 | 1583 | GET | `/staff/proofs/history` | `requireOwnerGate(trust)` | `trust.proofHistory` |
 | 1584 | GET | `/staff/proofs/:id/file` | `requireOwnerGate(trust)` | `trust.viewProof` |
 | 1585 | POST | `/staff/proofs/:id/decision` | `requireOwnerGate(trust)` | `trust.decideProof`, `moderationAudit.log` |
@@ -97,7 +97,7 @@ La matrice des 138 routes à garde déléguée est dans `MATRICE_ROUTES_STAFF_DE
 - `requireOwnerGate` permet au MODERATOR de passer le contrôle de module pour les opérations historiques de modération ; le service vérifie ensuite la permission métier.
 - `requireOwnerModule` autorise SUPERADMIN, ADMIN avec module délégué et, pour le module `moderation`, MODERATOR. La matrice Owner Center indique pourtant que les modérateurs n'ont pas accès au shell Owner Center : incohérence documentée dans le rapport.
 - Les services `ownerCenter` restent Superadmin-only et `owner.stats` est SUPER_ONLY/NON_DELEGABLE ; plusieurs routes marquées délégables ne fonctionnent donc pas pour ADMIN malgré une délégation.
-- La route `POST /staff/accounts/:id/status` bloque MODERATOR via le module `users`, malgré la permission `moderation.restrict` et la règle métier.
+- Les routes `GET /staff/accounts` et `POST /staff/accounts/:id/status` utilisent désormais `requireOwnerGate(moderation)` ; les services imposent respectivement `moderation.review` et `moderation.restrict`. MODERATOR peut traiter les actions de modération prévues, ADMIN doit avoir la délégation moderation et SUPERADMIN conserve l’accès global.
 - Les routes de sauvegarde, réglages globaux, journal de sécurité et délégations doivent rester Superadmin-only.
 - Les contrôles d'accès doivent être validés par tests HTTP avec USER, MODERATOR, ADMIN sans délégation, ADMIN avec délégation, SUPERADMIN, compte restreint/banni et MFA.
 

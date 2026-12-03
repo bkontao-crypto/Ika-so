@@ -18,6 +18,13 @@
 
 # Ika So — Suivi du projet
 
+## Mise à jour du 2 décembre 2026 — décision P0-05 comptes Agence (Option C)
+- Le propriétaire choisit l'option C : déclaration Agence possible, mais statut « En attente de vérification » jusqu'à acceptation des justificatifs.
+- Les fonctions professionnelles réservées à AGENCY exigent les deux conditions : demande Agence approuvée ET justificatif d'agence accepté/enregistré côté serveur. Un seul des deux ne suffit pas.
+- Le candidat peut suivre/compléter son dossier ; l'approbation annonceur seule ne certifie pas l'agence. Refus/révocation = retrait des droits AGENCY sans suppression automatique des données.
+- Le contrôle statique de la branche `fix/p0-security-2026-12-02` confirme que `account-category.js` applique déjà les deux conditions et que les abonnements agence passent par `monetization.categoriesOf`. Le test unitaire avait un attendu ancien et a été actualisé.
+- Vérifié statiquement : `advertiser-apply.js` affiche le statut RCCM et le blocage des fonctions professionnelles ; `listMine` renvoie le dernier statut RCCM sans exposer le fichier. Tests de catégorie, service abonnement et contrat candidat ajoutés. Restent la recette navigateur, la matrice HTTP complète des routes professionnelles et les tests dynamiques complémentaires. Aucune production/Neon/Render, aucune migration réelle, aucune fusion ni aucun déploiement.
+
 ## Mise à jour du 2 décembre 2026 — Audit Phase 0 approfondi, délégations et sécurité
 - PR #128 fusionnée dans main le 02/12/2026 à 07:43 UTC par le compte GitHub bkontao-crypto (fusion non effectuée par l'assistant), commit `4cac64495347b1ec2bb3d01c46a28457a22e5033`. Contenu documentaire uniquement.
 - Poursuite sur `audit/phase-0-owner-delegations-2026-12-02`, PR #130 en brouillon. Aucun code applicatif ni migration modifiés. Revue complémentaire de 23 services : contrôles `moderation.*`, `trust.*`, `contenu.gerer`, `permissions.grant`, `economie.*`, `analytics.read`, `owner.stats` et `requireStaff(SUPERADMIN)` vérifiés sur les méthodes ciblées ; les 138 délégations ne sont pas encore toutes validées individuellement.

@@ -27,7 +27,7 @@
 | TASK-017 | Phase 6 : services complémentaires, un module à la fois. Ordre proposé : contacts qualifiés (consentement §9.2 d'abord), vérifications payantes, visites payantes, services professionnels, publicités intégrées au moteur économique, gestion immobilière | `À PROPOSER` | En attente, une autorisation par module. Niveau C probable (migrations) | À définir | Aucun code ni aucune migration correspondants à ce jour (migrations 001 à 108 relues). Un audit ciblé par module doit précéder toute demande de développement |
 | TASK-018 | Documents manquants du §32 (`DOCUMENTATION_PAIEMENTS.md`, `DOCUMENTATION_COMMISSIONS.md`, `GUIDE_OWNER_CENTER_ECONOMIQUE.md`, `PLAN_TESTS_ECONOMIQUES.md`, `ETAT_ACTUEL.md`), à rédiger d'après le code et les docs existants sans doublon | `À PROPOSER` | En attente. Niveau A (documentation seule) | À définir | Peut se faire à tout moment. Le rapport de sécurité, le rapport de non-régression et la recette finale (Phase 7) dépendent de la fin des autres lots |
 | TASK-019 | Nouvelle interface connexion/inscription ; identifiants multiples, OTP, choix fixe Client/Propriétaire/Agence, Mali +223 | `FUSIONNÉE — RECETTE RESTANTE` | Décisions propriétaire du 02/12/2026 consignées dans la fiche TASK-019 ; aucune nouvelle autorisation de production | PR #118, fusionnée le 02/12/2026 à 04:30:53 UTC ; commit `89e2ef333f0a6f2852ea23677d97b3a22da84199` | CI ultérieure sur `main` : 846/846 tests, 0 ignoré ; restent recette navigateur, SMS réel et clarification du type de compte : le choix CLIENT/OWNER/AGENCY n'est pas stocké dans account_type ; il devient display_role via /me/otp, lequel alimente aussi la catégorie commerciale AGENCY/PRO_OWNER sans preuve d'approbation annonceur |
-| TASK-020 | Phase 0 : finaliser l'audit des routes et permissions staff, deux titulaires Superadmin, MFA, sauvegardes/restauration, migrations et recettes | `EN COURS` — audit statique approfondi ; contrôles de production et recettes externes non réalisés | Autorisation limitée à l'audit et à la documentation par les ordonnances §25 ; aucune autorisation de changement structurel, production ou fusion | Branche `audit/phase-0-owner-delegations-2026-12-02`, PR #130 en brouillon | Rapport `AI_CONTROL/08_REPORTS/2026-12-02_AUDIT_INITIAL_ACTUALISE.md`. 215 routes staff recensées ; matrices disponibles pour 138 routes déléguées et 77 routes à garde explicite. Revue ciblée de 23 services effectuée ; revue individuelle des 138 délégations et tests HTTP par rôle restent ouverts. Risques P0 documentés : comptes SUPERADMIN sans slot et protection insuffisante du dernier slot ; modules Owner annoncés délégables mais refusés par owner.stats/SUPERADMIN ; MODERATOR bloqué sur la restriction de compte malgré moderation.restrict ; MFA fail-open si clé absente ; élévation de privilèges et divulgation possible via requireOwnerGate sur Premium, badge Étoile et hub des demandes, car les services staff ne vérifient pas suffisamment le rôle. Autres écarts : choix de compte non persisté comme account_type, statut AGENCY déduit de display_role à confirmer, OTP et adaptateurs checkout sans tests dédiés identifiés, restore-check sans garde technique de cible jetable. PR #125 fusionnée à 07:15 UTC (ebe08fc0), PR #128 à 07:43 UTC (4cac6449), documentation uniquement. CI PR #128 run 46834614908 réussie ; CI PR #130 runs 46836783170, 46837237677 et 46837821737 réussis. Le head `1ae402f1` déclenche le run 46838656274, en cours au dernier contrôle. Aucun code applicatif ni script de sauvegarde exécuté |
+| TASK-020 | Phase 0 : finaliser l'audit des routes et permissions staff, deux titulaires Superadmin, MFA, sauvegardes/restauration, migrations et recettes | `EN COURS` — audit statique approfondi ; contrôles de production et recettes externes non réalisés | Audit et documentation autorisés ; décision propriétaire du 2026-12-02 : Option A — Sécurité stricte (ADMIN limités aux modules/dossiers et permissions explicitement délégués ; décisions Premium et opérations financières sensibles réservées au SUPERADMIN) | Branche `audit/phase-0-security-policy-2026-12-02` ; PR à créer après poursuite de l'audit | Rapport `AI_CONTROL/08_REPORTS/2026-12-02_AUDIT_INITIAL_ACTUALISE.md` §13–13.11 (écarts Premium/Badge/hub, délégation financière et garde Owner ; §13.6 détaille paiements, tarifs, commandes et remboursements) ; décision enregistrée dans `AI_CONTROL/09_DECISIONS/APPROVALS.md`. 215 routes staff recensées ; matrices disponibles pour 138 routes déléguées et 77 routes à garde explicite. Revue ciblée de 23 services effectuée ; revue individuelle des 138 délégations et tests HTTP par rôle restent ouverts. Risques P0 documentés : comptes SUPERADMIN sans slot et protection insuffisante du dernier slot ; modules Owner annoncés délégables mais refusés par owner.stats/SUPERADMIN ; MODERATOR bloqué sur la restriction de compte malgré moderation.restrict ; MFA fail-open si clé absente ; élévation de privilèges et divulgation possible via requireOwnerGate sur Premium, badge Étoile et hub des demandes. Autres écarts : choix de compte non persisté comme account_type, statut AGENCY déduit de display_role à confirmer, OTP et adaptateurs checkout sans tests dédiés identifiés, restore-check sans garde technique de cible jetable. PR #130 fusionnée à 17:57:30 UTC (commit `5cfc1721`) ; PR #132 documentaire fusionnée à 17:56:11 UTC (commit `4f59804a`). CI sur la base auditée : 846 tests réussis ; aucune nouvelle suite de tests exécutée par cette étape. Aucun code applicatif ni script de sauvegarde exécuté ; aucune correction autorisée |
 
 Statuts autorisés : `À FAIRE`, `À PROPOSER`, `EN ATTENTE D'AUTORISATION`, `EN COURS`, `EN PAUSE`, `EN RELAIS`, `EN REVUE`, `EN ATTENTE D'APPROBATION`, `FUSIONNÉE`, `VÉRIFIÉE`, `BLOQUÉE`, `ABANDONNÉE` (définitions dans `00_START_HERE.md`).
 
@@ -56,3 +56,58 @@ Source : `ETAT_REPRISE_AGENT.md`, section 3 (points ouverts de la Phase 4, de la
 - Confirmer les formulations d'accord de TASK-012 étapes 1, 3 et 4 pour le registre `APPROVALS.md`.
 - Décision à prendre plus tard : `provider_ref` d'un remboursement saisi avant la confirmation du fournisseur reste vide dans le journal ; le corriger demanderait un nouveau type d'écriture (lot ultérieur).
 - Journal financier : entrée de menu visible ou non aux admins délégués.
+
+- **TASK-020 — compléments §13.16 :** inventaire des 215 routes du routeur principal rapproché (138 déléguées + 77 explicites). Confirmation critique des accès MODERATOR aux dossiers Premium/Badge Étoile/Hub par le gate Owner et de l'absence de garde interne suffisante dans premium-requests / star-badge. Droits financiers individuellement délégables incompatibles avec Option A, notamment payments.manage/offres.tarifs/economie.* et updatePlan avec economie.produits seul. CI #2306 : 848/848 tests réussis, 0 échec, 0 ignoré. Diagnostic statique consolidé ; recette sécurité exhaustive encore non validée (tests HTTP par rôle, Render/Neon, restore réel non exécutés). Corrections P0 à proposer après autorisation distincte.
+
+## TASK-022 — Mise à jour de la matrice HTTP (2026-12-02)
+
+- Test ajouté : `test/p0-security-http.test.js`.
+- Couvre Premium, Badge Étoile, le filtrage du hub et les notifications Premium avec USER, MODERATOR, ADMIN sans délégation, ADMIN délégué et SUPERADMIN.
+- CI #2448 : 856 tests réussis, 0 échec, 0 ignoré ; npm ci et stamp-sw:check réussis.
+- Reste à étendre aux 215 routes staff, notamment paiements, remboursements, pièces privées, sanctions et comptes restreints/bannis.
+
+### TASK-022 — Complément P0-08 restauration (2026-12-02)
+
+- Le script `restore-check.sh` vérifie maintenant l'hôte, la base d'administration et un marqueur de base unique avant toute création de base temporaire.
+- Il affiche les volumes utilisateurs/profils/annonces/justificatifs/fichiers après restauration.
+- Tests simulés de refus hôte/marqueur et de parcours de restauration ajoutés ; test PostgreSQL migration 117 + rollback exact ajouté.
+- CI #2470 : 861 pass, 0 fail, 0 skipped ; aucune restauration réelle exécutée.
+- Reste : préparer une instance jetable réelle et exécuter un cycle sauvegarde/restauration contrôlé avant de clôturer P0-08.
+
+## TASK-022 — Corrections P0 sécurité (autorisée le 2026-12-02)
+
+- Statut : EN COURS — PR #134 en brouillon.
+- Branche : `fix/p0-security-2026-12-02`.
+- Autorisation : corrections P0 ciblées sur branche dédiée, sans fusion ni déploiement.
+- Périmètre : gates Owner / hub, services Premium et Badge Étoile, droits financiers non délégables, slots SUPERADMIN, MFA fail-closed, migration additive 117 + rollback, tests.
+- Preuves obtenues : workflow CI #2424 vert sur le commit code/tests `2db9adf29cb2068adc3fbec9f922e5518815776e` (853 pass, 0 fail, 0 skipped ; npm ci et stamp-sw:check OK), tests PostgreSQL sur base jetable. Restent : matrice HTTP négative/positive par rôle, revue finale des diffs et compatibilité.
+- Exclusions toujours actives : aucune fusion, aucun déploiement, aucune migration en production, aucun changement Neon/Render.
+- Tâches P0 restantes : matrice HTTP route→OwnerGate→service ; vérification des octrois historiques et régularisation manuelle des comptes SUPERADMIN sans slot ; vérification opérationnelle de MFA_ENCRYPTION_KEY ; décision métier P0-05 sur l'approbation des comptes Agence ; validation juridique/APDP P0-07 ; protection et recette de restauration sur cible jetable P0-08. Ces points ne sont pas clos par la CI.
+
+
+## TASK-023 — P0-05 : règle de vérification des comptes Agence
+
+- Statut : DÉCISION MÉTIER VALIDÉE — vérifications techniques en cours.
+- Décision : Option C ; déclaration Agence possible, état « En attente de vérification » jusqu'à acceptation des justificatifs. Les droits de la catégorie AGENCY exigent demande Agence approuvée + justificatif accepté.
+- Autorisation : mise à jour documentaire et tests associés dans le cadre des corrections P0 déjà autorisées ; branche `fix/p0-security-2026-12-02` ; sans fusion ni déploiement.
+- État du code : `account-category.js` vérifie déjà `agencyApproved === true` et `agencyVerified === true` ; `monetization.categoriesOf` fournit ces états ; `agency-subscriptions.js` bloque les formules si AGENCY absent. Test unitaire actualisé pour couvrir déclaration seule, approbation seule, justificatif seul et cumul valide.
+- Vérifié statiquement : l'écran `advertiser-apply.js` présente l'état RCCM et le blocage des fonctions professionnelles ; `listMine` expose le dernier statut RCCM sans pièce privée. Tests de catégorie et d'accès au service abonnement ajoutés.
+- Extension P0-05 — arbitrage propriétaire en attente avant fusion : le dépôt d'un nouveau RCCM suspend-il immédiatement l'ancienne vérification jusqu'au contrôle du nouveau document ? Le comportement strict est présent dans la branche, mais ne fait pas partie de la décision Option C déjà confirmée. L'import CSV/XLSX et les demandes Premium au titre d'une agence exigent la catégorie AGENCY. Les badges publics, pages SEO d'agence, profils, annuaire, règles de contact centralisé et critères de certification Premium exigent aussi les deux validations. Les tests HTTP couvrent /me/agency-plans et /me/import ; tests service couvrent l'approbation, le remplacement du RCCM et le type de demande Premium.
+- À faire : recette navigateur, matrice HTTP complète des 215 routes staff et revue des autres usages de `display_role` hors Monetization Manager.
+- Hors périmètre : validation juridique du RCCM, recette production, migration ou activation commerciale.
+
+## Précision P0-05 — dernière demande Agence
+- La dernière demande AGENCE fait foi : une demande plus récente en attente, refusée ou nécessitant des informations retire la catégorie AGENCY, même si un ancien dossier était approuvé.
+- Les surfaces publiques et les fonctions commerciales utilisent le même état serveur : dernière demande approuvée ET RCCM accepté.
+
+## P0-19 — matrice HTTP des routes sensibles
+- Couverture ajoutée : documents privés Star Badge (module trust), documents des demandes Agence (module agencies), blacklist (module trust) et annuaire des comptes (module users). Matrice ciblée : USER, MODERATOR, ADMIN sans délégation, ADMIN avec délégation correspondante et SUPERADMIN.
+- Le service de lecture des pièces AGENCE exige aussi trust.agency_badge au niveau métier, en plus de la revue générale ; un test unitaire confirme qu'un MODERATOR ne peut pas lire le RCCM.
+- Les tests HTTP P0 existants couvrent aussi paiements/remboursements, Premium, Star Badge, Requests Hub et notifications.
+- Reste ouvert : matrice exhaustive des 215 routes staff, vérification route par route des permissions effectives et des actions destructives. Aucun merge ou déploiement avant clôture.
+- Contrôle d'identité commerciale : le nom légal déclaré dans la demande AGENCE est obligatoire et doit correspondre au nom enregistré lors de l'acceptation du RCCM ; une divergence bloque l'approbation.
+
+## Vérification CI du lot P0 (02/12/2026)
+- Commit `c528bad3f85f9e4cb749c7992699080eaa56162a` : push #2762 et pull_request #2763 réussis.
+- `npm ci` et `npm run stamp-sw:check` réussis ; **885 tests passés, 0 échec** sur chaque workflow.
+- P0-05 Option C : tests ciblés passent ; P0-19 : couverture HTTP ciblée passe. La matrice exhaustive de 215 routes, la recette navigateur/Android et les autres points P0 ouverts ne sont pas clos.

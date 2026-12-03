@@ -47,7 +47,12 @@ function setup({ policy = { enabled: true }, phoneOk = true } = {}) {
     return [];
   };
   const db = { query: q, transaction: async (fn) => fn({ query: q }) };
-  const accounts = { requireActive: async () => ({}), requireVerifiedPhone: async () => { if (!phoneOk) throw Object.assign(new Error("PHONE"), { code: "PHONE_REQUIRED" }); }, requireStaff: async () => ({}) };
+  const accounts = {
+    requireActive: async () => ({}),
+    requireVerifiedPhone: async () => { if (!phoneOk) throw Object.assign(new Error("PHONE"), { code: "PHONE_REQUIRED" }); },
+    requireStaff: async (_id, minimum) => ({ staff_role: minimum ?? "SUPERADMIN" }),
+    requirePermission: async (_id, permission) => { if (permission !== "trust.agency_badge") throw new Error("PERMISSION"); return { staff_role: "ADMIN" }; },
+  };
   const svc = createStarBadge({ db, accounts, superadminSettings: { get: async () => settings.value, set: async (_a, _k, v) => { settings.value = v; } }, requestsHub: { notifyStaff: async (n) => notes.push(n) }, moderationAudit: { log: async (who, e) => audit.push({ who, ...e }) } });
   return { svc, requests, docs, files, notes, audit };
 }

@@ -1,12 +1,15 @@
 #!/usr/bin/env bash
 # Teste une restauration dans une NOUVELLE base temporaire dédiée aux tests.
 # N'accepte jamais DATABASE_URL comme cible implicite et ne compare jamais au serveur de production.
-# Variables obligatoires : RESTORE_TEST_ADMIN_URL, BACKUP_AGE_IDENTITY.
+# Variables obligatoires : RESTORE_TEST_ADMIN_URL, RESTORE_TEST_EXPECTED_HOST/DB/MARKER, BACKUP_AGE_IDENTITY.
 # Usage : scripts/restore-check.sh /chemin/ika-so-....dump.age
 set -Eeuo pipefail
 umask 077
 
 : "${RESTORE_TEST_ADMIN_URL:?RESTORE_TEST_ADMIN_URL est requis (connexion PostgreSQL de test, jamais production)}"
+: "${RESTORE_TEST_EXPECTED_HOST:?RESTORE_TEST_EXPECTED_HOST doit correspondre exactement à l'hôte de test autorisé}"
+: "${RESTORE_TEST_EXPECTED_DB:?RESTORE_TEST_EXPECTED_DB doit correspondre à la base d'administration marquée comme jetable}"
+: "${RESTORE_TEST_EXPECTED_MARKER:?RESTORE_TEST_EXPECTED_MARKER doit être le commentaire unique de la base jetable}"
 : "${BACKUP_AGE_IDENTITY:?BACKUP_AGE_IDENTITY est requis (chemin de la clé privée age)}"
 : "${RESTORE_TEST_ALLOW_CREATE_DATABASE:?Confirmer le serveur jetable avec RESTORE_TEST_ALLOW_CREATE_DATABASE=YES_I_UNDERSTAND_THIS_IS_A_DISPOSABLE_TEST_SERVER}"
 if [ "$RESTORE_TEST_ALLOW_CREATE_DATABASE" != "YES_I_UNDERSTAND_THIS_IS_A_DISPOSABLE_TEST_SERVER" ]; then
@@ -15,12 +18,42 @@ if [ "$RESTORE_TEST_ALLOW_CREATE_DATABASE" != "YES_I_UNDERSTAND_THIS_IS_A_DISPOS
 fi
 archive="${1:?fichier de sauvegarde .dump.age requis}"
 
+if [[ ! "$RESTORE_TEST_EXPECTED_MARKER" =~ ^IKA_SO_RESTORE_TEST:[A-Za-z0-9_-]{24,}$ ]]; then
+  echo "Refus : RESTORE_TEST_EXPECTED_MARKER doit être un marqueur IKA_SO_RESTORE_TEST unique (24 caractères alphanumériques minimum)." >&2
+  exit 1
+fi
+
 for cmd in psql pg_restore age sha256sum python3; do
   command -v "$cmd" >/dev/null 2>&1 || { echo "Commande requise absente : $cmd" >&2; exit 127; }
 done
+
+# Vérifie l'hôte et la base présents dans l'URL avant toute connexion ou commande destructive.
+python3 - "$RESTORE_TEST_ADMIN_URL" "$RESTORE_TEST_EXPECTED_HOST" "$RESTORE_TEST_EXPECTED_DB" <<'PY'
+import sys
+from urllib.parse import urlsplit, unquote
+url, expected_host, expected_db = sys.argv[1:]
+parts = urlsplit(url)
+actual_db = unquote(parts.path.lstrip("/").split("/", 1)[0])
+if parts.scheme not in ("postgres", "postgresql") or not parts.hostname:
+    raise SystemExit("RESTORE_TEST_ADMIN_URL doit être une URL PostgreSQL valide.")
+if parts.hostname.lower() != expected_host.lower():
+    raise SystemExit("Refus : l'hôte PostgreSQL ne correspond pas à RESTORE_TEST_EXPECTED_HOST.")
+if actual_db != expected_db:
+    raise SystemExit("Refus : la base d'administration ne correspond pas à RESTORE_TEST_EXPECTED_DB.")
+PY
+
 test -f "$archive" || { echo "Archive introuvable : $archive" >&2; exit 1; }
 test -f "$archive.sha256" || { echo "Fichier de contrôle SHA-256 absent : $archive.sha256" >&2; exit 1; }
 test -r "$BACKUP_AGE_IDENTITY" || { echo "Clé privée age illisible." >&2; exit 1; }
+
+# Vérifie aussi un marqueur posé dans le commentaire de la base d'administration.
+# À préparer uniquement sur l'instance jetable : COMMENT ON DATABASE postgres IS 'IKA_SO_RESTORE_TEST:<jeton-aléatoire>';
+identity="$(psql "$RESTORE_TEST_ADMIN_URL" -At -F '|' -v ON_ERROR_STOP=1 -c "SELECT current_database(), coalesce(shobj_description(oid, 'pg_database'), '') FROM pg_database WHERE datname = current_database()")"
+expected_identity="$RESTORE_TEST_EXPECTED_DB|$RESTORE_TEST_EXPECTED_MARKER"
+if [ "$identity" != "$expected_identity" ]; then
+  echo "Refus : le nom ou le marqueur de la base PostgreSQL ne correspond pas à l'instance jetable attendue." >&2
+  exit 1
+fi
 
 archive_dir="$(cd "$(dirname "$archive")" && pwd)"
 archive_base="$(basename "$archive")"
@@ -61,7 +94,7 @@ psql "$RESTORE_TEST_ADMIN_URL" -v ON_ERROR_STOP=1 -c "CREATE DATABASE \"$tmpdb\"
 target_created=1
 pg_restore --exit-on-error --no-owner --no-privileges --dbname="$target_url" "$raw"
 
-# Contrôle indépendant minimal : connexion, présence de tables applicatives et lecture de leurs métadonnées.
+# Contrôle de schéma et volumes métier essentiels : utilisateurs, profils, annonces, justificatifs et fichiers.
 table_count="$(psql "$target_url" -At -v ON_ERROR_STOP=1 -c "SELECT count(*) FROM information_schema.tables WHERE table_schema = 'public' AND table_type = 'BASE TABLE'")"
 case "$table_count" in
   ''|*[!0-9]*) echo "Nombre de tables illisible après restauration : $table_count" >&2; exit 1 ;;
@@ -70,5 +103,10 @@ if [ "$table_count" -lt 1 ]; then
   echo "Restauration incomplète : aucune table applicative trouvée." >&2
   exit 1
 fi
-psql "$target_url" -v ON_ERROR_STOP=1 -c "SELECT current_database() AS base_de_test, count(*) AS tables_applicatives FROM information_schema.tables WHERE table_schema = 'public' AND table_type = 'BASE TABLE'"
-echo "RESTAURATION DE TEST RÉUSSIE dans $tmpdb (base temporaire supprimée à la sortie)."
+core_counts="$(psql "$target_url" -At -F '|' -v ON_ERROR_STOP=1 -c "SELECT (SELECT count(*) FROM ika_users), (SELECT count(*) FROM ika_profiles), (SELECT count(*) FROM ika_listings), (SELECT count(*) FROM ika_proofs), (SELECT count(*) FROM stored_files)")"
+IFS='|' read -r users profiles listings proofs files <<< "$core_counts"
+for count in "$users" "$profiles" "$listings" "$proofs" "$files"; do
+  case "$count" in ''|*[!0-9]*) echo "Volumes métier illisibles après restauration : $core_counts" >&2; exit 1 ;; esac
+done
+printf 'Base restaurée : %s\nTables applicatives : %s\nUtilisateurs : %s\nProfils : %s\nAnnonces : %s\nJustificatifs : %s\nFichiers stockés : %s\n' "$tmpdb" "$table_count" "$users" "$profiles" "$listings" "$proofs" "$files"
+echo "RESTAURATION DE TEST RÉUSSIE (base temporaire supprimée à la sortie)."

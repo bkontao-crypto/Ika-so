@@ -15,7 +15,9 @@ export async function agencyPage() {
     h("h1", { class: "title" }, "Espace agence"),
     stats.agencyVerified
       ? h("p", null, h("span", { class: "pill pill-green" }, `Agence vérifiée : ${stats.agencyName ?? ""}`), " ", h("a", { href: stats.publicPage }, "Voir ma page publique"))
-      : h("p", { class: "notice" }, "Votre agence n'est pas encore vérifiée. Envoyez votre registre de commerce depuis votre profil : une personne de l'équipe le contrôle avant tout badge."),
+      : stats.agencyProofAccepted
+        ? h("p", { class: "notice" }, "Votre RCCM a été accepté. La demande Agence doit encore être approuvée ; les fonctionnalités professionnelles restent verrouillées jusque-là.")
+        : h("p", { class: "notice" }, "Votre agence est en attente de vérification. Envoyez votre registre de commerce depuis votre profil ; les fonctionnalités professionnelles seront accessibles après validation du dossier."),
     h("div", { class: "stat-grid", role: "group", "aria-label": "Mes annonces" },
       Object.entries(stats.byStatus).map(([k, v]) => h("div", { class: "card stat" }, h("span", { class: "small muted" }, STATUS[k] ?? k), h("strong", null, String(v))))),
     h("section", { class: "card pad stack" },

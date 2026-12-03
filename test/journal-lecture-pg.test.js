@@ -52,15 +52,17 @@ test("Journal financier (lecture) : droits, filtres, pagination, totaux par devi
     const buyer = await register("acheteur"); // compte ordinaire
     const delegate = await register("delegue"); // futur ADMIN, permission déléguée plus bas
 
-    // 1. Droits : 401 sans connexion, 403 sans la permission « economie.revenus », 200 une fois la permission déléguée.
+    // 1. Droits : 401 sans connexion, 403 pour un compte ordinaire et ADMIN ; seul SUPERADMIN lit le journal financier.
     for (const path of [J, `${J}/totals`]) {
       assert.equal((await call("", path)).status, 401, `sans connexion : ${path}`);
       assert.equal((await call(buyer.cookie, path)).status, 403, `compte ordinaire : ${path}`);
     }
     await ok(call(boss.cookie, `/staff/accounts/${delegate.id}/role`, "POST", { role: "ADMIN" }));
     for (const path of [J, `${J}/totals`]) assert.equal((await call(delegate.cookie, path)).status, 403, `ADMIN sans délégation : ${path}`);
-    await ok(call(boss.cookie, "/staff/permissions/grant", "POST", { userId: delegate.id, permission: "economie.revenus", reason: "Essai de lecture du journal", days: 30 }));
-    for (const path of [J, `${J}/totals`]) await ok(call(delegate.cookie, path));
+    const deniedGrant = await call(boss.cookie, "/staff/permissions/grant", "POST", { userId: delegate.id, permission: "economie.revenus", reason: "Essai de lecture du journal", days: 30 });
+    assert.equal(deniedGrant.status, 400);
+    assert.match(JSON.stringify(deniedGrant.body), /non délégable/);
+    for (const path of [J, `${J}/totals`]) await ok(call(boss.cookie, path));
 
     // 2. État vide honnête : aucune écriture, aucun total.
     const empty = await ok(call(boss.cookie, J));

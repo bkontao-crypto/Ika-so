@@ -48,7 +48,7 @@ test("Retraits : interrupteur, droits, moyen de paiement, seuils, solde, doublon
     const alice = await register("alice"); // apporteuse A
     const bob = await register("bob");     // apporteur B (concurrence)
     const carl = await register("carl");   // compte ordinaire, pas apporteur
-    const dana = await register("dana");   // administratrice à qui l'on délègue « economie.retraits »
+    const dana = await register("dana");   // administratrice sans accès aux opérations financières sensibles
     const emma = await register("emma");   // apporteuse E (saisies invalides : chaque compte reste sous la limite de 30 écritures par minute)
     const partner = async (id, user, nameText) => {
       await db.query(
@@ -86,9 +86,12 @@ test("Retraits : interrupteur, droits, moyen de paiement, seuils, solde, doublon
     assert.equal((await call(alice.cookie, `${ST}/settings`)).status, 403);
     assert.equal((await call(alice.cookie, `${ST}/settings/switch`, "PUT", { enabled: true, confirm: true })).status, 403);
     await db.query("update ika_profiles set staff_role = 'ADMIN' where user_id = $1", [dana.id]);
-    await db.query("insert into ika_user_permissions (user_id, permission_code, granted_by, reason) values ($1, 'economie.retraits', $2, 'Essai')", [dana.id, boss.id]);
-    await ok(call(dana.cookie, `${ST}/settings`));
-    await ok(call(dana.cookie, ST));
+    await assert.rejects(
+      db.query("insert into ika_user_permissions (user_id, permission_code, granted_by, reason) values ($1, 'economie.retraits', $2, 'Essai')", [dana.id, boss.id]),
+      /non délégable/,
+    );
+    assert.equal((await call(dana.cookie, `${ST}/settings`)).status, 403, "ADMIN ne lit pas les réglages financiers sensibles");
+    assert.equal((await call(dana.cookie, ST)).status, 403, "ADMIN ne consulte pas la file des retraits");
     assert.equal((await call(dana.cookie, `${ST}/settings/switch`, "PUT", { enabled: true, confirm: true })).status, 403, "interrupteur : Superadmin seul");
     assert.equal((await call(dana.cookie, `${ST}/settings/provider`, "PUT", { enabled: true, confirm: true })).status, 403, "PayDunya : Superadmin seul");
     assert.equal((await call(dana.cookie, `${ST}/settings/limits/XOF`, "PUT", { min: 1, max: 2, secondApproval: 2, confirm: true })).status, 403);

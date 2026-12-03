@@ -6,6 +6,7 @@
 import { badRequest, conflict, forbidden, notFound } from "../lib/errors.js";
 import { newId } from "../lib/security.js";
 import { brand } from "../lib/brand.js";
+import { isAgencyVerified } from "../lib/account-category.js";
 
 export const REVIEW_REASONS = ["Insulte ou propos haineux", "Avis faux ou sans échange réel", "Information privée (numéro, adresse)", "Autre"];
 const LIVE = "l.status = 'PUBLISHED' and l.visibility <> 'HIDDEN' and (l.expires_at is null or l.expires_at > now())";
@@ -58,7 +59,8 @@ export function createReviews(ctx, accounts, profiles = null, notify = null) {
   async function advertiser(id) {
     const rows = await db.query(
       `select u.id, u.name, u.created_at as user_created, p.full_name, p.display_role, p.account_status, p.phone_verified_at, p.phone_channel,
-              p.agency_verified_at, p.agency_name, p.created_at as profile_created
+              p.agency_verified_at, p.agency_name, p.created_at as profile_created,
+              coalesce((select aa.status = 'APPROVED' from ika_advertiser_applications aa where aa.user_id = p.user_id and aa.type = 'AGENCE' order by aa.created_at desc limit 1), false) as agency_application_approved
        from ika_users u join ika_profiles p on p.user_id = u.id
        where u.id = $1 and u.deleted_at is null and p.account_status <> 'BANNED'`,
       [clean(id)],
@@ -131,7 +133,7 @@ export function createReviews(ctx, accounts, profiles = null, notify = null) {
       const distribution = { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0 };
       for (const d of dist) distribution[d.rating] = d.n;
       const ex = experience[0];
-      const agencyVerified = Boolean(a.agency_verified_at);
+      const agencyVerified = isAgencyVerified({ displayRole: a.display_role, agencyApproved: a.agency_application_approved === true, agencyVerified: Boolean(a.agency_verified_at) });
       const trust = trustSummary({ phoneBySms: a.phone_verified_at && a.phone_channel === "SMS", days, publishedNow: ex.now, titleChecked: ex.title_checked, agencyVerified, reviewCount: count, average });
       let viewer = { signedIn: Boolean(viewerId), canReview: false, reason: "Connectez-vous pour donner votre avis.", mine: null };
       if (viewerId) {
@@ -171,7 +173,7 @@ export function createReviews(ctx, accounts, profiles = null, notify = null) {
       return {
         profile, history,
         id: a.id,
-        name: a.agency_verified_at && a.agency_name ? a.agency_name : (a.full_name || a.name),
+        name: agencyVerified && a.agency_name ? a.agency_name : (a.full_name || a.name),
         displayRole: a.display_role,
         restricted: a.account_status === "RESTRICTED",
         memberSince: new Date(a.profile_created).toISOString(),
