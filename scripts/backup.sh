@@ -25,6 +25,7 @@ mkdir -m 700 "$publish"
 encrypted="$publish/$name"
 
 # Décompose DATABASE_URL dans les variables libpq : le secret ne passe pas dans les arguments de pg_dump.
+unset PGHOST PGPORT PGUSER PGPASSWORD PGDATABASE PGSSLMODE PGSSLROOTCERT PGSSLCERT PGSSLKEY PGPASSFILE
 eval "$(printf '%s' "$DATABASE_URL" | python3 -c '
 import shlex, sys
 from urllib.parse import urlsplit, unquote, parse_qs
@@ -40,6 +41,7 @@ unset DATABASE_URL
 # pg_dump produit un format custom ; aucun fichier non chiffré ne quitte le répertoire temporaire.
 pg_dump --format=custom --no-owner --no-privileges --file="$raw"
 pg_restore --list "$raw" >/dev/null
+unset PGHOST PGPORT PGUSER PGPASSWORD PGDATABASE PGSSLMODE PGSSLROOTCERT PGSSLCERT PGSSLKEY PGPASSFILE
 age --recipient "$BACKUP_AGE_RECIPIENT" --output "$encrypted" "$raw"
 test -s "$encrypted"
 (
