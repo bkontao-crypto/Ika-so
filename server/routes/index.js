@@ -943,9 +943,9 @@ router.get("/listings/:id", async (req, res) => {
   router.post("/me/alerts/:id/extend", async (req, res) => res.json(await services.alerts.extend(requireUser(req), id(req), clean(req.body?.endsOn, 10))));
   router.post("/me/alerts/:id/delete", async (req, res) => res.json(await services.alerts.remove(requireUser(req), id(req))));
   router.get("/me/alerts/:id/history", async (req, res) => res.json(await services.alerts.history(requireUser(req), id(req))));
-  router.get("/staff/alerts", async (req, res) => res.json(await services.alerts.listAll(requireUser(req), { status: clean(req.query?.status, 20) || undefined })));
-  router.post("/staff/alerts/:id/suspend", async (req, res) => res.json(await services.alerts.suspend(requireUser(req), id(req), clean(req.body?.reason, 300), req.body?.suspend !== false)));
-  router.get("/staff/boost-plans", async (req, res) => res.json(await services.alerts.plans(requireUser(req))));
+  router.get("/staff/alerts", async (req, res) => res.json(await services.alerts.listAll(await requireOwnerModule(req, "alerts"), { status: clean(req.query?.status, 20) || undefined })));
+  router.post("/staff/alerts/:id/suspend", async (req, res) => res.json(await services.alerts.suspend(await requireOwnerModule(req, "alerts"), id(req), clean(req.body?.reason, 300), req.body?.suspend !== false)));
+  router.get("/staff/boost-plans", async (req, res) => res.json(await services.alerts.plans(await requireOwnerModule(req, "alerts"))));
   router.put("/staff/boost-plans/:id", async (req, res) => res.json(await services.alerts.savePlan(requireUser(req), id(req), req.body ?? {})));
   router.post("/me/searches/:id/delete", async (req, res) => res.json(await engagement.deleteSearch(requireUser(req), id(req))));
   router.get("/me/notifications", async (req, res) => res.json(await engagement.notifications(requireUser(req))));
