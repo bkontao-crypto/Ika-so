@@ -162,6 +162,7 @@ test("HTTP P0 : le répertoire des comptes est réservé au module users ; les s
   for (const userId of ["usersAdmin", "super"]) {
     const out = await call(h.router, "GET", "/staff/accounts", userId);
     assert.equal(out.error?.status ?? out.status, 200, `${userId} doit accéder au répertoire`);
+    assert.equal(out.headers["cache-control"], "no-store", "le répertoire personnel ne doit jamais être mis en cache");
     assert.ok(h.reached.includes("accounts-list:" + userId));
   }
 
