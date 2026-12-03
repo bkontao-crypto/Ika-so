@@ -125,7 +125,7 @@ Branche active : `feature/task-019-type-compte`
 - Workflow push #2762 : `npm ci` réussi, `stamp-sw:check` réussi, **885 tests réussis, 0 échec**.
 - Workflow pull_request #2763 : mêmes résultats, **885 tests réussis, 0 échec**.
 - Ce head correspond à la tête de la PR #134 au dernier contrôle ; PR toujours en brouillon, non fusionnée. Aucun déploiement ni changement de production.
-audit/phase-0-staff-routes-2026-12-03
+Branche historique : `audit/phase-0-staff-routes-2026-12-03`
 
 
 ## Synchronisation de statut — 03/12/2026 (contrôle GitHub)
