@@ -26,7 +26,10 @@ encrypted="$publish/$name"
 
 # Décompose DATABASE_URL dans les variables libpq : le secret ne passe pas dans les arguments de pg_dump.
 unset PGHOST PGPORT PGUSER PGPASSWORD PGDATABASE PGSSLMODE PGSSLROOTCERT PGSSLCERT PGSSLKEY PGPASSFILE
-eval "$(printf '%s' "$DATABASE_URL" | python3 -c '
+# Retire l'URL exportée avant de lancer Python ; le secret est transmis uniquement sur stdin.
+database_url="$DATABASE_URL"
+unset DATABASE_URL
+eval "$(printf '%s' "$database_url" | python3 -c '
 import shlex, sys
 from urllib.parse import urlsplit, unquote, parse_qs
 u = urlsplit(sys.stdin.read())
@@ -37,7 +40,7 @@ for key in ("sslmode","sslrootcert","sslcert","sslkey"):
     if q.get(key): v[{"sslmode":"PGSSLMODE","sslrootcert":"PGSSLROOTCERT","sslcert":"PGSSLCERT","sslkey":"PGSSLKEY"}[key]] = q[key][0]
 for k, value in v.items(): print("export " + k + "=" + shlex.quote(value))
 ')"
-unset DATABASE_URL
+unset database_url
 # pg_dump produit un format custom ; aucun fichier non chiffré ne quitte le répertoire temporaire.
 pg_dump --format=custom --no-owner --no-privileges --file="$raw"
 pg_restore --list "$raw" >/dev/null
