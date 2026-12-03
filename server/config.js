@@ -75,6 +75,8 @@ export function getConfig(env = process.env) {
       verifyToken: get("WHATSAPP_VERIFY_TOKEN"),
       appSecret: get("WHATSAPP_APP_SECRET"),
       apiVersion: get("WHATSAPP_API_VERSION", "v21.0"),
+      // Identifiant du compte WhatsApp Business (pas celui du numéro) : nécessaire pour lister les modèles approuvés.
+      businessAccountId: get("WHATSAPP_BUSINESS_ACCOUNT_ID"),
       // Modèle de message approuvé par Meta pour la décision Premium (sans variable) ; vide = envoi impossible.
       templatePremium: get("WHATSAPP_TEMPLATE_PREMIUM"),
       // Modèle Meta distinct et approuvé pour les échéances des abonnements agences ; vide = canal agence indisponible.

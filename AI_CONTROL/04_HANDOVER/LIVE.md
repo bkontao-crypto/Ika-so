@@ -22,3 +22,8 @@
 ## 03/12/2026 — Fix boutons Appeler / WhatsApp (fiche annonce)
 - Cause : `POST /listings/:id/contact` appelait `listings.get()` (méthode inexistante) → TypeError → 500 « Une erreur est survenue » ; le numéro n'était jamais renvoyé.
 - Correctif sur la branche `fix/contact-annonce-boutons` (depuis main) : `listings.ownerOf()` ajouté, route corrigée ; test `test/listing-contact-route.test.js` (2 OK). Non fusionné, non déployé. Suite complète : CI.
+
+## 03/12/2026 — Fix méthodes de services manquantes (branche `fix/routes-methodes-manquantes`)
+- `whatsapp.listTemplates()` ajoutée (API Meta `{WABA}/message_templates`) ; nouvelle variable d'environnement facultative `WHATSAPP_BUSINESS_ACCOUNT_ID` (sans elle : 503 explicite, rien ne plante).
+- `notifier.notify()` inexistante : rappels/nouveaux leads CRM et paiement confirmé passent par `engagement.notify` (notification interne) + e-mail si la personne l'a activé (types CRM_LEAD, PAYMENT) ; jamais de SMS ni WhatsApp (décision du propriétaire : gratuit seulement). Le bloc paiement ne s'exécutait jamais (mauvais format de résultat) ; il s'appuie maintenant sur `paidPayment`.
+- Inclut le correctif `listings.get` (commit cherry-pické). Test permanent `routes-methodes-services.test.js` (méthodes de services existantes). 77 tests ciblés OK ; suite complète : CI. Non fusionné, non déployé.
