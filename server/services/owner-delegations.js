@@ -6,7 +6,7 @@ export const DELEGABLE_MODULES = new Set([
   "dashboard", "overview", "activity", "charts", "trends", "regions",
   "report", "report.pdf", "premium-funnel", "subscriptions", "monitoring",
   "health", "agencies", "crm", "pipeline", "visits", "complaints", "incidents",
-  "marketing", "campaigns", "partners", "imports", "duplicates", "moderation",
+  "marketing", "campaigns", "partners", "imports", "duplicates", "moderation", "alerts",
   "reviews", "trust", "users", "payments",
 ]);
 
