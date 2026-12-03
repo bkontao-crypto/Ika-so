@@ -127,7 +127,7 @@ test("restore-check.sh refuse un hôte identique à la production avant toute co
   try {
     const out = spawnSync("bash", [script, f.archive], { env: f.env, encoding: "utf8" });
     assert.notEqual(out.status, 0);
-    assert.match(out.stderr, /hôte de test est identique à l'hôte de production/);
+    assert.match(out.stderr, /serveur de test est identique au serveur de production/);
     assert.ok(!existsSync(f.calls) || readFileSync(f.calls, "utf8").trim() === "");
   } finally { rmSync(f.root, { recursive: true, force: true }); }
 });
