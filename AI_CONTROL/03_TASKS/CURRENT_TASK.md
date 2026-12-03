@@ -94,7 +94,9 @@
 - P0-17 corrigé sur branche : `ownerDelegations.accessFor` exige ADMIN ; MODERATOR reçoit 403 sur `/staff/owner/access`, tout en conservant `ownerDelegations.gate` pour les routes de modération hors Owner Center.
 - Option A implémentée côté code : `ROLE_PERMISSIONS.ADMIN` n'hérite plus des permissions `ADMIN_GRANTABLE` ; migration additive 118 + rollback préparés pour retirer les lignes de rôle ADMIN. Aucune migration réelle exécutée.
 - Option A : `ROLE_PERMISSIONS.ADMIN` ne donne plus les permissions administratives sensibles par défaut ; migration 118 et rollback préparés, non exécutés. Tests DB/service adaptés.
-- Audit des routes : 91 déclarations à garde explicite et 124 à contrôle service (215 déclarations statiques / 216 endpoints runtime). PR #140, HEAD `294d8bafb2a1e3d418f20dc005cb3eef3f3caf70`; CI push #2992 en cours, pull_request #2993 en attente.
+- Audit des routes : 112 déclarations à garde explicite et 103 à contrôle service (215 déclarations statiques / 216 endpoints runtime). PR #140, HEAD `294d8bafb2a1e3d418f20dc005cb3eef3f3caf70`; CI push #2992 en cours, pull_request #2993 en attente.
 - Contrôles ajoutés : audit.read pour le journal, module rules pour lecture des conditions officielles, module alerts distinct, requireTrustAccess pour preuves, filtrage des pièces AGENCE par trust.agency_badge.
 
 - Autorisation EXEC-001 active : corrections réversibles et tests autorisés sur branche dédiée ; aucun merge, déploiement, migration réelle ou accès production.
+- P0-16 traité sur la branche : Owner Center délégué opérationnel avec `analytics.read` pour lectures, `audit.read` pour journal, `contenu.gerer` pour pipeline/campagnes et `moderation.review` pour réclamations/visites/incidents ; module requis au niveau route. Les réglages globaux restent Superadmin-only.
+- Inventaire recalculé après ajout des gardes Owner Center : 112 routes à garde explicite et 103 à contrôle service (215 déclarations / 216 endpoints runtime).
