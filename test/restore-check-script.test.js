@@ -112,6 +112,16 @@ test("restore-check.sh refuse un hôte différent avant toute connexion PostgreS
 });
 
 
+test("restore-check.sh refuse une URL de production contenant des identifiants", { skip: !hasBash }, () => {
+  const f = fixture({ RESTORE_TEST_PRODUCTION_URL: "postgresql://prod-user:prod-password@production.example:5432/ika_so?sslmode=require" });
+  try {
+    const out = spawnSync("bash", [script, f.archive], { env: f.env, encoding: "utf8" });
+    assert.notEqual(out.status, 0);
+    assert.match(out.stderr, /RESTORE_TEST_PRODUCTION_URL doit être sans identifiants/);
+    assert.ok(!existsSync(f.calls) || readFileSync(f.calls, "utf8").trim() === "");
+  } finally { rmSync(f.root, { recursive: true, force: true }); }
+});
+
 test("restore-check.sh refuse un hôte identique à la production avant toute connexion PostgreSQL", { skip: !hasBash }, () => {
   const f = fixture({ RESTORE_TEST_PRODUCTION_URL: "postgresql://restore-test.example:5432/ika_so?sslmode=require" });
   try {
