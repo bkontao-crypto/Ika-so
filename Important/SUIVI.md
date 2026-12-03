@@ -1,3 +1,9 @@
+## Résultat final des tests — TASK-019 (03/12/2026)
+- CI run `47081659234`, job `144166897189`, HEAD `9790cec379bb6934726ef8cf621237e715a8fe14` : succès.
+- `npm ci` réussi ; `npm run stamp-sw:check` réussi (`ika-so-23e1d85871`) ; `npm test` : 863/863 réussis, 0 échec, 0 ignoré (98,18 s).
+- La validation PostgreSQL confirme les identités Particulier/Professionnel et les rôles Acheteur/Locataire/Propriétaire/Agence/Agent/Démarcheur ; la déclaration n'accorde ni statut annonceur (`account_type=CLIENT)) ni rôle staff (`staff_role=USER`).
+- PR #138 reste ouverte et non fusionnée. Recette visuelle navigateur/Android et SMS réel non exécutés. Aucune migration réelle, aucun déploiement, aucune opération Neon/Render.
+
 ## Mise à jour du 3 décembre 2026 — TASK-019 : séparation Particulier/Professionnel et rôle métier
 - Décision explicite du propriétaire : type de compte distinct du rôle métier ; types Particulier/Professionnel ; rôles Acheteur, Locataire, Propriétaire, Agence immobilière, Agent immobilier et Démarcheur mandaté.
 - Travail engagé sur la branche `feature/task-019-type-compte`, PR #138 ouverte vers `main` (non fusionnée). La branche comprend déjà la migration 118 et les correctifs de la catégorie commerciale ; l'extension utilise une migration additive 119.
