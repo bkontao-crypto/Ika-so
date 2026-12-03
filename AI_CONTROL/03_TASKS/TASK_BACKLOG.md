@@ -133,3 +133,9 @@ Source : `ETAT_REPRISE_AGENT.md`, section 3 (points ouverts de la Phase 4, de la
 - Les API GET `/staff/stats/*` autorisaient auparavant tout ADMIN possédant `analytics.read` sans vérifier la délégation `report`, contrairement à la navigation UI. Correction préparée : `requireOwnerModule(report)` sur les quatre GET (overview, rankings, advertisers, compare).
 - Tests HTTP : USER/MODERATOR/ADMIN sans délégation refusés ; ADMIN avec module report et SUPERADMIN autorisés. Les pondérations restent réservées au SUPERADMIN.
 - Reclassification : 81 gardes explicites et 134 gardes service, sur 215 déclarations statiques / 216 endpoints runtime.
+
+
+## 03/12/2026 — Sécurisation des alertes programmées
+- Trois endpoints (`GET /staff/alerts`, `POST /staff/alerts/:id/suspend`, `GET /staff/boost-plans`) autorisaient tout ADMIN par rang sans délégation. Module `alerts` distinct ajouté et exigé côté serveur ; la page UI ne dépend plus de `moderation`.
+- `PUT /staff/boost-plans/:id` reste SUPERADMIN-only. Tests HTTP ajoutés pour vérifier ADMIN avec/sans `alerts`, MODERATOR et SUPERADMIN.
+- Classification : 84 routes à garde explicite, 131 à garde service.
