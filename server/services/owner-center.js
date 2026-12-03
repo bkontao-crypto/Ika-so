@@ -34,6 +34,10 @@ export function createOwnerCenter({ db, accounts, logger = null, clock = () => n
   let secCache = null;
 
   const guard = (userId) => accounts.requireStaff(userId, "SUPERADMIN");
+  const hasPermission = async (userId, permission) => {
+    try { await accounts.requirePermission(userId, permission); return true; }
+    catch (error) { if (error?.status === 403) return false; throw error; }
+  };
   const safe = async (promise, fallback = null) => { try { return await promise; } catch (error) { logger?.warn?.("owner_center_lecture", { message: String(error?.message ?? error).slice(0, 200) }); return fallback; } };
 
   /** Sources dont toutes les tables existent (migration appliquée). Mémorisé 60 s. */
@@ -296,13 +300,14 @@ export function createOwnerCenter({ db, accounts, logger = null, clock = () => n
       const dbMs = Date.now() - t0;
       const m = main?.[0] ?? null;
       const byDay = (table, col) => safe(db.query(`select to_char(${col} at time zone 'UTC', 'YYYY-MM-DD') as d, count(*)::int as n from ${table} where ${col} >= $1::timestamptz group by 1`, [fromDay]), []);
+      const auditAllowed = await hasPermission(userId, "audit.read");
       const [sListings, sContacts, sSignups, sVisits, proofs, alerts, incidents, backup, operations] = await Promise.all([
         byDay("ika_listings", "created_at"), byDay("ika_contact_events", "created_at"), byDay("ika_profiles", "created_at"), byDay("ika_visit_requests", "created_at"),
         safe(db.query("select count(*)::int as n from ika_proofs where status = 'PENDING'"), null),
         safe(db.query("select count(*)::int as n from ika_alerts where status = 'OPEN'"), null),
         safe(db.query("select count(*)::int as n, count(*) filter (where severity = 'CRITICAL')::int as critical from ika_incidents where resolved = false"), null),
         safe(db.query("select status, created_at, verified_at, error, (select max(created_at) from ika_backup_log where status = 'OK') as last_ok from ika_backup_log order by created_at desc limit 1"), null),
-        safe(readFeed({ categories: ["admin", "system", "growth", "finance"], limit: 8 }), { events: [] }),
+        auditAllowed ? safe(readFeed({ categories: ["admin", "system", "growth", "finance"], limit: 8 }), { events: [] }) : { events: [] },
       ]);
       const mem = process.memoryUsage();
       const health = [];
