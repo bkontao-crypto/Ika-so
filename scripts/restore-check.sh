@@ -75,7 +75,7 @@ expected_host = os.environ["RESTORE_TEST_EXPECTED_HOST"]
 expected_db = os.environ["RESTORE_TEST_EXPECTED_DB"]
 
 if test_parts.hostname.lower() == production_parts.hostname.lower():
-    raise SystemExit("Refus : hôte de test est identique à hôte de production ; utilisez un cluster PostgreSQL séparé.")
+    raise SystemExit("Refus : le serveur de test est identique au serveur de production ; utilisez un cluster PostgreSQL séparé.")
 if test_parts.hostname.lower() != expected_host.lower():
     raise SystemExit("Refus : hôte PostgreSQL ne correspond pas à RESTORE_TEST_EXPECTED_HOST.")
 
