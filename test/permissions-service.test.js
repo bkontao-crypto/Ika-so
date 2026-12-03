@@ -1,5 +1,5 @@
-// BUG-004 (partie 2) : requirePermission (accounts) et son premier branchement dans le service de confiance.
-// Exigence : à rôle égal, requirePermission donne EXACTEMENT les mêmes accès que requireStaff (droits actuels inchangés).
+// Option A : les permissions administratives sensibles ne sont accordées à ADMIN que par octroi explicite.
+// Les permissions de base de modération restent héritées ; les permissions financières et de gouvernance restent SUPERADMIN-only.
 // Fausse base de données : aucun accès réseau ni PostgreSQL.
 import test from "node:test";
 import assert from "node:assert/strict";
