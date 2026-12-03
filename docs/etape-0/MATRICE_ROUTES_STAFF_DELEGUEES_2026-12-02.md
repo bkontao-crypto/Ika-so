@@ -6,9 +6,9 @@ Source : `server/routes/index.js`
 
 ## Objet et limites
 
-Cette matrice recense les 102 déclarations de routes `/staff/*` qui vérifient la session dans la route (`requireUser`) et confient ensuite l'autorisation métier au(x) service(s) appelé(s). Les gardes Owner, `requireStaff` ou `requirePermission` directement présents dans le bloc ont été classés séparément dans `CARTOGRAPHIE_ROUTES_STAFF_ACTUALISEE_2026-12-02.md`.
+Cette matrice recense les 96 déclarations de routes `/staff/*` qui vérifient la session dans la route (`requireUser`) et confient ensuite l'autorisation métier au(x) service(s) appelé(s). Les gardes Owner, `requireStaff` ou `requirePermission` directement présents dans le bloc ont été classés séparément dans `CARTOGRAPHIE_ROUTES_STAFF_ACTUALISEE_2026-12-02.md`.
 
-> Mise à jour 03/12/2026 : la déclaration POST /staff/stats/weights a été déplacée vers la matrice des gardes explicites car la route appelle maintenant accounts.requirePermission(userId, owner.stats). Répartition : 113 explicites / 102 contrôles au service.
+> Mise à jour 03/12/2026 : la déclaration POST /staff/stats/weights a été déplacée vers la matrice des gardes explicites car la route appelle maintenant accounts.requirePermission(userId, owner.stats). Répartition après ajout de la garde Owner partners : 119 explicites / 96 contrôles au service.
 
 La colonne « service(s) appelé(s) » est une extraction statique des appels visibles dans le bloc de route. Elle ne prouve pas à elle seule que le service protège correctement toutes ses branches ; les services sensibles ont été examinés par lecture ciblée et la couverture de tests HTTP reste partielle.
 
@@ -53,12 +53,6 @@ La colonne « service(s) appelé(s) » est une extraction statique des appels vi
 | 1233 | PUT | `/staff/owner/countries/:code` | `places.updateCountry` |
 | 1234 | POST | `/staff/owner/countries/:code/active` | `places.setCountryActive` |
 | 1235 | POST | `/staff/owner/countries/:code/delete` | `places.removeCountry` |
-| 1237 | GET | `/staff/partners` | `partners.listForStaff` |
-| 1238 | POST | `/staff/partners` | `partners.create` |
-| 1239 | PUT | `/staff/partners/:id` | `partners.update` |
-| 1240 | POST | `/staff/partners/:id/status` | `partners.setStatus` |
-| 1241 | POST | `/staff/partners/:id/delete` | `partners.remove` |
-| 1242 | POST | `/staff/partner-logo` | `partners.uploadLogo` |
 | 1296 | PUT | `/staff/rules` | `services.ruleExceptions.saveOfficial` |
 | 1335 | GET | `/staff/owner/security-log` | `ownerCenter.securityLogStatus` |
 | 1336 | PUT | `/staff/owner/security-log` | `ownerCenter.setSecurityLog` |
@@ -134,3 +128,7 @@ La colonne « service(s) appelé(s) » est une extraction statique des appels vi
 5. Ne pas déclarer la matrice validée avant exécution des tests et revue de chaque ligne.
 
 Aucun code applicatif, aucune migration et aucune donnée de production n'ont été modifiés ou consultés pour produire cette extraction.
+
+
+## Mise à jour du 03/12/2026
+Les six routes de gestion des partenaires ne figurent plus dans cette matrice : elles vérifient désormais la délégation Owner `partners` directement dans le routeur, puis la permission `contenu.gerer` dans le service. La matrice actuelle comprend donc 96 déclarations à garde service ; voir la matrice des gardes explicites pour les six routes partenaires.
