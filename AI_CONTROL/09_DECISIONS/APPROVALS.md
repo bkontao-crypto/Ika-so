@@ -287,7 +287,7 @@ Une autorisation ne s'étend pas automatiquement à une autre tâche, à la prod
 - État : accord consigné ; PR n°101 reste en brouillon et non fusionnée.
 
 
-feature/task-019-type-compte
+Branche autorisée : `feature/task-019-type-compte`
 ### TASK-019 — séparation du type de compte et du rôle métier (extension du 03/12/2026)
 - Formulation du propriétaire : « Je valide l'organisation recommandée. Intègre-la dans TASK-019, sans régression, avec mise à jour du suivi et tests complets. »
 - Niveau : C (migration additive 119 et adaptation des données de profil) ; préparation de la PR, fusion réservée au propriétaire.
@@ -333,4 +333,4 @@ TASK-020 — décision de politique d'accès ADMIN (audit Phase 0)
 - Question distincte non encore tranchée : lorsqu'une agence déjà vérifiée dépose un nouveau RCCM, l'ancienne vérification doit-elle être suspendue immédiatement jusqu'au contrôle du nouveau fichier ?
 - Comportement strict actuellement présent dans la branche : le nouveau dépôt efface l'état de vérification antérieur et bloque temporairement les fonctions AGENCY.
 - Ce comportement est **provisoire et non approuvé séparément** ; aucune fusion ni aucun déploiement avant réponse du propriétaire.
-main
+Branche cible : `main`
