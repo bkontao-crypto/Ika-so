@@ -97,3 +97,9 @@ Le propriétaire valide l'organisation recommandée :
 - `npm test` : 863 tests réussis, 0 échec, 0 ignoré ; durée rapportée 98,18 s.
 - Les tests incluent les nouvelles vérifications des six rôles, de la persistance PostgreSQL, de la cohérence type/rôle, du maintien de `account_type=CLIENT` avant approbation et du maintien de `staff_role=USER`.
 - Non exécutés : recette visuelle navigateur/Android, SMS réel, test de migration sur une base de production. Aucune migration réelle, aucun déploiement ni opération Neon/Render.
+
+
+### Dépendance de séquencement des migrations — vérifiée le 03/12/2026
+- Une autre PR ouverte (#134, branche `fix/p0-security-2026-12-02`) porte la migration 117 (`migrations/117_security_p0_lock_financial_permissions.sql`) et son rollback.
+- La présente PR #138 porte les migrations 118 et 119. La migration 117 est indépendante du schéma de compte, mais l'ordre de livraison doit rester 117, puis 118, puis 119.
+- Avant toute fusion de #138, vérifier que #134 a été intégrée ou résoudre explicitement l'ordre des migrations et rebaser #138 sur le `main` à jour. Aucune fusion ni exécution de migration n'est faite par cette tâche.
