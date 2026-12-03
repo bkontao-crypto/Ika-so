@@ -54,6 +54,7 @@ if actual_db != expected_db:
 PY
 
 # Décompose l'URL PostgreSQL sans la placer dans les arguments des processus.
+unset PGHOST PGPORT PGUSER PGPASSWORD PGDATABASE PGSSLMODE PGSSLROOTCERT PGSSLCERT PGSSLKEY PGPASSFILE
 eval "$(printf '%s' "$RESTORE_TEST_ADMIN_URL" | python3 -c '
 import shlex, sys
 from urllib.parse import urlsplit, unquote, parse_qs
