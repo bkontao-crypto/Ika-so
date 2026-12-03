@@ -103,6 +103,7 @@ function harness({ roles, delegations = {} }) {
       async rankings(userId) { await accounts.requirePermission(userId, "analytics.read"); reached.push("stats-rankings:" + userId); return {}; },
       async advertiserSheet(userId) { await accounts.requirePermission(userId, "analytics.read"); reached.push("stats-advertiser:" + userId); return {}; },
       async compareAdvertisers(userId) { await accounts.requirePermission(userId, "analytics.read"); reached.push("stats-compare:" + userId); return {}; },
+      async setWeights(userId) { await accounts.requirePermission(userId, "owner.stats"); reached.push("stats-weights:" + userId); return {}; },
     },
     moderationAudit: { async log() {} },
     discover: { async dismissAccountReports() {} },
@@ -287,4 +288,16 @@ test("HTTP P0 : les statistiques API exigent la délégation explicite du module
       assert.ok(h.reached.includes(prefix + userId));
     }
   }
+});
+
+
+test("HTTP P0 : les pondérations analytics restent SUPERADMIN-only", async () => {
+  const h = harness({ roles: { admin: "ADMIN", reportAdmin: "ADMIN", super: "SUPERADMIN" }, delegations: { reportAdmin: ["report"] } });
+  for (const userId of ["admin", "reportAdmin"]) {
+    const out = await h.router.call("POST", "/staff/stats/weights", { user: { id: userId }, body: {}, query: {}, headers: {} });
+    assert.equal(out.error?.status ?? out.status, 403, userId + " ne doit pas modifier les pondérations");
+  }
+  const allowed = await h.router.call("POST", "/staff/stats/weights", { user: { id: "super" }, body: {}, query: {}, headers: {} });
+  assert.equal(allowed.error?.status ?? allowed.status, 200);
+  assert.ok(h.reached.includes("stats-weights:super"));
 });
