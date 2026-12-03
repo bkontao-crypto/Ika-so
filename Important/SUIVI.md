@@ -2347,3 +2347,5 @@ Branche : `feat/owner-center-unifie` (depuis `main` 9d85141). Non fusionnée. D�
 
 - Résultat CI du code TASK-025 : run #3128, HEAD `780668bfb8b39a548e1423e2bfbcb00abf9d64e7` : 913 tests réussis, 0 échec, 0 ignoré ; `npm ci` et `stamp-sw:check` réussis.
 - Répartition mise à jour : 119 routes à garde explicite et 96 routes dont le contrôle métier reste au service ; total inchangé de 215 déclarations et 216 endpoints runtime.
+
+- PR #141 ouverte en brouillon pour TASK-025 : https://github.com/bkontao-crypto/Ika-so/pull/141. Aucune fusion ni aucun déploiement.
