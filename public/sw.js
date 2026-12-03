@@ -3,7 +3,7 @@
 //  - annonces publiques (lecture) : réseau d'abord, dernière version connue si la connexion tombe ;
 //  - tout le reste de /api (compte, messages, contact, administration) : jamais gardé, jamais servi hors ligne.
 feature/task-019-type-compte
-const VERSION = "ika-so-23e1d85871";
+const VERSION = "ika-so-479c5efa70";
 const VERSION = "ika-so-72b8b75249";
 main
 const SHELL = [
