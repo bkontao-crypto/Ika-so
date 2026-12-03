@@ -6,7 +6,7 @@ Source : `server/routes/index.js`
 
 ## Objet et limites
 
-Cette matrice recense les 131 déclarations de routes `/staff/*` qui vérifient la session dans la route (`requireUser`) et confient ensuite l'autorisation métier au(x) service(s) appelé(s). Les gardes Owner, `requireStaff` ou `requirePermission` directement présents dans le bloc ont été classés séparément dans `CARTOGRAPHIE_ROUTES_STAFF_ACTUALISEE_2026-12-02.md`.
+Cette matrice recense les 124 déclarations de routes `/staff/*` qui vérifient la session dans la route (`requireUser`) et confient ensuite l'autorisation métier au(x) service(s) appelé(s). Les gardes Owner, `requireStaff` ou `requirePermission` directement présents dans le bloc ont été classés séparément dans `CARTOGRAPHIE_ROUTES_STAFF_ACTUALISEE_2026-12-02.md`.
 
 La colonne « service(s) appelé(s) » est une extraction statique des appels visibles dans le bloc de route. Elle ne prouve pas à elle seule que le service protège correctement toutes ses branches ; les services sensibles ont été examinés par lecture ciblée et la couverture de tests HTTP reste partielle.
 
@@ -137,19 +137,12 @@ La colonne « service(s) appelé(s) » est une extraction statique des appels vi
 | 1496 | GET | `/staff/owner/listings.pdf` | `stats.listingsReportPdf` |
 | 1503 | GET | `/staff/owner/export.csv` | `stats.ownerExportCsv` |
 | 1512 | POST | `/staff/stats/weights` | `stats.setWeights` |
-| 1554 | POST | `/staff/comments/:id/hide` | `moderation.hideComment`, `moderationAudit.log` |
 | 1570 | POST | `/staff/accounts/:id/role` | `moderation.setStaffRole`, `moderationAudit.log` |
-| 1578 | GET | `/staff/trust` | `trust.proofQueue`, `trust.alertsOpen`, `trust.commentReportsOpen`, `engagement.userReportsOpen`, `reviews.reportsOpen` |
-| 1599 | POST | `/staff/badges/revoke` | `trust.revokeBadge`, `moderationAudit.log` |
-| 1613 | POST | `/staff/alerts/:id/close` | `trust.closeAlert` |
-| 1614 | POST | `/staff/profiles/:id/images` | `advertiserProfiles.setImagesHidden` |
-| 1615 | POST | `/staff/user-reports/:id/dismiss` | `engagement.dismissUserReports` |
-| 1616 | POST | `/staff/comments/:id/dismiss-reports` | `trust.dismissCommentReports` |
 
 ## Écarts déjà identifiés
 
-- `GET /staff/accounts` et `POST /staff/accounts/:id/status` ne figurent pas dans cette table car leur route utilise `requireOwnerModule("users")`. Elles sont analysées séparément : la matrice des droits et les permissions de service accordent des capacités de modération au MODERATOR, mais cette garde Owner bloque ce rôle avant l'appel métier.
-- `GET /staff/trust` appelle plusieurs services de file de modération ; les gardes sont dans `trust`, `engagement` et `reviews`.
+- `GET /staff/accounts`, `POST /staff/accounts/:id/status` et les routes dont le module est contrôlé explicitement sont décrites dans la matrice des gardes explicites.
+- `GET /staff/trust` est désormais classée dans les gardes explicites : `requireTrustAccess` permet au MODERATOR d'accéder aux pièces personnelles via moderation et exige le module trust pour ADMIN ; les services filtrent les dossiers Agence par `trust.agency_badge`.
 - Les exports de l'Owner Center appliquent une limite de débit puis appellent le service `ownerCenter`; l'absence d'une garde visible dans la route n'est donc pas assimilée à une absence de garde métier.
 
 ## Étapes de validation encore nécessaires
