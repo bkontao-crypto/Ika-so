@@ -133,13 +133,42 @@ function harness({ roles, delegations = {}, permissions = {} }) {
       async plans(userId) { await accounts.requireStaff(userId, "ADMIN"); reached.push("alerts-plans:" + userId); return []; },
       async savePlan(userId) { await accounts.requireStaff(userId, "SUPERADMIN"); reached.push("alerts-save-plan:" + userId); return { ok: true }; },
     },
+    ownerCenter: {
+      async dashboard(userId) { await accounts.requirePermission(userId, "analytics.read"); reached.push("owner-dashboard:" + userId); return { operations: { events: [] } }; },
+      async feed(userId) { await accounts.requirePermission(userId, "audit.read"); reached.push("owner-feed:" + userId); return { events: [] }; },
+      async catalog(userId) { await accounts.requirePermission(userId, "audit.read"); return []; },
+      async summary(userId) { await accounts.requirePermission(userId, "audit.read"); return {}; },
+      async connections(userId) { await accounts.requirePermission(userId, "audit.read"); return {}; },
+      async trace(userId) { await accounts.requirePermission(userId, "audit.read"); return {}; },
+      async exportCsv(userId) { await accounts.requirePermission(userId, "audit.read"); return { body: "csv" }; },
+      async exportPdf(userId) { await accounts.requirePermission(userId, "audit.read"); return { body: Buffer.from("pdf") }; },
+      async exportConnections(userId) { await accounts.requirePermission(userId, "audit.read"); return { body: Buffer.from("csv") }; },
+    },
     stats: {
       async setWeights(userId) { await accounts.requirePermission(userId, "owner.stats"); reached.push("stats-weights:" + userId); return {}; },
       async overview(userId) { await accounts.requirePermission(userId, "analytics.read"); reached.push("stats-overview:" + userId); return {}; },
       async rankings(userId) { await accounts.requirePermission(userId, "analytics.read"); reached.push("stats-rankings:" + userId); return {}; },
       async advertiserSheet(userId) { await accounts.requirePermission(userId, "analytics.read"); reached.push("stats-advertiser:" + userId); return {}; },
       async compareAdvertisers(userId) { await accounts.requirePermission(userId, "analytics.read"); reached.push("stats-compare:" + userId); return {}; },
-      async setWeights(userId) { await accounts.requirePermission(userId, "owner.stats"); reached.push("stats-weights:" + userId); return {}; },
+      async createPipelineItem(userId) { await accounts.requirePermission(userId, "contenu.gerer"); reached.push("pipeline-create:" + userId); return {}; },
+      async updatePipelineStage(userId) { await accounts.requirePermission(userId, "contenu.gerer"); reached.push("pipeline-stage:" + userId); return {}; },
+      async createCampaign(userId) { await accounts.requirePermission(userId, "contenu.gerer"); reached.push("campaign-create:" + userId); return {}; },
+      async updateCampaign(userId) { await accounts.requirePermission(userId, "contenu.gerer"); reached.push("campaign-update:" + userId); return {}; },
+      async setCampaignStatus(userId) { await accounts.requirePermission(userId, "contenu.gerer"); reached.push("campaign-status:" + userId); return {}; },
+      async getComplaint(userId) { await accounts.requirePermission(userId, "moderation.review"); reached.push("complaint-read:" + userId); return {}; },
+      async assignComplaint(userId) { await accounts.requirePermission(userId, "moderation.review"); reached.push("complaint-assign:" + userId); return {}; },
+      async addComplaintComment(userId) { await accounts.requirePermission(userId, "moderation.review"); reached.push("complaint-comment:" + userId); return {}; },
+      async closeComplaint(userId) { await accounts.requirePermission(userId, "moderation.review"); reached.push("complaint-close:" + userId); return {}; },
+      async resolveComplaint(userId) { await accounts.requirePermission(userId, "moderation.review"); reached.push("complaint-resolve:" + userId); return {}; },
+      async listIncidents(userId) { await accounts.requirePermission(userId, "analytics.read"); return []; },
+      async createIncident(userId) { await accounts.requirePermission(userId, "moderation.review"); return {}; },
+      async resolveIncident(userId) { await accounts.requirePermission(userId, "moderation.review"); return {}; },
+      async updateVisitStatus(userId) { await accounts.requirePermission(userId, "moderation.review"); return {}; },
+      async reportPdf(userId) { await accounts.requirePermission(userId, "analytics.read"); return { body: Buffer.from("pdf") }; },
+      async fullReport(userId) { await accounts.requirePermission(userId, "analytics.read"); return {}; },
+      async listingsReportCsv(userId) { await accounts.requirePermission(userId, "analytics.read"); return { body: "csv" }; },
+      async listingsReportPdf(userId) { await accounts.requirePermission(userId, "analytics.read"); return { body: Buffer.from("pdf") }; },
+      async ownerExportCsv(userId) { await accounts.requirePermission(userId, "analytics.read"); return { body: "csv" }; },
     },
     moderationAudit: { async log() {}, async list() { reached.push("audit-list"); return []; } },
     discover: { async dismissAccountReports() {} },
@@ -476,4 +505,36 @@ test("HTTP P0 : les routes de modération et de confiance exigent le bon module 
   assert.equal(superRevoked.error?.status ?? superRevoked.status, 200);
   const blacklist = await call(h.router, "GET", "/staff/blacklist", "adminTrust");
   assert.equal(blacklist.error?.status ?? blacklist.status, 200);
+});
+
+
+test("HTTP P0 : les modules Owner Center exigent délégation et permission explicite", async () => {
+  const h = harness({
+    roles: {
+      adminNoModule: "ADMIN", adminDash: "ADMIN", adminDashGrant: "ADMIN",
+      adminActivity: "ADMIN", adminActivityGrant: "ADMIN",
+      adminPipeline: "ADMIN", adminPipelineGrant: "ADMIN",
+      adminComplaints: "ADMIN", super: "SUPERADMIN",
+    },
+    delegations: {
+      adminDash: ["dashboard"], adminDashGrant: ["dashboard"],
+      adminActivity: ["activity"], adminActivityGrant: ["activity"],
+      adminPipeline: ["pipeline"], adminPipelineGrant: ["pipeline"],
+      adminComplaints: ["complaints"],
+    },
+    permissions: {
+      adminDashGrant: ["analytics.read"],
+      adminActivityGrant: ["audit.read"],
+      adminPipelineGrant: ["contenu.gerer"],
+    },
+  });
+  assert.equal((await call(h.router, "GET", "/staff/owner/dashboard", "adminNoModule")).error?.status, 403);
+  assert.equal((await call(h.router, "GET", "/staff/owner/dashboard", "adminDash")).error?.status, 403);
+  assert.equal((await call(h.router, "GET", "/staff/owner/dashboard", "adminDashGrant")).status, 200);
+  assert.equal((await call(h.router, "GET", "/staff/owner/activity", "adminActivity")).error?.status, 403);
+  assert.equal((await call(h.router, "GET", "/staff/owner/activity", "adminActivityGrant")).status, 200);
+  assert.equal((await call(h.router, "POST", "/staff/owner/pipeline", "adminPipeline")).error?.status, 403);
+  assert.equal((await call(h.router, "POST", "/staff/owner/pipeline", "adminPipelineGrant")).status, 201);
+  assert.equal((await call(h.router, "POST", "/staff/owner/complaints/complaint-1/resolve", "adminComplaints")).status, 200);
+  assert.equal((await call(h.router, "GET", "/staff/owner/dashboard", "super")).status, 200);
 });
