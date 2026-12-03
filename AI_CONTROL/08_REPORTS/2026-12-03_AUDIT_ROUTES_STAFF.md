@@ -128,3 +128,12 @@ Constat : `/staff/alerts`, `/staff/alerts/:id/suspend` et `/staff/boost-plans` n
 Correction préparée : création du module délégable distinct `alerts`, séparé du module `moderation` ; ajout au catalogue de délégation et au mapping UI ; les trois routes exigent maintenant `requireOwnerModule("alerts")`. Le service conserve le rang ADMIN minimum. `PUT /staff/boost-plans/:id` reste SUPERADMIN-only dans le service.
 
 Tests HTTP : USER, MODERATOR, ADMIN sans délégation et ADMIN avec seule délégation `moderation` refusés ; ADMIN avec `alerts` et SUPERADMIN autorisés ; modification des formules globales réservée au SUPERADMIN.
+
+
+## 3.6 Accès MODERATOR au shell Owner Center
+
+Constat : la matrice `docs/etape-1/MATRICE_DROITS.md` et `matrice-owner-center.json` disent que MODERATOR et USER n'ont aucun accès au Owner Center. Pourtant `ownerDelegations.accessFor` renvoyait `{modules:["moderation"]}` au MODERATOR, ce qui ouvrait le shell et l'étiquetait comme ADMIN dans l'interface.
+
+Correction préparée : `accessFor` exige maintenant le rang ADMIN minimum ; MODERATOR reçoit 403 sur `/staff/owner/access` et ne charge plus le shell. La garde distincte `ownerDelegations.gate/canAccess` continue d'autoriser le MODERATOR uniquement sur les routes du module `moderation`, pour préserver son travail de modération hors Owner Center.
+
+Tests : service `owner-delegations-moderator.test.js` (accessFor refusé, gate moderation autorisé, autres modules refusés) et test HTTP de `/staff/owner/access` pour MODERATOR, ADMIN sans délégation, ADMIN délégué et SUPERADMIN.
