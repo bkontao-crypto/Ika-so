@@ -80,7 +80,7 @@ La matrice des 138 routes à garde déléguée est dans `MATRICE_ROUTES_STAFF_DE
 | 1487 | GET | `/staff/owner/monitoring` | `requireOwnerModule(monitoring)` | `stats.advancedMonitoring` |
 | 1488 | GET | `/staff/owner/health` | `requireOwnerModule(health)` | `stats.health` |
 | 1489 | GET | `/staff/owner/agencies` | `requireOwnerModule(agencies)` | `stats.agenciesOverview` |
-| 1531 | GET | `/staff/accounts` | `requireOwnerGate(moderation)` | `moderation.listAccounts` |
+| 1531 | GET | `/staff/accounts` | `requireOwnerModule(users)` | `moderation.listAccounts` |
 | 1533 | POST | `/staff/listings/:id/decision` | `requireOwnerGate(moderation)` | `moderation.decide`, `moderationAudit.log`, `action.toLowerCase` |
 | 1541 | POST | `/staff/listings/:id/feature` | `requireOwnerGate(moderation)` | `moderation.setFeatured`, `moderationAudit.log` |
 | 1548 | POST | `/staff/reports/:id/dismiss` | `requireOwnerGate(moderation)` | `moderation.dismissReport`, `moderationAudit.log` |
