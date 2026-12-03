@@ -74,3 +74,8 @@
 - Les 4 API GET `/staff/stats/overview`, `/rankings`, `/advertisers/:id` et `/compare` exigeaient `analytics.read` (permission présente dans ADMIN) sans vérifier le module `report`. Elles exigent maintenant `requireOwnerModule(report)` côté route, conforme au mapping UI `stats → report`.
 - `POST /staff/stats/weights` reste `owner.stats` SUPERADMIN-only. Tests HTTP ajoutés pour ADMIN sans délégation, ADMIN délégué et SUPERADMIN.
 - Répartition actuelle des déclarations : 81 gardes explicites + 134 gardes dans les services = 215 blocs ; 216 endpoints runtime avec l'export CSV/PDF.
+
+
+## 03/12/2026 — module Alertes programmées
+- Module `alerts` créé distinct de `moderation`, ajouté au catalogue et au mapping UI. `/staff/alerts`, suspension et lecture des plans exigent la délégation `alerts`; l'édition des plans reste SUPERADMIN-only.
+- Classification actuelle : 84 gardes explicites + 131 contrôles service sur 215 déclarations statiques / 216 endpoints runtime.
