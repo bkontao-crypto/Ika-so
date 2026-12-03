@@ -51,7 +51,7 @@ test("requirePermission : les droits de base suivent le rôle et l'état du comp
   }
 });
 
-test("Option A : les permissions ADMIN_ONLY exigent un octroi explicite", async () => {
+test("Option A : les permissions administratives sensibles exigent un octroi explicite", async () => {
   for (const permission of ADMIN_GRANTABLE) {
     assert.match(await outcome(accountsFor({ role: "ADMIN" }).acc.requirePermission("u1", permission)), /^403:/, permission);
     assert.equal(await outcome(accountsFor({ role: "ADMIN", grants: [permission] }).acc.requirePermission("u1", permission)), "ok", permission);
