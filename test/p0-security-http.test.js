@@ -98,6 +98,12 @@ function harness({ roles, delegations = {}, permissions = {} }) {
         return { ok: true };
       },
     },
+    alerts: {
+      async listAll(userId) { await accounts.requireStaff(userId, "ADMIN"); reached.push("alerts-list:" + userId); return []; },
+      async suspend(userId) { await accounts.requireStaff(userId, "ADMIN"); reached.push("alerts-suspend:" + userId); return { ok: true }; },
+      async plans(userId) { await accounts.requireStaff(userId, "ADMIN"); reached.push("alerts-plans:" + userId); return []; },
+      async savePlan(userId) { await accounts.requireStaff(userId, "SUPERADMIN"); reached.push("alerts-save-plan:" + userId); return { ok: true }; },
+    },
     stats: {
       async overview(userId) { await accounts.requirePermission(userId, "analytics.read"); reached.push("stats-overview:" + userId); return {}; },
       async rankings(userId) { await accounts.requirePermission(userId, "analytics.read"); reached.push("stats-rankings:" + userId); return {}; },
@@ -301,4 +307,35 @@ test("HTTP P0 : les pondérations analytics restent SUPERADMIN-only", async () =
   const allowed = await h.router.call("POST", "/staff/stats/weights", { user: { id: "super" }, body: {}, query: {}, headers: {} });
   assert.equal(allowed.error?.status ?? allowed.status, 200);
   assert.ok(h.reached.includes("stats-weights:super"));
+});
+
+
+test("HTTP P0 : les alertes programmées sont un module ADMIN distinct de la modération", async () => {
+  const h = harness({
+    roles: { user: "USER", moderator: "MODERATOR", admin: "ADMIN", moderationAdmin: "ADMIN", alertsAdmin: "ADMIN", super: "SUPERADMIN" },
+    delegations: { moderationAdmin: ["moderation"], alertsAdmin: ["alerts"] },
+  });
+  const targets = [
+    ["GET", "/staff/alerts", "alerts-list:"],
+    ["POST", "/staff/alerts/alert-1/suspend", "alerts-suspend:"],
+    ["GET", "/staff/boost-plans", "alerts-plans:"],
+  ];
+  for (const [method, path, prefix] of targets) {
+    for (const userId of ["user", "moderator", "admin", "moderationAdmin"]) {
+      const out = await call(h.router, method, path, userId);
+      assert.equal(out.error?.status ?? out.status, 403, userId + " ne doit pas accéder sans délégation alerts");
+    }
+    for (const userId of ["alertsAdmin", "super"]) {
+      const out = await call(h.router, method, path, userId);
+      assert.equal(out.error?.status ?? out.status, 200, userId + " doit accéder au module alerts");
+      assert.ok(h.reached.includes(prefix + userId));
+    }
+  }
+  for (const userId of ["user", "moderator", "admin", "moderationAdmin", "alertsAdmin"]) {
+    const out = await call(h.router, "PUT", "/staff/boost-plans/standard", userId);
+    assert.equal(out.error?.status ?? out.status, 403, userId + " ne peut pas modifier les formules globales");
+  }
+  const saved = await call(h.router, "PUT", "/staff/boost-plans/standard", "super");
+  assert.equal(saved.error?.status ?? saved.status, 200);
+  assert.ok(h.reached.includes("alerts-save-plan:super"));
 });
