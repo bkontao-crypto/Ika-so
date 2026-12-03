@@ -1,6 +1,6 @@
 /**
  * Owner Control Center v2 : tableau de bord réel, journal unifié des mouvements du site, traçage d'un compte ou d'une annonce,
- * export CSV et journal de connexions. Toutes les fonctions sont réservées au SUPERADMIN (contrôle refait ici, jamais côté navigateur).
+ * export CSV et journal de connexions. Les lectures déléguées exigent analytics.read ou audit.read ; les réglages de sécurité restent SUPERADMIN-only.
  * Aucune donnée n'est inventée : un indicateur indisponible vaut null et l'interface affiche « — ».
  */
 import { badRequest, notFound } from "../lib/errors.js";
