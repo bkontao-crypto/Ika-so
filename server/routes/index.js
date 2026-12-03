@@ -1495,19 +1495,19 @@ router.get("/staff/owner/places", async (req, res) => { res.setHeader("Cache-Con
   });
   router.get("/staff/stats/overview", async (req, res) => {
     const q = req.query ?? {};
-    res.json(await stats.overview(requireUser(req), { days: Number(q.days), from: clean(q.from, 10) || undefined, to: clean(q.to, 10) || undefined }));
+    res.json(await stats.overview(await requireOwnerModule(req, "report"), { days: Number(q.days), from: clean(q.from, 10) || undefined, to: clean(q.to, 10) || undefined }));
   });
   router.get("/staff/stats/rankings", async (req, res) => {
     const q = req.query ?? {};
-    res.json(await stats.rankings(requireUser(req), { days: Number(q.days), from: clean(q.from, 10) || undefined, to: clean(q.to, 10) || undefined }));
+    res.json(await stats.rankings(await requireOwnerModule(req, "report"), { days: Number(q.days), from: clean(q.from, 10) || undefined, to: clean(q.to, 10) || undefined }));
   });
   router.get("/staff/stats/advertisers/:id", async (req, res) => {
     const q = req.query ?? {};
-    res.json(await stats.advertiserSheet(requireUser(req), id(req), { days: Number(q.days), from: clean(q.from, 10) || undefined, to: clean(q.to, 10) || undefined }));
+    res.json(await stats.advertiserSheet(await requireOwnerModule(req, "report"), id(req), { days: Number(q.days), from: clean(q.from, 10) || undefined, to: clean(q.to, 10) || undefined }));
   });
   router.get("/staff/stats/compare", async (req, res) => {
     const q = req.query ?? {};
-    res.json(await stats.compareAdvertisers(requireUser(req), clean(q.a, 80), clean(q.b, 80), { days: Number(q.days), from: clean(q.from, 10) || undefined, to: clean(q.to, 10) || undefined }));
+    res.json(await stats.compareAdvertisers(await requireOwnerModule(req, "report"), clean(q.a, 80), clean(q.b, 80), { days: Number(q.days), from: clean(q.from, 10) || undefined, to: clean(q.to, 10) || undefined }));
   });
   router.post("/staff/stats/weights", async (req, res) => {
     const userId = requireUser(req);
