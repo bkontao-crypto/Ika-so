@@ -24,6 +24,8 @@ if [[ ! "$RESTORE_TEST_EXPECTED_MARKER" =~ ^IKA_SO_RESTORE_TEST:[A-Za-z0-9_-]{24
   exit 1
 fi
 
+unset PGHOST PGPORT PGUSER PGPASSWORD PGDATABASE PGSSLMODE PGSSLROOTCERT PGSSLCERT PGSSLKEY PGPASSFILE
+
 for cmd in psql pg_restore age sha256sum python3; do
   command -v "$cmd" >/dev/null 2>&1 || { echo "Commande requise absente : $cmd" >&2; exit 127; }
 done
@@ -85,7 +87,6 @@ if actual_db != expected_db:
 
 
 # Décompose l'URL de test sans la placer dans les arguments ni l'environnement des processus Python.
-unset PGHOST PGPORT PGUSER PGPASSWORD PGDATABASE PGSSLMODE PGSSLROOTCERT PGSSLCERT PGSSLKEY PGPASSFILE
 eval "$(printf '%s' "$admin_url" | python3 -c '
 import shlex, sys
 from urllib.parse import urlsplit, unquote, parse_qs
