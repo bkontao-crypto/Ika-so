@@ -7,6 +7,7 @@ set -Eeuo pipefail
 umask 077
 
 : "${RESTORE_TEST_ADMIN_URL:?RESTORE_TEST_ADMIN_URL est requis (connexion PostgreSQL de test, jamais production)}"
+: "${RESTORE_TEST_PRODUCTION_URL:?RESTORE_TEST_PRODUCTION_URL est requis uniquement pour refuser le même hôte que la production}"
 : "${RESTORE_TEST_EXPECTED_HOST:?RESTORE_TEST_EXPECTED_HOST doit correspondre exactement à l'hôte de test autorisé}"
 : "${RESTORE_TEST_EXPECTED_DB:?RESTORE_TEST_EXPECTED_DB doit correspondre à la base d'administration marquée comme jetable}"
 : "${RESTORE_TEST_EXPECTED_MARKER:?RESTORE_TEST_EXPECTED_MARKER doit être le commentaire unique de la base jetable}"
@@ -28,15 +29,25 @@ for cmd in psql pg_restore age sha256sum python3; do
 done
 
 # Vérifie l'hôte et la base présents dans l'URL avant toute connexion ou commande destructive.
-python3 - "$RESTORE_TEST_ADMIN_URL" "$RESTORE_TEST_EXPECTED_HOST" "$RESTORE_TEST_EXPECTED_DB" <<'PY'
-import sys
+python3 <<'PY'
+import os
 from urllib.parse import urlsplit, unquote
-url, expected_host, expected_db = sys.argv[1:]
-parts = urlsplit(url)
-actual_db = unquote(parts.path.lstrip("/").split("/", 1)[0])
-if parts.scheme not in ("postgres", "postgresql") or not parts.hostname:
-    raise SystemExit("RESTORE_TEST_ADMIN_URL doit être une URL PostgreSQL valide.")
-if parts.hostname.lower() != expected_host.lower():
+
+def parse_url(name):
+    value = os.environ[name]
+    parts = urlsplit(value)
+    if parts.scheme not in ("postgres", "postgresql") or not parts.hostname:
+        raise SystemExit(f"{name} doit être une URL PostgreSQL valide.")
+    return parts
+
+test_parts = parse_url("RESTORE_TEST_ADMIN_URL")
+production_parts = parse_url("RESTORE_TEST_PRODUCTION_URL")
+actual_db = unquote(test_parts.path.lstrip("/").split("/", 1)[0])
+expected_host = os.environ["RESTORE_TEST_EXPECTED_HOST"]
+expected_db = os.environ["RESTORE_TEST_EXPECTED_DB"]
+if test_parts.hostname.lower() == production_parts.hostname.lower():
+    raise SystemExit("Refus : l'hôte de test est identique à l'hôte de production ; utilisez un cluster PostgreSQL séparé.")
+if test_parts.hostname.lower() != expected_host.lower():
     raise SystemExit("Refus : l'hôte PostgreSQL ne correspond pas à RESTORE_TEST_EXPECTED_HOST.")
 if actual_db != expected_db:
     raise SystemExit("Refus : la base d'administration ne correspond pas à RESTORE_TEST_EXPECTED_DB.")
