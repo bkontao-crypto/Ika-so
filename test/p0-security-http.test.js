@@ -364,6 +364,7 @@ test("HTTP P0 : les pondérations analytics restent SUPERADMIN-only", async () =
     assert.equal(out.error?.status ?? out.status, 403, userId + " ne doit pas modifier les pondérations");
   }
   const allowed = await h.router.call("POST", "/staff/stats/weights", { user: { id: "super" }, body: {}, query: {}, headers: {} });
+  assert.equal(allowed.error, null, "la route ne doit pas échouer avant le service");
   assert.equal(allowed.error?.status ?? allowed.status, 200);
   assert.ok(h.reached.includes("stats-weights:super"));
 });
