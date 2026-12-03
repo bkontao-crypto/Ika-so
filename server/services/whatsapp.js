@@ -37,6 +37,19 @@ export function createWhatsApp({ config, logger = console }) {
       return Boolean(wa.token && wa.phoneNumberId);
     },
 
+    /**
+     * Modèles de message du compte WhatsApp Business (API Meta : {waba-id}/message_templates).
+     * Exige `config.whatsapp.businessAccountId` ; renvoie { data: [{ name, status, language, ... }] }.
+     */
+    async listTemplates() {
+      if (!wa.businessAccountId) {
+        const err = new Error("Identifiant du compte WhatsApp Business manquant (WHATSAPP_BUSINESS_ACCOUNT_ID).");
+        err.status = 503;
+        throw err;
+      }
+      return request(`${wa.businessAccountId}/message_templates?fields=name,status,language,category&limit=100`);
+    },
+
     async sendText(to, text) {
       // to = numéro international sans + (ex. 2237xxxxxxx)
       return request(`${wa.phoneNumberId}/messages`, {

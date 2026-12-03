@@ -1,5 +1,6 @@
 # Carte de relais — IKA SÔ
 
+fix/p0-security-2026-12-02
 - Statut : TASK-023 / corrections P0 — EN COURS, PR #134 en brouillon.
 - Option C Agence : statut professionnel uniquement après approbation de la dernière demande et acceptation du justificatif le plus récent, contrôlées côté serveur.
 - Corrections P0 : cloisonnement Premium/Badge Étoile, permissions financières non délégables, protection slots Superadmin, MFA fail-closed, restauration protégée, migration 117 préparée mais non exécutée.
@@ -16,3 +17,35 @@
 - Le dépôt d'un nouveau RCCM retire l'ancien marqueur de vérification ; seul le justificatif le plus récent peut le rétablir. La lecture des RCCM AGENCE exige le module agencies, la revue générale et le droit trust.agency_badge au niveau service.
 - Tests HTTP ciblés ajoutés pour les documents privés, la blacklist et le module utilisateurs ; la matrice exhaustive des 215 routes staff reste ouverte.
 - Les workflows CI du head contenant les derniers tests sont en cours ; vérifier leurs résultats avant de considérer ces lots validés. PR #134 reste brouillon, sans merge ni déploiement.
+
+- Statut : Phase 0 — audit initial actualisé, documentation seulement ; aucune modification du code applicatif.
+- Base auditée : commit `d82556bf11af1bc10626335d8d43328f0b8ad6fa` sur `main`, le 02/12/2026 à 06:24:20 UTC.
+- Rapport détaillé : `AI_CONTROL/08_REPORTS/2026-12-02_AUDIT_INITIAL_ACTUALISE.md`.
+- CI de la base auditée : workflow `46824376638`, job `143265694082`, PostgreSQL 16 ; `npm ci`, `stamp-sw:check`, `npm test` réussis ; 846 pass, 0 fail, 0 skipped.
+- PR #118 (TASK-019) fusionnée à 04:30:53 UTC ; commit de fusion `89e2ef333f0a6f2852ea23677d97b3a22da84199`. PR #121, #122, #123 et #124 également fusionnées.
+- Inventaire GitHub : 1 033 chemins suivis, 420 fichiers JS, 220 fichiers SQL, 116 migrations, 158 fichiers de tests.
+- Écarts principaux : contrôle exhaustif des routes /staff/* à finir ; un ancien SUPERADMIN sans emplacement peut conserver les droits selon les gardes actuelles ; la porte MFA est contournée si MFA_ENCRYPTION_KEY manque ; restore-check.sh ne vérifie pas techniquement l'identité de la cible jetable ni les volumes de données restaurées ; le choix Client/Propriétaire/Agence n'est pas stocké dans un champ account_type ; display_role est écrit avant validation OTP et la catégorie AGENCY est dérivée sans exigence d'approbation agence ; consentement analytique et données collectées à rapprocher des exigences.
+- Aucune base de production consultée. Le statut réel des migrations appliquées, les paramètres Render/Neon, les SMS, paiements et déploiements restent non vérifiés.
+- Aucun merge, déploiement, migration de production, changement Render/Neon ou activation commerciale effectués par cette étape.
+- Inventaire de server/routes/index.js : 215 routes /staff/* (94 GET, 90 POST, 29 PUT, 2 DELETE) ; 69 OwnerGate/OwnerModule, 7 requireStaff, 1 requirePermission, 138 routes où la garde doit être vérifiée dans le service ; 46 blocs multilignes. Cartographie actualisée ajoutée dans docs/etape-0/CARTOGRAPHIE_ROUTES_STAFF_ACTUALISEE_2026-12-02.md ; matrice des 138 routes déléguées ajoutée dans docs/etape-0/MATRICE_ROUTES_STAFF_DELEGUEES_2026-12-02.md ; matrice des 77 gardes explicites ajoutée dans docs/etape-0/MATRICE_ROUTES_STAFF_GARDES_EXPLICITES_2026-12-02.md. Contrôles de services sensibles identifiés ; revue des 138 délégations encore en cours. Le stockage fichiers utilise PostgreSQL, vérifie les signatures binaires et protège les justificatifs par services staff audités ; recette dynamique non réalisée. Conservation distincte : preuves 90 jours, demandes annonceur 1 an renouvelable, badge Étoile 0 = suppression manuelle ; durées à valider juridiquement. Paiements : webhooks vérifiés par API fournisseur, dédoublonnés et transactionnels ; tests d'intégration avec fake, aucun test dédié checkout CinetPay/PayDunya identifié et aucun essai réel réalisé. Écart de droit repéré : `GET /staff/accounts` bloque le répertoire complet aux MODERATOR (confidentialité à confirmer) ; `POST /staff/accounts/:id/status` bloque le rôle malgré `moderation.restrict` et la matrice métier.
+- Travail en cours : TASK-020 / Phase 0 approfondie sur la branche `audit/phase-0-owner-delegations-2026-12-02`, PR #130 en brouillon. PR #125 a été fusionnée dans main par le compte GitHub bkontao-crypto à 07:15 UTC (commit `ebe08fc0`) et PR #128 à 07:43 UTC (commit `4cac6449`) ; ces fusions portaient uniquement sur des documents, non effectuées par l'assistant. CI PR #130 : runs 46836783170 et 46837254397 réussis ; run 46837821737 en cours sur un head précédent ; run 46837985074 réussi sur le head 49f53a5d ; run 46838442387 en cours sur le head 307028da (npm ci et contrôle SW réussis, npm test en cours). Les matrices 138 routes déléguées et 77 gardes explicites sont dans docs/etape-0/.
+- Étape suivante : terminer la matrice des routes, la revue des tests de non-autorisation, l'analyse de la logique Superadmin et des scripts de continuité. Présenter ensuite le diagnostic complet ; la Phase 1 et tout changement structurel restent soumis à validation explicite.
+
+## 02/12/2026 — Connexion/Inscription : maquette + logo et nom du site personnalisables
+- Branche `feat/task-019-maquette-identique` (main fusionnée, non modifiée ; aucun déploiement ni migration). Écrans connexion, inscription, OTP et récupération habillés selon la maquette `ika_so_connexion_inscription.html`, clair/sombre.
+- Logo = réglage Superadmin « En-tête » (`GET /site-header`, cache `ika_header`, repli `/media/logo-ika-so.webp` si image absente/cassée) ; nom = `brand()` (réglage nom de la plateforme). Nouveau `public/js/components/auth-brand.js` ; bloc logo + nom en tête des cartes inscription et OTP ; `password-reset.js` utilise le même logo (corrige un `brandUpper` non importé). SW restampé.
+- Vérifié : 37 tests ciblés OK ; Playwright 1274/390 px, clair/sombre, logo par défaut, logo personnalisé, image cassée. Suite complète non lancée (PostgreSQL absent du bac à sable) : CI à confirmer.
+- Reste : redéploiement Render manuel + vérification du propriétaire avant toute fusion.
+
+## 03/12/2026 — Récupération de mot de passe : icônes uniformes
+- `password-reset.js` (branche `feat/task-019-maquette-identique`) : caractères texte `◐ ⌑ ✉ ✓ ←` remplacés par les icônes SVG du site (soleil/lune comme la page de connexion, cadenas, courrier, bouclier, coche, flèche). Vérifié 390 px clair/sombre et 1274 px, sans erreur JS.
+
+## 03/12/2026 — Fix boutons Appeler / WhatsApp (fiche annonce)
+- Cause : `POST /listings/:id/contact` appelait `listings.get()` (méthode inexistante) → TypeError → 500 « Une erreur est survenue » ; le numéro n'était jamais renvoyé.
+- Correctif sur la branche `fix/contact-annonce-boutons` (depuis main) : `listings.ownerOf()` ajouté, route corrigée ; test `test/listing-contact-route.test.js` (2 OK). Non fusionné, non déployé. Suite complète : CI.
+
+## 03/12/2026 — Fix méthodes de services manquantes (branche `fix/routes-methodes-manquantes`)
+- `whatsapp.listTemplates()` ajoutée (API Meta `{WABA}/message_templates`) ; nouvelle variable d'environnement facultative `WHATSAPP_BUSINESS_ACCOUNT_ID` (sans elle : 503 explicite, rien ne plante).
+- `notifier.notify()` inexistante : rappels/nouveaux leads CRM et paiement confirmé passent par `engagement.notify` (notification interne) + e-mail si la personne l'a activé (types CRM_LEAD, PAYMENT) ; jamais de SMS ni WhatsApp (décision du propriétaire : gratuit seulement). Le bloc paiement ne s'exécutait jamais (mauvais format de résultat) ; il s'appuie maintenant sur `paidPayment`.
+- Inclut le correctif `listings.get` (commit cherry-pické). Test permanent `routes-methodes-services.test.js` (méthodes de services existantes). 77 tests ciblés OK ; suite complète : CI. Non fusionné, non déployé.
+main
