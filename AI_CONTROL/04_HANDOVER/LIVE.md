@@ -19,7 +19,6 @@
 - Vérifié : 37 tests ciblés OK ; Playwright 1274/390 px, clair/sombre, logo par défaut, logo personnalisé, image cassée. Suite complète non lancée (PostgreSQL absent du bac à sable) : CI à confirmer.
 - Reste : redéploiement Render manuel + vérification du propriétaire avant toute fusion.
 
-feat/task-019-maquette-identique
 ## 03/12/2026 — Récupération de mot de passe : icônes uniformes
 - `password-reset.js` (branche `feat/task-019-maquette-identique`) : caractères texte `◐ ⌑ ✉ ✓ ←` remplacés par les icônes SVG du site (soleil/lune comme la page de connexion, cadenas, courrier, bouclier, coche, flèche). Vérifié 390 px clair/sombre et 1274 px, sans erreur JS.
 
@@ -31,4 +30,3 @@ feat/task-019-maquette-identique
 - `whatsapp.listTemplates()` ajoutée (API Meta `{WABA}/message_templates`) ; nouvelle variable d'environnement facultative `WHATSAPP_BUSINESS_ACCOUNT_ID` (sans elle : 503 explicite, rien ne plante).
 - `notifier.notify()` inexistante : rappels/nouveaux leads CRM et paiement confirmé passent par `engagement.notify` (notification interne) + e-mail si la personne l'a activé (types CRM_LEAD, PAYMENT) ; jamais de SMS ni WhatsApp (décision du propriétaire : gratuit seulement). Le bloc paiement ne s'exécutait jamais (mauvais format de résultat) ; il s'appuie maintenant sur `paidPayment`.
 - Inclut le correctif `listings.get` (commit cherry-pické). Test permanent `routes-methodes-services.test.js` (méthodes de services existantes). 77 tests ciblés OK ; suite complète : CI. Non fusionné, non déployé.
-main
