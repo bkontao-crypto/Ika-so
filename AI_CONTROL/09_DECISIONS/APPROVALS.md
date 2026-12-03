@@ -287,7 +287,17 @@ Une autorisation ne s'étend pas automatiquement à une autre tâche, à la prod
 - État : accord consigné ; PR n°101 reste en brouillon et non fusionnée.
 
 
-### TASK-020 — décision de politique d'accès ADMIN (audit Phase 0)
+Branche autorisée : `feature/task-019-type-compte`
+### TASK-019 — séparation du type de compte et du rôle métier (extension du 03/12/2026)
+- Formulation du propriétaire : « Je valide l'organisation recommandée. Intègre-la dans TASK-019, sans régression, avec mise à jour du suivi et tests complets. »
+- Niveau : C (migration additive 119 et adaptation des données de profil) ; préparation de la PR, fusion réservée au propriétaire.
+- Opérations autorisées : poursuivre exclusivement la branche `feature/task-019-type-compte` / PR #138 ; ajouter `account_kind` (INDIVIDUAL/PROFESSIONAL) et `marketplace_role` (BUYER/TENANT/OWNER/AGENCY/AGENT/BROKER), les validations serveur et l'interface d'inscription ; migration additive 119 et rollback ; tests unitaires/PostgreSQL/contrat, mise à jour des fiches et lecture du CI.
+- Décisions confirmées : rôles de sécurité inchangés ; `account_type` existant garde son sens de catégorie commerciale validée ; la déclaration du type/rôle n'accorde aucun droit, aucun statut annonceur ni permission ; les demandes annonceur et validations existantes sont conservées.
+- Exclusions : aucune fusion dans `main`, aucun déploiement, aucune exécution de migration réelle, aucun accès ou changement Neon/Render, aucun SMS/paiement réel, aucune activation commerciale, aucune modification des permissions staff.
+- Condition : ne pas déclarer la tâche validée avant réussite du CI complet sur le HEAD final et revue du diff ; tout échec préexistant ou test non exécuté doit être signalé.
+- Expiration : à la fusion ou à la fermeture de la PR #138.
+
+TASK-020 — décision de politique d'accès ADMIN (audit Phase 0)
 - Date : 2026-12-02.
 - Formulation exacte du propriétaire : « Pour IKA SÔ, je valide la politique d'accès suivante : Option A — Sécurité stricte. Consignez ce choix dans le suivi et poursuivez l'audit avant toute correction applicative. »
 - Décision métier : Option A — Sécurité stricte. Les ADMIN peuvent consulter et traiter uniquement les dossiers relevant des modules et permissions qui leur sont explicitement délégués. Les décisions Premium et les opérations financières sensibles restent réservées au SUPERADMIN. Aucun droit supplémentaire n'est implicite ; les contrôles doivent être appliqués côté serveur et couverts par des tests.
@@ -323,6 +333,7 @@ Une autorisation ne s'étend pas automatiquement à une autre tâche, à la prod
 - Question distincte non encore tranchée : lorsqu'une agence déjà vérifiée dépose un nouveau RCCM, l'ancienne vérification doit-elle être suspendue immédiatement jusqu'au contrôle du nouveau fichier ?
 - Comportement strict actuellement présent dans la branche : le nouveau dépôt efface l'état de vérification antérieur et bloque temporairement les fonctions AGENCY.
 - Ce comportement est **provisoire et non approuvé séparément** ; aucune fusion ni aucun déploiement avant réponse du propriétaire.
+audit/phase-0-staff-routes-2026-12-03
 
 
 ### EXEC-001 — exécution autonome des corrections sur branche dédiée
@@ -333,3 +344,6 @@ Une autorisation ne s'étend pas automatiquement à une autre tâche, à la prod
 - Exclusions maintenues : aucune fusion dans `main`, aucun déploiement, aucune exécution de migration sur base réelle, aucun accès ou changement Render/Neon/production, aucun accès/affichage de secrets, aucun paiement/SMS réel et aucune restauration sur production. Les tests de migration/backup doivent viser une base jetable identifiée.
 - Cette décision remplace l'exclusion de correction applicative inscrite dans TASK-020 uniquement pour les changements réversibles sur branche dédiée. Elle ne lève aucune protection de production ni aucune exigence d'autorisation pour les opérations irréversibles.
 - État : ACTIVE.
+
+Branche cible : `main`
+main

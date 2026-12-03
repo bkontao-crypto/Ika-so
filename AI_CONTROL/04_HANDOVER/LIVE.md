@@ -58,6 +58,7 @@
 - Inclut le correctif `listings.get` (commit cherry-pické). Test permanent `routes-methodes-services.test.js` (méthodes de services existantes). 77 tests ciblés OK ; suite complète : CI. Non fusionné, non déployé.
 
 
+ audit/phase-0-staff-routes-2026-12-03
 ## Synchronisation GitHub — 03/12/2026
 - PR #134 fusionnée dans `main` : commit `c9fbe42fb85378f72c1b478e2a210b2087142fca`, 12:22:03 UTC. CI post-fusion push #2842 : `success`.
 - PR #137 fusionnée : commit `ac44786c61ed71fee3a85ab8eaae0b39254aec99`, 03:16:57 UTC.
@@ -106,3 +107,21 @@
 - EXEC-001 : exécution autonome autorisée sur branche dédiée ; merge, déploiement, migration réelle, accès Render/Neon/production et secrets restent interdits sans autorisation distincte.
 
 - P0-16 : les lectures Owner Center déléguées sont maintenant accessibles selon module + permission explicite ; écriture pipeline/campagnes et actions réclamations/visites/incidents cloisonnées. Le flux d'activité du dashboard est masqué sans audit.read. 112 gardes explicites + 103 contrôles service.
+
+## 03/12/2026 — TASK-019 : séparation du type de compte et du rôle métier
+- Branche active : `feature/task-019-type-compte`, PR #138 ouverte vers `main`, non fusionnée.
+- Décision propriétaire : Particulier/Professionnel, puis rôle métier parmi Acheteur, Locataire, Propriétaire, Agence immobilière, Agent immobilier et Démarcheur mandaté.
+- Champs dédiés : `ika_profiles.account_kind` et `ika_profiles.marketplace_role`. Le champ historique `account_type` (CLIENT/OWNER/AGENCY) reste réservé à la catégorie commerciale validée. Aucune déclaration ne donne un droit de publication ni un rôle staff.
+- Migration 119 additive et rollback préparés ; aucune exécution réelle. Fiche détaillée : `AI_CONTROL/03_TASKS/TASK-019_INTERFACE_CONNEXION.md` ; autorisation : `AI_CONTROL/09_DECISIONS/APPROVALS.md`.
+- CI intermédiaire a identifié une empreinte SW périmée ; valeur recalculée par CI : `ika-so-23e1d85871`, appliquée au commit `edb5254355db959df606f9fc5d877dc705a97dc2`. CI final sur ce HEAD à lire.
+- Recette navigateur/Android et SMS réel non exécutés. Aucun merge, déploiement, migration réelle, opération Neon/Render ni activation commerciale.
+
+
+### Validation automatisée TASK-019 — 03/12/2026
+- CI run `47081659234`, job `144166897189`, HEAD `9790cec379bb6934726ef8cf621237e715a8fe14` : succès.
+- `npm ci` réussi ; `stamp-sw:check` réussi (`ika-so-23e1d85871`) ; `npm test` : 863 réussis, 0 échec, 0 ignoré.
+- La branche PR #138 contient ensuite des mises à jour documentaires uniquement. Aucun code applicatif modifié après le HEAD testé.
+- PR #138 reste non fusionnée ; aucune migration réelle, aucun déploiement, aucun changement Neon/Render ; recette navigateur/Android et SMS réel restent à faire.
+
+- Dépendance de séquencement : PR #134 porte migration 117 ; PR #138 porte 118 et 119. Préserver l'ordre 117 → 118 → 119 et rebaser #138 sur `main` après intégration de #134 ; aucune fusion/migration réelle n'a été faite.
+main

@@ -1,3 +1,4 @@
+audit/phase-0-staff-routes-2026-12-03
 ## Mise à jour du 3 décembre 2026 — TASK-024 / audit staff (PR #140)
 - Branche dédiée : audit/phase-0-staff-routes-2026-12-03 ; PR #140 maintenue en brouillon, non fusionnée.
 - Inventaire runtime vérifié par le routeur de test : 216 endpoints /staff/* (95 GET, 90 POST, 29 PUT, 2 DELETE), issus de 215 déclarations statiques.
@@ -8,6 +9,25 @@
 - CI pull_request #3078 (run 47185084636) sur le HEAD 0d563e6fd3b5eb721ffcac25f3f753ef12c0241f : npm ci réussi, stamp-sw:check réussi, 901 tests réussis, 0 échec, 0 ignoré.
 - Non réalisés : tests HTTP positifs/négatifs exhaustifs pour chaque route et chaque rôle, recette navigateur/Android, contrôle opérationnel Render/Neon, migration 118 réelle, restauration sur instance jetable, validation APDP/juridique.
 - Aucun merge, déploiement, changement de base, migration réelle, lecture de secret ou opération de production.
+
+## Dépendance de livraison TASK-019 — migrations
+- PR #134 ouverte contient migration 117 et rollback ; PR #138 contient 118 et 119. Ordre requis avant livraison : 117, puis 118, puis 119. Vérifier intégration/rebase de #134 avant fusion de #138. Aucune migration réelle exécutée.
+
+## Résultat final des tests — TASK-019 (03/12/2026)
+- CI run `47081659234`, job `144166897189`, HEAD `9790cec379bb6934726ef8cf621237e715a8fe14` : succès.
+- `npm ci` réussi ; `npm run stamp-sw:check` réussi (`ika-so-23e1d85871`) ; `npm test` : 863/863 réussis, 0 échec, 0 ignoré (98,18 s).
+- La validation PostgreSQL confirme les identités Particulier/Professionnel et les rôles Acheteur/Locataire/Propriétaire/Agence/Agent/Démarcheur ; la déclaration n'accorde ni statut annonceur (`account_type=CLIENT)) ni rôle staff (`staff_role=USER`).
+- PR #138 reste ouverte et non fusionnée. Recette visuelle navigateur/Android et SMS réel non exécutés. Aucune migration réelle, aucun déploiement, aucune opération Neon/Render.
+
+## Mise à jour du 3 décembre 2026 — TASK-019 : séparation Particulier/Professionnel et rôle métier
+- Décision explicite du propriétaire : type de compte distinct du rôle métier ; types Particulier/Professionnel ; rôles Acheteur, Locataire, Propriétaire, Agence immobilière, Agent immobilier et Démarcheur mandaté.
+- Travail engagé sur la branche `feature/task-019-type-compte`, PR #138 ouverte vers `main` (non fusionnée). La branche comprend déjà la migration 118 et les correctifs de la catégorie commerciale ; l'extension utilise une migration additive 119.
+- Protection anti-régression : `account_type` (CLIENT/OWNER/AGENCY) conserve son usage commercial ; nouveaux champs `account_kind` et `marketplace_role` pour la déclaration ; aucune permission ou autorisation de publication n'est accordée par la déclaration.
+- Code ajouté/modifié : `server/lib/account-kind.js`, `server/services/accounts.js`, `public/js/pages/login.js`, migration 119 et rollback ; tests unitaires et PostgreSQL ajoutés/actualisés.
+- Règles de parcours : Acheteur/Locataire restent utilisateurs ; Propriétaire/Agent/Démarcheur passent par la demande individuelle existante ; Agence par la demande agence ; l'approbation d'annonceur reste le contrôle d'accès.
+- Tests : CI run 47081440051 sur HEAD `4756022e851339485b28445ff143fc6b3bfc5001` en cours au moment de la mise à jour. Résultat complet et empreinte Service Worker à confirmer ; ne pas considérer TASK-019 comme validée avant le CI final.
+- Aucun merge, déploiement, migration réelle, accès/changement Neon ou Render, SMS réel ni activation commerciale.
+main
 
 # Ika So — Suivi du projet
 

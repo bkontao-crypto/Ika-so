@@ -20,8 +20,20 @@ test("TASK-019 : après création du compte, le parcours lance la demande OTP", 
   assert.ok(otp > register, "la demande OTP doit suivre la création du compte");
 });
 
-test("TASK-019 : le type choisi à l'inscription est transmis au serveur avec la demande OTP", () => {
-  assert.match(login, /registrationDisplayRole = selectedAccountType === "AGENCY"\s*\? "Agence immobilière"\s*:\s*selectedAccountType === "OWNER" \? "Propriétaire direct" : ""/);
-  assert.match(login, /body:\s*\{\s*phone:\s*otpPhone,\s*\.\.\.\(registrationDisplayRole\s*\?\s*\{\s*displayRole:\s*registrationDisplayRole\s*\}\s*:\s*\{\s*\}\s*\)\s*\}/);
-  assert.match(login, /if \(registrationTarget\) go\(registrationTarget\)/);
+test("TASK-019 : type de compte et rôle métier sont séparés et envoyés à l'inscription", () => {
+  assert.match(login, /name: "accountKind"/);
+  assert.match(login, /name: "marketplaceRole"/);
+  assert.match(login, /INDIVIDUAL: \[\["BUYER", "Acheteur"\], \["TENANT", "Locataire"\], \["OWNER", "Propriétaire"\]\]/);
+  assert.match(login, /PROFESSIONAL: \[\["AGENCY", "Agence immobilière"\], \["AGENT", "Agent immobilier"\], \["BROKER", "Démarcheur mandaté"\]\]/);
+  assert.match(login, /accountKind: selectedAccountKind, marketplaceRole: selectedMarketplaceRole/);
+  assert.match(login, /selectedMarketplaceRole === "AGENCY"/);
+  assert.match(login, /\["OWNER", "AGENT", "BROKER"\]\.includes\(selectedMarketplaceRole\)/);
+});
+
+test("TASK-019 : aucune redirection annonceur ni validation contournée avant le code OTP", () => {
+  assert.doesNotMatch(login, /registrationDisplayRole|displayRole/, "le navigateur ne transmet aucun displayRole à l'OTP");
+  assert.match(login, /body:\s*\{\s*phone:\s*otpPhone\s*\}/);
+  const verify = login.indexOf('api("/me/otp/verify"');
+  const redirect = login.indexOf("if (registrationTarget) go(registrationTarget)", verify);
+  assert.ok(verify >= 0 && redirect > verify, "la redirection annonceur suit la validation OTP");
 });
