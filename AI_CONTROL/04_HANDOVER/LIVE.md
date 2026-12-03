@@ -18,3 +18,7 @@
 - Logo = réglage Superadmin « En-tête » (`GET /site-header`, cache `ika_header`, repli `/media/logo-ika-so.webp` si image absente/cassée) ; nom = `brand()` (réglage nom de la plateforme). Nouveau `public/js/components/auth-brand.js` ; bloc logo + nom en tête des cartes inscription et OTP ; `password-reset.js` utilise le même logo (corrige un `brandUpper` non importé). SW restampé.
 - Vérifié : 37 tests ciblés OK ; Playwright 1274/390 px, clair/sombre, logo par défaut, logo personnalisé, image cassée. Suite complète non lancée (PostgreSQL absent du bac à sable) : CI à confirmer.
 - Reste : redéploiement Render manuel + vérification du propriétaire avant toute fusion.
+
+## 03/12/2026 — Fix boutons Appeler / WhatsApp (fiche annonce)
+- Cause : `POST /listings/:id/contact` appelait `listings.get()` (méthode inexistante) → TypeError → 500 « Une erreur est survenue » ; le numéro n'était jamais renvoyé.
+- Correctif sur la branche `fix/contact-annonce-boutons` (depuis main) : `listings.ownerOf()` ajouté, route corrigée ; test `test/listing-contact-route.test.js` (2 OK). Non fusionné, non déployé. Suite complète : CI.
