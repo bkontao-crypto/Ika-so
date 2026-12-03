@@ -44,7 +44,10 @@ for k, value in v.items(): print("export " + k + "=" + shlex.quote(value))
 unset database_url
 # pg_dump produit un format custom ; aucun fichier non chiffré ne quitte le répertoire temporaire.
 pg_dump --format=custom --no-owner --no-privileges --file="$raw"
-pg_restore --list "$raw" >/dev/null
+# L'inspection de l'archive ne se connecte pas à PostgreSQL : elle ne reçoit aucun secret libpq.
+env -u PGHOST -u PGPORT -u PGUSER -u PGPASSWORD -u PGDATABASE \
+  -u PGSSLMODE -u PGSSLROOTCERT -u PGSSLCERT -u PGSSLKEY -u PGPASSFILE \
+  pg_restore --list "$raw" >/dev/null
 unset PGHOST PGPORT PGUSER PGPASSWORD PGDATABASE PGSSLMODE PGSSLROOTCERT PGSSLCERT PGSSLKEY PGPASSFILE
 age --recipient "$BACKUP_AGE_RECIPIENT" --output "$encrypted" "$raw"
 test -s "$encrypted"
