@@ -3,13 +3,13 @@ Branche active : `audit/task-025-staff-service-coverage-2026-12-03`
 
 - Agent : ChatGPT, session du 3 décembre 2026.
 - Autorisation : EXEC-001 active — corrections réversibles, tests et documentation sur branche dédiée ; aucune fusion, aucun déploiement, aucune migration réelle, aucun accès/changement Render/Neon/production, aucun secret.
-- Statut : en cours. La PR #140 (TASK-024) est fusionnée dans main ; CI post-fusion run #3117 réussie. La suite complète de la branche TASK-025 est en cours sur les HEAD listés dans LIVE.md.
+- Statut : deux corrections ciblées implémentées ; CI code HEAD `780668bfb8b39a548e1423e2bfbcb00abf9d64e7` réussie : 913 tests réussis, 0 échec, 0 ignoré (run #3128). Les mises à jour documentaires sont en cours de validation.
 - Branche de travail : `audit/task-025-staff-service-coverage-2026-12-03` ; base : main au commit `041db6d98b993d1c7e8d3d05d3beb9397db7e2cc`.
 - Périmètre : revue des gardes de service et de module sur les routes staff, correction des écarts réversibles, tests HTTP par rôle, mise à jour des matrices et suivis.
 - Corrections en cours : (1) ajout groupé de quartiers rendu atomique par transaction PostgreSQL ; test de rollback si une insertion échoue au milieu ; (2) six routes partenaires protégées par le module Owner `partners` en plus de la permission `contenu.gerer`.
-- CI : run #3120 sur HEAD `47c024d0ea440642a7d659b413ef7176fc5232db` réussi ; runs #3121 et #3122 sur les commits de protection partenaires en cours.
+- CI : run #3120 (correction quartiers) réussi ; runs #3121/#3122 ont exposé deux défauts de test (stub partenaire absent et compteurs statiques obsolètes), corrigés ; run #3128 sur HEAD code final : 913/913, 0 échec, 0 ignoré.
 - Limites : la matrice exhaustive des 216 endpoints et des appels de services reste à compléter ; aucune donnée de production, Render, Neon ou secret consultés ; aucune recette réelle effectuée.
-- Prochaine action : terminer la revue des contrôles métier des routes restantes, vérifier les runs CI sur le HEAD final, ouvrir une PR en brouillon.
+- Prochaine action : poursuivre la revue service par service des 96 déclarations à garde service et compléter la matrice HTTP par rôle ; ouvrir une PR en brouillon après CI documentaire finale.
 
 ## Historique— TASK-023 / corrections P0 et statut Agence
 
