@@ -1,13 +1,13 @@
 # Tâche en cours
 
 ## Mise à jour courante — 03/12/2026 — TASK-019, PR #138
-- Statut : implémentation de la séparation Particulier/Professionnel et rôle métier en cours sur `feature/task-019-type-compte` ; PR #138 ouverte vers `main`, non fusionnée.
+- Statut : implémentation et tests automatisés de la séparation Particulier/Professionnel et rôle métier validés techniquement sur `feature/task-019-type-compte` ; PR #138 ouverte vers `main`, non fusionnée.
 - Décision du propriétaire : type de compte `INDIVIDUAL` / `PROFESSIONAL`, rôle métier `BUYER` / `TENANT` / `OWNER` / `AGENCY` / `AGENT` / `BROKER` ; rôles de sécurité inchangés.
 - Garde anti-régression : le champ commercial existant `account_type` conserve CLIENT/OWNER/AGENCY ; nouveaux champs `account_kind` et `marketplace_role` séparés ; aucune permission ni droit annonceur accordé par la déclaration.
 - Migration additive 119 et rollback préparés ; migration réelle interdite dans cette tâche. Code, interface et tests unitaires/PostgreSQL ajoutés sur la branche.
 - Empreinte Service Worker attendue après le premier contrôle CI : `ika-so-23e1d85871`, écrite dans `public/sw.js` au commit `edb5254355db959df606f9fc5d877dc705a97dc2`.
-- Contrôles CI intermédiaires antérieurs : échec à `stamp-sw:check` uniquement, car l'empreinte était périmée ; le run du HEAD final après correction doit encore être lu. Ne pas déclarer la tâche validée avant `npm ci`, `stamp-sw:check` et `npm test` réussis.
-- Aucun merge, déploiement, exécution de migration réelle, changement Neon/Render, SMS réel ni activation commerciale.
+- CI final : run `47081659234`, job `144166897189`, HEAD `9790cec379bb6934726ef8cf621237e715a8fe14` réussi ; `npm ci` OK, `stamp-sw:check` OK (`ika-so-23e1d85871`), `npm test` : 863 réussis, 0 échec, 0 ignoré. Les échecs précédents étaient dus à l'empreinte SW périmée, corrigée.
+- Recette visuelle navigateur/Android et SMS réel restent à faire. Aucun merge, déploiement, exécution de migration réelle, changement Neon/Render ni activation commerciale.
 
 ---
 
