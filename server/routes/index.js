@@ -31,6 +31,17 @@ export function buildRoutes({ services, config, limiter, logger, counters, requi
     if (!ok) throw forbidden("Accès refusé à ce module.");
     return userId;
   }
+  // Les modérateurs traitent les pièces personnelles via moderation ; les dossiers Agence relèvent du module trust délégué.
+  async function requireTrustAccess(req) {
+    const userId = requireUser(req);
+    const profile = await services.accounts.requireStaff(userId, "MODERATOR");
+    const module = profile.staff_role === "MODERATOR" ? "moderation" : "trust";
+    const allowed = profile.staff_role === "MODERATOR"
+      ? await services.ownerDelegations.gate(userId, module)
+      : await services.ownerDelegations.canAccess(userId, module);
+    if (!allowed) throw forbidden("Accès refusé à ce module.");
+    return userId;
+  }
 
   const { userCenter, featuredRequests, premiumRequests, starBadge, accounts, listings, moderation, moderationAudit, crm, whatsapp, superadminSettings, trust, engagement, imports, seo, payments, rights, reviews, notifier, geo, advertiserProfiles, analytics, stats, homepageSettings, siteHeader, homeForms, partners, places, ownerCenter, observatory, advertiserCenter, advertiserApplications } = services;
   // Événement d'usage : meilleur effort, jamais bloquant, éteint par défaut (voir services/analytics.js).
@@ -1539,7 +1550,7 @@ router.get("/staff/owner/places", async (req, res) => { res.setHeader("Cache-Con
     res.json(out);
   });
   router.post("/staff/comments/:id/hide", async (req, res) => {
-    const staffId = requireUser(req);
+    const staffId = await requireOwnerGate(req, "moderation");
     const out = await moderation.hideComment(staffId, id(req));
     track(req, "comment_deleted", { userId: staffId, listingId: out.listingId });
     await moderationAudit.log(staffId, { action: "comment_hide", targetType: "comment", targetId: id(req), details: { listingId: out.listingId } }).catch(() => {});
@@ -1563,14 +1574,14 @@ router.get("/staff/owner/places", async (req, res) => { res.setHeader("Cache-Con
   });
 
   router.get("/staff/trust", async (req, res) => {
-    const staffId = requireUser(req);
+    const staffId = await requireTrustAccess(req);
     const [proofs, alerts, commentReports, userReports, reviewReports] = await Promise.all([trust.proofQueue(staffId), trust.alertsOpen(staffId), trust.commentReportsOpen(staffId), engagement.userReportsOpen(staffId), reviews.reportsOpen(staffId)]);
     res.json({ proofs, alerts, commentReports, userReports, reviewReports });
   });
-  router.get("/staff/proofs/history", async (req, res) => { res.setHeader("Cache-Control", "no-store"); res.json(await trust.proofHistory(await requireOwnerGate(req, "trust"), { status: clean(req.query.status, 10) })); });
-  router.get("/staff/proofs/:id/file", async (req, res) => res.json(await trust.viewProof(await requireOwnerGate(req, "trust"), id(req))));
+  router.get("/staff/proofs/history", async (req, res) => { res.setHeader("Cache-Control", "no-store"); res.json(await trust.proofHistory(await requireTrustAccess(req), { status: clean(req.query.status, 10) })); });
+  router.get("/staff/proofs/:id/file", async (req, res) => res.json(await trust.viewProof(await requireTrustAccess(req), id(req))));
   router.post("/staff/proofs/:id/decision", async (req, res) => {
-    const staffId = await requireOwnerGate(req, "trust");
+    const staffId = await requireTrustAccess(req);
     const action = clean(req.body?.action);
     const note = clean(req.body?.note, 500);
     const out = await trust.decideProof(staffId, id(req), { action, note, agencyName: clean(req.body?.agencyName, 120) });
@@ -1584,7 +1595,7 @@ router.get("/staff/owner/places", async (req, res) => { res.setHeader("Cache-Con
     res.json({ ok: true });
   });
   router.post("/staff/badges/revoke", async (req, res) => {
-    const staffId = requireUser(req);
+    const staffId = await requireOwnerModule(req, "trust");
     const listingId = clean(req.body?.listingId, 80);
     const userId = clean(req.body?.userId, 80);
     const reason = clean(req.body?.reason, 500);
@@ -1597,10 +1608,10 @@ router.get("/staff/owner/places", async (req, res) => { res.setHeader("Cache-Con
     }).catch(() => {});
     res.json(out);
   });
-  router.post("/staff/alerts/:id/close", async (req, res) => res.json(await trust.closeAlert(requireUser(req), id(req))));
-  router.post("/staff/profiles/:id/images", async (req, res) => res.json(await advertiserProfiles.setImagesHidden(requireUser(req), id(req), req.body?.hidden !== false, clean(req.body?.reason, 300))));
-  router.post("/staff/user-reports/:id/dismiss", async (req, res) => res.json(await engagement.dismissUserReports(requireUser(req), id(req))));
-  router.post("/staff/comments/:id/dismiss-reports", async (req, res) => res.json(await trust.dismissCommentReports(requireUser(req), id(req))));
+  router.post("/staff/alerts/:id/close", async (req, res) => res.json(await trust.closeAlert(await requireOwnerGate(req, "moderation"), id(req))));
+  router.post("/staff/profiles/:id/images", async (req, res) => res.json(await advertiserProfiles.setImagesHidden(await requireOwnerGate(req, "moderation"), id(req), req.body?.hidden !== false, clean(req.body?.reason, 300))));
+  router.post("/staff/user-reports/:id/dismiss", async (req, res) => res.json(await engagement.dismissUserReports(await requireOwnerGate(req, "moderation"), id(req))));
+  router.post("/staff/comments/:id/dismiss-reports", async (req, res) => res.json(await trust.dismissCommentReports(await requireOwnerGate(req, "moderation"), id(req))));
   router.get("/staff/blacklist", async (req, res) => res.json(await trust.blacklistList(await requireOwnerModule(req, "trust"))));
   router.post("/staff/blacklist", async (req, res) =>
     res.status(201).json(await trust.blacklistAdd(await requireOwnerModule(req, "trust"), { kind: clean(req.body?.kind), value: clean(req.body?.value, 254), reason: clean(req.body?.reason, 300) })));
