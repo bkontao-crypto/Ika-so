@@ -6,7 +6,7 @@ Source : `server/routes/index.js`
 
 ## Objet et limites
 
-Cette matrice recense les 134 déclarations de routes `/staff/*` qui vérifient la session dans la route (`requireUser`) et confient ensuite l'autorisation métier au(x) service(s) appelé(s). Les gardes Owner, `requireStaff` ou `requirePermission` directement présents dans le bloc ont été classés séparément dans `CARTOGRAPHIE_ROUTES_STAFF_ACTUALISEE_2026-12-02.md`.
+Cette matrice recense les 131 déclarations de routes `/staff/*` qui vérifient la session dans la route (`requireUser`) et confient ensuite l'autorisation métier au(x) service(s) appelé(s). Les gardes Owner, `requireStaff` ou `requirePermission` directement présents dans le bloc ont été classés séparément dans `CARTOGRAPHIE_ROUTES_STAFF_ACTUALISEE_2026-12-02.md`.
 
 La colonne « service(s) appelé(s) » est une extraction statique des appels visibles dans le bloc de route. Elle ne prouve pas à elle seule que le service protège correctement toutes ses branches ; les services sensibles ont été examinés par lecture ciblée et la couverture de tests HTTP reste partielle.
 
@@ -18,9 +18,6 @@ La colonne « service(s) appelé(s) » est une extraction statique des appels vi
 | 715 | POST | `/staff/premium/:id` | `advertiserCenter.grantPremium` |
 | 875 | POST | `/staff/reviews/:id/hide` | `reviews.hide` |
 | 876 | POST | `/staff/reviews/:id/dismiss-reports` | `reviews.dismissReports` |
-| 946 | GET | `/staff/alerts` | `services.alerts.listAll` |
-| 947 | POST | `/staff/alerts/:id/suspend` | `services.alerts.suspend` |
-| 948 | GET | `/staff/boost-plans` | `services.alerts.plans` |
 | 949 | PUT | `/staff/boost-plans/:id` | `services.alerts.savePlan` |
 | 1168 | PUT | `/staff/site-footer` | `siteHeader.saveFooter` |
 | 1175 | GET | `/staff/home-forms` | `homeForms.list`, `homeForms.count` |
