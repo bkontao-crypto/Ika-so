@@ -6,7 +6,7 @@
 - Inventaire : 216 endpoints runtime, 215 déclarations statiques ; 113 gardes explicites et 102 contrôles au niveau service.
 - Points corrigés : contrôles du Owner Center délégué, séparation des modules alerts/rules/moderation/trust, permission ADMIN Option A, API stats/report, pondérations SUPERADMIN-only, accès au répertoire comptes ADMIN/users, matrice statique par appel de service.
 - MFA fail-closed et slots Superadmin couverts par tests PostgreSQL ; configuration Render et données Neon non consultées.
-- Restent : couverture HTTP exhaustive par rôle, recette navigateur/Android, contrôle opérationnel MFA sans lecture du secret, migration 118 réelle après autorisation, restauration jetable et validations APDP/juridiques.
+- Restent : couverture HTTP exhaustive par rôle, recette navigateur/Android, contrôle opérationnel MFA sans lecture du secret, migration 120 réelle après autorisation, restauration jetable et validations APDP/juridiques.
 - Garde-fous : aucune fusion, aucun déploiement, aucune migration réelle, aucun accès/changement production. Le propriétaire conserve la fusion et le déploiement.
 
 - Statut actualisé au 03/12/2026 : TASK-023 / corrections P0 — PR #134 FUSIONNÉE dans `main` le 03/12/2026 à 12:22:03 UTC (merge `c9fbe42fb85378f72c1b478e2a210b2087142fca`), CI post-fusion push #2842 réussie. Recettes externes et contrôles restants non clos.
@@ -124,4 +124,3 @@
 - PR #138 reste non fusionnée ; aucune migration réelle, aucun déploiement, aucun changement Neon/Render ; recette navigateur/Android et SMS réel restent à faire.
 
 - Dépendance de séquencement : PR #134 porte migration 117 ; PR #138 porte 118 et 119. Préserver l'ordre 117 → 118 → 119 et rebaser #138 sur `main` après intégration de #134 ; aucune fusion/migration réelle n'a été faite.
-main
