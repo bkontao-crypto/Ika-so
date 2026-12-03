@@ -6,7 +6,7 @@ Source : `server/routes/index.js`
 
 ## Objet et limites
 
-Cette matrice recense les 138 déclarations de routes `/staff/*` qui vérifient la session dans la route (`requireUser`) et confient ensuite l'autorisation métier au(x) service(s) appelé(s). Les gardes Owner, `requireStaff` ou `requirePermission` directement présents dans le bloc ont été classés séparément dans `CARTOGRAPHIE_ROUTES_STAFF_ACTUALISEE_2026-12-02.md`.
+Cette matrice recense les 134 déclarations de routes `/staff/*` qui vérifient la session dans la route (`requireUser`) et confient ensuite l'autorisation métier au(x) service(s) appelé(s). Les gardes Owner, `requireStaff` ou `requirePermission` directement présents dans le bloc ont été classés séparément dans `CARTOGRAPHIE_ROUTES_STAFF_ACTUALISEE_2026-12-02.md`.
 
 La colonne « service(s) appelé(s) » est une extraction statique des appels visibles dans le bloc de route. Elle ne prouve pas à elle seule que le service protège correctement toutes ses branches ; les services sensibles ont été examinés par lecture ciblée et la couverture de tests HTTP reste partielle.
 
@@ -139,11 +139,7 @@ La colonne « service(s) appelé(s) » est une extraction statique des appels vi
 | 1490 | GET | `/staff/owner/listings.csv` | `stats.listingsReportCsv` |
 | 1496 | GET | `/staff/owner/listings.pdf` | `stats.listingsReportPdf` |
 | 1503 | GET | `/staff/owner/export.csv` | `stats.ownerExportCsv` |
-| 1509 | GET | `/staff/stats/overview` | `stats.overview` |
-| 1513 | GET | `/staff/stats/rankings` | `stats.rankings` |
-| 1517 | GET | `/staff/stats/advertisers/:id` | `stats.advertiserSheet` |
-| 1521 | GET | `/staff/stats/compare` | `stats.compareAdvertisers` |
-| 1525 | POST | `/staff/stats/weights` | `stats.setWeights` |
+| 1512 | POST | `/staff/stats/weights` | `stats.setWeights` |
 | 1554 | POST | `/staff/comments/:id/hide` | `moderation.hideComment`, `moderationAudit.log` |
 | 1570 | POST | `/staff/accounts/:id/role` | `moderation.setStaffRole`, `moderationAudit.log` |
 | 1578 | GET | `/staff/trust` | `trust.proofQueue`, `trust.alertsOpen`, `trust.commentReportsOpen`, `engagement.userReportsOpen`, `reviews.reportsOpen` |
