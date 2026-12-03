@@ -68,3 +68,9 @@
 - Le routeur enregistre 216 endpoints `/staff/*` : 95 GET, 90 POST, 29 PUT et 2 DELETE. Il y a 215 déclarations statiques ; la boucle d'export des connexions crée deux endpoints (CSV et PDF) depuis une seule déclaration GET.
 - Le test différencie désormais 216 endpoints dynamiques et 215 blocs statiques. Le contrôle de rôle des 216 endpoints reste ouvert au-delà des tests ciblés.
 - Travail actif : PR #140 en brouillon, branche `audit/phase-0-staff-routes-2026-12-03`. CI #2857 a échoué uniquement sur l'attente erronée de 215 endpoints dynamiques (216 observés) ; le test a été corrigé pour utiliser 216/215. Une nouvelle CI doit confirmer le HEAD corrigé.
+
+
+## 03/12/2026 — Renforcement des API statistiques
+- Les 4 API GET `/staff/stats/overview`, `/rankings`, `/advertisers/:id` et `/compare` exigeaient `analytics.read` (permission présente dans ADMIN) sans vérifier le module `report`. Elles exigent maintenant `requireOwnerModule(report)` côté route, conforme au mapping UI `stats → report`.
+- `POST /staff/stats/weights` reste `owner.stats` SUPERADMIN-only. Tests HTTP ajoutés pour ADMIN sans délégation, ADMIN délégué et SUPERADMIN.
+- Répartition actuelle des déclarations : 81 gardes explicites + 134 gardes dans les services = 215 blocs ; 216 endpoints runtime avec l'export CSV/PDF.
