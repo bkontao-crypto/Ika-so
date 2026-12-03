@@ -1,6 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { register } from "node:module";
+import { createStats } from "../server/services/stats.js";
+import { forbidden } from "../server/lib/errors.js";
 
 register("./helpers/express-resolver.mjs", import.meta.url);
 const { buildRoutes } = await import("../server/routes/index.js");
@@ -112,4 +114,39 @@ test("Partenaires : le module Owner et la permission métier sont tous deux obli
     assert.equal(statusOf(await call(router, "adminPartners", method, path)), method === "POST" && path === "/staff/partners" || method === "POST" && path === "/staff/partner-logo" ? 201 : 200);
     assert.equal(statusOf(await call(router, "super", method, path)), method === "POST" && path === "/staff/partners" || method === "POST" && path === "/staff/partner-logo" ? 201 : 200);
   }
+});
+
+
+test("broadcastNotification refuse une cible inconnue au lieu de diffuser à ALL", async () => {
+  const calls = [];
+  const audits = [];
+  const db = { async query(sql, params = []) { calls.push({ sql, params }); return []; } };
+  const accounts = {
+    async requirePermission(_id, permission) {
+      assert.equal(permission, "owner.stats");
+    },
+    async audit(...args) { audits.push(args); },
+  };
+  const stats = createStats({ db, accounts });
+  await assert.rejects(
+    stats.broadcastNotification("root", { title: "Info", body: "Message", target: "ALLL" }),
+    (error) => error.status === 400
+  );
+  assert.equal(calls.length, 0, "aucune sélection ou insertion ne doit être exécutée");
+  assert.equal(audits.length, 0, "aucun succès ne doit être journalisé");
+});
+
+test("broadcastNotification refuse les appels sans permission owner.stats", async () => {
+  const calls = [];
+  const db = { async query(sql) { calls.push(sql); return []; } };
+  const accounts = {
+    async requirePermission() { throw forbidden("Permission refusée."); },
+    async audit() { assert.fail("aucun audit ne doit être écrit"); },
+  };
+  const stats = createStats({ db, accounts });
+  await assert.rejects(
+    stats.broadcastNotification("intruder", { title: "Info", body: "Message", target: "ALL" }),
+    (error) => error.status === 403
+  );
+  assert.equal(calls.length, 0);
 });
