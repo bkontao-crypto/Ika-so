@@ -165,3 +165,9 @@ Aucune donnée de production n'a été consultée. Aucune régularisation automa
 - La restriction de compte reste séparée : `POST /staff/accounts/:id/status` demeure dans le module `moderation`, avec la permission `moderation.restrict` et la vérification du rang cible par `assertCanSanction`.
 - Tests ajoutés/actualisés : HTTP USER/MODERATOR/ADMIN sans délégation/ADMIN délégué/SUPERADMIN et test service vérifiant qu'un MODERATOR refusé ne déclenche aucune lecture du répertoire.
 - Cette correction est en branche de travail, non fusionnée et non déployée ; résultat CI à confirmer avant toute déclaration de validation.
+
+
+## 03/12/2026 — Réconciliation du nombre d'endpoints réellement enregistrés
+- Le tableau historique ci-dessus compte 215 déclarations statiques de route dans `server/routes/index.js`. Une déclaration se trouve dans une boucle `for (const format of ["csv", "pdf"])` et enregistre deux chemins GET distincts : `/staff/owner/activity/connections.csv` et `.pdf`.
+- Le routeur construit en test enregistre donc **216 endpoints runtime** : 95 GET, 90 POST, 29 PUT et 2 DELETE. Les 215 blocs statiques restent : 77 gardes explicites et 138 blocs dont la permission métier est contrôlée dans le service. La boucle ajoute un endpoint GET supplémentaire dans la seconde catégorie.
+- Le test `test/staff-routes-guard.test.js` distingue maintenant les deux cardinalités : 216 endpoints dynamiques et 215 déclarations statiques. Le contrôle statique des appels de service a aussi été renforcé pour vérifier chaque appel métier identifié, et non seulement un appel quelconque dans le bloc.
