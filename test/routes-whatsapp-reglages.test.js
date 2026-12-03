@@ -13,9 +13,9 @@ const { forbidden, unauthorized } = await import("../server/lib/errors.js");
 
 const SECRET = "secret-de-test";
 const RANK = { USER: 0, MODERATOR: 1, ADMIN: 2, SUPERADMIN: 3 };
-const ROLES = { u1: "USER", adm: "ADMIN", sup: "SUPERADMIN" };
+const ROLES = { u1: "USER", adm: "ADMIN", auditor: "ADMIN", modAudit: "MODERATOR", sup: "SUPERADMIN" };
 
-function setup({ appSecret = SECRET } = {}) {
+function setup({ appSecret = SECRET, permissions = {} } = {}) {
   const calls = { dbQueries: [], crmUpdates: [], settingsWrites: [] };
   const settingsRows = [
     { key: "main", value: { welcome_title: "Bienvenue", colors: { primary: "#0b6b3a" }, modules: { crm: false }, api_key: "SECRET_INTERNE" } },
@@ -28,7 +28,13 @@ function setup({ appSecret = SECRET } = {}) {
     crm: { update: async (adv, leadId, patch) => { calls.crmUpdates.push({ adv, leadId, patch }); return {}; } },
     superadminSettings: createSuperadminSettings({ db }),
     moderationAudit: { list: async () => [{ id: "a1" }], log: async () => { calls.settingsWrites.push("audit"); } },
-    accounts: { requireStaff: async (uid, min) => { if (RANK[ROLES[uid] ?? "USER"] < RANK[min]) throw forbidden("Réservé."); return {}; } },
+    accounts: {
+      requireStaff: async (uid, min) => { if (RANK[ROLES[uid] ?? "USER"] < RANK[min]) throw forbidden("Réservé."); return { staff_role: ROLES[uid] ?? "USER" }; },
+      requirePermission: async (uid, permission) => {
+        if ((ROLES[uid] ?? "USER") === "SUPERADMIN" || (permissions[uid] ?? []).includes(permission)) return { staff_role: ROLES[uid] };
+        throw forbidden("Permission non accordée.");
+      },
+    },
     listings: { similarPublic: async (listingId) => [{ id: "s1", of: listingId }] },
   };
   const requireUser = (req) => { if (!req.user?.id) throw unauthorized("Connexion requise."); return req.user.id; };
@@ -96,12 +102,15 @@ test("réglages Superadmin : anonyme 401, ADMIN et utilisateur 403, SUPERADMIN a
   assert.equal(put.error, null);
 });
 
-test("journal d'audit de modération : réservé aux ADMIN et au-dessus", async () => {
-  const { router } = setup();
+test("journal d'audit de modération : exige audit.read explicitement", async () => {
+  const { router } = setup({ permissions: { auditor: ["audit.read"], modAudit: ["audit.read"] } });
   assert.equal((await router.call("GET", "/staff/moderation-audit", {})).error?.status, 401);
   assert.equal((await router.call("GET", "/staff/moderation-audit", { user: { id: "u1" } })).error?.status, 403);
-  const ok = await router.call("GET", "/staff/moderation-audit", { user: { id: "adm" } });
-  assert.equal(ok.error, null); assert.deepEqual(ok.body, [{ id: "a1" }]);
+  assert.equal((await router.call("GET", "/staff/moderation-audit", { user: { id: "adm" } })).error?.status, 403, "ADMIN sans octroi refusé");
+  for (const id of ["auditor", "modAudit", "sup"]) {
+    const ok = await router.call("GET", "/staff/moderation-audit", { user: { id } });
+    assert.equal(ok.error, null, id); assert.deepEqual(ok.body, [{ id: "a1" }]);
+  }
 });
 
 test("annonces similaires : une seule route, qui appelle similarPublic (plus de réponse vide)", async () => {
