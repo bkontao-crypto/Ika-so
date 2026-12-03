@@ -524,15 +524,12 @@ export function createAccounts(ctx) {
         phoneVerified: Boolean(profile.phone_verified_at),
         verifiedBySms: isSmsVerified(profile.phone_channel),
         displayRole: profile.display_role,
- feature/task-019-type-compte
         accountKind: profile.account_kind ?? "INDIVIDUAL",
         marketplaceRole: profile.marketplace_role ?? "BUYER",
-        agencyVerified: Boolean(profile.agency_verified_at),
-
+        accountType: profile.account_type ?? "CLIENT",
         agencyVerified,
         agencyProofAccepted,
         agencyStatus,
- main
         fullName: profile.full_name,
         favoriteIds: favs.map((f) => f.listing_id),
         pendingCount,
