@@ -28,16 +28,23 @@ for cmd in psql pg_restore age sha256sum python3; do
   command -v "$cmd" >/dev/null 2>&1 || { echo "Commande requise absente : $cmd" >&2; exit 127; }
 done
 
-# Vérifie l'hôte et la base présents dans l'URL avant toute connexion ou commande destructive.
-python3 <<'PY'
-import os
+# Vérifie les deux URL sans transmettre leurs identifiants dans l'environnement du processus Python.
+# Les URL restent dans des variables shell non exportées et sont transmises uniquement sur stdin.
+admin_url="$RESTORE_TEST_ADMIN_URL"
+production_url="$RESTORE_TEST_PRODUCTION_URL"
+unset RESTORE_TEST_ADMIN_URL RESTORE_TEST_PRODUCTION_URL
+printf '%s\\0%s\\0' "$admin_url" "$production_url" | python3 -c '
 import socket
+import sys
 from urllib.parse import urlsplit, unquote
 
-def parse_url(name):
-    value = os.environ[name]
+values = sys.stdin.buffer.read().split(b"\\0")
+if len(values) < 3 or not values[0] or not values[1]:
+    raise SystemExit("Refus : les URL PostgreSQL de test et de production sont incomplètes.")
+
+def parse_url(name, value):
     try:
-        parts = urlsplit(value)
+        parts = urlsplit(value.decode())
         port = parts.port or 5432
     except ValueError:
         raise SystemExit(f"{name} doit être une URL PostgreSQL valide.")
@@ -55,11 +62,11 @@ def resolved_endpoints(parts, port, name):
         raise SystemExit(f"Refus : aucun point de terminaison résolu pour {name}.")
     return endpoints
 
-test_parts, test_port = parse_url("RESTORE_TEST_ADMIN_URL")
-production_parts, production_port = parse_url("RESTORE_TEST_PRODUCTION_URL")
+test_parts, test_port = parse_url("RESTORE_TEST_ADMIN_URL", values[0])
+production_parts, production_port = parse_url("RESTORE_TEST_PRODUCTION_URL", values[1])
 actual_db = unquote(test_parts.path.lstrip("/").split("/", 1)[0])
-expected_host = os.environ["RESTORE_TEST_EXPECTED_HOST"]
-expected_db = os.environ["RESTORE_TEST_EXPECTED_DB"]
+expected_host = __import__("os").environ["RESTORE_TEST_EXPECTED_HOST"]
+expected_db = __import__("os").environ["RESTORE_TEST_EXPECTED_DB"]
 
 if test_parts.hostname.lower() == production_parts.hostname.lower():
     raise SystemExit("Refus : l'hôte de test est identique à l'hôte de production ; utilisez un cluster PostgreSQL séparé.")
@@ -73,11 +80,12 @@ if test_endpoints.intersection(production_endpoints):
 
 if actual_db != expected_db:
     raise SystemExit("Refus : la base d'administration ne correspond pas à RESTORE_TEST_EXPECTED_DB.")
-PY
+'
 
-# Décompose l'URL PostgreSQL sans la placer dans les arguments des processus.
+
+# Décompose l'URL de test sans la placer dans les arguments ni l'environnement des processus Python.
 unset PGHOST PGPORT PGUSER PGPASSWORD PGDATABASE PGSSLMODE PGSSLROOTCERT PGSSLCERT PGSSLKEY PGPASSFILE
-eval "$(printf '%s' "$RESTORE_TEST_ADMIN_URL" | python3 -c '
+eval "$(printf '%s' "$admin_url" | python3 -c '
 import shlex, sys
 from urllib.parse import urlsplit, unquote, parse_qs
 u = urlsplit(sys.stdin.read())
@@ -88,7 +96,7 @@ for key in ("sslmode","sslrootcert","sslcert","sslkey"):
     if q.get(key): v[{"sslmode":"PGSSLMODE","sslrootcert":"PGSSLROOTCERT","sslcert":"PGSSLCERT","sslkey":"PGSSLKEY"}[key]] = q[key][0]
 for k, value in v.items(): print("export " + k + "=" + shlex.quote(value))
 ')"
-unset RESTORE_TEST_ADMIN_URL RESTORE_TEST_PRODUCTION_URL
+unset admin_url production_url
 
 # Les outils qui ne se connectent pas à PostgreSQL ne doivent jamais hériter des secrets libpq.
 without_pg_credentials() {
