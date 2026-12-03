@@ -10,6 +10,11 @@ umask 077
 : "${BACKUP_REMOTE:?BACKUP_REMOTE est requis (destination rclone hors du serveur)}"
 : "${BACKUP_AGE_RECIPIENT:?BACKUP_AGE_RECIPIENT est requis (clé publique age)}"
 
+# Retire immédiatement l'URL exportée : les outils de préparation n'en ont pas besoin.
+database_url="$DATABASE_URL"
+export -n database_url
+unset DATABASE_URL
+
 for cmd in pg_dump pg_restore age rclone sha256sum python3; do
   command -v "$cmd" >/dev/null 2>&1 || { echo "Commande requise absente : $cmd" >&2; exit 127; }
 done
@@ -26,10 +31,7 @@ encrypted="$publish/$name"
 
 # Décompose DATABASE_URL dans les variables libpq : le secret ne passe pas dans les arguments de pg_dump.
 unset PGHOST PGPORT PGUSER PGPASSWORD PGDATABASE PGSSLMODE PGSSLROOTCERT PGSSLCERT PGSSLKEY PGPASSFILE
-# Retire l'URL exportée avant de lancer Python ; le secret est transmis uniquement sur stdin.
-database_url="$DATABASE_URL"
-export -n database_url
-unset DATABASE_URL
+# Le secret est transmis uniquement sur stdin au parseur Python.
 eval "$(printf '%s' "$database_url" | python3 -c '
 import shlex, sys
 from urllib.parse import urlsplit, unquote, parse_qs
