@@ -6,7 +6,9 @@ Source : `server/routes/index.js`
 
 ## Objet et limites
 
-Cette matrice recense les 138 déclarations de routes `/staff/*` qui vérifient la session dans la route (`requireUser`) et confient ensuite l'autorisation métier au(x) service(s) appelé(s). Les gardes Owner, `requireStaff` ou `requirePermission` directement présents dans le bloc ont été classés séparément dans `CARTOGRAPHIE_ROUTES_STAFF_ACTUALISEE_2026-12-02.md`.
+Cette matrice recense les 102 déclarations de routes `/staff/*` qui vérifient la session dans la route (`requireUser`) et confient ensuite l'autorisation métier au(x) service(s) appelé(s). Les gardes Owner, `requireStaff` ou `requirePermission` directement présents dans le bloc ont été classés séparément dans `CARTOGRAPHIE_ROUTES_STAFF_ACTUALISEE_2026-12-02.md`.
+
+> Mise à jour 03/12/2026 : la déclaration POST /staff/stats/weights a été déplacée vers la matrice des gardes explicites car la route appelle maintenant accounts.requirePermission(userId, owner.stats). Répartition : 113 explicites / 102 contrôles au service.
 
 La colonne « service(s) appelé(s) » est une extraction statique des appels visibles dans le bloc de route. Elle ne prouve pas à elle seule que le service protège correctement toutes ses branches ; les services sensibles ont été examinés par lecture ciblée et la couverture de tests HTTP reste partielle.
 
@@ -14,149 +16,113 @@ La colonne « service(s) appelé(s) » est une extraction statique des appels vi
 
 | Ligne | Méthode | Route | Service(s) appelé(s) |
 |---:|---|---|---|
-| 571 | GET | `/staff/listings/:id/geo` | `geo.getForStaff` |
-| 715 | POST | `/staff/premium/:id` | `advertiserCenter.grantPremium` |
-| 875 | POST | `/staff/reviews/:id/hide` | `reviews.hide` |
-| 876 | POST | `/staff/reviews/:id/dismiss-reports` | `reviews.dismissReports` |
-| 946 | GET | `/staff/alerts` | `services.alerts.listAll` |
-| 947 | POST | `/staff/alerts/:id/suspend` | `services.alerts.suspend` |
-| 948 | GET | `/staff/boost-plans` | `services.alerts.plans` |
-| 949 | PUT | `/staff/boost-plans/:id` | `services.alerts.savePlan` |
-| 1168 | PUT | `/staff/site-footer` | `siteHeader.saveFooter` |
-| 1175 | GET | `/staff/home-forms` | `homeForms.list`, `homeForms.count` |
-| 1176 | POST | `/staff/home-forms/:id/handle` | `homeForms.handle` |
-| 1177 | DELETE | `/staff/home-forms/:id` | `homeForms.remove` |
-| 1179 | GET | `/staff/home-layout` | `siteHeader.getLayoutForStaff` |
-| 1180 | POST | `/staff/home-block-image` | `siteHeader.uploadBlockImage` |
-| 1181 | GET | `/staff/home-layout-preview` | `siteHeader.previewLayout` |
-| 1182 | PUT | `/staff/home-layout/draft` | `siteHeader.saveLayoutDraft` |
-| 1183 | DELETE | `/staff/home-layout/draft` | `siteHeader.discardLayoutDraft` |
-| 1184 | PUT | `/staff/home-layout` | `siteHeader.saveLayout` |
-| 1185 | GET | `/staff/site-header` | `siteHeader.getForStaff` |
-| 1186 | PUT | `/staff/site-header` | `siteHeader.save` |
-| 1187 | POST | `/staff/site-header/logo` | `siteHeader.uploadLogo` |
-| 1190 | PUT | `/staff/homepage-settings` | `homepageSettings.save` |
-| 1191 | POST | `/staff/homepage-image` | `homepageSettings.uploadImage` |
-| 1198 | GET | `/staff/owner/access` | `services.ownerDelegations.accessFor` |
-| 1202 | GET | `/staff/owner/delegations` | `services.ownerDelegations.list` |
-| 1205 | POST | `/staff/owner/delegations` | `services.ownerDelegations.grant` |
-| 1209 | POST | `/staff/owner/delegations/revoke` | `services.ownerDelegations.revoke` |
-| 1215 | GET | `/staff/permissions` | `services.permissionGrants.list` |
-| 1219 | POST | `/staff/permissions/grant` | `services.permissionGrants.grant` |
-| 1223 | POST | `/staff/permissions/revoke` | `services.permissionGrants.revoke` |
-| 1228 | GET | `/staff/owner/places` | `places.listForOwner` |
-| 1229 | POST | `/staff/owner/zones` | `places.createZone` |
-| 1230 | POST | `/staff/owner/zones/bulk` | `places.createZones` |
-| 1231 | PUT | `/staff/owner/zones/:id` | `places.updateZone` |
-| 1232 | POST | `/staff/owner/zones/:id/active` | `places.setZoneActive` |
-| 1233 | POST | `/staff/owner/zones/:id/delete` | `places.removeZone` |
-| 1234 | POST | `/staff/owner/countries` | `places.createCountry` |
-| 1235 | PUT | `/staff/owner/countries/:code` | `places.updateCountry` |
-| 1236 | POST | `/staff/owner/countries/:code/active` | `places.setCountryActive` |
-| 1237 | POST | `/staff/owner/countries/:code/delete` | `places.removeCountry` |
-| 1239 | GET | `/staff/partners` | `partners.listForStaff` |
-| 1240 | POST | `/staff/partners` | `partners.create` |
-| 1241 | PUT | `/staff/partners/:id` | `partners.update` |
-| 1242 | POST | `/staff/partners/:id/status` | `partners.setStatus` |
-| 1243 | POST | `/staff/partners/:id/delete` | `partners.remove` |
-| 1244 | POST | `/staff/partner-logo` | `partners.uploadLogo` |
-| 1298 | PUT | `/staff/rules` | `services.ruleExceptions.saveOfficial` |
-| 1303 | GET | `/staff/owner/activity/catalog` | `ownerCenter.catalog` |
-| 1304 | GET | `/staff/owner/activity/summary` | `ownerCenter.summary` |
-| 1305 | GET | `/staff/owner/activity/connections` | `ownerCenter.connections` |
-| 1307 | GET | `/staff/owner/activity/connections.${format}` | `ownerCenter.exportConnections` |
-| 1317 | GET | `/staff/owner/activity/trace` | `ownerCenter.trace` |
-| 1318 | GET | `/staff/owner/activity/export.pdf` | `ownerCenter.exportPdf` |
-| 1327 | GET | `/staff/owner/activity/export.csv` | `ownerCenter.exportCsv` |
-| 1337 | GET | `/staff/owner/security-log` | `ownerCenter.securityLogStatus` |
-| 1338 | PUT | `/staff/owner/security-log` | `ownerCenter.setSecurityLog` |
-| 1341 | GET | `/staff/economy/monetization` | `services.monetization.overview` |
-| 1342 | PUT | `/staff/economy/monetization/global` | `services.monetization.setGlobal` |
-| 1343 | PUT | `/staff/economy/monetization/modules/:code` | `services.monetization.setModule` |
-| 1344 | PUT | `/staff/economy/monetization/modules/:code/categories/:category` | `services.monetization.setCategory` |
-| 1346 | PUT | `/staff/economy/monetization/modules/:code/countries/:country` | `services.monetization.setCountry` |
-| 1348 | POST | `/staff/economy/monetization/simulate` | `services.monetization.simulate` |
-| 1350 | GET | `/staff/economy/products` | `services.monetization.products` |
-| 1351 | PUT | `/staff/economy/products` | `services.monetization.saveProduct` |
-| 1352 | PUT | `/staff/economy/products/:code/active` | `services.monetization.setProductActive` |
-| 1379 | GET | `/staff/economy/agency-plans` | `services.agencySubscriptions.adminPlans` |
-| 1380 | PUT | `/staff/economy/agency-plans/:code` | `services.agencySubscriptions.updatePlan` |
-| 1381 | POST | `/staff/economy/agency-subscriptions/:id/cancel` | `services.agencySubscriptions.cancel` |
-| 1393 | GET | `/staff/economy/referral` | `services.referrals.adminOverview` |
-| 1394 | PUT | `/staff/economy/referral/settings` | `services.referrals.saveSettings` |
-| 1395 | PUT | `/staff/economy/referral/rates` | `services.referrals.saveRate` |
-| 1397 | POST | `/staff/economy/referral/partners/:id/decision` | `services.referrals.decidePartner` |
-| 1399 | GET | `/staff/economy/referral/journal` | `services.referralJournal.status` |
-| 1400 | PUT | `/staff/economy/referral/journal` | `services.referralJournal.setEnabled` |
-| 1401 | POST | `/staff/economy/referral/commissions/:id/decision` | `services.referrals.decideCommission` |
-| 1402 | POST | `/staff/economy/referral/disputes/:id/decision` | `services.referrals.decideDispute` |
-| 1405 | GET | `/staff/economy/orders` | `services.orders.adminList` |
-| 1406 | GET | `/staff/economy/orders/:id` | `services.orders.adminDetail` |
-| 1407 | POST | `/staff/economy/orders/:id/reject-refund` | `services.orders.rejectRefund` |
-| 1409 | GET | `/staff/owner/activations` | `services.activations.overview` |
-| 1410 | PUT | `/staff/owner/activations/:key` | `services.activations.set` |
-| 1422 | GET | `/staff/owner/offers` | `stats.manageOffers` |
-| 1423 | POST | `/staff/owner/offers` | `stats.manageOffers` |
-| 1424 | POST | `/staff/owner/offers/toggle` | `stats.manageOffers` |
-| 1425 | GET | `/staff/owner/restores` | `stats.listRestores` |
-| 1426 | POST | `/staff/owner/restores` | `stats.logRestore` |
-| 1428 | POST | `/staff/owner/ai/write` | `stats.aiWriteAssist` |
-| 1429 | GET | `/staff/owner/ai` | `stats.aiAssist` |
-| 1431 | GET | `/staff/owner/logo` | `stats.getLogo` |
-| 1432 | PUT | `/staff/owner/logo` | `stats.saveLogo` |
-| 1433 | GET | `/staff/owner/newsletters` | `stats.listNewsletters` |
-| 1434 | POST | `/staff/owner/newsletters` | `stats.createNewsletter` |
-| 1435 | POST | `/staff/owner/newsletters/:id/send` | `stats.sendNewsletter` |
-| 1436 | GET | `/staff/owner/legal` | `stats.getLegalPages` |
-| 1437 | PUT | `/staff/owner/legal` | `stats.saveLegalPages` |
-| 1440 | GET | `/staff/owner/seo` | `stats.getSeoSettings` |
-| 1441 | PUT | `/staff/owner/seo` | `stats.saveSeoSettings` |
-| 1442 | POST | `/staff/owner/broadcast` | `stats.broadcastNotification` |
-| 1449 | GET | `/staff/owner/languages` | `stats.getLanguages` |
-| 1450 | POST | `/staff/owner/languages/toggle` | `stats.toggleLanguage` |
-| 1451 | GET | `/staff/owner/redirects` | `stats.getRedirects` |
-| 1452 | POST | `/staff/owner/redirects` | `stats.createRedirect` |
-| 1453 | GET | `/staff/owner/categories` | `stats.getCategories` |
-| 1454 | POST | `/staff/owner/categories/toggle` | `stats.toggleCategory` |
-| 1457 | POST | `/staff/owner/visits/:id/status` | `stats.updateVisitStatus` |
-| 1467 | GET | `/staff/owner/complaints/:id` | `stats.getComplaint` |
-| 1468 | POST | `/staff/owner/complaints/:id/assign` | `stats.assignComplaint` |
-| 1469 | POST | `/staff/owner/complaints/:id/comment` | `stats.addComplaintComment` |
-| 1470 | POST | `/staff/owner/complaints/:id/close` | `stats.closeComplaint` |
-| 1471 | POST | `/staff/owner/complaints/:id/resolve` | `stats.resolveComplaint` |
-| 1472 | GET | `/staff/owner/incidents` | `stats.listIncidents` |
-| 1473 | POST | `/staff/owner/incidents` | `stats.createIncident` |
-| 1474 | POST | `/staff/owner/incidents/:id/resolve` | `stats.resolveIncident` |
-| 1476 | POST | `/staff/owner/backup/auto` | `stats.autoBackupNow` |
-| 1477 | POST | `/staff/owner/incidents/check` | `stats.autoCheckIncidentsNow` |
-| 1478 | GET | `/staff/owner/backups` | `stats.listBackups` |
-| 1479 | POST | `/staff/owner/backups/:id/verify` | `stats.verifyBackup` |
-| 1480 | POST | `/staff/owner/backups` | `stats.logBackup` |
-| 1481 | GET | `/staff/owner/settings` | `stats.getSettings` |
-| 1482 | PUT | `/staff/owner/settings` | `stats.saveSettings` |
-| 1483 | PUT | `/staff/owner/campaigns/:id` | `stats.updateCampaign` |
-| 1484 | POST | `/staff/owner/campaigns/:id/status` | `stats.setCampaignStatus` |
-| 1490 | GET | `/staff/owner/listings.csv` | `stats.listingsReportCsv` |
-| 1496 | GET | `/staff/owner/listings.pdf` | `stats.listingsReportPdf` |
-| 1503 | GET | `/staff/owner/export.csv` | `stats.ownerExportCsv` |
-| 1509 | GET | `/staff/stats/overview` | `stats.overview` |
-| 1513 | GET | `/staff/stats/rankings` | `stats.rankings` |
-| 1517 | GET | `/staff/stats/advertisers/:id` | `stats.advertiserSheet` |
-| 1521 | GET | `/staff/stats/compare` | `stats.compareAdvertisers` |
-| 1525 | POST | `/staff/stats/weights` | `stats.setWeights` |
-| 1554 | POST | `/staff/comments/:id/hide` | `moderation.hideComment`, `moderationAudit.log` |
-| 1570 | POST | `/staff/accounts/:id/role` | `moderation.setStaffRole`, `moderationAudit.log` |
-| 1578 | GET | `/staff/trust` | `trust.proofQueue`, `trust.alertsOpen`, `trust.commentReportsOpen`, `engagement.userReportsOpen`, `reviews.reportsOpen` |
-| 1599 | POST | `/staff/badges/revoke` | `trust.revokeBadge`, `moderationAudit.log` |
-| 1613 | POST | `/staff/alerts/:id/close` | `trust.closeAlert` |
-| 1614 | POST | `/staff/profiles/:id/images` | `advertiserProfiles.setImagesHidden` |
-| 1615 | POST | `/staff/user-reports/:id/dismiss` | `engagement.dismissUserReports` |
-| 1616 | POST | `/staff/comments/:id/dismiss-reports` | `trust.dismissCommentReports` |
+| 583 | GET | `/staff/listings/:id/geo` | `geo.getForStaff` |
+| 726 | POST | `/staff/premium/:id` | `advertiserCenter.grantPremium` |
+| 886 | POST | `/staff/reviews/:id/hide` | `reviews.hide` |
+| 887 | POST | `/staff/reviews/:id/dismiss-reports` | `reviews.dismissReports` |
+| 960 | PUT | `/staff/boost-plans/:id` | `services.alerts.savePlan` |
+| 1166 | PUT | `/staff/site-footer` | `siteHeader.saveFooter` |
+| 1173 | GET | `/staff/home-forms` | `homeForms.list`, `homeForms.count` |
+| 1174 | POST | `/staff/home-forms/:id/handle` | `homeForms.handle` |
+| 1175 | DELETE | `/staff/home-forms/:id` | `homeForms.remove` |
+| 1177 | GET | `/staff/home-layout` | `siteHeader.getLayoutForStaff` |
+| 1178 | POST | `/staff/home-block-image` | `siteHeader.uploadBlockImage` |
+| 1179 | GET | `/staff/home-layout-preview` | `siteHeader.previewLayout` |
+| 1180 | PUT | `/staff/home-layout/draft` | `siteHeader.saveLayoutDraft` |
+| 1181 | DELETE | `/staff/home-layout/draft` | `siteHeader.discardLayoutDraft` |
+| 1182 | PUT | `/staff/home-layout` | `siteHeader.saveLayout` |
+| 1183 | GET | `/staff/site-header` | `siteHeader.getForStaff` |
+| 1184 | PUT | `/staff/site-header` | `siteHeader.save` |
+| 1185 | POST | `/staff/site-header/logo` | `siteHeader.uploadLogo` |
+| 1188 | PUT | `/staff/homepage-settings` | `homepageSettings.save` |
+| 1189 | POST | `/staff/homepage-image` | `homepageSettings.uploadImage` |
+| 1196 | GET | `/staff/owner/access` | `services.ownerDelegations.accessFor` |
+| 1200 | GET | `/staff/owner/delegations` | `services.ownerDelegations.list` |
+| 1203 | POST | `/staff/owner/delegations` | `services.ownerDelegations.grant` |
+| 1207 | POST | `/staff/owner/delegations/revoke` | `services.ownerDelegations.revoke` |
+| 1213 | GET | `/staff/permissions` | `services.permissionGrants.list` |
+| 1217 | POST | `/staff/permissions/grant` | `services.permissionGrants.grant` |
+| 1221 | POST | `/staff/permissions/revoke` | `services.permissionGrants.revoke` |
+| 1226 | GET | `/staff/owner/places` | `places.listForOwner` |
+| 1227 | POST | `/staff/owner/zones` | `places.createZone` |
+| 1228 | POST | `/staff/owner/zones/bulk` | `places.createZones` |
+| 1229 | PUT | `/staff/owner/zones/:id` | `places.updateZone` |
+| 1230 | POST | `/staff/owner/zones/:id/active` | `places.setZoneActive` |
+| 1231 | POST | `/staff/owner/zones/:id/delete` | `places.removeZone` |
+| 1232 | POST | `/staff/owner/countries` | `places.createCountry` |
+| 1233 | PUT | `/staff/owner/countries/:code` | `places.updateCountry` |
+| 1234 | POST | `/staff/owner/countries/:code/active` | `places.setCountryActive` |
+| 1235 | POST | `/staff/owner/countries/:code/delete` | `places.removeCountry` |
+| 1237 | GET | `/staff/partners` | `partners.listForStaff` |
+| 1238 | POST | `/staff/partners` | `partners.create` |
+| 1239 | PUT | `/staff/partners/:id` | `partners.update` |
+| 1240 | POST | `/staff/partners/:id/status` | `partners.setStatus` |
+| 1241 | POST | `/staff/partners/:id/delete` | `partners.remove` |
+| 1242 | POST | `/staff/partner-logo` | `partners.uploadLogo` |
+| 1296 | PUT | `/staff/rules` | `services.ruleExceptions.saveOfficial` |
+| 1335 | GET | `/staff/owner/security-log` | `ownerCenter.securityLogStatus` |
+| 1336 | PUT | `/staff/owner/security-log` | `ownerCenter.setSecurityLog` |
+| 1339 | GET | `/staff/economy/monetization` | `services.monetization.overview` |
+| 1340 | PUT | `/staff/economy/monetization/global` | `services.monetization.setGlobal` |
+| 1341 | PUT | `/staff/economy/monetization/modules/:code` | `services.monetization.setModule` |
+| 1342 | PUT | `/staff/economy/monetization/modules/:code/categories/:category` | `services.monetization.setCategory` |
+| 1344 | PUT | `/staff/economy/monetization/modules/:code/countries/:country` | `services.monetization.setCountry` |
+| 1346 | POST | `/staff/economy/monetization/simulate` | `services.monetization.simulate` |
+| 1348 | GET | `/staff/economy/products` | `services.monetization.products` |
+| 1349 | PUT | `/staff/economy/products` | `services.monetization.saveProduct` |
+| 1350 | PUT | `/staff/economy/products/:code/active` | `services.monetization.setProductActive` |
+| 1377 | GET | `/staff/economy/agency-plans` | `services.agencySubscriptions.adminPlans` |
+| 1378 | PUT | `/staff/economy/agency-plans/:code` | `services.agencySubscriptions.updatePlan` |
+| 1379 | POST | `/staff/economy/agency-subscriptions/:id/cancel` | `services.agencySubscriptions.cancel` |
+| 1391 | GET | `/staff/economy/referral` | `services.referrals.adminOverview` |
+| 1392 | PUT | `/staff/economy/referral/settings` | `services.referrals.saveSettings` |
+| 1393 | PUT | `/staff/economy/referral/rates` | `services.referrals.saveRate` |
+| 1395 | POST | `/staff/economy/referral/partners/:id/decision` | `services.referrals.decidePartner` |
+| 1397 | GET | `/staff/economy/referral/journal` | `services.referralJournal.status` |
+| 1398 | PUT | `/staff/economy/referral/journal` | `services.referralJournal.setEnabled` |
+| 1399 | POST | `/staff/economy/referral/commissions/:id/decision` | `services.referrals.decideCommission` |
+| 1400 | POST | `/staff/economy/referral/disputes/:id/decision` | `services.referrals.decideDispute` |
+| 1403 | GET | `/staff/economy/orders` | `services.orders.adminList` |
+| 1404 | GET | `/staff/economy/orders/:id` | `services.orders.adminDetail` |
+| 1405 | POST | `/staff/economy/orders/:id/reject-refund` | `services.orders.rejectRefund` |
+| 1407 | GET | `/staff/owner/activations` | `services.activations.overview` |
+| 1408 | PUT | `/staff/owner/activations/:key` | `services.activations.set` |
+| 1421 | GET | `/staff/owner/offers` | `stats.manageOffers` |
+| 1422 | POST | `/staff/owner/offers` | `stats.manageOffers` |
+| 1423 | POST | `/staff/owner/offers/toggle` | `stats.manageOffers` |
+| 1424 | GET | `/staff/owner/restores` | `stats.listRestores` |
+| 1425 | POST | `/staff/owner/restores` | `stats.logRestore` |
+| 1427 | POST | `/staff/owner/ai/write` | `stats.aiWriteAssist` |
+| 1428 | GET | `/staff/owner/ai` | `stats.aiAssist` |
+| 1430 | GET | `/staff/owner/logo` | `stats.getLogo` |
+| 1431 | PUT | `/staff/owner/logo` | `stats.saveLogo` |
+| 1432 | GET | `/staff/owner/newsletters` | `stats.listNewsletters` |
+| 1433 | POST | `/staff/owner/newsletters` | `stats.createNewsletter` |
+| 1434 | POST | `/staff/owner/newsletters/:id/send` | `stats.sendNewsletter` |
+| 1435 | GET | `/staff/owner/legal` | `stats.getLegalPages` |
+| 1436 | PUT | `/staff/owner/legal` | `stats.saveLegalPages` |
+| 1439 | GET | `/staff/owner/seo` | `stats.getSeoSettings` |
+| 1440 | PUT | `/staff/owner/seo` | `stats.saveSeoSettings` |
+| 1441 | POST | `/staff/owner/broadcast` | `stats.broadcastNotification` |
+| 1448 | GET | `/staff/owner/languages` | `stats.getLanguages` |
+| 1449 | POST | `/staff/owner/languages/toggle` | `stats.toggleLanguage` |
+| 1450 | GET | `/staff/owner/redirects` | `stats.getRedirects` |
+| 1451 | POST | `/staff/owner/redirects` | `stats.createRedirect` |
+| 1452 | GET | `/staff/owner/categories` | `stats.getCategories` |
+| 1453 | POST | `/staff/owner/categories/toggle` | `stats.toggleCategory` |
+| 1475 | POST | `/staff/owner/backup/auto` | `stats.autoBackupNow` |
+| 1476 | POST | `/staff/owner/incidents/check` | `stats.autoCheckIncidentsNow` |
+| 1477 | GET | `/staff/owner/backups` | `stats.listBackups` |
+| 1478 | POST | `/staff/owner/backups/:id/verify` | `stats.verifyBackup` |
+| 1479 | POST | `/staff/owner/backups` | `stats.logBackup` |
+| 1480 | GET | `/staff/owner/settings` | `stats.getSettings` |
+| 1481 | PUT | `/staff/owner/settings` | `stats.saveSettings` |
+| 1569 | POST | `/staff/accounts/:id/role` | `moderation.setStaffRole`, `moderationAudit.log` |
 
 ## Écarts déjà identifiés
 
-- `GET /staff/accounts` et `POST /staff/accounts/:id/status` ne figurent pas dans cette table car leur route utilise `requireOwnerModule("users")`. Elles sont analysées séparément : la matrice des droits et les permissions de service accordent des capacités de modération au MODERATOR, mais cette garde Owner bloque ce rôle avant l'appel métier.
-- `GET /staff/trust` appelle plusieurs services de file de modération ; les gardes sont dans `trust`, `engagement` et `reviews`.
+- `GET /staff/accounts`, `POST /staff/accounts/:id/status` et les routes dont le module est contrôlé explicitement sont décrites dans la matrice des gardes explicites.
+- `GET /staff/trust` est désormais classée dans les gardes explicites : `requireTrustAccess` permet au MODERATOR d'accéder aux pièces personnelles via moderation et exige le module trust pour ADMIN ; les services filtrent les dossiers Agence par `trust.agency_badge`.
 - Les exports de l'Owner Center appliquent une limite de débit puis appellent le service `ownerCenter`; l'absence d'une garde visible dans la route n'est donc pas assimilée à une absence de garde métier.
 
 ## Étapes de validation encore nécessaires

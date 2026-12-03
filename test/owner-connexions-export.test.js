@@ -97,7 +97,7 @@ function fakeDb(rows = {}) {
 }
 function setup(db = fakeDb()) {
   const audits = [];
-  const accounts = { requireStaff: async (id) => { if (id !== "root") throw forbidden("Réservé."); return { staff_role: "SUPERADMIN" }; }, audit: async (...a) => { audits.push(a); } };
+  const accounts = { requirePermission: async (id, permission) => { if (id === "root" || (id === "auditor" && permission === "audit.read")) return {}; throw forbidden("Permission non accordée."); }, audit: async (...a) => { audits.push(a); } };
   return { audits, oc: createOwnerCenter({ db, accounts, clock: () => new Date("2026-11-19T10:30:00Z") }) };
 }
 
@@ -123,9 +123,9 @@ test("service : export PDF = vrai PDF, audit inscrit ; format inconnu retombe su
   assert.equal(g.type, "text/csv; charset=utf-8");
 });
 
-test("service : export réservé au Super Administrateur, sans audit si refusé", async () => {
+test("service : export exige audit.read, sans audit si refusé", async () => {
   const { oc, audits } = setup();
-  await assert.rejects(() => oc.exportConnections("simple-admin", { format: "pdf" }), /Réservé/);
+  await assert.rejects(() => oc.exportConnections("simple-admin", { format: "pdf" }), /Permission/);
   assert.equal(audits.length, 0);
 });
 
@@ -169,17 +169,17 @@ test("journal : le CSV existant est inchangé (en-tête et BOM)", () => {
   assert.ok(eventsToCsv([ev(1)]).startsWith("﻿date_utc,categorie,source,evenement,code,acteur_id,acteur,objet_type,objet_id,objet,detail"));
 });
 
-test("journal : export PDF par le service, audit « PDF » inscrit, réservé au Super Administrateur", async () => {
+test("journal : export PDF par le service, audit « PDF » inscrit, exige audit.read", async () => {
   const run = async () => [];
   const db = { query: run, transaction: async (fn) => fn({ query: run }) };
   const audits = [];
-  const accounts = { requireStaff: async (id) => { if (id !== "root") throw forbidden("Réservé."); return {}; }, audit: async (...a) => { audits.push(a); } };
+  const accounts = { requirePermission: async (id, permission) => { if (id === "root" || (id === "auditor" && permission === "audit.read")) return {}; throw forbidden("Permission non accordée."); }, audit: async (...a) => { audits.push(a); } };
   const oc = createOwnerCenter({ db, accounts, clock: () => new Date("2026-11-19T10:30:00Z") });
   const pdf = await oc.exportPdf("root", {});
   assert.ok(Buffer.isBuffer(pdf) && pdf.toString("latin1").startsWith("%PDF-1.4"));
   assert.equal(audits[0][1], "OWNER_ACTIVITY_EXPORT");
   assert.match(audits[0][3], /^PDF ; 0 ligne\(s\) sur 0/);
-  await assert.rejects(() => oc.exportPdf("simple-admin", {}), /Réservé/);
+  await assert.rejects(() => oc.exportPdf("simple-admin", {}), /Permission/);
   assert.equal(audits.length, 1);
 });
 

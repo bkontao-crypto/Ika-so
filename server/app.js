@@ -121,7 +121,7 @@ export function createApp({ services, config, logger = createLogger({ level: "er
       }
       next();
     });
-    app.use("/api/whatsapp", buildWhatsAppInboxRoutes({ inbox: whatsappInbox, accounts: services.accounts, requireUser, limiter }));
+    app.use("/api/whatsapp", buildWhatsAppInboxRoutes({ inbox: whatsappInbox, accounts: services.accounts, ownerDelegations: services.ownerDelegations, requireUser, limiter }));
   }
   // Gestion centralisée des contacts : réglages réservés au Superadmin, boîte commune réservée aux comptes désignés (contrôles faits par les services, côté serveur).
   if (services.contactCentral) app.use("/api/contact-central", buildContactCentralRoutes({ contactCentral: services.contactCentral, desk: services.centralDesk ?? null, modules: services.modules ?? null, requireUser, limiter }));

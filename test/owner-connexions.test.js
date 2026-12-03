@@ -50,12 +50,13 @@ function fakeDb(handlers) {
   };
   return { calls, query: run, transaction: async (fn) => fn({ query: run }) };
 }
-const accounts = { requireStaff: async (id) => { if (id !== "root") throw forbidden("Réservé."); return { staff_role: "SUPERADMIN" }; } };
+const accounts = { requirePermission: async (id, permission) => { if (id === "root" || (id === "auditor" && permission === "audit.read")) return {}; throw forbidden("Permission non accordée."); } };
 const NOW = new Date("2026-11-19T10:30:00Z");
 
-test("service : réservé au Super Administrateur", async () => {
+test("service : accès contrôlé par audit.read, pas par le rang", async () => {
   const oc = createOwnerCenter({ db: fakeDb([]), accounts, clock: () => NOW });
-  await assert.rejects(() => oc.connections("simple-admin"), /Réservé/);
+  await assert.rejects(() => oc.connections("simple-admin"), /Permission/);
+  await oc.connections("auditor");
 });
 
 test("service : agrège le journal de connexions réel, sans rien inventer", async () => {

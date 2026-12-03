@@ -68,6 +68,7 @@ test("WhatsApp : webhook signé enregistré, statuts qui n'en reculent pas, droi
   const tag = String(Date.now()).slice(-7);
   const phone = `2238${tag}`;
   const email = `wa${Date.now()}@test.invalid`;
+  const bossEmail = `waboss${Date.now()}@test.invalid`;
   const secret = "secret-de-test";
   try {
     await migrate(db, () => {});
@@ -121,7 +122,15 @@ test("WhatsApp : webhook signé enregistré, statuts qui n'en reculent pas, droi
     const cookie = login.headers.get("set-cookie").split(";")[0];
     assert.equal((await call("/api/whatsapp/messages", { cookie })).status, 403, "compte ordinaire refusé");
     assert.equal((await call("/api/whatsapp/send", { method: "POST", cookie, body: { phone, message: "x" } })).status, 403);
+    await services.accounts.register({ name: "Test Superadmin WhatsApp", email: bossEmail, password: "motdepasse1", acceptTerms: true });
     await db.query("update ika_profiles set staff_role = 'ADMIN' where user_id = (select id from ika_users where email = $1)", [email]);
+    await db.query("update ika_profiles set staff_role = 'SUPERADMIN', superadmin_slot = 'PRINCIPAL' where user_id = (select id from ika_users where email = $1)", [bossEmail]);
+    const adminId = (await db.query("select id from ika_users where email = $1", [email]))[0].id;
+    const bossId = (await db.query("select id from ika_users where email = $1", [bossEmail]))[0].id;
+    assert.equal((await call(`/api/whatsapp/messages?phone=${phone}`, { cookie })).status, 403, "ADMIN sans module marketing refusé");
+    await services.ownerDelegations.grant(bossId, adminId, "marketing");
+    assert.equal((await call(`/api/whatsapp/messages?phone=${phone}`, { cookie })).status, 403, "module seul insuffisant sans contenu.gerer");
+    await services.permissionGrants.grant(bossId, { userId: adminId, permission: "contenu.gerer", reason: "Test accès boîte WhatsApp" });
     const listed = await call(`/api/whatsapp/messages?phone=${phone}`, { cookie });
     assert.equal(listed.status, 200);
     assert.equal(listed.headers.get("cache-control"), "no-store");
@@ -136,7 +145,8 @@ test("WhatsApp : webhook signé enregistré, statuts qui n'en reculent pas, droi
   } finally {
     if (server) { server.close(); await once(server, "close").catch(() => {}); }
     await db.query("delete from ika_whatsapp_messages where phone_number = $1", [phone]).catch(() => undefined);
-    await db.query("delete from ika_users where email = $1", [email]).catch(() => undefined);
+    await db.query("delete from ika_audit where actor_id in (select id from ika_users where email = any($1))", [[email, bossEmail]]).catch(() => undefined);
+    await db.query("delete from ika_users where email = any($1)", [[email, bossEmail]]).catch(() => undefined);
     await db.close();
   }
 });

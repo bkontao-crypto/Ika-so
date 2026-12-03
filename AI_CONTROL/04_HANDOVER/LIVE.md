@@ -1,12 +1,21 @@
 # Carte de relais — IKA SÔ
 
-- Statut : TASK-023 / corrections P0 — EN COURS, PR #134 en brouillon.
+## Mission active — TASK-024 / audit approfondi des routes staff (03/12/2026)
+- Branche audit/phase-0-staff-routes-2026-12-03, PR #140 : https://github.com/bkontao-crypto/Ika-so/pull/140 (brouillon, non fusionnée).
+- HEAD validé : 0d563e6fd3b5eb721ffcac25f3f753ef12c0241f. CI pull_request #3078 / run 47185084636 : 901 tests passés, 0 échec, 0 ignoré ; npm ci et stamp-sw:check réussis.
+- Inventaire : 216 endpoints runtime, 215 déclarations statiques ; 113 gardes explicites et 102 contrôles au niveau service.
+- Points corrigés : contrôles du Owner Center délégué, séparation des modules alerts/rules/moderation/trust, permission ADMIN Option A, API stats/report, pondérations SUPERADMIN-only, accès au répertoire comptes ADMIN/users, matrice statique par appel de service.
+- MFA fail-closed et slots Superadmin couverts par tests PostgreSQL ; configuration Render et données Neon non consultées.
+- Restent : couverture HTTP exhaustive par rôle, recette navigateur/Android, contrôle opérationnel MFA sans lecture du secret, migration 120 réelle après autorisation, restauration jetable et validations APDP/juridiques.
+- Garde-fous : aucune fusion, aucun déploiement, aucune migration réelle, aucun accès/changement production. Le propriétaire conserve la fusion et le déploiement.
+
+- Statut actualisé au 03/12/2026 : TASK-023 / corrections P0 — PR #134 FUSIONNÉE dans `main` le 03/12/2026 à 12:22:03 UTC (merge `c9fbe42fb85378f72c1b478e2a210b2087142fca`), CI post-fusion push #2842 réussie. Recettes externes et contrôles restants non clos.
 - Option C Agence : statut professionnel uniquement après approbation de la dernière demande et acceptation du justificatif le plus récent, contrôlées côté serveur.
 - Corrections P0 : cloisonnement Premium/Badge Étoile, permissions financières non délégables, protection slots Superadmin, MFA fail-closed, restauration protégée, migration 117 préparée mais non exécutée.
 - P0-05 : double validation appliquée aux abonnements, avantages, imports, contacts, profils publics, statistiques, centre Premium et annuaire. La suspension de l'ancienne preuve lors d'un nouveau dépôt RCCM est une mesure conservatoire en attente d'arbitrage propriétaire avant fusion.
 - Mon profil affiche maintenant le vrai état Agence (déclarée, pièces attendues, demande en cours, refusée, vérifiée) et ne présente plus le titre « Agence vérifiée » à un compte non vérifié.
 - Routes de modération comptes alignées sur le module moderation ; tests HTTP couvrent USER, MODERATOR, ADMIN sans délégation, ADMIN délégué et SUPERADMIN.
-- Branche : fix/p0-security-2026-12-02 ; PR #134 : https://github.com/bkontao-crypto/Ika-so/pull/134.
+- Branche fusionnée : `fix/p0-security-2026-12-02` ; PR #134 : https://github.com/bkontao-crypto/Ika-so/pull/134.
 - Dernier commit code : 3b21fca2743f761d9e9b28c3fdc00c83c10b4798. Le service worker a été restampé après le changement de account.js : ika-so-46503ffc6d. Une nouvelle CI doit confirmer stamp-sw:check et npm test sur le head courant.
 - Restent ouverts : matrice HTTP exhaustive des 215 routes staff ; revue des Superadmin historiques ; contrôle opérationnel MFA_ENCRYPTION_KEY sans lecture de secret ; APDP P0-07 ; restauration réelle sur instance jetable ; recette navigateur/Android.
 - Garde-fous : aucune fusion, aucun déploiement, aucune migration réelle, aucun accès/changement Neon, Render ou production. L'utilisateur conserve la fusion et le déploiement.
@@ -48,6 +57,56 @@
 - `notifier.notify()` inexistante : rappels/nouveaux leads CRM et paiement confirmé passent par `engagement.notify` (notification interne) + e-mail si la personne l'a activé (types CRM_LEAD, PAYMENT) ; jamais de SMS ni WhatsApp (décision du propriétaire : gratuit seulement). Le bloc paiement ne s'exécutait jamais (mauvais format de résultat) ; il s'appuie maintenant sur `paidPayment`.
 - Inclut le correctif `listings.get` (commit cherry-pické). Test permanent `routes-methodes-services.test.js` (méthodes de services existantes). 77 tests ciblés OK ; suite complète : CI. Non fusionné, non déployé.
 
+
+ audit/phase-0-staff-routes-2026-12-03
+## Synchronisation GitHub — 03/12/2026
+- PR #134 fusionnée dans `main` : commit `c9fbe42fb85378f72c1b478e2a210b2087142fca`, 12:22:03 UTC. CI post-fusion push #2842 : `success`.
+- PR #137 fusionnée : commit `ac44786c61ed71fee3a85ab8eaae0b39254aec99`, 03:16:57 UTC.
+- La migration 117, la configuration Render/Neon, la présence opérationnelle de `MFA_ENCRYPTION_KEY`, la recette navigateur/Android, la matrice exhaustive des 215 routes, le contrôle des Superadmin historiques, la validation APDP/juridique et le cycle de restauration réel sur instance jetable restent à contrôler séparément. Aucune de ces opérations n'est déclarée réalisée.
+- Les paragraphes historiques indiquant PR #134 « en brouillon » décrivent l'état antérieur à sa fusion et ne constituent plus le statut courant.
+
+
+## Audit staff — état au 03/12/2026
+- PR #134 corrections P0 fusionnée dans `main` (commit `c9fbe42fb85378f72c1b478e2a210b2087142fca`), CI post-fusion #2842 réussie.
+- PR #137 fusionnée (commit `ac44786c61ed71fee3a85ab8eaae0b39254aec99`).
+- Travail actif sur `audit/phase-0-staff-routes-2026-12-03`, PR #140 brouillon : renforcement du test d'inventaire et de garde des 215 routes ; séparation des droits de lecture du répertoire de comptes et de sanction ; tests et matrices documentaires actualisés.
+- `GET /staff/accounts` : ADMIN avec délégation `users` ou SUPERADMIN seulement ; `POST /staff/accounts/:id/status` : module `moderation`, permission `moderation.restrict`, hiérarchie des rangs vérifiée dans le service.
+- CI du dernier HEAD en cours ; ne pas déclarer validé avant succès. Recette navigateur/Android, état réel de MFA, migration 117 et restauration réelle non vérifiés. Aucun changement Render/Neon/production.
+
+
+## 03/12/2026 — Inventaire runtime corrigé
+- Le routeur enregistre 216 endpoints `/staff/*` : 95 GET, 90 POST, 29 PUT et 2 DELETE. Il y a 215 déclarations statiques ; la boucle d'export des connexions crée deux endpoints (CSV et PDF) depuis une seule déclaration GET.
+- Le test différencie désormais 216 endpoints dynamiques et 215 blocs statiques. Le contrôle de rôle des 216 endpoints reste ouvert au-delà des tests ciblés.
+- Travail actif : PR #140 en brouillon, branche `audit/phase-0-staff-routes-2026-12-03`. CI #2857 a échoué uniquement sur l'attente erronée de 215 endpoints dynamiques (216 observés) ; le test a été corrigé pour utiliser 216/215. Une nouvelle CI doit confirmer le HEAD corrigé.
+
+
+## 03/12/2026 — Renforcement des API statistiques
+- Les 4 API GET `/staff/stats/overview`, `/rankings`, `/advertisers/:id` et `/compare` exigeaient `analytics.read` (permission présente dans ADMIN) sans vérifier le module `report`. Elles exigent maintenant `requireOwnerModule(report)` côté route, conforme au mapping UI `stats → report`.
+- `POST /staff/stats/weights` reste `owner.stats` SUPERADMIN-only. Tests HTTP ajoutés pour ADMIN sans délégation, ADMIN délégué et SUPERADMIN.
+- Répartition actuelle des déclarations : 81 gardes explicites + 134 gardes dans les services = 215 blocs ; 216 endpoints runtime avec l'export CSV/PDF.
+
+
+## 03/12/2026 — module Alertes programmées
+- Module `alerts` créé distinct de `moderation`, ajouté au catalogue et au mapping UI. `/staff/alerts`, suspension et lecture des plans exigent la délégation `alerts`; l'édition des plans reste SUPERADMIN-only.
+- Classification actuelle : 112 gardes explicites + 103 contrôles service sur 215 déclarations statiques / 216 endpoints runtime.
+
+
+## 03/12/2026 — Option A et Owner Center
+- `accessFor` exige désormais ADMIN : MODERATOR ne peut plus charger le shell Owner Center ; ses routes de modération restent autorisées uniquement par `gate(moderation)`.
+- Les permissions administratives sensibles sont retirées des droits hérités ADMIN et deviennent des octrois explicites ; migration 118 et rollback préparés, non exécutés en réel.
+- Modules hors Owner Center : `alerts` séparé de `moderation` et `rules` (lecture) délégables à ADMIN ; édition des plans d'alertes et des règles réservée au SUPERADMIN.
+
+
+## 03/12/2026 — état courant de la branche Phase 0
+- Option A appliquée au code : permissions ADMIN sensibles désormais explicites, migration 118 préparée + rollback, non exécutée.
+- MODERATOR refusé sur le shell Owner Center ; routes de modération conservées via `moderation` hors shell.
+- Modules `alerts` et `rules` distincts ; journal d'audit exige `audit.read`; lecture des conditions officielles exige `rules`.
+- Preuves : accès Moderator via moderation, accès Admin via trust ; pièces AGENCE filtrées sans `trust.agency_badge`.
+- Inventaire : 112 gardes explicites + 103 contrôles service (215 statiques, 216 runtime). PR #140 draft ; HEAD `294d8bafb2a1e3d418f20dc005cb3eef3f3caf70`; CI #2992 en cours et #2993 queued.
+
+- EXEC-001 : exécution autonome autorisée sur branche dédiée ; merge, déploiement, migration réelle, accès Render/Neon/production et secrets restent interdits sans autorisation distincte.
+
+- P0-16 : les lectures Owner Center déléguées sont maintenant accessibles selon module + permission explicite ; écriture pipeline/campagnes et actions réclamations/visites/incidents cloisonnées. Le flux d'activité du dashboard est masqué sans audit.read. 112 gardes explicites + 103 contrôles service.
 
 ## 03/12/2026 — TASK-019 : séparation du type de compte et du rôle métier
 - Branche active : `feature/task-019-type-compte`, PR #138 ouverte vers `main`, non fusionnée.

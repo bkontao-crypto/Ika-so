@@ -333,4 +333,16 @@ TASK-020 — décision de politique d'accès ADMIN (audit Phase 0)
 - Question distincte non encore tranchée : lorsqu'une agence déjà vérifiée dépose un nouveau RCCM, l'ancienne vérification doit-elle être suspendue immédiatement jusqu'au contrôle du nouveau fichier ?
 - Comportement strict actuellement présent dans la branche : le nouveau dépôt efface l'état de vérification antérieur et bloque temporairement les fonctions AGENCY.
 - Ce comportement est **provisoire et non approuvé séparément** ; aucune fusion ni aucun déploiement avant réponse du propriétaire.
+audit/phase-0-staff-routes-2026-12-03
+
+
+### EXEC-001 — exécution autonome des corrections sur branche dédiée
+- Date : 2026-12-03.
+- Formulation du propriétaire : directive impériale « mode d'exécution autonome et résolution définitive », applicable à toutes les tâches de création, développement, correction, optimisation et maintenance de IKA SÔ.
+- Décision : l'agent est autorisé à analyser et modifier directement le code, les tests, les migrations préparées et la documentation sur des branches dédiées ; il prend les décisions techniques réversibles sans sollicitation répétitive et mène les corrections jusqu'aux vérifications disponibles. La politique métier Option A reste la référence : aucun droit ADMIN implicite, accès limité aux modules et permissions explicitement accordés.
+- Autorisations : modifications applicatives ciblées, ajout de tests, migrations additives avec rollback préparées, CI, mises à jour des matrices, cahiers et suivis.
+- Exclusions maintenues : aucune fusion dans `main`, aucun déploiement, aucune exécution de migration sur base réelle, aucun accès ou changement Render/Neon/production, aucun accès/affichage de secrets, aucun paiement/SMS réel et aucune restauration sur production. Les tests de migration/backup doivent viser une base jetable identifiée.
+- Cette décision remplace l'exclusion de correction applicative inscrite dans TASK-020 uniquement pour les changements réversibles sur branche dédiée. Elle ne lève aucune protection de production ni aucune exigence d'autorisation pour les opérations irréversibles.
+- État : ACTIVE.
+
 Branche cible : `main`

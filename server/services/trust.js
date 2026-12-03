@@ -10,6 +10,11 @@ const ALERT_THRESHOLD_COMMENT_REPORTS = 3;
 export function createTrust(ctx, accounts) {
   const { db } = ctx;
 
+  async function hasPermission(staffId, permission) {
+    try { await accounts.requirePermission(staffId, permission); return true; }
+    catch (error) { if (error?.status === 403) return false; throw error; }
+  }
+
   async function raiseAlert(kind, { listingId = null, commentId = null, detail }) {
     await db.query(
       `insert into ika_alerts (id, kind, listing_id, comment_id, detail) values ($1, $2, $3, $4, $5)
@@ -63,20 +68,23 @@ export function createTrust(ctx, accounts) {
     },
 
     async proofQueue(staffId) {
-      await accounts.requireStaff(staffId);
+      await accounts.requirePermission(staffId, "trust.proof_review");
+      const canReviewAgency = await hasPermission(staffId, "trust.agency_badge");
       const rows = await db.query(
         `select p.id, p.kind, p.file_type, p.created_at, p.listing_id, l.title, l.declared_document, pr.full_name
          from ika_proofs p
          join ika_profiles pr on pr.user_id = p.owner_id
          left join ika_listings l on l.id = p.listing_id
-         where p.status = 'PENDING' order by p.created_at asc limit 100`,
+         where p.status = 'PENDING' and ($1::boolean or p.kind <> 'AGENCE') order by p.created_at asc limit 100`,
+        [canReviewAgency],
       );
       return rows.map((r) => ({ id: r.id, kind: r.kind, fileType: r.file_type, createdAt: r.created_at, listingId: r.listing_id, listingTitle: r.title, declaredDocument: r.declared_document, ownerName: r.full_name }));
     },
 
     /** Historique des pièces déjà traitées (acceptées ou refusées) : motif, personne qui a décidé, date. Lecture seule. */
     async proofHistory(staffId, { status } = {}) {
-      await accounts.requireStaff(staffId);
+      await accounts.requirePermission(staffId, "trust.proof_review");
+      const canReviewAgency = await hasPermission(staffId, "trust.agency_badge");
       const only = status === "ACCEPTED" || status === "REFUSED" ? status : null;
       const rows = await db.query(
         `select p.id, p.kind, p.status, p.review_note, p.created_at, p.reviewed_at, p.agency_name, p.listing_id, l.title, l.declared_document,
@@ -86,22 +94,24 @@ export function createTrust(ctx, accounts) {
          left join ika_profiles rv on rv.user_id = p.reviewer_id
          left join ika_listings l on l.id = p.listing_id
          where p.status in ('ACCEPTED', 'REFUSED') and ($1::text is null or p.status = $1)
+           and ($2::boolean or p.kind <> 'AGENCE')
          order by p.reviewed_at desc nulls last, p.created_at desc limit 100`,
-        [only],
+        [only, canReviewAgency],
       );
       return rows.map((r) => ({ id: r.id, kind: r.kind, status: r.status, note: r.review_note, createdAt: r.created_at, reviewedAt: r.reviewed_at, agencyName: r.agency_name, listingId: r.listing_id, listingTitle: r.title, declaredDocument: r.declared_document, ownerName: r.owner_name, reviewerName: r.reviewer_name }));
     },
 
     /** Ouvrir une pièce est tracé : on sait qui l'a vue et quand. */
     async viewProof(staffId, id) {
-      await accounts.requireStaff(staffId);
+      await accounts.requirePermission(staffId, "trust.proof_review");
       const rows = await db.query(
-        `select p.file_type, p.file_data, p.listing_id, f.content
+        `select p.kind, p.file_type, p.file_data, p.listing_id, f.content
          from ika_proofs p left join stored_files f on f.id = p.file_id
          where p.id = $1`,
         [id],
       );
       if (!rows[0]) throw notFound("Pièce introuvable.");
+      await accounts.requirePermission(staffId, rows[0].kind === "AGENCE" ? "trust.agency_badge" : "trust.proof_review");
       await accounts.audit(staffId, "VIEW_PROOF", rows[0].listing_id, id);
       const fileData = rows[0].content
         ? `data:${rows[0].file_type};base64,${Buffer.from(rows[0].content).toString("base64")}`
@@ -225,7 +235,7 @@ export function createTrust(ctx, accounts) {
     },
 
     async alertsOpen(staffId) {
-      await accounts.requireStaff(staffId);
+      await accounts.requirePermission(staffId, "moderation.review");
       const rows = await db.query(
         `select a.id, a.kind, a.detail, a.listing_id, a.comment_id, a.created_at, l.title
          from ika_alerts a left join ika_listings l on l.id = a.listing_id
@@ -235,7 +245,7 @@ export function createTrust(ctx, accounts) {
     },
 
     async closeAlert(staffId, id) {
-      await accounts.requireStaff(staffId);
+      await accounts.requirePermission(staffId, "moderation.review");
       await db.query("update ika_alerts set status = 'CLOSED', closed_by = $2 where id = $1", [String(id), staffId]);
       await accounts.audit(staffId, "ALERT_CLOSE", null, String(id));
       return { ok: true };
@@ -261,7 +271,7 @@ export function createTrust(ctx, accounts) {
     },
 
     async commentReportsOpen(staffId) {
-      await accounts.requireStaff(staffId);
+      await accounts.requirePermission(staffId, "moderation.review");
       const rows = await db.query(
         `select c.id as comment_id, c.body, c.author_name, c.listing_id, c.status, count(r.id)::int as reports,
                 (array_agg(r.reason order by r.created_at desc))[1] as last_reason
@@ -272,7 +282,7 @@ export function createTrust(ctx, accounts) {
     },
 
     async dismissCommentReports(staffId, commentId) {
-      await accounts.requireStaff(staffId);
+      await accounts.requirePermission(staffId, "moderation.review");
       await db.query("update ika_comment_reports set status = 'DISMISSED' where comment_id = $1", [String(commentId)]);
       await accounts.audit(staffId, "DISMISS_COMMENT_REPORTS", null, String(commentId));
       return { ok: true };

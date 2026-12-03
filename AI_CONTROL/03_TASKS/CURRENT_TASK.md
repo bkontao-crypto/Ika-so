@@ -1,3 +1,18 @@
+audit/phase-0-staff-routes-2026-12-03
+# Tâche en cours — TASK-024 / Audit approfondi des routes staff IKA SÔ
+
+- Agent : ChatGPT, session du 3 décembre 2026.
+- Statut : CI validée sur le HEAD 0d563e6fd3b5eb721ffcac25f3f753ef12c0241f : 901 tests réussis, 0 échec, 0 ignoré (workflow pull_request #3078, run 47185084636). npm ci et npm run stamp-sw:check réussis.
+- Branche : audit/phase-0-staff-routes-2026-12-03 ; PR #140 : https://github.com/bkontao-crypto/Ika-so/pull/140 ; brouillon, non fusionnée.
+- Inventaire : 216 endpoints runtime /staff/* (95 GET, 90 POST, 29 PUT, 2 DELETE), issus de 215 déclarations statiques ; classification actuelle : 113 gardes explicites + 102 contrôles au niveau service.
+- Correctifs vérifiés par tests : répertoire des comptes réservé à ADMIN avec module users ou SUPERADMIN ; sanctions séparées via moderation et hiérarchie des rangs ; API statistiques GET soumises à la délégation report ; pondérations owner.stats explicitement protégées côté route et service ; modules Owner Center soumis au couple module + permission.
+- Option A : permissions administratives sensibles ADMIN sur octroi explicite ; migration 120 additive et rollback préparés, non exécutés.
+- MFA/slots : les tests PostgreSQL couvrent le fail-closed si la clé manque alors que la MFA est obligatoire, les deux slots, le refus d'un troisième et la protection du dernier titulaire actif. Configuration réelle Render et comptes Neon non vérifiés.
+- Autorisation EXEC-001 : développement/test réversible sur branche autorisé ; aucune fusion, aucun déploiement, aucune migration réelle, aucun accès/changement Render/Neon/production, aucun secret lu.
+- À poursuivre : tests HTTP positifs/négatifs exhaustifs des 216 endpoints par rôle et permission ; revue des comptes Superadmin historiques via procédure autorisée ; recette navigateur/Android ; restauration sur PostgreSQL jetable ; validation APDP/juridique.
+
+## Historique— TASK-023 / corrections P0 et statut Agence
+
 Branche active : `feature/task-019-type-compte`
 # Tâche en cours
 
@@ -35,12 +50,12 @@ Branche active : `feature/task-019-type-compte`
 - Branche de poursuite : `audit/phase-0-owner-delegations-2026-12-02`, PR #130 en brouillon. Matrices disponibles : 138 routes à garde déléguée et 77 routes à garde explicite. Revue complémentaire de 23 services effectuée par lecture ciblée : gardes `moderation.*`, `trust.*`, `contenu.gerer`, `permissions.grant`, `economie.*`, `analytics.read`, `owner.stats` et `requireStaff(SUPERADMIN)` confirmées sur les méthodes examinées. Les 138 appels ne sont pas encore tous vérifiés individuellement. Les routes de réglages Superadmin exigent explicitement le rôle SUPERADMIN dans le routeur.
 - CI PR #130 : runs 46836783170, 46837254397, 46837821737, 46837985074, 46838781727 et 46839165612 terminés avec succès. Le head `49980b98a023bd1f6ac886e31ad5e3286347fb81` est couvert par le run 46839282826, en cours au dernier contrôle.
 - Prochaine étape : terminer l'audit des services, sauvegardes/restauration, MFA et tests d'accès, puis présenter le diagnostic au propriétaire ; Phase 1 et tout changement structurel attendent la validation explicite.
-=======
+
 # Tâche en cours — TASK-023 / corrections P0 IKA SÔ
 
 - Agent : ChatGPT (session du 2 décembre 2026).
-- Statut : EN COURS — PR #134 maintenue en brouillon.
-- Branche dédiée : fix/p0-security-2026-12-02, base main au commit 5cfc1721dc89a1b87edac05055ace42be6adb60a.
+- Statut actualisé au 03/12/2026 : CORRECTIONS P0 FUSIONNÉES — PR #134 fusionnée par le propriétaire dans `main` le 03/12/2026 à 12:22:03 UTC (commit de fusion `c9fbe42fb85378f72c1b478e2a210b2087142fca`). CI post-fusion push #2842 : succès. Recette réelle et clôture métier/QA non acquises.
+- Branche de développement fusionnée : `fix/p0-security-2026-12-02` ; PR #134 : https://github.com/bkontao-crypto/Ika-so/pull/134. Branche documentaire de synchronisation : `docs/sync-security-status-2026-12-03`.
 - Autorisation : décision explicite du propriétaire du 2 décembre 2026 : Option C pour les comptes Agence, mise à jour du cahier et du suivi, poursuite des corrections déjà autorisées, sans fusion ni déploiement.
 - Règle Option C : le rôle affiché « Agence immobilière » ne suffit pas. La catégorie commerciale AGENCY exige une demande Agence approuvée ET un justificatif accepté/enregistré côté serveur. Tant que l'une des conditions manque, le compte reste « Agence — En attente de vérification » et les fonctions professionnelles AGENCY sont refusées.
 - Périmètre actif : corrections P0 de sécurité déjà autorisées ; cahier des charges et ordonnance ; suivi et registres ; cohérence des états visibles Agence ; tests associés.
@@ -110,4 +125,34 @@ Branche active : `feature/task-019-type-compte`
 - Workflow push #2762 : `npm ci` réussi, `stamp-sw:check` réussi, **885 tests réussis, 0 échec**.
 - Workflow pull_request #2763 : mêmes résultats, **885 tests réussis, 0 échec**.
 - Ce head correspond à la tête de la PR #134 au dernier contrôle ; PR toujours en brouillon, non fusionnée. Aucun déploiement ni changement de production.
+audit/phase-0-staff-routes-2026-12-03
+
+
+## Synchronisation de statut — 03/12/2026 (contrôle GitHub)
+- PR #134 (corrections P0 sécurité / Option C Agence) : **fusionnée** dans `main` le 03/12/2026 à 12:22:03 UTC ; commit de fusion `c9fbe42fb85378f72c1b478e2a210b2087142fca`.
+- CI du commit de fusion : workflow `tests`, run push #2842 (`47104967268`) terminé avec conclusion `success`. Le workflow PR #134 sur son HEAD `c6453a56203b6714e616e62472edb3491fac3174` est également terminé avec succès (run #2840 push et #2841 pull_request). Les métadonnées consultées ne fournissent pas le nombre détaillé de tests exécutés : aucun total n'est affirmé ici.
+- PR #137 (uniformisation des icônes de récupération de mot de passe) : fusionnée dans `main` le 03/12/2026 à 03:16:57 UTC ; commit de fusion `ac44786c61ed71fee3a85ab8eaae0b39254aec99`.
+- Cette synchronisation documentaire ne vaut pas recette navigateur/Android, validation des paramètres Render/MFA, vérification APDP, restauration réelle sur base jetable ni validation juridique du RCCM. La migration 117 reste à vérifier dans l'environnement cible avant toute exécution ; aucune migration réelle ni action Render/Neon n'a été effectuée par cette mise à jour.
+- Les mentions antérieures « PR #134 en brouillon / non fusionnée » dans l'historique ci-dessus décrivent l'état au moment de leur rédaction et sont supersédées par la présente mise à jour.
+
+
+## TASK-024 — Audit approfondi des routes staff (03/12/2026)
+- Branche : `audit/phase-0-staff-routes-2026-12-03` ; PR #140 en brouillon.
+- Inventaire confirmé : 216 endpoints runtime `/staff/*` (95 GET, 90 POST, 29 PUT, 2 DELETE), générés par 215 déclarations statiques ; 91 déclarations ont une garde explicite et 124 délèguent la permission métier au service (139 endpoints runtime dans cette dernière catégorie à cause de la boucle CSV/PDF).
+- Renforcement des tests : cardinalité exacte 216 endpoints runtime et 215 blocs statiques ; toutes les routes sans session doivent retourner 401 sans atteindre un service ; pour les routes dont l'autorisation est dans le service, chaque appel métier identifié avec l'identité de l'acteur doit disposer de sa propre garde (au lieu de la règle précédente « au moins un appel protégé »).
+- Correction de moindre privilège : `GET /staff/accounts` expose nom, téléphone, rang et statut ; il exige désormais le module `users` délégué et le rang ADMIN minimum. Les MODERATOR ne lisent plus le répertoire complet. La route distincte de sanction reste dans le module `moderation` et conserve le contrôle du rang cible.
+- Tests HTTP et service actualisés ; CI du dernier HEAD en cours au dernier contrôle. Aucun merge, déploiement ou accès production.
+- Restent : tests par rôle des 216 endpoints (la couverture actuelle reste ciblée), revue des modules Owner incohérents, MFA/slots historiques et restauration jetable.
+- P0-21 : quatre API GET `/staff/stats/*` qui n'appliquaient que `requireUser` sont désormais soumises à `requireOwnerModule(report)` ; les tests couvrent les refus ADMIN sans délégation et l'accès ADMIN délégué/SUPERADMIN. `POST /staff/stats/weights` reste SUPERADMIN-only.
+- Module `alerts` séparé de `moderation` : accès aux alertes programmées et plans de boost par délégation explicite ; modification des plans globaux réservée au SUPERADMIN. Test HTTP par rôle ajouté.
+- P0-17 corrigé sur branche : `ownerDelegations.accessFor` exige ADMIN ; MODERATOR reçoit 403 sur `/staff/owner/access`, tout en conservant `ownerDelegations.gate` pour les routes de modération hors Owner Center.
+- Option A implémentée côté code : `ROLE_PERMISSIONS.ADMIN` n'hérite plus des permissions `ADMIN_GRANTABLE` ; migration additive 118 + rollback préparés pour retirer les lignes de rôle ADMIN. Aucune migration réelle exécutée.
+- Option A : `ROLE_PERMISSIONS.ADMIN` ne donne plus les permissions administratives sensibles par défaut ; migration 118 et rollback préparés, non exécutés. Tests DB/service adaptés.
+- Audit des routes : 112 déclarations à garde explicite et 103 à contrôle service (215 déclarations statiques / 216 endpoints runtime). PR #140, HEAD `294d8bafb2a1e3d418f20dc005cb3eef3f3caf70`; CI push #2992 en cours, pull_request #2993 en attente.
+- Contrôles ajoutés : audit.read pour le journal, module rules pour lecture des conditions officielles, module alerts distinct, requireTrustAccess pour preuves, filtrage des pièces AGENCE par trust.agency_badge.
+
+- Autorisation EXEC-001 active : corrections réversibles et tests autorisés sur branche dédiée ; aucun merge, déploiement, migration réelle ou accès production.
+- P0-16 traité sur la branche : Owner Center délégué opérationnel avec `analytics.read` pour lectures, `audit.read` pour journal, `contenu.gerer` pour pipeline/campagnes et `moderation.review` pour réclamations/visites/incidents ; module requis au niveau route. Les réglages globaux restent Superadmin-only.
+- Inventaire recalculé après ajout des gardes Owner Center : 112 routes à garde explicite et 103 à contrôle service (215 déclarations / 216 endpoints runtime).
+
 Base historique : `main`

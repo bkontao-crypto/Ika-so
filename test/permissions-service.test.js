@@ -1,5 +1,5 @@
-// BUG-004 (partie 2) : requirePermission (accounts) et son premier branchement dans le service de confiance.
-// Exigence : à rôle égal, requirePermission donne EXACTEMENT les mêmes accès que requireStaff (droits actuels inchangés).
+// Option A : les permissions administratives sensibles ne sont accordées à ADMIN que par octroi explicite.
+// Les permissions de base de modération restent héritées ; les permissions financières et de gouvernance restent SUPERADMIN-only.
 // Fausse base de données : aucun accès réseau ni PostgreSQL.
 import test from "node:test";
 import assert from "node:assert/strict";
@@ -26,30 +26,41 @@ const outcome = async (p) => { try { await p; return "ok"; } catch (e) { return 
 const ROLES = ["USER", "MODERATOR", "ADMIN", "SUPERADMIN"];
 const STATUSES = ["ACTIVE", "RESTRICTED", "BANNED"];
 // Les cinq contrôles migrés dans server/services/trust.js : permission nommée ↔ rang qu'elle remplace.
-const MIGRATED = [
+const ROLE_BASED = [
   ["trust.proof_review", "MODERATOR"],
-  ["trust.agency_badge", "ADMIN"],
-  ["trust.badge_remove", "ADMIN"],
-  ["trust.blacklist", "ADMIN"],
-  ["payments.manage", "SUPERADMIN"], // P0 : rapprochement et remboursements réservés au Superadmin
-  ["analytics.read", "ADMIN"],  // lot 2 : server/services/stats.js
-  ["moderation.review", "MODERATOR"],   // lot 3 : modération, avis, signalements, candidatures d'annonceurs
-  ["moderation.review", undefined],     // lot 3 : requireStaff(userId) sans niveau = MODERATOR
-  ["moderation.restrict", "MODERATOR"], // lot 3 : première garde de setAccountStatus
-  ["contenu.gerer", "ADMIN"],           // lot 4 : partenaires, page d'accueil, mise en avant d'une annonce
-  ["owner.stats", "SUPERADMIN"],        // lot 4 : les 56 statistiques réservées au Superadmin
+  ["moderation.review", "MODERATOR"],
+  ["moderation.review", undefined],
+  ["moderation.restrict", "MODERATOR"],
 ];
 
-test("requirePermission : mêmes accès et mêmes messages que requireStaff, pour chaque rôle et chaque statut de compte", async () => {
-  for (const [permission, minimum] of MIGRATED) {
+const ADMIN_GRANTABLE = [
+  "trust.agency_badge", "trust.badge_remove", "trust.blacklist", "account.ban",
+  "audit.read", "analytics.read", "contenu.gerer",
+];
+
+test("requirePermission : les droits de base suivent le rôle et l'état du compte", async () => {
+  for (const [permission, minimum] of ROLE_BASED) {
     for (const role of ROLES) {
       for (const status of STATUSES) {
         const { acc } = accountsFor({ role, status });
         const before = await outcome(acc.requireStaff("u1", minimum));
         const after = await outcome(acc.requirePermission("u1", permission));
-        assert.equal(after, before, `${permission} / ${role} / ${status}`);
+        if (status === "BANNED") assert.equal(after, "403:Compte bloqué.", `${permission} / ${role} / ${status}`);
+        else if (status === "RESTRICTED") assert.equal(after, "403:Compte restreint : droits de modération suspendus.", `${permission} / ${role} / ${status}`);
+        else assert.equal(after, before, `${permission} / ${role} / ${status}`);
       }
     }
+  }
+});
+
+test("Option A : les permissions administratives sensibles exigent un octroi explicite", async () => {
+  for (const permission of ADMIN_GRANTABLE) {
+    assert.match(await outcome(accountsFor({ role: "ADMIN" }).acc.requirePermission("u1", permission)), /^403:/, permission);
+    assert.equal(await outcome(accountsFor({ role: "ADMIN", grants: [permission] }).acc.requirePermission("u1", permission)), "ok", permission);
+    assert.match(await outcome(accountsFor({ role: "MODERATOR" }).acc.requirePermission("u1", permission)), /^403:/, permission);
+    assert.equal(await outcome(accountsFor({ role: "MODERATOR", grants: [permission] }).acc.requirePermission("u1", permission)), "ok", permission);
+    assert.equal(await outcome(accountsFor({ role: "SUPERADMIN" }).acc.requirePermission("u1", permission)), "ok", permission);
+    assert.match(await outcome(accountsFor({ role: "USER", grants: [permission] }).acc.requirePermission("u1", permission)), /^403:/, permission);
   }
 });
 
@@ -58,7 +69,7 @@ test("requirePermission : refus par défaut (permission inconnue, compte ordinai
   assert.match(await outcome(accountsFor({ role: "USER" }).acc.requirePermission("u1", "trust.proof_review")), /^403:/);
   assert.equal(await outcome(accountsFor({ role: "ADMIN", status: "BANNED" }).acc.requirePermission("u1", "trust.blacklist")), "403:Compte bloqué.");
   assert.match(await outcome(accountsFor({ role: "ADMIN", status: "RESTRICTED" }).acc.requirePermission("u1", "trust.blacklist")), /restreint/);
-  assert.equal(await outcome(accountsFor({ role: "ADMIN" }).acc.requirePermission("u1", "trust.blacklist")), "ok");
+  assert.match(await outcome(accountsFor({ role: "ADMIN" }).acc.requirePermission("u1", "trust.blacklist")), /^403:/);
 });
 
 test("requirePermission : le message dépend du niveau (modération / administrateurs), comme avant", async () => {
@@ -87,9 +98,12 @@ test("requirePermission : un compte ordinaire n'obtient rien d'une ligne de perm
   const { acc, db } = accountsFor({ role: "USER", grants: ["trust.blacklist"] });
   assert.match(await outcome(acc.requirePermission("u1", "trust.blacklist")), /^403:/);
   assert.equal(db.calls.filter((c) => /ika_user_permissions/.test(c.sql)).length, 0);
-  const admin = accountsFor({ role: "ADMIN" });
+  const admin = accountsFor({ role: "ADMIN", grants: ["trust.blacklist"] });
   await admin.acc.requirePermission("u1", "trust.blacklist");
-  assert.equal(admin.db.calls.filter((c) => /ika_user_permissions/.test(c.sql)).length, 0, "droit déjà donné par le rôle : pas de requête");
+  assert.equal(admin.db.calls.filter((c) => /ika_user_permissions/.test(c.sql)).length, 1, "l'ADMIN doit charger son octroi explicite");
+  const adminWithoutGrant = accountsFor({ role: "ADMIN" });
+  assert.match(await outcome(adminWithoutGrant.acc.requirePermission("u1", "trust.blacklist")), /^403:/);
+  assert.equal(adminWithoutGrant.db.calls.filter((c) => /ika_user_permissions/.test(c.sql)).length, 1, "l'absence d'octroi est vérifiée côté base");
 });
 
 test("requirePermission : les permissions expirées sont écartées par la requête", async () => {
@@ -167,4 +181,29 @@ test("confiance : chaque contrôle migré demande la bonne permission nommée", 
   const dbDoc = { query: async (sql) => (/from ika_proofs p/.test(sql) ? [{ id: "p2", kind: "DOCUMENT", status: "PENDING" }] : []), transaction: async (fn) => fn({ query: async () => [] }) };
   await assert.rejects(createTrust({ db: dbDoc }, accounts).decideProof("s1", "p2", { action: "APPROVE" }), stop);
   assert.deepEqual(asked, ["trust.proof_review"], "un document simple reste au niveau modération");
+});
+
+
+test("confiance : les pièces Agence exigent trust.agency_badge, les pièces personnelles restent modérables", async () => {
+  const asked = [];
+  const forbidden = Object.assign(new Error("permission refusée"), { status: 403 });
+  const accounts = {
+    requirePermission: async (_id, permission) => { asked.push(permission); if (permission === "trust.agency_badge") throw forbidden; return {}; },
+    audit: async () => {},
+  };
+  const queries = [];
+  const db = { query: async (sql, args = []) => {
+    queries.push({ sql, args });
+    if (sql.includes("where p.id = $1")) return [{ kind: args[0] === "agency-proof" ? "AGENCE" : "DOCUMENT_FONCIER", file_type: "application/pdf", file_data: "", content: Buffer.from("pdf"), listing_id: null }];
+    return [];
+  } };
+  const trust = createTrust({ db }, accounts);
+  await trust.proofQueue("moderator");
+  await trust.proofHistory("moderator");
+  assert.equal(queries[0].args[0], false, "la file exclut les dossiers Agence");
+  assert.equal(queries[1].args[1], false, "l'historique exclut les dossiers Agence");
+  await assert.rejects(trust.viewProof("moderator", "agency-proof"), forbidden);
+  const personal = await trust.viewProof("moderator", "personal-proof");
+  assert.equal(personal.fileType, "application/pdf");
+  assert.equal(personal.fileData, "data:application/pdf;base64,cGRm");
 });

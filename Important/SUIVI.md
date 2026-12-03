@@ -1,3 +1,15 @@
+audit/phase-0-staff-routes-2026-12-03
+## Mise à jour du 3 décembre 2026 — TASK-024 / audit staff (PR #140)
+- Branche dédiée : audit/phase-0-staff-routes-2026-12-03 ; PR #140 maintenue en brouillon, non fusionnée.
+- Inventaire runtime vérifié par le routeur de test : 216 endpoints /staff/* (95 GET, 90 POST, 29 PUT, 2 DELETE), issus de 215 déclarations statiques.
+- Répartition statique recalculée après la protection de POST /staff/stats/weights : 113 déclarations avec garde explicite et 102 déclarations dont le contrôle métier est dans le service.
+- Filet de tests : les 216 endpoints refusent une requête sans session (401) sans atteindre de service ; les routes sans garde explicite sont contrôlées appel métier par appel métier par analyse statique.
+- Correctifs sur la branche : lecture du répertoire des comptes réservée à ADMIN avec délégation users ou SUPERADMIN ; séparation du contrôle des sanctions dans moderation ; API statistiques soumises au module report ; pondérations explicitement réservées à SUPERADMIN ; modules Owner Center délégués contrôlés par module + permission.
+- Contrôle MFA/slots : les tests PostgreSQL couvrent le refus fail-closed lorsque la clé MFA manque avec obligation active, les deux emplacements Superadmin, le refus du troisième et la protection du dernier titulaire actif. La présence réelle de la clé Render et les comptes de production ne sont pas consultés.
+- CI pull_request #3078 (run 47185084636) sur le HEAD 0d563e6fd3b5eb721ffcac25f3f753ef12c0241f : npm ci réussi, stamp-sw:check réussi, 901 tests réussis, 0 échec, 0 ignoré.
+- Non réalisés : tests HTTP positifs/négatifs exhaustifs pour chaque route et chaque rôle, recette navigateur/Android, contrôle opérationnel Render/Neon, migration 120 réelle, restauration sur instance jetable, validation APDP/juridique.
+- Aucun merge, déploiement, changement de base, migration réelle, lecture de secret ou opération de production.
+
 ## Dépendance de livraison TASK-019 — migrations
 - PR #134 ouverte contient migration 117 et rollback ; PR #138 contient 118 et 119. Ordre requis avant livraison : 117, puis 118, puis 119. Vérifier intégration/rebase de #134 avant fusion de #138. Aucune migration réelle exécutée.
 

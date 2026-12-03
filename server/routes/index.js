@@ -31,6 +31,17 @@ export function buildRoutes({ services, config, limiter, logger, counters, requi
     if (!ok) throw forbidden("Accès refusé à ce module.");
     return userId;
   }
+  // Les modérateurs traitent les pièces personnelles via moderation ; les dossiers Agence relèvent du module trust délégué.
+  async function requireTrustAccess(req) {
+    const userId = requireUser(req);
+    const profile = await services.accounts.requireStaff(userId, "MODERATOR");
+    const module = profile.staff_role === "MODERATOR" ? "moderation" : "trust";
+    const allowed = profile.staff_role === "MODERATOR"
+      ? await services.ownerDelegations.gate(userId, module)
+      : await services.ownerDelegations.canAccess(userId, module);
+    if (!allowed) throw forbidden("Accès refusé à ce module.");
+    return userId;
+  }
 
   const { userCenter, featuredRequests, premiumRequests, starBadge, accounts, listings, moderation, moderationAudit, crm, whatsapp, superadminSettings, trust, engagement, imports, seo, payments, rights, reviews, notifier, geo, advertiserProfiles, analytics, stats, homepageSettings, siteHeader, homeForms, partners, places, ownerCenter, observatory, advertiserCenter, advertiserApplications } = services;
   // Événement d'usage : meilleur effort, jamais bloquant, éteint par défaut (voir services/analytics.js).
@@ -943,9 +954,9 @@ router.get("/listings/:id", async (req, res) => {
   router.post("/me/alerts/:id/extend", async (req, res) => res.json(await services.alerts.extend(requireUser(req), id(req), clean(req.body?.endsOn, 10))));
   router.post("/me/alerts/:id/delete", async (req, res) => res.json(await services.alerts.remove(requireUser(req), id(req))));
   router.get("/me/alerts/:id/history", async (req, res) => res.json(await services.alerts.history(requireUser(req), id(req))));
-  router.get("/staff/alerts", async (req, res) => res.json(await services.alerts.listAll(requireUser(req), { status: clean(req.query?.status, 20) || undefined })));
-  router.post("/staff/alerts/:id/suspend", async (req, res) => res.json(await services.alerts.suspend(requireUser(req), id(req), clean(req.body?.reason, 300), req.body?.suspend !== false)));
-  router.get("/staff/boost-plans", async (req, res) => res.json(await services.alerts.plans(requireUser(req))));
+  router.get("/staff/alerts", async (req, res) => res.json(await services.alerts.listAll(await requireOwnerModule(req, "alerts"), { status: clean(req.query?.status, 20) || undefined })));
+  router.post("/staff/alerts/:id/suspend", async (req, res) => res.json(await services.alerts.suspend(await requireOwnerModule(req, "alerts"), id(req), clean(req.body?.reason, 300), req.body?.suspend !== false)));
+  router.get("/staff/boost-plans", async (req, res) => res.json(await services.alerts.plans(await requireOwnerModule(req, "alerts"))));
   router.put("/staff/boost-plans/:id", async (req, res) => res.json(await services.alerts.savePlan(requireUser(req), id(req), req.body ?? {})));
   router.post("/me/searches/:id/delete", async (req, res) => res.json(await engagement.deleteSearch(requireUser(req), id(req))));
   router.get("/me/notifications", async (req, res) => res.json(await engagement.notifications(requireUser(req))));
@@ -1231,7 +1242,7 @@ router.get("/staff/owner/places", async (req, res) => { res.setHeader("Cache-Con
   router.post("/staff/partner-logo", async (req, res) => res.status(201).json(await partners.uploadLogo(requireUser(req), req.body?.dataUrl)));
 
   router.get("/staff/moderation-audit.pdf", async (req, res) => {
-    await accounts.requireStaff(requireUser(req), "ADMIN");
+    await accounts.requirePermission(requireUser(req), "audit.read");
     const rows = await moderationAudit.list({ targetType: req.query.targetType || undefined, targetId: req.query.targetId || undefined, actorId: req.query.actorId || undefined, limit: 500, offset: 0 });
     res.setHeader("Content-Type", "application/pdf");
     res.setHeader("Content-Disposition", "attachment; filename=audit-moderation.pdf");
@@ -1242,7 +1253,7 @@ router.get("/staff/owner/places", async (req, res) => { res.setHeader("Cache-Con
   router.get("/staff/queue", async (req, res) => res.json(await moderation.queue(await requireOwnerGate(req, "moderation"))));
   // ---------- Journal d'audit de modération (E09) ----------
   router.get("/staff/moderation-audit", async (req, res) => {
-    await accounts.requireStaff(requireUser(req), "ADMIN");
+    await accounts.requirePermission(requireUser(req), "audit.read");
     res.setHeader("Cache-Control", "no-store");
     res.json(await moderationAudit.list({
       targetType: req.query.targetType || undefined,
@@ -1281,18 +1292,18 @@ router.get("/staff/owner/places", async (req, res) => { res.setHeader("Cache-Con
   router.post("/staff/rule-exceptions/:id/revoke", async (req, res) => res.json(await services.ruleExceptions.revoke(await requireOwnerGate(req, "users"), id(req), { reason: clean(req.body?.reason, 300) })));
   // Conditions officielles : lecture pour l'équipe, décision du superadmin seul (contrôle dans le service).
   const whatsappState = () => { const w = config.whatsapp ?? {}; return { token: Boolean(w.token), phoneNumberId: Boolean(w.phoneNumberId), template: Boolean(w.templatePremium), ready: Boolean(w.token && w.phoneNumberId && w.templatePremium) }; };
-  router.get("/staff/rules", async (req, res) => { await accounts.requireStaff(requireUser(req), "ADMIN"); res.setHeader("Cache-Control", "no-store"); res.json({ rules: await services.ruleExceptions.official(), criteria: Object.entries(CRITERIA).map(([code, label]) => ({ code, label })), catalogue: services.ruleExceptions.catalogue, whatsapp: whatsappState() }); });
+  router.get("/staff/rules", async (req, res) => { await requireOwnerModule(req, "rules"); res.setHeader("Cache-Control", "no-store"); res.json({ rules: await services.ruleExceptions.official(), criteria: Object.entries(CRITERIA).map(([code, label]) => ({ code, label })), catalogue: services.ruleExceptions.catalogue, whatsapp: whatsappState() }); });
   router.put("/staff/rules", async (req, res) => {
     const value = req.body?.value ?? req.body;
     if (value?.whatsappDecisionEnabled === true && !whatsappState().ready) throw new AppError(409, "WhatsApp ne peut pas être activé : jeton, identifiant du numéro et modèle de message ne sont pas tous installés sur le serveur.");
     res.json(await services.ruleExceptions.saveOfficial(requireUser(req), value));
   });
-  router.get("/staff/owner/activity/catalog", async (req, res) => res.json(await ownerCenter.catalog(requireUser(req))));
-  router.get("/staff/owner/activity/summary", async (req, res) => res.json(await ownerCenter.summary(requireUser(req), { days: Number(req.query.days) || 7 })));
-  router.get("/staff/owner/activity/connections", async (req, res) => { res.setHeader("Cache-Control", "no-store"); res.json(await ownerCenter.connections(requireUser(req), { days: Number(req.query.days) || 30 })); });
+  router.get("/staff/owner/activity/catalog", async (req, res) => res.json(await ownerCenter.catalog(await requireOwnerModule(req, "activity"))));
+  router.get("/staff/owner/activity/summary", async (req, res) => res.json(await ownerCenter.summary(await requireOwnerModule(req, "activity"), { days: Number(req.query.days) || 7 })));
+  router.get("/staff/owner/activity/connections", async (req, res) => { res.setHeader("Cache-Control", "no-store"); res.json(await ownerCenter.connections(await requireOwnerModule(req, "activity"), { days: Number(req.query.days) || 30 })); });
   for (const format of ["csv", "pdf"]) {
     router.get(`/staff/owner/activity/connections.${format}`, async (req, res) => {
-      const userId = requireUser(req);
+      const userId = await requireOwnerModule(req, "activity");
       limiter.hit(`activity-export:${userId}`, 10, 60 * 60_000);
       const file = await ownerCenter.exportConnections(userId, { days: Number(req.query.days) || 30, format });
       res.setHeader("Content-Type", file.type);
@@ -1301,9 +1312,9 @@ router.get("/staff/owner/places", async (req, res) => { res.setHeader("Cache-Con
       res.send(file.body);
     });
   }
-  router.get("/staff/owner/activity/trace", async (req, res) => res.json(await ownerCenter.trace(requireUser(req), { type: clean(req.query.type, 10), id: clean(req.query.id, 80), before: clean(req.query.before, 40), limit: req.query.limit })));
+  router.get("/staff/owner/activity/trace", async (req, res) => res.json(await ownerCenter.trace(await requireOwnerModule(req, "activity"), { type: clean(req.query.type, 10), id: clean(req.query.id, 80), before: clean(req.query.before, 40), limit: req.query.limit })));
   router.get("/staff/owner/activity/export.pdf", async (req, res) => {
-    const userId = requireUser(req);
+    const userId = await requireOwnerModule(req, "activity");
     limiter.hit(`activity-export:${userId}`, 10, 60 * 60_000);
     const pdf = await ownerCenter.exportPdf(userId, feedQuery(req.query ?? {}));
     res.setHeader("Content-Type", "application/pdf");
@@ -1312,7 +1323,7 @@ router.get("/staff/owner/places", async (req, res) => { res.setHeader("Cache-Con
     res.send(pdf);
   });
   router.get("/staff/owner/activity/export.csv", async (req, res) => {
-    const userId = requireUser(req);
+    const userId = await requireOwnerModule(req, "activity");
     limiter.hit(`activity-export:${userId}`, 10, 60 * 60_000);
     const csv = await ownerCenter.exportCsv(userId, feedQuery(req.query ?? {}));
     res.setHeader("Content-Type", "text/csv; charset=utf-8");
@@ -1398,8 +1409,9 @@ router.get("/staff/owner/places", async (req, res) => { res.setHeader("Cache-Con
   router.get("/staff/owner/observatory", async (req, res) => { res.setHeader("Cache-Control", "no-store"); await requireOwnerModule(req, "observatory"); res.json(await observatory.report({ from: clean(req.query.from, 10), to: clean(req.query.to, 10) })); });
   router.get("/staff/owner/overview", async (req, res) => res.json(await stats.ownerOverview(await requireOwnerModule(req, "overview"))));
   router.get("/staff/owner/crm", async (req, res) => res.json(await stats.crmOverview(await requireOwnerModule(req, "crm"), { limit: Number(req.query.limit) || 50 })));
-  router.get("/staff/owner/report.pdf", async (req, res) => { await requireOwnerModule(req, "report.pdf");
-    const pdf = await stats.reportPdf(requireUser(req));
+  router.get("/staff/owner/report.pdf", async (req, res) => {
+    const staffId = await requireOwnerModule(req, "report.pdf");
+    const pdf = await stats.reportPdf(staffId);
     res.setHeader("Content-Type", "application/pdf");
     res.setHeader("Content-Disposition", "attachment; filename=owner-report.pdf");
     res.send(pdf);
@@ -1442,7 +1454,7 @@ router.get("/staff/owner/places", async (req, res) => { res.setHeader("Cache-Con
   router.get("/staff/owner/trends", async (req, res) => res.json(await stats.trends(await requireOwnerModule(req, "trends"), { days: Number(req.query.days) || 90 })));
   router.get("/staff/owner/charts", async (req, res) => res.json(await stats.chartData(await requireOwnerModule(req, "charts"), { days: Number(req.query.days) || 30 })));
   router.post("/staff/owner/visits/:id/status", async (req, res) => {
-    const out = await stats.updateVisitStatus(requireUser(req), id(req), String(req.body?.status || ""));
+    const out = await stats.updateVisitStatus(await requireOwnerModule(req, "visits"), id(req), String(req.body?.status || ""));
     res.json(out);
   });
   router.get("/me/newsletter", async (req, res) => res.json(await stats.newsletterOptIn(requireUser(req))));
@@ -1451,14 +1463,14 @@ router.get("/staff/owner/places", async (req, res) => { res.setHeader("Cache-Con
   router.post("/me/complaints", async (req, res) => res.status(201).json(await stats.createMyComplaint(requireUser(req), req.body ?? {})));
   router.get("/me/complaints/:id", async (req, res) => res.json(await stats.myComplaintDetail(requireUser(req), id(req))));
   router.post("/me/complaints/:id/comment", async (req, res) => res.json(await stats.addMyComment(requireUser(req), id(req), req.body?.content)));
-  router.get("/staff/owner/complaints/:id", async (req, res) => res.json(await stats.getComplaint(requireUser(req), id(req))));
-  router.post("/staff/owner/complaints/:id/assign", async (req, res) => res.json(await stats.assignComplaint(requireUser(req), id(req), req.body?.assigneeId)));
-  router.post("/staff/owner/complaints/:id/comment", async (req, res) => res.json(await stats.addComplaintComment(requireUser(req), id(req), req.body?.content, req.body?.visible === true)));
-  router.post("/staff/owner/complaints/:id/close", async (req, res) => res.json(await stats.closeComplaint(requireUser(req), id(req))));
-  router.post("/staff/owner/complaints/:id/resolve", async (req, res) => res.json(await stats.resolveComplaint(requireUser(req), id(req), req.body?.resolution)));
-  router.get("/staff/owner/incidents", async (req, res) => res.json(await stats.listIncidents(requireUser(req))));
-  router.post("/staff/owner/incidents", async (req, res) => res.status(201).json(await stats.createIncident(requireUser(req), req.body ?? {})));
-  router.post("/staff/owner/incidents/:id/resolve", async (req, res) => res.json(await stats.resolveIncident(requireUser(req), id(req))));
+  router.get("/staff/owner/complaints/:id", async (req, res) => res.json(await stats.getComplaint(await requireOwnerModule(req, "complaints"), id(req))));
+  router.post("/staff/owner/complaints/:id/assign", async (req, res) => res.json(await stats.assignComplaint(await requireOwnerModule(req, "complaints"), id(req), req.body?.assigneeId)));
+  router.post("/staff/owner/complaints/:id/comment", async (req, res) => res.json(await stats.addComplaintComment(await requireOwnerModule(req, "complaints"), id(req), req.body?.content, req.body?.visible === true)));
+  router.post("/staff/owner/complaints/:id/close", async (req, res) => res.json(await stats.closeComplaint(await requireOwnerModule(req, "complaints"), id(req))));
+  router.post("/staff/owner/complaints/:id/resolve", async (req, res) => res.json(await stats.resolveComplaint(await requireOwnerModule(req, "complaints"), id(req), req.body?.resolution)));
+  router.get("/staff/owner/incidents", async (req, res) => res.json(await stats.listIncidents(await requireOwnerModule(req, "incidents"))));
+  router.post("/staff/owner/incidents", async (req, res) => res.status(201).json(await stats.createIncident(await requireOwnerModule(req, "incidents"), req.body ?? {})));
+  router.post("/staff/owner/incidents/:id/resolve", async (req, res) => res.json(await stats.resolveIncident(await requireOwnerModule(req, "incidents"), id(req))));
   router.get("/staff/owner/complaints", async (req, res) => res.json(await stats.complaintsOverview(await requireOwnerModule(req, "complaints"))));
   router.post("/staff/owner/backup/auto", async (req, res) => res.json(await stats.autoBackupNow(requireUser(req))));
   router.post("/staff/owner/incidents/check", async (req, res) => res.json(await stats.autoCheckIncidentsNow(requireUser(req))));
@@ -1467,55 +1479,56 @@ router.get("/staff/owner/places", async (req, res) => { res.setHeader("Cache-Con
   router.post("/staff/owner/backups", async (req, res) => res.status(201).json(await stats.logBackup(requireUser(req), req.body?.note)));
   router.get("/staff/owner/settings", async (req, res) => res.json(await stats.getSettings(requireUser(req))));
   router.put("/staff/owner/settings", async (req, res) => res.json(await stats.saveSettings(requireUser(req), req.body ?? {})));
-  router.put("/staff/owner/campaigns/:id", async (req, res) => res.json(await stats.updateCampaign(requireUser(req), id(req), req.body ?? {})));
-  router.post("/staff/owner/campaigns/:id/status", async (req, res) => res.json(await stats.setCampaignStatus(requireUser(req), id(req), clean(req.body?.status, 12))));
+  router.put("/staff/owner/campaigns/:id", async (req, res) => res.json(await stats.updateCampaign(await requireOwnerModule(req, "campaigns"), id(req), req.body ?? {})));
+  router.post("/staff/owner/campaigns/:id/status", async (req, res) => res.json(await stats.setCampaignStatus(await requireOwnerModule(req, "campaigns"), id(req), clean(req.body?.status, 12))));
   router.get("/staff/owner/marketing", async (req, res) => res.json(await stats.marketingOverview(await requireOwnerModule(req, "marketing"))));
   router.post("/staff/owner/campaigns", async (req, res) => res.status(201).json(await stats.createCampaign(await requireOwnerModule(req, "campaigns"), req.body ?? {})));
   router.get("/staff/owner/monitoring", async (req, res) => res.json(await stats.advancedMonitoring(await requireOwnerModule(req, "monitoring"))));
   router.get("/staff/owner/health", async (req, res) => res.json(await stats.health(await requireOwnerModule(req, "health"))));
   router.get("/staff/owner/agencies", async (req, res) => res.json(await stats.agenciesOverview(await requireOwnerModule(req, "agencies"))));
   router.get("/staff/owner/listings.csv", async (req, res) => {
-    const csv = await stats.listingsReportCsv(requireUser(req));
+    const csv = await stats.listingsReportCsv(await requireOwnerModule(req, "report"));
     res.setHeader("Content-Type", "text/csv; charset=utf-8");
     res.setHeader("Content-Disposition", "attachment; filename=listings-report.csv");
     res.send(csv);
   });
   router.get("/staff/owner/listings.pdf", async (req, res) => {
-    const pdf = await stats.listingsReportPdf(requireUser(req));
+    const pdf = await stats.listingsReportPdf(await requireOwnerModule(req, "report.pdf"));
     res.setHeader("Content-Type", "application/pdf");
     res.setHeader("Content-Disposition", "attachment; filename=listings-report.pdf");
     res.setHeader("Cache-Control", "no-store");
     res.send(pdf);
   });
   router.get("/staff/owner/export.csv", async (req, res) => {
-    const csv = await stats.ownerExportCsv(requireUser(req));
+    const csv = await stats.ownerExportCsv(await requireOwnerModule(req, "report"));
     res.setHeader("Content-Type", "text/csv; charset=utf-8");
     res.setHeader("Content-Disposition", "attachment; filename=owner-overview.csv");
     res.send(csv);
   });
   router.get("/staff/stats/overview", async (req, res) => {
     const q = req.query ?? {};
-    res.json(await stats.overview(requireUser(req), { days: Number(q.days), from: clean(q.from, 10) || undefined, to: clean(q.to, 10) || undefined }));
+    res.json(await stats.overview(await requireOwnerModule(req, "report"), { days: Number(q.days), from: clean(q.from, 10) || undefined, to: clean(q.to, 10) || undefined }));
   });
   router.get("/staff/stats/rankings", async (req, res) => {
     const q = req.query ?? {};
-    res.json(await stats.rankings(requireUser(req), { days: Number(q.days), from: clean(q.from, 10) || undefined, to: clean(q.to, 10) || undefined }));
+    res.json(await stats.rankings(await requireOwnerModule(req, "report"), { days: Number(q.days), from: clean(q.from, 10) || undefined, to: clean(q.to, 10) || undefined }));
   });
   router.get("/staff/stats/advertisers/:id", async (req, res) => {
     const q = req.query ?? {};
-    res.json(await stats.advertiserSheet(requireUser(req), id(req), { days: Number(q.days), from: clean(q.from, 10) || undefined, to: clean(q.to, 10) || undefined }));
+    res.json(await stats.advertiserSheet(await requireOwnerModule(req, "report"), id(req), { days: Number(q.days), from: clean(q.from, 10) || undefined, to: clean(q.to, 10) || undefined }));
   });
   router.get("/staff/stats/compare", async (req, res) => {
     const q = req.query ?? {};
-    res.json(await stats.compareAdvertisers(requireUser(req), clean(q.a, 80), clean(q.b, 80), { days: Number(q.days), from: clean(q.from, 10) || undefined, to: clean(q.to, 10) || undefined }));
+    res.json(await stats.compareAdvertisers(await requireOwnerModule(req, "report"), clean(q.a, 80), clean(q.b, 80), { days: Number(q.days), from: clean(q.from, 10) || undefined, to: clean(q.to, 10) || undefined }));
   });
   router.post("/staff/stats/weights", async (req, res) => {
     const userId = requireUser(req);
+    await accounts.requirePermission(userId, "owner.stats");
     limiter.hit(`weights:${userId}`, 20, 60 * 60_000);
     const b = req.body ?? {};
     res.json(await stats.setWeights(userId, { view: b.view, favorite: b.favorite, contactClick: b.contactClick, reason: clean(b.reason, 300) }));
   });
-  router.get("/staff/accounts", async (req, res) => res.json(await moderation.listAccounts(await requireOwnerGate(req, "moderation"))));
+  router.get("/staff/accounts", async (req, res) => { res.setHeader("Cache-Control", "no-store"); res.json(await moderation.listAccounts(await requireOwnerModule(req, "users"))); });
 
   router.post("/staff/listings/:id/decision", async (req, res) => {
     const staffId = await requireOwnerGate(req, "moderation");
@@ -1539,7 +1552,7 @@ router.get("/staff/owner/places", async (req, res) => { res.setHeader("Cache-Con
     res.json(out);
   });
   router.post("/staff/comments/:id/hide", async (req, res) => {
-    const staffId = requireUser(req);
+    const staffId = await requireOwnerGate(req, "moderation");
     const out = await moderation.hideComment(staffId, id(req));
     track(req, "comment_deleted", { userId: staffId, listingId: out.listingId });
     await moderationAudit.log(staffId, { action: "comment_hide", targetType: "comment", targetId: id(req), details: { listingId: out.listingId } }).catch(() => {});
@@ -1563,14 +1576,14 @@ router.get("/staff/owner/places", async (req, res) => { res.setHeader("Cache-Con
   });
 
   router.get("/staff/trust", async (req, res) => {
-    const staffId = requireUser(req);
+    const staffId = await requireTrustAccess(req);
     const [proofs, alerts, commentReports, userReports, reviewReports] = await Promise.all([trust.proofQueue(staffId), trust.alertsOpen(staffId), trust.commentReportsOpen(staffId), engagement.userReportsOpen(staffId), reviews.reportsOpen(staffId)]);
     res.json({ proofs, alerts, commentReports, userReports, reviewReports });
   });
-  router.get("/staff/proofs/history", async (req, res) => { res.setHeader("Cache-Control", "no-store"); res.json(await trust.proofHistory(await requireOwnerGate(req, "trust"), { status: clean(req.query.status, 10) })); });
-  router.get("/staff/proofs/:id/file", async (req, res) => res.json(await trust.viewProof(await requireOwnerGate(req, "trust"), id(req))));
+  router.get("/staff/proofs/history", async (req, res) => { res.setHeader("Cache-Control", "no-store"); res.json(await trust.proofHistory(await requireTrustAccess(req), { status: clean(req.query.status, 10) })); });
+  router.get("/staff/proofs/:id/file", async (req, res) => res.json(await trust.viewProof(await requireTrustAccess(req), id(req))));
   router.post("/staff/proofs/:id/decision", async (req, res) => {
-    const staffId = await requireOwnerGate(req, "trust");
+    const staffId = await requireTrustAccess(req);
     const action = clean(req.body?.action);
     const note = clean(req.body?.note, 500);
     const out = await trust.decideProof(staffId, id(req), { action, note, agencyName: clean(req.body?.agencyName, 120) });
@@ -1584,7 +1597,7 @@ router.get("/staff/owner/places", async (req, res) => { res.setHeader("Cache-Con
     res.json({ ok: true });
   });
   router.post("/staff/badges/revoke", async (req, res) => {
-    const staffId = requireUser(req);
+    const staffId = await requireOwnerModule(req, "trust");
     const listingId = clean(req.body?.listingId, 80);
     const userId = clean(req.body?.userId, 80);
     const reason = clean(req.body?.reason, 500);
@@ -1597,10 +1610,10 @@ router.get("/staff/owner/places", async (req, res) => { res.setHeader("Cache-Con
     }).catch(() => {});
     res.json(out);
   });
-  router.post("/staff/alerts/:id/close", async (req, res) => res.json(await trust.closeAlert(requireUser(req), id(req))));
-  router.post("/staff/profiles/:id/images", async (req, res) => res.json(await advertiserProfiles.setImagesHidden(requireUser(req), id(req), req.body?.hidden !== false, clean(req.body?.reason, 300))));
-  router.post("/staff/user-reports/:id/dismiss", async (req, res) => res.json(await engagement.dismissUserReports(requireUser(req), id(req))));
-  router.post("/staff/comments/:id/dismiss-reports", async (req, res) => res.json(await trust.dismissCommentReports(requireUser(req), id(req))));
+  router.post("/staff/alerts/:id/close", async (req, res) => res.json(await trust.closeAlert(await requireOwnerGate(req, "moderation"), id(req))));
+  router.post("/staff/profiles/:id/images", async (req, res) => res.json(await advertiserProfiles.setImagesHidden(await requireOwnerGate(req, "moderation"), id(req), req.body?.hidden !== false, clean(req.body?.reason, 300))));
+  router.post("/staff/user-reports/:id/dismiss", async (req, res) => res.json(await engagement.dismissUserReports(await requireOwnerGate(req, "moderation"), id(req))));
+  router.post("/staff/comments/:id/dismiss-reports", async (req, res) => res.json(await trust.dismissCommentReports(await requireOwnerGate(req, "moderation"), id(req))));
   router.get("/staff/blacklist", async (req, res) => res.json(await trust.blacklistList(await requireOwnerModule(req, "trust"))));
   router.post("/staff/blacklist", async (req, res) =>
     res.status(201).json(await trust.blacklistAdd(await requireOwnerModule(req, "trust"), { kind: clean(req.body?.kind), value: clean(req.body?.value, 254), reason: clean(req.body?.reason, 300) })));

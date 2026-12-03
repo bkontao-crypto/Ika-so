@@ -15,20 +15,24 @@ function setup(roles, delegations = {}) {
     },
   };
   const accounts = {
-    async requireStaff(userId) {
+    async requireStaff(userId, minimum = "MODERATOR") {
       const staff_role = roles[userId];
       if (!staff_role) throw new Error("Compte de test inconnu");
+      const rank = { USER: 0, MODERATOR: 1, ADMIN: 2, SUPERADMIN: 3 };
+      if ((rank[staff_role] ?? -1) < (rank[minimum] ?? 99)) {
+        const error = new Error("Accès réservé au personnel autorisé.");
+        error.status = 403;
+        throw error;
+      }
       return { staff_role };
     },
   };
   return createOwnerDelegations({ db, accounts });
 }
 
-test("MODERATOR : accès au module de modération et aucun autre module Owner", async () => {
+test("MODERATOR : aucun accès au shell Owner Center, mais conserve la garde de modération", async () => {
   const service = setup({ modo: "MODERATOR" });
-  assert.deepEqual(await service.accessFor("modo"), {
-    role: "MODERATOR", all: false, modules: ["moderation"],
-  });
+  await assert.rejects(service.accessFor("modo"), (error) => error.status === 403);
   assert.equal(await service.canAccess("modo", "moderation"), true);
   assert.equal(await service.canAccess("modo", "users"), false);
   assert.equal(await service.canAccess("modo", "payments"), false);

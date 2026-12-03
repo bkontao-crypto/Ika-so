@@ -178,19 +178,21 @@ test("suivi d'erreurs : envoi POST en JSON, et une panne du service ne fait jama
 });
 
 // --- permissions --------------------------------------------------------------------------------
-test("permissions : la matrice est figée et hiérarchique (MODERATOR ⊂ ADMIN ⊂ SUPERADMIN)", () => {
+test("permissions : ADMIN hérite seulement des permissions de modération ; SUPERADMIN conserve tous les droits", () => {
   assert.ok(Object.isFrozen(ROLE_PERMISSIONS));
   assert.ok(Object.isFrozen(ROLE_PERMISSIONS.ADMIN));
-  for (const p of ROLE_PERMISSIONS.MODERATOR) assert.ok(ROLE_PERMISSIONS.ADMIN.includes(p));
+  assert.deepEqual([...ROLE_PERMISSIONS.ADMIN], [...ROLE_PERMISSIONS.MODERATOR]);
   for (const p of ROLE_PERMISSIONS.ADMIN) assert.ok(ROLE_PERMISSIONS.SUPERADMIN.includes(p));
   assert.ok(ROLE_PERMISSIONS.SUPERADMIN.length > ROLE_PERMISSIONS.ADMIN.length);
-  assert.ok(ROLE_PERMISSIONS.ADMIN.length > ROLE_PERMISSIONS.MODERATOR.length);
 });
 
 test("permissions : refus par défaut selon le rôle", () => {
   assert.equal(can("MODERATOR", "moderation.review"), true);
   assert.equal(can("MODERATOR", "account.ban"), false);
-  assert.equal(can("ADMIN", "account.ban"), true);
+  assert.equal(can("ADMIN", "account.ban"), false);
+  assert.equal(can("ADMIN", "account.ban", ["account.ban"]), true);
+  assert.equal(can("ADMIN", "analytics.read"), false);
+  assert.equal(can("ADMIN", "analytics.read", ["analytics.read"]), true);
   assert.equal(can("ADMIN", "premium.decide"), false);
   assert.equal(can("SUPERADMIN", "premium.decide"), true);
   assert.equal(can("MODERATOR", "permission.inexistante"), false);

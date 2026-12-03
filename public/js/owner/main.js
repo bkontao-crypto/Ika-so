@@ -56,7 +56,7 @@ let badges = {}; let alerts = []; let me = null;
 // Accès : le serveur renvoie les modules attribués (SUPERADMIN : tous ; ADMIN : délégués par le propriétaire, DEC-003).
 let access = { all: false, modules: [] };
 // Correspondance entre une entrée du menu et le module délégable. Sans correspondance : réservé au SUPERADMIN.
-const MODULE_OF = { overview: "overview", activity: "activity", listings: "moderation", discover: "moderation", alerts: "moderation", agencies: "agencies", trust: "trust", complaints: "complaints",
+const MODULE_OF = { overview: "overview", activity: "activity", listings: "moderation", discover: "moderation", alerts: "alerts", rules: "rules", agencies: "agencies", trust: "trust", complaints: "complaints",
   subscriptions: "subscriptions", crm: "crm", marketing: "marketing", regions: "regions", reports: "report", monitoring: "monitoring", charts: "charts", health: "health", "premium-funnel": "premium-funnel", stats: "report", users: "users", payments: "payments", "star-settings": "trust", "star-requests": "trust", transactions: "trust" };
 const allowed = (id) => id === "requests" || access.all || (MODULE_OF[id] !== undefined && access.modules.includes(MODULE_OF[id]));
 const firstAllowed = () => FLAT.find((m) => allowed(m.id))?.id ?? "overview";

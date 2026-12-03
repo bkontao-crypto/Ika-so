@@ -32,6 +32,7 @@
 Statuts autorisés : `À FAIRE`, `À PROPOSER`, `EN ATTENTE D'AUTORISATION`, `EN COURS`, `EN PAUSE`, `EN RELAIS`, `EN REVUE`, `EN ATTENTE D'APPROBATION`, `FUSIONNÉE`, `VÉRIFIÉE`, `BLOQUÉE`, `ABANDONNÉE` (définitions dans `00_START_HERE.md`).
 
 | TASK-021 | Centre de contrôle Superadmin : activation hybride des modules (commande principale, configuration automatique, assistant guidé conditionnel) | `EN COURS — CADRAGE DOCUMENTAIRE` | Mise à jour du suivi et formalisation autorisées par le propriétaire le 2026-12-02 ; code, SQL, configuration, activation commerciale, fusion et déploiement non autorisés | Branche `docs/task-021-centre-superadmin-hybride` ; PR non créée | `AI_CONTROL/03_TASKS/TASK-021_CENTRE_SUPERADMIN_HYBRIDE.md`. Décision C étudiée et consignée. Cartographie statique détaillée consignée : nature et dépendances des 15 interrupteurs ; distinction entre modules, règles métier, sécurité, analytique, consentement et canaux externes ; 10 éléments sans interrupteur et 2 familles de réglages sans effet complet ; risques identifiés sur la vérification des fournisseurs et les réglages doublonnés. Six familles validées par le propriétaire le 2026-12-02 (Comptes et accès ; Annonces et communauté ; Services et notifications ; Vérification et confiance ; Finances et offres ; Pilotage et sécurité). Exigence complémentaire : un seul emplacement canonique par interrupteur, aucune commande dupliquée, réglages détaillés conservés dans leur écran métier de référence, fiche d'instruction complète par module et assistance guidée transversale sans duplication. La maquette doit inclure une matrice interrupteur/famille/écran canonique/dépendances/fiche, et auditer les doublons existants CRM/Premium avant tout déplacement. Comparaison réalisée avec la navigation Owner (8 groupes, environ 50 entrées) et `Important/SPECIFICATION_SUPERADMIN.md` §5 : les six familles proposées sont une vue du Centre des activations uniquement, sans remplacement du menu ni des pages métier. Maquette fonctionnelle documentaire préparée (écran d'accueil, fiche service, états, assistant guidé conditionnel, confirmation de désactivation). Organisation en six familles validée par le propriétaire le 2026-12-02 ; exigence de non-duplication et fiche d'instruction complète par module ajoutées. En attente de la maquette consolidée et de l'inventaire final des emplacements canoniques avant toute demande d'autorisation de développement. Aucun code modifié, aucun test exécuté, aucune donnée de production consultée |
+| TASK-024 | Audit approfondi des 216 endpoints staff, cohérence des permissions et tests HTTP | EN COURS — CI 901/901 réussie ; couverture HTTP exhaustive et recettes externes restantes | EXEC-001 : corrections réversibles et tests sur branche dédiée autorisés ; fusion, déploiement, migration réelle et accès production exclus | Branche audit/phase-0-staff-routes-2026-12-03, PR #140 brouillon | Rapport AI_CONTROL/08_REPORTS/2026-12-03_AUDIT_ROUTES_STAFF.md ; 216 endpoints runtime / 215 déclarations ; 113 gardes explicites / 102 gardes service ; CI #3078, run 47185084636, HEAD 0d563e6fd3b5eb721ffcac25f3f753ef12c0241f ; migration 118 préparée non exécutée. |
 ## Agents
 | Agent | État | Tâche | Dernière activité connue |
 |---|---|---|---|
@@ -111,3 +112,57 @@ Source : `ETAT_REPRISE_AGENT.md`, section 3 (points ouverts de la Phase 4, de la
 - Commit `c528bad3f85f9e4cb749c7992699080eaa56162a` : push #2762 et pull_request #2763 réussis.
 - `npm ci` et `npm run stamp-sw:check` réussis ; **885 tests passés, 0 échec** sur chaque workflow.
 - P0-05 Option C : tests ciblés passent ; P0-19 : couverture HTTP ciblée passe. La matrice exhaustive de 215 routes, la recette navigateur/Android et les autres points P0 ouverts ne sont pas clos.
+
+
+## Synchronisation du registre — 03/12/2026
+- **PR #134 — corrections P0 sécurité et règle Agence Option C : FUSIONNÉE** dans `main` le 03/12/2026 à 12:22:03 UTC, commit `c9fbe42fb85378f72c1b478e2a210b2087142fca`. CI post-fusion push #2842 : succès. La fusion a été réalisée depuis GitHub par le propriétaire, pas par cette intervention.
+- **PR #137 — icônes de récupération de mot de passe : FUSIONNÉE** le 03/12/2026 à 03:16:57 UTC, commit `ac44786c61ed71fee3a85ab8eaae0b39254aec99`.
+- La fusion des correctifs P0 ne clôt pas les recettes restantes : matrice exhaustive des 215 routes staff, revue des Superadmin historiques, contrôle opérationnel de MFA_ENCRYPTION_KEY, restauration réelle sur instance jetable, recette navigateur/Android, validation APDP/juridique et vérification de la migration 117 en environnement cible. Aucun de ces points n'est déclaré validé par la seule réussite CI.
+- Les statuts plus anciens indiquant PR #134 « en brouillon » ou « non fusionnée » sont historiques et supersédés par cette entrée datée.
+
+
+## 03/12/2026 — Poursuite audit des 216 endpoints staff
+- Corrections P0 antérieures : PR #134 fusionnée, CI post-fusion réussie.
+- Branche active `audit/phase-0-staff-routes-2026-12-03`, PR #140 en brouillon.
+- Inventaire : 216 endpoints runtime, 215 déclarations statiques (la boucle CSV/PDF d'export des connexions crée deux GET). CI #2857 a d'abord échoué car le test attendait 215 endpoints ; le test a été corrigé à 216 runtime / 215 blocs statiques, nouvelle CI attendue.
+- Travail réalisé : test statique/dynamique exigeant exactement 216 endpoints ; vérification renforcée des gardes des services pour les routes sans garde explicite ; lecture du répertoire de comptes réservée à ADMIN délégué `users`/SUPERADMIN, avec sanction de compte conservée dans le module `moderation`.
+- Tests HTTP par rôles et test service ajoutés/actualisés ; CI à confirmer.
+- Suite : analyser les 138 services appelés individuellement, cartographier les 77 gardes explicites par rôle et tester les modules Owner dont la délégation affichée ne correspond pas aux permissions effectives.
+
+
+## 03/12/2026 — P0-21 : contrôle des API statistiques
+- Les API GET `/staff/stats/*` autorisaient auparavant tout ADMIN possédant `analytics.read` sans vérifier la délégation `report`, contrairement à la navigation UI. Correction préparée : `requireOwnerModule(report)` sur les quatre GET (overview, rankings, advertisers, compare).
+- Tests HTTP : USER/MODERATOR/ADMIN sans délégation refusés ; ADMIN avec module report et SUPERADMIN autorisés. Les pondérations restent réservées au SUPERADMIN.
+- Reclassification : 81 gardes explicites et 134 gardes service, sur 215 déclarations statiques / 216 endpoints runtime.
+
+
+## 03/12/2026 — Sécurisation des alertes programmées
+- Trois endpoints (`GET /staff/alerts`, `POST /staff/alerts/:id/suspend`, `GET /staff/boost-plans`) autorisaient tout ADMIN par rang sans délégation. Module `alerts` distinct ajouté et exigé côté serveur ; la page UI ne dépend plus de `moderation`.
+- `PUT /staff/boost-plans/:id` reste SUPERADMIN-only. Tests HTTP ajoutés pour vérifier ADMIN avec/sans `alerts`, MODERATOR et SUPERADMIN.
+- Classification : 84 routes à garde explicite, 131 à garde service.
+
+
+## 03/12/2026 — EXEC-001 / Option A en application
+- Le propriétaire a autorisé l'exécution autonome des corrections réversibles sur branche dédiée ; aucun merge, déploiement ou accès production n'est autorisé.
+- ADMIN ne reçoit plus implicitement `trust.agency_badge`, `trust.badge_remove`, `trust.blacklist`, `account.ban`, `audit.read`, `analytics.read` et `contenu.gerer` ; ces permissions sont accordables individuellement par SUPERADMIN. Migration 118 + rollback préparés, jamais exécutés en réel.
+- MODERATOR est refusé sur `/staff/owner/access`, mais conserve les routes du module `moderation`.
+- Modules staff dédiés ajoutés : `alerts` et `rules` ; la lecture des règles est délégable, leur modification reste SUPERADMIN-only.
+
+
+## 03/12/2026 — sécurisation Option A et contrôle staff
+- ADMIN n'hérite plus des permissions administratives sensibles ; chaque octroi doit être explicite. Migration 118 et rollback préparés, non exécutés.
+- Journal d'audit protégé par `audit.read`; lecture des règles par module `rules`; alertes programmées par module `alerts` distinct de `moderation`.
+- MODERATOR n'accède pas au shell Owner Center mais conserve les routes moderation prévues ; `requireTrustAccess` différencie Moderator et Admin pour les preuves. Les dossiers AGENCE sont filtrés sans `trust.agency_badge`.
+- Les actions de modération (commentaires, signalements, images, alertes) sont désormais sous le module moderation ; badge/blacklist sous trust.
+- Inventaire Phase 0 : 91 gardes explicites + 124 gardes service ; 215 déclarations statiques / 216 endpoints runtime.
+
+- P0-16 : alignement des modules Owner Center délégués avec `analytics.read`, `audit.read`, `contenu.gerer` et `moderation.review`, en complément du module. Réglages globaux, finance, sécurité et restauration restent Superadmin-only.
+- Classification actuelle après correction : 112 gardes explicites + 103 contrôles de service.
+
+
+## TASK-024 — Audit approfondi des routes staff (03/12/2026)
+- CI #3078, run 47185084636, sur HEAD 0d563e6fd3b5eb721ffcac25f3f753ef12c0241f : 901/901 tests réussis, 0 ignoré ; npm ci et stamp-sw:check réussis.
+- Répartition statique : 113 gardes explicites + 102 contrôles au niveau service = 215 déclarations ; 216 endpoints runtime.
+- Le test HTTP de pondérations vérifie que la route passe sans erreur jusqu'au service ; le faux limiteur de test expose maintenant hit(), comme le contrat réel.
+- PR #140 reste en brouillon. Aucune fusion, migration réelle, opération Render/Neon, déploiement ou recette de production.
+- Restent : matrice HTTP exhaustive par rôle/permission, recette navigateur/Android, contrôle opérationnel MFA sans lire le secret, migration 118 en environnement cible après autorisation, restauration jetable et validations APDP/juridiques.

@@ -9,7 +9,7 @@ const { createRequestsHub } = await import("../server/services/requests-hub.js")
 
 const RANK = { USER: 0, MODERATOR: 1, ADMIN: 2, SUPERADMIN: 3 };
 
-function harness({ roles, delegations = {} }) {
+function harness({ roles, delegations = {}, permissions = {} }) {
   const reached = [];
   const notifications = [];
   const accounts = {
@@ -22,7 +22,10 @@ function harness({ roles, delegations = {} }) {
     },
     async requirePermission(userId, permission) {
       const role = roles[userId] ?? "USER";
-      if (["moderation.review", "moderation.restrict"].includes(permission) && ["MODERATOR", "ADMIN", "SUPERADMIN"].includes(role)) {
+      if (["moderation.review", "moderation.restrict", "trust.proof_review"].includes(permission) && ["MODERATOR", "ADMIN", "SUPERADMIN"].includes(role)) {
+        return { user_id: userId, staff_role: role, permission };
+      }
+      if (["analytics.read", "audit.read", "trust.agency_badge", "trust.badge_remove", "trust.blacklist", "account.ban", "contenu.gerer"].includes(permission) && (role === "SUPERADMIN" || (["MODERATOR", "ADMIN"].includes(role) && (permissions[userId] ?? []).includes(permission)))) {
         return { user_id: userId, staff_role: role, permission };
       }
       if (role !== "SUPERADMIN") {
@@ -36,6 +39,10 @@ function harness({ roles, delegations = {} }) {
       if (sql.includes("select 1 from ika_owner_delegations")) {
         const [userId, module] = params;
         return (delegations[userId] ?? []).includes(module) ? [{ ok: 1 }] : [];
+      }
+      if (sql.includes("select module from ika_owner_delegations")) {
+        const [userId] = params;
+        return (delegations[userId] ?? []).map((module) => ({ module }));
       }
       if (sql.includes("select user_id, staff_role from ika_profiles")) {
         return Object.entries(roles).filter(([, role]) => role !== "USER")
@@ -85,7 +92,7 @@ function harness({ roles, delegations = {} }) {
     },
     moderation: {
       async listAccounts(userId) {
-        await accounts.requirePermission(userId, "moderation.review");
+        await accounts.requireStaff(userId, "ADMIN");
         reached.push("accounts-list:" + userId);
         return [];
       },
@@ -94,8 +101,76 @@ function harness({ roles, delegations = {} }) {
         reached.push("account-status:" + userId);
         return { ok: true };
       },
+      async hideComment(userId) { await accounts.requirePermission(userId, "moderation.review"); reached.push("comment-hide:" + userId); return { listingId: null }; },
+      async dismissReport(userId) { await accounts.requirePermission(userId, "moderation.review"); reached.push("report-dismiss:" + userId); return {}; },
     },
-    moderationAudit: { async log() {} },
+    trust: {
+      async proofQueue(userId) { await accounts.requirePermission(userId, "trust.proof_review"); reached.push("proof-queue:" + userId); return []; },
+      async proofHistory(userId) { await accounts.requirePermission(userId, "trust.proof_review"); reached.push("proof-history:" + userId); return []; },
+      async viewProof(userId) { await accounts.requirePermission(userId, "trust.proof_review"); reached.push("proof-view:" + userId); return {}; },
+      async decideProof(userId) { await accounts.requirePermission(userId, "trust.proof_review"); reached.push("proof-decision:" + userId); return {}; },
+      async alertsOpen(userId) { await accounts.requirePermission(userId, "moderation.review"); reached.push("trust-alerts:" + userId); return []; },
+      async closeAlert(userId) { await accounts.requirePermission(userId, "moderation.review"); reached.push("trust-alert-close:" + userId); return {}; },
+      async commentReportsOpen(userId) { await accounts.requirePermission(userId, "moderation.review"); reached.push("comment-reports:" + userId); return []; },
+      async dismissCommentReports(userId) { await accounts.requirePermission(userId, "moderation.review"); reached.push("comment-reports-dismiss:" + userId); return {}; },
+      async blacklistList(userId) { await accounts.requirePermission(userId, "trust.blacklist"); reached.push("blacklist:" + userId); return []; },
+      async revokeBadge(userId) { await accounts.requirePermission(userId, "trust.badge_remove"); reached.push("badge-revoke:" + userId); return {}; },
+    },
+    engagement: {
+      async userReportsOpen(userId) { await accounts.requirePermission(userId, "moderation.review"); reached.push("user-reports:" + userId); return []; },
+      async dismissUserReports(userId) { await accounts.requirePermission(userId, "moderation.review"); reached.push("user-report-dismiss:" + userId); return {}; },
+    },
+    reviews: { async reportsOpen(userId) { await accounts.requirePermission(userId, "moderation.review"); reached.push("review-reports:" + userId); return []; } },
+    advertiserProfiles: { async setImagesHidden(userId) { await accounts.requirePermission(userId, "moderation.review"); reached.push("profile-images:" + userId); return {}; } },
+    ruleExceptions: {
+      async official() { return { alertsEnabled: true }; },
+      catalogue: {},
+      async saveOfficial(userId) { await accounts.requireStaff(userId, "SUPERADMIN"); reached.push("rules-save:" + userId); return {}; },
+    },
+    alerts: {
+      async listAll(userId) { await accounts.requireStaff(userId, "ADMIN"); reached.push("alerts-list:" + userId); return []; },
+      async suspend(userId) { await accounts.requireStaff(userId, "ADMIN"); reached.push("alerts-suspend:" + userId); return { ok: true }; },
+      async plans(userId) { await accounts.requireStaff(userId, "ADMIN"); reached.push("alerts-plans:" + userId); return []; },
+      async savePlan(userId) { await accounts.requireStaff(userId, "SUPERADMIN"); reached.push("alerts-save-plan:" + userId); return { ok: true }; },
+    },
+    ownerCenter: {
+      async dashboard(userId) { await accounts.requirePermission(userId, "analytics.read"); reached.push("owner-dashboard:" + userId); return { operations: { events: [] } }; },
+      async feed(userId) { await accounts.requirePermission(userId, "audit.read"); reached.push("owner-feed:" + userId); return { events: [] }; },
+      async catalog(userId) { await accounts.requirePermission(userId, "audit.read"); return []; },
+      async summary(userId) { await accounts.requirePermission(userId, "audit.read"); return {}; },
+      async connections(userId) { await accounts.requirePermission(userId, "audit.read"); return {}; },
+      async trace(userId) { await accounts.requirePermission(userId, "audit.read"); return {}; },
+      async exportCsv(userId) { await accounts.requirePermission(userId, "audit.read"); return { body: "csv" }; },
+      async exportPdf(userId) { await accounts.requirePermission(userId, "audit.read"); return { body: Buffer.from("pdf") }; },
+      async exportConnections(userId) { await accounts.requirePermission(userId, "audit.read"); return { body: Buffer.from("csv") }; },
+    },
+    stats: {
+      async setWeights(userId) { await accounts.requirePermission(userId, "owner.stats"); reached.push("stats-weights:" + userId); return {}; },
+      async overview(userId) { await accounts.requirePermission(userId, "analytics.read"); reached.push("stats-overview:" + userId); return {}; },
+      async rankings(userId) { await accounts.requirePermission(userId, "analytics.read"); reached.push("stats-rankings:" + userId); return {}; },
+      async advertiserSheet(userId) { await accounts.requirePermission(userId, "analytics.read"); reached.push("stats-advertiser:" + userId); return {}; },
+      async compareAdvertisers(userId) { await accounts.requirePermission(userId, "analytics.read"); reached.push("stats-compare:" + userId); return {}; },
+      async createPipelineItem(userId) { await accounts.requirePermission(userId, "contenu.gerer"); reached.push("pipeline-create:" + userId); return {}; },
+      async updatePipelineStage(userId) { await accounts.requirePermission(userId, "contenu.gerer"); reached.push("pipeline-stage:" + userId); return {}; },
+      async createCampaign(userId) { await accounts.requirePermission(userId, "contenu.gerer"); reached.push("campaign-create:" + userId); return {}; },
+      async updateCampaign(userId) { await accounts.requirePermission(userId, "contenu.gerer"); reached.push("campaign-update:" + userId); return {}; },
+      async setCampaignStatus(userId) { await accounts.requirePermission(userId, "contenu.gerer"); reached.push("campaign-status:" + userId); return {}; },
+      async getComplaint(userId) { await accounts.requirePermission(userId, "moderation.review"); reached.push("complaint-read:" + userId); return {}; },
+      async assignComplaint(userId) { await accounts.requirePermission(userId, "moderation.review"); reached.push("complaint-assign:" + userId); return {}; },
+      async addComplaintComment(userId) { await accounts.requirePermission(userId, "moderation.review"); reached.push("complaint-comment:" + userId); return {}; },
+      async closeComplaint(userId) { await accounts.requirePermission(userId, "moderation.review"); reached.push("complaint-close:" + userId); return {}; },
+      async resolveComplaint(userId) { await accounts.requirePermission(userId, "moderation.review"); reached.push("complaint-resolve:" + userId); return {}; },
+      async listIncidents(userId) { await accounts.requirePermission(userId, "analytics.read"); return []; },
+      async createIncident(userId) { await accounts.requirePermission(userId, "moderation.review"); return {}; },
+      async resolveIncident(userId) { await accounts.requirePermission(userId, "moderation.review"); return {}; },
+      async updateVisitStatus(userId) { await accounts.requirePermission(userId, "moderation.review"); return {}; },
+      async reportPdf(userId) { await accounts.requirePermission(userId, "analytics.read"); return { body: Buffer.from("pdf") }; },
+      async fullReport(userId) { await accounts.requirePermission(userId, "analytics.read"); return {}; },
+      async listingsReportCsv(userId) { await accounts.requirePermission(userId, "analytics.read"); return { body: "csv" }; },
+      async listingsReportPdf(userId) { await accounts.requirePermission(userId, "analytics.read"); return { body: Buffer.from("pdf") }; },
+      async ownerExportCsv(userId) { await accounts.requirePermission(userId, "analytics.read"); return { body: "csv" }; },
+    },
+    moderationAudit: { async log() {}, async list() { reached.push("audit-list"); return []; } },
     discover: { async dismissAccountReports() {} },
   }, {
     get(target, key) {
@@ -104,7 +179,7 @@ function harness({ roles, delegations = {} }) {
     },
   });
   const router = buildRoutes({
-    services, config: {}, limiter: () => {},
+    services, config: {}, limiter: Object.assign(() => {}, { hit() {} }),
     logger: { info() {}, warn() {}, error() {} }, counters: {},
     requireUser(req) {
       if (!req.user?.id) throw Object.assign(new Error("Connexion requise."), { status: 401 });
@@ -136,7 +211,7 @@ test("HTTP P0 : Premium et Badge refusent USER, MODERATOR et ADMIN sans déléga
     ["GET", "/staff/star-badge-requests", "badge:"],
   ];
   for (const [method, path, prefix] of targets) {
-    for (const userId of ["ordinary", "moderator", "admin"]) {
+    for (const userId of ["ordinary", "moderator", "admin", "grantedNoModule"]) {
       const out = await call(h.router, method, path, userId);
       assert.equal(out.error?.status ?? out.status, 403, `${userId} doit être refusé sur ${path}`);
     }
@@ -148,24 +223,35 @@ test("HTTP P0 : Premium et Badge refusent USER, MODERATOR et ADMIN sans déléga
   }
 });
 
-test("HTTP P0 : consultation et sanctions de comptes suivent le module moderation", async () => {
+test("HTTP P0 : le répertoire des comptes est réservé au module users ; les sanctions restent dans moderation", async () => {
   const h = harness({
-    roles: { ordinary: "USER", moderator: "MODERATOR", admin: "ADMIN", delegated: "ADMIN", super: "SUPERADMIN" },
-    delegations: { delegated: ["moderation"] },
+    roles: { ordinary: "USER", moderator: "MODERATOR", admin: "ADMIN", usersAdmin: "ADMIN", delegated: "ADMIN", super: "SUPERADMIN" },
+    delegations: { usersAdmin: ["users"], delegated: ["moderation"] },
   });
-  for (const [method, path, body, prefix] of [
-    ["GET", "/staff/accounts", {}, "accounts-list:"],
-    ["POST", "/staff/accounts/user-1/status", { status: "RESTRICTED", reason: "Contrôle de sécurité" }, "account-status:"],
-  ]) {
-    for (const userId of ["ordinary", "admin"]) {
-      const out = await h.router.call(method, path, { user: { id: userId }, body, query: {}, headers: {} });
-      assert.equal(out.error?.status ?? out.status, 403, `${userId} doit être refusé sans module moderation sur ${path}`);
-    }
-    for (const userId of ["moderator", "delegated", "super"]) {
-      const out = await h.router.call(method, path, { user: { id: userId }, body, query: {}, headers: {} });
-      assert.equal(out.error?.status ?? out.status, 200, `${userId} doit accéder à ${path}`);
-      assert.ok(h.reached.includes(prefix + userId));
-    }
+
+  // Le répertoire expose noms, téléphones et statuts : aucun MODERATOR ni ADMIN non délégué ne le consulte.
+  for (const userId of ["ordinary", "moderator", "admin", "delegated"]) {
+    const out = await call(h.router, "GET", "/staff/accounts", userId);
+    assert.equal(out.error?.status ?? out.status, 403, `${userId} ne doit pas accéder au répertoire`);
+  }
+  for (const userId of ["usersAdmin", "super"]) {
+    const out = await call(h.router, "GET", "/staff/accounts", userId);
+    assert.equal(out.error?.status ?? out.status, 200, `${userId} doit accéder au répertoire`);
+    assert.equal(out.headers["cache-control"], "no-store", "le répertoire personnel ne doit jamais être mis en cache");
+    assert.ok(h.reached.includes("accounts-list:" + userId));
+  }
+
+  // La sanction est une opération distincte : le MODERATOR peut restreindre un rang inférieur,
+  // l'ADMIN doit avoir le module moderation, et le SUPERADMIN conserve l'accès global.
+  const body = { status: "RESTRICTED", reason: "Contrôle de sécurité" };
+  for (const userId of ["ordinary", "admin", "usersAdmin"]) {
+    const out = await call(h.router, "POST", "/staff/accounts/user-1/status", userId);
+    assert.equal(out.error?.status ?? out.status, 403, `${userId} ne doit pas sanctionner sans module moderation`);
+  }
+  for (const userId of ["moderator", "delegated", "super"]) {
+    const out = await h.router.call("POST", "/staff/accounts/user-1/status", { user: { id: userId }, body, query: {}, headers: {} });
+    assert.equal(out.error?.status ?? out.status, 200, `${userId} doit accéder à la sanction`);
+    assert.ok(h.reached.includes("account-status:" + userId));
   }
 });
 
@@ -242,4 +328,214 @@ test("HTTP P0 — Option A : rapprochement et remboursements refusés aux ADMIN,
     assert.equal(out.error?.status ?? out.status, 200, `SUPERADMIN autorisé sur ${path}`);
     assert.ok(h.reached.includes(expected));
   }
+});
+
+
+test("HTTP P0 : les statistiques API exigent la délégation explicite du module report", async () => {
+  const h = harness({
+    roles: { ordinary: "USER", moderator: "MODERATOR", admin: "ADMIN", grantedNoModule: "ADMIN", reportAdmin: "ADMIN", super: "SUPERADMIN" },
+    delegations: { reportAdmin: ["report"] },
+    permissions: { grantedNoModule: ["analytics.read"], reportAdmin: ["analytics.read"] },
+  });
+  const targets = [
+    ["GET", "/staff/stats/overview", "stats-overview:"],
+    ["GET", "/staff/stats/rankings", "stats-rankings:"],
+    ["GET", "/staff/stats/advertisers/user-1", "stats-advertiser:"],
+    ["GET", "/staff/stats/compare", "stats-compare:"],
+  ];
+  for (const [method, path, prefix] of targets) {
+    for (const userId of ["ordinary", "moderator", "admin"]) {
+      const out = await call(h.router, method, path, userId);
+      assert.equal(out.error?.status ?? out.status, 403, `${userId} doit être refusé sans délégation report sur ${path}`);
+    }
+    for (const userId of ["reportAdmin", "super"]) {
+      const out = await call(h.router, method, path, userId);
+      assert.equal(out.error?.status ?? out.status, 200, `${userId} doit accéder à ${path}`);
+      assert.ok(h.reached.includes(prefix + userId));
+    }
+  }
+});
+
+
+test("HTTP P0 : les pondérations analytics restent SUPERADMIN-only", async () => {
+  const h = harness({ roles: { admin: "ADMIN", reportAdmin: "ADMIN", super: "SUPERADMIN" }, delegations: { reportAdmin: ["report"] } });
+  for (const userId of ["admin", "reportAdmin"]) {
+    const out = await h.router.call("POST", "/staff/stats/weights", { user: { id: userId }, body: {}, query: {}, headers: {} });
+    assert.equal(out.error?.status ?? out.status, 403, userId + " ne doit pas modifier les pondérations");
+  }
+  const allowed = await h.router.call("POST", "/staff/stats/weights", { user: { id: "super" }, body: {}, query: {}, headers: {} });
+  assert.equal(allowed.error, null, "la route ne doit pas échouer avant le service");
+  assert.equal(allowed.error?.status ?? allowed.status, 200);
+  assert.ok(h.reached.includes("stats-weights:super"));
+});
+
+
+test("HTTP P0 : les alertes programmées sont un module ADMIN distinct de la modération", async () => {
+  const h = harness({
+    roles: { user: "USER", moderator: "MODERATOR", admin: "ADMIN", moderationAdmin: "ADMIN", alertsAdmin: "ADMIN", super: "SUPERADMIN" },
+    delegations: { moderationAdmin: ["moderation"], alertsAdmin: ["alerts"] },
+  });
+  const targets = [
+    ["GET", "/staff/alerts", "alerts-list:"],
+    ["POST", "/staff/alerts/alert-1/suspend", "alerts-suspend:"],
+    ["GET", "/staff/boost-plans", "alerts-plans:"],
+  ];
+  for (const [method, path, prefix] of targets) {
+    for (const userId of ["user", "moderator", "admin", "moderationAdmin"]) {
+      const out = await call(h.router, method, path, userId);
+      assert.equal(out.error?.status ?? out.status, 403, userId + " ne doit pas accéder sans délégation alerts");
+    }
+    for (const userId of ["alertsAdmin", "super"]) {
+      const out = await call(h.router, method, path, userId);
+      assert.equal(out.error?.status ?? out.status, 200, userId + " doit accéder au module alerts");
+      assert.ok(h.reached.includes(prefix + userId));
+    }
+  }
+  for (const userId of ["user", "moderator", "admin", "moderationAdmin", "alertsAdmin"]) {
+    const out = await call(h.router, "PUT", "/staff/boost-plans/standard", userId);
+    assert.equal(out.error?.status ?? out.status, 403, userId + " ne peut pas modifier les formules globales");
+  }
+  const saved = await call(h.router, "PUT", "/staff/boost-plans/standard", "super");
+  assert.equal(saved.error?.status ?? saved.status, 200);
+  assert.ok(h.reached.includes("alerts-save-plan:super"));
+});
+
+
+test("HTTP P0 : le journal d'audit exige l'octroi explicite audit.read", async () => {
+  const h = harness({ roles: { admin: "ADMIN", auditor: "ADMIN", moderator: "MODERATOR", super: "SUPERADMIN" }, permissions: { auditor: ["audit.read"] } });
+  for (const path of ["/staff/moderation-audit", "/staff/moderation-audit.pdf"]) {
+    for (const userId of ["admin", "moderator"]) {
+      const out = await call(h.router, "GET", path, userId);
+      assert.equal(out.error?.status ?? out.status, 403, userId + " ne doit pas lire le journal sans audit.read");
+    }
+    for (const userId of ["auditor", "super"]) {
+      const out = await call(h.router, "GET", path, userId);
+      assert.equal(out.error?.status ?? out.status, 200, userId + " doit lire le journal");
+    }
+  }
+});
+
+test("HTTP P0 : les conditions officielles sont consultables par délégation rules mais modifiables par SUPERADMIN seul", async () => {
+  const h = harness({
+    roles: { user: "USER", moderator: "MODERATOR", admin: "ADMIN", rulesAdmin: "ADMIN", super: "SUPERADMIN" },
+    delegations: { rulesAdmin: ["rules"] },
+  });
+  for (const userId of ["user", "moderator", "admin"]) {
+    const out = await call(h.router, "GET", "/staff/rules", userId);
+    assert.equal(out.error?.status ?? out.status, 403, userId + " ne doit pas lire sans module rules");
+  }
+  for (const userId of ["rulesAdmin", "super"]) {
+    const out = await call(h.router, "GET", "/staff/rules", userId);
+    assert.equal(out.error?.status ?? out.status, 200, userId + " doit lire les conditions officielles");
+  }
+  for (const userId of ["user", "moderator", "admin", "rulesAdmin"]) {
+    const out = await call(h.router, "PUT", "/staff/rules", userId);
+    assert.equal(out.error?.status ?? out.status, 403, userId + " ne doit pas modifier les conditions officielles");
+  }
+  const saved = await call(h.router, "PUT", "/staff/rules", "super");
+  assert.equal(saved.error?.status ?? saved.status, 200);
+  assert.ok(h.reached.includes("rules-save:super"));
+});
+
+
+test("HTTP P0 : MODERATOR ne peut pas ouvrir le shell Owner Center", async () => {
+  const h = harness({
+    roles: { moderator: "MODERATOR", admin: "ADMIN", delegated: "ADMIN", super: "SUPERADMIN" },
+    delegations: { delegated: ["moderation", "alerts"] },
+  });
+  const denied = await call(h.router, "GET", "/staff/owner/access", "moderator");
+  assert.equal(denied.error?.status ?? denied.status, 403);
+  const admin = await call(h.router, "GET", "/staff/owner/access", "admin");
+  assert.equal(admin.error?.status ?? admin.status, 200);
+  assert.deepEqual(admin.body?.modules ?? admin.data?.modules ?? admin.modules, []);
+  const delegated = await call(h.router, "GET", "/staff/owner/access", "delegated");
+  assert.equal(delegated.error?.status ?? delegated.status, 200);
+  assert.deepEqual((delegated.body ?? delegated.data ?? delegated).modules, ["moderation", "alerts"]);
+  const superAccess = await call(h.router, "GET", "/staff/owner/access", "super");
+  assert.equal(superAccess.error?.status ?? superAccess.status, 200);
+  assert.equal((superAccess.body ?? superAccess.data ?? superAccess).all, true);
+});
+
+
+test("HTTP P0 : les routes de modération et de confiance exigent le bon module et les permissions", async () => {
+  const h = harness({
+    roles: { moderator: "MODERATOR", admin: "ADMIN", adminModeration: "ADMIN", adminTrust: "ADMIN", super: "SUPERADMIN" },
+    delegations: { moderator: ["moderation"], adminModeration: ["moderation"], adminTrust: ["trust"] },
+    permissions: { adminTrust: ["trust.blacklist", "trust.badge_remove"] },
+  });
+  const trustRoutes = [
+    ["GET", "/staff/trust"],
+    ["GET", "/staff/proofs/history"],
+    ["GET", "/staff/proofs/proof-1/file"],
+    ["POST", "/staff/proofs/proof-1/decision"],
+  ];
+  for (const [method, path] of trustRoutes) {
+    for (const userId of ["admin", "adminModeration"]) {
+      const out = await call(h.router, method, path, userId);
+      assert.equal(out.error?.status ?? out.status, 403, userId + " doit posséder le module trust");
+    }
+    for (const userId of ["moderator", "adminTrust", "super"]) {
+      const out = await call(h.router, method, path, userId);
+      assert.equal(out.error?.status ?? out.status, 200, userId + " doit accéder à son périmètre de preuve");
+    }
+  }
+  const moderationRoutes = [
+    ["POST", "/staff/comments/comment-1/hide"],
+    ["POST", "/staff/alerts/alert-1/close"],
+    ["POST", "/staff/profiles/profile-1/images"],
+    ["POST", "/staff/user-reports/user-1/dismiss"],
+    ["POST", "/staff/comments/comment-1/dismiss-reports"],
+  ];
+  for (const [method, path] of moderationRoutes) {
+    for (const userId of ["admin", "adminTrust"]) {
+      const out = await call(h.router, method, path, userId);
+      assert.equal(out.error?.status ?? out.status, 403, userId + " doit posséder le module moderation");
+    }
+    for (const userId of ["moderator", "adminModeration", "super"]) {
+      const out = await call(h.router, method, path, userId);
+      assert.equal(out.error?.status ?? out.status, 200, userId + " doit accéder au périmètre moderation");
+    }
+  }
+  for (const userId of ["moderator", "admin", "adminModeration"]) {
+    const out = await call(h.router, "POST", "/staff/badges/revoke", userId);
+    assert.equal(out.error?.status ?? out.status, 403, userId + " ne peut pas révoquer sans trust + permission");
+  }
+  const revoked = await call(h.router, "POST", "/staff/badges/revoke", "adminTrust");
+  assert.equal(revoked.error?.status ?? revoked.status, 200);
+  const superRevoked = await call(h.router, "POST", "/staff/badges/revoke", "super");
+  assert.equal(superRevoked.error?.status ?? superRevoked.status, 200);
+  const blacklist = await call(h.router, "GET", "/staff/blacklist", "adminTrust");
+  assert.equal(blacklist.error?.status ?? blacklist.status, 200);
+});
+
+
+test("HTTP P0 : les modules Owner Center exigent délégation et permission explicite", async () => {
+  const h = harness({
+    roles: {
+      adminNoModule: "ADMIN", adminDash: "ADMIN", adminDashGrant: "ADMIN",
+      adminActivity: "ADMIN", adminActivityGrant: "ADMIN",
+      adminPipeline: "ADMIN", adminPipelineGrant: "ADMIN",
+      adminComplaints: "ADMIN", super: "SUPERADMIN",
+    },
+    delegations: {
+      adminDash: ["dashboard"], adminDashGrant: ["dashboard"],
+      adminActivity: ["activity"], adminActivityGrant: ["activity"],
+      adminPipeline: ["pipeline"], adminPipelineGrant: ["pipeline"],
+      adminComplaints: ["complaints"],
+    },
+    permissions: {
+      adminDashGrant: ["analytics.read"],
+      adminActivityGrant: ["audit.read"],
+      adminPipelineGrant: ["contenu.gerer"],
+    },
+  });
+  assert.equal((await call(h.router, "GET", "/staff/owner/dashboard", "adminNoModule")).error?.status, 403);
+  assert.equal((await call(h.router, "GET", "/staff/owner/dashboard", "adminDash")).error?.status, 403);
+  assert.equal((await call(h.router, "GET", "/staff/owner/dashboard", "adminDashGrant")).status, 200);
+  assert.equal((await call(h.router, "GET", "/staff/owner/activity", "adminActivity")).error?.status, 403);
+  assert.equal((await call(h.router, "GET", "/staff/owner/activity", "adminActivityGrant")).status, 200);
+  assert.equal((await call(h.router, "POST", "/staff/owner/pipeline", "adminPipeline")).error?.status, 403);
+  assert.equal((await call(h.router, "POST", "/staff/owner/pipeline", "adminPipelineGrant")).status, 201);
+  assert.equal((await call(h.router, "POST", "/staff/owner/complaints/complaint-1/resolve", "adminComplaints")).status, 200);
+  assert.equal((await call(h.router, "GET", "/staff/owner/dashboard", "super")).status, 200);
 });

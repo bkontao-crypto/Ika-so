@@ -86,11 +86,22 @@ test("historique des pièces : lecture seule, filtre de statut en liste blanche,
   const seen = [];
   const db = { query: async (sql, args = []) => { seen.push({ sql, args }); return []; } };
   const denied = new Error("interdit");
-  const t = createTrust({ db, config: {} }, { requireStaff: async (id) => { if (id === "visiteur") throw denied; return {}; } });
+  const forbidden = Object.assign(new Error("permission refusée"), { status: 403 });
+  const t = createTrust({ db, config: {} }, {
+    requireStaff: async (id) => { if (id === "visiteur") throw denied; return {}; },
+    requirePermission: async (id, permission) => {
+      if (id === "visiteur") throw denied;
+      if (permission === "trust.agency_badge") throw forbidden;
+      assert.equal(permission, "trust.proof_review");
+      return {};
+    },
+  });
   await t.proofHistory("mod", { status: "REFUSED" });
   await t.proofHistory("mod", { status: "x'; drop table ika_proofs;--" });
   assert.equal(seen[0].args[0], "REFUSED");
+  assert.equal(seen[0].args[1], false, "un modérateur ne voit pas les dossiers Agence");
   assert.equal(seen[1].args[0], null);
+  assert.equal(seen[1].args[1], false);
   assert.ok(!/insert|update|delete/i.test(seen[0].sql));
   await assert.rejects(t.proofHistory("visiteur"), /interdit/);
 });

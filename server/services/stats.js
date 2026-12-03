@@ -346,7 +346,7 @@ export function createStats({ db, accounts, analytics = null, clock = () => new 
     /** Répartition des annonces par région / quartier. */
     /** Conversion du Premium par emplacement d'invitation. Clics : événements mesurés (robots exclus, collecte consentie). Paiements lancés et confirmés : lus dans les paiements eux-mêmes, donc exacts. */
     async premiumFunnel(userId, days = 30) {
-      await accounts.requirePermission(userId, "owner.stats");
+      await accounts.requirePermission(userId, "analytics.read");
       const d = Math.min(365, Math.max(1, Number.parseInt(days, 10) || 30));
       const clicks = await db.query(
         `select coalesce(metadata->>'from', 'autre') as origin, count(*)::int as n
@@ -373,7 +373,7 @@ export function createStats({ db, accounts, analytics = null, clock = () => new 
     },
 
     async regionsOverview(userId) {
-      await accounts.requirePermission(userId, "owner.stats");
+      await accounts.requirePermission(userId, "analytics.read");
       const rows = await db.query(
         `select neighborhood, 
                 count(*)::int as total,
@@ -442,7 +442,7 @@ export function createStats({ db, accounts, analytics = null, clock = () => new 
     },
     /** Vue des abonnements / offres et paiements. */
     async subscriptionsOverview(userId) {
-      await accounts.requirePermission(userId, "owner.stats");
+      await accounts.requirePermission(userId, "analytics.read");
       const offers = await db.query("select code, label, days from ika_offers order by days");
       const payments = await db.query(
         `select status, count(*)::int as n, coalesce(sum(amount_xof),0)::bigint as total
@@ -558,6 +558,7 @@ export function createStats({ db, accounts, analytics = null, clock = () => new 
 
     /** Génère un PDF minimal du rapport Owner. */
     async reportPdf(userId) {
+      await accounts.requirePermission(userId, "analytics.read");
       const data = await this.fullReport(userId);
       const o = data.overview; const n = fmtNumber;
       const dbOk = data.health?.database === "ok";
@@ -582,6 +583,7 @@ export function createStats({ db, accounts, analytics = null, clock = () => new 
     },
     /** Rapport consolidé (JSON) pour export / impression. */
     async fullReport(userId) {
+      await accounts.requirePermission(userId, "analytics.read");
       const overview = await this.ownerOverview(userId);
       const agencies = await this.agenciesOverview(userId);
       const complaints = await this.complaintsOverview(userId);
@@ -754,7 +756,7 @@ export function createStats({ db, accounts, analytics = null, clock = () => new 
 
     /** Pipeline CRM complet (7 étapes). */
     async crmPipeline(userId) {
-      await accounts.requirePermission(userId, "owner.stats");
+      await accounts.requirePermission(userId, "analytics.read");
       const rows = await db.query(
         `select p.id, p.listing_id, p.contact_name, p.contact_phone, p.stage, p.note, p.updated_at, l.title
          from ika_crm_pipeline p
@@ -774,7 +776,7 @@ export function createStats({ db, accounts, analytics = null, clock = () => new 
       };
     },
     async createPipelineItem(userId, input) {
-      await accounts.requirePermission(userId, "owner.stats");
+      await accounts.requirePermission(userId, "contenu.gerer");
       const id = "pl_" + Date.now().toString(36);
       const stage = ["NEW","CONTACTED","VISIT_PLANNED","VISIT_DONE","NEGOTIATION","WON","LOST"].includes(input.stage) ? input.stage : "NEW";
       await db.query(
@@ -786,7 +788,7 @@ export function createStats({ db, accounts, analytics = null, clock = () => new 
       return { id, stage };
     },
     async updatePipelineStage(userId, itemId, stage) {
-      await accounts.requirePermission(userId, "owner.stats");
+      await accounts.requirePermission(userId, "contenu.gerer");
       const allowed = ["NEW","CONTACTED","VISIT_PLANNED","VISIT_DONE","NEGOTIATION","WON","LOST"];
       if (!allowed.includes(stage)) throw badRequest("Étape invalide.");
       const rows = await db.query(
@@ -853,7 +855,7 @@ export function createStats({ db, accounts, analytics = null, clock = () => new 
     },
     /** Analyse des tendances (prix médians, volumes). */
     async trends(userId, { days = 90 } = {}) {
-      await accounts.requirePermission(userId, "owner.stats");
+      await accounts.requirePermission(userId, "analytics.read");
       const byCategory = await db.query(
         `select category, count(*)::int as n,
                 percentile_cont(0.5) within group (order by price)::float8 as median
@@ -875,7 +877,7 @@ export function createStats({ db, accounts, analytics = null, clock = () => new 
     },
     /** Données pour graphiques (annonces par mois, contacts par jour). */
     async chartData(userId, { days = 30 } = {}) {
-      await accounts.requirePermission(userId, "owner.stats");
+      await accounts.requirePermission(userId, "analytics.read");
       const listings = await db.query(
         `select date_trunc('day', created_at)::date as day, count(*)::int as n
          from ika_listings where created_at > now() - ($1 || ' days')::interval
@@ -917,7 +919,7 @@ export function createStats({ db, accounts, analytics = null, clock = () => new 
     },
     /** Pipeline CRM : mise à jour du statut d'une visite. */
     async updateVisitStatus(userId, visitId, status) {
-      await accounts.requirePermission(userId, "owner.stats");
+      await accounts.requirePermission(userId, "moderation.review");
       const allowed = ["PENDING", "ACCEPTED", "DECLINED", "CANCELLED"];
       if (!allowed.includes(status)) throw badRequest("Statut invalide.");
       const rows = await db.query(
@@ -989,7 +991,7 @@ export function createStats({ db, accounts, analytics = null, clock = () => new 
     },
     /** Workflow riche des réclamations. */
     async getComplaint(userId, reportId) {
-      await accounts.requirePermission(userId, "owner.stats");
+      await accounts.requirePermission(userId, "moderation.review");
       const reports = await db.query(
         `select r.*, l.title from ika_reports r left join ika_listings l on l.id = r.listing_id where r.id = $1`,
         [reportId]
@@ -1008,7 +1010,7 @@ export function createStats({ db, accounts, analytics = null, clock = () => new 
       };
     },
     async assignComplaint(userId, reportId, assigneeId) {
-      await accounts.requirePermission(userId, "owner.stats");
+      await accounts.requirePermission(userId, "moderation.review");
       const rows = await db.query(
         "update ika_reports set assigned_to = $2, status = case when status = 'OPEN' then 'IN_PROGRESS' else status end where id = $1 returning id, assigned_to, status",
         [reportId, assigneeId || null]
@@ -1019,7 +1021,7 @@ export function createStats({ db, accounts, analytics = null, clock = () => new 
     },
     /** Note interne par défaut. Elle n'est visible du plaignant que si l'équipe le demande explicitement (visibleToComplainant === true). */
     async addComplaintComment(userId, reportId, content, visibleToComplainant = false) {
-      await accounts.requirePermission(userId, "owner.stats");
+      await accounts.requirePermission(userId, "moderation.review");
       const id = newId("cc");
       const visible = visibleToComplainant === true;
       const text = String(content || "").trim().slice(0, 1000);
@@ -1032,7 +1034,7 @@ export function createStats({ db, accounts, analytics = null, clock = () => new 
       return { id, content: text, visibleToComplainant: visible };
     },
     async closeComplaint(userId, reportId) {
-      await accounts.requirePermission(userId, "owner.stats");
+      await accounts.requirePermission(userId, "moderation.review");
       const rows = await db.query(
         "update ika_reports set status = 'CLOSED', closed_at = now() where id = $1 and status in ('RESOLVED', 'DISMISSED') returning id, status",
         [reportId]
@@ -1043,7 +1045,7 @@ export function createStats({ db, accounts, analytics = null, clock = () => new 
     },
     /** Workflow des réclamations. */
     async resolveComplaint(userId, reportId, resolution) {
-      await accounts.requirePermission(userId, "owner.stats");
+      await accounts.requirePermission(userId, "moderation.review");
       const rows = await db.query(
         `update ika_reports set status = 'RESOLVED', resolution = $2, resolved_at = now(), assigned_to = $3
          where id = $1 returning id, status`,
@@ -1055,14 +1057,14 @@ export function createStats({ db, accounts, analytics = null, clock = () => new 
     },
     /** Alertes d'incident. */
     async listIncidents(userId) {
-      await accounts.requirePermission(userId, "owner.stats");
+      await accounts.requirePermission(userId, "analytics.read");
       const rows = await db.query(
         "select id, kind, severity, message, resolved, created_at from ika_incidents order by created_at desc limit 30"
       ).catch(() => []);
       return rows.map(r => ({ ...r, created_at: r.created_at?.toISOString?.() }));
     },
     async createIncident(userId, input) {
-      await accounts.requirePermission(userId, "owner.stats");
+      await accounts.requirePermission(userId, "moderation.review");
       const id = "inc_" + Date.now().toString(36);
       const kind = ["DB","PAYMENT","STORAGE","ERROR","OTHER"].includes(input.kind) ? input.kind : "OTHER";
       const severity = ["INFO","WARNING","CRITICAL"].includes(input.severity) ? input.severity : "WARNING";
@@ -1076,14 +1078,14 @@ export function createStats({ db, accounts, analytics = null, clock = () => new 
       return { id, kind, severity };
     },
     async resolveIncident(userId, incidentId) {
-      await accounts.requirePermission(userId, "owner.stats");
+      await accounts.requirePermission(userId, "moderation.review");
       await db.query("update ika_incidents set resolved = true where id = $1", [incidentId]);
       await accounts.audit(userId, "INCIDENT_RESOLVE", null, incidentId);
       return { id: incidentId, resolved: true };
     },
     /** Vue des réclamations / signalements. */
     async complaintsOverview(userId) {
-      await accounts.requirePermission(userId, "owner.stats");
+      await accounts.requirePermission(userId, "analytics.read");
       const reports = await db.query(
         `select r.id, r.listing_id, r.reason, r.status, r.created_at, l.title
          from ika_reports r left join ika_listings l on l.id = r.listing_id
@@ -1255,7 +1257,7 @@ export function createStats({ db, accounts, analytics = null, clock = () => new 
 
     /** Marketing : campagnes et annonces sponsorisées. */
     async marketingOverview(userId) {
-      await accounts.requirePermission(userId, "owner.stats");
+      await accounts.requirePermission(userId, "analytics.read");
       const campaigns = await db.query(
         "select id, name, kind, status, starts_at, ends_at, listing_id, link_url from ika_campaigns order by created_at desc limit 30"
       ).catch(() => []);
@@ -1277,7 +1279,7 @@ export function createStats({ db, accounts, analytics = null, clock = () => new 
       };
     },
     async createCampaign(userId, input) {
-      await accounts.requirePermission(userId, "owner.stats");
+      await accounts.requirePermission(userId, "contenu.gerer");
       const id = "cp_" + Date.now().toString(36);
       const name = String(input.name || "").trim().slice(0, 80);
       const kind = CAMPAIGN_KINDS.includes(input.kind) ? input.kind : "PROMO";
@@ -1293,7 +1295,7 @@ export function createStats({ db, accounts, analytics = null, clock = () => new 
     },
     /** Modifie une campagne non terminée. La période d'une campagne payée est exclusivement gérée par son cycle de vie. */
     async updateCampaign(userId, campaignId, input) {
-      await accounts.requirePermission(userId, "owner.stats");
+      await accounts.requirePermission(userId, "contenu.gerer");
       return db.transaction(async (tx) => {
         const [campaign] = await tx.query(
           "select id, name, kind, status, sponsorship_order_id, content, listing_id, image_url, link_url, cta_label, sort_order, starts_at, ends_at from ika_campaigns where id = $1 for update",
@@ -1329,7 +1331,7 @@ export function createStats({ db, accounts, analytics = null, clock = () => new 
     },
     /** Change l'état : DRAFT → ACTIVE, ACTIVE ⇄ PAUSED, tout → ENDED (définitif). Une campagne payée gèle sa durée pendant la pause. */
     async setCampaignStatus(userId, campaignId, status) {
-      await accounts.requirePermission(userId, "owner.stats");
+      await accounts.requirePermission(userId, "contenu.gerer");
       if (!CAMPAIGN_STATUSES.includes(status)) throw badRequest("Statut invalide.");
       return db.transaction(async (tx) => {
         const [c] = await tx.query(
@@ -1523,6 +1525,7 @@ export function createStats({ db, accounts, analytics = null, clock = () => new 
     },
     /** Surveillance avancée. */
     async advancedMonitoring(userId) {
+      await accounts.requirePermission(userId, "analytics.read");
       const base = await this.health(userId);
       const mem = process.memoryUsage();
       const recentAudit = await db.query(
@@ -1555,7 +1558,7 @@ export function createStats({ db, accounts, analytics = null, clock = () => new 
     },
     /** Santé technique basique. */
     async health(userId) {
-      await accounts.requirePermission(userId, "owner.stats");
+      await accounts.requirePermission(userId, "analytics.read");
       const dbOk = await db.query("select 1 as ok").then(() => true).catch(() => false);
       const counts = await db.query(
         `select
@@ -1574,7 +1577,7 @@ export function createStats({ db, accounts, analytics = null, clock = () => new 
     },
     /** Vue des agences / annonceurs vérifiés. */
     async agenciesOverview(userId) {
-      await accounts.requirePermission(userId, "owner.stats");
+      await accounts.requirePermission(userId, "analytics.read");
       // Annonceurs = agences (nom ou badge) ET comptes dont la demande annonceur a été approuvée (particuliers compris).
       const rows = await db.query(
         `select p.user_id, p.full_name, p.agency_name, p.agency_verified_at, p.account_status, p.display_role,
@@ -1600,6 +1603,7 @@ export function createStats({ db, accounts, analytics = null, clock = () => new 
     },
     /** Export CSV des annonces (résumé). */
     async listingsReportCsv(userId) {
+      await accounts.requirePermission(userId, "analytics.read");
       const rows = await this.listingsReportRows(userId);
       const q = (v) => csvCell(v ?? "");
       const lines = ["id,title,neighborhood,transaction,category,price,status,created_at"];
@@ -1608,13 +1612,14 @@ export function createStats({ db, accounts, analytics = null, clock = () => new 
     },
     /** Les 500 annonces les plus récentes, communes au CSV et au PDF. */
     async listingsReportRows(userId) {
-      await accounts.requirePermission(userId, "owner.stats");
+      await accounts.requirePermission(userId, "analytics.read");
       return db.query(
         `select id, title, neighborhood, transaction_type, category, price, status, created_at
          from ika_listings order by created_at desc limit 500`
       );
     },
     async listingsReportPdf(userId) {
+      await accounts.requirePermission(userId, "analytics.read");
       const rows = await this.listingsReportRows(userId);
       const STATUS = { PUBLISHED: ["Publiée", "ok"], PENDING: ["En attente", "warn"], REJECTED: ["Refusée", "bad"], DRAFT: ["Brouillon", "muted"], EXPIRED: ["Expirée", "muted"], SOLD: ["Vendue", "info"], RENTED: ["Louée", "info"], ARCHIVED: ["Archivée", "muted"] };
       const TX = { sale: "Vente", rent: "Location" };
@@ -1639,7 +1644,7 @@ export function createStats({ db, accounts, analytics = null, clock = () => new 
     },
     /** Liste des contacts et visites récents (CRM basique) pour le personnel. */
     async crmOverview(userId, { limit = 50 } = {}) {
-      await accounts.requirePermission(userId, "owner.stats");
+      await accounts.requirePermission(userId, "analytics.read");
       const contacts = await db.query(
         `select c.id, c.listing_id, c.kind, c.created_at, l.title, l.neighborhood
          from ika_contact_events c
@@ -1661,6 +1666,7 @@ export function createStats({ db, accounts, analytics = null, clock = () => new 
     },
     /** Export CSV simple de l'overview propriétaire. */
     async ownerExportCsv(userId) {
+      await accounts.requirePermission(userId, "analytics.read");
       const data = await this.ownerOverview(userId);
       const lines = ["section,indicateur,valeur"];
       for (const [section, obj] of Object.entries(data)) {
@@ -1672,7 +1678,7 @@ export function createStats({ db, accounts, analytics = null, clock = () => new 
     },
     /** Vue synthétique pour le Owner Control Center (données réelles uniquement). */
     async ownerOverview(userId) {
-      await accounts.requirePermission(userId, "owner.stats");
+      await accounts.requirePermission(userId, "analytics.read");
       const q = async (sql) => (await db.query(sql))[0]?.n ?? 0;
       const listings = {
         total: await q("select count(*)::int as n from ika_listings"),

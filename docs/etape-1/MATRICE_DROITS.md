@@ -1,6 +1,6 @@
-# Matrice des droits — Étape 1 (v0.2, cible)
+# Matrice des droits — Étape 1 (v0.3, actualisée le 03/12/2026)
 
-**Cible à implémenter à l'étape 3.** Aujourd'hui les droits d'équipe reposent sur un simple rang ; les permissions nommées existent mais ne sont pas branchées (BUG-004). Règles : refus par défaut ; contrôle toujours côté serveur ; masquer un bouton n'est pas une sécurité ; chaque action sensible est journalisée.
+**Matrice actualisée selon Option A et EXEC-001.** Les permissions nommées sont contrôlées côté serveur ; le rôle ADMIN ne reçoit plus automatiquement les permissions administratives sensibles. Refus par défaut ; masquer un bouton n'est pas une sécurité ; chaque action sensible est journalisée.
 
 "sur délégation" = le titulaire du compte principal (ou le Superadmin pour un admin) l'a explicitement accordé.
 
@@ -16,15 +16,16 @@
 | Mes biens (patrimoine, documents, collaborateurs) | — | — | ✔ | ✔ | sur délégation | — | — | — |
 | Centre Premium (statistiques, campagnes) | — | — | — | ✔ | sur délégation | — | — | — |
 | Espace Pro / CRM (prospects, pipeline, équipe) | — | — | agence vérifiée | ✔ | sur délégation | — | — | — |
-| Modérer annonces, contenus, documents | — | — | — | — | — | ✔ | ✔ | ✔ |
-| Restreindre ou bloquer un compte | — | — | — | — | — | restreindre | ✔ | ✔ |
-| Décider Premium, badges, vérifications d'agence | — | — | — | — | — | — | sur délégation | ✔ |
+| Modérer annonces, contenus, documents | — | — | — | — | — | ✔ | sur délégation moderation | ✔ |
+| Restreindre ou bloquer un compte | — | — | — | — | — | restreindre | sur délégation moderation + permission account.ban pour bloquer | ✔ |
+| Examiner les dossiers d'agence / étapes de badge | — | — | — | — | — | — | sur délégation agencies/trust + permission trust.agency_badge | ✔ |
+| Décider Premium et décision finale Badge Étoile | — | — | — | — | — | — | — | ✔ |
 | Console d'administration (/admin) | — | — | — | — | — | ✔ | ✔ | ✔ |
 | Owner Center — modules délégables | — | — | — | — | — | — | sur attribution | ✔ |
 | Owner Center — modules sensibles (sauvegardes, offres, marque, légal, réglages) | — | — | — | — | — | — | — | ✔ |
 | Attribuer rôles et permissions | — | — | — | — | — | — | — | ✔ |
 
-## 2. Owner Center — module par module (DEC-001, proposition à confirmer : DEC-003)
+## 2. Owner Center — module par module (DEC-003 approuvée)
 
 Un admin n'accède à un module « delegable » que si le Superadmin le lui a attribué. Les modules « superadmin » ne sont jamais délégables. Modérateurs et utilisateurs : aucun accès à l'Owner Center. Refus par défaut, contrôlé côté serveur.
 
@@ -74,7 +75,26 @@ Un admin n'accède à un module « delegable » que si le Superadmin le lui a at
 | `security-log` | Journal de sécurité | **Superadmin seul** | Contient des traces de sécurité sensibles. |
 | `countries` | Pays | **Superadmin seul** | Active un pays entier de la plateforme. |
 
-**32 modules délégables, 14 réservés au Superadmin** (total 46 = tous les segments de `/staff/owner/*` du code ; vérifié par test).
+**32 segments de routes délégables, 14 réservés au Superadmin** (total 46 = inventaire des segments Owner Center). **Référence des clés de délégation :** DEC-003 conserve 28 modules Owner Center dans `DELEGABLE_MODULES`. Les deux clés `alerts` (alertes programmées) et `rules` (lecture des conditions officielles) sont des modules de pages staff hors Owner Center ajoutés sous EXEC-001 ; le jeu partagé de délégation contient donc 30 clés. Le JSON `matrice-owner-center.json` est un inventaire de segments de routes (46 entrées), pas une liste exhaustive de droits accordables.
+
+### Permissions ADMIN : octroi explicite obligatoire (Option A)
+Le rôle ADMIN hérite uniquement des permissions de modération de base. Les permissions suivantes ne sont plus implicites et doivent être accordées individuellement par SUPERADMIN au personnel autorisé, en plus du module requis lorsque la route en possède un : `trust.agency_badge`, `trust.badge_remove`, `trust.blacklist`, `account.ban`, `audit.read`, `analytics.read`, `contenu.gerer`. Les permissions financières non délégables, `owner.stats` et les décisions Premium restent SUPERADMIN-only. Migration 118 préparée avec rollback ; non exécutée sur une base réelle.
+
+### Modules staff hors Owner Center
+- `alerts` — Alertes programmées : délégation ADMIN dédiée, distincte de `moderation`; modification des plans globaux réservée au SUPERADMIN.
+- `rules` — Conditions officielles : lecture ADMIN sur délégation ; modification réservée au SUPERADMIN.
+- MODERATOR n'accède pas au shell Owner Center ; il conserve les routes de modération autorisées via le module `moderation` hors de ce shell.
 
 ## 3. Tests exigés à l'étape 3
-Pour chaque route `/staff/*` et `/staff/owner/*` : refus (403) pour un utilisateur ordinaire, un modérateur (Owner Center), et un admin sans attribution ; accès accepté pour le rôle prévu ; action journalisée.
+Pour chaque route `/staff/*` et `/staff/owner/*` : USER refusé (403) ; MODERATOR refusé sur toutes les routes Owner Center et les modules hors de son périmètre, mais autorisé sur les routes de modération expressément prévues ; ADMIN sans module ou permission requis refusé ; ADMIN avec la délégation et l'octroi exacts autorisé ; SUPERADMIN autorisé. Toute action sensible est journalisée.
+
+
+## 4. Accès effectif aux modules Owner Center délégués
+
+La délégation d'un module est nécessaire mais ne remplace pas la permission métier :
+- Lectures statistiques, tableaux, rapports, CRM, funnel Premium, régions, abonnements, tendances, graphiques, marketing, monitoring, santé et agences : `analytics.read` + module correspondant.
+- Journal, connexions, traçage et exports d'activité : `audit.read` + module `activity`.
+- Écriture pipeline et campagnes : `contenu.gerer` + module `pipeline` ou `campaigns`.
+- Réclamations, visites et incidents : `moderation.review` + module correspondant.
+- Le tableau de bord masque son flux d'événements sans `audit.read`.
+- Les réglages globaux, pondérations, offres, sauvegardes/restaurations, journal de sécurité et opérations financières restent réservés au SUPERADMIN (`owner.stats` ou permission financière non délégable).

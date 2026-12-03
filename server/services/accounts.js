@@ -171,19 +171,20 @@ export function createAccounts(ctx) {
 
   /**
    * Même contrôle que requireStaff, exprimé en permission nommée (PLAN_ROLES_PERMISSIONS, « Code A »).
-   * Les droits par rang sont ceux de la migration 025 (identiques à requireStaff) ; s'y ajoutent les permissions
-   * accordées individuellement. Refus par défaut : permission inconnue, compte ordinaire, banni ou restreint.
+   * ADMIN hérite uniquement des permissions de modération de base ; les permissions administratives sensibles
+   * exigent un octroi individuel actif (Option A). SUPERADMIN conserve les droits globaux non délégables.
+   * Refus par défaut : permission inconnue, compte ordinaire, banni ou restreint.
    */
   async function requirePermission(userId, permission) {
     const profile = await ensureProfile(userId);
+    if (profile.account_status === "BANNED") throw forbidden("Compte bloqué.");
+    if (profile.account_status === "RESTRICTED") throw forbidden("Compte restreint : droits de modération suspendus.");
     let allowed = can(profile.staff_role, permission);
     if (!allowed && profile.staff_role !== "USER") allowed = can(profile.staff_role, permission, await activeGrants(userId));
     if (!allowed) {
       throw forbidden(ROLE_PERMISSIONS.MODERATOR.includes(permission) ? "Réservé à la modération." : "Réservé aux administrateurs.");
     }
     assertSuperadminSlot(profile);
-    if (profile.account_status === "BANNED") throw forbidden("Compte bloqué.");
-    if (profile.account_status === "RESTRICTED") throw forbidden("Compte restreint : droits de modération suspendus.");
     await staffGate(profile);
     return profile;
   }

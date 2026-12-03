@@ -1,10 +1,10 @@
 import { badRequest, forbidden } from "./errors.js";
 
-// Permissions nommées, refus par défaut. Les codes et leur délégabilité sont synchronisés avec les migrations 025, 065, 098 et 117.
+// Permissions nommées, refus par défaut. Les codes et leur délégabilité sont synchronisés avec les migrations 025, 065, 098, 117 et 118.
+// Option A : les permissions administratives sensibles ne sont plus héritées automatiquement par ADMIN ; elles doivent être accordées individuellement par SUPERADMIN.
 // Les opérations financières sensibles et les décisions Premium ne peuvent jamais être octroyées individuellement.
-// Branché progressivement via accounts.requirePermission (BUG-004) ; requireStaff reste en place pour le reste.
 const MOD = ["moderation.review", "moderation.restrict", "trust.proof_review"];
-const ADMIN_ONLY = ["trust.agency_badge", "trust.badge_remove", "trust.blacklist", "account.ban", "audit.read", "analytics.read", "contenu.gerer"];
+const ADMIN_GRANTABLE = ["trust.agency_badge", "trust.badge_remove", "trust.blacklist", "account.ban", "audit.read", "analytics.read", "contenu.gerer"];
 const SUPER_ONLY = ["premium.decide", "payments.manage", "staff.role_change", "superadmin.slot_manage", "permissions.grant", "offres.tarifs", "owner.stats"];
 // Système économique : tous les droits sont réservés au SUPERADMIN et non délégables (migration 117).
 export const ECONOMY_PERMISSIONS = Object.freeze(["economie.modules", "economie.revenus", "economie.paiements", "economie.tarifs", "economie.produits",
@@ -12,8 +12,8 @@ export const ECONOMY_PERMISSIONS = Object.freeze(["economie.modules", "economie.
 
 export const ROLE_PERMISSIONS = Object.freeze({
   MODERATOR: Object.freeze([...MOD]),
-  ADMIN: Object.freeze([...MOD, ...ADMIN_ONLY]),
-  SUPERADMIN: Object.freeze([...MOD, ...ADMIN_ONLY, ...SUPER_ONLY, ...ECONOMY_PERMISSIONS]),
+  ADMIN: Object.freeze([...MOD]),
+  SUPERADMIN: Object.freeze([...MOD, ...ADMIN_GRANTABLE, ...SUPER_ONLY, ...ECONOMY_PERMISSIONS]),
 });
 /** Jamais accordables à titre individuel. */
 export const NON_DELEGABLE = Object.freeze(["premium.decide", "payments.manage", "staff.role_change", "superadmin.slot_manage", "permissions.grant", "offres.tarifs", "owner.stats", ...ECONOMY_PERMISSIONS]);

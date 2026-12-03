@@ -1,6 +1,6 @@
 /**
  * Owner Control Center v2 : tableau de bord réel, journal unifié des mouvements du site, traçage d'un compte ou d'une annonce,
- * export CSV et journal de connexions. Toutes les fonctions sont réservées au SUPERADMIN (contrôle refait ici, jamais côté navigateur).
+ * export CSV et journal de connexions. Les lectures déléguées exigent analytics.read ou audit.read ; les réglages de sécurité restent SUPERADMIN-only.
  * Aucune donnée n'est inventée : un indicateur indisponible vaut null et l'interface affiche « — ».
  */
 import { badRequest, notFound } from "../lib/errors.js";
@@ -34,6 +34,10 @@ export function createOwnerCenter({ db, accounts, logger = null, clock = () => n
   let secCache = null;
 
   const guard = (userId) => accounts.requireStaff(userId, "SUPERADMIN");
+  const hasPermission = async (userId, permission) => {
+    try { await accounts.requirePermission(userId, permission); return true; }
+    catch (error) { if (error?.status === 403) return false; throw error; }
+  };
   const safe = async (promise, fallback = null) => { try { return await promise; } catch (error) { logger?.warn?.("owner_center_lecture", { message: String(error?.message ?? error).slice(0, 200) }); return fallback; } };
 
   /** Sources dont toutes les tables existent (migration appliquée). Mémorisé 60 s. */
@@ -93,12 +97,12 @@ export function createOwnerCenter({ db, accounts, logger = null, clock = () => n
   return {
     /** Journal des mouvements (lecture). */
     async feed(userId, params = {}) {
-      await guard(userId);
+      await accounts.requirePermission(userId, "audit.read");
       return readFeed(params);
     },
 
     async catalog(userId) {
-      await guard(userId);
+      await accounts.requirePermission(userId, "audit.read");
       const { usable, unavailable } = await availability();
       return {
         categories: CATEGORIES, defaultCategories: DEFAULT_CATEGORIES,
@@ -108,7 +112,7 @@ export function createOwnerCenter({ db, accounts, logger = null, clock = () => n
 
     /** Volumes par jour, catégorie, source, heure et compte, sur la période (max 90 jours). */
     async summary(userId, { days = 7 } = {}) {
-      await guard(userId);
+      await accounts.requirePermission(userId, "audit.read");
       const n = clamp(days, 1, 90, 7);
       const { usable } = await availability();
       const sources = SOURCES.filter((s) => usable.has(s.key));
@@ -152,7 +156,7 @@ export function createOwnerCenter({ db, accounts, logger = null, clock = () => n
      * `since` indique le début réel de la mesure ; avant cette date, aucune donnée n'existe.
      */
     async connections(userId, { days = 30 } = {}) {
-      await guard(userId);
+      await accounts.requirePermission(userId, "audit.read");
       const n = clamp(days, 1, 90, 30);
       const now = clock();
       const upper = new Date(now.getTime() + 60_000).toISOString();
@@ -208,7 +212,7 @@ export function createOwnerCenter({ db, accounts, logger = null, clock = () => n
 
     /** Dossier complet d'un compte ou d'une annonce : fiche + tous ses mouvements. La consultation est elle-même inscrite au journal d'audit. */
     async trace(userId, { type, id, before, limit } = {}) {
-      await guard(userId);
+      await accounts.requirePermission(userId, "audit.read");
       const kind = text(type, 10);
       const target = text(id, 80);
       if (!["listing", "user"].includes(kind) || !target) throw badRequest("Indiquez un type (listing ou user) et un identifiant.");
@@ -254,7 +258,7 @@ export function createOwnerCenter({ db, accounts, logger = null, clock = () => n
 
     /** Export CSV des mouvements filtrés (5 000 lignes au plus). L'export est inscrit au journal d'audit. */
     async exportCsv(userId, params = {}) {
-      await guard(userId);
+      await accounts.requirePermission(userId, "audit.read");
       const feed = await readFeed({ ...params, limit: 5000 }, { maxLimit: 5000 });
       await accounts.audit(userId, "OWNER_ACTIVITY_EXPORT", null, `${feed.events.length} ligne(s) ; catégories ${text(params.categories, 120) || "par défaut"}`);
       return eventsToCsv(feed.events);
@@ -262,7 +266,7 @@ export function createOwnerCenter({ db, accounts, logger = null, clock = () => n
 
     /** Même périmètre et mêmes filtres que le CSV ; imprime les 500 lignes les plus récentes. L'export est inscrit au journal d'audit. */
     async exportPdf(userId, params = {}) {
-      await guard(userId);
+      await accounts.requirePermission(userId, "audit.read");
       const feed = await readFeed({ ...params, limit: 5000 }, { maxLimit: 5000 });
       await accounts.audit(userId, "OWNER_ACTIVITY_EXPORT", null, `PDF ; ${Math.min(feed.events.length, 500)} ligne(s) sur ${feed.events.length} ; catégories ${text(params.categories, 120) || "par défaut"}`);
       return eventsToPdf(feed.events, { generatedAt: clock().toISOString(), total: feed.events.length });
@@ -270,7 +274,7 @@ export function createOwnerCenter({ db, accounts, logger = null, clock = () => n
 
     /** Tableau de bord de la maquette : tout vient de la base ; un bloc illisible vaut null et n'empêche pas le reste. */
     async dashboard(userId, { days = 30 } = {}) {
-      await guard(userId);
+      await accounts.requirePermission(userId, "analytics.read");
       const n = clamp(days, 7, 90, 30);
       const keys = dayList(n);
       const fromDay = `${keys[0]}T00:00:00Z`;
@@ -296,13 +300,14 @@ export function createOwnerCenter({ db, accounts, logger = null, clock = () => n
       const dbMs = Date.now() - t0;
       const m = main?.[0] ?? null;
       const byDay = (table, col) => safe(db.query(`select to_char(${col} at time zone 'UTC', 'YYYY-MM-DD') as d, count(*)::int as n from ${table} where ${col} >= $1::timestamptz group by 1`, [fromDay]), []);
+      const auditAllowed = await hasPermission(userId, "audit.read");
       const [sListings, sContacts, sSignups, sVisits, proofs, alerts, incidents, backup, operations] = await Promise.all([
         byDay("ika_listings", "created_at"), byDay("ika_contact_events", "created_at"), byDay("ika_profiles", "created_at"), byDay("ika_visit_requests", "created_at"),
         safe(db.query("select count(*)::int as n from ika_proofs where status = 'PENDING'"), null),
         safe(db.query("select count(*)::int as n from ika_alerts where status = 'OPEN'"), null),
         safe(db.query("select count(*)::int as n, count(*) filter (where severity = 'CRITICAL')::int as critical from ika_incidents where resolved = false"), null),
         safe(db.query("select status, created_at, verified_at, error, (select max(created_at) from ika_backup_log where status = 'OK') as last_ok from ika_backup_log order by created_at desc limit 1"), null),
-        safe(readFeed({ categories: ["admin", "system", "growth", "finance"], limit: 8 }), { events: [] }),
+        auditAllowed ? safe(readFeed({ categories: ["admin", "system", "growth", "finance"], limit: 8 }), { events: [] }) : { events: [] },
       ]);
       const mem = process.memoryUsage();
       const health = [];
@@ -317,7 +322,7 @@ export function createOwnerCenter({ db, accounts, logger = null, clock = () => n
         : lastOkAge != null && lastOkAge <= 36 ? { key: "backup", label: "Dernière sauvegarde", tone: "ok", text: "Vérifiée", detail: `il y a ${Math.max(1, Math.round(lastOkAge))} h` }
         : { key: "backup", label: "Dernière sauvegarde", tone: "warn", text: lastOkAge == null ? "Non vérifiée" : "Ancienne", detail: lastOkAge == null ? "Aucun fichier vérifié" : `il y a ${Math.round(lastOkAge / 24)} j` });
       const inc = incidents?.[0];
-      health.push({ key: "incidents", label: "Incidents non résolus", tone: !incidents ? "neutral" : inc.critical > 0 ? "bad" : inc.n > 0 ? "warn" : "ok", text: !incidents ? "—" : inc.n > 0 ? `${inc.n} ouvert${inc.n > 1 ? "s" : ""}` : "Aucun", detail: null });
+      health.push({ key: "incidents", label: "Incidents non résolus", tone: !incidents ? "neutral" : inc?.critical > 0 ? "bad" : inc?.n > 0 ? "warn" : "ok", text: !incidents ? "—" : inc?.n > 0 ? `${inc.n} ouvert${inc.n > 1 ? "s" : ""}` : "Aucun", detail: null });
       health.push({ key: "uptime", label: "En ligne depuis", tone: "neutral", text: process.uptime() >= 86_400 ? `${Math.floor(process.uptime() / 86_400)} j ${Math.floor((process.uptime() % 86_400) / 3600)} h` : `${Math.floor(process.uptime() / 3600)} h ${Math.floor((process.uptime() % 3600) / 60)} min`, detail: "depuis le dernier démarrage du serveur" });
       const worst = health.some((x) => x.tone === "bad") ? "bad" : health.some((x) => x.tone === "warn") ? "warn" : "ok";
 

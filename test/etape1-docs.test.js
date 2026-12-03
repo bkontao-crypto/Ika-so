@@ -55,7 +55,7 @@ test("modules sensibles : sauvegarde, restauration, offres, réglages, marque, l
 
 test("les documents annoncent les mêmes totaux que la matrice", () => {
   const n = matrix.modules.length; const sup = matrix.modules.filter((m) => m.access === "superadmin").length;
-  const line = `**${n - sup} modules délégables, ${sup} réservés au Superadmin** (total ${n}`;
+  const line = `**${n - sup} segments de routes délégables, ${sup} réservés au Superadmin** (total ${n}`;
   assert.ok(read("docs/etape-1/MATRICE_DROITS.md").includes(line), "MATRICE_DROITS.md");
   assert.ok(read("docs/etape-1/COMPARATIFS_ET_DECISIONS.md").includes(`${n - sup} modules délégables, ${sup} réservés au Superadmin`), "COMPARATIFS_ET_DECISIONS.md");
 });

@@ -21,7 +21,15 @@ function fakeDb(handlers = []) {
 }
 const fakeAccounts = () => {
   const audits = [];
-  return { audits, requireStaff: async (id) => { if (id !== "root") throw forbidden("Réservé."); return { staff_role: "SUPERADMIN" }; }, audit: async (...args) => { audits.push(args); } };
+  return {
+    audits,
+    requireStaff: async (id) => { if (id !== "root") throw forbidden("Réservé."); return { staff_role: "SUPERADMIN" }; },
+    requirePermission: async (id, permission) => {
+      if (id === "root" || (id === "auditor" && permission === "audit.read") || (id === "analyst" && permission === "analytics.read")) return {};
+      throw forbidden("Permission non accordée.");
+    },
+    audit: async (...args) => { audits.push(args); },
+  };
 };
 
 test("chaque source produit un SQL cohérent : paramètres numérotés, pas de valeur saisie dans le texte", () => {
@@ -86,11 +94,21 @@ test("CSV : formules de tableur neutralisées, guillemets doublés, BOM", () => 
   assert.match(csv, /"'\+33"/);
 });
 
-test("accès : tout est réservé au SUPERADMIN", async () => {
+test("accès délégué : journal via audit.read, tableau de bord via analytics.read, réglages sécurité Superadmin-only", async () => {
   const oc = createOwnerCenter({ db: fakeDb(), accounts: fakeAccounts() });
-  for (const call of [() => oc.feed("x"), () => oc.catalog("x"), () => oc.summary("x"), () => oc.trace("x", { type: "user", id: "u" }), () => oc.exportCsv("x"), () => oc.dashboard("x"), () => oc.securityLogStatus("x"), () => oc.setSecurityLog("x", true)]) {
-    await assert.rejects(call, (e) => e.status === 403);
-  }
+  await assert.rejects(() => oc.feed("simple-admin"), (e) => e.status === 403);
+  await oc.feed("auditor");
+  await oc.catalog("auditor");
+  await oc.summary("auditor");
+  await oc.exportCsv("auditor");
+  await oc.connections("auditor");
+  await oc.exportPdf("auditor");
+  await assert.rejects(() => oc.dashboard("auditor"), (e) => e.status === 403);
+  const dashboard = await oc.dashboard("analyst");
+  assert.deepEqual(dashboard.operations, [], "sans audit.read, le dashboard ne divulgue pas le journal détaillé");
+  await assert.rejects(() => oc.feed("analyst"), (e) => e.status === 403);
+  await assert.rejects(() => oc.securityLogStatus("auditor"), (e) => e.status === 403);
+  await assert.rejects(() => oc.setSecurityLog("auditor", true), (e) => e.status === 403);
 });
 
 test("journal : validations (curseur, dates), pagination, sources indisponibles signalées", async () => {
