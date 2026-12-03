@@ -98,3 +98,11 @@ Aucune nouvelle tâche de code n'est autorisée par cette clôture documentaire.
 - PR n°96 fusionnée par le propriétaire à 16h39 UTC (commit `e22662d`) : migration additive 112 (dossiers, historique, justificatifs), service et API des transactions. CI `main` réussie (run 46693810043). Migration 112 non déployée ; prochaine migration libre : 113.
 - Correctif `fix/task-015-test-nettoyage` : échec intermittent de `test/transactions-pg.test.js` (nettoyage de la base temporaire) corrigé ; `npm test` 819/819 sur PostgreSQL 16 en bac à sable.
 - Prochaine tâche : TASK-015 étape 3 (interfaces agence/propriétaire et Owner Center), à autoriser. Ordre de priorité proposé par le propriétaire le 01/12 : TASK-015, expirations des annonces, sécurité et sauvegardes, système économique, modules complémentaires, recette finale.
+
+
+## 03/12/2026 — TASK-019, PR #138 : séparation Particulier/Professionnel
+- Extension autorisée par le propriétaire : type de compte `INDIVIDUAL` / `PROFESSIONAL`, rôle métier séparé parmi `BUYER`, `TENANT`, `OWNER`, `AGENCY`, `AGENT`, `BROKER`.
+- Implémentation sur `feature/task-019-type-compte` : migration additive 119 + rollback ; champs `account_kind` et `marketplace_role` ; inscription front et validation serveur ; tests unitaires/PostgreSQL ; suivi mis à jour.
+- `account_type` historique CLIENT/OWNER/AGENCY reste distinct et continue de piloter les catégories commerciales ; aucune déclaration ne donne de droits ou permissions.
+- Empreinte SW corrigée à `ika-so-23e1d85871` au commit `edb5254355db959df606f9fc5d877dc705a97dc2`. Lire le CI du HEAD final après cette correction ; les runs précédents ont échoué sur le seul contrôle d'empreinte et ne valident pas les tests.
+- PR #138 non fusionnée ; aucune migration exécutée en production, aucun déploiement ni changement Neon/Render ; recette SMS/navigateur/Android à faire.
