@@ -21,9 +21,10 @@ function fixture(overrides = {}) {
   const processAudit = join(root, "process-audit.log");
   const resolver = join(root, "resolver");
   mkdirSync(resolver);
-  writeFileSync(join(resolver, "socket.py"), `import os
-SOCK_STREAM = 1
-def getaddrinfo(host, port, type=None):
+  writeFileSync(join(resolver, "sitecustomize.py"), `import os
+import socket
+_original_getaddrinfo = socket.getaddrinfo
+def _test_getaddrinfo(host, port, type=None):
     if os.environ.get("RESTORE_TEST_DNS_FAIL") == "1":
         raise OSError("simulated DNS failure")
     addresses = {
@@ -31,7 +32,10 @@ def getaddrinfo(host, port, type=None):
         "production.example": "192.0.2.20",
         "prod-alias.example": "192.0.2.10",
     }
-    return [(2, SOCK_STREAM, 6, "", (addresses.get(host, host), port))]
+    if host in addresses:
+        return [(socket.AF_INET, socket.SOCK_STREAM, socket.IPPROTO_TCP, "", (addresses[host], port))]
+    return _original_getaddrinfo(host, port, type=type)
+socket.getaddrinfo = _test_getaddrinfo
 `);
   const archive = join(root, "backup.dump.age");
   const identity = join(root, "age-identity.txt");
