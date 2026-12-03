@@ -322,7 +322,7 @@ export function createOwnerCenter({ db, accounts, logger = null, clock = () => n
         : lastOkAge != null && lastOkAge <= 36 ? { key: "backup", label: "Dernière sauvegarde", tone: "ok", text: "Vérifiée", detail: `il y a ${Math.max(1, Math.round(lastOkAge))} h` }
         : { key: "backup", label: "Dernière sauvegarde", tone: "warn", text: lastOkAge == null ? "Non vérifiée" : "Ancienne", detail: lastOkAge == null ? "Aucun fichier vérifié" : `il y a ${Math.round(lastOkAge / 24)} j` });
       const inc = incidents?.[0];
-      health.push({ key: "incidents", label: "Incidents non résolus", tone: !incidents ? "neutral" : inc.critical > 0 ? "bad" : inc.n > 0 ? "warn" : "ok", text: !incidents ? "—" : inc.n > 0 ? `${inc.n} ouvert${inc.n > 1 ? "s" : ""}` : "Aucun", detail: null });
+      health.push({ key: "incidents", label: "Incidents non résolus", tone: !incidents ? "neutral" : inc?.critical > 0 ? "bad" : inc?.n > 0 ? "warn" : "ok", text: !incidents ? "—" : inc?.n > 0 ? `${inc.n} ouvert${inc.n > 1 ? "s" : ""}` : "Aucun", detail: null });
       health.push({ key: "uptime", label: "En ligne depuis", tone: "neutral", text: process.uptime() >= 86_400 ? `${Math.floor(process.uptime() / 86_400)} j ${Math.floor((process.uptime() % 86_400) / 3600)} h` : `${Math.floor(process.uptime() / 3600)} h ${Math.floor((process.uptime() % 3600) / 60)} min`, detail: "depuis le dernier démarrage du serveur" });
       const worst = health.some((x) => x.tone === "bad") ? "bad" : health.some((x) => x.tone === "warn") ? "warn" : "ok";
 
