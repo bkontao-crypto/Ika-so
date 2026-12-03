@@ -139,3 +139,10 @@ Source : `ETAT_REPRISE_AGENT.md`, section 3 (points ouverts de la Phase 4, de la
 - Trois endpoints (`GET /staff/alerts`, `POST /staff/alerts/:id/suspend`, `GET /staff/boost-plans`) autorisaient tout ADMIN par rang sans délégation. Module `alerts` distinct ajouté et exigé côté serveur ; la page UI ne dépend plus de `moderation`.
 - `PUT /staff/boost-plans/:id` reste SUPERADMIN-only. Tests HTTP ajoutés pour vérifier ADMIN avec/sans `alerts`, MODERATOR et SUPERADMIN.
 - Classification : 84 routes à garde explicite, 131 à garde service.
+
+
+## 03/12/2026 — DEC-004 / Option A en application
+- Le propriétaire a autorisé l'exécution autonome des corrections réversibles sur branche dédiée ; aucun merge, déploiement ou accès production n'est autorisé.
+- ADMIN ne reçoit plus implicitement `trust.agency_badge`, `trust.badge_remove`, `trust.blacklist`, `account.ban`, `audit.read`, `analytics.read` et `contenu.gerer` ; ces permissions sont accordables individuellement par SUPERADMIN. Migration 118 + rollback préparés, jamais exécutés en réel.
+- MODERATOR est refusé sur `/staff/owner/access`, mais conserve les routes du module `moderation`.
+- Modules staff dédiés ajoutés : `alerts` et `rules` ; la lecture des règles est délégable, leur modification reste SUPERADMIN-only.
