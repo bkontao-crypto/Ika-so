@@ -106,6 +106,7 @@ COMMENT ON DATABASE postgres IS 'IKA_SO_RESTORE_TEST:remplacer-par-un-jeton-alea
 
 ```bash
 RESTORE_TEST_ADMIN_URL="postgresql://...@restore-test.example:5432/postgres?sslmode=require" \
+RESTORE_TEST_PRODUCTION_URL="postgresql://...@production.example:5432/ika_so?sslmode=require" \
 RESTORE_TEST_EXPECTED_HOST="restore-test.example" \
 RESTORE_TEST_EXPECTED_DB="postgres" \
 RESTORE_TEST_EXPECTED_MARKER="IKA_SO_RESTORE_TEST:remplacer-par-un-jeton-aleatoire-long-de-32-caracteres" \
