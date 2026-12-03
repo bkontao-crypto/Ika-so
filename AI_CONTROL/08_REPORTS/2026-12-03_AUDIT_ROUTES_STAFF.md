@@ -72,7 +72,11 @@ Ces contrôles sont soutenus par des tests ciblés, mais ne remplacent pas la ma
 
 ### P0-16 — délégations Owner Center et droits réels
 
-La liste `DELEGABLE_MODULES` expose plusieurs modules à la délégation ADMIN, alors que des méthodes de `stats.js` exigent encore `owner.stats`, permission SUPERADMIN-only et non délégable. Le résultat possible est un onglet visible après délégation, suivi d'un 403 lors de l'appel au service. Il faut établir, module par module, la table module → routes → méthodes → permission → niveau métier → délégable/non délégable → test. Ne pas élargir les permissions avant cette cartographie.
+La liste `DELEGABLE_MODULES` expose 28 modules à la délégation ADMIN, mais 20 modules ont des routes/services dont les gardes effectives restent SUPERADMIN-only : `dashboard`, `activity`, `overview`, `crm`, `report.pdf`, `premium-funnel`, `regions`, `subscriptions`, `report`, `pipeline`, `trends`, `charts`, `visits`, `complaints`, `incidents`, `marketing`, `campaigns`, `monitoring`, `health` et `agencies`. Les deux premiers passent par `ownerCenter.dashboard/feed` et `requireStaff(SUPERADMIN)` ; les autres utilisent majoritairement `accounts.requirePermission(userId, "owner.stats")`, code SUPERADMIN-only et non délégable.
+
+Les routes de lecture principales utilisent souvent `requireOwnerModule`, puis le service renvoie 403 à un ADMIN pourtant délégué. Certaines sous-routes d'action (visites, détails/traitement des réclamations, incidents, mise à jour/statut des campagnes) n'appliquent actuellement que `requireUser` dans le routeur ; elles restent refusées au niveau service par `owner.stats`, mais il faudra ajouter la garde du module exact avant d'ouvrir ces méthodes à ADMIN.
+
+Le code est donc cohérent avec le caractère non délégable de `owner.stats`, mais contradictoire avec DEC-003 et la matrice qui déclarent ces modules délégables. Les tests `test/permissions-service.test.js` et migration 065 confirment que `owner.stats` doit rester SUPERADMIN-only. Il ne faut pas l'élargir globalement. La correction exige une décision de droits module par module : permissions de lecture dédiées et délégation de module, ou retrait des modules concernés de la liste/UI.
 
 ### P0-17 — accès MODERATOR au shell Owner Center
 
@@ -102,7 +106,7 @@ Aucun accès à la base de production, Render ou Neon ; aucune migration réelle
 
 1. Obtenir la réussite CI sur le HEAD complet de la branche.
 2. Compléter la table des 138 appels de services et les 77 gardes explicites.
-3. Cartographier les 16 modules Owner présentant une incohérence de délégation avant de modifier leurs droits.
+3. Cartographier les 20 modules Owner présentant une incohérence de délégation avant de modifier leurs droits.
 4. Ajouter des tests HTTP négatifs/positifs par opération et par rôle selon la table validée.
 5. Poursuivre ensuite MFA, état Superadmin réel via procédure autorisée, et restauration jetable.
 
