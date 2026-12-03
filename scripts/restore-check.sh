@@ -67,6 +67,12 @@ for key in ("sslmode","sslrootcert","sslcert","sslkey"):
 for k, value in v.items(): print("export " + k + "=" + shlex.quote(value))
 ')"
 unset RESTORE_TEST_ADMIN_URL RESTORE_TEST_PRODUCTION_URL
+
+# Les outils qui ne se connectent pas à PostgreSQL ne doivent jamais hériter des secrets libpq.
+without_pg_credentials() {
+  env -u PGHOST -u PGPORT -u PGUSER -u PGPASSWORD -u PGDATABASE \
+    -u PGSSLMODE -u PGSSLROOTCERT -u PGSSLCERT -u PGSSLKEY -u PGPASSFILE "$@"
+}
 test -f "$archive" || { echo "Archive introuvable : $archive" >&2; exit 1; }
 test -f "$archive.sha256" || { echo "Fichier de contrôle SHA-256 absent : $archive.sha256" >&2; exit 1; }
 test -r "$BACKUP_AGE_IDENTITY" || { echo "Clé privée age illisible." >&2; exit 1; }
@@ -84,7 +90,7 @@ archive_dir="$(cd "$(dirname "$archive")" && pwd)"
 archive_base="$(basename "$archive")"
 (
   cd "$archive_dir"
-  sha256sum --check "$archive_base.sha256"
+  without_pg_credentials sha256sum --check "$archive_base.sha256"
 )
 
 tmpdir="$(mktemp -d "${TMPDIR:-/tmp}/ika-so-restore-check.XXXXXX")"
@@ -100,8 +106,8 @@ cleanup() {
 trap cleanup EXIT
 
 raw="$tmpdir/restore.dump"
-age --decrypt --identity "$BACKUP_AGE_IDENTITY" --output "$raw" "$archive"
-pg_restore --list "$raw" >/dev/null
+without_pg_credentials age --decrypt --identity "$BACKUP_AGE_IDENTITY" --output "$raw" "$archive"
+without_pg_credentials pg_restore --list "$raw" >/dev/null
 
 # Le nom de base temporaire est généré localement ; les paramètres de connexion restent dans PG*.
 psql -v ON_ERROR_STOP=1 -c "CREATE DATABASE \"$tmpdb\""
