@@ -24,7 +24,7 @@ function fixture(overrides = {}) {
   writeFileSync(join(resolver, "sitecustomize.py"), `import os
 import socket
 _original_getaddrinfo = socket.getaddrinfo
-def _test_getaddrinfo(host, port, type=None):
+def _test_getaddrinfo(host, port, family=0, type=0, proto=0, flags=0):
     if os.environ.get("RESTORE_TEST_DNS_FAIL") == "1":
         raise OSError("simulated DNS failure")
     addresses = {
@@ -33,8 +33,8 @@ def _test_getaddrinfo(host, port, type=None):
         "prod-alias.example": "192.0.2.10",
     }
     if host in addresses:
-        return [(socket.AF_INET, socket.SOCK_STREAM, socket.IPPROTO_TCP, "", (addresses[host], port))]
-    return _original_getaddrinfo(host, port, type=type)
+        return [(socket.AF_INET, type or socket.SOCK_STREAM, proto or socket.IPPROTO_TCP, "", (addresses[host], port))]
+    return _original_getaddrinfo(host, port, family, type, proto, flags)
 socket.getaddrinfo = _test_getaddrinfo
 `);
   const archive = join(root, "backup.dump.age");
