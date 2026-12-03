@@ -146,3 +146,11 @@ Source : `ETAT_REPRISE_AGENT.md`, section 3 (points ouverts de la Phase 4, de la
 - ADMIN ne reçoit plus implicitement `trust.agency_badge`, `trust.badge_remove`, `trust.blacklist`, `account.ban`, `audit.read`, `analytics.read` et `contenu.gerer` ; ces permissions sont accordables individuellement par SUPERADMIN. Migration 118 + rollback préparés, jamais exécutés en réel.
 - MODERATOR est refusé sur `/staff/owner/access`, mais conserve les routes du module `moderation`.
 - Modules staff dédiés ajoutés : `alerts` et `rules` ; la lecture des règles est délégable, leur modification reste SUPERADMIN-only.
+
+
+## 03/12/2026 — sécurisation Option A et contrôle staff
+- ADMIN n'hérite plus des permissions administratives sensibles ; chaque octroi doit être explicite. Migration 118 et rollback préparés, non exécutés.
+- Journal d'audit protégé par `audit.read`; lecture des règles par module `rules`; alertes programmées par module `alerts` distinct de `moderation`.
+- MODERATOR n'accède pas au shell Owner Center mais conserve les routes moderation prévues ; `requireTrustAccess` différencie Moderator et Admin pour les preuves. Les dossiers AGENCE sont filtrés sans `trust.agency_badge`.
+- Les actions de modération (commentaires, signalements, images, alertes) sont désormais sous le module moderation ; badge/blacklist sous trust.
+- Inventaire Phase 0 : 91 gardes explicites + 124 gardes service ; 215 déclarations statiques / 216 endpoints runtime.
