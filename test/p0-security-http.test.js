@@ -22,10 +22,10 @@ function harness({ roles, delegations = {}, permissions = {} }) {
     },
     async requirePermission(userId, permission) {
       const role = roles[userId] ?? "USER";
-      if (["moderation.review", "moderation.restrict"].includes(permission) && ["MODERATOR", "ADMIN", "SUPERADMIN"].includes(role)) {
+      if (["moderation.review", "moderation.restrict", "trust.proof_review"].includes(permission) && ["MODERATOR", "ADMIN", "SUPERADMIN"].includes(role)) {
         return { user_id: userId, staff_role: role, permission };
       }
-      if (["analytics.read", "audit.read"].includes(permission) && (role === "SUPERADMIN" || (["MODERATOR", "ADMIN"].includes(role) && (permissions[userId] ?? []).includes(permission)))) {
+      if (["analytics.read", "audit.read", "trust.agency_badge", "trust.badge_remove", "trust.blacklist", "account.ban", "contenu.gerer"].includes(permission) && (role === "SUPERADMIN" || (["MODERATOR", "ADMIN"].includes(role) && (permissions[userId] ?? []).includes(permission)))) {
         return { user_id: userId, staff_role: role, permission };
       }
       if (role !== "SUPERADMIN") {
@@ -97,7 +97,27 @@ function harness({ roles, delegations = {}, permissions = {} }) {
         reached.push("account-status:" + userId);
         return { ok: true };
       },
+      async hideComment(userId) { await accounts.requirePermission(userId, "moderation.review"); reached.push("comment-hide:" + userId); return { listingId: null }; },
+      async dismissReport(userId) { await accounts.requirePermission(userId, "moderation.review"); reached.push("report-dismiss:" + userId); return {}; },
     },
+    trust: {
+      async proofQueue(userId) { await accounts.requirePermission(userId, "trust.proof_review"); reached.push("proof-queue:" + userId); return []; },
+      async proofHistory(userId) { await accounts.requirePermission(userId, "trust.proof_review"); reached.push("proof-history:" + userId); return []; },
+      async viewProof(userId) { await accounts.requirePermission(userId, "trust.proof_review"); reached.push("proof-view:" + userId); return {}; },
+      async decideProof(userId) { await accounts.requirePermission(userId, "trust.proof_review"); reached.push("proof-decision:" + userId); return {}; },
+      async alertsOpen(userId) { await accounts.requirePermission(userId, "moderation.review"); reached.push("trust-alerts:" + userId); return []; },
+      async closeAlert(userId) { await accounts.requirePermission(userId, "moderation.review"); reached.push("trust-alert-close:" + userId); return {}; },
+      async commentReportsOpen(userId) { await accounts.requirePermission(userId, "moderation.review"); reached.push("comment-reports:" + userId); return []; },
+      async dismissCommentReports(userId) { await accounts.requirePermission(userId, "moderation.review"); reached.push("comment-reports-dismiss:" + userId); return {}; },
+      async blacklistList(userId) { await accounts.requirePermission(userId, "trust.blacklist"); reached.push("blacklist:" + userId); return []; },
+      async revokeBadge(userId) { await accounts.requirePermission(userId, "trust.badge_remove"); reached.push("badge-revoke:" + userId); return {}; },
+    },
+    engagement: {
+      async userReportsOpen(userId) { await accounts.requirePermission(userId, "moderation.review"); reached.push("user-reports:" + userId); return []; },
+      async dismissUserReports(userId) { await accounts.requirePermission(userId, "moderation.review"); reached.push("user-report-dismiss:" + userId); return {}; },
+    },
+    reviews: { async reportsOpen(userId) { await accounts.requirePermission(userId, "moderation.review"); reached.push("review-reports:" + userId); return []; } },
+    advertiserProfiles: { async setImagesHidden(userId) { await accounts.requirePermission(userId, "moderation.review"); reached.push("profile-images:" + userId); return {}; } },
     ruleExceptions: {
       async official() { return { alertsEnabled: true }; },
       catalogue: {},
