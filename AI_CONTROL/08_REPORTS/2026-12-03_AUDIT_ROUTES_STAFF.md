@@ -102,7 +102,7 @@ Aucun accès à la base de production, Render ou Neon ; aucune migration réelle
 
 1. Obtenir la réussite CI sur le HEAD complet de la branche.
 2. Compléter la table des 138 appels de services et les 77 gardes explicites.
-3. Cartographier les 15 modules Owner présentant une incohérence de délégation avant de modifier leurs droits.
+3. Cartographier les 16 modules Owner présentant une incohérence de délégation avant de modifier leurs droits.
 4. Ajouter des tests HTTP négatifs/positifs par opération et par rôle selon la table validée.
 5. Poursuivre ensuite MFA, état Superadmin réel via procédure autorisée, et restauration jetable.
 
