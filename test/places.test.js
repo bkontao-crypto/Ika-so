@@ -91,7 +91,7 @@ test("ajout en lot : une erreur SQL au milieu annule toutes les insertions", asy
     "count\\(\\*\\)::int as n from ika_zones": () => [{ n: 0 }],
   }, { failInsertAt: 2 });
   await assert.rejects(
-    svc.createZones("super", { countryCode: "ML", lines: "Aa;12;-8\\nBb;12.1;-8.1" }),
+    svc.createZones("super", { countryCode: "ML", lines: "Aa;12;-8\nBb;12.1;-8.1" }),
     /Échec SQL simulé/,
   );
   assert.equal(calls.filter((c) => /insert into ika_zones/.test(c.sql)).length, 2);
