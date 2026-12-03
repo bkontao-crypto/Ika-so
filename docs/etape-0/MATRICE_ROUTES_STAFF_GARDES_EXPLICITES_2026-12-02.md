@@ -159,7 +159,6 @@ Aucun code applicatif ni test n'a été exécuté pour produire cette extraction
 | 1617 | POST | `/staff/blacklist` | `requireOwnerModule(trust)` | `trust.blacklistAdd` |
 | 1619 | POST | `/staff/blacklist/:id/remove` | `requireOwnerModule(trust)` | `trust.blacklistRemove` |
 
-
 | 1237 | GET | `/staff/partners` | `requireOwnerModule(partners)` | `partners.listForStaff` |
 | 1238 | POST | `/staff/partners` | `requireOwnerModule(partners)` | `partners.create` |
 | 1239 | PUT | `/staff/partners/:id` | `requireOwnerModule(partners)` | `partners.update` |
@@ -169,3 +168,4 @@ Aucun code applicatif ni test n'a été exécuté pour produire cette extraction
 
 ## Mise à jour du 03/12/2026
 La délégation Owner `partners` est contrôlée au niveau route pour ces six opérations ; le service conserve le contrôle `contenu.gerer`. Répartition actuelle : 119 gardes explicites et 96 gardes service.
+
