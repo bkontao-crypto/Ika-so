@@ -115,7 +115,6 @@ export async function loginPage() {
   let working = false;
   let usernameManuallyEdited = false;
   let registrationTarget = "";
-  let registrationDisplayRole = "";
   let resendAt = 0;
   let resendTimer = 0;
   const root = h("div", { class: "ika-auth-page" });
@@ -280,21 +279,23 @@ export async function loginPage() {
       card.append(form);
     } else {
       let suggestionIndex = 0;
-      let accountTypeValue = "CLIENT";
-      const accountInput = h("input", { type: "hidden", name: "accountType", value: accountTypeValue });
-      const roleButtons = [["CLIENT", "Client"], ["OWNER", "Propriétaire"], ["AGENCY", "Agence"]].map(([value, label]) =>
-        h("button", { type: "button", class: `ika-auth-role${value === accountTypeValue ? " active" : ""}`, role: "radio", "aria-checked": String(value === accountTypeValue), "data-role": value, onClick: () => {
-          accountTypeValue = value;
-          accountInput.value = value;
-          for (const button of roleButtons) {
-            const on = button.dataset.role === value;
-            button.classList.toggle("active", on);
-            button.setAttribute("aria-checked", String(on));
-          }
-        } }, label));
-      const accountTypeField = h("div", { class: "ika-auth-field" },
-        h("span", { class: "ika-auth-label" }, "Je m'inscris en tant que :"),
-        h("div", { class: "ika-auth-roles", role: "radiogroup", "aria-label": "Type de compte" }, roleButtons), accountInput);
+      let accountKindValue = "INDIVIDUAL";
+      const accountKindSelect = h("select", { class: "ika-auth-input", name: "accountKind", value: accountKindValue,
+        onChange: (event) => { accountKindValue = event.target.value; renderMarketplaceRoles(); } },
+        h("option", { value: "INDIVIDUAL" }, "Particulier"),
+        h("option", { value: "PROFESSIONAL" }, "Professionnel"));
+      const marketplaceRoleSelect = h("select", { class: "ika-auth-input", name: "marketplaceRole" });
+      const roleChoices = {
+        INDIVIDUAL: [["BUYER", "Acheteur"], ["TENANT", "Locataire"], ["OWNER", "Propriétaire"]],
+        PROFESSIONAL: [["AGENCY", "Agence immobilière"], ["AGENT", "Agent immobilier"], ["BROKER", "Démarcheur mandaté"]],
+      };
+      function renderMarketplaceRoles() {
+        marketplaceRoleSelect.replaceChildren(...roleChoices[accountKindValue].map(([value, label]) =>
+          h("option", { value }, label)));
+      }
+      renderMarketplaceRoles();
+      const accountKindField = labelled("Type de compte", accountKindSelect);
+      const marketplaceRoleField = labelled("Votre rôle", marketplaceRoleSelect);
       const nameField = input("Nom complet ou de votre agence", "name", {
         type: "text", autocomplete: "name", placeholder: "Ex. : Moussa Coulibaly ou Agence Immobilière Kéléya", required: true,
         onInput: (event) => { if (!usernameManuallyEdited) applyUsernameSuggestion(event.target.value, false); }
@@ -305,7 +306,7 @@ export async function loginPage() {
         required: true, onInput: () => { usernameManuallyEdited = true; }
       });
       const applyUsernameSuggestion = (fullName, manual = true) => {
-        const base = String(fullName || "").normalize("NFD").replace(/[̀-ͯ]/g, "")
+        const base = String(fullName || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "")
           .toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_+|_+$/g, "").slice(0, 18);
         const suffixes = ["_bko", "_ml", "_immo", "223", "_pro"];
         const samples = ["moussa_bko", "aminata_ml", "ibrahim_immo", "fatoumata223", "sekou_bamako"];
@@ -349,7 +350,8 @@ export async function loginPage() {
         if (working) return;
         const data = new FormData(form);
         const name = String(data.get("name") ?? "").trim();
-        const selectedAccountType = String(data.get("accountType") ?? "CLIENT");
+        const selectedAccountKind = String(data.get("accountKind") ?? "INDIVIDUAL");
+        const selectedMarketplaceRole = String(data.get("marketplaceRole") ?? "BUYER");
         const username = String(data.get("username") ?? "").trim().replace(/^@/, "").toLowerCase();
         const phoneDigits = maliDigits(data.get("phone"));
         const email = String(data.get("email") ?? "").trim();
@@ -366,13 +368,12 @@ export async function loginPage() {
           // La case unique accepte les conditions, pas les catégories facultatives.
           // Conserver un choix de confidentialité déjà valide ; sans choix, refuser toutes les catégories facultatives.
           if (!readConsent()) saveConsent([]);
-          let body = { name, username, email: email || null, password: passwordValue, acceptTerms: true, dataConsent: "essential" };
-          registrationTarget = selectedAccountType === "AGENCY"
+          let body = { name, username, email: email || null, password: passwordValue, acceptTerms: true, dataConsent: "essential", accountKind: selectedAccountKind, marketplaceRole: selectedMarketplaceRole };
+          // TASK-019 : le type choisi oriente seulement la redirection après le code OTP.
+          // Le type réel du compte n'est donné que par l'équipe, à l'approbation de la demande « Devenir annonceur ».
+          registrationTarget = selectedMarketplaceRole === "AGENCY"
             ? "/devenir-annonceur?type=agence"
-            : selectedAccountType === "OWNER" ? "/devenir-annonceur?type=particulier" : "";
-          registrationDisplayRole = selectedAccountType === "AGENCY"
-            ? "Agence immobilière"
-            : selectedAccountType === "OWNER" ? "Propriétaire direct" : "";
+            : ["OWNER", "AGENT", "BROKER"].includes(selectedMarketplaceRole) ? "/devenir-annonceur?type=particulier" : "";
           const ref = pendingReferral();
           if (ref) body = { ...body, referralCode: ref, referralOrigin: "LINK" };
           await api("/auth/register", { method: "POST", body });
@@ -387,7 +388,8 @@ export async function loginPage() {
           if (S.user) { step = "otp"; draw(); }
         } finally { working = false; }
       } },
-        accountTypeField,
+        accountKindField,
+        marketplaceRoleField,
         nameField,
         usernameField,
         emailField,
@@ -411,7 +413,7 @@ export async function loginPage() {
     try {
       const result = await api("/me/otp", {
         method: "POST",
-        body: { phone: otpPhone, ...(registrationDisplayRole ? { displayRole: registrationDisplayRole } : {}) }
+        body: { phone: otpPhone }
       });
       otpDemoHint = result.demo ? String(result.hint ?? "") : "";
       otpMessage = result.message ?? (result.demo ? "Mode démonstration : aucun SMS réel n'a été envoyé." : "Code envoyé par SMS.");

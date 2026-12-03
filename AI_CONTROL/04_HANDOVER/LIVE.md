@@ -47,3 +47,21 @@
 - `whatsapp.listTemplates()` ajoutée (API Meta `{WABA}/message_templates`) ; nouvelle variable d'environnement facultative `WHATSAPP_BUSINESS_ACCOUNT_ID` (sans elle : 503 explicite, rien ne plante).
 - `notifier.notify()` inexistante : rappels/nouveaux leads CRM et paiement confirmé passent par `engagement.notify` (notification interne) + e-mail si la personne l'a activé (types CRM_LEAD, PAYMENT) ; jamais de SMS ni WhatsApp (décision du propriétaire : gratuit seulement). Le bloc paiement ne s'exécutait jamais (mauvais format de résultat) ; il s'appuie maintenant sur `paidPayment`.
 - Inclut le correctif `listings.get` (commit cherry-pické). Test permanent `routes-methodes-services.test.js` (méthodes de services existantes). 77 tests ciblés OK ; suite complète : CI. Non fusionné, non déployé.
+
+
+## 03/12/2026 — TASK-019 : séparation du type de compte et du rôle métier
+- Branche active : `feature/task-019-type-compte`, PR #138 ouverte vers `main`, non fusionnée.
+- Décision propriétaire : Particulier/Professionnel, puis rôle métier parmi Acheteur, Locataire, Propriétaire, Agence immobilière, Agent immobilier et Démarcheur mandaté.
+- Champs dédiés : `ika_profiles.account_kind` et `ika_profiles.marketplace_role`. Le champ historique `account_type` (CLIENT/OWNER/AGENCY) reste réservé à la catégorie commerciale validée. Aucune déclaration ne donne un droit de publication ni un rôle staff.
+- Migration 119 additive et rollback préparés ; aucune exécution réelle. Fiche détaillée : `AI_CONTROL/03_TASKS/TASK-019_INTERFACE_CONNEXION.md` ; autorisation : `AI_CONTROL/09_DECISIONS/APPROVALS.md`.
+- CI intermédiaire a identifié une empreinte SW périmée ; valeur recalculée par CI : `ika-so-23e1d85871`, appliquée au commit `edb5254355db959df606f9fc5d877dc705a97dc2`. CI final sur ce HEAD à lire.
+- Recette navigateur/Android et SMS réel non exécutés. Aucun merge, déploiement, migration réelle, opération Neon/Render ni activation commerciale.
+
+
+### Validation automatisée TASK-019 — 03/12/2026
+- CI run `47081659234`, job `144166897189`, HEAD `9790cec379bb6934726ef8cf621237e715a8fe14` : succès.
+- `npm ci` réussi ; `stamp-sw:check` réussi (`ika-so-23e1d85871`) ; `npm test` : 863 réussis, 0 échec, 0 ignoré.
+- La branche PR #138 contient ensuite des mises à jour documentaires uniquement. Aucun code applicatif modifié après le HEAD testé.
+- PR #138 reste non fusionnée ; aucune migration réelle, aucun déploiement, aucun changement Neon/Render ; recette navigateur/Android et SMS réel restent à faire.
+
+- Dépendance de séquencement : PR #134 porte migration 117 ; PR #138 porte 118 et 119. Préserver l'ordre 117 → 118 → 119 et rebaser #138 sur `main` après intégration de #134 ; aucune fusion/migration réelle n'a été faite.

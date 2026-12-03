@@ -5,7 +5,16 @@ Cette fiche ne garde que l'état durable. Le détail historique est dans Git : l
 
 **Objectif :** [Cahier d'ordonnance technique](https://github.com/bkontao-crypto/Ika-so/blob/main/CAHIER%20D'ORDONNANCE%20TECHNIQUE_Refonte%20complète%20du%20système%20économique%2C%20commercial%20et%20financier)
 
-## Mise à jour courante — 01/12/2026 — TASK-015 étape 3
+## Mise à jour courante — 03/12/2026 — TASK-019, PR n°138 (type réel du compte) : correctifs de revue
+- Cette fiche n'avait pas été actualisée depuis le 01/12 (sections ci-dessous). État du 02-03/12 d'après `AI_CONTROL/04_HANDOVER/LIVE.md` (lu, non revérifié) : PR n°118 (TASK-019) fusionnée le 02/12 à 04:30:53 UTC (commit `89e2ef33`) ; PR n°121 à n°124, n°125 et n°128 fusionnées (les deux dernières : documentation seulement) ; audit Phase 0 en cours (PR n°130, brouillon, documentation).
+- PR n°138 ouverte (non brouillon) : branche `feature/task-019-type-compte` vers `main`. Migration additive 118 (`migrations/118_type_compte.sql` : colonne `ika_profiles.account_type`, CLIENT par défaut, OWNER ou AGENCY seulement après approbation d'une demande « Devenir annonceur » ; reprise depuis la demande approuvée la plus récente) et retour arrière `scripts/rollback/118_type_compte_down.sql`. La catégorie AGENCY de `resolveCategories` vient désormais de `account_type` et non du libellé `display_role` ; `monetization.categoriesOf` lit la colonne.
+- Avant correctifs (tête `b0c5cf7`) : contrôle `test` en échec (exécutions 47024660672 et 47024879024, journaux non lus) ; revue Codex : 2 constats P1 non résolus (`account_type` jamais posé à l'approbation ; test `task-019-otp-required` incompatible avec `login.js`).
+- Correctifs poussés en UN commit `dfa1bcf` sur la branche : (1) `advertiser-applications.decide()` pose `account_type` à l'approbation (AGENCE vers AGENCY, sinon OWNER), dans la même transaction que la décision ; (2) `public/js/pages/login.js` n'envoie plus de libellé de rôle avec la demande OTP (le type choisi n'oriente que la redirection) ; (3) tests alignés sur le nouveau contrat : `monetisation-policy` (le libellé seul ne donne plus AGENCY), `agency-subscriptions-service-pg` (compte agence créé avec `account_type = 'AGENCY'`) ; ajout du test d'approbation `test/task-019-approbation-type-compte.test.js` (4 tests, fausse base). Écart : l'expression régulière des accents de `applyUsernameSuggestion` est écrite avec des échappements `\u0300-\u036f` (même comportement).
+- Tests : AUCUN exécuté par l'agent (pas d'exécution possible ici). Après le commit `dfa1bcf`, 2 contrôles `test` en échec en environ 30 secondes, journaux non lus : cause non confirmée, probablement `stamp-sw:check` (le fichier `public/js/pages/login.js` a changé sans `npm run stamp-sw`), ce qui empêcherait `npm test` de tourner. Ne pas présenter la PR comme vérifiée.
+- À faire par le propriétaire : `npm run stamp-sw` puis `npm run stamp-sw:check`, pousser, relever la CI complète (`npm test`, dont les tests PostgreSQL). Fusion non autorisée par cette tâche ; migration 118 non exécutée (sauvegarde ou branche Neon avant tout déploiement). Dernière migration connue : 118 (PR n°138, non fusionnée) ; « prochaine migration libre : 113 » plus bas est périmé.
+- Points ouverts, non traités (hors des 3 correctifs) : l'auto-approbation de `assertCanPublishListing` (demande non exigée) écrit `display_role` mais pas `account_type` ; `accounts.requestOtp` accepte encore un libellé de rôle envoyé directement à l'API et l'écrit avant la validation du code (le navigateur ne l'envoie plus) ; les comptes dont seul le libellé « Agence immobilière » était posé, sans demande approuvée, ne sont plus AGENCY (voir le commentaire de la migration 118) ; `AI_CONTROL/03_TASKS/CURRENT_TASK.md` et `LIVE.md` ne mentionnent pas encore cette PR.
+
+## Mise à jour précédente — 01/12/2026 — TASK-015 étape 3
 - PR n°95 (règles métier) et PR n°96 (migration 112, service et API) sont fusionnées dans `main`. PR n°97 (fiabilisation du nettoyage du test PostgreSQL) est également fusionnée, commit `6478d85c`, workflow GitHub n°1262 réussi.
 - Le correctif PR n°97 rapporte 20 exécutions isolées sans échec et `npm test` 819/819 en bac à sable PostgreSQL 16. Ces preuves concernent la base avant l'étape 3 ; elles ne valident pas les nouveaux écrans.
 - Étape 3 autorisée par le propriétaire le 01/12/2026 (niveau A, sans migration). Branche active : `feature/task-015-interfaces`, PR n°98 ouverte en brouillon vers `main`. Interfaces participant et Owner Center en développement ; tests de contrat, correspondance API et syntaxe ajoutés. Les premiers contrôles ont fait corriger la syntaxe Owner Center, les conventions de marque, le sitemap et l'analytics ; l'empreinte Service Worker officielle `ika-so-6c33a4da75` est appliquée. Nouvelle CI complète et recette navigateur en attente.
@@ -61,6 +70,7 @@ Cette fiche ne garde que l'état durable. Le détail historique est dans Git : l
 - Réglages GitHub et choix d'autonomie des agents : `AI_CONTROL/02_RULES/AUTONOMY_LEVELS.md` et `AI_CONTROL/06_GITHUB/GITHUB_WORKFLOW.md`.
 
 ## 4. Prochaine tâche
+Au 03/12/2026 : tâche en cours = correctifs de la PR n°138 (TASK-019, voir « Mise à jour courante » en tête). Le reste de cette section date du 01/12/2026.
 Aucune nouvelle tâche de code n'est autorisée par cette clôture documentaire. TASK-011, TASK-012 et TASK-014 (étapes 1 à 4) sont fusionnées. Les prochaines tâches proposées sont TASK-015 à TASK-018 du backlog, chacune soumise à une autorisation distincte. Avant toute ouverture réelle des retraits : recette navigateur, confirmation réglementaire au Mali par un comptable ou un juriste, exécution de la reprise des commissions selon `docs/REPRISE_COMMISSIONS_JOURNAL.md` après sauvegarde ou branche Neon, puis validation et essais supervisés PayDunya. Les interrupteurs `referral_journal`, `revenue_split`, `payouts`, `payout_manual` et `payout_provider` restent coupés par défaut. Production : migrations 106 à 111 non déclarées déployées. Limites de TASK-011 inchangées : parts écrites en `PARTNER_COMMISSION` sans type de bénéficiaire ; seuls les paiements de commandes sont répartis.
 
 ## 5. Fichiers à consulter
@@ -74,6 +84,7 @@ Aucune nouvelle tâche de code n'est autorisée par cette clôture documentaire.
 - Toute monétisation reste désactivée par défaut. Ne jamais présenter un paiement d'essai comme réel. Distinguer tests réussis, échoués, non exécutés.
 - Conflit dans cette fiche : ne pas le résoudre dans l'éditeur web ; mettre la branche à jour depuis la branche principale puis réécrire en gardant le contenu des deux côtés.
 - Questions au propriétaire : formulaire à choix avec des réponses suggérées.
+- Avant toute modification : relire d'abord les fichiers de suivi (cette fiche, `LIVE.md`, `CURRENT_TASK.md`) pour voir si des mises à jour ont été faites, puis continuer selon cette fiche. Mettre cette fiche à jour à chaque tâche effectuée (consigne du propriétaire, 03/12/2026).
 
 
 ## Addendum — TASK-014 étape 4 fusionnée (2026-12-01)
@@ -87,3 +98,20 @@ Aucune nouvelle tâche de code n'est autorisée par cette clôture documentaire.
 - PR n°96 fusionnée par le propriétaire à 16h39 UTC (commit `e22662d`) : migration additive 112 (dossiers, historique, justificatifs), service et API des transactions. CI `main` réussie (run 46693810043). Migration 112 non déployée ; prochaine migration libre : 113.
 - Correctif `fix/task-015-test-nettoyage` : échec intermittent de `test/transactions-pg.test.js` (nettoyage de la base temporaire) corrigé ; `npm test` 819/819 sur PostgreSQL 16 en bac à sable.
 - Prochaine tâche : TASK-015 étape 3 (interfaces agence/propriétaire et Owner Center), à autoriser. Ordre de priorité proposé par le propriétaire le 01/12 : TASK-015, expirations des annonces, sécurité et sauvegardes, système économique, modules complémentaires, recette finale.
+
+
+## 03/12/2026 — TASK-019, PR #138 : séparation Particulier/Professionnel
+- Extension autorisée par le propriétaire : type de compte `INDIVIDUAL` / `PROFESSIONAL`, rôle métier séparé parmi `BUYER`, `TENANT`, `OWNER`, `AGENCY`, `AGENT`, `BROKER`.
+- Implémentation sur `feature/task-019-type-compte` : migration additive 119 + rollback ; champs `account_kind` et `marketplace_role` ; inscription front et validation serveur ; tests unitaires/PostgreSQL ; suivi mis à jour.
+- `account_type` historique CLIENT/OWNER/AGENCY reste distinct et continue de piloter les catégories commerciales ; aucune déclaration ne donne de droits ou permissions.
+- Empreinte SW corrigée à `ika-so-23e1d85871` au commit `edb5254355db959df606f9fc5d877dc705a97dc2`. Lire le CI du HEAD final après cette correction ; les runs précédents ont échoué sur le seul contrôle d'empreinte et ne valident pas les tests.
+- PR #138 non fusionnée ; aucune migration exécutée en production, aucun déploiement ni changement Neon/Render ; recette SMS/navigateur/Android à faire.
+
+
+### Validation automatisée TASK-019 — 03/12/2026
+- CI run `47081659234`, job `144166897189`, HEAD `9790cec379bb6934726ef8cf621237e715a8fe14` : succès.
+- `npm ci` réussi ; `stamp-sw:check` réussi (`ika-so-23e1d85871`) ; `npm test` : 863 réussis, 0 échec, 0 ignoré.
+- La branche PR #138 contient ensuite des mises à jour documentaires uniquement. Aucun code applicatif modifié après le HEAD testé.
+- PR #138 reste non fusionnée ; aucune migration réelle, aucun déploiement, aucun changement Neon/Render ; recette navigateur/Android et SMS réel restent à faire.
+
+- Dépendance de séquencement : PR #134 porte migration 117 ; PR #138 porte 118 et 119. Préserver l'ordre 117 → 118 → 119 et rebaser #138 sur `main` après intégration de #134 ; aucune fusion/migration réelle n'a été faite.

@@ -18,13 +18,25 @@ test("TASK-019 : compte sans e-mail, @identifiant, e-mail et téléphone SMS vé
   const tag = `u19${Date.now()}`.slice(0, 20);
   const email = `${tag}@test.invalid`;
   const phone = `+2237${String(Date.now()).slice(-7)}`;
-  let userId;
+  const userIds = [];
   try {
     const created = await accounts.register({ name: "Compte Identifiant", username: tag, password: "motdepasse1", acceptTerms: true, dataConsent: "essential" });
-    userId = created.user.id;
+    const userId = created.user.id;
+    userIds.push(userId);
     assert.equal(created.user.email, null);
     assert.equal(created.user.username, tag);
     assert.ok(created.token);
+    const individualProfile = (await db.query("select account_kind, marketplace_role from ika_profiles where user_id = $1", [userId]))[0];
+    assert.deepEqual(individualProfile, { account_kind: "INDIVIDUAL", marketplace_role: "BUYER" });
+
+    const professional = await accounts.register({ name: "Professionnel Test", username: `${tag}p`.slice(0, 24), password: "motdepasse1", acceptTerms: true, accountKind: "PROFESSIONAL", marketplaceRole: "BROKER" });
+    userIds.push(professional.user.id);
+    const professionalProfile = (await db.query("select account_kind, marketplace_role from ika_profiles where user_id = $1", [professional.user.id]))[0];
+    assert.deepEqual(professionalProfile, { account_kind: "PROFESSIONAL", marketplace_role: "BROKER" });
+
+    const invalidRole = await outcome(accounts.register({ name: "Type incohérent", username: `${tag}x`.slice(0, 24), password: "motdepasse1", acceptTerms: true, accountKind: "INDIVIDUAL", marketplaceRole: "AGENCY" }));
+    assert.equal(invalidRole.ok, false);
+    assert.equal(invalidRole.status, 400);
 
     assert.equal((await accounts.login({ identifier: `@${tag}`, password: "motdepasse1" })).user.id, userId);
     const unverified = await outcome(accounts.login({ identifier: phone, password: "motdepasse1" }));
@@ -44,7 +56,7 @@ test("TASK-019 : compte sans e-mail, @identifiant, e-mail et téléphone SMS vé
     const bad = await outcome(accounts.login({ identifier: `@${tag}`, password: "mauvais-mot-de-passe" }));
     assert.equal(bad.status, 401);
   } finally {
-    if (userId) await db.query("delete from ika_users where id = $1", [userId]).catch(() => undefined);
+    for (const userId of userIds) await db.query("delete from ika_users where id = $1", [userId]).catch(() => undefined);
     await db.close();
   }
 });

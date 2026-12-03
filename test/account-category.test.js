@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { AGENCY_ROLE, isAgencyVerified, resolveCategories } from "../server/lib/account-category.js";
 
 test("Option C : la catégorie Agence exige le rôle, la demande approuvée et le justificatif accepté", () => {
-  const base = { displayRole: AGENCY_ROLE, agencyApproved: true, agencyVerified: true };
+  const base = { accountType: "AGENCY", displayRole: AGENCY_ROLE, agencyApproved: true, agencyVerified: true };
   assert.equal(isAgencyVerified(base), true);
   assert.deepEqual(resolveCategories(base), ["AGENCY"]);
   assert.equal(isAgencyVerified({ ...base, agencyApproved: false }), false);
