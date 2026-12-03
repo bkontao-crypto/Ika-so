@@ -1,5 +1,16 @@
 # Tâche en cours
 
+## Mise à jour courante — 03/12/2026 — TASK-019, PR #138
+- Statut : implémentation de la séparation Particulier/Professionnel et rôle métier en cours sur `feature/task-019-type-compte` ; PR #138 ouverte vers `main`, non fusionnée.
+- Décision du propriétaire : type de compte `INDIVIDUAL` / `PROFESSIONAL`, rôle métier `BUYER` / `TENANT` / `OWNER` / `AGENCY` / `AGENT` / `BROKER` ; rôles de sécurité inchangés.
+- Garde anti-régression : le champ commercial existant `account_type` conserve CLIENT/OWNER/AGENCY ; nouveaux champs `account_kind` et `marketplace_role` séparés ; aucune permission ni droit annonceur accordé par la déclaration.
+- Migration additive 119 et rollback préparés ; migration réelle interdite dans cette tâche. Code, interface et tests unitaires/PostgreSQL ajoutés sur la branche.
+- Empreinte Service Worker attendue après le premier contrôle CI : `ika-so-23e1d85871`, écrite dans `public/sw.js` au commit `edb5254355db959df606f9fc5d877dc705a97dc2`.
+- Contrôles CI intermédiaires antérieurs : échec à `stamp-sw:check` uniquement, car l'empreinte était périmée ; le run du HEAD final après correction doit encore être lu. Ne pas déclarer la tâche validée avant `npm ci`, `stamp-sw:check` et `npm test` réussis.
+- Aucun merge, déploiement, exécution de migration réelle, changement Neon/Render, SMS réel ni activation commerciale.
+
+---
+
 - Statut : Phase 0 — audit initial actualisé ; diagnostic préparé sur la branche documentaire dédiée. Aucune correction applicative ni migration structurelle engagée.
 - Base auditée : `main`, commit `d82556bf11af1bc10626335d8d43328f0b8ad6fa` (02/12/2026, 06:24:20 UTC).
 - Rapport : `AI_CONTROL/08_REPORTS/2026-12-02_AUDIT_INITIAL_ACTUALISE.md`.
