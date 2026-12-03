@@ -90,9 +90,8 @@ test("contrôle des produits du catalogue", () => {
 test("catégories de comptes : une agence exige demande approuvée ET justificatif accepté", () => {
   assert.deepEqual(resolveCategories({}), ["STANDARD"]);
   assert.deepEqual(resolveCategories({ advertiser: true }), ["ADVERTISER"]);
- feature/task-019-type-compte
   // TASK-019 : la catégorie Agence vient du type réel du compte (account_type), pas du libellé affiché.
-  assert.deepEqual(resolveCategories({ accountType: "AGENCY", advertiser: true }), ["AGENCY"]);
+  assert.deepEqual(resolveCategories({ accountType: "AGENCY", displayRole: "Agence immobilière", advertiser: true, agencyApproved: true, agencyVerified: true }), ["AGENCY"]);
   assert.deepEqual(resolveCategories({ displayRole: "Agence immobilière", advertiser: true }), ["ADVERTISER"], "le libellé seul ne donne plus la catégorie Agence");
   assert.deepEqual(resolveCategories({ displayRole: "Agence immobilière" }), ["STANDARD"], "libellé sans demande approuvée : compte standard");
   assert.deepEqual(resolveCategories({ accountType: "OWNER", advertiser: true }), ["ADVERTISER"], "le type Propriétaire n'ouvre pas la catégorie Agence");
@@ -103,8 +102,7 @@ test("catégories de comptes : une agence exige demande approuvée ET justificat
   assert.deepEqual(resolveCategories({ displayRole: "Agence immobilière", advertiser: true }), ["ADVERTISER"], "demande Agence approuvée, justificatif absent");
   assert.deepEqual(resolveCategories({ displayRole: "Agence immobilière", advertiser: true, agencyApproved: true }), ["ADVERTISER"], "approbation seule sans justificatif");
   assert.deepEqual(resolveCategories({ displayRole: "Agence immobilière", advertiser: true, agencyVerified: true }), ["ADVERTISER"], "justificatif accepté sans demande Agence approuvée");
-  assert.deepEqual(resolveCategories({ displayRole: "Agence immobilière", advertiser: true, agencyApproved: true, agencyVerified: true }), ["AGENCY"], "approbation et justificatif accepté");
- main
+  assert.deepEqual(resolveCategories({ accountType: "AGENCY", displayRole: "Agence immobilière", advertiser: true, agencyApproved: true, agencyVerified: true }), ["AGENCY"], "type Agence, approbation et justificatif accepté");
   assert.deepEqual(resolveCategories({ displayRole: PRO_OWNER_ROLE, advertiser: true }), ["PRO_OWNER"]);
   assert.deepEqual(resolveCategories({ displayRole: "Démarcheur mandaté", advertiser: true }), ["ADVERTISER"]);
   assert.deepEqual(resolveCategories({ premiumUntil: "2027-01-01", staffRole: "ADMIN" }, NOW), ["STANDARD", "PREMIUM", "ADMIN"]);
