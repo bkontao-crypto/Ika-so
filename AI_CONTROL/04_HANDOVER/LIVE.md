@@ -18,3 +18,6 @@
 - Logo = réglage Superadmin « En-tête » (`GET /site-header`, cache `ika_header`, repli `/media/logo-ika-so.webp` si image absente/cassée) ; nom = `brand()` (réglage nom de la plateforme). Nouveau `public/js/components/auth-brand.js` ; bloc logo + nom en tête des cartes inscription et OTP ; `password-reset.js` utilise le même logo (corrige un `brandUpper` non importé). SW restampé.
 - Vérifié : 37 tests ciblés OK ; Playwright 1274/390 px, clair/sombre, logo par défaut, logo personnalisé, image cassée. Suite complète non lancée (PostgreSQL absent du bac à sable) : CI à confirmer.
 - Reste : redéploiement Render manuel + vérification du propriétaire avant toute fusion.
+
+## 03/12/2026 — Récupération de mot de passe : icônes uniformes
+- `password-reset.js` (branche `feat/task-019-maquette-identique`) : caractères texte `◐ ⌑ ✉ ✓ ←` remplacés par les icônes SVG du site (soleil/lune comme la page de connexion, cadenas, courrier, bouclier, coche, flèche). Vérifié 390 px clair/sombre et 1274 px, sans erreur JS.
