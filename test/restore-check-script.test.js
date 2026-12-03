@@ -31,15 +31,15 @@ case "$*" in
 esac
 `,
     pg_restore: `#!/bin/sh
-printf 'pg_restore args=%s PGPASSWORD=%s\\n' "$*" "${PGPASSWORD-}" >> "$RESTORE_TEST_CALLS"
+printf 'pg_restore args=%s PGPASSWORD=%s\\n' "$*" "\${PGPASSWORD-}" >> "$RESTORE_TEST_CALLS"
 exit 0
 `,
     sha256sum: `#!/bin/sh
-printf 'sha256sum PGPASSWORD=%s\\n' "${PGPASSWORD-}" >> "$RESTORE_TEST_CALLS"
+printf 'sha256sum PGPASSWORD=%s\\n' "\${PGPASSWORD-}" >> "$RESTORE_TEST_CALLS"
 exit 0
 `,
     age: `#!/bin/sh
-printf 'age PGPASSWORD=%s\\n' "${PGPASSWORD-}" >> "$RESTORE_TEST_CALLS"
+printf 'age PGPASSWORD=%s\\n' "\${PGPASSWORD-}" >> "$RESTORE_TEST_CALLS"
 while [ "$#" -gt 0 ]; do
   if [ "$1" = "--output" ]; then shift; : > "$1"; fi
   shift
