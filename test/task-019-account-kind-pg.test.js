@@ -17,8 +17,9 @@ test("TASK-019 : persistance des identités Particulier/Professionnel et de leur
   const suffix = String(Date.now());
   const users = [];
   try {
+    let index = 0;
     for (const [kind, role] of [["INDIVIDUAL", "TENANT"], ["PROFESSIONAL", "AGENT"], ["PROFESSIONAL", "BROKER"], ["PROFESSIONAL", "AGENCY"]]) {
-      const username = `k${suffix.slice(-10)}${role.toLowerCase().slice(0, 3)}`;
+      const username = `k${suffix.slice(-10)}${index++}`;
       const created = await accounts.register({
         name: "Compte test",
         username,
