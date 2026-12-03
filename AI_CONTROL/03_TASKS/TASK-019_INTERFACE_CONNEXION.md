@@ -61,3 +61,30 @@ Aucun test exécuté. Aucune migration écrite.
 - Correction confidentialité : si aucun choix facultatif valide n'existe, l'inscription conserve uniquement le consentement essentiel ; elle ne valide pas automatiquement les catégories facultatives.
 - Le contrôle CI du commit précédent a échoué uniquement à stamp-sw:check car l'empreinte du Service Worker n'avait pas été actualisée ; npm test a été ignoré. L'empreinte a été actualisée sur la branche au commit 641fcf67e19ebc21b73dac34b3e7d3a454012001. La CI de ce commit reste à confirmer.
 - Tests applicatifs complets, contrôle navigateur (mobile/ordinateur, clair/sombre), test SMS réel et compatibilité complète des anciens comptes : non encore validés.
+
+
+## Extension validée par le propriétaire — 03/12/2026 : type de compte et rôle métier séparés
+
+### Décision
+Le propriétaire valide l'organisation recommandée :
+- Type de compte : `INDIVIDUAL` (Particulier) ou `PROFESSIONAL` (Professionnel).
+- Rôle métier déclaré pour un particulier : `BUYER` (Acheteur), `TENANT` (Locataire), `OWNER` (Propriétaire).
+- Rôle métier déclaré pour un professionnel : `AGENCY` (Agence immobilière), `AGENT` (Agent immobilier), `BROKER` (Démarcheur mandaté).
+- Les rôles de sécurité `USER`, `MODERATOR`, `ADMIN`, `SUPERADMIN` restent indépendants et inchangés.
+
+### Règle de séparation et sécurité
+- `ika_profiles.account_kind` et `ika_profiles.marketplace_role` enregistrent le type et le rôle déclarés à l'inscription.
+- Le champ existant `ika_profiles.account_type` (CLIENT/OWNER/AGENCY) conserve son sens historique de catégorie d'accès commercial validée ; il n'est pas réutilisé pour Particulier/Professionnel.
+- La déclaration du type ou du rôle ne donne aucun droit de publication, statut annonceur, abonnement, permission ou rôle staff. L'approbation existante « Devenir annonceur » demeure obligatoire.
+- Les rôles Acheteur et Locataire ne déclenchent pas de demande annonceur. Propriétaire, Agent et Démarcheur suivent le parcours de demande individuelle existant ; Agence suit le parcours agence existant. Les types de demande actuels (PARTICULIER/AGENCE) ne sont pas élargis dans cette étape.
+
+### Implémentation sur la branche de la PR #138
+- Migration additive 119 : colonnes et contraintes de cohérence ; reprise prudente depuis `account_type` (AGENCY -> PROFESSIONAL/AGENCY, OWNER -> INDIVIDUAL/OWNER, sinon INDIVIDUAL/BUYER).
+- Retour arrière documenté dans `scripts/rollback/119_account_kind_marketplace_role_down.sql` ; la migration ne doit pas être exécutée en production dans cette PR.
+- Inscription : deux sélecteurs distincts, envoi au serveur, validation de cohérence côté serveur et persistance sur le profil ; `/me` expose les deux champs.
+- Tests ajoutés : combinaisons de rôles, incompatibilités, persistance PostgreSQL, absence d'octroi de statut commercial ou de rôle staff, parcours OTP.
+
+### Limites et recette
+- Les parcours réels SMS, navigateur/Android, comptes historiques en production et déploiement restent à recetter séparément.
+- Aucun changement de permissions, aucun paiement, aucun SMS réel, aucune modification Neon/Render, aucune migration réelle, aucun déploiement et aucune fusion dans cette étape.
+- Statut technique à actualiser après lecture du CI du HEAD final.
