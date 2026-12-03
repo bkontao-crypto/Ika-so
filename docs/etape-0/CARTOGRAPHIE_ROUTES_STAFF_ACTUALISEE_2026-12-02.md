@@ -182,4 +182,4 @@ La revue étendue identifie 20 modules annoncés délégables mais bloqués côt
 ## 03/12/2026 — module Alertes programmées
 - Les endpoints `/staff/alerts`, `/staff/alerts/:id/suspend` et `/staff/boost-plans` étaient protégés uniquement par le rang ADMIN dans le service, sans délégation de module. Un ADMIN sans délégation pouvait donc les appeler directement.
 - Création du module distinct `alerts` dans `DELEGABLE_MODULES`, le catalogue de délégation et `MODULE_OF` (la page n'est plus rattachée à `moderation`). Les trois routes exigent `requireOwnerModule(alerts)` ; l'édition globale des formules reste SUPERADMIN-only.
-- Reclassification : 84 gardes explicites + 131 contrôles service = 215 déclarations statiques ; 216 endpoints runtime.
+- Reclassification : 91 gardes explicites + 124 contrôles service = 215 déclarations statiques ; 216 endpoints runtime.
