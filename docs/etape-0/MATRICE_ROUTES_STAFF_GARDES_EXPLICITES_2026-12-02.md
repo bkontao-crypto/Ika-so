@@ -6,9 +6,9 @@ Source : `server/routes/index.js`
 
 ## Objet et limites
 
-Cette extraction recense les 91 déclarations de routes `/staff/*` dont le bloc contient explicitement `requireOwnerGate`, `requireOwnerModule`, `requirePermission` ou `requireStaff`. Les gardes de service supplémentaires ne sont pas toutes représentées dans la colonne garde. La présence d'une garde de route ne prouve pas que le service applique le bon niveau de droit ; les services doivent être vérifiés séparément.
+Cette extraction recense les 112 déclarations de routes `/staff/*` dont le bloc contient explicitement `requireOwnerGate`, `requireOwnerModule`, `requirePermission` ou `requireStaff`. Les gardes de service supplémentaires ne sont pas toutes représentées dans la colonne garde. La présence d'une garde de route ne prouve pas que le service applique le bon niveau de droit ; les services doivent être vérifiés séparément.
 
-La matrice des 124 déclarations à garde déléguée est dans `MATRICE_ROUTES_STAFF_DELEGUEES_2026-12-02.md`. Les deux documents réunis couvrent l'inventaire du routeur principal, mais ne constituent pas encore une preuve de test HTTP sur chaque route.
+La matrice des 103 déclarations à garde déléguée est dans `MATRICE_ROUTES_STAFF_DELEGUEES_2026-12-02.md`. Les deux documents réunis couvrent l'inventaire du routeur principal, mais ne constituent pas encore une preuve de test HTTP sur chaque route.
 
 ## Routes
 
@@ -63,48 +63,48 @@ La matrice des 124 déclarations à garde déléguée est dans `MATRICE_ROUTES_S
 | 1291 | POST | `/staff/owner/users/:id/premium-unlimited` | `requireOwnerGate(users)` | `services.ruleExceptions.setPremiumUnlimited` |
 | 1292 | POST | `/staff/rule-exceptions/:id/revoke` | `requireOwnerGate(users)` | `services.ruleExceptions.revoke` |
 | 1295 | GET | `/staff/rules` | `requireOwnerModule(rules)` | `accounts.requireStaff`, `services.ruleExceptions.official`, `Object.entries` |
+| 1301 | GET | `/staff/owner/activity/catalog` | `requireOwnerModule(activity)` | `ownerCenter.catalog` |
+| 1302 | GET | `/staff/owner/activity/summary` | `requireOwnerModule(activity)` | `ownerCenter.summary` |
+| 1303 | GET | `/staff/owner/activity/connections` | `requireOwnerModule(activity)` | `ownerCenter.connections` |
+| 1305 | GET | `/staff/owner/activity/connections.${format}` | `requireOwnerModule(activity)` | `ownerCenter.exportConnections` |
+| 1315 | GET | `/staff/owner/activity/trace` | `requireOwnerModule(activity)` | `ownerCenter.trace` |
+| 1316 | GET | `/staff/owner/activity/export.pdf` | `requireOwnerModule(activity)` | `ownerCenter.exportPdf` |
+| 1325 | GET | `/staff/owner/activity/export.csv` | `requireOwnerModule(activity)` | `ownerCenter.exportCsv` |
 | 1334 | GET | `/staff/owner/activity` | `requireOwnerModule(activity)` | `ownerCenter.feed` |
 | 1409 | GET | `/staff/owner/observatory` | `requireOwnerModule(observatory)` | `observatory.report` |
 | 1410 | GET | `/staff/owner/overview` | `requireOwnerModule(overview)` | `stats.ownerOverview` |
 | 1411 | GET | `/staff/owner/crm` | `requireOwnerModule(crm)` | `stats.crmOverview` |
 | 1412 | GET | `/staff/owner/report.pdf` | `requireOwnerModule(report.pdf)` | `stats.reportPdf`, `res.send` |
-| 1418 | GET | `/staff/owner/premium-funnel` | `requireOwnerModule(premium-funnel)` | `stats.premiumFunnel` |
-| 1419 | GET | `/staff/owner/regions` | `requireOwnerModule(regions)` | `stats.regionsOverview` |
-| 1425 | GET | `/staff/owner/subscriptions` | `requireOwnerModule(subscriptions)` | `stats.subscriptionsOverview` |
-| 1428 | GET | `/staff/owner/report` | `requireOwnerModule(report)` | `stats.fullReport` |
-| 1444 | GET | `/staff/owner/pipeline` | `requireOwnerModule(pipeline)` | `stats.crmPipeline` |
-| 1445 | POST | `/staff/owner/pipeline` | `requireOwnerModule(pipeline)` | `stats.createPipelineItem` |
-| 1446 | POST | `/staff/owner/pipeline/:id/stage` | `requireOwnerModule(pipeline)` | `stats.updatePipelineStage` |
-| 1453 | GET | `/staff/owner/trends` | `requireOwnerModule(trends)` | `stats.trends` |
-| 1454 | GET | `/staff/owner/charts` | `requireOwnerModule(charts)` | `stats.chartData` |
-| 1473 | GET | `/staff/owner/complaints` | `requireOwnerModule(complaints)` | `stats.complaintsOverview` |
-| 1483 | GET | `/staff/owner/marketing` | `requireOwnerModule(marketing)` | `stats.marketingOverview` |
-| 1484 | POST | `/staff/owner/campaigns` | `requireOwnerModule(campaigns)` | `stats.createCampaign` |
-| 1485 | GET | `/staff/owner/monitoring` | `requireOwnerModule(monitoring)` | `stats.advancedMonitoring` |
-| 1486 | GET | `/staff/owner/health` | `requireOwnerModule(health)` | `stats.health` |
-| 1487 | GET | `/staff/owner/agencies` | `requireOwnerModule(agencies)` | `stats.agenciesOverview` |
-| 1507 | GET | `/staff/stats/overview` | `requireOwnerModule(report)` | `stats.overview` |
-| 1511 | GET | `/staff/stats/rankings` | `requireOwnerModule(report)` | `stats.rankings` |
-| 1515 | GET | `/staff/stats/advertisers/:id` | `requireOwnerModule(report)` | `stats.advertiserSheet` |
-| 1519 | GET | `/staff/stats/compare` | `requireOwnerModule(report)` | `stats.compareAdvertisers` |
-| 1529 | GET | `/staff/accounts` | `requireOwnerModule(users)` | `moderation.listAccounts` |
-| 1531 | POST | `/staff/listings/:id/decision` | `requireOwnerGate(moderation)` | `moderation.decide`, `moderationAudit.log`, `action.toLowerCase` |
-| 1539 | POST | `/staff/listings/:id/feature` | `requireOwnerGate(moderation)` | `moderation.setFeatured`, `moderationAudit.log` |
-| 1546 | POST | `/staff/reports/:id/dismiss` | `requireOwnerGate(moderation)` | `moderation.dismissReport`, `moderationAudit.log` |
-| 1552 | POST | `/staff/comments/:id/hide` | `requireOwnerGate(moderation)` | `moderation.hideComment`, `moderationAudit.log` |
-| 1559 | POST | `/staff/accounts/:id/status` | `requireOwnerGate(moderation)` | `moderation.setAccountStatus`, `moderationAudit.log`, `services.discover.dismissAccountReports` |
-| 1576 | GET | `/staff/trust` | `requireTrustAccess(moderation/trust)` | `trust.proofQueue`, `trust.alertsOpen`, `trust.commentReportsOpen`, `engagement.userReportsOpen`, `reviews.reportsOpen` |
-| 1581 | GET | `/staff/proofs/history` | `requireTrustAccess(moderation/trust)` | `trust.proofHistory` |
-| 1582 | GET | `/staff/proofs/:id/file` | `requireTrustAccess(moderation/trust)` | `trust.viewProof` |
-| 1583 | POST | `/staff/proofs/:id/decision` | `requireTrustAccess(moderation/trust)` | `trust.decideProof`, `moderationAudit.log` |
-| 1597 | POST | `/staff/badges/revoke` | `requireOwnerModule(trust)` | `trust.revokeBadge`, `moderationAudit.log` |
-| 1611 | POST | `/staff/alerts/:id/close` | `requireOwnerGate(moderation)` | `trust.closeAlert` |
-| 1612 | POST | `/staff/profiles/:id/images` | `requireOwnerGate(moderation)` | `advertiserProfiles.setImagesHidden` |
-| 1613 | POST | `/staff/user-reports/:id/dismiss` | `requireOwnerGate(moderation)` | `engagement.dismissUserReports` |
-| 1614 | POST | `/staff/comments/:id/dismiss-reports` | `requireOwnerGate(moderation)` | `trust.dismissCommentReports` |
-| 1615 | GET | `/staff/blacklist` | `requireOwnerModule(trust)` | `trust.blacklistList` |
-| 1616 | POST | `/staff/blacklist` | `requireOwnerModule(trust)` | `trust.blacklistAdd` |
-| 1618 | POST | `/staff/blacklist/:id/remove` | `requireOwnerModule(trust)` | `trust.blacklistRemove` |
+| 1419 | GET | `/staff/owner/premium-funnel` | `requireOwnerModule(premium-funnel)` | `stats.premiumFunnel` |
+| 1420 | GET | `/staff/owner/regions` | `requireOwnerModule(regions)` | `stats.regionsOverview` |
+| 1426 | GET | `/staff/owner/subscriptions` | `requireOwnerModule(subscriptions)` | `stats.subscriptionsOverview` |
+| 1429 | GET | `/staff/owner/report` | `requireOwnerModule(report)` | `stats.fullReport` |
+| 1445 | GET | `/staff/owner/pipeline` | `requireOwnerModule(pipeline)` | `stats.crmPipeline` |
+| 1446 | POST | `/staff/owner/pipeline` | `requireOwnerModule(pipeline)` | `stats.createPipelineItem` |
+| 1447 | POST | `/staff/owner/pipeline/:id/stage` | `requireOwnerModule(pipeline)` | `stats.updatePipelineStage` |
+| 1454 | GET | `/staff/owner/trends` | `requireOwnerModule(trends)` | `stats.trends` |
+| 1455 | GET | `/staff/owner/charts` | `requireOwnerModule(charts)` | `stats.chartData` |
+| 1456 | POST | `/staff/owner/visits/:id/status` | `requireOwnerModule(visits)` | `stats.updateVisitStatus` |
+| 1466 | GET | `/staff/owner/complaints/:id` | `requireOwnerModule(complaints)` | `stats.getComplaint` |
+| 1467 | POST | `/staff/owner/complaints/:id/assign` | `requireOwnerModule(complaints)` | `stats.assignComplaint` |
+| 1468 | POST | `/staff/owner/complaints/:id/comment` | `requireOwnerModule(complaints)` | `stats.addComplaintComment` |
+| 1469 | POST | `/staff/owner/complaints/:id/close` | `requireOwnerModule(complaints)` | `stats.closeComplaint` |
+| 1470 | POST | `/staff/owner/complaints/:id/resolve` | `requireOwnerModule(complaints)` | `stats.resolveComplaint` |
+| 1471 | GET | `/staff/owner/incidents` | `requireOwnerModule(incidents)` | `stats.listIncidents` |
+| 1472 | POST | `/staff/owner/incidents` | `requireOwnerModule(incidents)` | `stats.createIncident` |
+| 1473 | POST | `/staff/owner/incidents/:id/resolve` | `requireOwnerModule(incidents)` | `stats.resolveIncident` |
+| 1474 | GET | `/staff/owner/complaints` | `requireOwnerModule(complaints)` | `stats.complaintsOverview` |
+| 1482 | PUT | `/staff/owner/campaigns/:id` | `requireOwnerModule(campaigns)` | `stats.updateCampaign` |
+| 1483 | POST | `/staff/owner/campaigns/:id/status` | `requireOwnerModule(campaigns)` | `stats.setCampaignStatus` |
+| 1484 | GET | `/staff/owner/marketing` | `requireOwnerModule(marketing)` | `stats.marketingOverview` |
+| 1485 | POST | `/staff/owner/campaigns` | `requireOwnerModule(campaigns)` | `stats.createCampaign` |
+| 1486 | GET | `/staff/owner/monitoring` | `requireOwnerModule(monitoring)` | `stats.advancedMonitoring` |
+| 1487 | GET | `/staff/owner/health` | `requireOwnerModule(health)` | `stats.health` |
+| 1488 | GET | `/staff/owner/agencies` | `requireOwnerModule(agencies)` | `stats.agenciesOverview` |
+| 1489 | GET | `/staff/owner/listings.csv` | `requireOwnerModule(report)` | `stats.listingsReportCsv` |
+| 1495 | GET | `/staff/owner/listings.pdf` | `requireOwnerModule(report.pdf)` | `stats.listingsReportPdf` |
+| 1502 | GET | `/staff/owner/export.csv` | `requireOwnerModule(report)` | `stats.ownerExportCsv` |
+| 1508 | GET | `/staff/stats/overview` | `requireOwnerModule(report)` | `stats.overview` |
 
 ## Points de contrôle
 
@@ -130,3 +130,28 @@ Aucun code applicatif ni test n'a été exécuté pour produire cette extraction
 
 - Le shell `/staff/owner/access` exige ADMIN ; MODERATOR n'accède pas à Owner Center mais conserve les routes de modération qui utilisent `requireOwnerGate(moderation)`.
 - `requireTrustAccess` permet aux MODERATOR d'examiner les pièces personnelles dans le périmètre moderation ; les ADMIN doivent disposer du module trust. Les dossiers AGENCE exigent en plus `trust.agency_badge` côté service.
+
+
+## Extension des modules Owner Center délégués — 03/12/2026
+
+| 1512 | GET | `/staff/stats/rankings` | `requireOwnerModule(report)` | `stats.rankings` |
+| 1516 | GET | `/staff/stats/advertisers/:id` | `requireOwnerModule(report)` | `stats.advertiserSheet` |
+| 1520 | GET | `/staff/stats/compare` | `requireOwnerModule(report)` | `stats.compareAdvertisers` |
+| 1530 | GET | `/staff/accounts` | `requireOwnerModule(users)` | `moderation.listAccounts` |
+| 1532 | POST | `/staff/listings/:id/decision` | `requireOwnerGate(moderation)` | `moderation.decide`, `moderationAudit.log`, `action.toLowerCase` |
+| 1540 | POST | `/staff/listings/:id/feature` | `requireOwnerGate(moderation)` | `moderation.setFeatured`, `moderationAudit.log` |
+| 1547 | POST | `/staff/reports/:id/dismiss` | `requireOwnerGate(moderation)` | `moderation.dismissReport`, `moderationAudit.log` |
+| 1553 | POST | `/staff/comments/:id/hide` | `requireOwnerGate(moderation)` | `moderation.hideComment`, `moderationAudit.log` |
+| 1560 | POST | `/staff/accounts/:id/status` | `requireOwnerGate(moderation)` | `moderation.setAccountStatus`, `moderationAudit.log`, `services.discover.dismissAccountReports` |
+| 1577 | GET | `/staff/trust` | `requireTrustAccess(moderation/trust)` | `trust.proofQueue`, `trust.alertsOpen`, `trust.commentReportsOpen`, `engagement.userReportsOpen`, `reviews.reportsOpen` |
+| 1582 | GET | `/staff/proofs/history` | `requireTrustAccess(moderation/trust)` | `trust.proofHistory` |
+| 1583 | GET | `/staff/proofs/:id/file` | `requireTrustAccess(moderation/trust)` | `trust.viewProof` |
+| 1584 | POST | `/staff/proofs/:id/decision` | `requireTrustAccess(moderation/trust)` | `trust.decideProof`, `moderationAudit.log` |
+| 1598 | POST | `/staff/badges/revoke` | `requireOwnerModule(trust)` | `trust.revokeBadge`, `moderationAudit.log` |
+| 1612 | POST | `/staff/alerts/:id/close` | `requireOwnerGate(moderation)` | `trust.closeAlert` |
+| 1613 | POST | `/staff/profiles/:id/images` | `requireOwnerGate(moderation)` | `advertiserProfiles.setImagesHidden` |
+| 1614 | POST | `/staff/user-reports/:id/dismiss` | `requireOwnerGate(moderation)` | `engagement.dismissUserReports` |
+| 1615 | POST | `/staff/comments/:id/dismiss-reports` | `requireOwnerGate(moderation)` | `trust.dismissCommentReports` |
+| 1616 | GET | `/staff/blacklist` | `requireOwnerModule(trust)` | `trust.blacklistList` |
+| 1617 | POST | `/staff/blacklist` | `requireOwnerModule(trust)` | `trust.blacklistAdd` |
+| 1619 | POST | `/staff/blacklist/:id/remove` | `requireOwnerModule(trust)` | `trust.blacklistRemove` |
