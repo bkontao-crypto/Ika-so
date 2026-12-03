@@ -30,7 +30,7 @@ L'extraction du routeur `server/routes/index.js` recense 216 endpoints `/staff/*
 | DELETE | 2 |
 | **Total runtime** | **216** |
 
-Répartition de la forme de contrôle recensée : 77 routes comportent une garde explicite (`requireOwnerGate`, `requireOwnerModule`, `requirePermission` ou `requireStaff`) ; 138 routes vérifient la session dans le routeur puis confient la permission métier au service appelé. Cette classification décrit la structure du code, pas une preuve d'autorisation positive/négative pour chaque rôle.
+Répartition après la correction des API statistiques : 81 déclarations comportent une garde explicite (`requireOwnerGate`, `requireOwnerModule`, `requirePermission` ou `requireStaff`) ; 134 déclarations vérifient la session dans le routeur puis confient la permission métier au service appelé. La boucle CSV/PDF ajoute un endpoint runtime dans la seconde catégorie. Cette classification décrit la structure du code, pas une preuve d'autorisation positive/négative pour chaque rôle.
 
 ## 3. Vérifications et corrections réalisées sur la branche
 
@@ -110,3 +110,12 @@ Aucun accès à la base de production, Render ou Neon ; aucune migration réelle
 4. Ajouter des tests HTTP négatifs/positifs par opération et par rôle selon la table validée.
 5. Poursuivre ensuite MFA, état Superadmin réel via procédure autorisée, et restauration jetable.
 
+
+
+## 3.4 Réduction de l'accès implicite aux API statistiques
+
+Les routes GET `/staff/stats/overview`, `/rankings`, `/advertisers/:id` et `/compare` utilisaient `requireUser` puis des services exigeant `analytics.read`. Or `analytics.read` est inclus directement dans le rôle ADMIN (`ADMIN_ONLY`) et ne dépend pas d'une délégation de module. L'interface associe pourtant la vue `stats` au module `report` (`MODULE_OF.stats = "report"`). Un ADMIN sans délégation `report` pouvait donc contourner le contrôle d'affichage en appelant directement l'API.
+
+Correction préparée : les quatre routes exigent maintenant `requireOwnerModule(req, "report")` avant le service. Les services conservent `analytics.read`. `POST /staff/stats/weights` conserve `owner.stats`, qui est SUPERADMIN-only et non délégable.
+
+Tests HTTP : USER, MODERATOR et ADMIN sans délégation refusés ; ADMIN avec `report` et SUPERADMIN autorisés ; ADMIN avec ou sans `report` refusé sur les pondérations ; SUPERADMIN autorisé.
