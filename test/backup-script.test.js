@@ -25,11 +25,11 @@ printf 'python3 DATABASE_URL=%s\\n' "\${DATABASE_URL-}" >> "$BACKUP_TEST_PROCESS
 exec ${JSON.stringify(pythonExecutable)} "$@"
 `,
       pg_dump: `#!/bin/sh
-printf 'pg_dump %s\\n' "$*" >> "$BACKUP_TEST_CALLS"
+printf 'pg_dump %s PGPASSWORD=%s\\n' "$*" "${PGPASSWORD-}" >> "$BACKUP_TEST_CALLS"
 for arg in "$@"; do case "$arg" in --file=*) file=$(printf '%s' "$arg" | cut -d= -f2-); : > "$file";; esac; done
 `,
       pg_restore: `#!/bin/sh
-printf 'pg_restore %s\\n' "$*" >> "$BACKUP_TEST_CALLS"
+printf 'pg_restore %s PGPASSWORD=%s\\n' "$*" "${PGPASSWORD-}" >> "$BACKUP_TEST_CALLS"
 exit 0
 `,
       age: `#!/bin/sh
@@ -66,7 +66,8 @@ exit 0
     assert.match(out.stdout, /SAUVEGARDE CHIFFRÉE ET VÉRIFIÉE/);
     const log = readFileSync(calls, "utf8");
     assert.doesNotMatch(log, /test-password|database-test\.example/);
-    assert.match(log, /pg_dump/);
+    assert.match(log, /pg_dump .*PGPASSWORD=test-password$/m);
+    assert.match(log, /pg_restore --list .*PGPASSWORD=$/m);
     assert.match(log, /rclone/);
     assert.match(log, /PGPASSWORD=$/m);
     assert.match(readFileSync(processAudit, "utf8"), /python3 DATABASE_URL=$/m);
