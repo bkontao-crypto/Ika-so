@@ -22,7 +22,7 @@ const router = buildRoutes({ services, config: {}, limiter: () => {}, logger: { 
 const staffRoutes = router.routes.filter((r) => r.path.startsWith("/staff/"));
 
 test("il existe des routes /staff/* à contrôler", () => {
-  assert.ok(staffRoutes.length >= 100, `routes /staff/* trouvées : ${staffRoutes.length}`);
+  assert.equal(staffRoutes.length, 215, `nombre de routes /staff/* inattendu : ${staffRoutes.length}`);
 });
 
 test("sans connexion, aucune route /staff/* n'atteint un service : toutes répondent 401", async () => {
@@ -86,12 +86,18 @@ function serviceFunctionHasGuard(serviceVar, fn) {
 }
 
 test("chaque route /staff/* a une garde de rôle (dans la route ou dans le service appelé)", () => {
-  assert.ok(staffBlocks.length >= 100);
+  assert.equal(staffBlocks.length, 215, `blocs /staff/* trouvés : ${staffBlocks.length}`);
   const unguarded = [];
   for (const b of staffBlocks) {
     if (GUARD.test(b.text)) continue;
-    const calls = [...b.text.matchAll(/\b([a-zA-Z]+)\.([a-zA-Z]+)\(\s*(requireUser\(req\)|req\.user|staffId|userId|actorId)/g)];
-    if (!calls.length || !calls.some((c) => serviceFunctionHasGuard(c[1], c[2]))) unguarded.push(`${b.method} ${b.path}`);
+    // Chaque appel métier recevant l'identité de l'acteur doit être protégé individuellement.
+    // Le journal d'audit est une écriture secondaire déclenchée après l'action déjà gardée.
+    const calls = [...b.text.matchAll(/\b([a-zA-Z]+)\.([a-zA-Z]+)\(\s*(requireUser\(req\)|req\.user|staffId|userId|actorId)/g)]
+      .filter((c) => !(c[1] === "moderationAudit" && c[2] === "log"));
+    const unguardedCalls = calls.filter((c) => !serviceFunctionHasGuard(c[1], c[2]));
+    if (!calls.length || unguardedCalls.length) {
+      unguarded.push(`${b.method} ${b.path}${unguardedCalls.length ? ` — appels sans garde : ${unguardedCalls.map((c) => `${c[1]}.${c[2]}`).join(", ")}` : " — aucun service métier identifié"}`);
+    }
   }
   assert.deepEqual(unguarded, [], "routes /staff/* sans garde de rôle détectée");
 });
