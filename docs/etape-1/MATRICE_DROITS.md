@@ -1,4 +1,4 @@
-# Matrice des droits — Étape 1 (v0.2, cible)
+# Matrice des droits — Étape 1 (v0.3, actualisée le 03/12/2026)
 
 **Matrice actualisée selon Option A et EXEC-001.** Les permissions nommées sont contrôlées côté serveur ; le rôle ADMIN ne reçoit plus automatiquement les permissions administratives sensibles. Refus par défaut ; masquer un bouton n'est pas une sécurité ; chaque action sensible est journalisée.
 
@@ -89,7 +89,7 @@ Le rôle ADMIN hérite uniquement des permissions de modération de base. Les pe
 Pour chaque route `/staff/*` et `/staff/owner/*` : USER refusé (403) ; MODERATOR refusé sur toutes les routes Owner Center et les modules hors de son périmètre, mais autorisé sur les routes de modération expressément prévues ; ADMIN sans module ou permission requis refusé ; ADMIN avec la délégation et l'octroi exacts autorisé ; SUPERADMIN autorisé. Toute action sensible est journalisée.
 
 
-## 3. Accès effectif aux modules Owner Center délégués
+## 4. Accès effectif aux modules Owner Center délégués
 
 La délégation d'un module est nécessaire mais ne remplace pas la permission métier :
 - Lectures statistiques, tableaux, rapports, CRM, funnel Premium, régions, abonnements, tendances, graphiques, marketing, monitoring, santé et agences : `analytics.read` + module correspondant.
