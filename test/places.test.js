@@ -4,18 +4,35 @@ import assert from "node:assert/strict";
 import { createPlaces, validTimezone } from "../server/services/places.js";
 import { ZONES, ALL_ZONES, COUNTRIES, applyPlaces, resolveCountry, zonePoint } from "../server/lib/places.js";
 
-function setup(rowsFor = {}) {
-  const calls = []; const audits = [];
-  const db = { calls, query: async (sql, params = []) => {
+function setup(rowsFor = {}, { failInsertAt = 0 } = {}) {
+  const calls = []; const audits = []; const committedWrites = [];
+  let insertCount = 0;
+  const query = async (sql, params = []) => {
     calls.push({ sql, params });
+    if (/insert into ika_zones/.test(sql) && failInsertAt && ++insertCount === failInsertAt) throw new Error("Échec SQL simulé.");
     for (const [re, fn] of Object.entries(rowsFor)) if (new RegExp(re).test(sql)) return fn(params);
     return [];
-  } };
+  };
+  const db = {
+    calls,
+    query,
+    transaction: async (fn) => {
+      const staged = [];
+      const tx = { query: async (sql, params = []) => {
+        const result = await query(sql, params);
+        if (/insert into ika_zones/.test(sql)) staged.push({ sql, params });
+        return result;
+      } };
+      const result = await fn(tx);
+      committedWrites.push(...staged);
+      return result;
+    },
+  };
   const accounts = {
     requireStaff: async (id, min) => { if (id !== "super" || min !== "SUPERADMIN") { const e = new Error("Réservé au Superadmin."); e.status = 403; throw e; } },
     audit: async (...a) => { audits.push(a); },
   };
-  return { svc: createPlaces({ db, accounts }), calls, audits };
+  return { svc: createPlaces({ db, accounts }), calls, audits, committedWrites };
 }
 const ML = { code: "ML", active: true };
 const zoneRow = (o = {}) => ({ id: "z1", name: "Magnambougou", country_code: "ML", latitude: 12.6, longitude: -7.9, active: true, ...o });
@@ -65,6 +82,21 @@ test("ajout en lot : tout ou rien, ligne fautive indiquée, doublon interne refu
   const r = await svc.createZones("super", { countryCode: "ML", lines: "Aa;12;-8\nBb;12.1;-8.1" });
   assert.equal(r.added, 2);
   assert.equal(calls.filter((c) => /insert into ika_zones/.test(c.sql)).length, 2);
+});
+
+test("ajout en lot : une erreur SQL au milieu annule toutes les insertions", async () => {
+  const { svc, committedWrites, calls, audits } = setup({
+    "from ika_countries where code": () => [ML],
+    "select id, name from ika_zones": () => [],
+    "count\\(\\*\\)::int as n from ika_zones": () => [{ n: 0 }],
+  }, { failInsertAt: 2 });
+  await assert.rejects(
+    svc.createZones("super", { countryCode: "ML", lines: "Aa;12;-8\\nBb;12.1;-8.1" }),
+    /Échec SQL simulé/,
+  );
+  assert.equal(calls.filter((c) => /insert into ika_zones/.test(c.sql)).length, 2);
+  assert.equal(committedWrites.length, 0, "aucune insertion ne doit être validée si le lot échoue");
+  assert.equal(audits.length, 0, "aucun événement d'audit de succès après rollback");
 });
 
 test("renommer ou supprimer un quartier qui a des annonces est refusé (masquer à la place)", async () => {
