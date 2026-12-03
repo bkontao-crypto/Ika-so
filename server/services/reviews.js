@@ -435,17 +435,25 @@ export function createReviews(ctx, accounts, profiles = null, notify = null) {
     },
     async hide(staffId, reviewId) {
       await accounts.requirePermission(staffId, "moderation.review");
-      const rows = await db.query("update ika_reviews set status = 'HIDDEN', updated_at = now() where id = $1 returning id, advertiser_id", [clean(reviewId)]);
-      if (!rows[0]) throw notFound("Avis introuvable.");
-      await db.query("update ika_review_reports set status = 'DISMISSED' where review_id = $1", [rows[0].id]);
-      await accounts.audit(staffId, "HIDE_REVIEW", null, rows[0].id);
-      return { ok: true };
+      const targetId = clean(reviewId);
+      return db.transaction(async (tx) => {
+        const rows = await tx.query("update ika_reviews set status = 'HIDDEN', updated_at = now() where id = $1 returning id", [targetId]);
+        if (!rows[0]) throw notFound("Avis introuvable.");
+        await tx.query("update ika_review_reports set status = 'DISMISSED' where review_id = $1", [rows[0].id]);
+        await accounts.audit(staffId, "HIDE_REVIEW", null, rows[0].id, tx);
+        return { ok: true };
+      });
     },
     async dismissReports(staffId, reviewId) {
       await accounts.requirePermission(staffId, "moderation.review");
-      await db.query("update ika_review_reports set status = 'DISMISSED' where review_id = $1", [clean(reviewId)]);
-      await accounts.audit(staffId, "DISMISS_REVIEW_REPORTS", null, clean(reviewId));
-      return { ok: true };
+      const targetId = clean(reviewId);
+      return db.transaction(async (tx) => {
+        const rows = await tx.query("select id from ika_reviews where id = $1 for update", [targetId]);
+        if (!rows[0]) throw notFound("Avis introuvable.");
+        await tx.query("update ika_review_reports set status = 'DISMISSED' where review_id = $1", [rows[0].id]);
+        await accounts.audit(staffId, "DISMISS_REVIEW_REPORTS", null, rows[0].id, tx);
+        return { ok: true };
+      });
     },
   };
 }
