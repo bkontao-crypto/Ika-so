@@ -634,8 +634,7 @@ router.get("/listings/:id", async (req, res) => {
     track(req, "contact_clicked", { userId, listingId: id(req), metadata: { from: "listing" } });
     track(req, whatsapp ? "whatsapp_clicked" : "phone_clicked", { userId, listingId: id(req), metadata: { from: "listing" } });
     // Création automatique d'un lead pour le propriétaire de l'annonce
-    const listing = await listings.get(id(req)).catch(() => null);
-    const ownerId = listing?.ownerId || listing?.userId || listing?.owner_id;
+    const ownerId = await listings.ownerOf(id(req)).catch(() => null);
     if (ownerId) {
       await crm.create(ownerId, {
         listingId: id(req),
