@@ -15,7 +15,8 @@ export const notificationBillingView = (ctx) => page(ctx, {
       minis(
         mini("Envois facturés", String(data.usage?.sends ?? 0)),
         mini("Dépenses cumulées", fcfa(data.usage?.spentXof ?? 0)),
-        mini("Canaux activés", String(prices.filter((p) => p.enabled).length) + " / 3")
+        mini("Canaux activés", String(prices.filter((p) => p.enabled).length) + " / 3"),
+        mini("Envois à rapprocher", String(data.pendingReservations?.count ?? 0), fcfa(data.pendingReservations?.reservedXof ?? 0) + " réservés")
       ),
       panel("Tarifs par canal", "Les tarifs sont en FCFA. Un canal à zéro ou désactivé ne peut pas envoyer de notification payante.",
         table([
