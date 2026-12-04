@@ -2358,3 +2358,12 @@ Branche : `feat/owner-center-unifie` (depuis `main` 9d85141). Non fusionnée. D�
 - CI du HEAD `26d58d12108d3db9b2be648c5ce81762975e5425` : run #3152 — 919 réussis, 0 échec, 0 ignoré ; `npm ci` et `stamp-sw:check` réussis.
 - Services examinés dans ce lot : geo, advertiser-center, reviews, alerts, site-header, home-forms, homepage-settings, owner-delegations, permission-grants et rule-exceptions.
 - La matrice exhaustive des 96 déclarations de routes à garde service et les tests HTTP par rôle pour les 216 endpoints restent en cours. Aucune action de production.
+
+
+## Mise à jour du 4 décembre 2026 — TASK-025 / journal d'audit E09
+- PR #153 en brouillon : https://github.com/bkontao-crypto/Ika-so/pull/153. Branche dédiée `fix/task-025-moderation-audit-append-only-2026-12-04`.
+- La migration 061 créait un journal annoncé append-only sans garde SQL. Migration additive 132 proposée pour interdire UPDATE/DELETE et TRUNCATE directement dans PostgreSQL ; INSERT reste permis.
+- Test PostgreSQL dédié ajouté pour vérifier l'insertion, le refus des modifications/suppressions/vidages et la conservation de la ligne ; il n'utilise que DATABASE_URL_TEST avec garde sur le nom de base.
+- Rollback disponible, limité au retrait des triggers/fonction ; table et historique conservés.
+- CI PR #3338 (run 47354050154) était en cours sur le premier HEAD ; statut final à confirmer après les derniers commits de suivi.
+- Aucun merge, déploiement, migration réelle, accès Render/Neon/production ou lecture de secrets.
