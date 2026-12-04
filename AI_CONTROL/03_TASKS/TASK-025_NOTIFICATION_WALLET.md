@@ -47,4 +47,5 @@ Base : `main`
 - Les réservations qui restent en état incertain après une panne DB ne sont jamais libérées automatiquement : elles apparaissent dans l'écran Superadmin et doivent être rapprochées après vérification du fournisseur. Chaque décision est motivée et auditée.
 - Le contrôle du solde à l'activation porte sur l'ensemble des canaux actifs après la modification.
 - Les recharges NOTIFICATION_CREDIT ont un libellé distinct dans l'historique des paiements.
+- Test d'intégration PostgreSQL isolé ajouté pour la concurrence des réservations et les deux issues de rapprochement.
 
