@@ -1,3 +1,15 @@
+# Mise à jour du 04/12/2026 — TASK-025 / branches internes et journaux d'audit
+
+- Revue statique effectuée sur `main` : branches de `moderation`, `reviews`, `trust`, `activations`, `monetization`, `agency-subscriptions`, services d'audit, routes et migrations 022/061.
+- Points conformes : décisions annonces, sanctions comptes, changements de rôle staff, mise à la une et modération des avis utilisent des transactions incluant leur audit ; les tests avis couvrent le rollback.
+- Écarts P1 consignés dans `AI_CONTROL/08_REPORTS/2026-12-04_AUDIT_BRANCHES_INTERNES_JOURNAUX.md` : migration 061 sans garde append-only SQL ; routes qui ignorent les erreurs `moderationAudit.log` ; flux Trust (décision justificatif, révocation badge, liste noire) non atomiques ; `dismissReport` accepte l'absence de ligne et n'est pas atomique ; masquage commentaire non atomique.
+- Écart P2 : `moderationAudit.log` renvoie silencieusement null si champs manquants ; aucune écriture applicative `INSERT INTO ika_admin_audit` repérée (hors fonction de purge), alors que `accounts.audit` écrit dans `ika_audit`.
+- Branche documentaire dédiée : `audit/task-025-internal-audit-logs-2026-12-04`. Aucun code applicatif ni migration modifiés dans ce lot ; aucune migration réelle, aucune base de production consultée.
+- PR #151 CI confirmée verte sur le HEAD `2466c9b763829135393fd16eeb7220231df8d715` (runs #3323/#3324), PR toujours brouillon et non fusionnée.
+- Prochaine étape proposée : lot correctif isolé, d'abord append-only E09 et transactions Trust/modération, avec tests PostgreSQL de rollback et tests HTTP par rôle. Aucun merge ou déploiement sans décision du propriétaire.
+
+---
+
 # Tâche en cours — TASK-025 / audit des contrôles de services et délégations staff
 
 - Agent : ChatGPT, session du 3 décembre 2026.
