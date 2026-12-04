@@ -649,9 +649,16 @@ export function createStats({ db, accounts, analytics = null, clock = () => new 
       if (!claimed.length) throw badRequest("Newsletter introuvable, déjà envoyée ou envoi en cours.");
       const nl = claimed[0];
       const release = (message) => db.query("update ika_newsletters set sent_at = null, last_error = $2 where id = $1", [newsletterId, message]);
-      const subscribers = await db.query(
-        "select u.email from ika_newsletter_optin o join ika_users u on u.id = o.user_id where u.email is not null order by o.opted_in_at limit 500"
-      );
+      let subscribers;
+      try {
+        subscribers = await db.query(
+          "select u.email from ika_newsletter_optin o join ika_users u on u.id = o.user_id where u.email is not null order by o.opted_in_at limit 500"
+        );
+      } catch (error) {
+        // Une panne de lecture avant tout envoi ne doit pas laisser la réservation bloquée.
+        try { await release("Impossible de charger les abonnés consentants ; nouvel essai autorisé."); } catch { /* préserver l'erreur initiale */ }
+        throw error;
+      }
       if (!subscribers.length) {
         await release("Aucun abonné consentant.");
         throw badRequest("Aucun abonné consentant : la newsletter reste en brouillon.");
