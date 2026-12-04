@@ -1,3 +1,13 @@
+# Mise à jour du 4 décembre 2026 — TASK-025 / audit des branches internes et journaux
+
+- Rapport détaillé : `AI_CONTROL/08_REPORTS/2026-12-04_AUDIT_BRANCHES_INTERNES_JOURNAUX.md`.
+- Branches internes : transactions et audits vérifiés sur modération annonces, sanctions comptes, rôles staff, mise à la une, avis, preuves foncières, badges, blacklist, activations et monétisation.
+- Points conformes : `moderation.decide`, `setAccountStatus`, `setStaffRole`, `setFeatured`, `reviews.hide` et `dismissReports` associent leurs opérations et audits dans une transaction.
+- Écarts P1 : E09 sans trigger append-only dans migration 061 ; plusieurs routes ignorent les échecs de `moderationAudit.log` ; `trust.decideProof`, `revokeBadge`, `blacklistAdd/remove`, `moderation.dismissReport` et `hideComment` n'associent pas toutes les mutations et leur audit dans une transaction ; `dismissReport` ne vérifie pas l'existence effective du signalement.
+- Écart P2 : `ika_admin_audit` a des protections SQL mais aucune insertion applicative courante repérée ; `accounts.audit` alimente `ika_audit`. Le service E09 ignore silencieusement les champs obligatoires manquants.
+- Aucun code applicatif ni migration modifiés dans ce lot ; revue statique uniquement, aucune base Render/Neon/production consultée.
+- PR #151 et #150 restent brouillonnes et non fusionnées ; leurs CI sont vertes sur les HEAD contrôlés.
+
 # Suivi principal IKA SÔ
 
 ## Mise à jour du 3 décembre 2026 — TASK-025 / audit des services staff
