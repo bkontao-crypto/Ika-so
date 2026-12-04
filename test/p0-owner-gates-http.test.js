@@ -322,7 +322,7 @@ test("newsletterDeliverySummary exige owner.stats et retourne les compteurs sans
     async query(sql, params = []) {
       queries.push({ sql, params });
       if (/^select id from ika_newsletters/.test(sql)) return [{ id: "nl-summary" }];
-      if (/^select status, count\(\)::int as count/.test(sql)) {
+      if (/^select status, count\(\*\)::int as count/.test(sql)) {
         return [
           { status: "SENT", count: 8 },
           { status: "FAILED", count: 2 },
