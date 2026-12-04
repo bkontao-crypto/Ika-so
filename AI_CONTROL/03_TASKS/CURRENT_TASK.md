@@ -3,6 +3,7 @@
 - PR #150 : CI run #3309 en échec sur HEAD précédent à cause d'une parenthèse fermante manquante dans la substitution de commande de `scripts/restore-check.sh`. Correction appliquée sur la branche PR #150 au commit `a9fca086b9337ebe884632965f3b312a893562ac`. Runs #3310 (push) et #3311 (pull_request) sur ce commit terminés avec succès : `npm ci`, `stamp-sw:check` et `npm test` ; 926 tests réussis, 0 échec, 0 ignoré.
 - Revue initiale des gardes de services menée sur `activations`, `monetization`, `agency-subscriptions`, `orders`, `referral`, `referral-journal`, `owner-center` et `stats`. Aucune absence de garde staff confirmée dans les méthodes d'administration examinées. La revue des branches internes et des 96 déclarations reste ouverte.
 - Résultat documenté dans `docs/etape-0/MATRICE_ROUTES_STAFF_DELEGUEES_2026-12-02.md` sur la branche `audit/task-025-services-batch-5-2026-12-04`.
+- Lot 6 : revue statique complémentaire de `geo`, `reviews`, `alerts`, `site-header`, `home-forms`, `homepage-settings`, `owner-delegations`, `permission-grants`, `rule-exceptions` et `places`. Aucune absence de garde staff confirmée dans les méthodes d'administration examinées ; détails et limites consignés dans la matrice.
 - Aucun accès Render/Neon/production, aucun secret, aucune sauvegarde/restauration réelle, aucune migration ni déploiement. Aucune fusion effectuée.
 
 ---
