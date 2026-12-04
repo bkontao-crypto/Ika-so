@@ -143,6 +143,8 @@ export function createTrust(ctx, accounts, moderationAudit = null) {
         if (proof.status !== "PENDING") throw conflict("Pièce déjà traitée.");
         if (proof.kind !== kind) throw conflict("Le type de pièce a changé. Rechargez le dossier.");
         if (proof.kind === "AGENCE" && action === "ACCEPT") {
+          // Même verrou de profil que submitProof : aucun nouveau RCCM ne peut devenir plus récent pendant la décision.
+          await tx.query("select user_id from ika_profiles where user_id = $1 for update", [proof.owner_id]);
           const latest = await tx.query("select id from ika_proofs where owner_id = $1 and kind = 'AGENCE' order by created_at desc, id desc limit 1", [proof.owner_id]);
           if (latest[0]?.id !== proof.id) throw conflict("Un justificatif RCCM plus récent existe. Contrôlez le dernier document envoyé.");
         }
