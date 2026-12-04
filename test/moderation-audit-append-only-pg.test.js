@@ -18,6 +18,9 @@ test("PostgreSQL E09 : INSERT permis, UPDATE/DELETE/TRUNCATE refusés", { skip }
   try {
     await migrate(db, () => {});
 
+    const applied = await db.query("select 1 from _migrations where name = $1", ["121_moderation_audit_append_only.sql"]);
+    assert.equal(applied.length, 1, "la migration 121 doit être enregistrée");
+
     const triggers = await db.query(
       `select tgname, pg_get_triggerdef(oid) as definition
          from pg_trigger
