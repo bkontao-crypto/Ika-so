@@ -1115,6 +1115,12 @@ router.get("/listings/:id", async (req, res) => {
     res.status(201).json(await payments.checkoutNotificationCredits(userId, req.body?.amountXof));
   });
   router.get("/staff/notification-billing", async (req, res) => res.json(await notificationBilling.adminOverview(requireUser(req))));
+  router.post("/staff/notification-billing/reservations/:id/reconcile", async (req, res) => {
+    const actorId = requireUser(req);
+    res.json(await notificationBilling.reconcileReservation(actorId, id(req), {
+      sent: req.body?.sent, reason: clean(req.body?.reason, 300),
+    }));
+  });
   router.put("/staff/notification-billing/prices/:channel", async (req, res) => {
     const actorId = requireUser(req);
     res.json(await notificationBilling.setPrice(actorId, clean(req.params.channel, 20), {
