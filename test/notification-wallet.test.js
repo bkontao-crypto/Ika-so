@@ -102,7 +102,7 @@ test("une panne e-mail ne bloque pas un SMS autorisé et facturable", async () =
 test("l'activation simultanée de plusieurs canaux vérifie le coût cumulé", async () => {
   let requested = [];
   const billing = { async canChargeMany(_userId, channels) { requested = channels; return false; } };
-  const notifier = makeNotifier({ billing });
+  const notifier = makeNotifier({ billing, sendSms: async () => undefined });
   await assert.rejects(
     notifier.setPrefs("u1", { email: true, sms: true, whatsapp: false }),
     (error) => error.status === 409,
