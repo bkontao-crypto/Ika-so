@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { createNotifier } from "../server/lib/notifier.js";
+import { createNotificationBilling } from "../server/services/notification-billing.js";
 
 const userRow = {
   email: "personne@example.ml",
@@ -21,6 +22,24 @@ function makeNotifier({ billing, sendEmail = async () => undefined, sendSms = nu
   }};
   return createNotifier({ db, config: { publicUrl: "https://ika-so.example" }, sendEmail, sendSms, billing, logger: { warn() {} } });
 }
+
+test("le solde disponible couvre le coût cumulé des canaux activés", async () => {
+  let balanceXof = 100;
+  const prices = [
+    { channel: "EMAIL", price_xof: 10, enabled: true },
+    { channel: "SMS", price_xof: 20, enabled: true },
+    { channel: "WHATSAPP", price_xof: 30, enabled: true },
+  ];
+  const db = { async query(sql, params = []) {
+    if (sql.includes("select channel, price_xof, enabled from ika_notification_prices where channel = any")) return prices.filter((p) => params[0].includes(p.channel));
+    if (sql.includes("select balance_xof, reserved_xof from ika_notification_wallets")) return [{ balance_xof: balanceXof, reserved_xof: 20 }];
+    return [];
+  }};
+  const billing = createNotificationBilling({ db });
+  assert.equal(await billing.canChargeMany("u1", ["EMAIL", "SMS"]), true);
+  balanceXof = 45;
+  assert.equal(await billing.canChargeMany("u1", ["EMAIL", "SMS"]), false);
+});
 
 test("une notification externe sans crédit disponible n'est pas envoyée", async () => {
   let sends = 0;
