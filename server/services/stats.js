@@ -621,6 +621,18 @@ export function createStats({ db, accounts, analytics = null, clock = () => new 
       ).catch(() => []);
       return rows.map(r => ({ ...r, created_at: r.created_at?.toISOString?.(), sent_at: r.sent_at?.toISOString?.() }));
     },
+    async newsletterDeliverySummary(userId, newsletterId) {
+      await accounts.requirePermission(userId, "owner.stats");
+      const exists = await db.query("select id from ika_newsletters where id = $1", [newsletterId]);
+      if (!exists.length) throw notFound("Newsletter introuvable.");
+      const rows = await db.query(
+        "select status, count(*)::int as count from ika_newsletter_deliveries where newsletter_id = $1 group by status",
+        [newsletterId]
+      );
+      const counts = { SENDING: 0, SENT: 0, FAILED: 0, UNKNOWN: 0 };
+      for (const row of rows) if (Object.hasOwn(counts, row.status)) counts[row.status] = Number(row.count);
+      return { newsletterId, total: Object.values(counts).reduce((sum, n) => sum + n, 0), counts };
+    },
     async createNewsletter(userId, input) {
       await accounts.requirePermission(userId, "owner.stats");
       const id = "nl_" + Date.now().toString(36);
