@@ -148,9 +148,12 @@ export function createEngagement(ctx, accounts, hooks = {}) {
      */
     async flushDigests({ userId = null, force = false } = {}) {
       const sent = [];
+      let suspended = false;
       await db.transaction(async (tx) => {
         const lock = await tx.query("select pg_try_advisory_xact_lock(727002) as ok");
         if (!lock[0].ok) return;
+        // Une désactivation globale suspend la file sans supprimer ni consommer ses éléments.
+        if (hooks.alertsEnabled && !(await hooks.alertsEnabled())) { suspended = true; return; }
         const due = await tx.query(
           `select distinct p.user_id from ika_alert_pending p
            left join ika_alert_prefs a on a.user_id = p.user_id
