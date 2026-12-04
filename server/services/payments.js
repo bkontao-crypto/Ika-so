@@ -13,7 +13,7 @@ const MAX_PRICE_XOF = 5_000_000;
  * Règle d'or : une annonce n'est mise à la une (et le Premium n'est activé) que lorsque le fournisseur confirme le paiement
  * (webhook signé) avec le bon montant. Jamais sur la simple parole du navigateur.
  */
-export function createPayments(ctx, accounts, provider, onPaid = null, getPolicy = null, phoneRequired = async () => true, premiumOpen = async () => true, monetization = null) {
+export function createPayments(ctx, accounts, provider, onPaid = null, getPolicy = null, phoneRequired = async () => true, premiumOpen = async () => true, monetization = null, notificationBilling = null) {
   const { db } = ctx;
   const enabled = () => Boolean(provider);
   // Réglage superadmin : paiement en ligne ouvert ou non. Sans lecteur : FERMÉ (cahier du 28/11/2026, §18.2 : aucune valeur de repli permissive).
@@ -58,6 +58,18 @@ export function createPayments(ctx, accounts, provider, onPaid = null, getPolicy
     );
     const p = claimed[0];
     if (!p) return false;
+    if (p.kind === "NOTIFICATION_CREDIT") {
+      if (!notificationBilling) throw conflict("Portefeuille de notifications non configuré.");
+      await notificationBilling.credit(q, p.user_id, p.notification_credit_xof ?? p.amount_xof, p.id);
+      await q.query(
+        `insert into ika_invoices (number, payment_id, user_id, label, amount_xof, currency, customer_name)
+         values ('IKA-' || to_char(now(), 'YYYY') || '-' || lpad(nextval('ika_invoice_seq')::text, 6, '0'), $1, $2, 'Recharge portefeuille notifications', $3, 'XOF',
+                 (select name from ika_users where id = $2))
+         on conflict (payment_id) do nothing`,
+        [p.id, p.user_id, p.amount_xof],
+      );
+      return true;
+    }
     if (p.kind === "ORDER") {
       // Commande du catalogue : la commande passe « paiement confirmé » (et son service est activé s'il existe), facture comprise.
       const label = await hooks().onPaid(q, p);
@@ -248,6 +260,30 @@ export function createPayments(ctx, accounts, provider, onPaid = null, getPolicy
     },
 
     /** Démarre un paiement. Une demande identique encore en attente est reprise, pas dupliquée. */
+    /** Recharge prépayée du portefeuille notifications. Le montant est fixé côté serveur et crédité uniquement au webhook signé. */
+    async checkoutNotificationCredits(userId, amountXof) {
+      if (!(await onlineOpen())) throw forbidden("Les paiements en ligne ne sont pas encore ouverts.");
+      await accounts.requireActive(userId);
+      const amount = Number(amountXof);
+      if (!Number.isSafeInteger(amount) || amount < 500 || amount > 1000000) throw badRequest("Recharge comprise entre 500 et 1 000 000 FCFA.");
+      const reserved = await db.transaction(async (tx) => {
+        await tx.query("select pg_advisory_xact_lock(hashtext($1))", ["notification-topup:" + userId]);
+        const open = (await tx.query(
+          "select * from ika_payments where user_id = $1 and kind = 'NOTIFICATION_CREDIT' and amount_xof = $2 and status = 'PENDING' and created_at > now() - interval '30 minutes' order by created_at desc limit 1",
+          [userId, amount],
+        ))[0];
+        if (open) return { open };
+        const id = newId("pay");
+        await tx.query(
+          "insert into ika_payments (id,user_id,listing_id,offer_code,days,amount_xof,provider,kind,notification_credit_xof,currency) values ($1,$2,null,null,0,$3,$4,'NOTIFICATION_CREDIT',$3,'XOF')",
+          [id, userId, amount, provider.name],
+        );
+        return { id };
+      });
+      if (reserved.open) return { payment: view(reserved.open), instructions: "Recharge déjà en attente.", paymentUrl: reserved.open.checkout_url ?? null };
+      return startWithProvider(userId, reserved.id, { price_xof: amount, label: "Recharge portefeuille notifications — " + amount + " FCFA" });
+    },
+
     async checkout(userId, { offerCode, listingId, from }) {
       if (!(await onlineOpen())) throw forbidden("Les paiements en ligne ne sont pas encore ouverts.");
       await accounts.requireActive(userId);
