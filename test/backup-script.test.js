@@ -25,11 +25,11 @@ printf 'python3 DATABASE_URL=%s\\n' "\${DATABASE_URL-}" >> "$BACKUP_TEST_PROCESS
 exec ${JSON.stringify(pythonExecutable)} "$@"
 `,
       pg_dump: `#!/bin/sh
-printf 'pg_dump %s PGPASSWORD=%s\\n' "$*" "\${PGPASSWORD-}" >> "$BACKUP_TEST_CALLS"
+printf 'pg_dump %s PGPASSWORD=%s PGHOSTADDR=%s\\n' "$*" "\${PGPASSWORD-}" "\${PGHOSTADDR-}" >> "$BACKUP_TEST_CALLS"
 for arg in "$@"; do case "$arg" in --file=*) file=$(printf '%s' "$arg" | cut -d= -f2-); : > "$file";; esac; done
 `,
       pg_restore: `#!/bin/sh
-printf 'pg_restore %s PGPASSWORD=%s\\n' "$*" "\${PGPASSWORD-}" >> "$BACKUP_TEST_CALLS"
+printf 'pg_restore %s PGPASSWORD=%s PGHOSTADDR=%s\\n' "$*" "\${PGPASSWORD-}" "\${PGHOSTADDR-}" >> "$BACKUP_TEST_CALLS"
 exit 0
 `,
       age: `#!/bin/sh
