@@ -2363,3 +2363,13 @@ Branche : `feat/owner-center-unifie` (depuis `main` 9d85141). Non fusionnée. D�
 - CI du HEAD `26d58d12108d3db9b2be648c5ce81762975e5425` : run #3152 — 919 réussis, 0 échec, 0 ignoré ; `npm ci` et `stamp-sw:check` réussis.
 - Services examinés dans ce lot : geo, advertiser-center, reviews, alerts, site-header, home-forms, homepage-settings, owner-delegations, permission-grants et rule-exceptions.
 - La matrice exhaustive des 96 déclarations de routes à garde service et les tests HTTP par rôle pour les 216 endpoints restent en cours. Aucune action de production.
+
+
+## Livraison TASK-025 — notifications hors site (04/12/2026)
+- PR #163 ouverte en brouillon vers `main` : https://github.com/bkontao-crypto/Ika-so/pull/163.
+- Corrige le nom de marque dans le modèle e-mail `MESSAGE`, isole les erreurs e-mail/SMS/WhatsApp, libère les quotas après échec fournisseur et évite les journaux contenant des données personnelles ou du contenu privé.
+- Tests ajoutés dans `test/notifier-retry.test.js` : reprises e-mail/SMS, indépendance des canaux, texte e-mail sans corps privé, panne WhatsApp et logger, absence de fuite dans les journaux.
+- Rapport : `AI_CONTROL/08_REPORTS/2026-12-04_TASK-025_NOTIFIER_CHANNEL_ISOLATION.md`.
+- CI sur le HEAD final `88d04ac58446970966162e975ce248fd20e9f864` : workflow #3535 en attente au dernier contrôle ; les workflows précédents sont en cours. Ne pas déclarer la suite complète réussie avant le résultat du HEAD final.
+- Limite identifiée : quotas conservés en mémoire du processus ; pas de coordination multi-instance. Une persistance partagée nécessiterait une conception et migration distinctes.
+- Aucun message réel, aucune migration, aucune fusion, aucun déploiement, aucun accès Render/Neon/production.
