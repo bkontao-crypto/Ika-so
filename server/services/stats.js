@@ -750,13 +750,39 @@ export function createStats({ db, accounts, analytics = null, clock = () => new 
     },
     /** Consentement d'un compte à la newsletter (action de la personne elle-même, pas du personnel). */
     async setNewsletterOptIn(userId, on) {
-      if (on) await db.query("insert into ika_newsletter_optin (user_id) values ($1) on conflict (user_id) do nothing", [userId]);
-      else await db.query("delete from ika_newsletter_optin where user_id = $1", [userId]);
-      return { subscribed: Boolean(on) };
+      const subscribed = on === true;
+      await db.transaction(async (tx) => {
+        const changed = subscribed
+          ? await tx.query(
+              "insert into ika_newsletter_optin (user_id) values ($1) on conflict (user_id) do nothing returning user_id",
+              [userId]
+            )
+          : await tx.query("delete from ika_newsletter_optin where user_id = $1 returning user_id", [userId]);
+        // Une action idempotente sans changement d'état ne crée pas de faux événement.
+        if (changed.length) {
+          await tx.query(
+            "insert into ika_newsletter_consent_events (user_id, event, source, policy_version) values ($1, $2, 'account_settings', 'newsletter-v1')",
+            [userId, subscribed ? "SUBSCRIBED" : "UNSUBSCRIBED"]
+          );
+        }
+      });
+      return { subscribed };
     },
     async newsletterOptIn(userId) {
       const rows = await db.query("select 1 from ika_newsletter_optin where user_id = $1", [userId]);
       return { subscribed: rows.length > 0 };
+    },
+    async newsletterConsentHistory(userId) {
+      const rows = await db.query(
+        "select event, occurred_at, source, policy_version from ika_newsletter_consent_events where user_id = $1 order by occurred_at desc, id desc limit 30",
+        [userId]
+      );
+      return rows.map((row) => ({
+        event: row.event,
+        occurred_at: row.occurred_at?.toISOString?.() ?? row.occurred_at,
+        source: row.source,
+        policy_version: row.policy_version,
+      }));
     },
     /** Pages légales (CGU, confidentialité). */
     async getLegalPages(userId) {
