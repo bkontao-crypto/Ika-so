@@ -42,8 +42,15 @@ export function createNotifier({ db, config, sendEmail = null, sendSms = null, s
       await billing.settle(reservation.id, false);
       return false;
     }
-    // Si l'envoi est confirmé mais que le débit DB échoue, la réservation reste bloquée jusqu'au rapprochement.
-    await billing.settle(reservation.id, true);
+    // Si le fournisseur a accepté le message mais que le débit DB échoue, conserver la limite
+    // anti-doublon : la réservation reste bloquée jusqu'au rapprochement Superadmin.
+    try {
+      await billing.settle(reservation.id, true);
+    } catch (error) {
+      const settlementError = error instanceof Error ? error : new Error("Échec du débit après envoi confirmé.");
+      settlementError.notificationAccepted = true;
+      throw settlementError;
+    }
     return true;
   }
 
@@ -72,7 +79,7 @@ export function createNotifier({ db, config, sendEmail = null, sendSms = null, s
             if (sent) out.email = true;
             else if (sentEmail.get(key) === reservationAt) sentEmail.delete(key);
           } catch (error) {
-            if (sentEmail.get(key) === reservationAt) sentEmail.delete(key);
+            if (!error?.notificationAccepted && sentEmail.get(key) === reservationAt) sentEmail.delete(key);
             out.error = true;
           }
         }
@@ -87,7 +94,7 @@ export function createNotifier({ db, config, sendEmail = null, sendSms = null, s
             if (sent) out.sms = true;
             else sentSms.set(userId, (sentSms.get(userId) ?? []).filter((entry) => entry !== reservation));
           } catch (error) {
-            sentSms.set(userId, (sentSms.get(userId) ?? []).filter((entry) => entry !== reservation));
+            if (!error?.notificationAccepted) sentSms.set(userId, (sentSms.get(userId) ?? []).filter((entry) => entry !== reservation));
             out.error = true;
           }
         }
@@ -102,7 +109,7 @@ export function createNotifier({ db, config, sendEmail = null, sendSms = null, s
       return out;
     } catch (error) {
       const code = String(error?.code ?? "").toUpperCase();
-      logger?.warn("alerte_hors_site_echec", { code: /^[A-Z0-9_-]{1,40}$/.test(code) ? code : "PROVIDER_ERROR" });
+      try { logger?.warn("alerte_hors_site_echec", { code: /^[A-Z0-9_-]{1,40}$/.test(code) ? code : "PROVIDER_ERROR" }); } catch { /* Le logger ne bloque jamais les canaux. */ }
       return { error: true };
     }
   }
