@@ -39,6 +39,7 @@ export function createNotifier({ db, config, sendEmail = null, sendSms = null, s
       const u = rows[0];
       if (!u) return { skipped: "inconnu" };
       const out = {};
+      let channelFailed = false;
       const link = note.link?.startsWith("#") ? `${base}/${note.link}` : base || "";
       if (sendEmail && u.email && u.email_enabled && EMAIL_KINDS.has(note.kind)) {
         const key = `${userId}:${note.kind}`;
@@ -53,7 +54,8 @@ export function createNotifier({ db, config, sendEmail = null, sendSms = null, s
             out.email = true;
           } catch (error) {
             if (sentEmail.get(key) === reservationAt) sentEmail.delete(key);
-            throw error;
+            channelFailed = true;
+            logger?.warn("alerte_email_echec", { error: String(error?.message ?? error).slice(0, 120) });
           }
         }
       }
@@ -67,15 +69,22 @@ export function createNotifier({ db, config, sendEmail = null, sendSms = null, s
             out.sms = true;
           } catch (error) {
             sentSms.set(userId, (sentSms.get(userId) ?? []).filter((entry) => entry !== reservation));
-            throw error;
+            channelFailed = true;
+            logger?.warn("alerte_sms_echec", { error: String(error?.message ?? error).slice(0, 120) });
           }
         }
       }
       // WhatsApp : uniquement la décision finale Premium, si le superadmin l'a activé, si la personne a consenti et si son numéro est confirmé.
       if (sendWhatsapp && ["PREMIUM", "AGENCY_SUBSCRIPTION"].includes(note.kind) && u.whatsapp_enabled && u.phone && u.phone_verified_at && await whatsappOn()) {
-        const sent = await sendWhatsapp(u.phone, note.kind);
-        if (!sent?.skipped) out.whatsapp = true;
+        try {
+          const sent = await sendWhatsapp(u.phone, note.kind);
+          if (!sent?.skipped) out.whatsapp = true;
+        } catch (error) {
+          channelFailed = true;
+          logger?.warn("alerte_whatsapp_echec", { error: String(error?.message ?? error).slice(0, 120) });
+        }
       }
+      if (channelFailed) out.error = true;
       return out;
     } catch (error) {
       logger?.warn("alerte_hors_site_echec", { error: String(error?.message ?? error).slice(0, 120) });
