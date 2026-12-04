@@ -1,4 +1,4 @@
-    assert.match(calls, /psql args=.*PGHOSTADDR=192\\.0\\.2\\.10/m);
+    assert.match(calls, /psql args=.*PGHOSTADDR=192\.0\.2\.10/m);
 import test from "node:test";
 import assert from "node:assert/strict";
 import { mkdtempSync, mkdirSync, writeFileSync, chmodSync, readFileSync, existsSync, rmSync } from "node:fs";
@@ -178,13 +178,13 @@ test("restore-check.sh restaure dans une base temporaire et affiche les volumes 
     const nonPostgresCalls = calls.split("\n").filter((line) =>
       line.startsWith("sha256sum ") || line.startsWith("age ") || line.startsWith("pg_restore args=--list ")
     ).join("\n");
-    assert.doesNotMatch(nonPostgresCalls, /test-password|restore-test\\.example/);
+    assert.doesNotMatch(nonPostgresCalls, /test-password|restore-test\.example/);
     assert.match(calls, /DROP DATABASE IF EXISTS/);
     assert.match(calls, /age PGPASSWORD=$/m);
     assert.match(calls, /sha256sum PGPASSWORD=$/m);
     assert.match(calls, /pg_restore args=--list .*PGPASSWORD= PGHOSTADDR=$/m);
-    assert.match(calls, /pg_restore args=--exit-on-error .*PGPASSWORD=test-password PGHOSTADDR=192\\.0\\.2\\.10$/m);
-    assert.match(calls, /psql args=.*PGHOSTADDR=192\\.0\\.2\\.10/m);
+    assert.match(calls, /pg_restore args=--exit-on-error .*PGPASSWORD=test-password PGHOSTADDR=192\.0\.2\.10$/m);
+    assert.match(calls, /psql args=.*PGHOSTADDR=192\.0\.2\.10/m);
     const processAudit = readFileSync(f.processAudit, "utf8");
     assert.match(processAudit, /python3 RESTORE_TEST_ADMIN_URL= RESTORE_TEST_PRODUCTION_URL= PGHOST= PGPASSWORD=$/m);
   } finally { rmSync(f.root, { recursive: true, force: true }); }
