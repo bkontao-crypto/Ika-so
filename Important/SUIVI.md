@@ -2373,3 +2373,9 @@ Branche : `feat/owner-center-unifie` (depuis `main` 9d85141). Non fusionnée. D�
 - CI sur le HEAD final `88d04ac58446970966162e975ce248fd20e9f864` : workflow #3535 en attente au dernier contrôle ; les workflows précédents sont en cours. Ne pas déclarer la suite complète réussie avant le résultat du HEAD final.
 - Limite identifiée : quotas conservés en mémoire du processus ; pas de coordination multi-instance. Une persistance partagée nécessiterait une conception et migration distinctes.
 - Aucun message réel, aucune migration, aucune fusion, aucun déploiement, aucun accès Render/Neon/production.
+
+## Addendum CI — correction PR #163 (04/12/2026)
+- Cause du contrôle en échec : le test WhatsApp utilisait une fixture avec `whatsapp_enabled: false`, donc le réglage `whatsappOn()` n'était jamais exécuté ; le test attendait à tort `error: true`.
+- Correction : fixture activée pour le consentement WhatsApp ; le test exerce maintenant réellement l'échec de lecture du réglage sans empêcher e-mail/SMS.
+- Vérification GitHub Actions du HEAD `41b3d9cef6439b1025be227549243ffd0a44f6c5`, run #3670 : `npm ci` OK, `stamp-sw:check` OK, `npm test` OK ; job terminé avec succès.
+- Aucun envoi réel, aucune migration, aucun merge ni déploiement. PR reste en brouillon.
