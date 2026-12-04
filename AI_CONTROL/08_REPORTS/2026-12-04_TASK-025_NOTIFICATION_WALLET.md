@@ -1,6 +1,6 @@
 # Rapport — TASK-025 / Portefeuille prépayé des notifications
 
-Statut : EN COURS — branche dédiée et PR brouillon ouvertes.
+Statut : EN COURS — branche dédiée, PR #164 ouverte ; revue de code complémentaire en cours.
 
 ## Résultat
 Le socle serveur et la recharge par le fournisseur de paiement existant ont été ajoutés sur la branche dédiée. Les notifications EMAIL, SMS et WHATSAPP sont facturables par canal. Le tarif est défini par le Superadmin ; le portefeuille est en FCFA.
@@ -16,6 +16,9 @@ Le socle serveur et la recharge par le fournisseur de paiement existant ont ét�
 - Remboursement automatique refusé si les crédits ont été utilisés.
 - Notifications internes et alertes essentielles de sécurité non facturées.
 - Les canaux sont isolés : une panne e-mail n'empêche pas un SMS de partir.
+- Rapprochement Superadmin des réservations restées en état incertain : liste, vérification du statut fournisseur, décision de débit/libération et audit.
+- Activation : le solde couvre le coût cumulé de tous les canaux actifs après la modification.
+- Les recharges NOTIFICATION_CREDIT ont un libellé dédié dans l'historique des paiements.
 
 ## Fichiers modifiés / ajoutés
 - `migrations/123_notification_wallet.sql`
