@@ -23,13 +23,13 @@ function switchRow(x, reload) {
     "aria-label": `${next ? "Activer" : "Désactiver"} : ${x.label}`, "data-key": x.key,
     onClick: async () => {
       if (busy) return;
+      busy = true; button.disabled = true;
       const ok = await confirmDialog(`${next ? "Activer" : "Désactiver"} « ${x.label} » ?`,
         next ? "Le changement sera contrôlé et inscrit dans l’historique." : `${x.whenOff} Le changement sera inscrit dans l’historique.`,
         next ? "Activer" : "Désactiver");
-      if (!ok) return;
-      busy = true; button.disabled = true;
+      if (!ok) { busy = false; button.disabled = locked; return; }
       act(() => api(`/staff/owner/activations/${encodeURIComponent(x.key)}`, { method: "PUT", body: { enabled: next } }),
-        `${x.label} : ${next ? "activé" : "désactivé"}.`, reload);
+        `${x.label} : ${next ? "activé" : "désactivé"}.`, reload).finally(() => { busy = false; button.disabled = locked; });
     } }, next ? "Activer" : "Désactiver");
   return h("div", { class: "av-row" },
     h("div", { class: "grow" },
