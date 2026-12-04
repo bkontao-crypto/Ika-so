@@ -44,7 +44,7 @@ Le socle serveur et la recharge par le fournisseur de paiement existant ont ét�
 - Vérification effective du cache PWA via `stamp-sw:check`.
 - Recette du formulaire de recharge et des préférences dans un navigateur.
 - Exercice PostgreSQL isolé de concurrence et de remboursement.
-- Écran Superadmin de gestion visuelle des tarifs.
+- Recette navigateur de l’écran Superadmin et du formulaire de recharge.
 - Aucun paiement, envoi réel, accès production, migration réelle, merge ou déploiement n'a été effectué.
 
 PR : https://github.com/bkontao-crypto/Ika-so/pull/164
