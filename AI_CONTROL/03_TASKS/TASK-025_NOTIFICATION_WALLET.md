@@ -33,7 +33,7 @@ Base : `main`
 - `POST /staff/notification-wallet/:userId/credit` (SUPERADMIN)
 
 ## Tests
-- `test/notification-wallet.test.js` : solde insuffisant, débit après succès, libération après échec, activation payante, désactivation sans crédit, isolation des canaux et vérification de la migration.
+- `test/notification-wallet.test.js` : solde insuffisant, débit après succès, libération après échec, activation payante, désactivation sans crédit, isolation des canaux, coût cumulé et vérification de la migration.\n- `test/notification-wallet-payment.test.js` : checkout et crédit du portefeuille uniquement après webhook signé.
 - `test/staff-routes-guard.test.js` : inventaire actualisé à 219 endpoints staff runtime / 218 déclarations statiques, 119 gardes explicites et 99 gardes déléguées au service.
 - CI GitHub Actions à vérifier sur le HEAD final ; aucun résultat ne doit être déclaré avant la fin du workflow.
 - Recette navigateur et test PostgreSQL réel isolé à compléter si la CI ne les couvre pas.
