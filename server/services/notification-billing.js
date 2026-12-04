@@ -5,7 +5,7 @@ const CHANNELS = new Set(["EMAIL", "SMS", "WHATSAPP"]);
 const MAX_TOPUP_XOF = 1000000;
 const money = (v) => Number(v ?? 0);
 
-export function createNotificationBilling({ db, accounts = null, moderationAudit = null }) {
+export function createNotificationBilling({ db }) {\n  let accounts = null;\n  let moderationAudit = null;
   async function wallet(userId) {
     await db.query("insert into ika_notification_wallets(user_id) values ($1) on conflict do nothing", [userId]);
     const [w] = await db.query("select balance_xof, reserved_xof from ika_notification_wallets where user_id = $1", [userId]);
