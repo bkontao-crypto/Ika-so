@@ -126,6 +126,9 @@ export function createPayments(ctx, accounts, provider, onPaid = null, getPolicy
     );
     if (p.kind === "ORDER") {
       await hooks().onRefunded(q, p, { by, reason });
+    } else if (p.kind === "NOTIFICATION_CREDIT") {
+      if (!notificationBilling) throw conflict("Portefeuille de notifications non configuré.");
+      await notificationBilling.refundTopup(q, p);
     } else if (p.applied_at && p.kind === "PREMIUM") {
       await q.query(
         `update ika_profiles set premium_until = case when premium_until - ($2 || ' days')::interval > now() then premium_until - ($2 || ' days')::interval else null end
