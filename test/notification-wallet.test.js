@@ -1,0 +1,74 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { createNotifier } from "../server/lib/notifier.js";
+
+const userRow = {
+  email: "personne@example.ml",
+  phone: "+22370000000",
+  phone_verified_at: new Date(),
+  phone_channel: "SMS",
+  email_enabled: true,
+  sms_enabled: true,
+  whatsapp_enabled: true,
+};
+
+function makeNotifier({ billing, sendEmail = async () => undefined } = {}) {
+  const db = { async query(sql) {
+    if (sql.includes("from ika_users u")) return [userRow];
+    if (sql.includes("from ika_notify_prefs")) return [{ email_enabled: true, sms_enabled: false, whatsapp_enabled: false }];
+    return [];
+  }};
+  return createNotifier({ db, config: { publicUrl: "https://ika-so.example" }, sendEmail, billing, logger: { warn() {} } });
+}
+
+test("une notification externe sans crédit disponible n'est pas envoyée", async () => {
+  let sends = 0;
+  const billing = { async reserve() { return { reserved: false, reason: "SOLDE_INSUFFISANT" }; }, async settle() { assert.fail("aucune réservation à solder"); } };
+  const notifier = makeNotifier({ billing, sendEmail: async () => { sends += 1; } });
+  const result = await notifier.deliver("u1", { kind: "MESSAGE", title: "Nouveau message" });
+  assert.deepEqual(result, {});
+  assert.equal(sends, 0);
+});
+
+test("le portefeuille est débité uniquement après confirmation de l'envoi", async () => {
+  const settled = [];
+  const billing = {
+    async reserve(userId, channel) { assert.equal(userId, "u1"); assert.equal(channel, "EMAIL"); return { reserved: true, id: "reservation-1" }; },
+    async settle(id, sent) { settled.push([id, sent]); return true; },
+  };
+  const notifier = makeNotifier({ billing });
+  const result = await notifier.deliver("u1", { kind: "MESSAGE", title: "Nouveau message" });
+  assert.deepEqual(result, { email: true });
+  assert.deepEqual(settled, [["reservation-1", true]]);
+});
+
+test("un échec fournisseur libère la réservation sans débiter le solde", async () => {
+  const settled = [];
+  const billing = {
+    async reserve() { return { reserved: true, id: "reservation-2" }; },
+    async settle(id, sent) { settled.push([id, sent]); return true; },
+  };
+  const notifier = makeNotifier({ billing, sendEmail: async () => { throw new Error("provider down"); } });
+  const result = await notifier.deliver("u1", { kind: "MESSAGE", title: "Nouveau message" });
+  assert.deepEqual(result, { error: true });
+  assert.deepEqual(settled, [["reservation-2", false]]);
+});
+
+test("l'activation d'un canal payant exige un tarif actif et un solde suffisant", async () => {
+  const billing = { async canCharge(_userId, channel) { assert.equal(channel, "EMAIL"); return false; } };
+  const notifier = makeNotifier({ billing });
+  await assert.rejects(
+    notifier.setPrefs("u1", { email: true, sms: false, whatsapp: false }),
+    (error) => error.status === 409 && /portefeuille/i.test(error.message),
+  );
+});
+
+test("la migration crée les trois canaux désactivés par défaut et un journal append-only", () => {
+  const sql = readFileSync(new URL("../migrations/123_notification_wallet.sql", import.meta.url), "utf8");
+  assert.match(sql, /ika_notification_wallets/);
+  assert.match(sql, /ika_notification_prices/);
+  assert.match(sql, /\('EMAIL', 0, false\), \('SMS', 0, false\), \('WHATSAPP', 0, false\)/);
+  assert.match(sql, /ika_notification_ledger_guard/);
+  assert.match(sql, /NOTIFICATION_CREDIT/);
+});
