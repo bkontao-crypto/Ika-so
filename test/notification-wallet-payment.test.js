@@ -5,6 +5,7 @@ import { createFakeProvider, sign } from "../server/payments/providers.js";
 
 function setup() {
   const log = [];
+  const audits = [];
   let payment = null;
   const events = new Set();
   const query = async (sql, params = []) => {
@@ -32,12 +33,12 @@ function setup() {
     return [];
   };
   const db = { query, transaction: (fn) => fn({ query }) };
-  const accounts = { requireActive: async () => {}, audit: async () => {} };
+  const accounts = { requireActive: async () => {}, audit: async (...args) => { audits.push(args); } };
   const provider = createFakeProvider({ secret: "wallet-secret" });
   const credits = [];
-  const notificationBilling = { async credit(tx, userId, amount, reference) { credits.push({ tx, userId, amount, reference }); return true; } };
+  const notificationBilling = { async credit(tx, userId, amount, reference) { credits.push({ tx, userId, amount, reference }); return true; }, async refundTopup() { const error = new Error("credits consumed"); error.status = 409; throw error; } };
   const payments = createPayments({ db }, accounts, provider, null, async () => ({ onlineEnabled: true }), async () => true, async () => true, null, notificationBilling);
-  return { log, get payment() { return payment; }, payments, credits };
+  return { log, audits, get payment() { return payment; }, payments, credits };
 }
 
 test("recharge portefeuille : le montant est validé et un paiement NOTIFICATION_CREDIT est créé", async () => {
@@ -51,6 +52,17 @@ test("recharge portefeuille : le montant est validé et un paiement NOTIFICATION
   const retry = await h.payments.checkoutNotificationCredits("u1", 5000);
   assert.equal(retry.payment.id, result.payment.id, "une recharge identique en attente est réutilisée");
   assert.equal(h.log.filter((entry) => /insert into ika_payments/.test(entry.sql)).length, 1);
+});
+
+test("un remboursement fournisseur après consommation des crédits reste à rapprocher sans marquer le paiement remboursé", async () => {
+  const h = setup();
+  await h.payments.checkoutNotificationCredits("u1", 5000);
+  const paidRaw = JSON.stringify({ eventId: "wallet-paid-2", providerRef: h.payment.provider_ref, status: "PAID", amountXof: 5000 });
+  await h.payments.webhook(paidRaw, { "x-ika-signature": sign("wallet-secret", paidRaw) });
+  const refundRaw = JSON.stringify({ eventId: "wallet-refund-2", providerRef: h.payment.provider_ref, status: "REFUNDED", amountXof: 5000, refundRef: "refund-1" });
+  assert.deepEqual(await h.payments.webhook(refundRaw, { "x-ika-signature": sign("wallet-secret", refundRaw) }), { ok: true });
+  assert.equal(h.payment.status, "PAID");
+  assert.ok(h.audits.some((entry) => entry[1] === "PAYMENT_REFUND_REQUIRES_MANUAL"));
 });
 
 test("webhook signé : le portefeuille est crédité une seule fois après paiement confirmé", async () => {
