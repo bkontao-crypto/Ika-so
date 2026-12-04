@@ -253,6 +253,7 @@ export async function accountSettings(refresh = () => {}, { embedded = false } =
           try {
             const out = await api("/notification-wallet/checkout", { method: "POST", body: { amountXof } });
             if (out.paymentUrl) window.location.assign(out.paymentUrl);
+            else if (out.instructions) toast(typeof out.instructions === "string" ? out.instructions : JSON.stringify(out.instructions));
             else toast("Paiement en attente. Vous pouvez le retrouver dans vos paiements.");
           } catch (error) { fail(error); }
         }},
