@@ -41,7 +41,10 @@ export function createRights({ db }, accounts) {
         messages: await many("select m.thread_id, m.sender_id, m.body, m.created_at from ika_messages m join ika_threads t on t.id = m.thread_id where (t.owner_id = $1 and t.central is not true) or t.visitor_id = $1 order by m.created_at"),
         visitRequests: await many("select * from ika_visit_requests where requester_id = $1 or owner_id = $1 order by created_at"),
         draft: await one("select payload, updated_at from ika_listing_drafts where user_id = $1"),
-        outsideAlerts: await one("select email_enabled, sms_enabled, consent_at from ika_notify_prefs where user_id = $1"),
+        outsideAlerts: await one("select email_enabled, sms_enabled, whatsapp_enabled, consent_at from ika_notify_prefs where user_id = $1"),
+        notificationWallet: await one("select balance_xof, reserved_xof, updated_at from ika_notification_wallets where user_id = $1"),
+        notificationWalletHistory: await many("select entry_type, amount_xof, channel, reference, description, created_at from ika_notification_wallet_ledger where user_id = $1 order by created_at"),
+        notificationReservations: await many("select channel, price_xof, status, created_at, settled_at from ika_notification_reservations where user_id = $1 order by created_at"),
         alertPreferences: await one("select mode, last_digest_at from ika_alert_prefs where user_id = $1"),
         blockedUsers: await many("select blocked_id, created_at from ika_user_blocks where blocker_id = $1"),
         usageConsent: await many("select accepted, text_version, decided_at from ika_analytics_consent where user_id = $1"),
@@ -77,6 +80,14 @@ export function createRights({ db }, accounts) {
           throw conflict("Un paiement est en cours. Réessayez quand il sera terminé ou expiré.");
         }
         const hasMoney = (await tx.query("select 1 from ika_payments where user_id = $1 limit 1", [userId]))[0] !== undefined;
+        // Le portefeuille et son journal sont des données financières : anonymiser le compte plutôt que
+        // déclencher ON DELETE CASCADE, qui détruirait les mouvements ou serait bloqué par le trigger append-only.
+        const hasWalletRecords = (await tx.query(
+          `select 1 from ika_notification_wallets where user_id = $1
+           union all select 1 from ika_notification_wallet_ledger where user_id = $1
+           union all select 1 from ika_notification_reservations where user_id = $1 limit 1`, [userId],
+        ))[0] !== undefined;
+        const mustAnonymize = hasMoney || hasWalletRecords;
 
         // Fichiers à supprimer : justificatifs (privés) et images des annonces du compte.
         const fileIds = new Set();
@@ -119,15 +130,15 @@ export function createRights({ db }, accounts) {
         await tx.query("update ika_complaint_comments set author_id = null, content = '[commentaire supprimé à la demande de son auteur]' where author_id = $1", [userId]);
         await tx.query("update ika_reports set reporter_id = null, details = null where reporter_id = $1", [userId]);
 
-        if (hasMoney) {
+        if (mustAnonymize) {
           // Anonymisation : l'e-mail et le nom disparaissent, la ligne reste pour les paiements et factures.
           await tx.query("update ika_profiles set full_name = '', phone = null, phone_verified_at = null, phone_channel = null, agency_name = null, agency_verified_at = null, status_reason = null where user_id = $1", [userId]);
           await tx.query("update ika_users set email = $2, name = 'Compte supprimé', password_hash = $3, deleted_at = now() where id = $1", [userId, `supprime-${userId}@invalid`.toLowerCase(), `x:${newId("pw")}`]);
         } else {
           await tx.query("delete from ika_users where id = $1", [userId]);
         }
-        await log(tx, "DELETE", "DONE", hasMoney ? "anonymisé (comptabilité)" : "supprimé");
-        return { deleted: true, anonymized: hasMoney };
+        await log(tx, "DELETE", "DONE", mustAnonymize ? "anonymisé (comptabilité et portefeuille)" : "supprimé");
+        return { deleted: true, anonymized: mustAnonymize };
       });
     },
   };
