@@ -66,3 +66,23 @@ test("notifier: l'e-mail MESSAGE utilise le vrai nom de marque et ne révèle ja
   assert.equal(delivered.text.includes("${brand()}"), false);
   assert.equal(delivered.text.includes("Privé"), false);
 });
+
+test("notifier: une panne e-mail n'empêche pas le SMS et ne consomme que le quota du canal réussi", async () => {
+  let emailAttempts = 0;
+  let smsAttempts = 0;
+  const notifier = createNotifier({
+    db: makeDb(row),
+    config: { publicUrl: "https://ika.test" },
+    now: fixedNow,
+    sendEmail: async () => {
+      emailAttempts += 1;
+      if (emailAttempts === 1) throw new Error("email indisponible");
+    },
+    sendSms: async () => { smsAttempts += 1; },
+  });
+
+  assert.deepEqual(await notifier.deliver("u-both", note), { sms: true, error: true });
+  assert.deepEqual(await notifier.deliver("u-both", note), { email: true, sms: true });
+  assert.equal(emailAttempts, 2, "l'e-mail en échec doit être retenté");
+  assert.equal(smsAttempts, 2, "le canal SMS doit rester indépendant");
+});
