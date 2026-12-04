@@ -1,11 +1,11 @@
 # Carte de relais — IKA SÔ
 
-## Mission active — TASK-025 / sauvegardes et restauration PostgreSQL (03/12/2026)
-- PR #145 fusionnée : URL PostgreSQL retirées des arguments des outils.
-- PR #146 fusionnée : variables PG* retirées des utilitaires non connectés à PostgreSQL.
-- PR #147 en brouillon sur la branche `audit/task-025-restore-endpoint-guard-2026-12-03` : renforcement anti-production et isolation des identifiants.
-- Corrections : comparaison DNS/IP/port pour bloquer les alias vers le serveur de production ; arrêt sûr si DNS échoue ; URL PostgreSQL gardées hors de l'environnement des processus Python ; variables PG* retirées des inspections et utilitaires ; `DATABASE_URL` retirée dès le début du script de sauvegarde.
-- Fichiers : `scripts/backup.sh`, `scripts/restore-check.sh`, tests dédiés, `README.md`, `Important/README.md`.
-- Tests : nouveaux cas ajoutés ; CI du HEAD en cours au dernier contrôle. Les exécutions précédentes ont révélé des défauts de quoting et de fixture Python, corrigés dans les commits suivants ; seul le résultat du HEAD final comptera.
-- Aucun accès Render/Neon/production, aucun secret réel, aucune sauvegarde/restauration réelle, aucune migration, aucun déploiement. Le propriétaire garde la fusion.
-- Prochaine action : contrôler CI du HEAD final, corriger tout échec, puis reprendre l'audit des contrôles de restauration et des flux notifications/newsletters.
+## Mission active — TASK-025 / newsletter et notifications (04/12/2026)
+- PR #147 fusionnée par le propriétaire ; garde anti-production de restauration PostgreSQL intégrée.
+- PR #148 en brouillon : corrige le verrou de newsletter qui restait actif après un échec de lecture des abonnés, avant tout envoi.
+- Fichiers code : server/services/stats.js, test/newsletter-send.test.js.
+- Tests ajoutés : réservation libérée en cas d'erreur de lecture ; erreur initiale préservée si la libération échoue.
+- CI PR #148 : à vérifier sur le HEAD final.
+- Branche de travail : fix/task-025-newsletter-reservation-2026-12-04.
+- Aucun e-mail réel, aucun accès Render/Neon/production, aucun secret, aucune migration, aucune fusion ni aucun déploiement.
+- Prochaine action : lire la CI de PR #148, corriger les échecs éventuels, puis auditer les réessais et quotas de server/lib/notifier.js.

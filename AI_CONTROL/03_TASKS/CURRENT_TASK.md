@@ -1,3 +1,13 @@
+## Mise à jour courante — 04/12/2026 — TASK-025 / newsletter et notifications
+- PR #147 (garde anti-production de la restauration PostgreSQL) fusionnée par le propriétaire dans main ; dernier HEAD de PR 12791f4edba1ea6bab208e3b6769743a5392facf, CI PR run #3272 et push run #3271 réussies (npm ci, stamp-sw:check, npm test).
+- Nouveau défaut confirmé : stats.sendNewsletter réserve sent_at avant de lire les abonnés consentants ; une erreur SQL pendant cette lecture laissait la réservation active alors qu'aucun e-mail n'avait été envoyé.
+- Correction sur la branche fix/task-025-newsletter-reservation-2026-12-04, PR #148 en brouillon : en cas d'échec de lecture des abonnés, libérer sent_at, enregistrer une erreur non sensible et préserver l'erreur initiale si la libération échoue.
+- Tests dédiés dans test/newsletter-send.test.js : libération de réservation et conservation de l'erreur d'origine. Aucun envoi e-mail réel.
+- CI PR #148 : à vérifier sur le HEAD final ; PR non fusionnée.
+- Niveau A, accord « Continuez » du propriétaire le 04/12/2026 : corrections réversibles, tests et documentation sur branche dédiée uniquement.
+- Exclusions : aucune fusion, aucun déploiement, aucune migration réelle, aucun accès Render/Neon/production, aucun secret ni envoi réel.
+- Suite : vérifier les erreurs de livraison et les limites/réessais de notifier, puis poursuivre les services de notification/newsletter selon les écarts confirmés.
+---
 # Tâche en cours — TASK-025 / audit des contrôles de services et délégations staff
 
 - Agent : ChatGPT, session du 3 décembre 2026.

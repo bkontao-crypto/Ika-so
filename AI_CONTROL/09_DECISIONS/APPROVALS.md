@@ -346,3 +346,13 @@ Branche historique : `audit/phase-0-staff-routes-2026-12-03`
 - État : ACTIVE.
 
 Branche cible : `main`
+
+
+### TASK-025 — correction ciblée du verrou de newsletter
+- Date : 2026-12-04.
+- Formulation du propriétaire : « Continuez » (poursuite de l'audit et des corrections IKA SÔ).
+- Niveau : A (code réversible, sans migration ni dépendance).
+- Opérations autorisées : branche dédiée, correction de stats.sendNewsletter, tests de régression, documentation, PR en brouillon et lecture CI.
+- Exclusions : aucune fusion, aucun déploiement, aucune migration réelle, aucun accès/changement Render/Neon/production, aucun secret et aucun envoi e-mail réel.
+- Branche : fix/task-025-newsletter-reservation-2026-12-04, PR #148.
+- État : correction et tests ajoutés ; CI du HEAD final à vérifier.

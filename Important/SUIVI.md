@@ -1,3 +1,8 @@
+## Mise à jour du 4 décembre 2026 — TASK-025 / notifications et newsletters
+- PR #147 fusionnée par le propriétaire ; CI PR et post-fusion réussies sur le HEAD 12791f4edba1ea6bab208e3b6769743a5392facf.
+- Audit de stats.sendNewsletter : si la lecture des abonnés consentants échouait après la réservation sent_at, aucun e-mail ne partait mais la réservation n'était pas libérée. La newsletter restait alors bloquée.
+- Correctif sur PR #148 : libération de la réservation en cas d'échec de lecture, message non sensible, conservation de l'erreur initiale si la libération échoue. Tests ajoutés dans test/newsletter-send.test.js.
+- CI PR #148 en attente de contrôle ; aucun envoi réel, aucune migration, aucun accès Render/Neon/production, aucun déploiement ni fusion par l'agent.
 # Suivi principal IKA SÔ
 
 ## Mise à jour du 3 décembre 2026 — TASK-025 / audit des services staff
