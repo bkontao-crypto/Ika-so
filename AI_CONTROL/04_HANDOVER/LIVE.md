@@ -1,3 +1,10 @@
+## Mise à jour — 04/12/2026 — TASK-025 / atomicité Trust et modération
+- PR #156 en brouillon : https://github.com/bkontao-crypto/Ika-so/pull/156.
+- Les mutations de justificatifs, badges, liste noire, signalements/commentaires et les journaux E09 correspondants partagent désormais les transactions métier ; les appels E09 dupliqués des routes concernées ont été retirés.
+- CI HEAD 7890f1fe63bb0f4eceb8bf3d6f52c6f30b74ed9f : 937/937 tests réussis, 0 échec, 0 ignoré ; npm ci et stamp-sw:check réussis.
+- Scénarios de rollback PostgreSQL jetable et recette navigateur/Android non exécutés. Aucun accès production, aucune migration réelle, aucun merge ni déploiement.
+- Rapport : AI_CONTROL/08_REPORTS/2026-12-04_TASK-025_TRUST_ATOMICITY.md.
+
 # Carte de relais — IKA SÔ
 
 ## Mission active — TASK-025 / sauvegardes et restauration PostgreSQL (03/12/2026)
