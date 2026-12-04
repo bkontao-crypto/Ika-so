@@ -208,3 +208,12 @@ Base historique : `main`
 - Tests ajoutés : alias DNS, DNS indisponible, absence d'URL/PG* dans les processus Python, `pg_dump` avec identifiants et `pg_restore --list` sans mot de passe. README et Important synchronisés, y compris l'exemple `RESTORE_TEST_PRODUCTION_URL`.
 - CI du dernier HEAD : en cours au dernier contrôle ; attendre le résultat final avant toute validation.
 - Aucun accès Render/Neon/production, aucun secret réel, aucune sauvegarde/restauration réelle, aucune migration ni aucun déploiement. EXEC-001 reste limité aux corrections réversibles et tests sur branche dédiée ; fusion réservée au propriétaire.
+
+
+## Mise à jour du 4 décembre 2026 — TASK-025 / atomicité Trust et modération
+- PR #155 en brouillon : https://github.com/bkontao-crypto/Ika-so/pull/155 ; branche `fix/task-025-trust-moderation-atomic-2026-12-04`.
+- Mutations et audit `ika_audit` regroupés dans une même transaction pour `trust.decideProof`, `revokeBadge`, `blacklistAdd/remove`, `closeAlert`, `dismissCommentReports`, `moderation.dismissReport` et `hideComment`.
+- Vérification des lignes affectées par `RETURNING` ; cibles absentes refusées ; les erreurs d'audit remontent afin que la transaction soit annulée.
+- Tests ciblés ajoutés pour les erreurs d'audit et l'absence de cible. Ils vérifient le passage du client transactionnel et la propagation de l'erreur. Les tests PostgreSQL réels de rollback et de concurrence restent à ajouter.
+- CI pull_request #3357 / run `47357081102` en cours sur HEAD `a64f8acb87902affbe342dd2741ff77bc83c5218` au dernier contrôle ; résultat final à confirmer.
+- Aucun merge, déploiement, accès Render/Neon/production ni migration réelle. Le propriétaire garde la fusion.
