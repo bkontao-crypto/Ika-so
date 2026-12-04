@@ -67,13 +67,13 @@ export function createNotifier({ db, config, sendEmail = null, sendSms = null, s
           try {
             const sent = await sendPaid(userId, "EMAIL", () => sendEmail({
               to: u.email, subject: subjects()[note.kind] ?? brand(),
-              text: `Bonjour,\\n\\n${note.kind === "MESSAGE" ? "Vous avez un nouveau message sur ${brand()}." : note.title}\\n\\nOuvrez ${brand()} pour le lire : ${link}\\n\\n—\\nVous recevez cet e-mail parce que vous avez activé les alertes par e-mail. Pour ne plus en recevoir, décochez l'option dans « Mon profil » > « Alertes hors du site ».`,
+              text: `Bonjour,\\n\\n${note.kind === "MESSAGE" ? ("Vous avez un nouveau message sur " + brand() + ".") : note.title}\\n\\nOuvrez ${brand()} pour le lire : ${link}\\n\\n—\\nVous recevez cet e-mail parce que vous avez activé les alertes par e-mail. Pour ne plus en recevoir, décochez l'option dans « Mon profil » > « Alertes hors du site ».`,
             }));
             if (sent) out.email = true;
             else if (sentEmail.get(key) === reservationAt) sentEmail.delete(key);
           } catch (error) {
             if (sentEmail.get(key) === reservationAt) sentEmail.delete(key);
-            throw error;
+            out.error = true;
           }
         }
       }
@@ -88,18 +88,21 @@ export function createNotifier({ db, config, sendEmail = null, sendSms = null, s
             else sentSms.set(userId, (sentSms.get(userId) ?? []).filter((entry) => entry !== reservation));
           } catch (error) {
             sentSms.set(userId, (sentSms.get(userId) ?? []).filter((entry) => entry !== reservation));
-            throw error;
+            out.error = true;
           }
         }
       }
       // WhatsApp : uniquement la décision finale Premium, si le superadmin l'a activé, si la personne a consenti et si son numéro est confirmé.
       if (sendWhatsapp && ["PREMIUM", "AGENCY_SUBSCRIPTION"].includes(note.kind) && u.whatsapp_enabled && u.phone && u.phone_verified_at && await whatsappOn()) {
-        const sent = await sendPaid(userId, "WHATSAPP", () => sendWhatsapp(u.phone, note.kind));
-        if (sent) out.whatsapp = true;
+        try {
+          const sent = await sendPaid(userId, "WHATSAPP", () => sendWhatsapp(u.phone, note.kind));
+          if (sent) out.whatsapp = true;
+        } catch { out.error = true; }
       }
       return out;
     } catch (error) {
-      logger?.warn("alerte_hors_site_echec", { error: String(error?.message ?? error).slice(0, 120) });
+      const code = String(error?.code ?? "").toUpperCase();
+      logger?.warn("alerte_hors_site_echec", { code: /^[A-Z0-9_-]{1,40}$/.test(code) ? code : "PROVIDER_ERROR" });
       return { error: true };
     }
   }
