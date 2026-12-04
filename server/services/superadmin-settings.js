@@ -36,7 +36,7 @@ export function createSuperadminSettings({ db }, moderationAudit = null) {
       return Object.fromEntries(rows.map(r => [r.key, r.value]));
     },
 
-    async set(actorId, key, value) {
+    async set(actorId, key, value, { audit = false } = {}) {
       return db.transaction(async (tx) => {
         const rows = await tx.query(
           `insert into ika_superadmin_settings (key, value, updated_by)
@@ -48,7 +48,7 @@ export function createSuperadminSettings({ db }, moderationAudit = null) {
            returning key, value, updated_at`,
           [key, JSON.stringify(value), actorId]
         );
-        if (moderationAudit?.log) {
+        if (audit && moderationAudit?.log) {
           await moderationAudit.log(actorId, {
             action: "superadmin_settings_update",
             targetType: "settings",
