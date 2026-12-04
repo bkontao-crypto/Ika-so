@@ -1,45 +1,82 @@
-// Centre des activations (Super Administrateur) : état des interrupteurs, bascule avec confirmation, historique.
+// Centre de contrôle Superadmin : quatre commandes canoniques, les autres réglages restent dans leur écran métier.
 import { act, api, confirmDialog, dateTime, h, panel, pill, table } from "./ui.js";
 import { mini, minis, page } from "./v-modules.js";
 
-const SCOPE = { server: "Contrôlé par le serveur", browser: "Chez le visiteur" };
+const STATE = {
+  ready: ["ok", "Prêt à fonctionner"],
+  unverified: ["warn", "Actif — non vérifié"],
+  configuration_required: ["warn", "Configuration requise"],
+  disabled: ["neutral", "Désactivé"],
+};
+const INSTRUCTIONS = "https://github.com/bkontao-crypto/Ika-so/blob/feat/task-021-centre-superadmin/AI_CONTROL/03_TASKS/TASK-021_CENTRE_SUPERADMIN_HYBRIDE.md";
+const instructionLink = () => h("a", { class: "muted small", href: INSTRUCTIONS, target: "_blank", rel: "noopener" }, "Fiche d’instruction");
+const statePill = (x) => {
+  const [tone, label] = STATE[x.state] ?? STATE.disabled;
+  return pill(tone, label);
+};
 
 function switchRow(x, reload) {
   const next = !x.enabled;
-  const locked = next && Boolean(x.blocked); // couper reste toujours possible
-  const button = h("button", { class: `btn sm${next ? " primary" : ""}`, type: "button", disabled: locked, "aria-label": `${next ? "Activer" : "Désactiver"} : ${x.label}`, "data-key": x.key,
+  const locked = next && Boolean(x.blocked);
+  let busy = false;
+  const button = h("button", { class: `btn sm${next ? " primary" : ""}`, type: "button", disabled: locked,
+    "aria-label": `${next ? "Activer" : "Désactiver"} : ${x.label}`, "data-key": x.key,
     onClick: async () => {
+      if (busy) return;
       const ok = await confirmDialog(`${next ? "Activer" : "Désactiver"} « ${x.label} » ?`,
-        next ? "Le changement s’applique au site et sera inscrit dans l’historique." : `${x.whenOff} Le changement sera inscrit dans l’historique.`, next ? "Activer" : "Désactiver");
-      if (ok) act(() => api(`/staff/owner/activations/${encodeURIComponent(x.key)}`, { method: "PUT", body: { enabled: next } }), `${x.label} : ${next ? "activé" : "désactivé"}.`, reload);
+        next ? "Le changement sera contrôlé et inscrit dans l’historique." : `${x.whenOff} Le changement sera inscrit dans l’historique.`,
+        next ? "Activer" : "Désactiver");
+      if (!ok) return;
+      busy = true; button.disabled = true;
+      act(() => api(`/staff/owner/activations/${encodeURIComponent(x.key)}`, { method: "PUT", body: { enabled: next } }),
+        `${x.label} : ${next ? "activé" : "désactivé"}.`, reload);
     } }, next ? "Activer" : "Désactiver");
   return h("div", { class: "av-row" },
     h("div", { class: "grow" },
-      h("div", { class: "row" }, h("b", null, x.label), x.enabled ? pill("ok", "Activé") : pill("neutral", "Désactivé")),
-      h("p", { class: "muted small" }, `Si désactivé : ${x.whenOff}`),
-      x.blocked ? h("p", { class: "note warn" }, x.blocked) : null,
-      h("p", { class: "muted small" }, SCOPE[x.scope], x.screen ? [" · ", h("a", { href: x.screen }, "Réglages détaillés")] : null)),
+      h("div", { class: "row" }, h("b", null, x.label), statePill(x)),
+      h("p", { class: "muted small" }, `Si désactivé : ${x.whenOff}`), instructionLink(),
+      x.blocked ? h("p", { class: "note warn" }, x.blocked) : null),
     button);
 }
 
+function elsewhereRow(x) {
+  return h("div", { class: "av-row" },
+    h("div", { class: "grow" },
+      h("div", { class: "row" }, h("b", null, x.label), statePill(x)),
+      h("p", { class: "muted small" }, x.whenOff), instructionLink(),
+      x.blocked ? h("p", { class: "note warn" }, x.blocked) : null),
+    x.screen ? h("a", { class: "btn sm", href: x.screen }, "Ouvrir l’écran officiel") : h("span", { class: "muted small" }, "Emplacement à documenter"));
+}
+
 export const activationsView = (ctx) => page(ctx, {
-  eyebrow: "PARAMÈTRES DU SITE", title: "Centre des activations",
-  desc: "Les interrupteurs existants, au même endroit. « Activé » signifie que la fonction est autorisée, pas qu’elle a été prouvée en conditions réelles.",
+  eyebrow: "PILOTAGE SUPERADMIN", title: "Centre de contrôle",
+  desc: "Les six familles donnent une vue d’ensemble. Seules Commentaires, Avis, Messagerie et Collecte d’audience sont commandées ici ; chaque autre réglage garde son écran métier officiel.",
   load: () => api("/staff/owner/activations"),
   build(d, reload) {
-    const groups = [...new Set(d.switches.map((x) => x.group))];
-    const on = d.switches.filter((x) => x.enabled).length;
+    const centralOn = d.switches.filter((x) => x.enabled).length;
+    const centralOff = d.switches.length - centralOn;
+    const familyPanels = d.families.map((family) => {
+      const central = d.switches.filter((x) => x.family === family);
+      const elsewhere = d.elsewhereControls.filter((x) => x.family === family);
+      if (!central.length && !elsewhere.length) return null;
+      return panel(family, "Une seule commande officielle par fonctionnalité.",
+        h("div", { class: "av-list" }, ...central.map((x) => switchRow(x, reload)), ...elsewhere.map(elsewhereRow)));
+    }).filter(Boolean);
     return h("div", { class: "stack" },
-      minis(mini("Activés", String(on)), mini("Désactivés", String(d.switches.length - on)), mini("Allumage impossible", String(d.switches.filter((x) => !x.enabled && x.blocked).length), "configuration manquante")),
-      ...groups.map((g) => panel(g, null, h("div", { class: "av-list" }, d.switches.filter((x) => x.group === g).map((x) => switchRow(x, reload))))),
-      panel("À régler sur leur écran", "Consultation seulement : ces réglages gardent leurs propres contrôles.",
-        table([{ label: "Fonction", key: "label" }, { label: "État", key: "value" }, { label: "", render: (r) => h("a", { class: "btn sm", href: r.screen }, "Ouvrir") }], d.elsewhere)),
-      panel("Fournisseurs configurés sur le serveur", "Présence des réglages seulement : aucune clé n’est affichée et aucun envoi n’est testé ici.",
-        table([{ label: "Service", key: "label" }, { label: "Configuration", render: (r) => (r.state === "configured" ? pill("ok", "Présente") : pill("neutral", "Absente")) }], d.providers)),
-      panel("Historique des changements", "Les 30 derniers changements faits depuis ce centre. Ceux faits sur les autres écrans n’apparaissent pas ici.",
-        table([{ label: "Date", render: (r) => dateTime(r.at) }, { label: "Fonction", key: "label" }, { label: "Nouvel état", render: (r) => (r.enabled ? pill("ok", "Activé") : pill("neutral", "Désactivé")) }, { label: "Par", key: "by" }],
-          d.history, { emptyText: "Aucun changement depuis ce centre." })),
-      panel("Sans interrupteur aujourd’hui", "Liste établie par le recensement ; elle n’est pas garantie complète.",
-        h("div", { class: "stack" }, h("p", { class: "small" }, d.withoutSwitch.join(" · ")), h("p", { class: "note warn" }, `Réglages sans effet complet : ${d.withoutEffect.join(" ; ")}.`))));
+      minis(mini("Commandes centralisées", String(d.switches.length)), mini("Actives — non vérifiées", String(centralOn)),
+        mini("Désactivées / à configurer", String(centralOff))),
+      ...familyPanels,
+      panel("Vue complémentaire", "Offres, boosts, pixels et sécurité restent consultables dans leurs écrans spécialisés.",
+        table([{ label: "Réglage", key: "label" }, { label: "État", key: "value" },
+          { label: "Écran officiel", render: (r) => h("a", { class: "btn sm", href: r.screen }, "Ouvrir") }], d.elsewhere)),
+      panel("Fournisseurs et intégrations", "État de présence de configuration uniquement ; aucune clé secrète n’est affichée et aucun test d’envoi n’est prétendu.",
+        table([{ label: "Service", key: "label" }, { label: "Configuration", render: (r) => r.state === "configured" ? pill("ok", "Présente — non testée") : pill("warn", "Configuration requise") }], d.providers)),
+      panel("Historique des commandes centralisées", "Les 30 dernières opérations enregistrées depuis ce centre.",
+        table([{ label: "Date", render: (r) => dateTime(r.at) }, { label: "Fonction", key: "label" },
+          { label: "Nouvel état", render: (r) => r.enabled ? pill("ok", "Activé") : pill("neutral", "Désactivé") }, { label: "Par", key: "by" }], d.history,
+          { emptyText: "Aucune opération enregistrée." })),
+      panel("Éléments sans interrupteur / réglages incomplets", "Ils ne sont pas transformés en commandes sans validation métier.",
+        h("div", { class: "stack" }, h("p", { class: "small" }, d.withoutSwitch.join(" · ")),
+          h("p", { class: "note warn" }, d.withoutEffect.join(" ; ")))));
   },
 });
