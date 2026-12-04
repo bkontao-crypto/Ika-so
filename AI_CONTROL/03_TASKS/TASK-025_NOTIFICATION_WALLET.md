@@ -44,5 +44,7 @@ Base : `main`
 - Aucun paiement réel.
 - Aucun merge dans `main`, aucun déploiement.
 - Écran Superadmin « Facturation des notifications » ajouté dans le groupe Gestion économique : tarifs, interrupteurs par canal, dépenses et réservations à rapprocher. La recette navigateur reste à faire.
-- Les réservations qui restent en état incertain après une panne DB nécessitent un rapprochement opérationnel ; elles ne sont pas libérées automatiquement.
+- Les réservations qui restent en état incertain après une panne DB ne sont jamais libérées automatiquement : elles apparaissent dans l'écran Superadmin et doivent être rapprochées après vérification du fournisseur. Chaque décision est motivée et auditée.
+- Le contrôle du solde à l'activation porte sur l'ensemble des canaux actifs après la modification.
+- Les recharges NOTIFICATION_CREDIT ont un libellé distinct dans l'historique des paiements.
 
