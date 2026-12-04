@@ -1045,7 +1045,7 @@ router.get("/listings/:id", async (req, res) => {
     await accounts.requireStaff(staffId, "SUPERADMIN");
     const raw = req.body?.value ?? req.body;
     const value = req.params.key === POLICY_KEY ? normalizePolicy(raw) : req.params.key === STAR_POLICY_KEY ? normalizeStarPolicy(raw) : req.params.key === CONSENT_SERVICES_KEY ? normalizeConsentServices(raw, { strict: true }) : raw;
-    const out = await superadminSettings.set(staffId, req.params.key, value);
+    const out = await superadminSettings.set(staffId, req.params.key, value, { audit: true });
     if (req.params.key === CONSENT_SERVICES_KEY) services.consentServices?.invalidate();
     res.json(out);
   });
