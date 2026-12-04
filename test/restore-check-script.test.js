@@ -48,7 +48,7 @@ printf 'python3 RESTORE_TEST_ADMIN_URL=%s RESTORE_TEST_PRODUCTION_URL=%s PGHOST=
 exec ${JSON.stringify(pythonExecutable)} "$@"
 `,
     psql: `#!/bin/sh
-printf '%s\\n' "$*" >> "$RESTORE_TEST_CALLS"
+printf 'psql args=%s PGHOSTADDR=%s\\n' "$*" "${PGHOSTADDR-}" >> "$RESTORE_TEST_CALLS"
 case "$*" in
   *"current_database()"*) printf '%s|%s\\n' "$RESTORE_TEST_EXPECTED_DB" "$RESTORE_TEST_MARKER_ACTUAL" ;;
   *"information_schema.tables"*) echo 5 ;;
@@ -89,6 +89,7 @@ done
     RESTORE_TEST_CALLS: calls,
     RESTORE_TEST_PROCESS_AUDIT: processAudit,
     PGHOST: "inherited-parent-db.example",
+    PGHOSTADDR: "198.51.100.99",
     PGPASSWORD: "inherited-parent-password",
     BACKUP_AGE_IDENTITY: identity,
     RESTORE_TEST_ALLOW_CREATE_DATABASE: "YES_I_UNDERSTAND_THIS_IS_A_DISPOSABLE_TEST_SERVER",
@@ -181,7 +182,9 @@ test("restore-check.sh restaure dans une base temporaire et affiche les volumes 
     assert.match(calls, /age PGPASSWORD=$/m);
     assert.match(calls, /sha256sum PGPASSWORD=$/m);
     assert.match(calls, /pg_restore args=--list .*PGPASSWORD=$/m);
-    assert.match(calls, /pg_restore args=--exit-on-error .*PGPASSWORD=test-password$/m);
+    assert.match(calls, /pg_restore args=--exit-on-error .*PGPASSWORD=test-password PGHOSTADDR=192\\.0\\.2\\.10$/m);
+    assert.match(calls, /psql args=.*PGHOSTADDR=192\\.0\\.2\\.10/m);
+    assert.match(calls, /pg_restore args=--list .*PGPASSWORD= PGHOSTADDR=$/m);
     const processAudit = readFileSync(f.processAudit, "utf8");
     assert.match(processAudit, /python3 RESTORE_TEST_ADMIN_URL= RESTORE_TEST_PRODUCTION_URL= PGHOST= PGPASSWORD=$/m);
   } finally { rmSync(f.root, { recursive: true, force: true }); }
