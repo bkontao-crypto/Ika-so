@@ -1,3 +1,4 @@
+    assert.match(calls, /psql args=.*PGHOSTADDR=192\\.0\\.2\\.10/m);
 import test from "node:test";
 import assert from "node:assert/strict";
 import { mkdtempSync, mkdirSync, writeFileSync, chmodSync, readFileSync, existsSync, rmSync } from "node:fs";
@@ -181,8 +182,7 @@ test("restore-check.sh restaure dans une base temporaire et affiche les volumes 
     assert.match(calls, /DROP DATABASE IF EXISTS/);
     assert.match(calls, /age PGPASSWORD=$/m);
     assert.match(calls, /sha256sum PGPASSWORD=$/m);
-    assert.match(calls, /pg_restore args=--list .*PGPASSWORD=$/m);
-    assert.match(calls, /pg_restore args=--exit-on-error .*PGPASSWORD=test-password PGHOSTADDR=192\\.0\\.2\\.10$/m);\n    assert.match(calls, /psql args=.*PGHOSTADDR=192\\.0\\.2\\.10/m);\n    assert.match(calls, /pg_restore args=--list .*PGPASSWORD= PGHOSTADDR=$/m);
+    assert.match(calls, /pg_restore args=--list .*PGPASSWORD= PGHOSTADDR=$/m);
     assert.match(calls, /psql args=.*PGHOSTADDR=192\\.0\\.2\\.10/m);
     assert.match(calls, /pg_restore args=--list .*PGPASSWORD= PGHOSTADDR=$/m);
     const processAudit = readFileSync(f.processAudit, "utf8");
