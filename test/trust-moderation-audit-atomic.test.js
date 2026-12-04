@@ -136,3 +136,32 @@ test("Moderation.dismissReport : identifiant inexistant renvoie 404 sans audit",
   assert.equal(auditCalled, false);
   assert.equal(f.rolledBack(), true);
 });
+
+test("Trust.decideProof : une panne du journal E09 annule la décision et le badge", async () => {
+  const f = fixture({
+    initialQuery: async () => [{ kind: "DOCUMENT_FONCIER" }],
+    txQuery: async (sql) => {
+      if (sql.includes("select p.id, p.owner_id")) return proofRows;
+      if (sql.includes("update ika_proofs")) return [{ id: "proof-1" }];
+      if (sql.includes("update ika_listings")) return [{ id: "listing-1" }];
+      return [];
+    },
+  });
+  const e09 = { log: async (_actor, _payload, q) => { assert.equal(q, f.tx); throw new Error("E09 insert failed"); } };
+  const trust = createTrust({ db: f.db }, accounts({ auditError: null }), e09);
+  await assert.rejects(
+    trust.decideProof("staff-1", "proof-1", { action: "ACCEPT", note: "Titre vérifié auprès du service compétent." }),
+    /E09 insert failed/,
+  );
+  assert.equal(f.rolledBack(), true);
+  assert.equal(f.committed(), false);
+});
+
+test("Moderation.dismissReport : une panne du journal E09 annule le classement", async () => {
+  const f = fixture({ txQuery: async (sql) => sql.includes("update ika_reports") ? [{ id: "report-1" }] : [] });
+  const e09 = { log: async (_actor, _payload, q) => { assert.equal(q, f.tx); throw new Error("E09 insert failed"); } };
+  const moderation = createModeration({ db: f.db }, accounts({ auditError: null }), {}, e09);
+  await assert.rejects(moderation.dismissReport("staff-1", "report-1"), /E09 insert failed/);
+  assert.equal(f.rolledBack(), true);
+  assert.equal(f.committed(), false);
+});
