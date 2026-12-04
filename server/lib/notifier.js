@@ -48,7 +48,7 @@ export function createNotifier({ db, config, sendEmail = null, sendSms = null, s
           try {
             await sendEmail({
             to: u.email, subject: subjects()[note.kind] ?? brand(),
-            text: `Bonjour,\n\n${note.kind === "MESSAGE" ? "Vous avez un nouveau message sur ${brand()}." : note.title}\n\nOuvrez ${brand()} pour le lire : ${link}\n\n—\nVous recevez cet e-mail parce que vous avez activé les alertes par e-mail. Pour ne plus en recevoir, décochez l'option dans « Mon profil » > « Alertes hors du site ».`,
+            text: `Bonjour,\n\n${note.kind === "MESSAGE" ? "Vous avez un nouveau message sur " + brand() + "." : note.title}\n\nOuvrez ${brand()} pour le lire : ${link}\n\n—\nVous recevez cet e-mail parce que vous avez activé les alertes par e-mail. Pour ne plus en recevoir, décochez l'option dans « Mon profil » > « Alertes hors du site ».`,
             });
             out.email = true;
           } catch (error) {
