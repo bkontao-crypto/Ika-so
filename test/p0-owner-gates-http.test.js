@@ -355,3 +355,80 @@ test("newsletterDeliverySummary retourne 404 pour une newsletter inexistante", a
     (error) => error.status === 404
   );
 });
+
+
+function newsletterConsentHarness({ failEvent = false } = {}) {
+  let subscribed = false;
+  const events = [];
+  const db = {
+    async transaction(fn) {
+      let nextSubscribed = subscribed;
+      const nextEvents = [...events];
+      const result = await fn({
+        async query(sql, params = []) {
+          if (/^insert into ika_newsletter_optin/.test(sql)) {
+            if (nextSubscribed) return [];
+            nextSubscribed = true;
+            return [{ user_id: params[0] }];
+          }
+          if (/^delete from ika_newsletter_optin/.test(sql)) {
+            if (!nextSubscribed) return [];
+            nextSubscribed = false;
+            return [{ user_id: params[0] }];
+          }
+          if (/^insert into ika_newsletter_consent_events/.test(sql)) {
+            if (failEvent) throw new Error("historique indisponible");
+            nextEvents.push({ user_id: params[0], event: params[1] });
+            return [];
+          }
+          assert.fail("requête transactionnelle inattendue : " + sql);
+        },
+      });
+      subscribed = nextSubscribed;
+      events.splice(0, events.length, ...nextEvents);
+      return result;
+    },
+    async query(sql, params = []) {
+      if (/^select event, occurred_at, source, policy_version/.test(sql)) {
+        assert.deepEqual(params, ["user-1"]);
+        return [
+          { event: "UNSUBSCRIBED", occurred_at: new Date("2026-12-04T10:00:00Z"), source: "account_settings", policy_version: "newsletter-v1" },
+          { event: "SUBSCRIBED", occurred_at: new Date("2026-12-03T10:00:00Z"), source: "migration_backfill", policy_version: "legacy_unknown" },
+        ];
+      }
+      assert.fail("requête inattendue : " + sql);
+    },
+  };
+  return { db, events, get subscribed() { return subscribed; } };
+}
+
+test("newsletter : chaque changement réel de consentement est historisé une seule fois", async () => {
+  const h = newsletterConsentHarness();
+  const stats = createStats({ db: h.db, accounts: {} });
+  assert.deepEqual(await stats.setNewsletterOptIn("user-1", true), { subscribed: true });
+  assert.deepEqual(await stats.setNewsletterOptIn("user-1", true), { subscribed: true });
+  assert.deepEqual(await stats.setNewsletterOptIn("user-1", false), { subscribed: false });
+  assert.deepEqual(await stats.setNewsletterOptIn("user-1", false), { subscribed: false });
+  assert.equal(h.subscribed, false);
+  assert.deepEqual(h.events, [
+    { user_id: "user-1", event: "SUBSCRIBED" },
+    { user_id: "user-1", event: "UNSUBSCRIBED" },
+  ]);
+});
+
+test("newsletter : un échec d'historisation annule aussi le changement de consentement", async () => {
+  const h = newsletterConsentHarness({ failEvent: true });
+  const stats = createStats({ db: h.db, accounts: {} });
+  await assert.rejects(stats.setNewsletterOptIn("user-1", true), /historique indisponible/);
+  assert.equal(h.subscribed, false);
+  assert.deepEqual(h.events, []);
+});
+
+test("newsletter : l'historique personnel restitue les événements sans données de contact", async () => {
+  const h = newsletterConsentHarness();
+  const stats = createStats({ db: h.db, accounts: {} });
+  const history = await stats.newsletterConsentHistory("user-1");
+  assert.deepEqual(history.map((row) => row.event), ["UNSUBSCRIBED", "SUBSCRIBED"]);
+  assert.equal(history[0].occurred_at, "2026-12-04T10:00:00.000Z");
+  assert.equal(JSON.stringify(history).includes("@"), false);
+});
