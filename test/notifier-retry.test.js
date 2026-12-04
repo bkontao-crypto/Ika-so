@@ -106,3 +106,37 @@ test("notifier: une erreur du réglage WhatsApp n'interrompt pas les autres cana
   assert.equal(emailAttempts, 1);
   assert.equal(smsAttempts, 1);
 });
+
+test("notifier: les journaux d'échec ne révèlent ni numéro, ni e-mail, ni contenu privé", async () => {
+  const logged = [];
+  const notifier = createNotifier({
+    db: makeDb({ ...row, sms_enabled: false }),
+    config: { publicUrl: "https://ika.test" },
+    now: fixedNow,
+    logger: { warn: (...args) => logged.push(args) },
+    sendEmail: async () => { throw new Error("échec pour member@example.test +22376000000 texte privé"); },
+  });
+
+  assert.deepEqual(await notifier.deliver("u-log", note), { error: true });
+  assert.equal(logged.length, 1);
+  assert.equal(logged[0][0], "alerte_email_echec");
+  assert.deepEqual(logged[0][1], { error_code: "PROVIDER_ERROR" });
+  assert.equal(JSON.stringify(logged).includes("member@example.test"), false);
+  assert.equal(JSON.stringify(logged).includes("+22376000000"), false);
+  assert.equal(JSON.stringify(logged).includes("texte privé"), false);
+});
+
+test("notifier: une panne du logger ne bloque pas les autres canaux", async () => {
+  let smsAttempts = 0;
+  const notifier = createNotifier({
+    db: makeDb(row),
+    config: { publicUrl: "https://ika.test" },
+    now: fixedNow,
+    logger: { warn() { throw new Error("logger indisponible"); } },
+    sendEmail: async () => { throw new Error("email indisponible"); },
+    sendSms: async () => { smsAttempts += 1; },
+  });
+
+  assert.deepEqual(await notifier.deliver("u-logger", note), { sms: true, error: true });
+  assert.equal(smsAttempts, 1);
+});
