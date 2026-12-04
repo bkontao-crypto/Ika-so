@@ -208,3 +208,12 @@ Base historique : `main`
 - Tests ajoutés : alias DNS, DNS indisponible, absence d'URL/PG* dans les processus Python, `pg_dump` avec identifiants et `pg_restore --list` sans mot de passe. README et Important synchronisés, y compris l'exemple `RESTORE_TEST_PRODUCTION_URL`.
 - CI du dernier HEAD : en cours au dernier contrôle ; attendre le résultat final avant toute validation.
 - Aucun accès Render/Neon/production, aucun secret réel, aucune sauvegarde/restauration réelle, aucune migration ni aucun déploiement. EXEC-001 reste limité aux corrections réversibles et tests sur branche dédiée ; fusion réservée au propriétaire.
+
+
+## Mise à jour du 4 décembre 2026 — TASK-025 / journal E09 append-only
+- Correctif préparé sur branche dédiée `fix/task-025-moderation-audit-append-only-2026-12-04`, PR #153 en brouillon : https://github.com/bkontao-crypto/Ika-so/pull/153.
+- Migration additive 132 : PostgreSQL refuse désormais UPDATE/DELETE (trigger ligne) et TRUNCATE (trigger instruction) sur `ika_moderation_audit`; INSERT reste autorisé.
+- Test PostgreSQL réel ajouté : insertion, refus des trois opérations destructrices et contrôle de l'intégrité de la ligne ; garde DATABASE_URL_TEST exigeant un nom de base contenant `test`.
+- Rollback 132 retire seulement les triggers et la fonction, sans supprimer le journal ni ses données.
+- CI pull_request #3338 / run 47354050154 sur le commit initial `d9d197a050773d1b768b1b744359d5e10f0c518b` était en cours au dernier contrôle ; résultat final à confirmer sur le HEAD après mises à jour documentaires.
+- Aucun merge, déploiement, accès Render/Neon/production ni migration réelle. Prochaine étape après CI : atomicité transactionnelle des services Trust et modération.
