@@ -314,3 +314,44 @@ test("newsletter : un résultat fournisseur ambigu est isolé et jamais renvoyé
   assert.equal(h.deliveries.get("nl-retry:user-1").status, "UNKNOWN");
   assert.equal(h.deliveries.get("nl-retry:user-2").status, "UNKNOWN");
 });
+
+
+test("newsletterDeliverySummary exige owner.stats et retourne les compteurs sans exposer les adresses", async () => {
+  const queries = [];
+  const db = {
+    async query(sql, params = []) {
+      queries.push({ sql, params });
+      if (/^select id from ika_newsletters/.test(sql)) return [{ id: "nl-summary" }];
+      if (/^select status, count\(\)::int as count/.test(sql)) {
+        return [
+          { status: "SENT", count: 8 },
+          { status: "FAILED", count: 2 },
+          { status: "UNKNOWN", count: 1 },
+        ];
+      }
+      assert.fail("requête inattendue : " + sql);
+    },
+  };
+  const accounts = {
+    async requirePermission(_userId, permission) { assert.equal(permission, "owner.stats"); },
+  };
+  const stats = createStats({ db, accounts });
+  assert.deepEqual(await stats.newsletterDeliverySummary("root", "nl-summary"), {
+    newsletterId: "nl-summary",
+    total: 11,
+    counts: { SENDING: 0, SENT: 8, FAILED: 2, UNKNOWN: 1 },
+  });
+  assert.deepEqual(queries[0].params, ["nl-summary"]);
+  assert.deepEqual(queries[1].params, ["nl-summary"]);
+  assert.equal(JSON.stringify(queries).includes("@example.ml"), false);
+});
+
+test("newsletterDeliverySummary retourne 404 pour une newsletter inexistante", async () => {
+  const db = { async query() { return []; } };
+  const accounts = { async requirePermission(_userId, permission) { assert.equal(permission, "owner.stats"); } };
+  const stats = createStats({ db, accounts });
+  await assert.rejects(
+    stats.newsletterDeliverySummary("root", "missing"),
+    (error) => error.status === 404
+  );
+});
