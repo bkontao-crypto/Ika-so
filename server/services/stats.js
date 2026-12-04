@@ -746,17 +746,21 @@ export function createStats({ db, accounts, analytics = null, clock = () => new 
       };
       if (!Object.hasOwn(targets, target)) throw badRequest("Cible de notification invalide.");
       const where = targets[target];
-      const users = await db.query(`select user_id from ika_profiles where ${where} limit 500`);
-      let sent = 0;
-      for (const u of users) {
-        await db.query(
-          "insert into ika_notifications (id, user_id, kind, title, body) values ($1, $2, 'BROADCAST', $3, $4)",
-          ["nt_" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), u.user_id, t, b]
-        );
-        sent++;
-      }
-      await accounts.audit(userId, "BROADCAST", null, `${target} · ${sent} destinataires · ${t}`);
-      return { sent, target, title: t };
+      // La sélection, toutes les insertions et l'audit forment une seule opération :
+      // une panne en cours de diffusion annule l'ensemble au lieu de laisser un envoi partiel.
+      return db.transaction(async (tx) => {
+        const users = await tx.query(`select user_id from ika_profiles where ${where} limit 500`);
+        let sent = 0;
+        for (const u of users) {
+          await tx.query(
+            "insert into ika_notifications (id, user_id, kind, title, body) values ($1, $2, 'BROADCAST', $3, $4)",
+            [newId("nt"), u.user_id, t, b]
+          );
+          sent++;
+        }
+        await accounts.audit(userId, "BROADCAST", null, `${target} · ${sent} destinataires · ${t}`, tx);
+        return { sent, target, title: t };
+      });
     },
 
     /** Pipeline CRM complet (7 étapes). */
