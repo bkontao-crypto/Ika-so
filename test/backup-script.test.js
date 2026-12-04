@@ -56,6 +56,7 @@ exit 0
       ...process.env,
       PATH: bin + ":" + process.env.PATH,
       DATABASE_URL: "postgresql://test-user:test-password@database-test.example:5432/ika_so?sslmode=require",
+      PGHOSTADDR: "198.51.100.99",
       BACKUP_REMOTE: "r2:ika-so-test/backups",
       BACKUP_AGE_RECIPIENT: "age1testrecipient",
       BACKUP_TEST_CALLS: calls,
@@ -67,8 +68,8 @@ exit 0
     const log = readFileSync(calls, "utf8");
     const argumentLog = log.split("\n").map((line) => line.replace(/ PGPASSWORD=.*$/, "")).join("\n");
     assert.doesNotMatch(argumentLog, /test-password|database-test\.example/);
-    assert.match(log, /pg_dump .*PGPASSWORD=test-password$/m);
-    assert.match(log, /pg_restore --list .*PGPASSWORD=$/m);
+    assert.match(log, /pg_dump .*PGPASSWORD=test-password PGHOSTADDR=$/m);
+    assert.match(log, /pg_restore --list .*PGPASSWORD= PGHOSTADDR=$/m);
     assert.match(log, /rclone/);
     assert.match(log, /PGPASSWORD=$/m);
     assert.match(readFileSync(processAudit, "utf8"), /python3 DATABASE_URL=$/m);
