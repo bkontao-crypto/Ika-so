@@ -125,8 +125,10 @@ export function createNotifier({ db, config, sendEmail = null, sendSms = null, s
         [sms, current.sms_enabled === true, "SMS"],
         [whatsapp, current.whatsapp_enabled === true, "WHATSAPP"],
       ].filter(([enabled, wasEnabled]) => enabled === true && !wasEnabled).map(([, , channel]) => channel);
-      // Le solde doit couvrir au moins un envoi sur chacun des nouveaux canaux activés.
-      if (newlyEnabled.length && !(await billing.canChargeMany(userId, newlyEnabled))) {
+      const enabledAfterUpdate = [[email, "EMAIL"], [sms, "SMS"], [whatsapp, "WHATSAPP"]]
+        .filter(([enabled]) => enabled === true).map(([, channel]) => channel);
+      // Vérifier un envoi sur tous les canaux actifs après la modification.
+      if (newlyEnabled.length && !(await billing.canChargeMany(userId, enabledAfterUpdate))) {
         const e = new Error("Rechargez votre portefeuille et vérifiez les tarifs : le solde ne couvre pas tous les canaux à activer."); e.status = 409; throw e;
       }
     }
