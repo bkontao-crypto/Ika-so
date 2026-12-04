@@ -2371,3 +2371,6 @@ Branche : `feat/owner-center-unifie` (depuis `main` 9d85141). Non fusionnée. D�
 - Prochaine action : attendre la CI de la PR #160, corriger les éventuels échecs, puis auditer l'affichage/traitement des livraisons `UNKNOWN` et les droits d'administration des campagnes.
 
 - Complément PR #160 : endpoint de consultation protégé `GET /staff/owner/newsletters/:id/deliveries`, compteurs uniquement sans adresses ; matrice des routes staff mise à jour. Le premier run CI a révélé un mock de test resté sur l'ancienne requête d'abonnés ; le mock a été corrigé et une nouvelle CI est en cours sur le HEAD actuel.
+
+- PR #160 (base PR #158) : CI réussie sur le HEAD `ad2dedbfee296206e710e3e4f53fbbc8a8d42a26` — `npm ci`, `stamp-sw:check`, `npm test` tous réussis. PR encore en brouillon et non fusionnée.
+- PR #161 (base PR #160) : historique des consentements newsletter ; migration 122, inscription/désabonnement atomiques avec journal append-only, backfill des dates existantes étiqueté `legacy_unknown`, route personnelle de consultation, tests et rollback. CI à contrôler.
