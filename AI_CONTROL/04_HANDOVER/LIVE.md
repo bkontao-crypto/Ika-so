@@ -15,5 +15,5 @@
 - Branche : `feat/task-025-notification-wallet-prepaid-2026-12-04`.
 - Le portefeuille XOF et la recharge via le fournisseur de paiement existant sont implémentés sur la branche ; les crédits sont ajoutés uniquement après webhook signé.
 - Tarifs EMAIL/SMS/WHATSAPP désactivés et à zéro par défaut ; prix réglables par routes Superadmin. Débit après succès fournisseur uniquement ; solde insuffisant = aucun envoi.
-- CI du HEAD final à lire ; vérifier aussi `stamp-sw:check`. Aucun envoi, paiement, migration réelle, accès Render/Neon, merge ou déploiement.
+- CI réussie sur le HEAD code `92319cdd2f6d4c6843f4c7ac12c7deef53ab2776` : `stamp-sw:check` OK, `npm test` : **942 réussis, 0 échec**. Aucun envoi, paiement, migration réelle, accès Render/Neon, merge ou déploiement.
 - Reste : recette navigateur de l’écran Superadmin et du portefeuille, test PostgreSQL isolé et rapprochement des réservations dont le résultat fournisseur/DB est incertain.
