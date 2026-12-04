@@ -150,3 +150,44 @@ test("broadcastNotification refuse les appels sans permission owner.stats", asyn
   );
   assert.equal(calls.length, 0);
 });
+
+
+test("newsletter : une panne de lecture des abonnés libère la réservation avant tout envoi", async () => {
+  let released = false;
+  let sent = 0;
+  const db = {
+    async query(sql) {
+      if (/update ika_newsletters set sent_at = now\(\)/.test(sql)) {
+        return [{ id: "nl-test", subject: "Information", content: "Contenu" }];
+      }
+      if (/select u\.email from ika_newsletter_optin/.test(sql)) {
+        throw new Error("lecture abonnés indisponible");
+      }
+      if (/update ika_newsletters set sent_at = null/.test(sql)) {
+        released = true;
+        return [];
+      }
+      assert.fail("requête inattendue : " + sql);
+    },
+  };
+  const accounts = {
+    async requirePermission(_userId, permission) {
+      assert.equal(permission, "owner.stats");
+    },
+    async audit() {
+      assert.fail("aucun audit d'envoi ne doit être écrit");
+    },
+  };
+  const stats = createStats({
+    db,
+    accounts,
+    sendEmail: async () => { sent += 1; },
+  });
+
+  await assert.rejects(
+    stats.sendNewsletter("root", "nl-test"),
+    /lecture abonnés indisponible/
+  );
+  assert.equal(released, true, "la réservation sent_at doit être libérée");
+  assert.equal(sent, 0, "aucun e-mail ne doit partir si la lecture des abonnés échoue");
+});
