@@ -218,3 +218,13 @@ Base historique : `main`
 - Tests ajoutés : alias DNS, DNS indisponible, absence d'URL/PG* dans les processus Python, `pg_dump` avec identifiants et `pg_restore --list` sans mot de passe. README et Important synchronisés, y compris l'exemple `RESTORE_TEST_PRODUCTION_URL`.
 - CI du dernier HEAD : en cours au dernier contrôle ; attendre le résultat final avant toute validation.
 - Aucun accès Render/Neon/production, aucun secret réel, aucune sauvegarde/restauration réelle, aucune migration ni aucun déploiement. EXEC-001 reste limité aux corrections réversibles et tests sur branche dédiée ; fusion réservée au propriétaire.
+
+
+## Livraison TASK-025 — notifications hors site (04/12/2026)
+- PR #163 ouverte en brouillon vers `main` : https://github.com/bkontao-crypto/Ika-so/pull/163.
+- Corrige le nom de marque dans le modèle e-mail `MESSAGE`, isole les erreurs e-mail/SMS/WhatsApp, libère les quotas après échec fournisseur et évite les journaux contenant des données personnelles ou du contenu privé.
+- Tests ajoutés dans `test/notifier-retry.test.js` : reprises e-mail/SMS, indépendance des canaux, texte e-mail sans corps privé, panne WhatsApp et logger, absence de fuite dans les journaux.
+- Rapport : `AI_CONTROL/08_REPORTS/2026-12-04_TASK-025_NOTIFIER_CHANNEL_ISOLATION.md`.
+- CI sur le HEAD final `88d04ac58446970966162e975ce248fd20e9f864` : workflow #3535 en attente au dernier contrôle ; les workflows précédents sont en cours. Ne pas déclarer la suite complète réussie avant le résultat du HEAD final.
+- Limite identifiée : quotas conservés en mémoire du processus ; pas de coordination multi-instance. Une persistance partagée nécessiterait une conception et migration distinctes.
+- Aucun message réel, aucune migration, aucune fusion, aucun déploiement, aucun accès Render/Neon/production.
