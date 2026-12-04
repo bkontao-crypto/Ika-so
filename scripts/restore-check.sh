@@ -89,8 +89,7 @@ print(sorted(test_endpoints)[0][0])
 
 if actual_db != expected_db:
     raise SystemExit("Refus : la base admin ne correspond pas à RESTORE_TEST_EXPECTED_DB.")
-'
-
+')"
 
 # Décompose l'URL de test sans la placer dans les arguments ni l'environnement des processus Python.
 eval "$(printf '%s' "$admin_url" | python3 -c '
