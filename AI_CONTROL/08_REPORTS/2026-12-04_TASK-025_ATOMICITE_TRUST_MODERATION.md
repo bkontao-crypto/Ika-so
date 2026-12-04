@@ -1,28 +1,29 @@
-# TASK-025 — Atomicité des mutations Trust et modération
+# TASK-025 — Atomicité des mutations Trust, modération et journal E09
 
 Date : 4 décembre 2026
 
 ## Objectif
-Éviter qu'une action sensible soit persistée si l'écriture de son journal d'audit échoue. Les mutations et `accounts.audit` doivent utiliser le même client transactionnel PostgreSQL.
+Éviter qu'une action sensible soit persistée si son journal d'audit échoue. Les mutations métier, le journal historique `ika_audit` et le journal de modération E09 `ika_moderation_audit` doivent utiliser le même client transactionnel PostgreSQL.
 
-## Modifications sur la branche
+## Modifications
+- `server/services/moderation-audit.js` : `log` accepte un client transactionnel facultatif ; la lecture reste sur la connexion principale.
+- `server/services/index.js` : le journal E09 est construit avant les services Trust/modération et injecté dans ces services ainsi que dans les réglages Superadmin.
 - `server/services/trust.js`
-  - `decideProof` : verrouille la pièce, contrôle son statut et le dernier RCCM dans la transaction ; mutation de la pièce, mise à jour du badge et audit partagent la transaction.
-  - `revokeBadge` : contrôle la cible par `RETURNING`, refuse les cibles ambiguës ou inexistantes, puis journalise dans la transaction.
-  - `blacklistAdd` : ajout de la liste noire, sanctions des comptes trouvés, fermeture des sessions et audit atomiques.
-  - `blacklistRemove` : suppression vérifiée par `RETURNING` et audit atomique.
-  - `closeAlert` et `dismissCommentReports` : contrôle du nombre de lignes touchées et audit dans la même transaction.
-- `server/services/moderation.js`
-  - `dismissReport` : UPDATE ... RETURNING, 404 si le signalement n'existe pas, audit dans la transaction.
-  - `hideComment` : masquage et audit dans la même transaction.
-- `test/trust-moderation-audit-atomic.test.js`
-  - Tests de panne d'audit pour décision de pièce, révocation, ajout/retrait de blacklist, classement de signalement et masquage de commentaire.
-  - Vérification que les opérations utilisent le client transactionnel et que l'erreur d'audit remonte, provoquant le rollback.
+  - `decideProof) : lecture/verrouillage de la pièce, contrôle du statut et du dernier RCCM, mutation de la pièce, mise à jour du badge, audit historique et E09 atomiques.
+  - `revokeBadge) : cible unique et vérifiée par `RETURNING), audit historique et E09 dans la transaction.
+  - `blacklistAdd/remove) : liste noire, sanctions, fermeture des sessions et journaux atomiques.
+  - `closeAlert` et `dismissCommentReports` : lignes affectées contrôlées, journaux atomiques.
+- `server/services/moderation.js)
+  - `decide), `setFeatured), `dismissReport), `hideComment), `setAccountStatus), `setStaffRole) : écriture E09 réalisée dans la transaction métier déjà existante.
+  - Signalement/commentaire absent : 404 sans audit d'une action non réalisée.
+- `server/services/superadmin-settings.js) : écriture du réglage et audit E09 regroupés dans une transaction.
+- `server/routes/index.js) : suppression des 9 écritures E09 post-mutation qui ignoraient les erreurs via `.catch(() => {})`. Les routes n'annoncent plus une réussite avec une trace E09 manquante.
+- Tests : pannes du journal historique et du journal E09, passage du client transactionnel, propagation des erreurs, vérification des cibles absentes et journalisation transactionnelle des réglages Superadmin.
 
-## Limites
-Les tests ajoutés ici simulent le contrat transactionnel du service et la propagation d'une erreur d'audit. Une validation supplémentaire par tests PostgreSQL réels et tests de concurrence reste nécessaire pour verrouillage, rollback effectif et courses entre décisions.
+## Limites de validation
+Les tests ajoutés simulent la transaction des services et l'échec d'insertion de l'audit. Ils vérifient que l'erreur remonte et déclenche le chemin de rollback. Des tests PostgreSQL réels dédiés à ces services et des tests de concurrence restent nécessaires pour confirmer le rollback physique et les courses concurrentes.
 
-## Validation et sécurité opérationnelle
-- PR en brouillon, aucun merge.
-- Aucun déploiement, aucune migration réelle, aucun accès Render/Neon/production et aucun secret consulté.
-- Résultat CI à confirmer sur le HEAD final de cette PR.
+## État opérationnel
+- PR #155 en brouillon : https://github.com/bkontao-crypto/Ika-so/pull/155.
+- Résultat CI du HEAD final à confirmer.
+- Aucun merge, déploiement, migration réelle, accès Render/Neon/production ni secret consulté.
