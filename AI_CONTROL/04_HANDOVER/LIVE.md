@@ -1,3 +1,16 @@
+# RECTIFICATION DE RELAIS — 04/12/2026
+
+Cette note remplace les statuts obsolètes indiquant encore PR #147 « en brouillon » ou sa CI « en cours ».
+
+- PR #147 est **fusionnée** dans `main` le 04/12/2026 à 00:07 UTC ; merge commit `68724d0acf7404f71627188a90457c7977d09ee9`. La protection contre les alias DNS partageant le même endpoint IP/port, l'arrêt sûr si DNS échoue et l'isolation des secrets/variables PG* sont intégrés.
+- PR #154 : ouverte, brouillon, non fusionnée.
+- PR #156 : ouverte, brouillon, non fusionnée. CI run #3440 réussie sur HEAD `6e4c27dc47b7f70c4359149ab4369a6c395428bf` : 937 tests réussis, 0 échec, 0 ignoré ; `npm ci` et `stamp-sw:check` réussis.
+- Important : aucun test de restauration réelle sur instance jetable n'a encore été réalisé. La garde de sécurité du script ne prouve pas à elle seule la capacité de reprise.
+- Prochaine mission : reprendre l'audit TASK-025 des services staff non encore examinés, notifications/newsletters et contrôles de rôles ; préparer séparément une recette de restauration PostgreSQL jetable.
+- Aucune fusion ou déploiement par l'agent ; aucune migration réelle, aucun accès/changement Render/Neon/production, aucun secret.
+
+---
+
 # Carte de relais — IKA SÔ
 
 ## Mission active — TASK-025 / sauvegardes et restauration PostgreSQL (03/12/2026)
