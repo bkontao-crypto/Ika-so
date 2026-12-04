@@ -30,6 +30,18 @@ export function createNotificationBilling({ db }) {
     return w.availableXof >= money(p.price_xof);
   }
 
+  async function canChargeMany(userId, channels) {
+    const keys = [...new Set(channels.map((channel) => String(channel).toUpperCase()))];
+    if (keys.some((key) => !CHANNELS.has(key))) return false;
+    if (!keys.length) return true;
+    const prices = await db.query("select channel, price_xof, enabled from ika_notification_prices where channel = any($1::text[])", [keys]);
+    if (prices.length !== keys.length || prices.some((p) => !p.enabled || money(p.price_xof) <= 0)) return false;
+    await db.query("insert into ika_notification_wallets(user_id) values ($1) on conflict do nothing", [userId]);
+    const [w] = await db.query("select balance_xof, reserved_xof from ika_notification_wallets where user_id = $1", [userId]);
+    const required = prices.reduce((sum, p) => sum + money(p.price_xof), 0);
+    return money(w?.balance_xof) - money(w?.reserved_xof) >= required;
+  }
+
   async function reserve(userId, channel) {
     const key = String(channel).toUpperCase();
     if (!CHANNELS.has(key)) return { reserved: false, reason: "CANAL_INCONNU" };
@@ -98,6 +110,7 @@ export function createNotificationBilling({ db }) {
     setGuards({ accounts: a }) { accounts = a; },
     wallet,
     canCharge,
+    canChargeMany,
     reserve,
     settle,
     credit,
