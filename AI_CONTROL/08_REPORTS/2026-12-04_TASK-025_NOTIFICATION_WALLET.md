@@ -34,6 +34,7 @@ Le socle serveur et la recharge par le fournisseur de paiement existant ont ét�
 - `public/sw.js`
 - `test/notification-wallet.test.js` : tests du solde, des réservations, des préférences, de l’isolation des canaux et du journal.
 - `test/notification-wallet-payment.test.js` : checkout de recharge et crédit uniquement après webhook signé.
+- `test/notification-wallet-pg.test.js` : PostgreSQL isolé, réservations concurrentes, débit et rapprochement (envoi confirmé / non effectué).
 - `test/staff-routes-guard.test.js`
 
 ## API
@@ -51,7 +52,7 @@ Le socle serveur et la recharge par le fournisseur de paiement existant ont ét�
 
 ## Contrôles restant à faire
 - Recette du formulaire de recharge, des interrupteurs et de l’écran Superadmin dans un navigateur.
-- Exercice PostgreSQL isolé de concurrence, réservations incertaines et remboursement.
+- Exercice PostgreSQL isolé ajouté à la CI : concurrence des réservations, débit et rapprochement des résultats fournisseur. Le remboursement reste couvert par le test webhook dédié.
 - Aucun paiement, envoi réel, accès production, migration réelle, merge ou déploiement n'a été effectué.
 
 PR : https://github.com/bkontao-crypto/Ika-so/pull/164
