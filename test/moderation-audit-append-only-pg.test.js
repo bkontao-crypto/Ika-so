@@ -8,7 +8,7 @@ const url = process.env.DATABASE_URL_TEST;
 const skip = url ? false : "DATABASE_URL_TEST absent : test PostgreSQL append-only ignoré.";
 
 function guard() {
-  const name = new URL(url).pathname.replace(/^\\//, "");
+  const name = new URL(url).pathname.slice(1);
   assert.match(name, /test/i, `Base « ${name} » refusée : DATABASE_URL_TEST doit viser une base dont le nom contient « test ».`);
 }
 
