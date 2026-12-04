@@ -22,3 +22,7 @@
 - Prochaine action : attendre la CI de la PR #160, corriger les éventuels échecs, puis auditer l'affichage/traitement des livraisons `UNKNOWN` et les droits d'administration des campagnes.
 
 - Complément PR #160 : endpoint de consultation protégé `GET /staff/owner/newsletters/:id/deliveries`, compteurs uniquement sans adresses ; matrice des routes staff mise à jour. Le premier run CI a révélé un mock de test resté sur l'ancienne requête d'abonnés ; le mock a été corrigé et une nouvelle CI est en cours sur le HEAD actuel.
+
+- PR #160 : CI réussie sur le HEAD `ad2dedbfee296206e710e3e4f53fbbc8a8d42a26` (`npm ci`, `stamp-sw:check`, `npm test`) ; PR brouillon, non fusionnée.
+- PR #162 (base PR #160) : correction du plafond newsletter de 500 destinataires ; campagnes traitées par lots successifs, compteurs cumulés, échecs explicites retentables 3 fois maximum, destinataires déjà servis ou incertains exclus des renvois. Test ajouté avec 501 abonnés. CI à contrôler.
+- PR #161 (branche distincte, base PR #160) : historique du consentement newsletter, migration 122 et route personnelle ; CI en cours au dernier contrôle.
