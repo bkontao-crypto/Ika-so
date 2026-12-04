@@ -122,6 +122,55 @@ test("la désactivation reste possible même sans crédit", async () => {
   assert.equal(checked, 0);
 });
 
+test("une modification vérifie le coût cumulé de tous les canaux qui resteront actifs", async () => {
+  let checkedChannels = [];
+  const current = { email_enabled: true, sms_enabled: false, whatsapp_enabled: false };
+  const db = { async query(sql) {
+    if (sql.includes("select email_enabled, sms_enabled, whatsapp_enabled from ika_notify_prefs")) return [current];
+    if (sql.includes("insert into ika_notify_prefs")) return [];
+    if (sql.includes("consent_at from ika_notify_prefs")) return [current];
+    return [];
+  }};
+  const billing = {
+    async canChargeMany(_userId, channels) { checkedChannels = channels; return false; },
+    async wallet() { return { balanceXof: 60, reservedXof: 0, availableXof: 60, prices: [], history: [] }; },
+  };
+  const notifier = createNotifier({ db, config: {}, sendEmail: async () => {}, sendSms: async () => {}, billing });
+  await assert.rejects(notifier.setPrefs("u1", { email: true, sms: true, whatsapp: false }), (error) => error.status === 409);
+  assert.deepEqual(checkedChannels, ["EMAIL", "SMS"]);
+});
+
+test("le Superadmin peut rapprocher une réservation et le débit est journalisé une seule fois", async () => {
+  const reservation = { id: "reservation-1", user_id: "u1", channel: "SMS", price_xof: 50, status: "RESERVED" };
+  const wallet = { balance_xof: 100, reserved_xof: 50 };
+  const ledger = [];
+  const audit = [];
+  const db = {
+    async query() { return []; },
+    async transaction(fn) {
+      return fn({ async query(sql, params = []) {
+        if (sql.includes("select * from ika_notification_reservations")) return reservation.status === "RESERVED" ? [{ ...reservation }] : [];
+        if (sql.includes("select balance_xof, reserved_xof from ika_notification_wallets")) return [{ ...wallet }];
+        if (sql.includes("insert into ika_notification_wallet_ledger")) { ledger.push(params); return [{ id: params[0] }]; }
+        if (sql.includes("update ika_notification_wallets")) { wallet.reserved_xof -= params[1]; if (params[2]) wallet.balance_xof -= params[1]; return []; }
+        if (sql.includes("update ika_notification_reservations")) { reservation.status = params[1]; return []; }
+        if (sql.includes("insert into ika_moderation_audit")) { audit.push(params); return []; }
+        return [];
+      }});
+    },
+  };
+  const billing = createNotificationBilling({ db });
+  billing.setGuards({ accounts: { async requireStaff(_id, role) { assert.equal(role, "SUPERADMIN"); } } });
+  const result = await billing.reconcileReservation("root", "reservation-1", { sent: true, reason: "Statut confirmé chez SMS provider" });
+  assert.deepEqual(result, { ok: true, reservationId: "reservation-1", status: "SENT" });
+  assert.equal(wallet.balance_xof, 50);
+  assert.equal(wallet.reserved_xof, 0);
+  assert.equal(reservation.status, "SENT");
+  assert.equal(ledger.length, 1);
+  assert.equal(audit.length, 1);
+  await assert.rejects(billing.reconcileReservation("root", "reservation-1", { sent: true, reason: "Deuxième tentative" }), (e) => e.status === 409);
+});
+
 test("la migration crée les trois canaux désactivés par défaut et un journal append-only", () => {
   const sql = readFileSync(new URL("../migrations/123_notification_wallet.sql", import.meta.url), "utf8");
   assert.match(sql, /ika_notification_wallets/);
