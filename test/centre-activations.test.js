@@ -59,9 +59,13 @@ test("Centre des activations : droits, lecture sans écriture, effets, garde-fou
     const first = await get();
     assert.deepEqual(await state(), before);
     assert.deepEqual(first.history, []);
-    for (const [key, enabled] of Object.entries({ crm: true, premium: true, discover: true, alerts: true, videoLinks: false, advertiserApplication: true, onlinePayment: false, starBadge: false, whatsappDecision: false, analytics: true, securityLog: true, preferences: false, comments: true, reviews: true, messaging: true })) {
+    for (const [key, enabled] of Object.entries({ comments: true, reviews: true, messaging: true, analytics: true })) {
       assert.equal(find(first, key).enabled, enabled, key);
     }
+    assert.deepEqual(first.elsewhereControls.map((x) => x.key).sort(),
+      ["crm", "premium", "discover", "videoLinks", "alerts", "advertiserApplication", "onlinePayment", "starBadge", "whatsappDecision", "securityLog", "preferences"].sort());
+    assert.equal(first.families.length, 6);
+    assert.ok(first.elsewhereControls.every((x) => x.screen));
 
     // Garde-fous : demande invalide, clé inconnue, allumage sans configuration.
     assert.equal((await flip("inconnu", true)).status, 404);
@@ -70,7 +74,10 @@ test("Centre des activations : droits, lecture sans écriture, effets, garde-fou
     assert.deepEqual(await state(), before);
 
     // Demander l'état déjà en place ne change et ne journalise rien.
-    assert.equal((await flip("crm", true)).body.changed, false);
+    assert.equal((await flip("comments", true)).body.changed, false);
+    for (const key of ["crm", "premium", "discover", "videoLinks", "alerts", "advertiserApplication", "onlinePayment", "starBadge", "whatsappDecision", "securityLog", "preferences"]) {
+      assert.equal((await flip(key, false)).status, 403, key);
+    }
     assert.deepEqual(await state(), before);
 
     // Chaque interrupteur disponible : aller, vérification, retour.
@@ -91,6 +98,49 @@ test("Centre des activations : droits, lecture sans écriture, effets, garde-fou
     const counted = await events();
     await flip("analytics", false);
     await call("", "/e", "POST", { pagePath: "/annonces" }); // autre page : le dédoublonnage ne peut pas expliquer l'absence
+    assert.equal(await events(), counted, "coupure immédiate malgré la mémoire courte");
+
+    // Les autres réglages sont conservés.
+    await call(boss, "/staff/superadmin-settings/main", "PUT", { value: { welcome_title: "Conservé", modules: { crm: false } } });
+    await flip("premium", false);
+    const main = (await call(boss, "/staff/superadmin-settings/main")).body.value;
+    assert.equal(main.welcome_title, "Conservé");
+    assert.deepEqual(main.modules, { crm: false, premium: false });
+
+    // Historique : auteur, fonction, état ; le plus récent d'abord.
+    const history = (await get()).history;
+    assert.equal(history[0].key, "analytics");
+    assert.equal(history[0].enabled, false);
+    assert.equal(history[0].by, "Essai patron");
+    assert.equal((await db.query("select count(*)::int as n from ika_moderation_audit where action = 'ACTIVATION_CHANGE'"))[0].n, 9);
+
+    // Variable d'hébergeur prioritaire ; fournisseur présent → le paiement peut s'ouvrir ; aucune clé exposée.
+    const other = await start({ ANALYTICS_ENABLED: "false", PAYMENT_PROVIDER: "fake", PAYMENT_WEBHOOK_SECRET: "secret-a-ne-pas-montrer" });
+    const seen = (await other(boss, "/staff/owner/activations")).body;
+    assert.equal(find(seen, "analytics").enabled, false);
+    assert.match(find(seen, "analytics").blocked, /ANALYTICS_ENABLED/);
+    assert.equal((await flip("analytics", true, other)).status, 409);
+    assert.equal((await flip("onlinePayment", true, other)).status, 200);
+    assert.equal((await flip("onlinePayment", false, other)).status, 200);
+    assert.ok(!JSON.stringify(seen).includes("secret-a-ne-pas-montrer"));
+  } finally {
+    for (const s of servers) { s.closeAllConnections?.(); s.close(); }
+    await db.close();
+    // Pas de « with (force) » : couper une connexion en cours de fermeture lève une erreur asynchrone.
+    for (let essai = 0; ; essai += 1) {
+      try { await admin.query(`drop database if exists ${name}`); break; } catch (error) {
+        if (essai >= 50) throw error;
+        await new Promise((r) => setTimeout(r, 200));
+      }
+    }
+    await admin.close();
+  }
+});    // Effet réel de la collecte : aucune nouvelle ligne après sa désactivation.
+    const events = async () => { await new Promise((r) => setTimeout(r, 400)); return (await db.query("select count(*)::int as n from ika_analytics_events"))[0].n; };
+    await call("", "/e", "POST", { pagePath: "/" });
+    const counted = await events();
+    await flip("analytics", false);
+    await call("", "/e", "POST", { pagePath: "/annonces" });
     assert.equal(await events(), counted, "coupure immédiate malgré la mémoire courte");
 
     // Les autres réglages sont conservés.
