@@ -75,10 +75,12 @@ export function createNotifier({ db, config, sendEmail = null, sendSms = null, s
         }
       }
       // WhatsApp : uniquement la décision finale Premium, si le superadmin l'a activé, si la personne a consenti et si son numéro est confirmé.
-      if (sendWhatsapp && ["PREMIUM", "AGENCY_SUBSCRIPTION"].includes(note.kind) && u.whatsapp_enabled && u.phone && u.phone_verified_at && await whatsappOn()) {
+      if (sendWhatsapp && ["PREMIUM", "AGENCY_SUBSCRIPTION"].includes(note.kind) && u.whatsapp_enabled && u.phone && u.phone_verified_at) {
         try {
-          const sent = await sendWhatsapp(u.phone, note.kind);
-          if (!sent?.skipped) out.whatsapp = true;
+          if (await whatsappOn()) {
+            const sent = await sendWhatsapp(u.phone, note.kind);
+            if (!sent?.skipped) out.whatsapp = true;
+          }
         } catch (error) {
           channelFailed = true;
           logger?.warn("alerte_whatsapp_echec", { error: String(error?.message ?? error).slice(0, 120) });
