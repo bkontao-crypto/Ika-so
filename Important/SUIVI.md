@@ -1,3 +1,11 @@
+## Mise à jour du 4 décembre 2026 — TASK-025 / PR #150 et revue de services
+- PR #150 : correction du risque DNS rebinding/TOCTOU dans `restore-check.sh`, épinglage de `PGHOSTADDR` sur l'adresse vérifiée. Commit `a9fca086b9337ebe884632965f3b312a893562ac`. Workflows #3310 et #3311 réussis : `npm ci`, `stamp-sw:check`, 926 tests réussis, 0 échec, 0 ignoré. PR toujours en brouillon, non fusionnée.
+- PR #151 : revue documentaire initiale des gardes dans activations, monétisation, abonnements Agence, commandes, parrainage, journal financier, Owner Center et statistiques. Aucune absence de garde staff confirmée dans les méthodes d'administration examinées. Revue non exhaustive ; PR en brouillon.
+- Inventaire inchangé : 216 endpoints staff runtime / 215 déclarations statiques ; 119 gardes explicites / 96 contrôles délégués aux services. La revue complète des 96 déclarations et les tests HTTP par rôle restent à réaliser.
+- Aucun accès Render/Neon/production, aucun secret réel, aucune sauvegarde/restauration réelle, aucune migration, aucun déploiement. Fusion réservée au propriétaire.
+
+---
+
 # Suivi principal IKA SÔ
 
 ## Mise à jour du 3 décembre 2026 — TASK-025 / audit des services staff
