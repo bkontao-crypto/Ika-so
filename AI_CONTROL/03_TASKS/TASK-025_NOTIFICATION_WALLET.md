@@ -2,7 +2,7 @@
 
 Date : 04/12/2026
 Branche : `feat/task-025-notification-wallet-prepaid-2026-12-04`
-PR : https://github.com/bkontao-crypto/Ika-so/pull/164
+PR #164 prête pour revue : https://github.com/bkontao-crypto/Ika-so/pull/164
 Base : `main`
 
 ## Décision métier du propriétaire
