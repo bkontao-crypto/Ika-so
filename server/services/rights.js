@@ -83,7 +83,7 @@ export function createRights({ db }, accounts) {
         // Le portefeuille et son journal sont des données financières : anonymiser le compte plutôt que
         // déclencher ON DELETE CASCADE, qui détruirait les mouvements ou serait bloqué par le trigger append-only.
         const hasWalletRecords = (await tx.query(
-          `select 1 from ika_notification_wallets where user_id = $1
+          `select 1 from ika_notification_wallets where user_id = $1 and (balance_xof > 0 or reserved_xof > 0)
            union all select 1 from ika_notification_wallet_ledger where user_id = $1
            union all select 1 from ika_notification_reservations where user_id = $1 limit 1`, [userId],
         ))[0] !== undefined;
