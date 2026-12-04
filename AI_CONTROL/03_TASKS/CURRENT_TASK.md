@@ -217,3 +217,12 @@ Base historique : `main`
 - Tests ciblés ajoutés pour les erreurs d'audit et l'absence de cible. Ils vérifient le passage du client transactionnel et la propagation de l'erreur. Les tests PostgreSQL réels de rollback et de concurrence restent à ajouter.
 - CI pull_request #3357 / run `47357081102` en cours sur HEAD `a64f8acb87902affbe342dd2741ff77bc83c5218` au dernier contrôle ; résultat final à confirmer.
 - Aucun merge, déploiement, accès Render/Neon/production ni migration réelle. Le propriétaire garde la fusion.
+
+
+## Extension du lot — journal E09 dans les transactions (04/12/2026)
+- PR #155 étendue : les actions Trust/modération écrivent maintenant `ika_audit` ET `ika_moderation_audit` dans la transaction métier ; réglages Superadmin inclus.
+- Le service E09 accepte le client transactionnel ; `createServices` injecte le service dans Trust, modération et réglages Superadmin.
+- Les 9 appels E09 de `server/routes/index.js` exécutés après mutation et masquant les erreurs avec `.catch(() => {})` ont été supprimés. Les routes s'appuient désormais sur l'audit écrit dans la transaction du service.
+- Tests ajoutés/actualisés pour les échecs du journal E09 et des réglages Superadmin, ainsi que l'adaptation des tests de décision RCCM au verrouillage transactionnel.
+- Limite : les tests transactionnels ajoutés sont des tests de contrat avec transaction simulée ; les tests PostgreSQL réels de rollback et de concurrence restent à faire.
+- PR #155 : https://github.com/bkontao-crypto/Ika-so/pull/155 ; aucun merge, aucun déploiement ni accès production.
