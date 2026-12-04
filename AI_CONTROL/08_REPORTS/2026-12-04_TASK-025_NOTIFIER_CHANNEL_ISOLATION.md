@@ -32,3 +32,10 @@ Base : `main`
 - Aucune notification réelle envoyée pendant les tests.
 - Aucun changement de configuration fournisseur, aucune migration, aucun accès à Render/Neon/production.
 - PR en brouillon, non fusionnée et non déployée.
+
+## Durcissement complémentaire des journaux
+
+- Les messages bruts d'erreur fournisseur ne sont plus journalisés : ils peuvent contenir une adresse e-mail, un numéro de téléphone ou un extrait de contenu privé.
+- Seul un code fournisseur strictement normalisé est conservé ; à défaut, le code générique `PROVIDER_ERROR` est utilisé.
+- Une défaillance du logger est absorbée et ne bloque pas le traitement des autres canaux.
+- Tests ajoutés pour l'absence de fuite de données et l'indépendance vis-à-vis du logger.
