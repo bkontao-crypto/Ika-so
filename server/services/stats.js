@@ -798,7 +798,7 @@ export function createStats({ db, accounts, analytics = null, clock = () => new 
         return {
           id: newsletterId, status: finalStatus, recipients: totals.SENT,
           failed: totals.FAILED, unknown: totals.UNKNOWN, remaining,
-          retryable: remaining > 0, requiresReview: totals.UNKNOWN > 0 || (totals.FAILED > 0 && remaining === 0),
+          retryable: remaining > 0, requiresReview: totals.UNKNOWN > 0 || totals.SENDING > 0 || (totals.FAILED > 0 && remaining === 0),
         };
       } catch (error) {
         try { await release("Erreur technique pendant l'envoi ; les livraisons SENDING doivent être vérifiées avant relance."); } catch { /* préserver l'erreur initiale */ }
