@@ -91,7 +91,7 @@ test("notifier: une erreur du réglage WhatsApp n'interrompt pas les autres cana
   let emailAttempts = 0;
   let smsAttempts = 0;
   const notifier = createNotifier({
-    db: makeDb(row),
+    db: makeDb({ ...row, whatsapp_enabled: true }),
     config: { publicUrl: "https://ika.test" },
     now: fixedNow,
     sendEmail: async () => { emailAttempts += 1; },
