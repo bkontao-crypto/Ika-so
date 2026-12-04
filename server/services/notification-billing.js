@@ -121,7 +121,41 @@ export function createNotificationBilling({ db }) {
       const prices = await db.query("select channel, price_xof, enabled, updated_at from ika_notification_prices order by channel");
       const [totals] = await db.query("select count(*)::int as sends, coalesce(sum(-amount_xof),0)::bigint as spent_xof from ika_notification_wallet_ledger where entry_type = 'DEBIT'");
       const [pending] = await db.query("select count(*)::int as count, coalesce(sum(price_xof),0)::bigint as reserved_xof from ika_notification_reservations where status = 'RESERVED'");
-      return { prices: prices.map((p) => ({ channel: p.channel, priceXof: money(p.price_xof), enabled: p.enabled, updatedAt: p.updated_at })), usage: { sends: totals.sends, spentXof: money(totals.spent_xof) }, pendingReservations: { count: pending.count, reservedXof: money(pending.reserved_xof) } };
+      const pendingItems = await db.query("select id, user_id, channel, price_xof, created_at from ika_notification_reservations where status = 'RESERVED' order by created_at asc limit 100");
+      return {
+        prices: prices.map((p) => ({ channel: p.channel, priceXof: money(p.price_xof), enabled: p.enabled, updatedAt: p.updated_at })),
+        usage: { sends: totals.sends, spentXof: money(totals.spent_xof) },
+        pendingReservations: { count: pending.count, reservedXof: money(pending.reserved_xof), items: pendingItems.map((r) => ({ id: r.id, userId: r.user_id, channel: r.channel, priceXof: money(r.price_xof), createdAt: r.created_at })) },
+      };
+    },
+    async reconcileReservation(actorId, reservationId, { sent, reason }) {
+      if (!accounts) throw forbidden("Accès réservé au Superadmin.");
+      await accounts.requireStaff(actorId, "SUPERADMIN");
+      if (typeof sent !== "boolean") throw badRequest("Le résultat réel de l'envoi doit être confirmé.");
+      const note = String(reason ?? "").trim().slice(0, 300);
+      if (note.length < 8) throw badRequest("Un motif de rapprochement (8 caractères minimum) est obligatoire.");
+      await db.transaction(async (tx) => {
+        const [r] = await tx.query("select * from ika_notification_reservations where id = $1 for update", [reservationId]);
+        if (!r) throw notFound("Réservation introuvable.");
+        if (r.status !== "RESERVED") throw conflict("Cette réservation a déjà été rapprochée.");
+        const [w] = await tx.query("select balance_xof, reserved_xof from ika_notification_wallets where user_id = $1 for update", [r.user_id]);
+        const amount = money(r.price_xof);
+        if (!w || money(w.reserved_xof) < amount || (sent && money(w.balance_xof) < amount)) throw conflict("Le portefeuille ne correspond plus à cette réservation. Vérification manuelle nécessaire.");
+        if (sent) {
+          const inserted = await tx.query(
+            "insert into ika_notification_wallet_ledger(id,user_id,entry_type,amount_xof,channel,reference,description) values ($1,$2,'DEBIT',$3,$4,$5,$6) on conflict(reference) do nothing returning id",
+            [randomUUID(), r.user_id, -amount, r.channel, "send:" + r.id, "Notification " + r.channel.toLowerCase() + " confirmée lors du rapprochement"],
+          );
+          if (!inserted[0]) throw conflict("Le débit de cette réservation existe déjà.");
+        }
+        await tx.query("update ika_notification_wallets set reserved_xof = reserved_xof - $2, balance_xof = case when $3 then balance_xof - $2 else balance_xof end, updated_at = now() where user_id = $1", [r.user_id, amount, sent]);
+        await tx.query("update ika_notification_reservations set status = $2, settled_at = now() where id = $1", [r.id, sent ? "SENT" : "RELEASED"]);
+        await tx.query(
+          "insert into ika_moderation_audit (actor_id, action, target_type, target_id, details) values ($1, 'NOTIFICATION_RESERVATION_RECONCILED', 'notification_reservation', $2, $3)",
+          [actorId, r.id, JSON.stringify({ userId: r.user_id, channel: r.channel, amountXof: amount, outcome: sent ? "SENT" : "NOT_SENT", reason: note })],
+        );
+      });
+      return { ok: true, reservationId, status: sent ? "SENT" : "RELEASED" };
     },
     async setPrice(actorId, channel, { priceXof, enabled }) {
       if (!accounts) throw forbidden("Accès réservé au Superadmin.");
