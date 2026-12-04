@@ -2376,3 +2376,10 @@ Branche : `feat/owner-center-unifie` (depuis `main` 9d85141). Non fusionnée. D�
 - Tests ajoutés/actualisés pour les échecs du journal E09 et des réglages Superadmin, ainsi que l'adaptation des tests de décision RCCM au verrouillage transactionnel.
 - Limite : les tests transactionnels ajoutés sont des tests de contrat avec transaction simulée ; les tests PostgreSQL réels de rollback et de concurrence restent à faire.
 - PR #155 : https://github.com/bkontao-crypto/Ika-so/pull/155 ; aucun merge, aucun déploiement ni accès production.
+
+
+## Validation finale — PR #155 / audit transactionnel Trust et modération (04/12/2026)
+- CI pull_request #3404 / run `47358617879` réussie sur HEAD `eee54a9cc22e584ed3404ffc96d52f9914b121ba`.
+- `npm ci` réussi ; `npm run stamp-sw:check` réussi ; `npm test` : 936 réussis, 0 échec, 0 ignoré.
+- La CI couvre les tests de panne des journaux `ika_audit` et E09, la transaction de réglages Superadmin, les décisions RCCM et la régression routes/services.
+- PR #155 reste en brouillon, ouverte, non fusionnée et mergeable. Aucun déploiement, aucune migration réelle, aucun accès Render/Neon/production.
