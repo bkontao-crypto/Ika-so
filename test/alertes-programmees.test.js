@@ -37,3 +37,19 @@ test("création valide : critères vides = sans restriction, historique tracé ;
   await assert.rejects(mk({ existing: 10 }).svc.create("u", { startsOn: day(0), endsOn: day(5), filters: {} }), /déjà 10 alertes/);
   await assert.rejects(mk({ rules: { alertsEnabled: false } }).svc.create("u", { startsOn: day(0), endsOn: day(5), filters: {} }), /indisponibles/);
 });
+
+test("file quotidienne : désactivation globale suspend sans consommer les éléments en attente", async () => {
+  const { createEngagement } = await import("../server/services/engagement.js");
+  const queries = [];
+  const db = {
+    transaction: async (fn) => fn({ query: async (sql) => {
+      queries.push(sql);
+      if (/pg_try_advisory_xact_lock/.test(sql)) return [{ ok: true }];
+      throw new Error("La file ne doit pas être lue ni modifiée lorsque les alertes sont désactivées.");
+    } }),
+  };
+  const engagement = createEngagement({ db }, {}, { alertsEnabled: async () => false });
+  assert.deepEqual(await engagement.flushDigests(), { sent: 0, suspended: true });
+  assert.equal(queries.length, 1);
+  assert.match(queries[0], /pg_try_advisory_xact_lock/);
+});
