@@ -5,7 +5,7 @@ import { createFakeProvider, sign } from "../server/payments/providers.js";
 
 function setup() {
   const log = [];
-  let payment = null;
+  let payment = null;\n  const events = new Set();
   const query = async (sql, params = []) => {
     log.push({ sql, params });
     if (/from ika_payments where user_id = \$1 and kind = 'NOTIFICATION_CREDIT'/.test(sql)) {
@@ -23,7 +23,7 @@ function setup() {
       payment.provider_ref = params[1]; payment.checkout_url = params[2]; return [];
     }
     if (/select \* from ika_payments where id/.test(sql)) return payment ? [payment] : [];
-    if (/insert into ika_payment_events/.test(sql)) return [{ event_id: params[1] }];
+    if (/insert into ika_payment_events/.test(sql)) { if (events.has(params[1])) return []; events.add(params[1]); return [{ event_id: params[1] }]; }
     if (/select \* from ika_payments where provider =/.test(sql)) return payment ? [payment] : [];
     if (/update ika_payments set status = 'PAID'/.test(sql)) { payment.status = "PAID"; return [{ id: payment.id }]; }
     if (/update ika_payments set applied_at = now\(\)/.test(sql)) { payment.applied_at = new Date(); return [payment]; }
