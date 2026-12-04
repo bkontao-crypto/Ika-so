@@ -160,7 +160,7 @@ test("newsletter : une panne de lecture des abonnés libère la réservation ava
       if (/update ika_newsletters set sent_at = now\(\)/.test(sql)) {
         return [{ id: "nl-test", subject: "Information", content: "Contenu" }];
       }
-      if (/select u\.id as user_id, u\.email from ika_newsletter_optin/.test(sql)) {
+      if (/^select u\.id as user_id, u\.email/.test(sql)) {
         throw new Error("lecture abonnés indisponible");
       }
       if (/update ika_newsletters set sent_at = null/.test(sql)) {
