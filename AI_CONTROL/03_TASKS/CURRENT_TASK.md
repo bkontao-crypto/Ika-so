@@ -222,7 +222,7 @@ Base historique : `main`
 
 ## TASK-025 — Portefeuille prépayé des notifications (04/12/2026)
 - Décision du propriétaire : facturation par envoi externe réussi, portefeuille prépayé FCFA, tarifs EMAIL/SMS/WHATSAPP configurables par le Superadmin ; notifications internes et sécurité essentielle gratuites.
-- Branche dédiée : `feat/task-025-notification-wallet-prepaid-2026-12-04` ; PR #164 en brouillon : https://github.com/bkontao-crypto/Ika-so/pull/164.
+- Branche dédiée : `feat/task-025-notification-wallet-prepaid-2026-12-04` ; PR #164 prête pour revue : https://github.com/bkontao-crypto/Ika-so/pull/164.
 - Migration additive 123, service portefeuille, réservation/débit après succès, recharge par paiement existant + webhook signé, routes personnelles et Superadmin, solde/prix/historique et formulaire de recharge dans Profil.
 - Tarifs initialement à zéro et désactivés ; aucun envoi payant avant configuration du Superadmin. Aucun paiement ni envoi réel ; aucune migration production, aucun accès Render/Neon, aucun merge ni déploiement.
 - Tests ajoutés : échec fournisseur, solde insuffisant, débit après succès, désactivation sans crédit, indépendance des canaux, migration et garde des routes staff. Inventaire mis à jour : 219 endpoints staff runtime / 218 déclarations statiques ; 119 gardes explicites / 99 contrôles délégués au service.
