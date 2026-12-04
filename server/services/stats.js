@@ -643,7 +643,7 @@ export function createStats({ db, accounts, analytics = null, clock = () => new 
       if (!sendEmail) throw badRequest("Envoi impossible : aucun fournisseur e-mail n'est configuré (EMAIL_PROVIDER). La newsletter reste en brouillon.");
       // Réservation atomique : un seul processus peut reprendre cette newsletter à la fois.
       const claimed = await db.query(
-        "update ika_newsletters set sent_at = now(), last_error = null where id = $1 and status = 'DRAFT' and sent_at is null returning id, subject, content",
+        "update ika_newsletters set sent_at = now(), last_error = null where id = $1 and status = 'DRAFT' and (sent_at is null or sent_at < now() - interval '2 hours') returning id, subject, content",
         [newsletterId]
       );
       if (!claimed.length) throw badRequest("Newsletter introuvable, déjà envoyée ou envoi en cours.");
