@@ -86,3 +86,23 @@ test("notifier: une panne e-mail n'empêche pas le SMS et ne consomme que le quo
   assert.equal(emailAttempts, 2, "l'e-mail en échec doit être retenté");
   assert.equal(smsAttempts, 2, "le canal SMS doit rester indépendant");
 });
+
+test("notifier: une erreur du réglage WhatsApp n'interrompt pas les autres canaux", async () => {
+  let emailAttempts = 0;
+  let smsAttempts = 0;
+  const notifier = createNotifier({
+    db: makeDb(row),
+    config: { publicUrl: "https://ika.test" },
+    now: fixedNow,
+    sendEmail: async () => { emailAttempts += 1; },
+    sendSms: async () => { smsAttempts += 1; },
+    sendWhatsapp: async () => { throw new Error("ne doit pas être appelé"); },
+    whatsappOn: async () => { throw new Error("réglage indisponible"); },
+  });
+
+  assert.deepEqual(await notifier.deliver("u-wa", { ...note, kind: "AGENCY_SUBSCRIPTION" }), {
+    email: true, sms: true, error: true,
+  });
+  assert.equal(emailAttempts, 1);
+  assert.equal(smsAttempts, 1);
+});
