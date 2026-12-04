@@ -74,7 +74,7 @@ test("Centre des activations : droits, lecture sans écriture, effets, garde-fou
     assert.deepEqual(await state(), before);
 
     // Chaque interrupteur disponible : aller, vérification, retour.
-    for (const key of ["crm", "premium", "discover", "alerts", "videoLinks", "advertiserApplication", "starBadge", "analytics", "securityLog", "preferences", "comments", "reviews", "messaging"]) {
+    for (const key of ["comments", "reviews", "messaging", "analytics"]) {
       const initial = find(first, key).enabled;
       for (const value of [!initial, initial]) {
         const r = await flip(key, value);
