@@ -147,3 +147,20 @@ Les lignes ci-dessus ont été confrontées aux services et à leurs gardes :
 - `PUT /staff/rules` → `ruleExceptions.saveOfficial` exige `SUPERADMIN`.
 
 Cette revue ciblée ne clôt pas les 96 déclarations : les autres lignes, les combinaisons de rôles et la couverture HTTP exhaustive restent à vérifier.
+
+
+## Mise à jour du 04/12/2026 — revue initiale des gardes de services (lot 5)
+
+Revue de lecture complémentaire effectuée sur les services suivants : `activations`, `monetization`, `agency-subscriptions`, `orders`, `referral`, `referral-journal`, `owner-center` et `stats`.
+
+- `activations.overview` et `activations.set` exigent `requireStaff(SUPERADMIN)`. Les écritures déléguées conservent l'identité de l'acteur lorsqu'elles appellent les services de paramètres, règles, badge et journal de sécurité.
+- Les méthodes Owner de `monetization` vérifient `economie.modules`, `economie.produits` ou `economie.tarifs` selon l'opération. La modification d'un prix déclenche un contrôle distinct `economie.tarifs`.
+- `agency-subscriptions.adminPlans` et `updatePlan` vérifient `economie.produits` ; `cancel` vérifie `economie.remboursements`.
+- `orders.adminList` et `adminDetail` vérifient `economie.paiements` ; `rejectRefund` vérifie `economie.remboursements`. Les opérations client restent limitées à la commande du compte appelant via `ownOrder`.
+- Les méthodes d'administration `referral` vérifient les permissions dédiées : `economie.partenaires`, `economie.tarifs` et `economie.commissions`. Le journal des commissions vérifie également `economie.commissions`.
+- Les méthodes sensibles de `owner-center` utilisent `audit.read`, `analytics.read` ou la garde SUPERADMIN pour le journal de sécurité. L'export des connexions réutilise la méthode `connections`, qui impose elle-même la permission `audit.read`.
+- Les méthodes Owner de `stats` examinées imposent `owner.stats`, `analytics.read`, `contenu.gerer` ou `moderation.review` selon le périmètre. Les méthodes publiques, personnelles et les tâches internes de planification ne sont pas classées comme routes staff sans preuve de leur exposition par une route `/staff/*`.
+
+**Résultat de ce lot :** aucune absence de garde staff n'a été confirmée dans les méthodes d'administration examinées. Cette conclusion porte sur les gardes d'entrée lues et ne vaut pas validation exhaustive des branches internes, des données retournées ni des tests HTTP par rôle.
+
+**À poursuivre :** vérification des autres services de la matrice, revue des branches de mutation/audit, puis couverture HTTP négative et positive USER / MODERATOR / ADMIN sans délégation / ADMIN avec délégation / SUPERADMIN. Les 96 déclarations ne sont pas encore toutes validées.
