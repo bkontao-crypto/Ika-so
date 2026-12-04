@@ -94,6 +94,7 @@ export function createNotificationBilling({ db }) {
   }
 
   return {
+    setGuards({ accounts: a, moderationAudit: m }) { accounts = a; moderationAudit = m; },
     wallet,
     canCharge,
     reserve,
