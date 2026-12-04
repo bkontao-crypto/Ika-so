@@ -7,7 +7,7 @@ import { storeDataUrl } from "../lib/file-storage.js";
 const REPORT_COMMENT_REASONS = ["Insulte ou propos haineux", "Arnaque ou demande d'acompte", "Publicité ou spam", "Autre"];
 const ALERT_THRESHOLD_COMMENT_REPORTS = 3;
 
-export function createTrust(ctx, accounts) {
+export function createTrust(ctx, accounts, moderationAudit = null) {
   const { db } = ctx;
 
   async function hasPermission(staffId, permission) {
@@ -180,6 +180,12 @@ export function createTrust(ctx, accounts) {
           }
         }
         await accounts.audit(staffId, action === "ACCEPT" ? "PROOF_ACCEPT" : "PROOF_REFUSE", proof.listing_id, `${proof.kind}: ${text}`, tx);
+        await moderationAudit?.log(staffId, {
+          action: action === "ACCEPT" ? "badge_grant" : "badge_reject",
+          targetType: proof.listing_id ? "listing" : "user",
+          targetId: proof.listing_id || proof.owner_id,
+          details: { proofId: proof.id, action, note: text, ownerId: proof.owner_id, listingId: proof.listing_id },
+        }, tx);
         return { ok: true, ownerId: proof.owner_id, listingId: proof.listing_id };
       });
     },
@@ -205,6 +211,12 @@ export function createTrust(ctx, accounts) {
         }
         if (!rows[0]) throw notFound("Cible du badge introuvable.");
         await accounts.audit(staffId, "BADGE_REVOKE", listingId ?? null, `${listingId ?? userId}: ${text}`, tx);
+        await moderationAudit?.log(staffId, {
+          action: "badge_revoke",
+          targetType: listingId ? "listing" : "user",
+          targetId: listingId || userId,
+          details: { listingId: listingId ?? null, userId: userId ?? null, reason: text },
+        }, tx);
         return { ok: true };
       });
     },
@@ -243,6 +255,12 @@ export function createTrust(ctx, accounts) {
           );
         }
         await accounts.audit(staffId, "BLACKLIST_ADD", null, `${kind} ${v.slice(0, 4)}… : ${why}`, tx);
+        await moderationAudit?.log(staffId, {
+          action: "blacklist_add",
+          targetType: "blacklist",
+          targetId: rows[0].id,
+          details: { kind, valuePrefix: v.slice(0, 4), reason: why },
+        }, tx);
         return { id: rows[0].id };
       });
     },
@@ -253,6 +271,11 @@ export function createTrust(ctx, accounts) {
         const rows = await tx.query("delete from ika_blacklist where id = $1 returning id", [String(id)]);
         if (!rows[0]) throw notFound("Entrée de liste noire introuvable.");
         await accounts.audit(staffId, "BLACKLIST_REMOVE", null, String(id), tx);
+        await moderationAudit?.log(staffId, {
+          action: "blacklist_remove",
+          targetType: "blacklist",
+          targetId: String(id),
+        }, tx);
         return { ok: true };
       });
     },
@@ -305,6 +328,11 @@ export function createTrust(ctx, accounts) {
         );
         if (!rows[0]) throw notFound("Alerte ouverte introuvable.");
         await accounts.audit(staffId, "ALERT_CLOSE", null, String(id), tx);
+        await moderationAudit?.log(staffId, {
+          action: "alert_close",
+          targetType: "alert",
+          targetId: String(id),
+        }, tx);
         return { ok: true };
       });
     },
@@ -348,6 +376,12 @@ export function createTrust(ctx, accounts) {
         );
         if (!rows.length) throw notFound("Aucun signalement ouvert pour ce commentaire.");
         await accounts.audit(staffId, "DISMISS_COMMENT_REPORTS", null, String(commentId), tx);
+        await moderationAudit?.log(staffId, {
+          action: "comment_reports_dismiss",
+          targetType: "comment",
+          targetId: String(commentId),
+          details: { dismissed: rows.length },
+        }, tx);
         return { ok: true, dismissed: rows.length };
       });
     },
