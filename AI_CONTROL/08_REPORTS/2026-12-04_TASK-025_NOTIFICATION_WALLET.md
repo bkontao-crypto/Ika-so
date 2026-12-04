@@ -29,6 +29,7 @@ Le socle serveur et la recharge par le fournisseur de paiement existant ont ét�
 - `public/js/pages/account.js`
 - `public/sw.js`
 - `test/notification-wallet.test.js`
+- `public/js/owner/v-notification-billing.js` et `public/js/owner/main.js` : écran Superadmin de gestion des tarifs et des crédits exceptionnels.
 - `test/staff-routes-guard.test.js`
 
 ## API
