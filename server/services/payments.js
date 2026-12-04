@@ -118,6 +118,19 @@ export function createPayments(ctx, accounts, provider, onPaid = null, getPolicy
    * (les jours d'un autre paiement valide restent). `q` : transaction ; la ligne doit être verrouillée par l'appelant.
    */
   async function refundPaid(q, p, { by, reason, refundRef = "", confirmed = false }) {
+    if (p.kind === "NOTIFICATION_CREDIT") {
+      if (!notificationBilling) throw conflict("Portefeuille de notifications non configuré.");
+      // Le solde doit être débité avant de marquer le paiement remboursé.
+      // Si les crédits ont été consommés, l'exception laisse le paiement PAID pour rapprochement manuel.
+      await notificationBilling.refundTopup(q, p);
+      await q.query(
+        `update ika_payments set status = 'REFUNDED', refunded_at = now(), refund_reason = $2, refunded_by = $3, refund_ref = nullif($4, ''),
+                refund_confirmed_at = case when $5::boolean then now() else null end
+         where id = $1`,
+        [p.id, String(reason).slice(0, 300), by, String(refundRef).slice(0, 120), confirmed],
+      );
+      return;
+    }
     await q.query(
       `update ika_payments set status = 'REFUNDED', refunded_at = now(), refund_reason = $2, refunded_by = $3, refund_ref = nullif($4, ''),
               refund_confirmed_at = case when $5::boolean then now() else null end
@@ -126,9 +139,6 @@ export function createPayments(ctx, accounts, provider, onPaid = null, getPolicy
     );
     if (p.kind === "ORDER") {
       await hooks().onRefunded(q, p, { by, reason });
-    } else if (p.kind === "NOTIFICATION_CREDIT") {
-      if (!notificationBilling) throw conflict("Portefeuille de notifications non configuré.");
-      await notificationBilling.refundTopup(q, p);
     } else if (p.applied_at && p.kind === "PREMIUM") {
       await q.query(
         `update ika_profiles set premium_until = case when premium_until - ($2 || ' days')::interval > now() then premium_until - ($2 || ' days')::interval else null end
