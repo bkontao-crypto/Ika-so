@@ -94,7 +94,7 @@ test("réglages publics : sans connexion, seulement la liste blanche", async () 
 });
 
 test("réglages Superadmin : anonyme 401, ADMIN et utilisateur 403, SUPERADMIN autorisé", async () => {
-  const { router } = setup();
+  const { router, calls } = setup();
   for (const [method, url] of [["GET", "/staff/superadmin-settings"], ["GET", "/staff/superadmin-settings/main"], ["PUT", "/staff/superadmin-settings/main"]]) {
     assert.equal((await router.call(method, url, { body: { value: {} } })).error?.status, 401, `${method} ${url} anonyme`);
     assert.equal((await router.call(method, url, { user: { id: "u1" }, body: { value: {} } })).error?.status, 403, `${method} ${url} utilisateur`);
