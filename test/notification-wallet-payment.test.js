@@ -5,7 +5,8 @@ import { createFakeProvider, sign } from "../server/payments/providers.js";
 
 function setup() {
   const log = [];
-  let payment = null;\n  const events = new Set();
+  let payment = null;
+  const events = new Set();
   const query = async (sql, params = []) => {
     log.push({ sql, params });
     if (/from ika_payments where user_id = \$1 and kind = 'NOTIFICATION_CREDIT'/.test(sql)) {
