@@ -226,5 +226,5 @@ Base historique : `main`
 - Migration additive 123, service portefeuille, réservation/débit après succès, recharge par paiement existant + webhook signé, routes personnelles et Superadmin, solde/prix/historique et formulaire de recharge dans Profil.
 - Tarifs initialement à zéro et désactivés ; aucun envoi payant avant configuration du Superadmin. Aucun paiement ni envoi réel ; aucune migration production, aucun accès Render/Neon, aucun merge ni déploiement.
 - Tests ajoutés : échec fournisseur, solde insuffisant, débit après succès, désactivation sans crédit, indépendance des canaux, migration et garde des routes staff. Inventaire mis à jour : 219 endpoints staff runtime / 218 déclarations statiques ; 119 gardes explicites / 99 contrôles délégués au service.
-- CI du HEAD final à vérifier ; recette navigateur et exercice PostgreSQL isolé restent ouverts. Écran Superadmin de réglage des tarifs ajouté sur la branche.
+- CI du HEAD code `92319cdd2f6d4c6843f4c7ac12c7deef53ab2776` réussie : `npm ci` OK, `stamp-sw:check` OK, `npm test` : **942 réussis, 0 échec**. Recette navigateur et exercice PostgreSQL isolé restent ouverts. Écran Superadmin ajouté.
 - Rapport : `AI_CONTROL/08_REPORTS/2026-12-04_TASK-025_NOTIFICATION_WALLET.md` ; cahier de tâche : `AI_CONTROL/03_TASKS/TASK-025_NOTIFICATION_WALLET.md`.
