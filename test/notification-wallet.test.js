@@ -13,13 +13,13 @@ const userRow = {
   whatsapp_enabled: true,
 };
 
-function makeNotifier({ billing, sendEmail = async () => undefined } = {}) {
+function makeNotifier({ billing, sendEmail = async () => undefined, sendSms = null } = {}) {
   const db = { async query(sql) {
     if (sql.includes("from ika_users u")) return [userRow];
     if (sql.includes("from ika_notify_prefs")) return [{ email_enabled: false, sms_enabled: false, whatsapp_enabled: false }];
     return [];
   }};
-  return createNotifier({ db, config: { publicUrl: "https://ika-so.example" }, sendEmail, billing, logger: { warn() {} } });
+  return createNotifier({ db, config: { publicUrl: "https://ika-so.example" }, sendEmail, sendSms, billing, logger: { warn() {} } });
 }
 
 test("une notification externe sans crédit disponible n'est pas envoyée", async () => {
@@ -62,6 +62,22 @@ test("l'activation d'un canal payant exige un tarif actif et un solde suffisant"
     notifier.setPrefs("u1", { email: true, sms: false, whatsapp: false }),
     (error) => error.status === 409 && /portefeuille/i.test(error.message),
   );
+});
+
+test("une panne e-mail ne bloque pas un SMS autorisé et facturable", async () => {
+  const settled = [];
+  const billing = {
+    async reserve(_userId, channel) { return { reserved: true, id: channel }; },
+    async settle(id, sent) { settled.push([id, sent]); return true; },
+  };
+  const notifier = makeNotifier({
+    billing,
+    sendEmail: async () => { throw new Error("mail indisponible"); },
+    sendSms: async () => undefined,
+  });
+  const result = await notifier.deliver("u1", { kind: "MESSAGE", title: "Nouveau message" });
+  assert.deepEqual(result, { error: true, sms: true });
+  assert.deepEqual(settled, [["EMAIL", false], ["SMS", true]]);
 });
 
 test("la désactivation reste possible même sans crédit", async () => {
