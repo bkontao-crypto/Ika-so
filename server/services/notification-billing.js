@@ -7,7 +7,6 @@ const money = (v) => Number(v ?? 0);
 
 export function createNotificationBilling({ db }) {
   let accounts = null;
-  let moderationAudit = null;
   async function wallet(userId) {
     await db.query("insert into ika_notification_wallets(user_id) values ($1) on conflict do nothing", [userId]);
     const [w] = await db.query("select balance_xof, reserved_xof from ika_notification_wallets where user_id = $1", [userId]);
@@ -96,7 +95,7 @@ export function createNotificationBilling({ db }) {
   }
 
   return {
-    setGuards({ accounts: a, moderationAudit: m }) { accounts = a; moderationAudit = m; },
+    setGuards({ accounts: a }) { accounts = a; },
     wallet,
     canCharge,
     reserve,
@@ -108,7 +107,8 @@ export function createNotificationBilling({ db }) {
       await accounts.requireStaff(actorId, "SUPERADMIN");
       const prices = await db.query("select channel, price_xof, enabled, updated_at from ika_notification_prices order by channel");
       const [totals] = await db.query("select count(*)::int as sends, coalesce(sum(-amount_xof),0)::bigint as spent_xof from ika_notification_wallet_ledger where entry_type = 'DEBIT'");
-      return { prices: prices.map((p) => ({ channel: p.channel, priceXof: money(p.price_xof), enabled: p.enabled, updatedAt: p.updated_at })), usage: { sends: totals.sends, spentXof: money(totals.spent_xof) } };
+      const [pending] = await db.query("select count(*)::int as count, coalesce(sum(price_xof),0)::bigint as reserved_xof from ika_notification_reservations where status = 'RESERVED'");
+      return { prices: prices.map((p) => ({ channel: p.channel, priceXof: money(p.price_xof), enabled: p.enabled, updatedAt: p.updated_at })), usage: { sends: totals.sends, spentXof: money(totals.spent_xof) }, pendingReservations: { count: pending.count, reservedXof: money(pending.reserved_xof) } };
     },
     async setPrice(actorId, channel, { priceXof, enabled }) {
       if (!accounts) throw forbidden("Accès réservé au Superadmin.");
@@ -118,12 +118,17 @@ export function createNotificationBilling({ db }) {
       if (!CHANNELS.has(key)) throw notFound("Canal de notification inconnu.");
       if (!Number.isSafeInteger(price) || price < 0 || price > 100000) throw badRequest("Tarif invalide (0 à 100 000 FCFA).");
       if (typeof enabled !== "boolean" || (enabled && price <= 0)) throw badRequest("Un tarif activé doit être supérieur à zéro.");
-      const rows = await db.query(
-        "update ika_notification_prices set price_xof = $2, enabled = $3, updated_by = $4, updated_at = now() where channel = $1 returning channel",
-        [key, price, enabled, actorId],
-      );
-      if (!rows[0]) throw notFound("Tarif introuvable.");
-      await moderationAudit?.log(actorId, { action: "NOTIFICATION_PRICE_SET", targetType: "notification_price", targetId: key, details: { priceXof: price, enabled } });
+      await db.transaction(async (tx) => {
+        const rows = await tx.query(
+          "update ika_notification_prices set price_xof = $2, enabled = $3, updated_by = $4, updated_at = now() where channel = $1 returning channel",
+          [key, price, enabled, actorId],
+        );
+        if (!rows[0]) throw notFound("Tarif introuvable.");
+        await tx.query(
+          "insert into ika_moderation_audit (actor_id, action, target_type, target_id, details) values ($1, 'NOTIFICATION_PRICE_SET', 'notification_price', $2, $3)",
+          [actorId, key, JSON.stringify({ priceXof: price, enabled })],
+        );
+      });
       return { channel: key, priceXof: price, enabled };
     },
     async creditManually(actorId, userId, amountXof, reason) {
@@ -136,8 +141,11 @@ export function createNotificationBilling({ db }) {
         await tx.query("insert into ika_notification_wallet_ledger(id,user_id,entry_type,amount_xof,reference,description) values ($1,$2,'MANUAL_CREDIT',$3,$4,$5)",
           [randomUUID(), userId, amount, "manual:" + randomUUID(), String(reason ?? "Crédit manuel Superadmin").slice(0, 200)]);
         await tx.query("insert into ika_notification_wallets(user_id,balance_xof) values ($1,$2) on conflict(user_id) do update set balance_xof = ika_notification_wallets.balance_xof + excluded.balance_xof, updated_at = now()", [userId, amount]);
+        await tx.query(
+          "insert into ika_moderation_audit (actor_id, action, target_type, target_id, details) values ($1, 'NOTIFICATION_WALLET_CREDIT', 'user', $2, $3)",
+          [actorId, userId, JSON.stringify({ amountXof: amount, reason: String(reason ?? "").slice(0, 200) })],
+        );
       });
-      await moderationAudit?.log(actorId, { action: "NOTIFICATION_WALLET_CREDIT", targetType: "user", targetId: userId, details: { amountXof: amount, reason: String(reason ?? "").slice(0, 200) } });
       return wallet(userId);
     },
   };
