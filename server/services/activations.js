@@ -7,6 +7,9 @@ import { emailConfigured, smsConfigured } from "../config.js";
 
 const ACTION = "ACTIVATION_CHANGE";
 const CUSTOMIZE = "#/customize";
+const APPEARANCE = "#/customize?tab=appearance";
+const SECURITY = "#/customize?tab=security";
+const SERVICES = "#/customize?tab=services";
 const RULES = "#/rules";
 const iso = (d) => (d instanceof Date ? d.toISOString() : d ?? null);
 
@@ -28,9 +31,9 @@ export function createActivations({ db, config, accounts, superadminSettings, ru
   const moduleOn = (main, key) => main?.modules?.[key] !== false;
   // Chaque interrupteur : lecture (read), écriture (write), éventuel motif qui empêche d'allumer (blocked).
   const SWITCHES = [
-    { key: "crm", group: "Modules", label: "CRM", scope: "server", screen: CUSTOMIZE, read: (s) => moduleOn(s.main, "crm"), write: setModule("crm"),
+    { key: "crm", group: "Modules", label: "CRM", scope: "server", screen: APPEARANCE, read: (s) => moduleOn(s.main, "crm"), write: setModule("crm"),
       off: "Les leads et les fonctions WhatsApp du CRM sont refusés. Les données sont conservées." },
-    { key: "premium", group: "Modules", label: "Premium", scope: "server", screen: CUSTOMIZE, read: (s) => moduleOn(s.main, "premium"), write: setModule("premium"),
+    { key: "premium", group: "Modules", label: "Premium", scope: "server", screen: APPEARANCE, read: (s) => moduleOn(s.main, "premium"), write: setModule("premium"),
       off: "Nouvelles demandes, achats et centre de contrôle fermés. La durée des abonnements en cours continue de courir." },
     { key: "comments", group: "Communauté et annonces", label: "Commentaires", scope: "server", read: (s) => moduleOn(s.main, "comments"), write: setModule("comments"),
       off: "Aucun nouveau commentaire (annonces et publications). Les commentaires existants restent visibles ; signalement et modération restent ouverts." },
@@ -60,9 +63,9 @@ export function createActivations({ db, config, accounts, superadminSettings, ru
       write: (actorId, on) => analytics.setSetting(on),
       blocked: (s) => (s.analytics.environment ? null : "Coupée par la variable ANALYTICS_ENABLED chez l’hébergeur."),
       off: "Plus aucun nouvel événement n’est écrit. Les événements existants restent. Avec plusieurs serveurs, compter jusqu’à une minute." },
-    { key: "securityLog", group: "Mesure et sécurité", label: "Journal de connexions", scope: "server", screen: CUSTOMIZE, read: (s) => s.securityLog.enabled, write: (actorId, on) => ownerCenter.setSecurityLog(actorId, on),
+    { key: "securityLog", group: "Mesure et sécurité", label: "Journal de connexions", scope: "server", screen: SECURITY, read: (s) => s.securityLog.enabled, write: (actorId, on) => ownerCenter.setSecurityLog(actorId, on),
       off: "Connexions et échecs de connexion ne sont plus journalisés." },
-    { key: "preferences", group: "Services chez le visiteur", label: "Mémorisation « Préférences »", scope: "browser", screen: CUSTOMIZE, read: (s) => s.consent.preferences.enabled,
+    { key: "preferences", group: "Services chez le visiteur", label: "Mémorisation « Préférences »", scope: "browser", screen: SERVICES, read: (s) => s.consent.preferences.enabled,
       write: async (actorId, on) => {
         const current = normalizeConsentServices(await superadminSettings.get(CONSENT_SERVICES_KEY));
         await superadminSettings.set(actorId, CONSENT_SERVICES_KEY, { ...current, preferences: { enabled: on } });
