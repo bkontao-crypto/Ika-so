@@ -1,3 +1,16 @@
+# RECTIFICATION DE SUIVI — 04/12/2026
+
+À retenir comme statut le plus récent ; certaines entrées historiques ci-dessous n'ont pas été actualisées.
+
+- PR #147 : **fusionnée par le propriétaire** le 04/12/2026 à 00:07 UTC (merge commit `68724d0acf7404f71627188a90457c7977d09ee9`). Les gardes anti-production DNS/IP/port et l'isolation des secrets de sauvegarde/restauration sont intégrées à `main`.
+- PR #154 : E09, toujours ouverte en brouillon.
+- PR #156 : Trust/modération, toujours ouverte en brouillon ; CI run #3440 réussie : **937/937 tests**, aucun échec ni test ignoré ; `npm ci` et `stamp-sw:check` réussis.
+- La restauration PostgreSQL réelle sur instance jetable reste à effectuer ; aucune connexion ou opération production n'a été effectuée.
+- Suite concrète : audit des services staff restants, tests HTTP par rôle, revue des notifications/newsletters et des délégations ; préparer un exercice de restauration isolée sans utiliser Render/Neon de production.
+- L'agent ne fusionne pas et ne déploie pas ; les décisions de livraison restent au propriétaire.
+
+---
+
 # Suivi principal IKA SÔ
 
 ## Mise à jour du 3 décembre 2026 — TASK-025 / audit des services staff
