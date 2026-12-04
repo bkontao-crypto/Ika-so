@@ -6,9 +6,9 @@ Source : `server/routes/index.js`
 
 ## Objet et limites
 
-Cette matrice recense les 96 déclarations de routes `/staff/*` qui vérifient la session dans la route (`requireUser`) et confient ensuite l'autorisation métier au(x) service(s) appelé(s). Les gardes Owner, `requireStaff` ou `requirePermission` directement présents dans le bloc ont été classés séparément dans `CARTOGRAPHIE_ROUTES_STAFF_ACTUALISEE_2026-12-02.md`.
+Cette matrice recense les 97 déclarations de routes `/staff/*` qui vérifient la session dans la route (`requireUser`) et confient ensuite l'autorisation métier au(x) service(s) appelé(s). Les gardes Owner, `requireStaff` ou `requirePermission` directement présents dans le bloc ont été classés séparément dans `CARTOGRAPHIE_ROUTES_STAFF_ACTUALISEE_2026-12-02.md`.
 
-> Mise à jour 03/12/2026 : la déclaration POST /staff/stats/weights a été déplacée vers la matrice des gardes explicites car la route appelle maintenant accounts.requirePermission(userId, owner.stats). Répartition après ajout de la garde Owner partners : 119 explicites / 96 contrôles au service.
+> Mise à jour 03/12/2026 : la déclaration POST /staff/stats/weights a été déplacée vers la matrice des gardes explicites car la route appelle maintenant accounts.requirePermission(userId, owner.stats). Répartition après ajout de la garde Owner partners : 119 explicites / 97 contrôles au service.
 
 La colonne « service(s) appelé(s) » est une extraction statique des appels visibles dans le bloc de route. Elle ne prouve pas à elle seule que le service protège correctement toutes ses branches ; les services sensibles ont été examinés par lecture ciblée et la couverture de tests HTTP reste partielle.
 
@@ -91,27 +91,28 @@ La colonne « service(s) appelé(s) » est une extraction statique des appels vi
 | 1430 | GET | `/staff/owner/logo` | `stats.getLogo` |
 | 1431 | PUT | `/staff/owner/logo` | `stats.saveLogo` |
 | 1432 | GET | `/staff/owner/newsletters` | `stats.listNewsletters` |
-| 1433 | POST | `/staff/owner/newsletters` | `stats.createNewsletter` |
-| 1434 | POST | `/staff/owner/newsletters/:id/send` | `stats.sendNewsletter` |
-| 1435 | GET | `/staff/owner/legal` | `stats.getLegalPages` |
-| 1436 | PUT | `/staff/owner/legal` | `stats.saveLegalPages` |
-| 1439 | GET | `/staff/owner/seo` | `stats.getSeoSettings` |
-| 1440 | PUT | `/staff/owner/seo` | `stats.saveSeoSettings` |
-| 1441 | POST | `/staff/owner/broadcast` | `stats.broadcastNotification` |
-| 1448 | GET | `/staff/owner/languages` | `stats.getLanguages` |
-| 1449 | POST | `/staff/owner/languages/toggle` | `stats.toggleLanguage` |
-| 1450 | GET | `/staff/owner/redirects` | `stats.getRedirects` |
-| 1451 | POST | `/staff/owner/redirects` | `stats.createRedirect` |
-| 1452 | GET | `/staff/owner/categories` | `stats.getCategories` |
-| 1453 | POST | `/staff/owner/categories/toggle` | `stats.toggleCategory` |
-| 1475 | POST | `/staff/owner/backup/auto` | `stats.autoBackupNow` |
-| 1476 | POST | `/staff/owner/incidents/check` | `stats.autoCheckIncidentsNow` |
-| 1477 | GET | `/staff/owner/backups` | `stats.listBackups` |
-| 1478 | POST | `/staff/owner/backups/:id/verify` | `stats.verifyBackup` |
-| 1479 | POST | `/staff/owner/backups` | `stats.logBackup` |
-| 1480 | GET | `/staff/owner/settings` | `stats.getSettings` |
-| 1481 | PUT | `/staff/owner/settings` | `stats.saveSettings` |
-| 1569 | POST | `/staff/accounts/:id/role` | `moderation.setStaffRole`, `moderationAudit.log` |
+| 1433 | GET | `/staff/owner/newsletters/:id/deliveries` | `stats.newsletterDeliverySummary` |
+| 1434 | POST | `/staff/owner/newsletters` | `stats.createNewsletter` |
+| 1435 | POST | `/staff/owner/newsletters/:id/send` | `stats.sendNewsletter` |
+| 1436 | GET | `/staff/owner/legal` | `stats.getLegalPages` |
+| 1437 | PUT | `/staff/owner/legal` | `stats.saveLegalPages` |
+| 1440 | GET | `/staff/owner/seo` | `stats.getSeoSettings` |
+| 1441 | PUT | `/staff/owner/seo` | `stats.saveSeoSettings` |
+| 1442 | POST | `/staff/owner/broadcast` | `stats.broadcastNotification` |
+| 1449 | GET | `/staff/owner/languages` | `stats.getLanguages` |
+| 1450 | POST | `/staff/owner/languages/toggle` | `stats.toggleLanguage` |
+| 1451 | GET | `/staff/owner/redirects` | `stats.getRedirects` |
+| 1452 | POST | `/staff/owner/redirects` | `stats.createRedirect` |
+| 1453 | GET | `/staff/owner/categories` | `stats.getCategories` |
+| 1454 | POST | `/staff/owner/categories/toggle` | `stats.toggleCategory` |
+| 1476 | POST | `/staff/owner/backup/auto` | `stats.autoBackupNow` |
+| 1477 | POST | `/staff/owner/incidents/check` | `stats.autoCheckIncidentsNow` |
+| 1478 | GET | `/staff/owner/backups` | `stats.listBackups` |
+| 1479 | POST | `/staff/owner/backups/:id/verify` | `stats.verifyBackup` |
+| 1480 | POST | `/staff/owner/backups` | `stats.logBackup` |
+| 1481 | GET | `/staff/owner/settings` | `stats.getSettings` |
+| 1482 | PUT | `/staff/owner/settings` | `stats.saveSettings` |
+| 1570 | POST | `/staff/accounts/:id/role` | `moderation.setStaffRole`, `moderationAudit.log` |
 
 ## Écarts déjà identifiés
 
@@ -131,7 +132,7 @@ Aucun code applicatif, aucune migration et aucune donnée de production n'ont é
 
 
 ## Mise à jour du 03/12/2026
-Les six routes de gestion des partenaires ne figurent plus dans cette matrice : elles vérifient désormais la délégation Owner `partners` directement dans le routeur, puis la permission `contenu.gerer` dans le service. La matrice actuelle comprend donc 96 déclarations à garde service ; voir la matrice des gardes explicites pour les six routes partenaires.
+Les six routes de gestion des partenaires ne figurent plus dans cette matrice : elles vérifient désormais la délégation Owner `partners` directement dans le routeur, puis la permission `contenu.gerer` dans le service. La matrice actuelle comprend donc 97 déclarations à garde service ; voir la matrice des gardes explicites pour les six routes partenaires.
 
 
 ## Mise à jour du 03/12/2026 — revue ciblée du lot 2
@@ -146,4 +147,8 @@ Les lignes ci-dessus ont été confrontées aux services et à leurs gardes :
 - Routes Owner delegations et permission grants → méthodes sensibles vérifient respectivement `SUPERADMIN` et `permissions.grant`.
 - `PUT /staff/rules` → `ruleExceptions.saveOfficial` exige `SUPERADMIN`.
 
-Cette revue ciblée ne clôt pas les 96 déclarations : les autres lignes, les combinaisons de rôles et la couverture HTTP exhaustive restent à vérifier.
+Cette revue ciblée ne clôt pas les 97 déclarations : les autres lignes, les combinaisons de rôles et la couverture HTTP exhaustive restent à vérifier.
+
+
+## Mise à jour du 04/12/2026 — suivi des newsletters
+- Ajout de `GET /staff/owner/newsletters/:id/deliveries` → `stats.newsletterDeliverySummary`. Le service exige `owner.stats`, vérifie l'existence de la newsletter et ne retourne que des compteurs par état (aucune adresse e-mail).
