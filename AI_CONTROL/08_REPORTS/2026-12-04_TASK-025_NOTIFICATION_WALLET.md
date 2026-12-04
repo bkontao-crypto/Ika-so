@@ -25,11 +25,12 @@ Le socle serveur et la recharge par le fournisseur de paiement existant ont ét�
 - `server/services/payments.js`
 - `server/services/index.js`
 - `server/index.js`
-- `server/routes/index.js`\n- `public/js/owner/v-notification-billing.js` et `public/js/owner/main.js`
+- `server/routes/index.js`
+- `public/js/owner/v-notification-billing.js` et `public/js/owner/main.js`
 - `public/js/pages/account.js`
 - `public/sw.js`
-- `test/notification-wallet.test.js` : tests du solde, des réservations, des préférences, de l’isolation des canaux et du journal.\n- `test/notification-wallet-payment.test.js` : checkout de recharge et crédit uniquement après webhook signé.
-- `public/js/owner/v-notification-billing.js` et `public/js/owner/main.js` : écran Superadmin de gestion des tarifs et des crédits exceptionnels.
+- `test/notification-wallet.test.js` : tests du solde, des réservations, des préférences, de l’isolation des canaux et du journal.
+- `test/notification-wallet-payment.test.js` : checkout de recharge et crédit uniquement après webhook signé.
 - `test/staff-routes-guard.test.js`
 
 ## API
@@ -39,12 +40,15 @@ Le socle serveur et la recharge par le fournisseur de paiement existant ont ét�
 - Crédit manuel exceptionnel : `POST /staff/notification-wallet/:userId/credit`.
 - Ces trois routes staff sont SUPERADMIN-only au niveau du service.
 
-## Contrôles en attente
-- Résultat final de GitHub Actions sur le HEAD courant.
-- Vérification effective du cache PWA via `stamp-sw:check`.
-- Recette du formulaire de recharge et des préférences dans un navigateur.
-- Exercice PostgreSQL isolé de concurrence et de remboursement.
-- Recette navigateur de l’écran Superadmin et du formulaire de recharge.
+## Validation CI
+- GitHub Actions réussie sur le HEAD code `92319cdd2f6d4c6843f4c7ac12c7deef53ab2776`.
+- `npm ci` : réussi.
+- `npm run stamp-sw:check` : réussi.
+- `npm test` : **942 réussis, 0 échec**.
+
+## Contrôles restant à faire
+- Recette du formulaire de recharge, des interrupteurs et de l’écran Superadmin dans un navigateur.
+- Exercice PostgreSQL isolé de concurrence, réservations incertaines et remboursement.
 - Aucun paiement, envoi réel, accès production, migration réelle, merge ou déploiement n'a été effectué.
 
 PR : https://github.com/bkontao-crypto/Ika-so/pull/164
