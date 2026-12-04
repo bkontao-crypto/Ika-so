@@ -24,7 +24,7 @@ if [[ ! "$RESTORE_TEST_EXPECTED_MARKER" =~ ^IKA_SO_RESTORE_TEST:[A-Za-z0-9_-]{24
   exit 1
 fi
 
-unset PGHOST PGPORT PGUSER PGPASSWORD PGDATABASE PGSSLMODE PGSSLROOTCERT PGSSLCERT PGSSLKEY PGPASSFILE
+unset PGHOST PGHOSTADDR PGPORT PGUSER PGPASSWORD PGDATABASE PGSSLMODE PGSSLROOTCERT PGSSLCERT PGSSLKEY PGPASSFILE
 
 for cmd in psql pg_restore age sha256sum python3; do
   command -v "$cmd" >/dev/null 2>&1 || { echo "Commande requise absente : $cmd" >&2; exit 127; }
@@ -36,7 +36,7 @@ admin_url="$RESTORE_TEST_ADMIN_URL"
 production_url="$RESTORE_TEST_PRODUCTION_URL"
 export -n admin_url production_url
 unset RESTORE_TEST_ADMIN_URL RESTORE_TEST_PRODUCTION_URL
-printf '%s\0%s\0' "$admin_url" "$production_url" | python3 -c '
+verified_hostaddr="$(printf '%s\0%s\0' "$admin_url" "$production_url" | python3 -c '
 import os
 import socket
 import sys
@@ -84,6 +84,9 @@ production_endpoints = resolved_endpoints(production_parts, production_port, "RE
 if test_endpoints.intersection(production_endpoints):
     raise SystemExit("Refus : le point de terminaison PostgreSQL de test correspond à celui de production, même via un alias DNS.")
 
+# Épingle la connexion à une adresse déjà vérifiée pour éviter un changement DNS entre contrôle et connexion.
+print(sorted(test_endpoints)[0][0])
+
 if actual_db != expected_db:
     raise SystemExit("Refus : la base admin ne correspond pas à RESTORE_TEST_EXPECTED_DB.")
 '
@@ -102,10 +105,13 @@ for key in ("sslmode","sslrootcert","sslcert","sslkey"):
 for k, value in v.items(): print("export " + k + "=" + shlex.quote(value))
 ')"
 unset admin_url production_url
+PGHOSTADDR="$verified_hostaddr"
+export PGHOSTADDR
+unset verified_hostaddr
 
 # Les outils qui ne se connectent pas à PostgreSQL ne doivent jamais hériter des secrets libpq.
 without_pg_credentials() {
-  env -u PGHOST -u PGPORT -u PGUSER -u PGPASSWORD -u PGDATABASE \
+  env -u PGHOST -u PGHOSTADDR -u PGPORT -u PGUSER -u PGPASSWORD -u PGDATABASE \
     -u PGSSLMODE -u PGSSLROOTCERT -u PGSSLCERT -u PGSSLKEY -u PGPASSFILE "$@"
 }
 test -f "$archive" || { echo "Archive introuvable : $archive" >&2; exit 1; }
