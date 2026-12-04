@@ -21,13 +21,17 @@ function setup({ appSecret = SECRET, permissions = {} } = {}) {
     { key: "main", value: { welcome_title: "Bienvenue", colors: { primary: "#0b6b3a" }, modules: { crm: false }, api_key: "SECRET_INTERNE" } },
     { key: "autre", value: { token: "NE_DOIT_PAS_SORTIR" } },
   ];
-  const db = { query: async (sql, params) => { calls.dbQueries.push({ sql, params }); return /ika_superadmin_settings/.test(sql) ? (/insert/.test(sql) ? [{ key: params[0] }] : settingsRows) : [{ id: "lead-1", advertiser_id: "adv-1", notes: "" }]; } };
+  const db = {
+    query: async (sql, params) => { calls.dbQueries.push({ sql, params }); return /ika_superadmin_settings/.test(sql) ? (/insert/.test(sql) ? [{ key: params[0] }] : settingsRows) : [{ id: "lead-1", advertiser_id: "adv-1", notes: "" }]; },
+    transaction: async (fn) => fn({ query: async (sql, params) => { calls.dbQueries.push({ sql, params, transaction: true }); return /ika_superadmin_settings/.test(sql) ? [{ key: params[0] }] : []; } }),
+  };
+  const moderationAudit = { list: async () => [{ id: "a1" }], log: async (_actor, _payload, tx) => { assert.ok(tx, "l'audit E09 doit partager la transaction"); calls.settingsWrites.push("audit"); } };
   const services = {
     db,
     whatsapp: createWhatsApp({ config: { whatsapp: { appSecret, verifyToken: "jeton" } }, logger: { info() {}, error() {} } }),
     crm: { update: async (adv, leadId, patch) => { calls.crmUpdates.push({ adv, leadId, patch }); return {}; } },
-    superadminSettings: createSuperadminSettings({ db }),
-    moderationAudit: { list: async () => [{ id: "a1" }], log: async () => { calls.settingsWrites.push("audit"); } },
+    superadminSettings: createSuperadminSettings({ db }, moderationAudit),
+    moderationAudit,
     accounts: {
       requireStaff: async (uid, min) => { if (RANK[ROLES[uid] ?? "USER"] < RANK[min]) throw forbidden("Réservé."); return { staff_role: ROLES[uid] ?? "USER" }; },
       requirePermission: async (uid, permission) => {
@@ -100,6 +104,7 @@ test("réglages Superadmin : anonyme 401, ADMIN et utilisateur 403, SUPERADMIN a
   assert.equal(ok.error, null); assert.ok(ok.body.main);
   const put = await router.call("PUT", "/staff/superadmin-settings/main", { user: { id: "sup" }, body: { value: { welcome_title: "x" } } });
   assert.equal(put.error, null);
+  assert.deepEqual(calls.settingsWrites, ["audit"], "le journal E09 est écrit par le service dans la transaction");
 });
 
 test("journal d'audit de modération : exige audit.read explicitement", async () => {
