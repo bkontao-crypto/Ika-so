@@ -2,8 +2,8 @@
 
 - Date de décision : 2026-12-02
 - Décision du propriétaire : **approche C — modèle hybride**
-- Statut : **EN COURS — cadrage et intégration documentaire uniquement**
-- Autorisation : mise à jour du suivi et formalisation de la décision demandées explicitement. **Aucune autorisation de modifier le code applicatif, le schéma SQL, les paramètres d'environnement, les services externes, les interrupteurs commerciaux, la production, de fusionner ou de déployer.**
+- Statut : **EN COURS — implémentation ciblée et vérifications**
+- Autorisation : autorisation initiale documentaire du 2026-12-02 remplacée le 2026-12-04 par la directive explicite du propriétaire : implémentation applicative ciblée, tests et préparation d'une PR autorisés sur la branche existante. Fusion, déploiement, production, SQL/migrations et activation commerciale restent exclus.
 - Branche documentaire de cette livraison : `docs/task-021-fiches-instruction` (branche créée depuis `main`; aucun merge).
 
 ## 1. Objectif
@@ -952,3 +952,32 @@ Fichiers consultés : `server/services/star-badge.js`, `server/lib/star-badge-po
 - **Écart code connu :** la fonction `flushDigests()` ne vérifie actuellement pas `alertsEnabled`. Le comportement validé n'est donc pas encore implémenté.
 - **Suite proposée :** après clôture de l'audit des 15 contrôles, préparer un correctif ciblé du traitement des résumés quotidiens et des tests automatisés dédiés, puis demander une autorisation explicite avant toute modification applicative.
 - **Aucune exécution technique réalisée :** pas de code, SQL, migration, configuration, production, fournisseur, PR, fusion ou déploiement modifié.
+
+
+## 22. Reprise d'exécution et première tranche d'implémentation (2026-12-04)
+
+La directive explicite du propriétaire du 2026-12-04 autorise l'implémentation sur `docs/task-021-fiches-instruction`. Elle remplace la restriction documentaire initiale. Aucun merge, déploiement, changement de production, modification de données ou activation commerciale n'est autorisé.
+
+### Changements intégrés
+
+- Six familles validées affichées dans le Centre.
+- Seules Commentaires, Avis, Messagerie et Collecte d'audience sont pilotables depuis ce Centre.
+- Les onze autres réglages sont en lecture seule avec lien vers leur écran métier ; l'API du Centre refuse leur modification (403).
+- États : Désactivé, Configuration requise et Actif — non vérifié. Aucun service actif n'est qualifié de prêt sans preuve.
+- Accès aux fiches TASK-021 depuis les entrées ; les formulaires détaillés restent dans leurs écrans métier.
+- Protection Superadmin et journal d'audit existants conservés.
+- Appels `starBadge.settings(actorId)` alignés sur `main`, sans supprimer l'audit.
+- La file `ika_alert_pending` est conservée et sa livraison suspendue lorsque `alertsEnabled=false`, y compris lors d'une livraison forcée par préférence individuelle.
+
+### Tests et limites
+
+- Test d'intégration du Centre adapté : quatre commandes centrales, six familles, onze contrôles en lecture seule et refus 403.
+- Test de file quotidienne ajouté : suspension sans lecture ni suppression de la file.
+- Tests non exécutés localement ; CI GitHub non encore vérifiée à la date de ce relevé.
+- Effets métier complets Commentaires/Avis/Messagerie, reprise de file après réactivation et recette navigateur responsive restent à vérifier.
+- Les fournisseurs restent indiqués « configuration présente — non testée » ; aucun appel externe réel n'a été lancé.
+- Historique toujours limité aux 30 bascules du Centre, non présenté comme global.
+
+### Git et production
+
+Branche `docs/task-021-fiches-instruction`. Aucun SQL/migration, secret, paramètre d'environnement, fournisseur externe ou donnée de production modifié. Aucun merge ni déploiement.
