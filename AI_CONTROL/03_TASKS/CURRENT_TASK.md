@@ -1,3 +1,23 @@
+# RECTIFICATION DE SUIVI — 04/12/2026
+
+Cette note prévaut sur les anciens statuts contradictoires plus bas dans le fichier.
+
+## État GitHub vérifié
+- PR #147 — garde anti-production de restauration PostgreSQL : **fusionnée par le propriétaire le 04/12/2026 à 00:07 UTC**, merge commit `68724d0acf7404f71627188a90457c7977d09ee9`. Les protections DNS/IP/port et l'isolation des identifiants sont intégrées à `main`. Cela ne constitue pas un test de restauration réelle.
+- PR #154 — E09 : ouverte, brouillon, non fusionnée.
+- PR #156 — Trust/modération atomiques : ouverte, brouillon, non fusionnée. CI du HEAD `6e4c27dc47b7f70c4359149ab4369a6c395428bf`, run #3440 : `npm ci` OK, `stamp-sw:check` OK, `npm test` **937 réussis, 0 échec, 0 ignoré**.
+
+## Ordre de poursuite
+1. Continuer l'audit TASK-025 des services appelés par les routes staff restantes, en priorisant sauvegarde/restauration, notifications/newsletters et délégations/contrôles de rôles.
+2. Compléter les tests HTTP positifs/négatifs par rôle et la revue des 96 contrôles délégués au service.
+3. Préparer, sans toucher à la production, une recette de restauration sur PostgreSQL jetable isolé ; aucune restauration réelle n'a été exécutée.
+4. Conserver les PR #154 et #156 en brouillon jusqu'à revue et décision du propriétaire.
+
+## Limites de sécurité inchangées
+Aucune fusion par l'agent, aucun déploiement, aucune migration réelle, aucun accès ou changement Render/Neon/production, aucun secret consulté. EXEC-001 reste limité aux corrections réversibles, tests et documentation sur branches dédiées.
+
+---
+
 # Tâche en cours — TASK-025 / audit des contrôles de services et délégations staff
 
 - Agent : ChatGPT, session du 3 décembre 2026.
