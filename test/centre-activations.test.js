@@ -116,7 +116,7 @@ test("Centre des activations : droits, lecture sans écriture, effets, garde-fou
     const seen = (await other(boss, "/staff/owner/activations")).body;
     assert.equal(find(seen, "analytics").enabled, false);
     assert.match(find(seen, "analytics").blocked, /ANALYTICS_ENABLED/);
-    assert.equal(find(seen, "analytics").state, "configuration_required");\n    assert.equal(find(seen, "analytics").state, "configuration_required");
+    assert.equal(find(seen, "analytics").state, "configuration_required");
     assert.equal((await flip("analytics", true, other)).status, 409);
     assert.equal((await flip("onlinePayment", true, other)).status, 403);
     assert.ok(!JSON.stringify(seen).includes("secret-a-ne-pas-montrer"));
