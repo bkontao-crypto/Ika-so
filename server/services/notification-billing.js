@@ -148,15 +148,18 @@ export function createNotificationBilling({ db }) {
       if (!accounts) throw forbidden("Accès réservé au Superadmin.");
       await accounts.requireStaff(actorId, "SUPERADMIN");
       const amount = Number(amountXof);
+      const note = String(reason ?? "").trim().slice(0, 200);
+      if (!userId) throw badRequest("Compte destinataire obligatoire.");
+      if (!note) throw badRequest("Le motif du crédit manuel est obligatoire.");
       if (!Number.isSafeInteger(amount) || amount <= 0 || amount > MAX_TOPUP_XOF) throw badRequest("Montant invalide (1 à 1 000 000 FCFA).");
       await db.transaction(async (tx) => {
         await tx.query("select pg_advisory_xact_lock(hashtext($1))", ["notification-wallet:" + userId]);
         await tx.query("insert into ika_notification_wallet_ledger(id,user_id,entry_type,amount_xof,reference,description) values ($1,$2,'MANUAL_CREDIT',$3,$4,$5)",
-          [randomUUID(), userId, amount, "manual:" + randomUUID(), String(reason ?? "Crédit manuel Superadmin").slice(0, 200)]);
+          [randomUUID(), userId, amount, "manual:" + randomUUID(), note]);
         await tx.query("insert into ika_notification_wallets(user_id,balance_xof) values ($1,$2) on conflict(user_id) do update set balance_xof = ika_notification_wallets.balance_xof + excluded.balance_xof, updated_at = now()", [userId, amount]);
         await tx.query(
           "insert into ika_moderation_audit (actor_id, action, target_type, target_id, details) values ($1, 'NOTIFICATION_WALLET_CREDIT', 'user', $2, $3)",
-          [actorId, userId, JSON.stringify({ amountXof: amount, reason: String(reason ?? "").slice(0, 200) })],
+          [actorId, userId, JSON.stringify({ amountXof: amount, reason: note })],
         );
       });
       return wallet(userId);
