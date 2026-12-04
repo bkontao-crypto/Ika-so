@@ -47,6 +47,10 @@ test("recharge portefeuille : le montant est validé et un paiement NOTIFICATION
   assert.equal(result.payment.kind, "NOTIFICATION_CREDIT");
   assert.equal(result.payment.amountXof, 5000);
   assert.equal(h.payment.notification_credit_xof, 5000);
+  assert.equal(h.credits.length, 0, "aucun crédit avant le webhook fournisseur");
+  const retry = await h.payments.checkoutNotificationCredits("u1", 5000);
+  assert.equal(retry.payment.id, result.payment.id, "une recharge identique en attente est réutilisée");
+  assert.equal(h.log.filter((entry) => /insert into ika_payments/.test(entry.sql)).length, 1);
 });
 
 test("webhook signé : le portefeuille est crédité une seule fois après paiement confirmé", async () => {
