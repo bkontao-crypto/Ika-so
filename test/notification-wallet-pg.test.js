@@ -31,7 +31,7 @@ test("portefeuille notifications : réservations concurrentes, débit et rapproc
     const register = async (who) => {
       const response = await fetch(base + "/auth/register", {
         method: "POST", headers: { "content-type": "application/json" },
-        body: JSON.stringify({ name: who, email: who + "@example.test", password: "MotDePasse-Test-1", acceptTerms: true, dataConsent: "essential" }),
+        body: JSON.stringify({ name: who, email: who.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") + "@example.test", password: "MotDePasse-Test-1", acceptTerms: true, dataConsent: "essential" }),
       });
       const body = await response.json();
       assert.equal(response.status, 201, JSON.stringify(body));
