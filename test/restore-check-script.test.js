@@ -1,4 +1,3 @@
-    assert.match(calls, /psql args=.*PGHOSTADDR=192\.0\.2\.10/m);
 import test from "node:test";
 import assert from "node:assert/strict";
 import { mkdtempSync, mkdirSync, writeFileSync, chmodSync, readFileSync, existsSync, rmSync } from "node:fs";
