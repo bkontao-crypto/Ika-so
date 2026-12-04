@@ -36,6 +36,23 @@ export const notificationBillingView = (ctx) => page(ctx, {
             if (ok) act(() => api(`/staff/notification-billing/prices/${r.channel.toLowerCase()}`, { method: "PUT", body: { priceXof, enabled } }), "Tarif mis à jour.", reload);
           } }, "Modifier") },
         ], prices, { emptyText: "Aucun canal configuré." })),
+      panel("Réservations à rapprocher", "Vérifiez le statut réel chez le fournisseur avant de confirmer l'envoi ou de libérer le montant. Chaque décision est motivée et auditée.",
+        table([
+          { label: "Canal", render: (r) => h("b", null, CHANNEL_LABELS[r.channel] ?? r.channel) },
+          { label: "Compte", render: (r) => r.userId },
+          { label: "Montant réservé", render: (r) => fcfa(r.priceXof) },
+          { label: "Date", render: (r) => r.createdAt ? new Date(r.createdAt).toLocaleString("fr-FR") : "—" },
+          { label: "", render: (r) => h("button", { class: "btn sm", type: "button", onClick: async () => {
+            const v = await formDialog("Rapprocher une réservation", [
+              { name: "sent", label: "Résultat vérifié chez le fournisseur", type: "select", value: "true", options: [{ value: "true", label: "Envoi confirmé — débiter le portefeuille" }, { value: "false", label: "Envoi non effectué — libérer le montant" }] },
+              { name: "reason", label: "Motif / référence de vérification", type: "textarea", required: true, max: 300, hint: "Indiquez la vérification effectuée (8 caractères minimum)." },
+            ], { submit: "Confirmer le rapprochement" });
+            if (!v) return;
+            const sent = v.sent === "true";
+            const ok = await confirmDialog("Confirmer cette décision ?", sent ? "Le montant sera débité comme un envoi confirmé." : "Le montant réservé sera libéré sans débit.");
+            if (ok) act(() => api(`/staff/notification-billing/reservations/${encodeURIComponent(r.id)}/reconcile`, { method: "POST", body: { sent, reason: v.reason } }), "Réservation rapprochée.", reload);
+          } }, "Rapprocher") },
+        ], data.pendingReservations?.items ?? [], { emptyText: "Aucune réservation en attente." })),
       panel("Crédit manuel exceptionnel", "À utiliser uniquement pour corriger une opération justifiée. Chaque crédit manuel est inscrit dans le journal d'audit.",
         h("button", { class: "btn", type: "button", onClick: async () => {
           const v = await formDialog("Créditer un portefeuille", [
