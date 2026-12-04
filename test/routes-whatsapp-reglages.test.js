@@ -124,3 +124,22 @@ test("annonces similaires : une seule route, qui appelle similarPublic (plus de 
   const out = await router.call("GET", "/listings/ann-9/similar");
   assert.deepEqual(out.body, [{ id: "s1", of: "ann-9" }]);
 });
+
+test("réglage Superadmin : une panne du journal E09 annule l'écriture du réglage", async () => {
+  let rolledBack = false;
+  let settingWriteAttempted = false;
+  let tx;
+  const db = {
+    query: async () => [],
+    transaction: async (fn) => {
+      tx = { query: async (sql) => { if (/insert into ika_superadmin_settings/i.test(sql)) settingWriteAttempted = true; return [{ key: "main", value: { welcome_title: "Nouveau" } }]; } };
+      try { return await fn(tx); }
+      catch (error) { rolledBack = true; throw error; }
+    },
+  };
+  const audit = { log: async (_actor, _entry, q) => { assert.equal(q, tx); throw new Error("E09 indisponible"); } };
+  const settings = createSuperadminSettings({ db }, audit);
+  await assert.rejects(settings.set("sup", "main", { welcome_title: "Nouveau" }), /E09 indisponible/);
+  assert.equal(settingWriteAttempted, true);
+  assert.equal(rolledBack, true);
+});
