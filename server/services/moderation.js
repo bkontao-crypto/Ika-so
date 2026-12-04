@@ -140,7 +140,7 @@ export function createModeration(ctx, accounts, engagement, moderationAudit = nu
           await accounts.audit(userId, "APPROVE", id, result[0].status === "SCHEDULED" ? "programmée" : "", tx);
           await moderationAudit?.log(userId, {
             action: "listing_approve", targetType: "listing", targetId: id,
-            details: { reason: "", status: result[0].status },
+            details: { reason, status: result[0].status },
           }, tx);
           return result;
         });
