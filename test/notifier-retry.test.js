@@ -51,3 +51,18 @@ test("notifier: un échec SMS libère sa réservation sans consommer le quota jo
   assert.deepEqual(await notifier.deliver("u-sms", note), {});
   assert.equal(attempts, 6, "un échec ne consomme pas l'un des cinq SMS autorisés");
 });
+
+test("notifier: l'e-mail MESSAGE utilise le vrai nom de marque et ne révèle jamais le corps privé", async () => {
+  let delivered;
+  const notifier = createNotifier({
+    db: makeDb({ ...row, sms_enabled: false }),
+    config: { publicUrl: "https://ika.test" },
+    now: fixedNow,
+    sendEmail: async (message) => { delivered = message; },
+  });
+
+  assert.deepEqual(await notifier.deliver("u-message", note), { email: true });
+  assert.match(delivered.text, /Vous avez un nouveau message sur /);
+  assert.equal(delivered.text.includes("${brand()}"), false);
+  assert.equal(delivered.text.includes("Privé"), false);
+});
