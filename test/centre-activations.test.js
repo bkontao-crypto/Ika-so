@@ -69,8 +69,8 @@ test("Centre des activations : droits, lecture sans écriture, effets, garde-fou
 
     // Garde-fous : demande invalide, clé inconnue, allumage sans configuration.
     assert.equal((await flip("inconnu", true)).status, 404);
-    assert.equal((await flip("crm", "oui")).status, 400);
-    for (const key of ["onlinePayment", "whatsappDecision"]) assert.equal((await flip(key, true)).status, 409, key);
+    assert.equal((await flip("comments", "oui")).status, 400);
+    for (const key of ["onlinePayment", "whatsappDecision"]) assert.equal((await flip(key, true)).status, 403, key);
     assert.deepEqual(await state(), before);
 
     // Demander l'état déjà en place ne change et ne journalise rien.
