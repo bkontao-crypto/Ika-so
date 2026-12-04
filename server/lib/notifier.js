@@ -13,6 +13,18 @@ const HOUR = 3_600_000;
 const DAY = 24 * HOUR;
 const SMS_PER_DAY = 5;
 
+function logChannelFailure(logger, event, error) {
+  // Ne jamais journaliser le message brut du fournisseur : il peut contenir un e-mail,
+  // un numéro ou un fragment du contenu privé. Seuls les codes normalisés sont admis.
+  const rawCode = typeof error?.code === "string" ? error.code : "";
+  const errorCode = /^[A-Z0-9_]{1,40}$/.test(rawCode) ? rawCode : "PROVIDER_ERROR";
+  try {
+    logger?.warn(event, { error_code: errorCode });
+  } catch {
+    // La journalisation ne doit jamais interrompre les autres canaux.
+  }
+}
+
 const subjects = () => ({
   MESSAGE: "Nouveau message sur " + brand(), VISIT_REQUEST: "Nouvelle demande de visite sur " + brand(), VISIT_ANSWER: "Réponse à votre demande de visite",
   SEARCH_MATCH: "Une annonce correspond à votre recherche", SEARCH_DIGEST: "Votre résumé d'annonces " + brand(),
@@ -55,7 +67,7 @@ export function createNotifier({ db, config, sendEmail = null, sendSms = null, s
           } catch (error) {
             if (sentEmail.get(key) === reservationAt) sentEmail.delete(key);
             channelFailed = true;
-            logger?.warn("alerte_email_echec", { error: String(error?.message ?? error).slice(0, 120) });
+            logChannelFailure(logger, "alerte_email_echec", error);
           }
         }
       }
@@ -70,7 +82,7 @@ export function createNotifier({ db, config, sendEmail = null, sendSms = null, s
           } catch (error) {
             sentSms.set(userId, (sentSms.get(userId) ?? []).filter((entry) => entry !== reservation));
             channelFailed = true;
-            logger?.warn("alerte_sms_echec", { error: String(error?.message ?? error).slice(0, 120) });
+            logChannelFailure(logger, "alerte_sms_echec", error);
           }
         }
       }
@@ -83,13 +95,13 @@ export function createNotifier({ db, config, sendEmail = null, sendSms = null, s
           }
         } catch (error) {
           channelFailed = true;
-          logger?.warn("alerte_whatsapp_echec", { error: String(error?.message ?? error).slice(0, 120) });
+          logChannelFailure(logger, "alerte_whatsapp_echec", error);
         }
       }
       if (channelFailed) out.error = true;
       return out;
     } catch (error) {
-      logger?.warn("alerte_hors_site_echec", { error: String(error?.message ?? error).slice(0, 120) });
+      logChannelFailure(logger, "alerte_hors_site_echec", error);
       return { error: true };
     }
   }
