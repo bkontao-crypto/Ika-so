@@ -1,0 +1,48 @@
+# TASK-025 — Portefeuille prépayé des notifications
+
+Date : 04/12/2026
+Branche : `feat/task-025-notification-wallet-prepaid-2026-12-04`
+PR : https://github.com/bkontao-crypto/Ika-so/pull/164
+Base : `main`
+
+## Décision métier du propriétaire
+- Les notifications externes sont facturées à chaque envoi confirmé par le fournisseur.
+- L'utilisateur dispose d'un portefeuille prépayé en FCFA (XOF).
+- Les prix EMAIL, SMS et WHATSAPP sont configurés individuellement par le Superadmin.
+- Les prix sont initialement à zéro et les canaux désactivés.
+- Les notifications internes et les alertes essentielles de sécurité restent gratuites.
+- Aucun envoi payant ne part si le tarif est inactif ou si le solde disponible est insuffisant.
+
+## Implémentation sur la branche
+- Migration additive 123 : portefeuille, tarifs, réservations, journal financier append-only et extension du type de paiement.
+- Réservation atomique du montant avant chaque envoi externe ; débit après succès fournisseur ; libération après échec ou réponse « skipped ».
+- Réservation conservée si l'envoi a réussi mais que le débit DB échoue, afin de ne pas libérer un montant potentiellement dû.
+- Échec d'un canal isolé : il ne bloque pas les autres canaux.
+- Activation d'une préférence refusée si aucun tarif actif ou crédit suffisant ; la désactivation reste toujours possible.
+- Recharge de 500 à 1 000 000 FCFA via le fournisseur déjà configuré ; le crédit n'est inscrit qu'après webhook signé et vérification du montant.
+- Remboursement d'une recharge refusé automatiquement si une partie des crédits a déjà été consommée ou réservée.
+- API personnelle pour le solde et l'historique ; API Superadmin pour les prix et les crédits manuels d'assistance.
+- Écran Profil : solde, prix des canaux, derniers mouvements et formulaire de recharge.
+- Les journaux ne recopient pas le texte privé ni les messages bruts d'erreur du fournisseur.
+
+## Routes ajoutées
+- `GET /me/notification-wallet`
+- `POST /notification-wallet/checkout`
+- `GET /staff/notification-billing` (SUPERADMIN)
+- `PUT /staff/notification-billing/prices/:channel` (SUPERADMIN)
+- `POST /staff/notification-wallet/:userId/credit` (SUPERADMIN)
+
+## Tests
+- `test/notification-wallet.test.js` : solde insuffisant, débit après succès, libération après échec, activation payante, désactivation sans crédit, isolation des canaux et vérification de la migration.
+- `test/staff-routes-guard.test.js` : inventaire actualisé à 219 endpoints staff runtime / 218 déclarations statiques, 119 gardes explicites et 99 gardes déléguées au service.
+- CI GitHub Actions à vérifier sur le HEAD final ; aucun résultat ne doit être déclaré avant la fin du workflow.
+- Recette navigateur et test PostgreSQL réel isolé à compléter si la CI ne les couvre pas.
+
+## Sécurité et limites
+- Aucune migration exécutée sur Render/Neon/production.
+- Aucun envoi SMS, e-mail ou WhatsApp réel.
+- Aucun paiement réel.
+- Aucun merge dans `main`, aucun déploiement.
+- L'écran de gestion des tarifs dans le tableau de bord Superadmin reste à réaliser ; les routes de gestion sécurisées sont disponibles.
+- Les réservations qui restent en état incertain après une panne DB nécessitent un rapprochement opérationnel ; elles ne sont pas libérées automatiquement.
+
