@@ -134,7 +134,7 @@ export function createActivations({ db, config, accounts, superadminSettings, ru
       const reason = x.blocked?.(s) ?? null;
       const enabled = x.read(s) === true;
       return { key: x.key, family: FAMILY_BY_KEY[x.key], group: x.group, label: x.label, scope: x.scope, enabled, blocked: reason,
-        state: enabled ? "ready" : reason ? "configuration_required" : "disabled", whenOff: x.off, screen: x.screen ?? null };
+        state: enabled ? "unverified" : reason ? "configuration_required" : "disabled", whenOff: x.off, screen: x.screen ?? null };
     });
     const switches = all.filter((x) => CENTRAL_KEYS.has(x.key));
     const elsewhereControls = all.filter((x) => !CENTRAL_KEYS.has(x.key));
