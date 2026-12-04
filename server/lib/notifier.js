@@ -120,15 +120,14 @@ export function createNotifier({ db, config, sendEmail = null, sendSms = null, s
     }
     if (billing) {
       const current = (await db.query("select email_enabled, sms_enabled, whatsapp_enabled from ika_notify_prefs where user_id = $1", [userId]))[0] ?? {};
-      for (const [enabled, wasEnabled, channel] of [
+      const newlyEnabled = [
         [email, current.email_enabled === true, "EMAIL"],
         [sms, current.sms_enabled === true, "SMS"],
         [whatsapp, current.whatsapp_enabled === true, "WHATSAPP"],
-      ]) {
-        // Seule une nouvelle activation exige un tarif et un crédit ; la désactivation reste toujours possible.
-        if (enabled === true && !wasEnabled && !(await billing.canCharge(userId, channel))) {
-          const e = new Error("Rechargez votre portefeuille et vérifiez le tarif de ce canal avant de l'activer."); e.status = 409; throw e;
-        }
+      ].filter(([enabled, wasEnabled]) => enabled === true && !wasEnabled).map(([, , channel]) => channel);
+      // Le solde doit couvrir au moins un envoi sur chacun des nouveaux canaux activés.
+      if (newlyEnabled.length && !(await billing.canChargeMany(userId, newlyEnabled))) {
+        const e = new Error("Rechargez votre portefeuille et vérifiez les tarifs : le solde ne couvre pas tous les canaux à activer."); e.status = 409; throw e;
       }
     }
     await db.query(
