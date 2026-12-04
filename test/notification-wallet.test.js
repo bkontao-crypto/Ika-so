@@ -97,7 +97,7 @@ test("la désactivation reste possible même sans crédit", async () => {
     if (sql.includes("from ika_notify_prefs")) return [{ email_enabled: true, sms_enabled: false, whatsapp_enabled: false }];
     return [];
   }};
-  const billing = { async canChargeMany() { checked += 1; return false; } };
+  const billing = { async canChargeMany() { checked += 1; return false; }, async wallet() { return { balanceXof: 0, reservedXof: 0, availableXof: 0, prices: [], history: [] }; } };
   const notifier = createNotifier({ db, config: {}, billing });
   await notifier.setPrefs("u1", { email: false, sms: false, whatsapp: false });
   assert.equal(checked, 0);
