@@ -185,6 +185,7 @@ export function createEngagement(ctx, accounts, hooks = {}) {
           if (!force) await tx.query("update ika_alert_prefs set last_digest_at = now() where user_id = $1", [id]);
         }
       });
+      if (suspended) return { sent: 0, suspended: true };
       // Canaux externes (SMS, e-mail…) : seulement après validation de la transaction.
       for (const n of sent) for (const send of channels) Promise.resolve(send(n.userId, { kind: "SEARCH_DIGEST", title: n.title, body: n.body, link: n.link })).catch(() => undefined);
       return { sent: sent.length };
