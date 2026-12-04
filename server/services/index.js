@@ -44,6 +44,7 @@ import { createDiscover } from "./discover.js";
 import { createRequestsHub } from "./requests-hub.js";
 import { POLICY_KEY } from "../lib/payment-policy.js";
 import { createNotifier } from "../lib/notifier.js";
+import { createNotificationBilling } from "./notification-billing.js";
 import { createReviews } from "./reviews.js";
 import { createRights } from "./rights.js";
 import { createSeo } from "./seo.js";
@@ -63,7 +64,7 @@ import { createListingContact } from "./contact-central-listing.js";
 - Assemble les services métier. `db` doit offrir query(texte, paramètres) -> lignes.
 - `sendSms(numéro, texte)` est injectable : Twilio en production, un faux dans les tests.
  */
-export function createServices({ db, config, sendSms, paymentProvider, notifiers = [], notifier: givenNotifier = null, logger = null, sendEmail = null, backup: givenBackup } ) {
+export function createServices({ db, config, sendSms, paymentProvider, notifiers = [], notifier: givenNotifier = null, notificationBilling: givenNotificationBilling = null, logger = null, sendEmail = null, backup: givenBackup } ) {
   const ctx = { db, config, sendSms, sendEmail, paymentProvider, notifiers };
   const accounts = createAccounts(ctx);
   const trust = createTrust(ctx, accounts);
@@ -85,6 +86,8 @@ export function createServices({ db, config, sendSms, paymentProvider, notifiers
   const imports = createImports(ctx, accounts, listings, () => monetization);
   const moderation = createModeration(ctx, accounts, engagement);
   const moderationAudit = createModerationAudit(ctx);
+  const notificationBilling = givenNotificationBilling ?? createNotificationBilling({ db });
+  notificationBilling.setGuards({ accounts, moderationAudit });
   const crm = createCrm(ctx);
   const whatsapp = createWhatsApp(ctx);
   const superadminSettings = createSuperadminSettings(ctx);
@@ -92,7 +95,7 @@ export function createServices({ db, config, sendSms, paymentProvider, notifiers
   const modules = createModules(superadminSettings);
   const seo = createSeo(ctx, listings);
   const rights = createRights(ctx, accounts);
-  const notifier = givenNotifier ?? createNotifier({ db, config });
+  const notifier = givenNotifier ?? createNotifier({ db, config, billing: notificationBilling });
   const advertiserProfiles = createAdvertiserProfiles(ctx, accounts, () => monetization);
   const reviews = createReviews(ctx, accounts, advertiserProfiles, (userId, note) => engagement.notify(userId, note));
   const geo = createGeo(ctx, accounts);
@@ -144,7 +147,7 @@ export function createServices({ db, config, sendSms, paymentProvider, notifiers
   contactCentral.setListingContact = listingContact.setListingContact;
   const phoneRequired = async (userId) => (await ruleExceptions.official()).phoneConfirmedForPremium && !(await ruleExceptions.activeKeys(userId)).has("phone");
   const monetization = createMonetization({ db, accounts, superadminSettings, moderationAudit });
-  const payments = createPayments(ctx, accounts, ctx.paymentProvider !== undefined ? ctx.paymentProvider : selectProvider(config), (fields) => analytics.emit("payment_completed", fields), () => superadminSettings.get(POLICY_KEY), phoneRequired, () => modules.isOpen("premium"), monetization);
+  const payments = createPayments(ctx, accounts, ctx.paymentProvider !== undefined ? ctx.paymentProvider : selectProvider(config), (fields) => analytics.emit("payment_completed", fields), () => superadminSettings.get(POLICY_KEY), phoneRequired, () => modules.isOpen("premium"), monetization, notificationBilling);
   // Apporteurs d'affaires (Phase 4). Les commissions naissent d'un résultat vérifiable, jamais d'une déclaration du navigateur.
   const referralJournal = createReferralJournal({ db, accounts });
   const referrals = createReferrals({ db, accounts, monetization, superadminSettings, moderationAudit, logger, notify: (userId, note) => engagement.notify(userId, note), journal: referralJournal });
@@ -178,7 +181,7 @@ export function createServices({ db, config, sendSms, paymentProvider, notifiers
   const featuredRequests = createFeaturedRequests({ db, accounts, moderation, notify: (userId, note) => engagement.notify(userId, note), getPolicy: () => superadminSettings.get(POLICY_KEY) });
   const activations = createActivations({ db, config, accounts, superadminSettings, ruleExceptions, ownerCenter, starBadge, analytics, consentServices, moderationAudit });
 
-  return { monetization, orders, agencySubscriptions, revenueSplit, referrals, referralJournal, publicationCredits, activations, social, alerts, discover, ruleExceptions, userCenter, requestsHub, featuredRequests, premiumRequests, starBadge, superadminSettings, consentServices, modules, db, whatsapp, crm, moderationAudit, accounts, listings, listingExpiry, properties, transactions, moderation, trust, engagement, imports, seo, payments, rights, reviews, notifier, geo, advertiserProfiles, analytics, stats, homepageSettings, siteHeader, homeForms, partners, places, ownerCenter, observatory, ownerDelegations, permissionGrants, advertiserCenter, advertiserApplications, contactCentral, centralDesk };
+  return { monetization, orders, agencySubscriptions, revenueSplit, referrals, referralJournal, publicationCredits, activations, social, alerts, discover, ruleExceptions, userCenter, requestsHub, featuredRequests, premiumRequests, starBadge, superadminSettings, consentServices, modules, db, whatsapp, crm, moderationAudit, notificationBilling, accounts, listings, listingExpiry, properties, transactions, moderation, trust, engagement, imports, seo, payments, rights, reviews, notifier, geo, advertiserProfiles, analytics, stats, homepageSettings, siteHeader, homeForms, partners, places, ownerCenter, observatory, ownerDelegations, permissionGrants, advertiserCenter, advertiserApplications, contactCentral, centralDesk };
 }
 
 export { createTwilioSender } from "../lib/sms.js";
