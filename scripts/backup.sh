@@ -10,6 +10,11 @@ umask 077
 : "${BACKUP_REMOTE:?BACKUP_REMOTE est requis (destination rclone hors du serveur)}"
 : "${BACKUP_AGE_RECIPIENT:?BACKUP_AGE_RECIPIENT est requis (clé publique age)}"
 
+# Retire immédiatement l'URL exportée : les outils de préparation n'en ont pas besoin.
+database_url="$DATABASE_URL"
+export -n database_url
+unset DATABASE_URL
+
 for cmd in pg_dump pg_restore age rclone sha256sum python3; do
   command -v "$cmd" >/dev/null 2>&1 || { echo "Commande requise absente : $cmd" >&2; exit 127; }
 done
@@ -26,7 +31,8 @@ encrypted="$publish/$name"
 
 # Décompose DATABASE_URL dans les variables libpq : le secret ne passe pas dans les arguments de pg_dump.
 unset PGHOST PGPORT PGUSER PGPASSWORD PGDATABASE PGSSLMODE PGSSLROOTCERT PGSSLCERT PGSSLKEY PGPASSFILE
-eval "$(printf '%s' "$DATABASE_URL" | python3 -c '
+# Le secret est transmis uniquement sur stdin au parseur Python.
+eval "$(printf '%s' "$database_url" | python3 -c '
 import shlex, sys
 from urllib.parse import urlsplit, unquote, parse_qs
 u = urlsplit(sys.stdin.read())
@@ -37,10 +43,13 @@ for key in ("sslmode","sslrootcert","sslcert","sslkey"):
     if q.get(key): v[{"sslmode":"PGSSLMODE","sslrootcert":"PGSSLROOTCERT","sslcert":"PGSSLCERT","sslkey":"PGSSLKEY"}[key]] = q[key][0]
 for k, value in v.items(): print("export " + k + "=" + shlex.quote(value))
 ')"
-unset DATABASE_URL
+unset database_url
 # pg_dump produit un format custom ; aucun fichier non chiffré ne quitte le répertoire temporaire.
 pg_dump --format=custom --no-owner --no-privileges --file="$raw"
-pg_restore --list "$raw" >/dev/null
+# L'inspection de l'archive ne se connecte pas à PostgreSQL : elle ne reçoit aucun secret libpq.
+env -u PGHOST -u PGPORT -u PGUSER -u PGPASSWORD -u PGDATABASE \
+  -u PGSSLMODE -u PGSSLROOTCERT -u PGSSLCERT -u PGSSLKEY -u PGPASSFILE \
+  pg_restore --list "$raw" >/dev/null
 unset PGHOST PGPORT PGUSER PGPASSWORD PGDATABASE PGSSLMODE PGSSLROOTCERT PGSSLCERT PGSSLKEY PGPASSFILE
 age --recipient "$BACKUP_AGE_RECIPIENT" --output "$encrypted" "$raw"
 test -s "$encrypted"

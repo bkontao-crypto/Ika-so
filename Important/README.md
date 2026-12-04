@@ -108,6 +108,7 @@ COMMENT ON DATABASE postgres IS 'IKA_SO_RESTORE_TEST:remplacer-par-un-jeton-alea
 
 ```bash
 RESTORE_TEST_ADMIN_URL="postgresql://...@restore-test.example:5432/postgres?sslmode=require" \
+RESTORE_TEST_PRODUCTION_URL="postgresql://production.example:5432/ika_so?sslmode=require" \
 RESTORE_TEST_EXPECTED_HOST="restore-test.example" \
 RESTORE_TEST_EXPECTED_DB="postgres" \
 RESTORE_TEST_EXPECTED_MARKER="IKA_SO_RESTORE_TEST:remplacer-par-un-jeton-aleatoire-long-de-32-caracteres" \
@@ -116,7 +117,7 @@ RESTORE_TEST_ALLOW_CREATE_DATABASE="YES_I_UNDERSTAND_THIS_IS_A_DISPOSABLE_TEST_S
 scripts/restore-check.sh "/chemin/ika-so-....dump.age"
 ```
 
-Le script compare l'hôte et la base de l'URL de test aux valeurs attendues et refuse tout hôte identique à celui indiqué par RESTORE_TEST_PRODUCTION_URL. Cette dernière URL sert uniquement à comparer le nom d'hôte : aucune connexion à la production n'est effectuée. Le script vérifie ensuite le commentaire-marqueur de la base de test avant toute création/suppression, contrôle l'empreinte, déchiffre dans un répertoire temporaire, restaure dans une nouvelle base au nom généré, contrôle le schéma et affiche les volumes des utilisateurs, profils, annonces, justificatifs et fichiers stockés, puis supprime la base temporaire. Il ne prend pas `DATABASE_URL` comme cible. La base d'administration fournie reste sensible : ne renseigner qu'un cluster de test isolé, avec un hôte différent de la production et un marqueur unique.
+Le script vérifie l'hôte et la base de test attendus, puis résout les deux noms de serveur et refuse tout point de terminaison adresse IP/port commun avec RESTORE_TEST_PRODUCTION_URL, même si les URL utilisent des alias DNS différents. Si la résolution DNS échoue, il s'arrête sans créer de base. Cette URL de production ne doit contenir aucun identifiant : le script n'en lit que le nom d'hôte et le port pour la comparaison DNS/IP/port, sans jamais se connecter à la production. Les URL contenant les mots de passe sont retirées de l'environnement exporté avant les processus Python ; les variables PG* sont retirées avant les vérifications non connectées à PostgreSQL. Le script vérifie ensuite le commentaire-marqueur de la base de test avant toute création/suppression, contrôle l'empreinte, déchiffre dans un répertoire temporaire, restaure dans une nouvelle base au nom généré, contrôle le schéma et affiche les volumes des utilisateurs, profils, annonces, justificatifs et fichiers stockés, puis supprime la base temporaire. Il ne prend pas `DATABASE_URL` comme cible. La base d'administration fournie reste sensible : ne renseigner qu'un cluster de test isolé, avec un point de terminaison distinct de la production et un marqueur unique.
 
 Cette vérification prouve qu'une archive peut être restaurée dans cet environnement de test ; elle ne remplace pas un exercice périodique de reprise complet, la vérification des pièces `stored_files`, ni une procédure de récupération testée après incident.
 

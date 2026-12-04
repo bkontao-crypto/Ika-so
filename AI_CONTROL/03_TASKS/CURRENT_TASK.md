@@ -191,3 +191,20 @@ Base historique : `main`
 - Les variables PG* sont maintenant retirées pour les utilitaires non connectés ; elles restent uniquement pour `psql` et le `pg_restore` qui doit se connecter à la base temporaire.
 - Aucune sauvegarde/restauration réelle effectuée ; aucun secret réel ni environnement Render/Neon/production consulté ou modifié ; aucun déploiement.
 - Suite : attendre CI #146, poursuivre les tests de restauration isolée et compléter la revue des volumes/objets sauvegardés. Le propriétaire garde la fusion et le déploiement.
+
+
+## Synchronisation — PR #146 et garde anti-production (03/12/2026)
+- PR #146 est fusionnée dans `main` par le propriétaire ; commit de fusion `beb5518cbece4f3af398b866720c28c59d1ecd4e`. La correction conserve les variables PG* uniquement pour les commandes PostgreSQL et les retire des utilitaires non connectés.
+- Revue complémentaire de `scripts/restore-check.sh` : le refus du serveur de production comparait les noms DNS, mais ne détectait pas deux noms différents résolvant vers le même couple adresse IP/port.
+- Correction préparée sur la branche dédiée `audit/task-025-restore-endpoint-guard-2026-12-03` : comparaison des points de terminaison résolus pour le serveur de test et celui de production ; arrêt sûr si DNS ne peut pas être vérifié ; tests simulés d'alias DNS et d'échec DNS.
+- CI de cette nouvelle correction : à contrôler sur la PR avant toute validation. Aucun accès réel à Render/Neon/production, aucun secret consulté, aucune sauvegarde/restauration réelle, aucun déploiement.
+- Autorisation EXEC-001 : correction réversible et tests sur branche dédiée uniquement ; fusion et déploiement réservés au propriétaire.
+
+
+## Synchronisation — PR #147 / garde de restauration (03/12/2026)
+- PR #146 est fusionnée dans `main` par le propriétaire (merge commit `beb5518cbece4f3af398b866720c28c59d1ecd4e`) ; l'isolation des variables PG* des utilitaires non connectés est intégrée.
+- Revue complémentaire : les noms DNS de test et de production pouvaient être différents tout en pointant vers le même couple IP/port ; les processus Python héritaient aussi inutilement des URL contenant les mots de passe ; `pg_restore --list` de sauvegarde recevait encore les variables libpq.
+- Corrections sur la branche `audit/task-025-restore-endpoint-guard-2026-12-03`, PR #147 en brouillon : comparaison IP/port résolus et refus fermé si DNS échoue ; URL PostgreSQL transmises via stdin après retrait de l'environnement exporté ; variables PG* retirées avant les outils non connectés ; `DATABASE_URL` retirée avant les commandes de préparation de sauvegarde.
+- Tests ajoutés : alias DNS, DNS indisponible, absence d'URL/PG* dans les processus Python, `pg_dump` avec identifiants et `pg_restore --list` sans mot de passe. README et Important synchronisés, y compris l'exemple `RESTORE_TEST_PRODUCTION_URL`.
+- CI du dernier HEAD : en cours au dernier contrôle ; attendre le résultat final avant toute validation.
+- Aucun accès Render/Neon/production, aucun secret réel, aucune sauvegarde/restauration réelle, aucune migration ni aucun déploiement. EXEC-001 reste limité aux corrections réversibles et tests sur branche dédiée ; fusion réservée au propriétaire.

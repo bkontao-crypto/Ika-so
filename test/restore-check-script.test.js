@@ -10,18 +10,43 @@ const script = fileURLToPath(new URL("../scripts/restore-check.sh", import.meta.
 const marker = "IKA_SO_RESTORE_TEST:0123456789abcdef01234567";
 const bash = spawnSync("bash", ["-n", script], { encoding: "utf8" });
 const hasBash = bash.error == null;
+const pythonProbe = spawnSync("python3", ["-c", "import sys; print(sys.executable)"], { encoding: "utf8" });
+const pythonExecutable = pythonProbe.status === 0 ? pythonProbe.stdout.trim() : "python3";
 
 function fixture(overrides = {}) {
   const root = mkdtempSync(join(tmpdir(), "ika-restore-script-test-"));
   const bin = join(root, "bin");
   mkdirSync(bin);
   const calls = join(root, "psql-calls.log");
+  const processAudit = join(root, "process-audit.log");
+  const resolver = join(root, "resolver");
+  mkdirSync(resolver);
+  writeFileSync(join(resolver, "sitecustomize.py"), `import os
+import socket
+_original_getaddrinfo = socket.getaddrinfo
+def _test_getaddrinfo(host, port, family=0, type=0, proto=0, flags=0):
+    if os.environ.get("RESTORE_TEST_DNS_FAIL") == "1":
+        raise OSError("simulated DNS failure")
+    addresses = {
+        "restore-test.example": "192.0.2.10",
+        "production.example": "192.0.2.20",
+        "prod-alias.example": "192.0.2.10",
+    }
+    if host in addresses:
+        return [(socket.AF_INET, type or socket.SOCK_STREAM, proto or socket.IPPROTO_TCP, "", (addresses[host], port))]
+    return _original_getaddrinfo(host, port, family, type, proto, flags)
+socket.getaddrinfo = _test_getaddrinfo
+`);
   const archive = join(root, "backup.dump.age");
   const identity = join(root, "age-identity.txt");
   writeFileSync(archive, "encrypted fixture");
   writeFileSync(archive + ".sha256", "fixture");
   writeFileSync(identity, "private-key-fixture");
   const commands = {
+    python3: `#!/bin/sh
+printf 'python3 RESTORE_TEST_ADMIN_URL=%s RESTORE_TEST_PRODUCTION_URL=%s PGHOST=%s PGPASSWORD=%s\\n' "\${RESTORE_TEST_ADMIN_URL-}" "\${RESTORE_TEST_PRODUCTION_URL-}" "\${PGHOST-}" "\${PGPASSWORD-}" >> "$RESTORE_TEST_PROCESS_AUDIT"
+exec ${JSON.stringify(pythonExecutable)} "$@"
+`,
     psql: `#!/bin/sh
 printf '%s\\n' "$*" >> "$RESTORE_TEST_CALLS"
 case "$*" in
@@ -54,18 +79,22 @@ done
   const env = {
     ...process.env,
     PATH: bin + ":" + process.env.PATH,
+    PYTHONPATH: resolver + (process.env.PYTHONPATH ? ":" + process.env.PYTHONPATH : ""),
     RESTORE_TEST_ADMIN_URL: "postgresql://test-user:test-password@restore-test.example:5432/postgres?sslmode=require",
-    RESTORE_TEST_PRODUCTION_URL: "postgresql://prod-user:prod-password@production.example:5432/ika_so?sslmode=require",
+    RESTORE_TEST_PRODUCTION_URL: "postgresql://production.example:5432/ika_so?sslmode=require",
     RESTORE_TEST_EXPECTED_HOST: "restore-test.example",
     RESTORE_TEST_EXPECTED_DB: "postgres",
     RESTORE_TEST_EXPECTED_MARKER: marker,
     RESTORE_TEST_MARKER_ACTUAL: marker,
     RESTORE_TEST_CALLS: calls,
+    RESTORE_TEST_PROCESS_AUDIT: processAudit,
+    PGHOST: "inherited-parent-db.example",
+    PGPASSWORD: "inherited-parent-password",
     BACKUP_AGE_IDENTITY: identity,
     RESTORE_TEST_ALLOW_CREATE_DATABASE: "YES_I_UNDERSTAND_THIS_IS_A_DISPOSABLE_TEST_SERVER",
     ...overrides,
   };
-  return { root, calls, archive, env };
+  return { root, calls, processAudit, archive, env };
 }
 
 test("restore-check.sh respecte la syntaxe Bash", { skip: !hasBash }, () => {
@@ -83,12 +112,42 @@ test("restore-check.sh refuse un hôte différent avant toute connexion PostgreS
 });
 
 
-test("restore-check.sh refuse un hôte identique à la production avant toute connexion PostgreSQL", { skip: !hasBash }, () => {
-  const f = fixture({ RESTORE_TEST_PRODUCTION_URL: "postgresql://prod-user:prod-password@restore-test.example:5432/ika_so?sslmode=require" });
+test("restore-check.sh refuse une URL de production contenant des identifiants", { skip: !hasBash }, () => {
+  const f = fixture({ RESTORE_TEST_PRODUCTION_URL: "postgresql://prod-user:prod-password@production.example:5432/ika_so?sslmode=require" });
   try {
     const out = spawnSync("bash", [script, f.archive], { env: f.env, encoding: "utf8" });
     assert.notEqual(out.status, 0);
-    assert.match(out.stderr, /hôte de test est identique à l'hôte de production/);
+    assert.match(out.stderr, /RESTORE_TEST_PRODUCTION_URL doit être sans identifiants/);
+    assert.ok(!existsSync(f.calls) || readFileSync(f.calls, "utf8").trim() === "");
+  } finally { rmSync(f.root, { recursive: true, force: true }); }
+});
+
+test("restore-check.sh refuse un hôte identique à la production avant toute connexion PostgreSQL", { skip: !hasBash }, () => {
+  const f = fixture({ RESTORE_TEST_PRODUCTION_URL: "postgresql://restore-test.example:5432/ika_so?sslmode=require" });
+  try {
+    const out = spawnSync("bash", [script, f.archive], { env: f.env, encoding: "utf8" });
+    assert.notEqual(out.status, 0);
+    assert.match(out.stderr, /serveur de test est identique au serveur de production/);
+    assert.ok(!existsSync(f.calls) || readFileSync(f.calls, "utf8").trim() === "");
+  } finally { rmSync(f.root, { recursive: true, force: true }); }
+});
+
+test("restore-check.sh refuse un alias DNS qui pointe vers le même point de terminaison que la production", { skip: !hasBash }, () => {
+  const f = fixture({ RESTORE_TEST_PRODUCTION_URL: "postgresql://prod-alias.example:5432/ika_so?sslmode=require" });
+  try {
+    const out = spawnSync("bash", [script, f.archive], { env: f.env, encoding: "utf8" });
+    assert.notEqual(out.status, 0);
+    assert.match(out.stderr, /même via un alias DNS/);
+    assert.ok(!existsSync(f.calls) || readFileSync(f.calls, "utf8").trim() === "");
+  } finally { rmSync(f.root, { recursive: true, force: true }); }
+});
+
+test("restore-check.sh échoue de façon sûre si la résolution DNS ne permet pas de comparer les serveurs", { skip: !hasBash }, () => {
+  const f = fixture({ RESTORE_TEST_DNS_FAIL: "1" });
+  try {
+    const out = spawnSync("bash", [script, f.archive], { env: f.env, encoding: "utf8" });
+    assert.notEqual(out.status, 0);
+    assert.match(out.stderr, /résolution DNS indisponible/);
     assert.ok(!existsSync(f.calls) || readFileSync(f.calls, "utf8").trim() === "");
   } finally { rmSync(f.root, { recursive: true, force: true }); }
 });
@@ -123,5 +182,7 @@ test("restore-check.sh restaure dans une base temporaire et affiche les volumes 
     assert.match(calls, /sha256sum PGPASSWORD=$/m);
     assert.match(calls, /pg_restore args=--list .*PGPASSWORD=$/m);
     assert.match(calls, /pg_restore args=--exit-on-error .*PGPASSWORD=test-password$/m);
+    const processAudit = readFileSync(f.processAudit, "utf8");
+    assert.match(processAudit, /python3 RESTORE_TEST_ADMIN_URL= RESTORE_TEST_PRODUCTION_URL= PGHOST= PGPASSWORD=$/m);
   } finally { rmSync(f.root, { recursive: true, force: true }); }
 });
