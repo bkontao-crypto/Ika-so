@@ -16,6 +16,7 @@ function harness({ failModerationAudit = false, missingTarget = false } = {}) {
   };
   const txQuery = async (sql, params = []) => {
     inside.push({ sql, params });
+    if (sql.includes("select p.id, p.owner_id, p.listing_id, p.kind, p.status")) return [{ id: "pf1", owner_id: "owner1", listing_id: "listing1", kind: "DOCUMENT_FONCIER", status: "PENDING", declared_document: "Titre Foncier" }];
     if (sql.includes("update ika_proofs")) return missingTarget ? [] : [{ id: "pf1" }];
     if (sql.includes("update ika_listings set document_verified_at")) return missingTarget ? [] : [{ id: "listing1" }];
     if (sql.includes("update ika_listings set document_verified_at = null")) return missingTarget ? [] : [{ id: "listing1" }];
