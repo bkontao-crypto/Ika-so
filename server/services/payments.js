@@ -258,9 +258,11 @@ export function createPayments(ctx, accounts, provider, onPaid = null, getPolicy
       if (!monetization) throw forbidden("La monétisation de la plateforme n'est pas activée.");
       await monetization.assertLegacy(userId, offer.kind);
       if (offer.kind === "PREMIUM") { if (await phoneRequired(userId)) await accounts.requireVerifiedPhone(userId); return checkoutPremium(userId, offer, from); }
-      const listing = (await db.query("select id, owner_id, status, visibility, featured_until from ika_listings where id = $1", [String(listingId ?? "").slice(0, 80)]))[0];
+      const listing = (await db.query("select id, owner_id, status, visibility, expires_at, featured_until from ika_listings where id = $1", [String(listingId ?? "").slice(0, 80)]))[0];
       if (!listing || listing.owner_id !== userId) throw notFound("Annonce introuvable.");
       if (listing.status !== "PUBLISHED" || listing.visibility === "HIDDEN") throw badRequest("Seule une annonce publiée et visible peut être mise à la une.");
+      // Décision D3 (02/12/2026) : une annonce échue (date de fin dépassée) ne peut plus être mise à la une, même avant le passage de la tâche d'expiration.
+      if (listing.expires_at && new Date(listing.expires_at) <= new Date()) throw badRequest("Cette annonce est expirée ; renouvelez-la avant de la mettre à la une.");
       const live = listing.featured_until && new Date(listing.featured_until) > new Date();
       const cap = await featuredCap();
       // Le contrôle du plafond et la réservation de la place (le paiement en attente) se font sous verrou,
