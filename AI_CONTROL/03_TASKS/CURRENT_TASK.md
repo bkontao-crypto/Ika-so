@@ -219,3 +219,5 @@ Base historique : `main`
 - PR #160 : suivi individuel newsletter via migration 121 ; destinataires déjà confirmés `SENT` ignorés lors des reprises ; refus explicites retentables ; états `SENDING/UNKNOWN` mis en quarantaine pour éviter les doublons en cas de réponse fournisseur incertaine. CI en cours au dernier contrôle. Cette PR est empilée sur la branche de la PR #158.
 - Aucun envoi réel, aucune migration exécutée sur production, aucun accès Render/Neon, aucune fusion ni aucun déploiement. Les PR et les migrations attendent la validation du propriétaire.
 - Prochaine action : attendre la CI de la PR #160, corriger les éventuels échecs, puis auditer l'affichage/traitement des livraisons `UNKNOWN` et les droits d'administration des campagnes.
+
+- Complément PR #160 : endpoint de consultation protégé `GET /staff/owner/newsletters/:id/deliveries`, compteurs uniquement sans adresses ; matrice des routes staff mise à jour. Le premier run CI a révélé un mock de test resté sur l'ancienne requête d'abonnés ; le mock a été corrigé et une nouvelle CI est en cours sur le HEAD actuel.
