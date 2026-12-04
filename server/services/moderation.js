@@ -173,20 +173,28 @@ export function createModeration(ctx, accounts, engagement) {
 
     async dismissReport(userId, id) {
       await accounts.requirePermission(userId, "moderation.review");
-      await db.query("update ika_reports set status = 'DISMISSED' where id = $1", [id]);
-      await accounts.audit(userId, "DISMISS_REPORT", null, id);
-      return { ok: true };
+      return db.transaction(async (tx) => {
+        const rows = await tx.query(
+          "update ika_reports set status = 'DISMISSED' where id = $1 returning id",
+          [String(id)],
+        );
+        if (!rows[0]) throw notFound("Signalement introuvable.");
+        await accounts.audit(userId, "DISMISS_REPORT", null, String(id), tx);
+        return { ok: true };
+      });
     },
 
     async hideComment(userId, id) {
       await accounts.requirePermission(userId, "moderation.review");
-      const rows = await db.query(
-        "update ika_comments set status = 'HIDDEN' where id = $1 returning id, listing_id",
-        [id],
-      );
-      if (!rows[0]) throw notFound("Commentaire introuvable.");
-      await accounts.audit(userId, "HIDE_COMMENT", rows[0].listing_id, id);
-      return { ok: true, listingId: rows[0].listing_id };
+      return db.transaction(async (tx) => {
+        const rows = await tx.query(
+          "update ika_comments set status = 'HIDDEN' where id = $1 returning id, listing_id",
+          [String(id)],
+        );
+        if (!rows[0]) throw notFound("Commentaire introuvable.");
+        await accounts.audit(userId, "HIDE_COMMENT", rows[0].listing_id, String(id), tx);
+        return { ok: true, listingId: rows[0].listing_id };
+      });
     },
 
     async setFeatured(userId, id, on, { days = 7 } = {}) {
