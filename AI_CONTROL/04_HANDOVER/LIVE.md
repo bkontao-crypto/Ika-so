@@ -1,5 +1,7 @@
 # Carte de relais
 
+- Statut actualisé le 2026-12-04 : TASK-021 en cours d'implémentation sur `docs/task-021-fiches-instruction` ; quatre commandes canoniques dans le Centre, onze réglages en lecture seule avec lien métier ; tests ajoutés mais CI et recette non vérifiées. Aucun merge, déploiement ou changement de production.
+
 - Statut : Phase 0 — audit initial actualisé, documentation seulement ; aucune modification du code applicatif.
 - Base auditée : commit `d82556bf11af1bc10626335d8d43328f0b8ad6fa` sur `main`, le 02/12/2026 à 06:24:20 UTC.
 - Rapport détaillé : `AI_CONTROL/08_REPORTS/2026-12-02_AUDIT_INITIAL_ACTUALISE.md`.
