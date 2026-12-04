@@ -3,11 +3,11 @@ import { act, api, confirmDialog, dateTime, h, panel, pill, table } from "./ui.j
 import { mini, minis, page } from "./v-modules.js";
 
 const STATE = {
-  ready: ["ok", "Prêt à fonctionner"],
+  ready: ["ok", "Prêt à fonctionner"],\n  unverified: ["warn", "Actif — non vérifié"],
   configuration_required: ["warn", "Configuration requise"],
   disabled: ["neutral", "Désactivé"],
 };
-const statePill = (x) => {
+const INSTRUCTIONS = "https://github.com/bkontao-crypto/Ika-so/blob/docs/task-021-fiches-instruction/AI_CONTROL/03_TASKS/TASK-021_CENTRE_SUPERADMIN_HYBRIDE.md";\nconst instructionLink = () => h("a", { class: "muted small", href: INSTRUCTIONS, target: "_blank", rel: "noopener" }, "Fiche d’instruction");\nconst statePill = (x) => {
   const [tone, label] = STATE[x.state] ?? STATE.disabled;
   return pill(tone, label);
 };
@@ -31,7 +31,7 @@ function switchRow(x, reload) {
   return h("div", { class: "av-row" },
     h("div", { class: "grow" },
       h("div", { class: "row" }, h("b", null, x.label), statePill(x)),
-      h("p", { class: "muted small" }, `Si désactivé : ${x.whenOff}`),
+      h("p", { class: "muted small" }, `Si désactivé : ${x.whenOff}`), instructionLink(),
       x.blocked ? h("p", { class: "note warn" }, x.blocked) : null),
     button);
 }
@@ -40,7 +40,7 @@ function elsewhereRow(x) {
   return h("div", { class: "av-row" },
     h("div", { class: "grow" },
       h("div", { class: "row" }, h("b", null, x.label), statePill(x)),
-      h("p", { class: "muted small" }, x.whenOff),
+      h("p", { class: "muted small" }, x.whenOff), instructionLink(),
       x.blocked ? h("p", { class: "note warn" }, x.blocked) : null),
     x.screen ? h("a", { class: "btn sm", href: x.screen }, "Ouvrir l’écran officiel") : h("span", { class: "muted small" }, "Emplacement à documenter"));
 }
@@ -62,7 +62,7 @@ export const activationsView = (ctx) => page(ctx, {
           ...elsewhere.map(elsewhereRow)));
     }).filter(Boolean);
     return h("div", { class: "stack" },
-      minis(mini("Commandes centralisées", String(d.switches.length)), mini("Prêtes", String(centralOn)), mini("Désactivées / à configurer", String(centralOff))),
+      minis(mini("Commandes centralisées", String(d.switches.length)), mini("Actives — non vérifiées", String(centralOn)), mini("Désactivées / à configurer", String(centralOff))),
       ...familyPanels,
       panel("Vue complémentaire", "Offres, boosts, pixels et sécurité restent consultables dans leurs écrans spécialisés.",
         table([{ label: "Réglage", key: "label" }, { label: "État", key: "value" }, { label: "Écran officiel", render: (r) => h("a", { class: "btn sm", href: r.screen }, "Ouvrir") }], d.elsewhere)),
