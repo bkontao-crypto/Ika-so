@@ -217,3 +217,9 @@ Base historique : `main`
 - Rollback 132 retire seulement les triggers et la fonction, sans supprimer le journal ni ses données.
 - CI pull_request #3338 / run 47354050154 sur le commit initial `d9d197a050773d1b768b1b744359d5e10f0c518b` était en cours au dernier contrôle ; résultat final à confirmer sur le HEAD après mises à jour documentaires.
 - Aucun merge, déploiement, accès Render/Neon/production ni migration réelle. Prochaine étape après CI : atomicité transactionnelle des services Trust et modération.
+
+
+## Validation finale — PR #153 / E09 append-only (04/12/2026)
+- Après correction de la syntaxe du test PostgreSQL et alignement du rollback sur les conventions du dépôt, CI pull_request #3351 / run `47356678438` réussie sur HEAD `39315799d6b44e3b60e989681f08c1cf772a62ec`.
+- `npm ci` réussi ; `npm run stamp-sw:check` réussi ; `npm test` : 927 réussis, 0 échec, 0 ignoré. Le test PostgreSQL E09 append-only est inclus et réussi.
+- PR #153 reste en brouillon et non fusionnée. Aucune migration appliquée hors de la base PostgreSQL jetable de CI ; aucun déploiement ni accès Render/Neon/production.
