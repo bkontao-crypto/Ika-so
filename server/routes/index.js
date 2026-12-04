@@ -1430,6 +1430,7 @@ router.get("/staff/owner/places", async (req, res) => { res.setHeader("Cache-Con
   router.get("/staff/owner/logo", async (req, res) => res.json(await stats.getLogo(requireUser(req))));
   router.put("/staff/owner/logo", async (req, res) => res.json(await stats.saveLogo(requireUser(req), req.body?.logoUrl)));
   router.get("/staff/owner/newsletters", async (req, res) => res.json(await stats.listNewsletters(requireUser(req))));
+  router.get("/staff/owner/newsletters/:id/deliveries", async (req, res) => res.json(await stats.newsletterDeliverySummary(requireUser(req), id(req))));
   router.post("/staff/owner/newsletters", async (req, res) => res.status(201).json(await stats.createNewsletter(requireUser(req), req.body ?? {})));
   router.post("/staff/owner/newsletters/:id/send", async (req, res) => res.json(await stats.sendNewsletter(requireUser(req), id(req))));
   router.get("/staff/owner/legal", async (req, res) => res.json(await stats.getLegalPages(requireUser(req))));
