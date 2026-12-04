@@ -4,7 +4,7 @@
 - Décision du propriétaire : **approche C — modèle hybride**
 - Statut : **EN COURS — implémentation ciblée et vérifications**
 - Autorisation : autorisation initiale documentaire du 2026-12-02 remplacée le 2026-12-04 par la directive explicite du propriétaire : implémentation applicative ciblée, tests et préparation d'une PR autorisés. Fusion, déploiement, production, SQL/migrations et activation commerciale restent exclus.
-- Branche documentaire : `docs/task-021-centre-superadmin-hybride`
+- Branche de livraison : `feat/task-021-centre-superadmin` (créée depuis le `main` actuel)
 
 ## 1. Objectif
 
