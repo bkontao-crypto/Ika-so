@@ -1535,14 +1535,12 @@ router.get("/staff/owner/places", async (req, res) => { res.setHeader("Cache-Con
     const action = clean(req.body?.action);
     const out = await moderation.decide(staffId, id(req), action, clean(req.body?.reason, 500));
     if (action === "APPROVE") track(req, "listing_published", { userId: staffId, listingId: id(req) });
-    await moderationAudit.log(staffId, { action: `listing_${action.toLowerCase()}`, targetType: "listing", targetId: id(req), details: { reason: clean(req.body?.reason, 500) } }).catch(() => {});
     res.json(out);
   });
   router.post("/staff/listings/:id/feature", async (req, res) => {
     const staffId = await requireOwnerGate(req, "moderation");
     const on = Boolean(req.body?.on);
     const out = await moderation.setFeatured(staffId, id(req), on);
-    await moderationAudit.log(staffId, { action: on ? "listing_feature" : "listing_unfeature", targetType: "listing", targetId: id(req) }).catch(() => {});
     res.json(out);
   });
   router.post("/staff/reports/:id/dismiss", async (req, res) => {
@@ -1561,7 +1559,6 @@ router.get("/staff/owner/places", async (req, res) => { res.setHeader("Cache-Con
     const status = clean(req.body?.status);
     const reason = clean(req.body?.reason, 500);
     const out = await moderation.setAccountStatus(staffId, id(req), status, reason, req.body?.until ?? null);
-    await moderationAudit.log(staffId, { action: "account_status", targetType: "user", targetId: id(req), details: { status, reason, until: req.body?.until ?? null } }).catch(() => {});
     if (status === "ACTIVE") await services.discover.dismissAccountReports(staffId, id(req)).catch(() => {});
     res.json(out);
   });
@@ -1569,7 +1566,6 @@ router.get("/staff/owner/places", async (req, res) => { res.setHeader("Cache-Con
     const staffId = requireUser(req);
     const role = clean(req.body?.role);
     const out = await moderation.setStaffRole(staffId, id(req), role);
-    await moderationAudit.log(staffId, { action: "account_role", targetType: "user", targetId: id(req), details: { role } }).catch(() => {});
     res.json(out);
   });
 
