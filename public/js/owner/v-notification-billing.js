@@ -33,7 +33,7 @@ export const notificationBillingView = (ctx) => page(ctx, {
             const enabled = v.enabled === "true";
             const priceXof = Number(v.priceXof);
             const ok = await confirmDialog("Confirmer le tarif ?", (enabled ? "Le canal sera activé à " + fcfa(priceXof) + " par envoi." : "Le canal sera désactivé. Les préférences des utilisateurs seront conservées."), "Confirmer");
-            if (ok) act(() => api("/staff/notification-billing/prices/" + r.channel.toLowerCase(), { method: "PUT", body: { priceXof, enabled } }), "Tarif mis à jour.", reload);
+            if (ok) act(() => api(`/staff/notification-billing/prices/${r.channel.toLowerCase()}`, { method: "PUT", body: { priceXof, enabled } }), "Tarif mis à jour.", reload);
           } }, "Modifier") },
         ], prices, { emptyText: "Aucun canal configuré." })),
       panel("Crédit manuel exceptionnel", "À utiliser uniquement pour corriger une opération justifiée. Chaque crédit manuel est inscrit dans le journal d'audit.",
@@ -45,7 +45,7 @@ export const notificationBillingView = (ctx) => page(ctx, {
           ], { submit: "Préparer le crédit" });
           if (!v) return;
           const ok = await confirmDialog("Confirmer le crédit manuel ?", fcfa(Number(v.amountXof)) + " seront ajoutés au portefeuille du compte indiqué.", "Créditer");
-          if (ok) act(() => api("/staff/notification-wallet/" + encodeURIComponent(v.userId) + "/credit", { method: "POST", body: { amountXof: Number(v.amountXof), reason: v.reason } }), "Portefeuille crédité.", reload);
+          if (ok) act(() => api(`/staff/notification-wallet/${encodeURIComponent(v.userId)}/credit`, { method: "POST", body: { amountXof: Number(v.amountXof), reason: v.reason } }), "Portefeuille crédité.", reload);
         } }, "Crédit manuel — dépannage")
       )
     );
