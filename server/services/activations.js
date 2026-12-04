@@ -1,6 +1,6 @@
 // Centre des activations (Super Administrateur) : une seule page pour les interrupteurs EXISTANTS.
 // Aucune règle nouvelle : chaque bascule passe par l'écriture du service concerné. La lecture n'écrit rien.
-import { badRequest, conflict, notFound } from "../lib/errors.js";
+import { badRequest, conflict, forbidden, notFound } from "../lib/errors.js";
 import { POLICY_KEY, normalizePolicy } from "../lib/payment-policy.js";
 import { CONSENT_SERVICES_KEY, normalizeConsentServices } from "../lib/consent-services.js";
 import { emailConfigured, smsConfigured } from "../config.js";
@@ -51,7 +51,7 @@ export function createActivations({ db, config, accounts, superadminSettings, ru
       blocked: () => (providerSet() ? null : "Aucun fournisseur de paiement n’est configuré sur le serveur."),
       off: "Aucun paiement en ligne ne peut être démarré ; les demandes sont traitées à la main. Les paiements déjà lancés restent confirmés." },
     { key: "starBadge", group: "Paiements et badges", label: "Badge Étoile", scope: "server", screen: "#/trust", read: (s) => s.star.enabled,
-      write: async (actorId, on) => starBadge.saveSettings(actorId, { ...(await starBadge.settings()), enabled: on }),
+      write: async (actorId, on) => starBadge.saveSettings(actorId, { ...(await starBadge.settings(actorId)), enabled: on }),
       off: "Les nouvelles démarches de badge sont fermées." },
     { key: "whatsappDecision", group: "Paiements et badges", label: "WhatsApp à la décision Premium", scope: "server", screen: RULES, read: (s) => s.rules.whatsappDecisionEnabled, write: setRule("whatsappDecisionEnabled"),
       blocked: () => (whatsappReady() ? null : "Jeton, numéro et modèle WhatsApp ne sont pas tous installés."),
@@ -70,6 +70,27 @@ export function createActivations({ db, config, accounts, superadminSettings, ru
       },
       off: "Le service n’est plus proposé au visiteur." },
   ];
+
+  // Seules ces quatre commandes restent pilotables depuis le Centre de contrôle.
+  const CENTRAL_KEYS = new Set(["comments", "reviews", "messaging", "analytics"]);
+  const FAMILIES = [
+    "Comptes et accès",
+    "Annonces et communauté",
+    "Services et notifications",
+    "Vérification et confiance",
+    "Finances et offres",
+    "Pilotage et sécurité",
+  ];
+  const FAMILY_BY_KEY = {
+    crm: "Comptes et accès", premium: "Finances et offres",
+    comments: "Annonces et communauté", reviews: "Annonces et communauté",
+    messaging: "Annonces et communauté", discover: "Annonces et communauté",
+    videoLinks: "Annonces et communauté", alerts: "Services et notifications",
+    advertiserApplication: "Comptes et accès", onlinePayment: "Finances et offres",
+    starBadge: "Vérification et confiance", whatsappDecision: "Services et notifications",
+    analytics: "Pilotage et sécurité", securityLog: "Pilotage et sécurité",
+    preferences: "Services et notifications",
+  };
 
   async function snapshot(actorId) {
     const [main, rules, payment, star, analyticsState, securityLog, consent] = await Promise.all([
@@ -109,11 +130,16 @@ export function createActivations({ db, config, accounts, superadminSettings, ru
   async function overview(actorId) {
     await accounts.requireStaff(actorId, "SUPERADMIN");
     const s = await snapshot(actorId);
-    const switches = SWITCHES.map((x) => {
+    const all = SWITCHES.map((x) => {
       const reason = x.blocked?.(s) ?? null;
-      return { key: x.key, group: x.group, label: x.label, scope: x.scope, enabled: x.read(s) === true, blocked: reason, whenOff: x.off, screen: x.screen ?? null };
+      const enabled = x.read(s) === true;
+      return { key: x.key, family: FAMILY_BY_KEY[x.key], group: x.group, label: x.label, scope: x.scope, enabled, blocked: reason,
+        state: enabled ? "ready" : reason ? "configuration_required" : "disabled", whenOff: x.off, screen: x.screen ?? null };
     });
-    return { switches, ...(await readOnly(s)), withoutSwitch: WITHOUT_SWITCH, withoutEffect: WITHOUT_EFFECT, history: await history() };
+    const switches = all.filter((x) => CENTRAL_KEYS.has(x.key));
+    const elsewhereControls = all.filter((x) => !CENTRAL_KEYS.has(x.key));
+    return { families: FAMILIES, switches, elsewhereControls, ...(await readOnly(s)),
+      withoutSwitch: WITHOUT_SWITCH, withoutEffect: WITHOUT_EFFECT, history: await history() };
   }
 
   return {
@@ -122,6 +148,7 @@ export function createActivations({ db, config, accounts, superadminSettings, ru
       await accounts.requireStaff(actorId, "SUPERADMIN");
       const target = SWITCHES.find((x) => x.key === key);
       if (!target) throw notFound("Interrupteur inconnu.");
+      if (!CENTRAL_KEYS.has(key)) throw forbidden("Ce réglage conserve sa commande dans son écran métier officiel.");
       if (typeof enabled !== "boolean") throw badRequest("Indiquez enabled : true ou false.");
       const s = await snapshot(actorId);
       const before = target.read(s) === true;
