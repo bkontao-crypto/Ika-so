@@ -149,7 +149,7 @@ test("le Superadmin peut rapprocher une réservation et le débit est journalis�
     async query() { return []; },
     async transaction(fn) {
       return fn({ async query(sql, params = []) {
-        if (sql.includes("select * from ika_notification_reservations")) return reservation.status === "RESERVED" ? [{ ...reservation }] : [];
+        if (sql.includes("select * from ika_notification_reservations")) return [{ ...reservation }];
         if (sql.includes("select balance_xof, reserved_xof from ika_notification_wallets")) return [{ ...wallet }];
         if (sql.includes("insert into ika_notification_wallet_ledger")) { ledger.push(params); return [{ id: params[0] }]; }
         if (sql.includes("update ika_notification_wallets")) { wallet.reserved_xof -= params[1]; if (params[2]) wallet.balance_xof -= params[1]; return []; }
