@@ -31,15 +31,20 @@ export function createNotifier({ db, config, sendEmail = null, sendSms = null, s
     if (!billing) { await send(); return true; }
     const reservation = await billing.reserve(userId, channel);
     if (!reservation.reserved) return false;
+    let result;
     try {
-      const result = await send();
-      if (result?.skipped) { await billing.settle(reservation.id, false); return false; }
-      await billing.settle(reservation.id, true);
-      return true;
+      result = await send();
     } catch (error) {
       await billing.settle(reservation.id, false).catch(() => undefined);
       throw error;
     }
+    if (result?.skipped) {
+      await billing.settle(reservation.id, false);
+      return false;
+    }
+    // Si l'envoi est confirmé mais que le débit DB échoue, la réservation reste bloquée jusqu'au rapprochement.
+    await billing.settle(reservation.id, true);
+    return true;
   }
 
   /** Fonction branchée sur `ctx.notifiers` : (userId, { kind, title, body, link }). Ne lève jamais. */
@@ -65,6 +70,7 @@ export function createNotifier({ db, config, sendEmail = null, sendSms = null, s
               text: `Bonjour,\\n\\n${note.kind === "MESSAGE" ? "Vous avez un nouveau message sur ${brand()}." : note.title}\\n\\nOuvrez ${brand()} pour le lire : ${link}\\n\\n—\\nVous recevez cet e-mail parce que vous avez activé les alertes par e-mail. Pour ne plus en recevoir, décochez l'option dans « Mon profil » > « Alertes hors du site ».`,
             }));
             if (sent) out.email = true;
+            else if (sentEmail.get(key) === reservationAt) sentEmail.delete(key);
           } catch (error) {
             if (sentEmail.get(key) === reservationAt) sentEmail.delete(key);
             throw error;
