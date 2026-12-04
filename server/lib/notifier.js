@@ -116,8 +116,14 @@ export function createNotifier({ db, config, sendEmail = null, sendSms = null, s
       const e = new Error("Ce canal n'est pas encore disponible."); e.status = 409; throw e;
     }
     if (billing) {
-      for (const [enabled, channel] of [[email, "EMAIL"], [sms, "SMS"], [whatsapp, "WHATSAPP"]]) {
-        if (enabled === true && !(await billing.canCharge(userId, channel))) {
+      const current = (await db.query("select email_enabled, sms_enabled, whatsapp_enabled from ika_notify_prefs where user_id = $1", [userId]))[0] ?? {};
+      for (const [enabled, wasEnabled, channel] of [
+        [email, current.email_enabled === true, "EMAIL"],
+        [sms, current.sms_enabled === true, "SMS"],
+        [whatsapp, current.whatsapp_enabled === true, "WHATSAPP"],
+      ]) {
+        // Seule une nouvelle activation exige un tarif et un crédit ; la désactivation reste toujours possible.
+        if (enabled === true && !wasEnabled && !(await billing.canCharge(userId, channel))) {
           const e = new Error("Rechargez votre portefeuille et vérifiez le tarif de ce canal avant de l'activer."); e.status = 409; throw e;
         }
       }
