@@ -56,7 +56,7 @@ test("un échec fournisseur libère la réservation sans débiter le solde", asy
 });
 
 test("l'activation d'un canal payant exige un tarif actif et un solde suffisant", async () => {
-  const billing = { async canCharge(_userId, channel) { assert.equal(channel, "EMAIL"); return false; } };
+  const billing = { async canChargeMany(_userId, channels) { assert.deepEqual(channels, ["EMAIL"]); return false; } };
   const notifier = makeNotifier({ billing });
   await assert.rejects(
     notifier.setPrefs("u1", { email: true, sms: false, whatsapp: false }),
@@ -80,13 +80,24 @@ test("une panne e-mail ne bloque pas un SMS autorisé et facturable", async () =
   assert.deepEqual(settled, [["EMAIL", false], ["SMS", true]]);
 });
 
+test("l'activation simultanée de plusieurs canaux vérifie le coût cumulé", async () => {
+  let requested = [];
+  const billing = { async canChargeMany(_userId, channels) { requested = channels; return false; } };
+  const notifier = makeNotifier({ billing });
+  await assert.rejects(
+    notifier.setPrefs("u1", { email: true, sms: true, whatsapp: false }),
+    (error) => error.status === 409,
+  );
+  assert.deepEqual(requested, ["EMAIL", "SMS"]);
+});
+
 test("la désactivation reste possible même sans crédit", async () => {
   let checked = 0;
   const db = { async query(sql) {
     if (sql.includes("from ika_notify_prefs")) return [{ email_enabled: true, sms_enabled: false, whatsapp_enabled: false }];
     return [];
   }};
-  const billing = { async canCharge() { checked += 1; return false; } };
+  const billing = { async canChargeMany() { checked += 1; return false; } };
   const notifier = createNotifier({ db, config: {}, billing });
   await notifier.setPrefs("u1", { email: false, sms: false, whatsapp: false });
   assert.equal(checked, 0);
