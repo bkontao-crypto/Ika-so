@@ -164,3 +164,20 @@ Revue de lecture complémentaire effectuée sur les services suivants : `activat
 **Résultat de ce lot :** aucune absence de garde staff n'a été confirmée dans les méthodes d'administration examinées. Cette conclusion porte sur les gardes d'entrée lues et ne vaut pas validation exhaustive des branches internes, des données retournées ni des tests HTTP par rôle.
 
 **À poursuivre :** vérification des autres services de la matrice, revue des branches de mutation/audit, puis couverture HTTP négative et positive USER / MODERATOR / ADMIN sans délégation / ADMIN avec délégation / SUPERADMIN. Les 96 déclarations ne sont pas encore toutes validées.
+
+
+## Mise à jour du 04/12/2026 — revue complémentaire des services (lot 6)
+
+Lecture complémentaire des services `geo`, `reviews`, `alerts`, `site-header`, `home-forms`, `homepage-settings`, `owner-delegations`, `permission-grants`, `rule-exceptions` et `places`.
+
+- `geo.getForStaff` exige une session staff ; les méthodes de modification/suppression sont limitées au propriétaire de l'annonce avec vérification SQL d'appartenance et audit. La lecture staff est en lecture seule.
+- Les méthodes de modération des avis (`reportsOpen`, `hide`, `dismissReports`) vérifient `moderation.review`. Les autres méthodes de `reviews` examinées sont des opérations personnelles/publicitaires et sont limitées à l'utilisateur ou au profil concerné.
+- `alerts.listAll`, `suspend` et `plans` exigent le rang ADMIN ; `savePlan` exige SUPERADMIN. Les opérations individuelles d'alerte vérifient l'appartenance à l'utilisateur.
+- Les écritures et lectures staff de `site-header`, `home-forms` et `homepage-settings` vérifient `contenu.gerer`. Les soumissions publiques de formulaires restent séparées des fonctions d'administration.
+- `owner-delegations.list/grant/revoke` utilisent toutes le helper `requireSuper` (SUPERADMIN) ; `accessFor` exige ADMIN minimum ; `gate/canAccess` distinguent MODERATOR (modération seulement), ADMIN (délégation explicite) et SUPERADMIN.
+- Les trois opérations de `permission-grants` vérifient les droits administratifs requis ; `rule-exceptions` protège les modifications et exceptions Premium par les permissions/rangs attendus.
+- Toutes les méthodes de gestion de pays/quartiers de `places` appellent une garde SUPERADMIN commune. Les lectures publiques sont séparées et limitées aux pays/quartiers actifs.
+
+**Résultat du lot :** aucune absence de garde staff confirmée dans les méthodes d'administration examinées. Les contrôles d'appartenance des méthodes publiques/personnelles ont été distingués des permissions staff afin d'éviter de classer à tort les opérations utilisateur comme des routes d'administration.
+
+**Limite :** lecture statique des gardes d'entrée ; les tests HTTP positifs/négatifs par rôle, les chemins d'erreur, les scénarios de délégation révoquée et les contrôles de données retournées restent à exécuter ou à compléter.
