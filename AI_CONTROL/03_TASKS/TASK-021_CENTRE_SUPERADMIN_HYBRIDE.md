@@ -487,7 +487,7 @@ La directive explicite du propriétaire du 2026-12-04 autorise l'implémentation
 
 - Six familles validées affichées dans le Centre.
 - Seules Commentaires, Avis, Messagerie et Collecte d'audience sont pilotables depuis ce Centre.
-- Les onze autres réglages sont en lecture seule avec lien vers leur écran métier ; l'API du Centre refuse leur modification (403).
+- Les onze autres réglages sont en lecture seule avec lien direct vers leur écran/onglet métier ; l'API du Centre refuse leur modification (403).
 - États : Désactivé, Configuration requise et Actif — non vérifié. Aucun service actif n'est qualifié de prêt sans preuve.
 - Accès aux fiches TASK-021 depuis les entrées ; les formulaires détaillés restent dans leurs écrans métier.
 - Protection Superadmin et journal d'audit existants conservés.
@@ -496,10 +496,12 @@ La directive explicite du propriétaire du 2026-12-04 autorise l'implémentation
 
 ### Tests et limites
 
-- Test d'intégration du Centre adapté : quatre commandes centrales, six familles, onze contrôles en lecture seule et refus 403.
+- Test d'intégration du Centre adapté : quatre commandes centrales, six familles, onze contrôles en lecture seule, liens d'onglets et refus 403.
+- Les routes d'écriture Commentaires/Avis/Messagerie sont testées en refus 403 lorsque leur commande centrale est coupée ; l'effet analytique est vérifié par absence de nouvel événement.
+- Test de file quotidienne : suspension sans consommation lorsque le réglage est OFF, puis reprise du parcours de lecture après réactivation.
 - Test de file quotidienne ajouté : suspension sans lecture ni suppression de la file.
 - Tests non exécutés localement ; CI GitHub à contrôler sur la PR issue de cette branche.
-- Effets métier complets Commentaires/Avis/Messagerie, reprise de file après réactivation et recette navigateur responsive restent à vérifier.
+- Recette métier complète des lectures/suppressions/signalements maintenus, traitement effectif d'éléments réels en file après réactivation et recette navigateur responsive restent à vérifier.
 - Les fournisseurs restent indiqués « configuration présente — non testée » ; aucun appel externe réel n'a été lancé.
 - Historique toujours limité aux 30 bascules du Centre, non présenté comme global.
 
