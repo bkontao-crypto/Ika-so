@@ -16,7 +16,7 @@ const userRow = {
 function makeNotifier({ billing, sendEmail = async () => undefined } = {}) {
   const db = { async query(sql) {
     if (sql.includes("from ika_users u")) return [userRow];
-    if (sql.includes("from ika_notify_prefs")) return [{ email_enabled: true, sms_enabled: false, whatsapp_enabled: false }];
+    if (sql.includes("from ika_notify_prefs")) return [{ email_enabled: false, sms_enabled: false, whatsapp_enabled: false }];
     return [];
   }};
   return createNotifier({ db, config: { publicUrl: "https://ika-so.example" }, sendEmail, billing, logger: { warn() {} } });
@@ -62,6 +62,18 @@ test("l'activation d'un canal payant exige un tarif actif et un solde suffisant"
     notifier.setPrefs("u1", { email: true, sms: false, whatsapp: false }),
     (error) => error.status === 409 && /portefeuille/i.test(error.message),
   );
+});
+
+test("la désactivation reste possible même sans crédit", async () => {
+  let checked = 0;
+  const db = { async query(sql) {
+    if (sql.includes("from ika_notify_prefs")) return [{ email_enabled: true, sms_enabled: false, whatsapp_enabled: false }];
+    return [];
+  }};
+  const billing = { async canCharge() { checked += 1; return false; } };
+  const notifier = createNotifier({ db, config: {}, billing });
+  await notifier.setPrefs("u1", { email: false, sms: false, whatsapp: false });
+  assert.equal(checked, 0);
 });
 
 test("la migration crée les trois canaux désactivés par défaut et un journal append-only", () => {
