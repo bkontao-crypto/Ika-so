@@ -18,3 +18,9 @@
 - Workflow PR #3338 / run 47354050154 en cours sur le premier HEAD ; recontrôler le workflow du HEAD après les commits de documentation.
 - Aucun accès production/Render/Neon, aucune migration réelle, aucun merge ni déploiement. Propriétaire conserve la fusion.
 - Suite : rendre atomiques les opérations Trust et modération avec leurs journaux d'audit.
+
+
+## Validation finale — PR #153 / E09 append-only (04/12/2026)
+- Après correction de la syntaxe du test PostgreSQL et alignement du rollback sur les conventions du dépôt, CI pull_request #3351 / run `47356678438` réussie sur HEAD `39315799d6b44e3b60e989681f08c1cf772a62ec`.
+- `npm ci` réussi ; `npm run stamp-sw:check` réussi ; `npm test` : 927 réussis, 0 échec, 0 ignoré. Le test PostgreSQL E09 append-only est inclus et réussi.
+- PR #153 reste en brouillon et non fusionnée. Aucune migration appliquée hors de la base PostgreSQL jetable de CI ; aucun déploiement ni accès Render/Neon/production.
