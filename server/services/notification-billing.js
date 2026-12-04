@@ -12,11 +12,13 @@ export function createNotificationBilling({ db }) {
     await db.query("insert into ika_notification_wallets(user_id) values ($1) on conflict do nothing", [userId]);
     const [w] = await db.query("select balance_xof, reserved_xof from ika_notification_wallets where user_id = $1", [userId]);
     const prices = await db.query("select channel, price_xof, enabled from ika_notification_prices order by channel");
+    const history = await db.query("select entry_type, amount_xof, channel, description, created_at from ika_notification_wallet_ledger where user_id = $1 order by created_at desc limit 20", [userId]);
     return {
       balanceXof: money(w?.balance_xof),
       reservedXof: money(w?.reserved_xof),
       availableXof: money(w?.balance_xof) - money(w?.reserved_xof),
       prices: prices.map((p) => ({ channel: p.channel.toLowerCase(), priceXof: money(p.price_xof), enabled: p.enabled === true })),
+      history: history.map((entry) => ({ type: entry.entry_type, amountXof: money(entry.amount_xof), channel: entry.channel?.toLowerCase() ?? null, description: entry.description, createdAt: entry.created_at })),
     };
   }
 
