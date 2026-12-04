@@ -1,16 +1,14 @@
-# Tâche en cours — TASK-025 / audit des contrôles de services et délégations staff
+# Tâche en cours — TASK-025 / audit des contrôles staff, sauvegardes et notifications
 
-- Agent : ChatGPT, session du 3 décembre 2026.
-- Statut : lots 1, 2 et 3 fusionnés dans main par le propriétaire. PR #143 (lot 3) fusionnée le 03/12/2026 à 21:23:20 UTC ; commit de fusion `37c987e2030bfb2829fc3b824f9a8af9f8830688`.
-- Lot 3 : `stats.broadcastNotification` applique désormais une liste blanche stricte des cibles `ALL`, `STAFF`, `AGENCIES`. Une cible inconnue produit une erreur 400 avant toute requête DB ; la permission `owner.stats` reste obligatoire.
-- Tests PR #143 : workflow #3163, job #144605576884 — `npm ci`, `npm run stamp-sw:check` et `npm test` réussis. La sortie de test complète n'a pas été extraite ici ; aucun nombre de tests n'est affirmé.
-- PR #143 : https://github.com/bkontao-crypto/Ika-so/pull/143.
-- Branche de poursuite documentaire et audit : `audit/task-025-batch-4-2026-12-03`, basée sur le commit de fusion #143.
-- Inventaire connu : 216 endpoints runtime / 215 déclarations statiques ; 119 gardes explicites / 96 déclarations où le contrôle est délégué aux services.
-- Limites : les 96 déclarations déléguées ne sont pas toutes revues ; les tests HTTP positifs/négatifs exhaustifs des 216 endpoints restent à faire. Recette navigateur/Android, MFA opérationnelle, sauvegarde/restauration jetable et vérifications de production non effectuées.
-- Autorisation EXEC-001 : corrections réversibles, tests et documentation sur branche dédiée ; aucune fusion, aucun déploiement, aucune migration réelle, aucun accès/changement Render/Neon/production, aucun secret. Le propriétaire garde la fusion et le déploiement.
-- Prochaine action : poursuivre l'examen des services appelés par les routes staff restantes, en privilégiant les flux de sauvegarde/restauration, notifications/newsletters et contrôles de rôles ; ajouter des tests de régression ciblés et maintenir les matrices à jour.
-
+- Agent : ChatGPT, session du 4 décembre 2026.
+- Autorisation EXEC-001 active : corrections réversibles, tests et documentation sur branches dédiées ; aucune fusion, aucun déploiement, aucune migration réelle, aucun accès/changement Render/Neon/production, aucun secret. Le propriétaire conserve la fusion et la livraison.
+- Inventaire de référence : 216 endpoints staff runtime / 215 déclarations statiques ; 119 gardes explicites / 96 déclarations dont le contrôle est délégué aux services. La revue individuelle des 96 appels et la matrice HTTP positive/négative des 216 routes restent incomplètes.
+- PR #147 fusionnée par le propriétaire le 04/12/2026 à 00:07 UTC, commit 68724d0acf7404f71627188a90457c7977d09ee9 : refus des alias DNS partageant le même endpoint production, refus fermé si DNS indisponible, isolation des identifiants PostgreSQL.
+- PR #148 (newsletter) : correction de libération de réservation après échec de lecture des abonnés ; CI runs #3282 et #3283 réussies ; PR brouillon ouverte, non fusionnée.
+- PR #149 (notifications) : libération des réservations de limite e-mail/SMS après échec fournisseur ; tests de reprise e-mail/SMS et plafond de cinq SMS réussis ; CI runs #3286 et #3287 réussies ; PR brouillon ouverte, non fusionnée.
+- Branche active : fix/task-025-pin-restore-endpoint-2026-12-04, PR #150 brouillon. Protection complémentaire contre le DNS rebinding/TOCTOU : épingler PGHOSTADDR sur l'IP vérifiée pour la restauration ; ignorer PGHOSTADDR hérité dans les sauvegardes et outils sans connexion DB. Les premières CI ont révélé des défauts dans les fixtures de test, corrigés ; CI du HEAD en cours.
+- Aucun test réel de sauvegarde/restauration, aucune connexion Render/Neon/production, aucun secret, aucune migration ni déploiement.
+- Prochaine action : terminer la CI de la PR #150, corriger les éventuels échecs, puis poursuivre l'audit des services staff restants et les tests d'accès par rôle.
 ---
 
 Branche active : `audit/task-025-batch-2-2026-12-03`
