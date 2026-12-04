@@ -23,10 +23,24 @@ const subjects = () => ({
 });
 
 /** WhatsApp : `sendWhatsapp(numéro)` envoie le modèle approuvé (null = non configuré) ; `whatsappOn()` lit le réglage du superadmin (faux par défaut). */
-export function createNotifier({ db, config, sendEmail = null, sendSms = null, sendWhatsapp = null, whatsappOn = async () => false, logger = null, now = () => Date.now() }) {
+export function createNotifier({ db, config, sendEmail = null, sendSms = null, sendWhatsapp = null, whatsappOn = async () => false, logger = null, now = () => Date.now(), billing = null }) {
   const sentEmail = new Map(); // `${userId}:${kind}` -> dernière heure d'envoi
   const sentSms = new Map();   // userId -> [réservations { at }]
   const base = config.publicUrl || "";
+  async function sendPaid(userId, channel, send) {
+    if (!billing) { await send(); return true; }
+    const reservation = await billing.reserve(userId, channel);
+    if (!reservation.reserved) return false;
+    try {
+      const result = await send();
+      if (result?.skipped) { await billing.settle(reservation.id, false); return false; }
+      await billing.settle(reservation.id, true);
+      return true;
+    } catch (error) {
+      await billing.settle(reservation.id, false).catch(() => undefined);
+      throw error;
+    }
+  }
 
   /** Fonction branchée sur `ctx.notifiers` : (userId, { kind, title, body, link }). Ne lève jamais. */
   async function deliver(userId, note) {
@@ -41,16 +55,16 @@ export function createNotifier({ db, config, sendEmail = null, sendSms = null, s
       const out = {};
       const link = note.link?.startsWith("#") ? `${base}/${note.link}` : base || "";
       if (sendEmail && u.email && u.email_enabled && EMAIL_KINDS.has(note.kind)) {
-        const key = `${userId}:${note.kind}`;
+        const key = userId + ":" + note.kind;
         if (now() - (sentEmail.get(key) ?? 0) >= HOUR) {
           const reservationAt = now();
           sentEmail.set(key, reservationAt);
           try {
-            await sendEmail({
-            to: u.email, subject: subjects()[note.kind] ?? brand(),
-            text: `Bonjour,\n\n${note.kind === "MESSAGE" ? "Vous avez un nouveau message sur ${brand()}." : note.title}\n\nOuvrez ${brand()} pour le lire : ${link}\n\n—\nVous recevez cet e-mail parce que vous avez activé les alertes par e-mail. Pour ne plus en recevoir, décochez l'option dans « Mon profil » > « Alertes hors du site ».`,
-            });
-            out.email = true;
+            const sent = await sendPaid(userId, "EMAIL", () => sendEmail({
+              to: u.email, subject: subjects()[note.kind] ?? brand(),
+              text: `Bonjour,\\n\\n${note.kind === "MESSAGE" ? "Vous avez un nouveau message sur ${brand()}." : note.title}\\n\\nOuvrez ${brand()} pour le lire : ${link}\\n\\n—\\nVous recevez cet e-mail parce que vous avez activé les alertes par e-mail. Pour ne plus en recevoir, décochez l'option dans « Mon profil » > « Alertes hors du site ».`,
+            }));
+            if (sent) out.email = true;
           } catch (error) {
             if (sentEmail.get(key) === reservationAt) sentEmail.delete(key);
             throw error;
@@ -63,8 +77,9 @@ export function createNotifier({ db, config, sendEmail = null, sendSms = null, s
           const reservation = { at: now() };
           sentSms.set(userId, [...recent, reservation]);
           try {
-            await sendSms(u.phone, note.kind === "MESSAGE" ? brand() + " : vous avez un nouveau message. Ouvrez l'application pour le lire." : note.kind === "PREMIUM" ? brand() + " : la décision sur votre dossier Premium est disponible. Ouvrez l'application pour la consulter." : note.kind === "AGENCY_SUBSCRIPTION" ? brand() + " : une mise à jour de votre abonnement agence est disponible. Ouvrez l'application." : brand() + " : vous avez une nouvelle notification. Ouvrez l'application.");
-            out.sms = true;
+            const sent = await sendPaid(userId, "SMS", () => sendSms(u.phone, note.kind === "MESSAGE" ? brand() + " : vous avez un nouveau message. Ouvrez l'application pour le lire." : note.kind === "PREMIUM" ? brand() + " : la décision sur votre dossier Premium est disponible. Ouvrez l'application pour la consulter." : note.kind === "AGENCY_SUBSCRIPTION" ? brand() + " : une mise à jour de votre abonnement agence est disponible. Ouvrez l'application." : brand() + " : vous avez une nouvelle notification. Ouvrez l'application."));
+            if (sent) out.sms = true;
+            else sentSms.set(userId, (sentSms.get(userId) ?? []).filter((entry) => entry !== reservation));
           } catch (error) {
             sentSms.set(userId, (sentSms.get(userId) ?? []).filter((entry) => entry !== reservation));
             throw error;
@@ -73,8 +88,8 @@ export function createNotifier({ db, config, sendEmail = null, sendSms = null, s
       }
       // WhatsApp : uniquement la décision finale Premium, si le superadmin l'a activé, si la personne a consenti et si son numéro est confirmé.
       if (sendWhatsapp && ["PREMIUM", "AGENCY_SUBSCRIPTION"].includes(note.kind) && u.whatsapp_enabled && u.phone && u.phone_verified_at && await whatsappOn()) {
-        const sent = await sendWhatsapp(u.phone, note.kind);
-        if (!sent?.skipped) out.whatsapp = true;
+        const sent = await sendPaid(userId, "WHATSAPP", () => sendWhatsapp(u.phone, note.kind));
+        if (sent) out.whatsapp = true;
       }
       return out;
     } catch (error) {
@@ -85,13 +100,21 @@ export function createNotifier({ db, config, sendEmail = null, sendSms = null, s
 
   async function getPrefs(userId) {
     const r = (await db.query("select email_enabled, sms_enabled, whatsapp_enabled, consent_at from ika_notify_prefs where user_id = $1", [userId]))[0];
-    return { emailAvailable: Boolean(sendEmail), smsAvailable: Boolean(sendSms), whatsappAvailable: Boolean(sendWhatsapp) && await whatsappOn(), whatsapp: Boolean(r?.whatsapp_enabled), email: Boolean(r?.email_enabled), sms: Boolean(r?.sms_enabled), consentAt: r?.consent_at ?? null };
+    const wallet = billing ? await billing.wallet(userId) : null;
+    return { emailAvailable: Boolean(sendEmail), smsAvailable: Boolean(sendSms), whatsappAvailable: Boolean(sendWhatsapp) && await whatsappOn(), whatsapp: Boolean(r?.whatsapp_enabled), email: Boolean(r?.email_enabled), sms: Boolean(r?.sms_enabled), consentAt: r?.consent_at ?? null, wallet };
   }
 
   /** La personne choisit. Activer un canal qui n'est pas disponible côté serveur est refusé (pas de faux consentement). */
   async function setPrefs(userId, { email, sms, whatsapp }) {
     if ((email === true && !sendEmail) || (sms === true && !sendSms) || (whatsapp === true && !(sendWhatsapp && await whatsappOn()))) {
       const e = new Error("Ce canal n'est pas encore disponible."); e.status = 409; throw e;
+    }
+    if (billing) {
+      for (const [enabled, channel] of [[email, "EMAIL"], [sms, "SMS"], [whatsapp, "WHATSAPP"]]) {
+        if (enabled === true && !(await billing.canCharge(userId, channel))) {
+          const e = new Error("Rechargez votre portefeuille et vérifiez le tarif de ce canal avant de l'activer."); e.status = 409; throw e;
+        }
+      }
     }
     await db.query(
       `insert into ika_notify_prefs (user_id, email_enabled, sms_enabled, whatsapp_enabled, consent_at, updated_at) values ($1, $2, $3, $4, case when $2 or $3 or $4 then now() end, now())
