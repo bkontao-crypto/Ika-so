@@ -35,7 +35,7 @@ Base : `main`
 ## Tests
 - `test/notification-wallet.test.js` : solde insuffisant, débit après succès, libération après échec, activation payante, désactivation sans crédit, isolation des canaux, coût cumulé et vérification de la migration.\n- `test/notification-wallet-payment.test.js` : checkout et crédit du portefeuille uniquement après webhook signé.
 - `test/staff-routes-guard.test.js` : inventaire actualisé à 219 endpoints staff runtime / 218 déclarations statiques, 119 gardes explicites et 99 gardes déléguées au service.
-- CI GitHub Actions à vérifier sur le HEAD final ; aucun résultat ne doit être déclaré avant la fin du workflow.
+- CI GitHub Actions réussie sur le HEAD code `92319cdd2f6d4c6843f4c7ac12c7deef53ab2776` : `npm ci` OK, `stamp-sw:check` OK, `npm test` : **942 réussis, 0 échec**. Les commits documentaires postérieurs ne changent pas le code. PR #164 prête pour revue.
 - Recette navigateur et test PostgreSQL réel isolé à compléter si la CI ne les couvre pas.
 
 ## Sécurité et limites
