@@ -373,8 +373,14 @@ export function createPayments(ctx, accounts, provider, onPaid = null, getPolicy
             return { ok: true, ignored: "partial" };
           }
           if (p.status === "PAID") {
-            await refundPaid(tx, p, { by: "provider", reason: "Remboursement confirmé par le fournisseur", refundRef: event.refundRef, confirmed: true });
-            await accounts.audit("provider", "PAYMENT_REFUND", p.listing_id, `${p.id} remboursé chez le fournisseur`, tx);
+            try {
+              await refundPaid(tx, p, { by: "provider", reason: "Remboursement confirmé par le fournisseur", refundRef: event.refundRef, confirmed: true });
+              await accounts.audit("provider", "PAYMENT_REFUND", p.listing_id, `${p.id} remboursé chez le fournisseur`, tx);
+            } catch (error) {
+              if (p.kind !== "NOTIFICATION_CREDIT" || error?.status !== 409) throw error;
+              // Le fournisseur a remboursé, mais des crédits ont déjà été consommés : conserver l'événement et demander un rapprochement humain.
+              await accounts.audit("provider", "PAYMENT_REFUND_REQUIRES_MANUAL", p.listing_id, `${p.id} : crédits de notification consommés, remboursement du portefeuille à rapprocher manuellement`, tx);
+            }
           } else if (p.status === "REFUNDED") {
             // Remboursement noté par un administrateur : le fournisseur le confirme, c'est le rapprochement.
             await tx.query(
