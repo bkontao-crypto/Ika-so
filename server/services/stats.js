@@ -671,15 +671,37 @@ export function createStats({ db, accounts, analytics = null, clock = () => new 
         let subscribers;
         try {
           subscribers = await db.query(
-            "select u.id as user_id, u.email from ika_newsletter_optin o join ika_users u on u.id = o.user_id where u.email is not null order by o.opted_in_at limit 500"
+            `select u.id as user_id, u.email
+               from ika_newsletter_optin o
+               join ika_users u on u.id = o.user_id
+              where u.email is not null
+                and not exists (
+                  select 1 from ika_newsletter_deliveries d
+                   where d.newsletter_id = $1 and d.user_id = u.id
+                     and d.status in ('SENT', 'SENDING', 'UNKNOWN')
+                )
+                and not exists (
+                  select 1 from ika_newsletter_deliveries d
+                   where d.newsletter_id = $1 and d.user_id = u.id
+                     and d.status = 'FAILED' and d.attempts >= 3
+                )
+              order by o.opted_in_at, u.id
+              limit 500`,
+            [newsletterId]
           );
         } catch (error) {
           try { await release("Impossible de charger les abonnés consentants ; nouvel essai autorisé."); } catch { /* préserver l'erreur initiale */ }
           throw error;
         }
         if (!subscribers.length) {
-          await release("Aucun abonné consentant.");
-          throw badRequest("Aucun abonné consentant : la newsletter reste en brouillon.");
+          const previous = await db.query(
+            "select count(*)::int as count from ika_newsletter_deliveries where newsletter_id = $1",
+            [newsletterId]
+          );
+          if (!Number(previous[0]?.count ?? 0)) {
+            await release("Aucun abonné consentant.");
+            throw badRequest("Aucun abonné consentant : la newsletter reste en brouillon.");
+          }
         }
 
         const footer = "\n\n—\nVous recevez ce message car vous avez accepté la newsletter d'" + brand() + ". Pour ne plus la recevoir : Mon compte > Newsletter.";
@@ -730,19 +752,54 @@ export function createStats({ db, accounts, analytics = null, clock = () => new 
           sent++;
         }
 
-        const finalStatus = failed === 0 && unknown === 0 ? "SENT" : "DRAFT";
-        const unresolved = failed + unknown;
-        const summary = unresolved === 0 ? null :
-          `${failed} refus explicites retentables ; ${unknown} résultat(s) incertain(s) à vérifier avant toute relance.`;
+        const [deliveryRows, remainingRows] = await Promise.all([
+          db.query(
+            "select status, count(*)::int as count from ika_newsletter_deliveries where newsletter_id = $1 group by status",
+            [newsletterId]
+          ),
+          db.query(
+            `select count(*)::int as count
+               from ika_newsletter_optin o
+               join ika_users u on u.id = o.user_id
+              where u.email is not null
+                and not exists (
+                  select 1 from ika_newsletter_deliveries d
+                   where d.newsletter_id = $1 and d.user_id = u.id
+                     and d.status in ('SENT', 'SENDING', 'UNKNOWN')
+                )
+                and not exists (
+                  select 1 from ika_newsletter_deliveries d
+                   where d.newsletter_id = $1 and d.user_id = u.id
+                     and d.status = 'FAILED' and d.attempts >= 3
+                )`,
+            [newsletterId]
+          ),
+        ]);
+        const totals = { SENDING: 0, SENT: 0, FAILED: 0, UNKNOWN: 0 };
+        for (const row of deliveryRows) if (Object.hasOwn(totals, row.status)) totals[row.status] = Number(row.count);
+        const remaining = Number(remainingRows[0]?.count ?? 0);
+        const unresolved = totals.FAILED + totals.UNKNOWN + totals.SENDING;
+        const complete = remaining === 0 && unresolved === 0;
+        const finalStatus = complete ? "SENT" : "DRAFT";
+        const summaryParts = [];
+        if (remaining > 0) summaryParts.push(`${remaining} destinataire(s) restent à traiter ; relancer la campagne pour poursuivre les lots de 500.`);
+        if (totals.FAILED > 0) summaryParts.push(`${totals.FAILED} refus explicites (3 tentatives maximum par destinataire).`);
+        if (totals.UNKNOWN > 0) summaryParts.push(`${totals.UNKNOWN} résultat(s) incertain(s) à vérifier auprès du fournisseur.`);
+        if (totals.SENDING > 0) summaryParts.push(`${totals.SENDING} envoi(s) resté(s) en cours, à vérifier.`);
+        const summary = summaryParts.length ? summaryParts.join(" ") : null;
         await db.transaction(async (tx) => {
           await tx.query(
             "update ika_newsletters set status = $2, recipients = $3, failed = $4, last_error = $5, sent_at = case when $2 = 'SENT' then sent_at else null end where id = $1",
-            [newsletterId, finalStatus, sent, unresolved, summary]
+            [newsletterId, finalStatus, totals.SENT, unresolved, summary]
           );
           await accounts.audit(userId, "NEWSLETTER_SEND", null,
-            `${newsletterId} envoyés=${sent} refus=${failed} incertains=${unknown} statut=${finalStatus}`, tx);
+            `${newsletterId} lot_envoyé=${sent} total_envoyé=${totals.SENT} refus=${totals.FAILED} incertains=${totals.UNKNOWN} restants=${remaining} statut=${finalStatus}`, tx);
         });
-        return { id: newsletterId, status: finalStatus, recipients: sent, failed, unknown, retryable: failed > 0, requiresReview: unknown > 0 };
+        return {
+          id: newsletterId, status: finalStatus, recipients: totals.SENT,
+          failed: totals.FAILED, unknown: totals.UNKNOWN, remaining,
+          retryable: remaining > 0, requiresReview: totals.UNKNOWN > 0 || (totals.FAILED > 0 && remaining === 0),
+        };
       } catch (error) {
         try { await release("Erreur technique pendant l'envoi ; les livraisons SENDING doivent être vérifiées avant relance."); } catch { /* préserver l'erreur initiale */ }
         throw error;
