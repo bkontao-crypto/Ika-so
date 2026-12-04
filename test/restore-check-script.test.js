@@ -48,7 +48,7 @@ printf 'python3 RESTORE_TEST_ADMIN_URL=%s RESTORE_TEST_PRODUCTION_URL=%s PGHOST=
 exec ${JSON.stringify(pythonExecutable)} "$@"
 `,
     psql: `#!/bin/sh
-printf 'psql args=%s PGHOSTADDR=%s\\n' "$*" "${PGHOSTADDR-}" >> "$RESTORE_TEST_CALLS"
+printf 'psql args=%s PGHOSTADDR=%s\\n' "$*" "\${PGHOSTADDR-}" >> "$RESTORE_TEST_CALLS"
 case "$*" in
   *"current_database()"*) printf '%s|%s\\n' "$RESTORE_TEST_EXPECTED_DB" "$RESTORE_TEST_MARKER_ACTUAL" ;;
   *"information_schema.tables"*) echo 5 ;;
@@ -56,7 +56,7 @@ case "$*" in
 esac
 `,
     pg_restore: `#!/bin/sh
-printf 'pg_restore args=%s PGPASSWORD=%s\\n' "$*" "\${PGPASSWORD-}" >> "$RESTORE_TEST_CALLS"
+printf 'pg_restore args=%s PGPASSWORD=%s PGHOSTADDR=%s\\n' "$*" "\${PGPASSWORD-}" "\${PGHOSTADDR-}" >> "$RESTORE_TEST_CALLS"
 exit 0
 `,
     sha256sum: `#!/bin/sh
@@ -182,7 +182,7 @@ test("restore-check.sh restaure dans une base temporaire et affiche les volumes 
     assert.match(calls, /age PGPASSWORD=$/m);
     assert.match(calls, /sha256sum PGPASSWORD=$/m);
     assert.match(calls, /pg_restore args=--list .*PGPASSWORD=$/m);
-    assert.match(calls, /pg_restore args=--exit-on-error .*PGPASSWORD=test-password PGHOSTADDR=192\\.0\\.2\\.10$/m);
+    assert.match(calls, /pg_restore args=--exit-on-error .*PGPASSWORD=test-password PGHOSTADDR=192\\.0\\.2\\.10$/m);\n    assert.match(calls, /psql args=.*PGHOSTADDR=192\\.0\\.2\\.10/m);\n    assert.match(calls, /pg_restore args=--list .*PGPASSWORD= PGHOSTADDR=$/m);
     assert.match(calls, /psql args=.*PGHOSTADDR=192\\.0\\.2\\.10/m);
     assert.match(calls, /pg_restore args=--list .*PGPASSWORD= PGHOSTADDR=$/m);
     const processAudit = readFileSync(f.processAudit, "utf8");
