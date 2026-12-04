@@ -9,3 +9,14 @@
 - Tests : nouveaux cas ajoutés ; CI du HEAD en cours au dernier contrôle. Les exécutions précédentes ont révélé des défauts de quoting et de fixture Python, corrigés dans les commits suivants ; seul le résultat du HEAD final comptera.
 - Aucun accès Render/Neon/production, aucun secret réel, aucune sauvegarde/restauration réelle, aucune migration, aucun déploiement. Le propriétaire garde la fusion.
 - Prochaine action : contrôler CI du HEAD final, corriger tout échec, puis reprendre l'audit des contrôles de restauration et des flux notifications/newsletters.
+
+
+## Synchronisation technique — TASK-025 notifications et newsletters (04/12/2026)
+- PR #147 est fusionnée dans `main` par le propriétaire : garde de restauration PostgreSQL renforcée contre les alias DNS vers le même endpoint ; cela ne prouve pas qu'un exercice réel de restauration a été exécuté.
+- PR #154 (E09 sécurité/audit) et PR #156 (atomicité Trust/modération) restent en brouillon ; PR #156 a une CI réussie sur son HEAD (937 tests, 0 échec, 0 ignoré), mais les tests PostgreSQL réels sur base jetable restent à faire.
+- PR #157 propose une réconciliation documentaire et reste en brouillon.
+- PR #158 : récupération du verrou newsletter si la lecture des abonnés échoue ; CI réussie, PR en brouillon.
+- PR #159 : diffusion collective des notifications et audit regroupés dans une transaction ; CI réussie, PR en brouillon.
+- PR #160 : suivi individuel newsletter via migration 121 ; destinataires déjà confirmés `SENT` ignorés lors des reprises ; refus explicites retentables ; états `SENDING/UNKNOWN` mis en quarantaine pour éviter les doublons en cas de réponse fournisseur incertaine. CI en cours au dernier contrôle. Cette PR est empilée sur la branche de la PR #158.
+- Aucun envoi réel, aucune migration exécutée sur production, aucun accès Render/Neon, aucune fusion ni aucun déploiement. Les PR et les migrations attendent la validation du propriétaire.
+- Prochaine action : attendre la CI de la PR #160, corriger les éventuels échecs, puis auditer l'affichage/traitement des livraisons `UNKNOWN` et les droits d'administration des campagnes.
