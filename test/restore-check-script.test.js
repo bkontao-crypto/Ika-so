@@ -49,7 +49,7 @@ printf 'python3 RESTORE_TEST_ADMIN_URL=%s RESTORE_TEST_PRODUCTION_URL=%s PGHOST=
 exec ${JSON.stringify(pythonExecutable)} "$@"
 `,
     psql: `#!/bin/sh
-printf 'psql args=%s PGHOSTADDR=%s\\n' "$*" "\${PGHOSTADDR-}" >> "$RESTORE_TEST_CALLS"
+printf 'psql args=%s PGHOSTADDR=%s\\n' "$*" "$PGHOSTADDR" >> "$RESTORE_TEST_CALLS"
 case "$*" in
   *"current_database()"*) printf '%s|%s\\n' "$RESTORE_TEST_EXPECTED_DB" "$RESTORE_TEST_MARKER_ACTUAL" ;;
   *"information_schema.tables"*) echo 5 ;;
@@ -57,7 +57,7 @@ case "$*" in
 esac
 `,
     pg_restore: `#!/bin/sh
-printf 'pg_restore args=%s PGPASSWORD=%s PGHOSTADDR=%s\\n' "$*" "\${PGPASSWORD-}" "\${PGHOSTADDR-}" >> "$RESTORE_TEST_CALLS"
+printf 'pg_restore args=%s PGPASSWORD=%s PGHOSTADDR=%s\\n' "$*" "$PGPASSWORD" "$PGHOSTADDR" >> "$RESTORE_TEST_CALLS"
 exit 0
 `,
     sha256sum: `#!/bin/sh
