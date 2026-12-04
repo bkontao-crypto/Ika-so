@@ -139,7 +139,7 @@ test("réglage Superadmin : une panne du journal E09 annule l'écriture du régl
   };
   const audit = { log: async (_actor, _entry, q) => { assert.equal(q, tx); throw new Error("E09 indisponible"); } };
   const settings = createSuperadminSettings({ db }, audit);
-  await assert.rejects(settings.set("sup", "main", { welcome_title: "Nouveau" }), /E09 indisponible/);
+  await assert.rejects(settings.set("sup", "main", { welcome_title: "Nouveau" }, { audit: true }), /E09 indisponible/);
   assert.equal(settingWriteAttempted, true);
   assert.equal(rolledBack, true);
 });
