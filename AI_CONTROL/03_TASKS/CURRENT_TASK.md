@@ -1,3 +1,12 @@
+## Mise à jour — 04/12/2026 — TASK-025 / atomicité Trust et modération
+- PR #156 en brouillon : https://github.com/bkontao-crypto/Ika-so/pull/156.
+- Correctifs : décision de justificatif/RCCM, retrait de badge, ajout/retrait liste noire, classement de signalement, masquage de commentaire ; mutations et journaux historiques + E09 regroupés dans les transactions métier.
+- Les journaux E09 des décisions d'annonces, mises à la une, sanctions et changements de rôle sont également déplacés dans les transactions ; appels route-level dupliqués et non bloquants retirés.
+- CI HEAD 7890f1fe63bb0f4eceb8bf3d6f52c6f30b74ed9f : 937 tests réussis, 0 échec, 0 ignoré ; npm ci et stamp-sw:check réussis.
+- Limites : tests ciblés de frontière transactionnelle avec base simulée ; scénarios de rollback PostgreSQL jetable et recette navigateur/Android restent à faire.
+- Aucun merge, déploiement, migration réelle, accès/changement Render/Neon/production.
+- Rapport : AI_CONTROL/08_REPORTS/2026-12-04_TASK-025_TRUST_ATOMICITY.md.
+
 # Tâche en cours — TASK-025 / audit des contrôles de services et délégations staff
 
 - Agent : ChatGPT, session du 3 décembre 2026.
