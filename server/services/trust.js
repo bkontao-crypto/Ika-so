@@ -122,7 +122,7 @@ export function createTrust(ctx, accounts, moderationAudit = null) {
     async decideProof(staffId, id, { action, note, agencyName }) {
       await accounts.requireStaff(staffId);
       const initial = await db.query(
-        "select kind from ika_proofs where id = $1",
+        "select p.kind from ika_proofs p where p.id = $1",
         [String(id)],
       );
       if (!initial[0]) throw notFound("Pièce introuvable.");
