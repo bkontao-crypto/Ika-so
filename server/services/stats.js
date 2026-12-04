@@ -641,41 +641,85 @@ export function createStats({ db, accounts, analytics = null, clock = () => new 
     async sendNewsletter(userId, newsletterId) {
       await accounts.requirePermission(userId, "owner.stats");
       if (!sendEmail) throw badRequest("Envoi impossible : aucun fournisseur e-mail n'est configuré (EMAIL_PROVIDER). La newsletter reste en brouillon.");
-      // Réservation : un seul envoi à la fois par newsletter (sent_at posé = en cours ou terminé).
+      // Réservation atomique : un seul processus peut reprendre cette newsletter à la fois.
       const claimed = await db.query(
         "update ika_newsletters set sent_at = now(), last_error = null where id = $1 and status = 'DRAFT' and sent_at is null returning id, subject, content",
         [newsletterId]
       );
       if (!claimed.length) throw badRequest("Newsletter introuvable, déjà envoyée ou envoi en cours.");
       const nl = claimed[0];
-      const release = (message) => db.query("update ika_newsletters set sent_at = null, last_error = $2 where id = $1", [newsletterId, message]);
-      let subscribers;
+      const release = (message) => db.query(
+        "update ika_newsletters set sent_at = null, status = 'DRAFT', last_error = $2 where id = $1",
+        [newsletterId, message]
+      );
+      let sent = 0;
+      let failed = 0;
       try {
-        subscribers = await db.query(
-          "select u.email from ika_newsletter_optin o join ika_users u on u.id = o.user_id where u.email is not null order by o.opted_in_at limit 500"
-        );
+        let subscribers;
+        try {
+          subscribers = await db.query(
+            "select u.id as user_id, u.email from ika_newsletter_optin o join ika_users u on u.id = o.user_id where u.email is not null order by o.opted_in_at limit 500"
+          );
+        } catch (error) {
+          try { await release("Impossible de charger les abonnés consentants ; nouvel essai autorisé."); } catch { /* préserver l'erreur initiale */ }
+          throw error;
+        }
+        if (!subscribers.length) {
+          await release("Aucun abonné consentant.");
+          throw badRequest("Aucun abonné consentant : la newsletter reste en brouillon.");
+        }
+
+        const footer = "\\n\\n—\\nVous recevez ce message car vous avez accepté la newsletter d'" + brand() + ". Pour ne plus la recevoir : Mon compte > Newsletter.";
+        for (const subscriber of subscribers) {
+          const userIdForDelivery = subscriber.user_id;
+          // Un enregistrement SENT est définitif : une reprise ne renvoie jamais ce destinataire.
+          const pending = await db.query(
+            `insert into ika_newsletter_deliveries (newsletter_id, user_id, status, attempts)
+             values ($1, $2, 'PENDING', 1)
+             on conflict (newsletter_id, user_id) do update
+               set status = 'PENDING', attempts = ika_newsletter_deliveries.attempts + 1,
+                   last_error = null, updated_at = now()
+             where ika_newsletter_deliveries.status <> 'SENT'
+             returning status`,
+            [newsletterId, userIdForDelivery]
+          );
+          if (!pending.length) {
+            sent++; // déjà envoyé lors d'une tentative précédente
+            continue;
+          }
+          try {
+            await sendEmail({ to: subscriber.email, subject: nl.subject, text: `${nl.content ?? ""}${footer}` });
+            await db.query(
+              "update ika_newsletter_deliveries set status = 'SENT', sent_at = now(), last_error = null, updated_at = now() where newsletter_id = $1 and user_id = $2",
+              [newsletterId, userIdForDelivery]
+            );
+            sent++;
+          } catch (error) {
+            const reason = String(error?.message ?? "Erreur du fournisseur e-mail").slice(0, 300);
+            await db.query(
+              "update ika_newsletter_deliveries set status = 'FAILED', last_error = $3, updated_at = now() where newsletter_id = $1 and user_id = $2 and status <> 'SENT'",
+              [newsletterId, userIdForDelivery, reason]
+            );
+            failed++;
+          }
+        }
+
+        const finalStatus = failed === 0 ? "SENT" : "DRAFT";
+        const summary = failed === 0 ? null : `${failed} destinataire(s) en échec ; relance possible sans renvoyer ceux déjà servis.`;
+        await db.transaction(async (tx) => {
+          await tx.query(
+            "update ika_newsletters set status = $2, recipients = $3, failed = $4, last_error = $5, sent_at = case when $2 = 'SENT' then sent_at else null end where id = $1",
+            [newsletterId, finalStatus, sent, failed, summary]
+          );
+          await accounts.audit(userId, "NEWSLETTER_SEND", null,
+            `${newsletterId} envoyés=${sent} échecs=${failed} statut=${finalStatus}`, tx);
+        });
+        return { id: newsletterId, status: finalStatus, recipients: sent, failed, retryable: failed > 0 };
       } catch (error) {
-        // Une panne de lecture avant tout envoi ne doit pas laisser la réservation bloquée.
-        try { await release("Impossible de charger les abonnés consentants ; nouvel essai autorisé."); } catch { /* préserver l'erreur initiale */ }
+        // En cas d'erreur technique inattendue, rendre la newsletter reprenable.
+        try { await release("Erreur technique pendant l'envoi ; vérifiez les livraisons avant de relancer."); } catch { /* préserver l'erreur initiale */ }
         throw error;
       }
-      if (!subscribers.length) {
-        await release("Aucun abonné consentant.");
-        throw badRequest("Aucun abonné consentant : la newsletter reste en brouillon.");
-      }
-      const footer = "\n\n—\nVous recevez ce message car vous avez accepté la newsletter d'" + brand() + ". Pour ne plus la recevoir : Mon compte > Newsletter.";
-      let sent = 0; let failed = 0;
-      for (const { email } of subscribers) {
-        try { await sendEmail({ to: email, subject: nl.subject, text: `${nl.content ?? ""}${footer}` }); sent += 1; }
-        catch { failed += 1; }
-      }
-      if (!sent) {
-        await release("Aucun e-mail n'a pu partir (fournisseur en erreur).");
-        throw badRequest("Aucun e-mail n'a pu être envoyé : la newsletter reste en brouillon.");
-      }
-      await db.query("update ika_newsletters set status = 'SENT', recipients = $2, failed = $3 where id = $1", [newsletterId, sent, failed]);
-      await accounts.audit(userId, "NEWSLETTER_SEND", null, `${newsletterId} envoyés=${sent} échecs=${failed}`);
-      return { id: newsletterId, status: "SENT", recipients: sent, failed };
     },
     /** Consentement d'un compte à la newsletter (action de la personne elle-même, pas du personnel). */
     async setNewsletterOptIn(userId, on) {
