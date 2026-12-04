@@ -9,3 +9,12 @@
 - Tests : nouveaux cas ajoutés ; CI du HEAD en cours au dernier contrôle. Les exécutions précédentes ont révélé des défauts de quoting et de fixture Python, corrigés dans les commits suivants ; seul le résultat du HEAD final comptera.
 - Aucun accès Render/Neon/production, aucun secret réel, aucune sauvegarde/restauration réelle, aucune migration, aucun déploiement. Le propriétaire garde la fusion.
 - Prochaine action : contrôler CI du HEAD final, corriger tout échec, puis reprendre l'audit des contrôles de restauration et des flux notifications/newsletters.
+
+
+## Mise à jour du 4 décembre 2026 — TASK-025 / atomicité Trust et modération
+- PR #155 en brouillon : https://github.com/bkontao-crypto/Ika-so/pull/155 ; branche `fix/task-025-trust-moderation-atomic-2026-12-04`.
+- Mutations et audit `ika_audit` regroupés dans une même transaction pour `trust.decideProof`, `revokeBadge`, `blacklistAdd/remove`, `closeAlert`, `dismissCommentReports`, `moderation.dismissReport` et `hideComment`.
+- Vérification des lignes affectées par `RETURNING` ; cibles absentes refusées ; les erreurs d'audit remontent afin que la transaction soit annulée.
+- Tests ciblés ajoutés pour les erreurs d'audit et l'absence de cible. Ils vérifient le passage du client transactionnel et la propagation de l'erreur. Les tests PostgreSQL réels de rollback et de concurrence restent à ajouter.
+- CI pull_request #3357 / run `47357081102` en cours sur HEAD `a64f8acb87902affbe342dd2741ff77bc83c5218` au dernier contrôle ; résultat final à confirmer.
+- Aucun merge, déploiement, accès Render/Neon/production ni migration réelle. Le propriétaire garde la fusion.
