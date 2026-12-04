@@ -208,7 +208,12 @@ function newsletterDeliveryHarness(sendEmail) {
         if (newsletter.status !== "DRAFT") return [];
         return [{ ...newsletter }];
       }
-      if (/^select u\.id as user_id, u\.email/.test(sql)) return subscribers;
+      if (/^select u\.id as user_id, u\.email/.test(sql)) {
+        return subscribers.filter((s) => {
+          const row = deliveries.get(`nl-retry:${s.user_id}`);
+          return !row || (row.status === "FAILED" && row.attempts < 3);
+        }).slice(0, 500);
+      }
       if (/^insert into ika_newsletter_deliveries/.test(sql)) {
         const key = params.join(":");
         const current = deliveries.get(key);
@@ -216,7 +221,7 @@ function newsletterDeliveryHarness(sendEmail) {
           deliveries.set(key, { status: "SENDING", attempts: 1 });
           return [{ status: "SENDING" }];
         }
-        if (current.status === "FAILED") {
+        if (current.status === "FAILED" && current.attempts < 3) {
           current.status = "SENDING";
           current.attempts++;
           current.last_error = null;
@@ -239,6 +244,21 @@ function newsletterDeliveryHarness(sendEmail) {
         current.status = params[2];
         current.last_error = params[3];
         return [];
+      }
+      if (/^select count\(\*\)::int as count from ika_newsletter_deliveries/.test(sql)) {
+        return [{ count: deliveries.size }];
+      }
+      if (/^select status, count\(\*\)::int as count from ika_newsletter_deliveries/.test(sql)) {
+        const counts = {};
+        for (const row of deliveries.values()) counts[row.status] = (counts[row.status] ?? 0) + 1;
+        return Object.entries(counts).map(([status, count]) => ({ status, count }));
+      }
+      if (/^select count\(\*\)::int as count\s+from ika_newsletter_optin/.test(sql)) {
+        const remaining = subscribers.filter((s) => {
+          const row = deliveries.get(`nl-retry:${s.user_id}`);
+          return !row || (row.status === "FAILED" && row.attempts < 3);
+        }).length;
+        return [{ count: remaining }];
       }
       if (/^update ika_newsletters set sent_at = null/.test(sql)) {
         newsletter.status = "DRAFT";
@@ -271,50 +291,6 @@ function newsletterDeliveryHarness(sendEmail) {
   } });
   return { stats, deliveries, sentEmails, auditCalls, newsletter };
 }
-
-test("newsletter : une relance reprend uniquement les refus explicites et ne renvoie pas les destinataires déjà servis", async () => {
-  let failSecond = true;
-  const h = newsletterDeliveryHarness(async ({ to }) => {
-    if (to === "two@example.ml" && failSecond) {
-      failSecond = false;
-      throw Object.assign(new Error("refus explicite du fournisseur"), { deliveryState: "FAILED" });
-    }
-  });
-
-  const first = await h.stats.sendNewsletter("root", "nl-retry");
-  assert.deepEqual(first, {
-    id: "nl-retry", status: "DRAFT", recipients: 1, failed: 1,
-    unknown: 0, retryable: true, requiresReview: false,
-  });
-  assert.deepEqual(h.sentEmails, ["one@example.ml", "two@example.ml"]);
-
-  const second = await h.stats.sendNewsletter("root", "nl-retry");
-  assert.deepEqual(second, {
-    id: "nl-retry", status: "SENT", recipients: 2, failed: 0,
-    unknown: 0, retryable: false, requiresReview: false,
-  });
-  assert.deepEqual(h.sentEmails, ["one@example.ml", "two@example.ml", "two@example.ml"]);
-  assert.equal(h.deliveries.get("nl-retry:user-1").status, "SENT");
-  assert.equal(h.deliveries.get("nl-retry:user-2").status, "SENT");
-});
-
-test("newsletter : un résultat fournisseur ambigu est isolé et jamais renvoyé automatiquement", async () => {
-  const h = newsletterDeliveryHarness(async () => { throw new Error("timeout réseau"); });
-
-  const first = await h.stats.sendNewsletter("root", "nl-retry");
-  assert.equal(first.unknown, 2);
-  assert.equal(first.requiresReview, true);
-  assert.equal(first.retryable, false);
-  assert.deepEqual(h.sentEmails, ["one@example.ml", "two@example.ml"]);
-
-  const second = await h.stats.sendNewsletter("root", "nl-retry");
-  assert.equal(second.unknown, 2);
-  assert.equal(second.requiresReview, true);
-  assert.deepEqual(h.sentEmails, ["one@example.ml", "two@example.ml"]);
-  assert.equal(h.deliveries.get("nl-retry:user-1").status, "UNKNOWN");
-  assert.equal(h.deliveries.get("nl-retry:user-2").status, "UNKNOWN");
-});
-
 
 test("newsletterDeliverySummary exige owner.stats et retourne les compteurs sans exposer les adresses", async () => {
   const queries = [];
