@@ -3,23 +3,25 @@ import assert from "node:assert/strict";
 import { createTrust } from "../server/services/trust.js";
 import { createModeration } from "../server/services/moderation.js";
 
-function harness({ failModerationAudit = false, missingTarget = false } = {}) {
+function harness({ failModerationAudit = false, missingTarget = false, proofKind = "DOCUMENT_FONCIER" } = {}) {
   const outside = [];
   const inside = [];
   let transactions = 0;
   const query = async (sql, params = []) => {
     outside.push({ sql, params });
     if (sql.includes("select p.id, p.owner_id, p.listing_id, p.kind from ika_proofs")) {
-      return [{ id: "pf1", owner_id: "owner1", listing_id: "listing1", kind: "DOCUMENT_FONCIER" }];
+      return [{ id: "pf1", owner_id: "owner1", listing_id: "listing1", kind: proofKind }];
     }
     return [];
   };
   const txQuery = async (sql, params = []) => {
     inside.push({ sql, params });
-    if (sql.includes("select p.id, p.owner_id, p.listing_id, p.kind, p.status")) return [{ id: "pf1", owner_id: "owner1", listing_id: "listing1", kind: "DOCUMENT_FONCIER", status: "PENDING", declared_document: "Titre Foncier" }];
+    if (sql.includes("select p.id, p.owner_id, p.listing_id, p.kind, p.status")) return [{ id: "pf1", owner_id: "owner1", listing_id: "listing1", kind: proofKind, status: "PENDING", declared_document: "Titre Foncier" }];
     if (sql.includes("update ika_proofs")) return missingTarget ? [] : [{ id: "pf1" }];
     if (sql.includes("update ika_listings set document_verified_at")) return missingTarget ? [] : [{ id: "listing1" }];
     if (sql.includes("update ika_listings set document_verified_at = null")) return missingTarget ? [] : [{ id: "listing1" }];
+    if (sql.includes("select user_id from ika_profiles where user_id = $1 for update")) return [{ user_id: "owner1" }];
+    if (sql.includes("select id from ika_proofs where owner_id")) return [{ id: "pf1" }];
     if (sql.includes("update ika_profiles set agency_verified_at")) return missingTarget ? [] : [{ user_id: "owner1" }];
     if (sql.includes("insert into ika_blacklist")) return [{ id: "bl1" }];
     if (sql.includes("select id from ika_users")) return [{ id: "user2" }];
