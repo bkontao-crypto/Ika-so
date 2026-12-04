@@ -138,6 +138,7 @@ export function createModeration(ctx, accounts, engagement, moderationAudit = nu
             [id, userId, result[0].status],
           );
           await accounts.audit(userId, "APPROVE", id, result[0].status === "SCHEDULED" ? "programmée" : "", tx);
+          if (moderationAudit) await moderationAudit.log(userId, { action: "listing_approve", targetType: "listing", targetId: id, details: { reason: reason ?? "" } }, tx);
           return result;
         });
         if (!updated[0]) throw conflict("Annonce déjà traitée.");
@@ -164,6 +165,7 @@ export function createModeration(ctx, accounts, engagement, moderationAudit = nu
           [id, userId],
         );
         await accounts.audit(userId, "REJECT", id, reason, tx);
+        if (moderationAudit) await moderationAudit.log(userId, { action: "listing_reject", targetType: "listing", targetId: id, details: { reason } }, tx);
         return result;
       });
       const owner = await db.query("select owner_id, title from ika_listings where id = $1", [id]);
@@ -226,11 +228,13 @@ export function createModeration(ctx, accounts, engagement, moderationAudit = nu
           asBadRequest(() => assertFeaturedCap(Number(others[0]?.n ?? 0), max));
           await tx.query("update ika_listings set featured_until = now() + make_interval(days => $2::int), updated_at = now() where id = $1", [id, featuredDays]);
           await accounts.audit(userId, "FEATURE", id, "", tx);
+          if (moderationAudit) await moderationAudit.log(userId, { action: "listing_feature", targetType: "listing", targetId: id }, tx);
         });
       } else {
         await db.transaction(async (tx) => {
           await tx.query("update ika_listings set featured_until = null, updated_at = now() where id = $1", [id]);
           await accounts.audit(userId, "UNFEATURE", id, "", tx);
+          if (moderationAudit) await moderationAudit.log(userId, { action: "listing_unfeature", targetType: "listing", targetId: id }, tx);
         });
       }
       return { ok: true };
@@ -297,6 +301,7 @@ export function createModeration(ctx, accounts, engagement, moderationAudit = nu
           );
         }
         await accounts.audit(userId, "SANCTION", null, `${status} ${targetId} ${reason}${until ? ` jusqu'au ${until.toISOString().slice(0, 10)}` : status === "ACTIVE" ? "" : " (sans date de fin)"}`, tx);
+        if (moderationAudit) await moderationAudit.log(userId, { action: "account_status", targetType: "user", targetId, details: { status, reason, until: until?.toISOString() ?? null } }, tx);
       });
       return { ok: true };
     },
@@ -346,6 +351,7 @@ export function createModeration(ctx, accounts, engagement, moderationAudit = nu
         const left = await tx.query("select count(*)::int as n from ika_profiles where staff_role = 'SUPERADMIN' and account_status = 'ACTIVE' and superadmin_slot in ('PRINCIPAL', 'SECONDARY')");
         if (Number(left[0]?.n ?? 0) < 1) throw badRequest("Il doit rester au moins un titulaire actif d’un emplacement Superadmin.");
         await accounts.audit(userId, "STAFF_ROLE", null, `${role} ${targetId}`, tx);
+        if (moderationAudit) await moderationAudit.log(userId, { action: "account_role", targetType: "user", targetId, details: { role } }, tx);
       });
       return { ok: true };
     },
