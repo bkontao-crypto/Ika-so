@@ -141,3 +141,27 @@ test("TASK-025 moderation.hideComment : masquage et audits atomiques", async () 
   assert.ok(h.inside.some((q) => q.sql.includes("insert into ika_audit")));
   assert.ok(h.inside.some((q) => q.sql.includes("insert into ika_moderation_audit")));
 });
+
+test("TASK-025 trust.decideProof : le contrôle RCCM verrouille le profil avant de vérifier le dernier dépôt", async () => {
+  const h = harness({ proofKind: "AGENCE" });
+  const trust = createTrust({ db: h.db }, h.accounts, h.moderationAudit);
+  const out = await trust.decideProof("staff1", "pf1", { action: "ACCEPT", note: "RCCM vérifié", agencyName: "Agence test" });
+  assert.equal(out.ok, true);
+  const profileLock = h.inside.findIndex((q) => q.sql.includes("select user_id from ika_profiles where user_id = $1 for update"));
+  const latestCheck = h.inside.findIndex((q) => q.sql.includes("select id from ika_proofs where owner_id"));
+  assert.ok(profileLock >= 0 && latestCheck > profileLock, "le profil est verrouillé avant le contrôle du RCCM le plus récent");
+});
+test("TASK-025 moderation.dismissReport : une panne du journal E09 fait échouer la transaction", async () => {
+  const h = harness({ failModerationAudit: true });
+  const moderation = createModeration({ db: h.db }, h.accounts, {}, h.moderationAudit);
+  await assert.rejects(moderation.dismissReport("staff1", "report1"), /audit E09 indisponible/);
+  assert.equal(h.transactions, 1);
+  assert.ok(h.inside.some((q) => q.sql.includes("update ika_reports")));
+});
+test("TASK-025 moderation.hideComment : une panne du journal E09 fait échouer la transaction", async () => {
+  const h = harness({ failModerationAudit: true });
+  const moderation = createModeration({ db: h.db }, h.accounts, {}, h.moderationAudit);
+  await assert.rejects(moderation.hideComment("staff1", "comment1"), /audit E09 indisponible/);
+  assert.equal(h.transactions, 1);
+  assert.ok(h.inside.some((q) => q.sql.includes("update ika_comments")));
+});
