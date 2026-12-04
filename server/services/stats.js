@@ -654,6 +654,7 @@ export function createStats({ db, accounts, analytics = null, clock = () => new 
       );
       let sent = 0;
       let failed = 0;
+      let unknown = 0;
       try {
         let subscribers;
         try {
@@ -669,55 +670,69 @@ export function createStats({ db, accounts, analytics = null, clock = () => new 
           throw badRequest("Aucun abonné consentant : la newsletter reste en brouillon.");
         }
 
-        const footer = "\\n\\n—\\nVous recevez ce message car vous avez accepté la newsletter d'" + brand() + ". Pour ne plus la recevoir : Mon compte > Newsletter.";
+        const footer = "\n\n—\nVous recevez ce message car vous avez accepté la newsletter d'" + brand() + ". Pour ne plus la recevoir : Mon compte > Newsletter.";
         for (const subscriber of subscribers) {
-          const userIdForDelivery = subscriber.user_id;
-          // Un enregistrement SENT est définitif : une reprise ne renvoie jamais ce destinataire.
+          const deliveryUserId = subscriber.user_id;
+          // Seuls les refus explicites (FAILED) sont retentés. SENDING/UNKNOWN restent bloqués
+          // pour éviter un doublon si le fournisseur a accepté le message avant une coupure réseau.
           const pending = await db.query(
             `insert into ika_newsletter_deliveries (newsletter_id, user_id, status, attempts)
-             values ($1, $2, 'PENDING', 1)
+             values ($1, $2, 'SENDING', 1)
              on conflict (newsletter_id, user_id) do update
-               set status = 'PENDING', attempts = ika_newsletter_deliveries.attempts + 1,
+               set status = 'SENDING', attempts = ika_newsletter_deliveries.attempts + 1,
                    last_error = null, updated_at = now()
-             where ika_newsletter_deliveries.status <> 'SENT'
+             where ika_newsletter_deliveries.status = 'FAILED'
              returning status`,
-            [newsletterId, userIdForDelivery]
+            [newsletterId, deliveryUserId]
           );
           if (!pending.length) {
-            sent++; // déjà envoyé lors d'une tentative précédente
+            const existing = await db.query(
+              "select status from ika_newsletter_deliveries where newsletter_id = $1 and user_id = $2",
+              [newsletterId, deliveryUserId]
+            );
+            if (existing[0]?.status === "SENT") sent++;
+            else unknown++;
             continue;
           }
+
           try {
             await sendEmail({ to: subscriber.email, subject: nl.subject, text: `${nl.content ?? ""}${footer}` });
-            await db.query(
-              "update ika_newsletter_deliveries set status = 'SENT', sent_at = now(), last_error = null, updated_at = now() where newsletter_id = $1 and user_id = $2",
-              [newsletterId, userIdForDelivery]
-            );
-            sent++;
           } catch (error) {
-            const reason = String(error?.message ?? "Erreur du fournisseur e-mail").slice(0, 300);
+            const reason = String(error?.message ?? "Résultat de livraison incertain").slice(0, 300);
+            const state = error?.deliveryState === "FAILED" ? "FAILED" : "UNKNOWN";
             await db.query(
-              "update ika_newsletter_deliveries set status = 'FAILED', last_error = $3, updated_at = now() where newsletter_id = $1 and user_id = $2 and status <> 'SENT'",
-              [newsletterId, userIdForDelivery, reason]
+              "update ika_newsletter_deliveries set status = $3, last_error = $4, updated_at = now() where newsletter_id = $1 and user_id = $2",
+              [newsletterId, deliveryUserId, state, reason]
             );
-            failed++;
+            if (state === "FAILED") failed++;
+            else unknown++;
+            continue;
           }
+
+          // Si cette écriture échoue après acceptation du fournisseur, le statut reste SENDING.
+          // Une reprise le classe UNKNOWN au lieu de renvoyer potentiellement le même message.
+          await db.query(
+            "update ika_newsletter_deliveries set status = 'SENT', sent_at = now(), last_error = null, updated_at = now() where newsletter_id = $1 and user_id = $2",
+            [newsletterId, deliveryUserId]
+          );
+          sent++;
         }
 
-        const finalStatus = failed === 0 ? "SENT" : "DRAFT";
-        const summary = failed === 0 ? null : `${failed} destinataire(s) en échec ; relance possible sans renvoyer ceux déjà servis.`;
+        const finalStatus = failed === 0 && unknown === 0 ? "SENT" : "DRAFT";
+        const unresolved = failed + unknown;
+        const summary = unresolved === 0 ? null :
+          `${failed} refus explicites retentables ; ${unknown} résultat(s) incertain(s) à vérifier avant toute relance.`;
         await db.transaction(async (tx) => {
           await tx.query(
             "update ika_newsletters set status = $2, recipients = $3, failed = $4, last_error = $5, sent_at = case when $2 = 'SENT' then sent_at else null end where id = $1",
-            [newsletterId, finalStatus, sent, failed, summary]
+            [newsletterId, finalStatus, sent, unresolved, summary]
           );
           await accounts.audit(userId, "NEWSLETTER_SEND", null,
-            `${newsletterId} envoyés=${sent} échecs=${failed} statut=${finalStatus}`, tx);
+            `${newsletterId} envoyés=${sent} refus=${failed} incertains=${unknown} statut=${finalStatus}`, tx);
         });
-        return { id: newsletterId, status: finalStatus, recipients: sent, failed, retryable: failed > 0 };
+        return { id: newsletterId, status: finalStatus, recipients: sent, failed, unknown, retryable: failed > 0, requiresReview: unknown > 0 };
       } catch (error) {
-        // En cas d'erreur technique inattendue, rendre la newsletter reprenable.
-        try { await release("Erreur technique pendant l'envoi ; vérifiez les livraisons avant de relancer."); } catch { /* préserver l'erreur initiale */ }
+        try { await release("Erreur technique pendant l'envoi ; les livraisons SENDING doivent être vérifiées avant relance."); } catch { /* préserver l'erreur initiale */ }
         throw error;
       }
     },
