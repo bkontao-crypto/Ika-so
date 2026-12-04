@@ -3,14 +3,15 @@
 Date : 4 décembre 2026
 
 ## Objet
-Corriger le constat P1 de l'audit des journaux : la table `ika_moderation_audit` était décrite comme append-only, mais la migration 061 ne protégeait pas la table contre UPDATE, DELETE ou TRUNCATE.
+Corriger le constat P1 de l'audit des journaux : la table `ika_moderation_audit` était décrite comme append-only, mais la migration 121 ne protégeait pas la table contre UPDATE, DELETE ou TRUNCATE.
 
 ## Correctif préparé
-- Nouvelle migration additive : `migrations/061_z_moderation_audit_append_only.sql`.
+- Nouvelle migration additive : `migrations/121_moderation_audit_append_only.sql`.
 - Fonction PostgreSQL `ika_moderation_audit_guard()` qui refuse toute mutation destructive ou modification en levant une exception.
 - Trigger ligne : bloque UPDATE et DELETE.
 - Trigger instruction : bloque TRUNCATE.
 - Les INSERT restent autorisés.
+- Retour arrière : `scripts/rollback/121_moderation_audit_append_only_down.sql` retire les deux triggers et la fonction, puis efface la ligne `_migrations` dans une transaction.
 - Aucun mécanisme de purge n'est ajouté : aucune exception d'effacement n'est prévue pour E09 dans ce lot.
 
 ## Tests ajoutés
