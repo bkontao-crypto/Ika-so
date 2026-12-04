@@ -218,3 +218,13 @@ Base historique : `main`
 - Tests ajoutés : alias DNS, DNS indisponible, absence d'URL/PG* dans les processus Python, `pg_dump` avec identifiants et `pg_restore --list` sans mot de passe. README et Important synchronisés, y compris l'exemple `RESTORE_TEST_PRODUCTION_URL`.
 - CI du dernier HEAD : en cours au dernier contrôle ; attendre le résultat final avant toute validation.
 - Aucun accès Render/Neon/production, aucun secret réel, aucune sauvegarde/restauration réelle, aucune migration ni aucun déploiement. EXEC-001 reste limité aux corrections réversibles et tests sur branche dédiée ; fusion réservée au propriétaire.
+
+
+## TASK-025 — Portefeuille prépayé des notifications (04/12/2026)
+- Décision du propriétaire : facturation par envoi externe réussi, portefeuille prépayé FCFA, tarifs EMAIL/SMS/WHATSAPP configurables par le Superadmin ; notifications internes et sécurité essentielle gratuites.
+- Branche dédiée : `feat/task-025-notification-wallet-prepaid-2026-12-04` ; PR #164 en brouillon : https://github.com/bkontao-crypto/Ika-so/pull/164.
+- Migration additive 123, service portefeuille, réservation/débit après succès, recharge par paiement existant + webhook signé, routes personnelles et Superadmin, solde/prix/historique et formulaire de recharge dans Profil.
+- Tarifs initialement à zéro et désactivés ; aucun envoi payant avant configuration du Superadmin. Aucun paiement ni envoi réel ; aucune migration production, aucun accès Render/Neon, aucun merge ni déploiement.
+- Tests ajoutés : échec fournisseur, solde insuffisant, débit après succès, désactivation sans crédit, indépendance des canaux, migration et garde des routes staff. Inventaire mis à jour : 219 endpoints staff runtime / 218 déclarations statiques ; 119 gardes explicites / 99 contrôles délégués au service.
+- CI du HEAD final à vérifier ; recette navigateur, exercice PostgreSQL isolé et écran Superadmin de réglage des tarifs restent ouverts.
+- Rapport : `AI_CONTROL/08_REPORTS/2026-12-04_TASK-025_NOTIFICATION_WALLET.md` ; cahier de tâche : `AI_CONTROL/03_TASKS/TASK-025_NOTIFICATION_WALLET.md`.
