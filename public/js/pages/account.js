@@ -246,6 +246,7 @@ export async function accountSettings(refresh = () => {}, { embedded = false } =
         h("strong", null, "Portefeuille de notifications"),
         h("p", { class: "title" }, Number(prefs.wallet.availableXof || 0).toLocaleString("fr-FR") + " FCFA disponibles"),
         h("p", { class: "small muted" }, (prefs.wallet.prices || []).map((p) => p.channel.toUpperCase() + " : " + (p.enabled ? Number(p.priceXof).toLocaleString("fr-FR") + " FCFA / envoi" : "indisponible")).join(" · ")),
+        (prefs.wallet.history || []).length ? h("ul", { class: "small muted" }, prefs.wallet.history.slice(0, 5).map((entry) => h("li", null, entry.description + " — " + (entry.amountXof > 0 ? "+" : "") + Number(entry.amountXof).toLocaleString("fr-FR") + " FCFA"))) : null,
         h("form", { class: "row wrap", onSubmit: async (e) => {
           e.preventDefault();
           const amountXof = Number(new FormData(e.target).get("amountXof"));
