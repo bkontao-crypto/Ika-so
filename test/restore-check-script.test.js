@@ -183,8 +183,8 @@ test("restore-check.sh restaure dans une base temporaire et affiche les volumes 
     assert.match(calls, /age PGPASSWORD=$/m);
     assert.match(calls, /sha256sum PGPASSWORD=$/m);
     assert.match(calls, /pg_restore args=--list .*PGPASSWORD= PGHOSTADDR=$/m);
+    assert.match(calls, /pg_restore args=--exit-on-error .*PGPASSWORD=test-password PGHOSTADDR=192\\.0\\.2\\.10$/m);
     assert.match(calls, /psql args=.*PGHOSTADDR=192\\.0\\.2\\.10/m);
-    assert.match(calls, /pg_restore args=--list .*PGPASSWORD= PGHOSTADDR=$/m);
     const processAudit = readFileSync(f.processAudit, "utf8");
     assert.match(processAudit, /python3 RESTORE_TEST_ADMIN_URL= RESTORE_TEST_PRODUCTION_URL= PGHOST= PGPASSWORD=$/m);
   } finally { rmSync(f.root, { recursive: true, force: true }); }
