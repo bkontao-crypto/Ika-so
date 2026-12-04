@@ -1,8 +1,8 @@
 ## Mise à jour — 04/12/2026 — TASK-025 / E09 append-only
 - Branche : `fix/task-025-e09-append-only-2026-12-04` (base `main`).
-- Correctif préparé : migration additive `migrations/061_z_moderation_audit_append_only.sql` ; UPDATE/DELETE/TRUNCATE refusés sur `ika_moderation_audit`, INSERT autorisé.
+- Correctif préparé : migration additive `migrations/121_moderation_audit_append_only.sql` ; UPDATE/DELETE/TRUNCATE refusés sur `ika_moderation_audit`, INSERT autorisé.
 - Test PostgreSQL ajouté : `test/moderation-audit-append-only-pg.test.js` ; contrôle des triggers réels et de la fonction sur table temporaire, avec garde `DATABASE_URL_TEST` (nom de base contenant « test »).
-- CI de cette branche : à lancer/valider après ouverture de la PR.
+- CI du HEAD initial `f5a4284e2d397a1e161b05e6009ef79e8f5456c5` : échec de `npm test` sur deux garde-fous du dépôt, car le fichier portait à tort le numéro 061 déjà utilisé et ne disposait pas de rollback. Correction : migration renumérotée 121 et rollback `scripts/rollback/121_moderation_audit_append_only_down.sql` ajouté ; attendre la CI du nouveau HEAD.
 - Aucune fusion, aucun déploiement, aucune migration Render/Neon/production.
 - Rapport : `AI_CONTROL/08_REPORTS/2026-12-04_TASK-025_E09_APPEND_ONLY.md`.
 - Suite prévue : atomicité des opérations Trust et modération, sur une branche dédiée.
