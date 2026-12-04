@@ -1548,14 +1548,12 @@ router.get("/staff/owner/places", async (req, res) => { res.setHeader("Cache-Con
   router.post("/staff/reports/:id/dismiss", async (req, res) => {
     const staffId = await requireOwnerGate(req, "moderation");
     const out = await moderation.dismissReport(staffId, id(req));
-    await moderationAudit.log(staffId, { action: "report_dismiss", targetType: "report", targetId: id(req) }).catch(() => {});
     res.json(out);
   });
   router.post("/staff/comments/:id/hide", async (req, res) => {
     const staffId = await requireOwnerGate(req, "moderation");
     const out = await moderation.hideComment(staffId, id(req));
     track(req, "comment_deleted", { userId: staffId, listingId: out.listingId });
-    await moderationAudit.log(staffId, { action: "comment_hide", targetType: "comment", targetId: id(req), details: { listingId: out.listingId } }).catch(() => {});
     res.json({ ok: true });
   });
   router.post("/staff/accounts/:id/status", async (req, res) => {
@@ -1588,12 +1586,6 @@ router.get("/staff/owner/places", async (req, res) => { res.setHeader("Cache-Con
     const note = clean(req.body?.note, 500);
     const out = await trust.decideProof(staffId, id(req), { action, note, agencyName: clean(req.body?.agencyName, 120) });
     if (action === "ACCEPT") track(req, "verification_completed", { userId: out.ownerId, listingId: out.listingId });
-    await moderationAudit.log(staffId, {
-      action: action === "ACCEPT" ? "badge_grant" : "badge_reject",
-      targetType: out.listingId ? "listing" : "user",
-      targetId: out.listingId || out.ownerId || null,
-      details: { proofId: id(req), action, note, ownerId: out.ownerId, listingId: out.listingId }
-    }).catch(() => {});
     res.json({ ok: true });
   });
   router.post("/staff/badges/revoke", async (req, res) => {
@@ -1602,12 +1594,6 @@ router.get("/staff/owner/places", async (req, res) => { res.setHeader("Cache-Con
     const userId = clean(req.body?.userId, 80);
     const reason = clean(req.body?.reason, 500);
     const out = await trust.revokeBadge(staffId, { listingId, userId, reason });
-    await moderationAudit.log(staffId, {
-      action: "badge_revoke",
-      targetType: listingId ? "listing" : "user",
-      targetId: listingId || userId || null,
-      details: { listingId, userId, reason }
-    }).catch(() => {});
     res.json(out);
   });
   router.post("/staff/alerts/:id/close", async (req, res) => res.json(await trust.closeAlert(await requireOwnerGate(req, "moderation"), id(req))));
