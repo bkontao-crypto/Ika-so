@@ -1460,6 +1460,7 @@ router.get("/staff/owner/places", async (req, res) => { res.setHeader("Cache-Con
   });
   router.get("/me/newsletter", async (req, res) => res.json(await stats.newsletterOptIn(requireUser(req))));
   router.put("/me/newsletter", async (req, res) => res.json(await stats.setNewsletterOptIn(requireUser(req), req.body?.subscribed === true)));
+  router.get("/me/newsletter/history", async (req, res) => res.json(await stats.newsletterConsentHistory(requireUser(req))));
   router.get("/me/complaints", async (req, res) => res.json(await stats.myComplaints(requireUser(req))));
   router.post("/me/complaints", async (req, res) => res.status(201).json(await stats.createMyComplaint(requireUser(req), req.body ?? {})));
   router.get("/me/complaints/:id", async (req, res) => res.json(await stats.myComplaintDetail(requireUser(req), id(req))));
