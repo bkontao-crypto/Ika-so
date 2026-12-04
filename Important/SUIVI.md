@@ -1,3 +1,12 @@
+## Mise à jour — 04/12/2026 — TASK-025 / E09 append-only
+- Branche : `fix/task-025-e09-append-only-2026-12-04` (base `main`).
+- Correctif préparé : migration additive `migrations/061_z_moderation_audit_append_only.sql` ; UPDATE/DELETE/TRUNCATE refusés sur `ika_moderation_audit`, INSERT autorisé.
+- Test PostgreSQL ajouté : `test/moderation-audit-append-only-pg.test.js` ; contrôle des triggers réels et de la fonction sur table temporaire, avec garde `DATABASE_URL_TEST` (nom de base contenant « test »).
+- CI de cette branche : à lancer/valider après ouverture de la PR.
+- Aucune fusion, aucun déploiement, aucune migration Render/Neon/production.
+- Rapport : `AI_CONTROL/08_REPORTS/2026-12-04_TASK-025_E09_APPEND_ONLY.md`.
+- Suite prévue : atomicité des opérations Trust et modération, sur une branche dédiée.
+
 # Suivi principal IKA SÔ
 
 ## Mise à jour du 3 décembre 2026 — TASK-025 / audit des services staff
