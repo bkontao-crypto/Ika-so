@@ -18,7 +18,7 @@ export function publicView(main) {
   return out;
 }
 
-export function createSuperadminSettings({ db }) {
+export function createSuperadminSettings({ db }, moderationAudit = null) {
   return {
     publicView,
     async get(key) {
@@ -37,17 +37,27 @@ export function createSuperadminSettings({ db }) {
     },
 
     async set(actorId, key, value) {
-      const rows = await db.query(
-        `insert into ika_superadmin_settings (key, value, updated_by)
-         values ($1, $2, $3)
-         on conflict (key) do update
-           set value = excluded.value,
-               updated_at = now(),
-               updated_by = excluded.updated_by
-         returning key, value, updated_at`,
-        [key, JSON.stringify(value), actorId]
-      );
-      return rows[0];
+      return db.transaction(async (tx) => {
+        const rows = await tx.query(
+          `insert into ika_superadmin_settings (key, value, updated_by)
+           values ($1, $2, $3)
+           on conflict (key) do update
+             set value = excluded.value,
+                 updated_at = now(),
+                 updated_by = excluded.updated_by
+           returning key, value, updated_at`,
+          [key, JSON.stringify(value), actorId]
+        );
+        if (moderationAudit?.log) {
+          await moderationAudit.log(actorId, {
+            action: "superadmin_settings_update",
+            targetType: "settings",
+            targetId: null,
+            details: { key, value },
+          }, tx);
+        }
+        return rows[0];
+      });
     },
   };
 }
