@@ -2358,3 +2358,12 @@ Branche : `feat/owner-center-unifie` (depuis `main` 9d85141). Non fusionnée. D�
 - CI du HEAD `26d58d12108d3db9b2be648c5ce81762975e5425` : run #3152 — 919 réussis, 0 échec, 0 ignoré ; `npm ci` et `stamp-sw:check` réussis.
 - Services examinés dans ce lot : geo, advertiser-center, reviews, alerts, site-header, home-forms, homepage-settings, owner-delegations, permission-grants et rule-exceptions.
 - La matrice exhaustive des 96 déclarations de routes à garde service et les tests HTTP par rôle pour les 216 endpoints restent en cours. Aucune action de production.
+
+
+## Mise à jour du 4 décembre 2026 — TASK-025 / atomicité Trust et modération
+- PR #155 en brouillon : https://github.com/bkontao-crypto/Ika-so/pull/155 ; branche `fix/task-025-trust-moderation-atomic-2026-12-04`.
+- Mutations et audit `ika_audit` regroupés dans une même transaction pour `trust.decideProof`, `revokeBadge`, `blacklistAdd/remove`, `closeAlert`, `dismissCommentReports`, `moderation.dismissReport` et `hideComment`.
+- Vérification des lignes affectées par `RETURNING` ; cibles absentes refusées ; les erreurs d'audit remontent afin que la transaction soit annulée.
+- Tests ciblés ajoutés pour les erreurs d'audit et l'absence de cible. Ils vérifient le passage du client transactionnel et la propagation de l'erreur. Les tests PostgreSQL réels de rollback et de concurrence restent à ajouter.
+- CI pull_request #3357 / run `47357081102` en cours sur HEAD `a64f8acb87902affbe342dd2741ff77bc83c5218` au dernier contrôle ; résultat final à confirmer.
+- Aucun merge, déploiement, accès Render/Neon/production ni migration réelle. Le propriétaire garde la fusion.
