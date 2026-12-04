@@ -1,9 +1,9 @@
 // Service journal d'audit de modération (E09)
 export function createModerationAudit({ db }) {
   return {
-    async log(actorId, { action, targetType, targetId = null, details = null }) {
+    async log(actorId, { action, targetType, targetId = null, details = null }, queryable = db) {
       if (!actorId || !action || !targetType) return null;
-      const rows = await db.query(
+      const rows = await queryable.query(
         `insert into ika_moderation_audit (actor_id, action, target_type, target_id, details)
          values ($1, $2, $3, $4, $5)
          returning id, created_at`,
