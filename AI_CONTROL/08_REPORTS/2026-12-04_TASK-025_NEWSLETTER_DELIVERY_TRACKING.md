@@ -16,6 +16,7 @@ L'envoi précédent parcourait les abonnés sans enregistrer le résultat par pe
 - Un refus explicite HTTP 4xx du fournisseur devient `FAILED` et peut être retenté.
 - Un statut `SENDING` ou un résultat réseau/HTTP 5xx ambigu devient `UNKNOWN` ou reste en cours ; il n'est pas relancé automatiquement afin d'éviter un doublon si le fournisseur a accepté le message.
 - Les newsletters partiellement terminées restent en brouillon, avec bilan et audit transactionnel.
+- Route protégée `GET /staff/owner/newsletters/:id/deliveries` : expose uniquement les compteurs `SENDING`, `SENT`, `FAILED`, `UNKNOWN`, après contrôle `owner.stats` ; aucune adresse n'est exposée.
 - Le verrou d'envoi abandonné est récupérable après deux heures ; les destinataires encore `SENDING` seront classés comme incertains, pas renvoyés.
 - Les erreurs de lecture des abonnés libèrent le verrou (changement repris de la PR #158).
 - Script de retour arrière fourni : `scripts/rollback/121_newsletter_delivery_tracking_down.sql`.
@@ -25,6 +26,7 @@ L'envoi précédent parcourait les abonnés sans enregistrer le résultat par pe
 - Refus explicite sur un destinataire, succès sur l'autre, puis relance : seul le destinataire refusé est renvoyé.
 - Erreur réseau ambiguë : destinataires placés en `UNKNOWN`, aucune relance automatique.
 - Classification fournisseur : HTTP 4xx = `FAILED`, HTTP 5xx = `UNKNOWN`, coupure réseau = état ambigu.
+- Résumé des livraisons : autorisation, 404 si newsletter absente, compteurs sans divulgation des e-mails.
 
 ## Limites importantes
 
