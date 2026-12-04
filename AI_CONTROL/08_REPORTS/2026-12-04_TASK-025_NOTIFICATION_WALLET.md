@@ -25,10 +25,10 @@ Le socle serveur et la recharge par le fournisseur de paiement existant ont ét�
 - `server/services/payments.js`
 - `server/services/index.js`
 - `server/index.js`
-- `server/routes/index.js`
+- `server/routes/index.js`\n- `public/js/owner/v-notification-billing.js` et `public/js/owner/main.js`
 - `public/js/pages/account.js`
 - `public/sw.js`
-- `test/notification-wallet.test.js`
+- `test/notification-wallet.test.js` : tests du solde, des réservations, des préférences, de l’isolation des canaux et du journal.\n- `test/notification-wallet-payment.test.js` : checkout de recharge et crédit uniquement après webhook signé.
 - `public/js/owner/v-notification-billing.js` et `public/js/owner/main.js` : écran Superadmin de gestion des tarifs et des crédits exceptionnels.
 - `test/staff-routes-guard.test.js`
 
