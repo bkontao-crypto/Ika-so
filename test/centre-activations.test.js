@@ -65,6 +65,7 @@ test("Centre des activations : droits, lecture sans écriture, effets, garde-fou
     assert.deepEqual(first.elsewhereControls.map((x) => x.key).sort(),
       ["crm", "premium", "discover", "videoLinks", "alerts", "advertiserApplication", "onlinePayment", "starBadge", "whatsappDecision", "securityLog", "preferences"].sort());
     assert.equal(first.families.length, 6);
+    assert.equal(find(first, "comments").state, "unverified");
     assert.ok(first.elsewhereControls.every((x) => x.screen));
 
     // Garde-fous : demande invalide, clé inconnue, allumage sans configuration.
@@ -114,7 +115,8 @@ test("Centre des activations : droits, lecture sans écriture, effets, garde-fou
     const other = await start({ ANALYTICS_ENABLED: "false", PAYMENT_PROVIDER: "fake", PAYMENT_WEBHOOK_SECRET: "secret-a-ne-pas-montrer" });
     const seen = (await other(boss, "/staff/owner/activations")).body;
     assert.equal(find(seen, "analytics").enabled, false);
-    assert.match(find(seen, "analytics").blocked, /ANALYTICS_ENABLED/);\n    assert.equal(find(seen, "analytics").state, "configuration_required");
+    assert.match(find(seen, "analytics").blocked, /ANALYTICS_ENABLED/);
+    assert.equal(find(seen, "analytics").state, "configuration_required");\n    assert.equal(find(seen, "analytics").state, "configuration_required");
     assert.equal((await flip("analytics", true, other)).status, 409);
     assert.equal((await flip("onlinePayment", true, other)).status, 403);
     assert.ok(!JSON.stringify(seen).includes("secret-a-ne-pas-montrer"));
