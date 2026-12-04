@@ -1,3 +1,10 @@
+## Mise à jour — 04/12/2026 — TASK-025 / atomicité Trust et modération
+- PR #156 en brouillon : https://github.com/bkontao-crypto/Ika-so/pull/156.
+- Correctifs transactionnels : décision de justificatif/RCCM, retrait de badge, liste noire, signalements/commentaires ; journaux historiques et E09 intégrés à la même transaction. Journaux E09 des annonces, mises à la une, sanctions et rôles déplacés dans les services.
+- CI HEAD 7890f1fe63bb0f4eceb8bf3d6f52c6f30b74ed9f : 937 réussis, 0 échec, 0 ignoré.
+- Reste : scénarios de rollback PostgreSQL jetable, audit des autres opérations Trust et décision sur la source de vérité de ika_admin_audit. Aucun merge, déploiement ou accès production.
+- Rapport : AI_CONTROL/08_REPORTS/2026-12-04_TASK-025_TRUST_ATOMICITY.md.
+
 # Suivi principal IKA SÔ
 
 ## Mise à jour du 3 décembre 2026 — TASK-025 / audit des services staff
