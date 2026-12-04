@@ -428,3 +428,14 @@ Rangs : USER < MODERATOR < ADMIN < SUPERADMIN. Les permissions nommées (`server
 ## 7. Variables d'environnement lues (`server/config.js`)
 
 `ALLOW_DEMO_OTP`, `ANALYTICS_ENABLED`, `BACKUP_DIR`, `BACKUP_KEEP`, `BOOTSTRAP_ADMIN`, `BOOTSTRAP_ADMIN_EMAIL`, `BREVO_API_KEY`, `CINETPAY_API_KEY`, `CINETPAY_SITE_ID`, `DATABASE_URL`, `EMAIL_FROM`, `EMAIL_FROM_NAME`, `EMAIL_PROVIDER`, `INFOBIP_API_KEY`, `INFOBIP_BASE_URL`, `INFOBIP_FROM`, `MAPBOX_TOKEN`, `NODE_ENV`, `PAYDUNYA_MASTER_KEY`, `PAYDUNYA_MODE`, `PAYDUNYA_PAYOUT_API_BASE_URL`, `PAYDUNYA_PAYOUT_MASTER_KEY`, `PAYDUNYA_PAYOUT_MODE`, `PAYDUNYA_PAYOUT_PRIVATE_KEY`, `PAYDUNYA_PAYOUT_TOKEN`, `PAYDUNYA_PRIVATE_KEY`, `PAYDUNYA_TOKEN`, `PAYMENT_CHANNELS`, `PAYMENT_PROVIDER`, `PAYMENT_WEBHOOK_SECRET`, `PORT`, `PUBLIC_URL`, `RESEND_API_KEY`, `SMS_PROVIDER`, `TRUST_PROXY`, `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN`, `TWILIO_FROM`
+
+
+## Addendum TASK-025 — portefeuille prépayé des notifications (04/12/2026)
+Routes ajoutées sur la branche `feat/task-025-notification-wallet-prepaid-2026-12-04` (PR #164) :
+- GET `/me/notification-wallet` — compte connecté : solde disponible, tarifs actifs et 20 derniers mouvements.
+- POST `/notification-wallet/checkout` — compte connecté : recharge de 500 à 1 000 000 FCFA par le fournisseur de paiement configuré.
+- GET `/staff/notification-billing` — SUPERADMIN uniquement : tarifs et usage global.
+- PUT `/staff/notification-billing/prices/:channel` — SUPERADMIN uniquement : tarif et activation EMAIL/SMS/WHATSAPP.
+- POST `/staff/notification-wallet/:userId/credit` — SUPERADMIN uniquement : crédit manuel exceptionnel et audité.
+
+La nouvelle matrice compte 219 endpoints `/staff/*` runtime issus de 218 déclarations statiques ; 119 gardes explicites et 99 contrôles délégués aux services. CI à confirmer sur le HEAD final.
