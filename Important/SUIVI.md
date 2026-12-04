@@ -2371,3 +2371,11 @@ Branche : `feat/owner-center-unifie` (depuis `main` 9d85141). Non fusionnée. D�
 - Prochaine action : attendre la CI de la PR #160, corriger les éventuels échecs, puis auditer l'affichage/traitement des livraisons `UNKNOWN` et les droits d'administration des campagnes.
 
 - Complément PR #160 : endpoint de consultation protégé `GET /staff/owner/newsletters/:id/deliveries`, compteurs uniquement sans adresses ; matrice des routes staff mise à jour. Le premier run CI a révélé un mock de test resté sur l'ancienne requête d'abonnés ; le mock a été corrigé et une nouvelle CI est en cours sur le HEAD actuel.
+
+
+## Réconciliation après fusion PR #148 — 04/12/2026
+- PR #148 est fusionnée dans `main` ; elle corrige déjà la libération de la réservation newsletter après échec de lecture des abonnés. PR #158 porte une correction redondante et n'est plus une dépendance nécessaire.
+- PR #160 a été retargetée directement sur `main` pour ne plus dépendre de PR #158. Sa CI avait réussi sur son HEAD avant retarget ; une nouvelle validation est requise sur la nouvelle base.
+- PR #159 (diffusion collective atomique) reste indépendante, en brouillon, CI réussie sur son HEAD connu.
+- PR #161 (historique de consentement, migration 122) et PR #162 (lots newsletter de 500) sont empilées sur la branche de PR #160 ; leurs CI ont réussi / sont en cours sur les HEAD précédents, à revalider si la base bouge.
+- Aucune PR n'est fusionnée par l'agent ; aucune migration réelle, aucun e-mail réel, aucun changement Render/Neon/production.
