@@ -43,7 +43,7 @@ export function buildRoutes({ services, config, limiter, logger, counters, requi
     return userId;
   }
 
-  const { userCenter, featuredRequests, premiumRequests, starBadge, accounts, listings, moderation, moderationAudit, crm, whatsapp, superadminSettings, trust, engagement, imports, seo, payments, rights, reviews, notifier, geo, advertiserProfiles, analytics, stats, homepageSettings, siteHeader, homeForms, partners, places, ownerCenter, observatory, advertiserCenter, advertiserApplications } = services;
+  const { userCenter, featuredRequests, premiumRequests, starBadge, accounts, listings, moderation, moderationAudit, crm, whatsapp, superadminSettings, trust, engagement, imports, seo, payments, rights, reviews, notifier, notificationBilling, geo, advertiserProfiles, analytics, stats, homepageSettings, siteHeader, homeForms, partners, places, ownerCenter, observatory, advertiserCenter, advertiserApplications } = services;
   // Événement d'usage : meilleur effort, jamais bloquant, éteint par défaut (voir services/analytics.js).
   const track = (req, type, fields) => analytics?.emit(type, fields, req);
   const router = Router();
@@ -887,6 +887,7 @@ router.get("/listings/:id", async (req, res) => {
   router.post("/staff/reviews/:id/dismiss-reports", async (req, res) => res.json(await reviews.dismissReports(requireUser(req), id(req))));
 
   // ---------- Alertes hors du site (désactivées par défaut ; choix de la personne) ----------
+  router.get("/me/notification-wallet", async (req, res) => res.json(await notificationBilling.wallet(requireUser(req))));
   router.get("/me/notify-prefs", async (req, res) => res.json(await notifier.getPrefs(requireUser(req))));
   router.put("/me/notify-prefs", async (req, res) => {
     const userId = requireUser(req);
@@ -1108,6 +1109,24 @@ router.get("/listings/:id", async (req, res) => {
   router.post("/staff/premium-refunds/:id/steps/:step", async (req, res) => res.json(await premiumRequests.completeRefundStep(await requireOwnerGate(req, "payments"), id(req), req.params.step, { note: clean(req.body?.note, 300) })));
   router.post("/staff/premium-refunds/:id/steps/:step/undo", async (req, res) => res.json(await premiumRequests.undoRefundStep(await requireOwnerGate(req, "payments"), id(req), req.params.step, { note: clean(req.body?.note, 300) })));
   router.post("/staff/premium-requests/:id/decision", async (req, res) => res.json(await premiumRequests.decide(await requireOwnerGate(req, "payments"), id(req), { action: clean(req.body?.action, 10), months: req.body?.months, note: clean(req.body?.note, 300) })));
+  router.post("/notification-wallet/checkout", async (req, res) => {
+    const userId = requireUser(req);
+    limiter.hit("notify-wallet:" + userId, 5, 60 * 60_000);
+    res.status(201).json(await payments.checkoutNotificationCredits(userId, req.body?.amountXof));
+  });
+  router.get("/staff/notification-billing", async (req, res) => res.json(await notificationBilling.adminOverview(requireUser(req))));
+  router.put("/staff/notification-billing/prices/:channel", async (req, res) => {
+    const actorId = requireUser(req);
+    res.json(await notificationBilling.setPrice(actorId, clean(req.params.channel, 20), {
+      priceXof: req.body?.priceXof, enabled: req.body?.enabled === true,
+    }));
+  });
+  router.post("/staff/notification-wallet/:userId/credit", async (req, res) => {
+    const actorId = requireUser(req);
+    const userId = clean(req.params.userId, 80);
+    res.status(201).json(await notificationBilling.creditManually(actorId, userId, req.body?.amountXof, clean(req.body?.reason, 200)));
+  });
+
   router.post("/payments/checkout", async (req, res) => {
     const userId = requireUser(req);
     limiter.hit(`pay:${userId}`, 10, 10 * 60_000);
