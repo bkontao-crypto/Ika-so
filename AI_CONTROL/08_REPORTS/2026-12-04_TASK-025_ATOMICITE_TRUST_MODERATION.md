@@ -23,7 +23,11 @@ Date : 4 décembre 2026
 ## Limites de validation
 Les tests ajoutés simulent la transaction des services et l'échec d'insertion de l'audit. Ils vérifient que l'erreur remonte et déclenche le chemin de rollback. Des tests PostgreSQL réels dédiés à ces services et des tests de concurrence restent nécessaires pour confirmer le rollback physique et les courses concurrentes.
 
+## Validation finale
+- CI pull_request #3404 / run `47358617879` réussie sur le HEAD `eee54a9cc22e584ed3404ffc96d52f9914b121ba`.
+- `npm ci` réussi ; `npm run stamp-sw:check` réussi ; `npm test` : 936 réussis, 0 échec, 0 ignoré.
+- La CI valide les tests ciblés de panne E09, les contrôles de transaction, les tests de décision RCCM actualisés et le parcours de réglages Superadmin.
+
 ## État opérationnel
-- PR #155 en brouillon : https://github.com/bkontao-crypto/Ika-so/pull/155.
-- Résultat CI du HEAD final à confirmer.
+- PR #155 en brouillon : https://github.com/bkontao-crypto/Ika-so/pull/155 ; ouverte, non fusionnée et mergeable.
 - Aucun merge, déploiement, migration réelle, accès Render/Neon/production ni secret consulté.
