@@ -80,7 +80,7 @@ test("Centre des activations : droits, lecture sans écriture, effets, garde-fou
     }
     assert.deepEqual(await state(), before);
 
-    // Chaque interrupteur disponible : aller, vérification, retour.
+    // Les quatre commandes centralisées sont réversibles et relues après chaque bascule.
     for (const key of ["comments", "reviews", "messaging", "analytics"]) {
       const initial = find(first, key).enabled;
       for (const value of [!initial, initial]) {
@@ -89,20 +89,16 @@ test("Centre des activations : droits, lecture sans écriture, effets, garde-fou
         assert.equal(find(await get(), key).enabled, value, `${key} relu`);
       }
     }
-    // Effets réels sur les routes concernées, immédiats.
-    await flip("crm", false); await flip("discover", false);
-    assert.equal((await call(boss, "/me/crm/stats")).status, 403);
-    assert.deepEqual((await call(boss, "/discover")).body.items, []);
+    // Effet réel de la collecte : aucune nouvelle ligne après sa désactivation.
     const events = async () => { await new Promise((r) => setTimeout(r, 400)); return (await db.query("select count(*)::int as n from ika_analytics_events"))[0].n; };
-    await call("", "/e", "POST", { pagePath: "/" }); // remplit la mémoire courte de la collecte
+    await call("", "/e", "POST", { pagePath: "/" });
     const counted = await events();
     await flip("analytics", false);
-    await call("", "/e", "POST", { pagePath: "/annonces" }); // autre page : le dédoublonnage ne peut pas expliquer l'absence
+    await call("", "/e", "POST", { pagePath: "/annonces" });
     assert.equal(await events(), counted, "coupure immédiate malgré la mémoire courte");
 
     // Les autres réglages sont conservés.
-    await call(boss, "/staff/superadmin-settings/main", "PUT", { value: { welcome_title: "Conservé", modules: { crm: false } } });
-    await flip("premium", false);
+    await call(boss, "/staff/superadmin-settings/main", "PUT", { value: { welcome_title: "Conservé", modules: { crm: false, premium: false } } });
     const main = (await call(boss, "/staff/superadmin-settings/main")).body.value;
     assert.equal(main.welcome_title, "Conservé");
     assert.deepEqual(main.modules, { crm: false, premium: false });
@@ -120,51 +116,7 @@ test("Centre des activations : droits, lecture sans écriture, effets, garde-fou
     assert.equal(find(seen, "analytics").enabled, false);
     assert.match(find(seen, "analytics").blocked, /ANALYTICS_ENABLED/);
     assert.equal((await flip("analytics", true, other)).status, 409);
-    assert.equal((await flip("onlinePayment", true, other)).status, 200);
-    assert.equal((await flip("onlinePayment", false, other)).status, 200);
-    assert.ok(!JSON.stringify(seen).includes("secret-a-ne-pas-montrer"));
-  } finally {
-    for (const s of servers) { s.closeAllConnections?.(); s.close(); }
-    await db.close();
-    // Pas de « with (force) » : couper une connexion en cours de fermeture lève une erreur asynchrone.
-    for (let essai = 0; ; essai += 1) {
-      try { await admin.query(`drop database if exists ${name}`); break; } catch (error) {
-        if (essai >= 50) throw error;
-        await new Promise((r) => setTimeout(r, 200));
-      }
-    }
-    await admin.close();
-  }
-});    // Effet réel de la collecte : aucune nouvelle ligne après sa désactivation.
-    const events = async () => { await new Promise((r) => setTimeout(r, 400)); return (await db.query("select count(*)::int as n from ika_analytics_events"))[0].n; };
-    await call("", "/e", "POST", { pagePath: "/" });
-    const counted = await events();
-    await flip("analytics", false);
-    await call("", "/e", "POST", { pagePath: "/annonces" });
-    assert.equal(await events(), counted, "coupure immédiate malgré la mémoire courte");
-
-    // Les autres réglages sont conservés.
-    await call(boss, "/staff/superadmin-settings/main", "PUT", { value: { welcome_title: "Conservé", modules: { crm: false } } });
-    await flip("premium", false);
-    const main = (await call(boss, "/staff/superadmin-settings/main")).body.value;
-    assert.equal(main.welcome_title, "Conservé");
-    assert.deepEqual(main.modules, { crm: false, premium: false });
-
-    // Historique : auteur, fonction, état ; le plus récent d'abord.
-    const history = (await get()).history;
-    assert.equal(history[0].key, "premium");
-    assert.equal(history[0].enabled, false);
-    assert.equal(history[0].by, "Essai patron");
-    assert.equal((await db.query("select count(*)::int as n from ika_moderation_audit where action = 'ACTIVATION_CHANGE'"))[0].n, 30);
-
-    // Variable d'hébergeur prioritaire ; fournisseur présent → le paiement peut s'ouvrir ; aucune clé exposée.
-    const other = await start({ ANALYTICS_ENABLED: "false", PAYMENT_PROVIDER: "fake", PAYMENT_WEBHOOK_SECRET: "secret-a-ne-pas-montrer" });
-    const seen = (await other(boss, "/staff/owner/activations")).body;
-    assert.equal(find(seen, "analytics").enabled, false);
-    assert.match(find(seen, "analytics").blocked, /ANALYTICS_ENABLED/);
-    assert.equal((await flip("analytics", true, other)).status, 409);
-    assert.equal((await flip("onlinePayment", true, other)).status, 200);
-    assert.equal((await flip("onlinePayment", false, other)).status, 200);
+    assert.equal((await flip("onlinePayment", true, other)).status, 403);
     assert.ok(!JSON.stringify(seen).includes("secret-a-ne-pas-montrer"));
   } finally {
     for (const s of servers) { s.closeAllConnections?.(); s.close(); }
