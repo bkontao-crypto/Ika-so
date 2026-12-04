@@ -43,6 +43,6 @@ Base : `main`
 - Aucun envoi SMS, e-mail ou WhatsApp réel.
 - Aucun paiement réel.
 - Aucun merge dans `main`, aucun déploiement.
-- L'écran de gestion des tarifs dans le tableau de bord Superadmin reste à réaliser ; les routes de gestion sécurisées sont disponibles.
+- Écran Superadmin « Facturation des notifications » ajouté dans le groupe Gestion économique : tarifs, interrupteurs par canal, dépenses et réservations à rapprocher. La recette navigateur reste à faire.
 - Les réservations qui restent en état incertain après une panne DB nécessitent un rapprochement opérationnel ; elles ne sont pas libérées automatiquement.
 
