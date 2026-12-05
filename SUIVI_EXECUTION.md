@@ -20,7 +20,7 @@
 - Autorisation propriétaire niveau C : migration additive préparée uniquement sur branche dédiée ; aucune fusion ni application sur base réelle.
 - Migration 133 et rollback prudent ; service outbox par canal, reprise de baux, backoff et limite de huit tentatives ; quotas PostgreSQL partagés (e-mail 1/heure/type/personne, SMS 5/jour/personne).
 - Intégration dans notifier, engagement et worker de démarrage ; notification interne et tâches externes écrites dans la même transaction ; payload sans corps des messages privés ; consentement recontrôlé à la livraison.
-- Tests ajoutés : `test/notification-outbox.test.js`, `test/notification-outbox-atomic.test.js`, `test/notification-quota.test.js`. CI PR #189 run #47561417620 : `npm ci` et `stamp-sw:check` réussis ; `npm test` 1013/1013, 0 échec, 0 ignoré. Run push #47561410968 également vert.
+- Tests ajoutés : `test/notification-outbox.test.js`, `test/notification-outbox-atomic.test.js`, `test/notification-quota.test.js`, `test/notification-outbox-pg.test.js` (PostgreSQL jetable). CI PR #189 run #47561417620 : `npm ci` et `stamp-sw:check` réussis ; `npm test` 1013/1013, 0 échec, 0 ignoré. Run push #47561410968 également vert.
 - Livraison au moins une fois ; doublon possible si une réponse fournisseur est perdue après acceptation. Pas de promesse exactly-once.
 - Aucun déploiement, aucune migration appliquée, aucun fournisseur live, aucune fusion ou changement de rétention.
 - Branche : `feature/task-030-notification-outbox-quotas-2026-12-05`. Rapport : `AI_CONTROL/08_REPORTS/2026-12-05_TASK-030_OUTBOX_QUOTAS.md`.
