@@ -117,7 +117,9 @@ export function createApp({ services, config, logger = createLogger({ level: "er
       try {
         await whatsappInbox.captureWebhook({ rawBody: req.rawBody, signature: req.headers["x-hub-signature-256"], body: req.body });
       } catch (error) {
-        logger.error("whatsapp_enregistrement_echec", { error: String(error?.message ?? error) });
+        // Ne pas acquitter Meta si l'historique n'a pas été enregistré : le fournisseur doit pouvoir relivrer.
+        logger.error("whatsapp_enregistrement_echec", { error_code: error?.code ?? "DATABASE_ERROR" });
+        return res.status(503).json({ error: "Enregistrement temporairement indisponible. Réessayez." });
       }
       next();
     });
