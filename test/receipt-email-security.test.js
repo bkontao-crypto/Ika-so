@@ -20,5 +20,5 @@ test("reçu HTML : refuse les URL dangereuses et échappe les URL HTTPS valides"
   const dangerous = formatReceiptEmail({ reference: "R1", amountXof: 500, offerName: "Premium", invoiceUrl: "javascript:alert(1)" });
   assert.doesNotMatch(dangerous.html, /href=/i);
   const valid = formatReceiptEmail({ reference: "R1", amountXof: 500, offerName: "Premium", invoiceUrl: 'https://ika-so.test/invoice?id="x"' });
-  assert.match(valid.html, /href="https://ika-so.test/invoice?id=&quot;x&quot;"/);
+  assert.ok(valid.html.includes('href="https://ika-so.test/invoice?id=&quot;x&quot;"'));
 });
