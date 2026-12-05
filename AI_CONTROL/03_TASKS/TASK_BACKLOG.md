@@ -198,5 +198,5 @@ Source : `ETAT_REPRISE_AGENT.md`, section 3 (points ouverts de la Phase 4, de la
 - Signalement par un membre ; consultation du fichier par le personnel uniquement après signalement, permission `moderation.review` et audit ; retrait motivé par la modération.
 - Export des métadonnées et suppression des fichiers rattachés au compte ; nettoyage des orphelins mis à jour.
 - Tests ajoutés pour MIME/taille, quota, IDOR/non-membre, blocage et accès staff ; table ajoutée au contrôle d'intégration PostgreSQL.
-- CI #4285 PASS ; CI #4292 en cours après durcissement MIME et limites de téléchargement. UI membre intégrée dans la boîte de réception/conversation ; menu Owner Control de modération ajouté (examiner, conserver/classer sans suite, retirer/purger). Recette visuelle Android/desktop réelle reste à faire.
+- CI #4292 PASS : 1 032 tests réussis, 0 échec ; stamp-sw:check réussi. UI membre et menu Owner Control de modération intégrés. Recette visuelle Android/desktop réelle reste à faire.
 - Antivirus non intégré conformément au cadrage C-4 actuel ; risque à réévaluer avant ouverture publique. Migration 134 non exécutée sur base réelle ; aucun merge ni déploiement.
