@@ -2399,3 +2399,11 @@ Branche : `feat/owner-center-unifie` (depuis `main` 9d85141). Non fusionnée. D�
 - Les anciennes PR #153, #154, #155 et #156 sont fermées comme versions remplacées ; aucune branche historique n'a été supprimée.
 - La PR documentaire dédiée est le seul endroit où les fichiers CURRENT_TASK.md, LIVE.md et Important/SUIVI.md sont modifiés pour ce lot, afin d'éviter les conflits croisés.
 - Aucun merge dans main, aucun déploiement, aucune migration sur une base réelle, aucun accès Render/Neon/production.
+
+
+## Régularisation newsletter et notifications — 5 décembre 2026
+- PR #177 remplace #160/#161/#162 : suivi individuel des livraisons, historique de consentement et envoi par lots de 500, avec reprises limitées et sans doublon. Migrations 121 et 122 libres sur le main de départ ; tests dédiés repris et fusionnés.
+- PR #178 remplace #163/#164 : portefeuille de notifications prépayé et fiabilité des canaux. Les réservations/débits sont conservés avec l'isolation des échecs e-mail/SMS/WhatsApp et des logs ne contenant pas les données privées. Migration 123 libre sur le main de départ.
+- Les changements main sur le routage de personnalisation et l'interdiction de mettre à la une une annonce expirée ont été conservés dans la PR #178.
+- Anciennes PR #160/#161/#162/#163/#164 fermées ; branches historiques non supprimées. PR #177 et #178 ouvertes, brouillon, CI à contrôler.
+- Aucun e-mail, SMS, WhatsApp ou paiement réel ; aucune migration réelle, fusion ou déploiement.
