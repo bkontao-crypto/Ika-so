@@ -246,9 +246,9 @@ Code de SMS (Twilio, Infobip), paiement (CinetPay, PayDunya), e-mail (Brevo, Res
 
 - Migration additive : `migrations/134_chat_attachments.sql` ; stockage binaire dans `stored_files`, liaison conversation/message dans `ika_message_attachments`.
 - Formats contrôlés par signature réelle : JPEG, PNG, WebP, PDF, audio MPEG, OGG, WebM et MP4 ; **2 Mo maximum par fichier**.
-- Upload : `POST /api/me/threads/:id/attachments` avec `{ dataUrl, fileName, caption? }`. Quota provisoire : 10 fichiers et 10 Mo par compte et par jour UTC ; verrou transactionnel pour éviter les dépassements concurrents.
-- Téléchargement : `GET /api/me/threads/:id/attachments/:attachmentId` ; session obligatoire, appartenance au fil vérifiée à chaque requête, blocage entre membres appliqué, aucun accès via la route publique des photos d'annonces.
-- Signalement : `POST /api/me/threads/:id/attachments/:attachmentId/report`.
+- Upload : `POST /api/me/threads/:id/attachments` avec `{ dataUrl, fileName, caption? }`. Quota provisoire : 10 fichiers et 10 Mo par compte et par jour UTC ; verrou transactionnel pour éviter les dépassements concurrents ; limite de 10 uploads/heure. Les formats audio ne sont activés que dans le contexte messagerie, sans élargir les uploads de documents fonciers ou administratifs.
+- Téléchargement : `GET /api/me/threads/:id/attachments/:attachmentId` ; session obligatoire, appartenance au fil vérifiée à chaque requête, blocage entre membres appliqué, aucun accès via la route publique des photos d'annonces ; limites de 120 téléchargements/heure par membre et 60/heure pour le personnel.
+- Signalement : `POST /api/me/threads/:id/attachments/:attachmentId/report` ; limite de 10 signalements/heure par compte.
 - Modération : `GET /api/staff/chat-attachments`, `GET /api/staff/chat-attachments/:id/file`, puis `POST .../:id/dismiss` (classement sans suite) ou `POST .../:id/remove` (purge du contenu binaire). Accès réservé au personnel autorisé ; lectures et décisions sont auditées.
 - Interface : boîte de réception et menu Owner Control « Pièces jointes signalées ».
 - Le quota est une valeur provisoire à ajuster selon le coût de stockage. L'analyse antivirus n'est pas intégrée dans l'architecture actuelle ; ce risque doit être réévalué avant l'ouverture publique de la fonction.
