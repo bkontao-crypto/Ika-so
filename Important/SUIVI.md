@@ -2412,8 +2412,8 @@ Branche : `feat/owner-center-unifie` (depuis `main` 9d85141). Non fusionnée. D�
 ## Résultat de l'inspection des branches orphelines — 5 décembre 2026
 - Plafond Premium des délégations : réactivé dans PR #179, migration 124 après constat que la migration 096 est déjà utilisée par `096_visites_reporter_archive.sql`. CI verte.
 - Boutons Appeler/WhatsApp : déjà corrigés dans main ; `ownerOf` existe dans le service et la route, le test de régression est présent. Pas de PR supplémentaire.
-- Répartition TASK-011 : branche non intégrée, migration 108 en collision avec `108_commissions_apporteurs_journal.sql`. Les documents historiques déclarent les tests non exécutés ; aucun transfert automatique.
-- Règles métier Premium : branche non intégrée et ancienne ; les changements de webhook, remboursement Premium et exceptions téléphone nécessitent une revue de paiement/transaction et une intégration ordonnée après le portefeuille de notifications.
+- TASK-011 : étapes 1 à 4 déjà intégrées dans main : règles pures, migrations 107 et 108, service de répartition, journal, routes, écran Owner Center et tests PostgreSQL. L'ancienne branche `feature/task-011-service-repartition` est redondante ; ne pas réintroduire sa migration 108.
+- Règles métier Premium : branche ancienne reprise sélectivement dans PR #181. Correctifs isolés : remboursement rapproché à l'étape 2, exception téléphone alignée entre API et interfaces, montant CinetPay multiple de 5, reçu HTML sécurisé. Tests ajoutés ; CI en cours.
 - Deux Superadmin : garde-fou historique par comptage, remplacé par le modèle actuel des emplacements `superadmin_slot`.
 - Branches audit/service batch et badge étoile : documentation seule, trop ancienne pour être fusionnée telle quelle.
 - Branches WhatsApp : deux noms, même SHA de tête ; doublon exact.
