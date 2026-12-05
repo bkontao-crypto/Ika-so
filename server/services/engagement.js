@@ -282,7 +282,7 @@ export function createEngagement(ctx, accounts, hooks = {}) {
       const t = await threadFor(userId, threadId);
       const other = t.owner_id === userId ? t.visitor_id : t.owner_id;
       await assertNotBlocked(userId, other);
-      const parsed = parseStoredDataUrl(dataUrl);
+      const parsed = parseStoredDataUrl(dataUrl, { chatAttachments: true });
       const safeName = Array.from(String(fileName ?? "piece-jointe").normalize("NFKC"))
         .filter((ch) => ch.charCodeAt(0) >= 32 && ch.charCodeAt(0) !== 127 && ch !== "/" && ch !== String.fromCharCode(92))
         .join("").trim().slice(0, 120) || "piece-jointe";
@@ -302,7 +302,7 @@ export function createEngagement(ctx, accounts, hooks = {}) {
         if (files >= MAX_CHAT_FILES_PER_DAY || bytes + parsed.fileSize > MAX_CHAT_BYTES_PER_DAY) {
           throw tooMany("Quota journalier de pièces jointes atteint. Réessayez demain.");
         }
-        stored = await storeDataUrl(tx, dataUrl);
+        stored = await storeDataUrl(tx, dataUrl, { chatAttachments: true });
         await tx.query("insert into ika_messages (id, thread_id, sender_id, body) values ($1,$2,$3,$4)", [messageId, t.id, userId, body]);
         await tx.query(
           "insert into ika_message_attachments (id, thread_id, message_id, sender_id, file_id, file_name, mime_type, file_size) values ($1,$2,$3,$4,$5,$6,$7,$8)",
