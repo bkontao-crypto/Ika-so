@@ -22,7 +22,7 @@ export function expirationsView(ctx) {
     save.addEventListener("click", async () => {
       save.disabled = true;
       try {
-        const warningDays = days.value.split(/[,\\s;]+/).filter(Boolean).map(Number);
+        const warningDays = days.value.split(/[,\s;]+/).filter(Boolean).map(Number);
         const next = await api("/superadmin/expirations/settings", { method: "PUT", body: { warningsEnabled: enabled.checked, warningDays, dayZeroWarning: dayZero.checked, autoArchiveDays: Number(archive.value), maxExtensionDays: Number(ext.value) } });
         toast("Réglages enregistrés.");
         settingsBox.replaceChildren(settingsForm(next));
