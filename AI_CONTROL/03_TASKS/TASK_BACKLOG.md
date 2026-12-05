@@ -179,3 +179,10 @@ Source : `ETAT_REPRISE_AGENT.md`, section 3 (points ouverts de la Phase 4, de la
 - PR #173 : test d'intégration PostgreSQL réel ajouté, PR brouillon ; CI en cours. Vérifier `DATABASE_URL_TEST` et le compteur des tests ignorés avant validation.
 - Les PR #172 et #173 ne sont pas fusionnées. Recette navigateur mobile/ordinateur et tests des fournisseurs externes encore ouverts.
 - Aucun déploiement, migration ou accès à la production.
+
+
+## TASK-021 — résultat CI PostgreSQL (05/12/2026)
+- PR #173 : deux jobs verts ; chacun 932/932 tests réussis, 0 échec, 0 ignoré. Les logs confirment `DATABASE_URL_TEST` et l'exécution du sous-test PostgreSQL (test 82).
+- La reprise de la file avec élément réellement inséré en base de test est validée en CI : conservation pendant OFF, notification après ON, aucune duplication au second passage.
+- PR #173 reste brouillon, non fusionnée. Restent la recette navigateur mobile/ordinateur, vérification des commandes/liens, effets métier en coupure et tests fournisseurs externes.
+- Aucun déploiement, migration ou accès à la production.
