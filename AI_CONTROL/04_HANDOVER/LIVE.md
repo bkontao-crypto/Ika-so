@@ -41,3 +41,7 @@
 - PR #172 brouillon ; aucun statut CI visible au dernier contrôle : résultat non vérifié. Test simulé, pas encore test PostgreSQL réel.
 - PR #171 corrige le lien vers la fiche d'instruction ; CI/statuts non visibles. PR #170 reste brouillon.
 - Aucun navigateur ni fournisseur externe testé ; aucune production touchée. TASK-021 reste ouverte.
+
+### CI PR complémentaires — 05/12/2026
+- PR #171 : CI réussie sur les deux exécutions, 931/931 tests chacune ; PR toujours brouillon.
+- PR #172 : deux jobs CI toujours en cours au dernier contrôle ; pas de verdict final. PR toujours brouillon.
