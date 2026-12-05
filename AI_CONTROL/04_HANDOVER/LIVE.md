@@ -45,3 +45,9 @@
 ### CI PR complémentaires — 05/12/2026
 - PR #171 : CI réussie sur les deux exécutions, 931/931 tests chacune ; PR toujours brouillon.
 - PR #172 : deux jobs CI toujours en cours au dernier contrôle ; pas de verdict final. PR toujours brouillon.
+
+### CI PR #172 — correction du test (05/12/2026)
+- Les deux jobs initiaux ont échoué sur la nouvelle assertion du test 86 : `SEARCH_DIGEST` est un littéral SQL, tandis que le paramètre `$3` contient le titre de notification. Les 931 autres tests passaient.
+- Assertion corrigée sur la branche PR #172 ; nouveau commit `0747ae3345a7ab589e76fcb747c8fba0b2a032e3`.
+- Nouvelle CI pas encore publiée au contrôle ; PR #172 reste brouillon, non fusionnée. Vérifier les deux jobs avant de conclure.
+- Aucun merge, déploiement ou accès production.
