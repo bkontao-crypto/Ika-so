@@ -30,6 +30,6 @@
 - Limites encore ouvertes : recette visuelle réelle sur navigateur/Android à effectuer ; antivirus non intégré (la spécification C-4 indique qu'il n'est pas prévu dans l'architecture actuelle et demande de réexaminer le risque avant ouverture publique) ; téléchargement protégé par session à chaque requête plutôt que par lien porteur temporaire.
 - Limites de débit : upload 10/h et quota journalier 10 fichiers/10 Mo par compte UTC ; téléchargement membre 120/h ; téléchargement staff 60/h ; signalement 10/h.
 - Quota 10 fichiers / 10 Mo par jour : valeur provisoire proposée pour limiter le stockage ; la spécification initiale laisse le seuil à fixer. À confirmer avant activation commerciale.
-- CI GitHub Actions #4285 : PASS (npm ci, stamp-sw:check, npm test, y compris syntaxe UI Owner Control et vérifications PostgreSQL/rollback). CI #4292, lancée après la dernière restriction MIME et les limites de téléchargement, en cours au dernier contrôle.
+- CI GitHub Actions #4292 : PASS — npm ci, stamp-sw:check et npm test ; **1 032 tests réussis, 0 échec**. Le run couvre le dernier durcissement MIME, les limites de téléchargement et les contrôles PostgreSQL.
 - Aucune migration exécutée sur Neon, aucun merge, aucun déploiement et aucune modification Render/production.
-- Statut : FONCTIONNALITÉ BACKEND + UI IMPLÉMENTÉE SUR BRANCHE — dernière CI à confirmer et recette visuelle réelle restante.
+- Statut : FONCTIONNALITÉ BACKEND + UI IMPLÉMENTÉE SUR BRANCHE — CI verte ; recette visuelle réelle restante.
