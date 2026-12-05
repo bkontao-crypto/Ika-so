@@ -2419,3 +2419,12 @@ Branche : `feat/owner-center-unifie` (depuis `main` 9d85141). Non fusionnée. D�
 - Branches WhatsApp : deux noms, même SHA de tête ; doublon exact.
 - 37 branches déjà contenues dans main : candidates à suppression après vérification finale. Aucune branche supprimée ; les branches historiques et les PR remplacées restent récupérables.
 - État CI : #174, #175, #176, #177, #178 et #179 vertes. #177 : 944 tests réussis, 0 échec. #181 : validation CI en cours.
+
+
+## Clôture de l'examen des branches d'audit et de sécurité — 05/12/2026
+- `audit/phase-0-service-review-2026-12-02` : redondante, car PR #125 est déjà fusionnée dans main.
+- `audit/task-025-services-batch-5-reprise-2026-12-05` : documentation seulement, PR #151 fermée, aucun code à intégrer.
+- `docs/regles-metier-badge-etoile` : audit du 26/11 conservé comme archive, mais dépassé par `AI_CONTROL/08_REPORTS/2026-12-02_AUDIT_INITIAL_ACTUALISE.md` présent dans main. Les sujets badge Étoile (paiement non branché, conservation par défaut illimitée, balayage manuel, contrôle des rôles) restent à traiter depuis les constats actuels, pas depuis l'ancienne branche.
+- `securite/deux-superadmin` : garde-fou historique par comptage remplacé par le modèle actuel des emplacements `PRINCIPAL` et `SECONDARY`.
+- Branches WhatsApp : même SHA, zéro commit en avance sur main ; doublon exact.
+- Aucune branche historique supprimée ; l'historique reste récupérable.
