@@ -2,29 +2,43 @@ import { randomUUID } from "node:crypto";
 import { badRequest } from "./errors.js";
 
 export const STORED_FILE_MAX_BYTES = 2 * 1024 * 1024;
-const MIME_TYPES = new Set(["image/png", "image/jpeg", "image/webp", "application/pdf"]);
+const MIME_TYPES = new Set(["image/png", "image/jpeg", "image/webp", "application/pdf", "audio/mpeg", "audio/ogg", "audio/webm", "audio/mp4"]);
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
-const API_MEDIA_RE = /^\/api\/media\/([0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12})$/i;
+const API_MEDIA_RE = /^\/api\/media\/([0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{12})$/i;
 const STATIC_MEDIA_RE = /^\/media\/[a-z0-9][a-z0-9._-]{0,120}\.(?:jpe?g|png|webp)$/i;
+
+function hasAudioSignature(mimeType, content) {
+  if (mimeType === "audio/mpeg") {
+    return content.length >= 3 && (
+      content.subarray(0, 3).toString("ascii") === "ID3" ||
+      (content[0] === 0xff && (content[1] & 0xe0) === 0xe0)
+    );
+  }
+  if (mimeType === "audio/ogg") return content.length >= 4 && content.toString("ascii", 0, 4) === "OggS";
+  if (mimeType === "audio/webm") return content.length >= 4 && content.subarray(0, 4).equals(Buffer.from([0x1a, 0x45, 0xdf, 0xa3]));
+  if (mimeType === "audio/mp4") return content.length >= 12 && content.toString("ascii", 4, 8) === "ftyp";
+  return false;
+}
 
 /** Décode et vérifie le type réel du fichier, sans faire confiance au seul MIME déclaré. */
 export function parseStoredDataUrl(dataUrl, { imagesOnly = false } = {}) {
   const match = /^data:([a-z]+\/[a-z0-9.+-]+);base64,([A-Za-z0-9+/]+={0,2})$/i.exec(String(dataUrl ?? ""));
-  if (!match) throw new Error("Fichier illisible. Envoyez un fichier encodé correctement.");
+  if (!match) throw badRequest("Fichier illisible. Envoyez un fichier encodé correctement.");
   const mimeType = match[1].toLowerCase();
   if (!MIME_TYPES.has(mimeType) || (imagesOnly && !mimeType.startsWith("image/"))) {
-    throw new Error("Format refusé. Formats autorisés : JPEG, PNG, WebP et PDF.");
+    throw badRequest("Format refusé. Formats autorisés : JPEG, PNG, WebP, PDF et audio court.");
   }
   const content = Buffer.from(match[2], "base64");
   if (!content.length || content.length > STORED_FILE_MAX_BYTES) {
-    throw new Error("Fichier vide ou trop volumineux (2 Mo au maximum).");
+    throw badRequest("Fichier vide ou trop volumineux (2 Mo au maximum).");
   }
   const valid =
     (mimeType === "image/jpeg" && content.length >= 3 && content[0] === 0xff && content[1] === 0xd8 && content[2] === 0xff) ||
     (mimeType === "image/png" && content.length >= 8 && content.subarray(0, 8).equals(Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]))) ||
     (mimeType === "image/webp" && content.length >= 12 && content.toString("ascii", 0, 4) === "RIFF" && content.toString("ascii", 8, 12) === "WEBP") ||
-    (mimeType === "application/pdf" && content.subarray(0, 5).toString("ascii") === "%PDF-");
-  if (!valid) throw new Error("Le contenu du fichier ne correspond pas à son format déclaré.");
+    (mimeType === "application/pdf" && content.subarray(0, 5).toString("ascii") === "%PDF-") ||
+    (mimeType.startsWith("audio/") && hasAudioSignature(mimeType, content));
+  if (!valid) throw badRequest("Le contenu du fichier ne correspond pas à son format déclaré.");
   return { mimeType, content, fileSize: content.length };
 }
 
