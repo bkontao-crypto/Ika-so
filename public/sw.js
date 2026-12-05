@@ -3,7 +3,7 @@
 //  - annonces publiques (lecture) : réseau d'abord, dernière version connue si la connexion tombe ;
 //  - tout le reste de /api (compte, messages, contact, administration) : jamais gardé, jamais servi hors ligne.
 fix/task-e6-auto-archive-label
-const VERSION = "ika-so-7b912900af";
+const VERSION = "ika-so-2102780472";
 
 const VERSION = "ika-so-7dbb403ff5";
 main
