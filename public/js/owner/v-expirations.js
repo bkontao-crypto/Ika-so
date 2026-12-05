@@ -1,5 +1,6 @@
 // Durées de publication & expirations (Superadmin) : réglages, indicateurs, filtres, liste et historique par annonce.
 // Le contrôle d'accès est fait par le serveur (rôle SUPERADMIN revérifié à chaque appel) ; ici on n'affiche que ce qu'il accepte.
+import { CATEGORIES } from "/js/dom.js";
 import { api, h, panel, toast, empty } from "./ui.js";
 
 const STATUS = { DRAFT: "Brouillon", SCHEDULED: "Programmée", PUBLISHED: "Publiée", EXPIRING_SOON: "Expire bientôt", EXPIRED: "Expirée", SOLD: "Vendue", RENTED: "Louée", ARCHIVED: "Archivée", ARCHIVED_AUTO: "Archivée automatiquement" };
@@ -21,7 +22,7 @@ export function expirationsView(ctx) {
     save.addEventListener("click", async () => {
       save.disabled = true;
       try {
-        const warningDays = days.value.split(/[,\s;]+/).filter(Boolean).map(Number);
+        const warningDays = days.value.split(/[,\\s;]+/).filter(Boolean).map(Number);
         const next = await api("/superadmin/expirations/settings", { method: "PUT", body: { warningsEnabled: enabled.checked, warningDays, dayZeroWarning: dayZero.checked, autoArchiveDays: Number(archive.value), maxExtensionDays: Number(ext.value) } });
         toast("Réglages enregistrés.");
         settingsBox.replaceChildren(settingsForm(next));
@@ -71,7 +72,7 @@ export function expirationsView(ctx) {
       f("from", h("input", { class: "input", type: "date", "aria-label": "Fin de publication à partir du" })),
       f("to", h("input", { class: "input", type: "date", "aria-label": "Fin de publication jusqu'au" })),
       f("ownerId", h("input", { class: "input", type: "text", placeholder: "Identifiant du propriétaire", "aria-label": "Propriétaire" })),
-      select("category", [["", "Tous types de bien"], ["Terrain", "Terrain"], ["Maison", "Maison"], ["Appartement", "Appartement"], ["Studio", "Studio"]]),
+      select("category", [["", "Tous types de bien"], ...CATEGORIES.map((category) => [category, category])]),
       select("transaction", [["", "Vente et location"], ["Vente", "Vente"], ["Location", "Location"]]),
       select("status", [["", "Tous statuts"], ["PUBLISHED", "Publiée"], ["SCHEDULED", "Programmée"], ["EXPIRED", "Expirée"], ["SOLD", "Vendue"], ["RENTED", "Louée"], ["ARCHIVED", "Archivée"]]),
       h("label", { class: "row" }, f("expired", h("input", { type: "checkbox" })), h("span", null, "Expirées")),
