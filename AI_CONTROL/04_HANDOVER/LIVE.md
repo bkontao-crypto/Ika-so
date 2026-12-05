@@ -15,3 +15,15 @@
 - Quatre commandes centralisées, onze réglages en lecture seule, six familles, états actifs non vérifiés ; file des alertes quotidiennes suspendue sans perte lorsque le réglage global est OFF.
 - Tests adaptés/ajoutés ; CI et recette restent à contrôler. PR à préparer. Aucun merge, déploiement ni changement de production.
 - Fiche : `AI_CONTROL/03_TASKS/TASK-021_CENTRE_SUPERADMIN_HYBRIDE.md`.
+
+
+## Passation — TASK-021 / Centre de contrôle Superadmin (05/12/2026)
+- **État : code intégré dans `main`, recette fonctionnelle finale non terminée.**
+- PR #167 fusionnée le 2026-12-04 à 22:55:40 UTC ; commit de fusion `796b9db5b2f67870e95b0385a4c0270528742ffe`. La branche d'implémentation n'est plus disponible.
+- La directive propriétaire initiale interdisait la fusion. La fusion a eu lieu après le dernier compte rendu ; l'initiateur n'est pas établi dans les éléments consultés. Aucun déploiement n'est constaté.
+- CI GitHub sur le commit fusionné : [run 47442444382 SUCCESS](https://github.com/bkontao-crypto/Ika-so/actions/runs/47442444382) : `npm ci`, `npm run stamp-sw:check`, `npm test`.
+- Inclus : six familles ; quatre commandes centrales (Commentaires, Avis, Messagerie, Collecte d'audience) ; onze réglages métier lecture seule et liens ; états intelligents ; fiches ; protections Superadmin/audit/actorId ; file alertes suspendue sans perte et reprise couverte ; anti-double soumission.
+- **À faire pour clore TASK-021 :** recette navigateur mobile + ordinateur ; vérifier les quatre commandes et les onze liens ; vérifier les lectures/suppressions/signalements et traitements engagés pendant coupure ; tester la reprise avec des éléments réellement en attente ; vérifier historique/indisponibilités.
+- Aucun fournisseur externe réellement testé ; aucune migration ou donnée de production modifiée ; aucun déploiement confirmé. Ne pas déployer sans autorisation explicite.
+- Fiche complète : `AI_CONTROL/03_TASKS/TASK-021_CENTRE_SUPERADMIN_HYBRIDE.md`, §23. Backlog mis à jour.
+- Branche de cette passation documentaire : `handoff/task-021-relais-2026-12-05` (basée sur `main`, non fusionnée).
