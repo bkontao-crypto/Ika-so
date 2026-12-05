@@ -81,7 +81,8 @@
 - PR #181 Premium : CI réussie, 959 tests réussis, 0 échec.
 - PR #182 Trust/modération recalée : CI réussie, 965 tests réussis, 0 échec.
 - PR #183 Newsletter recalée : CI réussie, 965 tests réussis, 0 échec.
-- PR #169 : service worker nettoyé, empreinte validée ; tests en cours.
+- PR #169 : service worker nettoyé, empreinte validée ; CI réussie, 958 tests réussis, 0 échec.
+- PR #170–#173 : CI réussies et branches fusionnables, aucun conflit détecté.
 
 
 ## Autres branches historiques — clôture de l'audit (05/12/2026)
