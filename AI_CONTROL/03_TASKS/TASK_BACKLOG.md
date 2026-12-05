@@ -32,7 +32,7 @@
 
 Statuts autorisés : `À FAIRE`, `À PROPOSER`, `EN ATTENTE D'AUTORISATION`, `EN COURS`, `EN PAUSE`, `EN RELAIS`, `EN REVUE`, `EN ATTENTE D'APPROBATION`, `FUSIONNÉE`, `VÉRIFIÉE`, `BLOQUÉE`, `ABANDONNÉE` (définitions dans `00_START_HERE.md`).
 
-| TASK-021 | Centre de contrôle Superadmin : activation hybride des modules | `EN COURS — IMPLÉMENTATION ET TESTS` | Directive explicite du propriétaire du 2026-12-04 : code ciblé, tests et PR autorisés ; fusion, production et déploiement exclus | `feat/task-021-centre-superadmin` ; PR à préparer | Six familles ; 4 commandes canoniques ; 11 réglages en lecture seule avec liens métier et API verrouillée ; états non vérifiés/configuration requise/désactivés ; Badge Étoile actorId ; file quotidienne suspendue sans perte si alertes OFF. Tests ajoutés : refus 403 sur routes d'écriture communautaires, coupure analytique, suspension/reprise du parcours de file ; CI en cours et recette responsive à vérifier. Voir fiche TASK-021 §22. |
+| TASK-021 | Centre de contrôle Superadmin : activation hybride des modules | `INTÉGRÉ DANS MAIN — RECETTE FINALE RESTANTE` | PR #167 fusionnée ; aucun déploiement effectué dans cette reprise | PR #170 passation, #171 correction lien, #172 test reprise alertes — toutes brouillons, non fusionnées | CI main 931/931 réussie ; PR #171 CI réussie (931/931 sur les deux exécutions). PR #172 test file simulée en CI, deux jobs encore en cours au dernier contrôle. Restent PostgreSQL réel, navigateur mobile/desktop, fournisseurs externes et effets métier pendant coupure. Voir TASK-021 §23–25. |
 | TASK-024 | Audit approfondi des 216 endpoints staff, cohérence des permissions et tests HTTP | CORRECTIFS INITIAUX FUSIONNÉS ; audit exhaustif poursuivi dans TASK-025 | EXEC-001 : corrections réversibles et tests sur branche dédiée autorisés ; fusion, déploiement, migration réelle et accès production exclus | PR #140 fusionnée ; commit de fusion `041db6d98b993d1c7e8d3d05d3beb9397db7e2cc` | Rapport `AI_CONTROL/08_REPORTS/2026-12-03_AUDIT_ROUTES_STAFF.md` ; 216 endpoints runtime / 215 déclarations ; 113 gardes explicites / 102 gardes service ; CI post-fusion run #3117 réussie. La couverture HTTP exhaustive reste ouverte. |
 ## Agents
 | Agent | État | Tâche | Dernière activité connue |
@@ -167,3 +167,22 @@ Source : `ETAT_REPRISE_AGENT.md`, section 3 (points ouverts de la Phase 4, de la
 - Le test HTTP de pondérations vérifie que la route passe sans erreur jusqu'au service ; le faux limiteur de test expose maintenant hit(), comme le contrat réel.
 - PR #140 reste en brouillon. Aucune fusion, migration réelle, opération Render/Neon, déploiement ou recette de production.
 - Restent : matrice HTTP exhaustive par rôle/permission, recette navigateur/Android, contrôle opérationnel MFA sans lire le secret, migration 118 en environnement cible après autorisation, restauration jetable et validations APDP/juridiques.
+
+
+## TASK-021 — suivi CI reprise des alertes (05/12/2026)
+- PR #172 : CI initiale en échec sur assertion incorrecte du nouveau test (931/932 réussis). Correction du test poussée sur la branche dédiée, commit `0747ae3345a7ab589e76fcb747c8fba0b2a032e3` ; CI du nouveau commit à confirmer.
+- Ne pas fusionner : PR brouillon. Recette PostgreSQL réelle, navigateur mobile/ordinateur et fournisseurs externes toujours ouverts.
+
+
+## TASK-021 — suivi reprise des alertes (05/12/2026, mise à jour)
+- PR #172 : CI verte sur les deux jobs après correction ; 932/932 réussis par job, aucun ignoré.
+- PR #173 : test d'intégration PostgreSQL réel ajouté, PR brouillon ; CI en cours. Vérifier `DATABASE_URL_TEST` et le compteur des tests ignorés avant validation.
+- Les PR #172 et #173 ne sont pas fusionnées. Recette navigateur mobile/ordinateur et tests des fournisseurs externes encore ouverts.
+- Aucun déploiement, migration ou accès à la production.
+
+
+## TASK-021 — résultat CI PostgreSQL (05/12/2026)
+- PR #173 : deux jobs verts ; chacun 932/932 tests réussis, 0 échec, 0 ignoré. Les logs confirment `DATABASE_URL_TEST` et l'exécution du sous-test PostgreSQL (test 82).
+- La reprise de la file avec élément réellement inséré en base de test est validée en CI : conservation pendant OFF, notification après ON, aucune duplication au second passage.
+- PR #173 reste brouillon, non fusionnée. Restent la recette navigateur mobile/ordinateur, vérification des commandes/liens, effets métier en coupure et tests fournisseurs externes.
+- Aucun déploiement, migration ou accès à la production.

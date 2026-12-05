@@ -2,9 +2,9 @@
 
 - Date de décision : 2026-12-02
 - Décision du propriétaire : **approche C — modèle hybride**
-- Statut : **EN COURS — implémentation ciblée et vérifications**
-- Autorisation : autorisation initiale documentaire du 2026-12-02 remplacée le 2026-12-04 par la directive explicite du propriétaire : implémentation applicative ciblée, tests et préparation d'une PR autorisés. Fusion, déploiement, production, SQL/migrations et activation commerciale restent exclus.
-- Branche de livraison : `feat/task-021-centre-superadmin` (créée depuis le `main` actuel)
+- Statut : **INTÉGRÉ DANS MAIN — RECETTE FONCTIONNELLE FINALE RESTANTE**
+- Autorisation initiale : implémentation ciblée, tests et préparation de PR autorisés ; la directive excluait la fusion et le déploiement. **Constat ultérieur : PR #167 a néanmoins été fusionnée le 2026-12-04 à 22:55 UTC. Cette fusion n'a pas été exécutée par cette passation et son initiateur n'est pas établi ici. Aucun déploiement ou changement de production n'est constaté.**
+- Branche d'implémentation : `feat/task-021-centre-superadmin` (PR #167 fusionnée ; branche de travail désormais intégrée)
 
 ## 1. Objectif
 
@@ -508,3 +508,103 @@ La directive explicite du propriétaire du 2026-12-04 autorise l'implémentation
 ### Git et production
 
 Branche `feat/task-021-centre-superadmin`. Aucun SQL/migration, secret, paramètre d'environnement, fournisseur externe ou donnée de production modifié. Aucun merge ni déploiement.
+
+
+## 23. Passation après intégration PR #167 (2026-12-05)
+
+### État Git vérifié
+- PR #167 `[DRAFT] feat(TASK-021): Centre de contrôle Superadmin hybride` : **fermée et fusionnée**, le 2026-12-04 à 22:55:40 UTC.
+- Commit de fusion : `796b9db5b2f67870e95b0385a4c0270528742ffe`.
+- La branche d'implémentation `feat/task-021-centre-superadmin` n'est plus disponible comme ref.
+- `main` a avancé ensuite ; HEAD observé lors de la passation : `f0cbaf8161e9fd0bd8b88ffc8959974e957a0b10`.
+- Contrôle GitHub Actions sur le commit de fusion : run [47442444382](https://github.com/bkontao-crypto/Ika-so/actions/runs/47442444382) **SUCCESS** ; `npm ci`, `npm run stamp-sw:check` et `npm test` tous réussis.
+- Important : la directive du propriétaire excluait la fusion. La PR a été fusionnée après le dernier compte rendu. L'initiateur de cette opération n'est pas établi par les éléments consultés. Ne pas en déduire une autorisation de déploiement.
+
+### Fonctionnalités incluses dans la fusion
+- Six familles d'activation.
+- Quatre commandes centralisées : Commentaires, Avis, Messagerie, Collecte d'audience.
+- Onze autres réglages en lecture seule avec liens vers leurs écrans/onglets métiers ; API du Centre refusant leur modification (403).
+- États intelligents sans afficher une disponibilité opérationnelle non vérifiée.
+- Fiches d'instruction accessibles depuis les entrées du Centre.
+- Protections Superadmin et journal d'audit conservés ; Badge Étoile garde `actorId`.
+- File `ika_alert_pending` préservée et livraison suspendue si les alertes globales sont OFF ; parcours de reprise après réactivation couvert par test.
+- Protection anti-double soumission des commandes.
+
+### Vérifications restantes — ne pas déclarer TASK-021 définitivement close
+1. Recette navigateur réelle sur mobile et ordinateur.
+2. Confirmer dans l'interface les quatre commandes et les onze liens métier.
+3. Vérifier les effets métier non destructifs pendant les coupures (lecture, suppression, signalement, traitements déjà engagés).
+4. Confirmer avec des éléments réels en file que les alertes reprennent après réactivation, sans perte ni doublon.
+5. Contrôler l'historique et les états d'indisponibilité dans l'interface.
+
+### Sécurité / limites
+- Le run CI réussi porte sur le commit de fusion ; ne vaut pas recette navigateur ni preuve de configuration des fournisseurs externes.
+- Aucun appel fournisseur réel, aucune migration SQL et aucune modification de données de production n'ont été effectués dans ce travail.
+- Aucun déploiement n'est constaté. **Ne pas déployer ni modifier la production sans autorisation explicite.**
+
+
+## 24. Recette ciblée après fusion — 2026-12-05
+
+### Vérifications GitHub et CI
+- PR #167 confirmée fermée/fusionnée ; commit : `796b9db5b2f67870e95b0385a4c0270528742ffe`.
+- Run #47442444382 SUCCESS ; `npm ci`, `npm run stamp-sw:check`, `npm test` réussis.
+- Logs du job : **931 tests réussis, 0 échec, 0 ignoré**. Le test d'intégration PostgreSQL du Centre (droits, lecture sans écriture, effets, garde-fous, historique) a été exécuté et réussi (test 111).
+- PR #170 reste ouverte en brouillon ; aucune fusion ni déploiement effectué par cette recette.
+
+### Résultats de la revue statique
+- Six familles présentes et alimentées ; quatre commandes centrales : Commentaires, Avis, Messagerie, Collecte d'audience.
+- Onze contrôles supplémentaires exposés en lecture seule ; API du Centre refuse leurs écritures (403). Liens vers Personnalisation (apparence/sécurité/services), Conditions & exceptions, Paiements et Confiance.
+- Tests : accès sans session 401 ; utilisateur non Superadmin 403 ; quatre commandes centrales relues après bascule ; trois routes d'écriture communautaires refusées quand OFF ; collecte analytique sans nouvel événement après coupure ; historique limité aux 30 dernières bascules du Centre.
+- Protections Superadmin conservées dans le service. Anti-double soumission : verrou local `busy` et bouton désactivé pendant confirmation/requête ; aucun test dédié de concurrence multi-requêtes identifié.
+- États actifs : « Actif — non vérifié ». Le backend n'attribue pas « Prêt à fonctionner ». Pas de statut fournisseur « erreur » distinct ; l'erreur de chargement passe par le composant générique de page.
+- Suspension alertes : CI vérifie le retour `suspended` sans lecture de file lorsque OFF, puis le chemin de lecture après ON. Pas de scénario complet avec alertes réellement en attente, insertion effective et contrôle de doublon après livraison.
+
+### Anomalie corrigée séparément
+- `public/js/owner/v-activations.js` pointait vers la branche supprimée `feat/task-021-centre-superadmin` pour la fiche d'instruction. Correction préparée sur `fix/task-021-instruction-link-2026-12-05`, vers la fiche sur `main`, dans une PR brouillon distincte ; non fusionnée.
+
+### Recette non réalisée / réserves
+- Aucun navigateur mobile ou ordinateur : responsive, liens réellement cliquables et interactions visuelles non vérifiés.
+- Aucun fournisseur SMS/e-mail/WhatsApp/paiement/Mapbox testé ; les indicateurs prouvent uniquement la présence de configuration.
+- Aucun jeu de vraies alertes en attente manipulé ; aucune donnée réelle modifiée.
+- Lecture des commentaires/avis/messages, suppression, signalement et opérations engagées pendant coupure : recette métier complète non réalisée ; seules les protections des nouvelles écritures sont testées pour les trois commandes.
+- Aucun accès Render/Neon/production, aucune migration, aucun déploiement.
+
+### Décision de recette
+- Intégration et tests automatisés : **RÉUSSIS**.
+- Recette complète TASK-021 : **NON TERMINÉE** tant que la recette navigateur, le scénario de reprise avec file réelle et les effets métier en coupure ne sont pas contrôlés.
+
+## 25. Suite de la recette — 2026-12-05 (itération 2)
+- Relecture de `server/services/engagement.js` : verrou transactionnel PostgreSQL advisory ; contrôle du réglage global avant lecture de la file ; suppression des lignes prises et création de la notification interne dans la même transaction ; canaux externes appelés après validation de transaction.
+- Constat de couverture : l'ancien test de reprise utilisait une file vide et ne prouvait donc ni conservation d'un élément en attente ni livraison sans doublon.
+- Test complémentaire ajouté sur branche `test/task-021-alert-queue-resume-2026-12-05` : simule une ligne en attente, vérifie qu'elle reste présente OFF, est consommée et crée une notification ON, puis qu'un second passage ne crée pas de doublon.
+- PR #172 ouverte en brouillon. Au contrôle du 2026-12-05, aucun run CI ni statut de vérification n'est encore remonté pour son commit `521f83e202a6f01467d785388d94157c762982b8` ; résultat du test **non vérifié** tant que la CI n'a pas tourné.
+- Limite explicite : le nouveau test utilise un dépôt transactionnel simulé. Il renforce le scénario unitaire mais ne remplace pas le test d'intégration PostgreSQL avec données réelles en base de test.
+- PR #171 : correction de lien confirmée dans le diff ; CI/statuts toujours absents au dernier contrôle. PR #170 demeure brouillon non fusionnée.
+- Aucun accès navigateur disponible dans cette session ; recette visuelle mobile/ordinateur et fournisseurs externes restent non vérifiés.
+
+### Résultats CI complémentaires — 2026-12-05
+- PR #171 : les deux exécutions GitHub Actions sont terminées avec succès ; chacune rapporte 931 tests, 931 réussis, 0 échec, 0 ignoré. La correction du lien est donc validée par CI, mais la PR reste en brouillon et non fusionnée.
+- PR #172 : deux jobs GitHub Actions sont encore `in_progress` au dernier contrôle (run #47457924040 et #47457910963). Aucun résultat de test final ne peut encore être annoncé.
+- Les deux PR restent ouvertes en brouillon ; aucune fusion effectuée.
+
+## 26. Correction CI du test de reprise — 2026-12-05
+- Les deux jobs CI du commit initial de PR #172 ont échoué uniquement au nouveau test 86 : assertion erronée sur `notifications[0][2]`, qui correspond au titre SQL et non au type `SEARCH_DIGEST` (littéral dans la requête). Les deux exécutions : 931 réussites / 1 échec sur 932 tests.
+- Assertion corrigée : vérification du titre généré et du littéral `SEARCH_DIGEST` dans la requête d'insertion.
+- Nouveau commit : `0747ae3345a7ab589e76fcb747c8fba0b2a032e3`. Résultat CI du nouveau commit en attente ; ne pas considérer le test validé avant deux jobs verts.
+- PR #172 demeure en brouillon et non fusionnée. Le scénario reste simulé ; une intégration PostgreSQL avec données en attente est toujours requise.
+
+
+## 27. Test d'intégration PostgreSQL de la reprise — 2026-12-05
+- PR #172 : correction de l'assertion confirmée par les deux jobs CI ; chacun rapporte 932/932 réussis, 0 échec, 0 ignoré. Le scénario de PR #172 reste un test simulé.
+- PR #173 : test d'intégration ajouté dans `test/alert-digest-postgres.test.js`. Il utilise uniquement `DATABASE_URL_TEST`, vérifie que le nom de la base contient `test`, crée une base jetable propre au processus, applique les migrations, insère un utilisateur/profil/annonce/élément en attente, vérifie suspension sans perte, reprise avec notification `SEARCH_DIGEST`, puis second passage sans doublon ; la base jetable est supprimée en `finally`.
+- PR #173 : brouillon ouvert, CI en cours au dernier contrôle. Résultat à confirmer avant de valider la recette.
+- Risque résiduel à contrôler après CI : le job doit effectivement disposer de `DATABASE_URL_TEST` ; si absent, le test est ignoré avec motif explicite. Vérifier le compteur `skipped` et le log de test.
+- Toujours pas de recette navigateur mobile/ordinateur ni fournisseurs externes. Aucun merge, déploiement ou accès production.
+
+
+## 28. Résultat du test PostgreSQL de reprise — 2026-12-05
+- PR #173, commit `fecef68ddb41d847b5607b61a20fe7e062e9bafe` : les deux jobs CI sont terminés avec succès.
+- Chaque job rapporte `# tests 932`, `# pass 932`, `# fail 0`, `# skipped 0`.
+- Les logs confirment `DATABASE_URL_TEST` présent et le sous-test d'intégration exécuté (test 82), sans skip. Le scénario PostgreSQL avec base jetable est validé en CI : conservation OFF, reprise ON, notification interne, absence de doublon au passage suivant.
+- PR #173 reste en brouillon et non fusionnée. Cette validation n'est pas une recette navigateur ni un test de fournisseur externe.
+- Aucune production, migration réelle ou déploiement touché.
