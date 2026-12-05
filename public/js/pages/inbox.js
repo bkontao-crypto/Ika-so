@@ -11,6 +11,55 @@ const KIND = { SEARCH_MATCH: "Alerte", SEARCH_DIGEST: "Résumé", MESSAGE: "Mess
 const FILTER = { transaction: "Transaction", category: "Type", zone: "Quartier", maxPrice: "Prix max", minPrice: "Prix min", minSurface: "Surface min (m²)", bedrooms: "Chambres min.", q: "Mots" };
 const USER_REPORT_REASONS = ["Harcèlement ou insultes", "Arnaque ou demande d'acompte", "Spam ou publicité", "Autre"];
 
+const CHAT_FILE_MAX_BYTES = 2 * 1024 * 1024;
+const CHAT_FILE_ACCEPT = "image/jpeg,image/png,image/webp,application/pdf,audio/mpeg,audio/ogg,audio/webm,audio/mp4";
+
+function readChatFile(file) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(String(reader.result ?? ""));
+    reader.onerror = () => reject(new Error("Lecture du fichier impossible."));
+    reader.readAsDataURL(file);
+  });
+}
+
+async function uploadChatFile(threadId, file, onDone) {
+  if (!file) return;
+  if (file.size < 1 || file.size > CHAT_FILE_MAX_BYTES) {
+    fail(new Error("Choisissez un fichier de 2 Mo maximum."));
+    return;
+  }
+  try {
+    const dataUrl = await readChatFile(file);
+    await api(`/me/threads/${encodeURIComponent(threadId)}/attachments`, {
+      method: "POST", body: { dataUrl, fileName: file.name },
+    });
+    toast("Pièce jointe envoyée.");
+    await onDone();
+  } catch (error) { fail(error); }
+}
+
+function chatAttachmentList(threadId, attachments) {
+  if (!Array.isArray(attachments) || !attachments.length) return null;
+  return h("div", { class: "chat-attachments" }, attachments.map((a) => h("div", { class: "chat-attachment" },
+    h("a", {
+      href: `/api/me/threads/${encodeURIComponent(threadId)}/attachments/${encodeURIComponent(a.id)}`,
+      download: a.fileName || "piece-jointe",
+      rel: "nofollow",
+    }, icon(a.mimeType?.startsWith("image/") ? "image" : a.mimeType?.startsWith("audio/") ? "file-audio" : "file-text"), h("span", null, a.fileName || "Pièce jointe")),
+    h("span", { class: "chat-attachment-size" }, `${Math.max(1, Math.round(Number(a.fileSize || 0) / 1024))} Ko`),
+    h("button", { type: "button", class: "chat-attachment-report", onClick: async (e) => {
+      e.stopPropagation();
+      const reason = window.prompt("Motif du signalement de cette pièce jointe :");
+      if (!reason?.trim()) return;
+      try {
+        await api(`/me/threads/${encodeURIComponent(threadId)}/attachments/${encodeURIComponent(a.id)}/report`, { method: "POST", body: { reason } });
+        toast("Pièce jointe signalée à la modération.");
+      } catch (error) { fail(error); }
+    } }, "Signaler"))));
+}
+
+
 const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
 const initialsOf = (name) => { const p = String(name || "?").trim().split(/\s+/).filter(Boolean); return ((p[0]?.[0] ?? "?") + (p[1]?.[0] ?? "")).toUpperCase(); };
 const frDay = (iso) => cap(new Date(iso).toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "short", year: "numeric" }));
@@ -160,9 +209,22 @@ export async function inboxPage() {
     const area = h("div", { class: "bx-msgs", "aria-live": "polite", "aria-label": "Messages" });
     const drawMsgs = () => {
       if (!active) { mount(area, h("p", { class: "bx-mt" }, "Chargement…")); return; }
-      mount(area, active.messages.length ? active.messages.map((m) => h("div", { class: `bx-m ${m.mine ? "is-me" : ""}` }, h("div", { class: "bx-bub" }, m.body), h("span", { class: "bx-mt" }, `${dayLabel(m.createdAt)} • ${clock(m.createdAt)}`))) : h("p", { class: "bx-mt" }, "Aucun message"));
+      mount(area, active.messages.length ? active.messages.map((m) => h("div", { class: `bx-m ${m.mine ? "is-me" : ""}` },
+        h("div", { class: "bx-bub" }, m.body, chatAttachmentList(activeId, m.attachments)),
+        h("span", { class: "bx-mt" }, `${dayLabel(m.createdAt)} • ${clock(m.createdAt)}`))) : h("p", { class: "bx-mt" }, "Aucun message"));
       area.scrollTop = area.scrollHeight;
     };
+    const fileInput = h("input", { type: "file", accept: CHAT_FILE_ACCEPT, hidden: true, "aria-label": "Joindre un fichier", onChange: async (e) => {
+      const file = e.target.files?.[0];
+      e.target.value = "";
+      if (!file) return;
+      await uploadChatFile(activeId, file, async () => {
+        active = await api(`/me/threads/${encodeURIComponent(activeId)}`);
+        const freshThreads = await api("/me/threads");
+        threads.splice(0, threads.length, ...freshThreads);
+        draw();
+      });
+    } });
     drawMsgs();
     const send = async (e) => {
       e.preventDefault();
@@ -189,7 +251,7 @@ export async function inboxPage() {
             h("a", { class: "bx-ghost", href: `#/boite/${encodeURIComponent(cur.id)}` }, icon("sliders"), h("span", null, "Options")))),
         area,
         cur.blockedByMe ? h("p", { class: "bx-blocked" }, "Vous avez bloqué cette personne. Débloquez-la depuis « Options » pour lui écrire.")
-          : h("form", { class: "bx-form", "data-module": "messaging", onSubmit: send }, input, h("button", { type: "submit", class: "bx-send" }, h("span", null, "Envoyer"), icon("send"))),
+          : h("form", { class: "bx-form", "data-module": "messaging", onSubmit: send }, h("button", { type: "button", class: "bx-send", "aria-label": "Joindre un fichier", onClick: () => fileInput.click() }, icon("paperclip")), input, h("button", { type: "submit", class: "bx-send" }, h("span", null, "Envoyer"), icon("send")), fileInput),
         moduleNotice("messaging")))];
   };
 
@@ -237,7 +299,7 @@ export async function threadPage(id) {
       const day = dayLabel(m.createdAt);
       if (day !== last) { items.push(h("li", { class: "chat-day" }, h("span", null, day))); last = day; }
       items.push(h("li", { class: `bubble-row ${m.mine ? "mine" : ""}` }, h("div", { class: `bubble ${m.mine ? "bubble-mine" : "bubble-their"}` },
-        h("p", null, m.body), h("span", { class: "bubble-meta" }, h("time", { datetime: m.createdAt }, clock(m.createdAt)), m.mine ? ticks(m.read) : null))));
+        h("p", null, m.body), chatAttachmentList(id, m.attachments), h("span", { class: "bubble-meta" }, h("time", { datetime: m.createdAt }, clock(m.createdAt)), m.mine ? ticks(m.read) : null))));
     }
     mount(list, items.length ? items : h("li", { class: "chat-day" }, h("span", null, "Aucun message")));
     if (stick) list.scrollTop = list.scrollHeight;
@@ -250,6 +312,15 @@ export async function threadPage(id) {
       if (changed) { const atBottom = list.scrollHeight - list.scrollTop - list.clientHeight < 80; t.messages = fresh.messages; count = fresh.messages.length; drawMessages(fresh.messages, atBottom); refreshUnread(); }
     } catch { /* hors connexion : on réessaie au prochain passage */ }
   }
+  const fileInput = h("input", { type: "file", accept: CHAT_FILE_ACCEPT, hidden: true, "aria-label": "Joindre un fichier", onChange: async (e) => {
+    const file = e.target.files?.[0];
+    e.target.value = "";
+    if (!file) return;
+    await uploadChatFile(id, file, async () => {
+      const fresh = await api(`/me/threads/${encodeURIComponent(id)}`);
+      t.messages = fresh.messages; count = fresh.messages.length; drawMessages(fresh.messages, true);
+    });
+  } });
   const send = async () => {
     const text = body.value.trim();
     if (text.length < 2) return;
@@ -289,8 +360,9 @@ export async function threadPage(id) {
       list,
       t.blockedByMe
         ? h("p", { class: "notice chat-blocked" }, "Vous avez bloqué cette personne. Débloquez-la pour lui écrire.")
-        : h("form", { class: "chat-composer", "data-module": "messaging", onSubmit: (e) => { e.preventDefault(); send(); } }, body,
-            h("button", { class: "chat-send", type: "submit", "aria-label": "Envoyer le message" }, icon("send"))),
+        : h("form", { class: "chat-composer", "data-module": "messaging", onSubmit: (e) => { e.preventDefault(); send(); } },
+            h("button", { class: "chat-send", type: "button", "aria-label": "Joindre un fichier", onClick: () => fileInput.click() }, icon("paperclip")), body,
+            h("button", { class: "chat-send", type: "submit", "aria-label": "Envoyer le message" }, icon("send")), fileInput),
       moduleNotice("messaging")),
     dialog);
   count = t.messages.length;
