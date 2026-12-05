@@ -77,4 +77,4 @@
 - PR #177 Newsletter : succès, 944 tests réussis, 0 échec.
 - PR #178 Notifications/portefeuille : succès.
 - PR #179 Plafond des délégations Premium : succès.
-- PR #176 documentation : CI de la dernière mise à jour en cours au moment de ce relais.
+- PR #176 documentation : CI réussie (dernier HEAD vérifié avant cette mise à jour). PR #181 : CI en cours.
