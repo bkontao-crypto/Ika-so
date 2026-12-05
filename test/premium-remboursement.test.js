@@ -5,7 +5,7 @@ import { createPremiumRequests, REFUND_STEPS } from "../server/services/premium-
 function setup({ paid = true, refundStatus = "OPEN" } = {}) {
   const steps = [], audit = [], notes = [], refunds = [];
   let refund = { id: "rf1", request_id: "r1", user_id: "u1", status: refundStatus };
-  const request = { id: "r1", user_id: "u1", status: "PENDING", paid, months: 1 };
+  const request = { id: "r1", user_id: "u1", status: "PENDING", paid, months: 1, created_at: new Date("2026-11-20T10:00:00Z") };
   const q = async (sql, args = []) => {
     if (/select \* from ika_premium_requests where id/.test(sql)) return [request];
     if (/insert into ika_premium_refunds/.test(sql)) { refunds.push(args); return []; }
@@ -17,8 +17,10 @@ function setup({ paid = true, refundStatus = "OPEN" } = {}) {
     return [];
   };
   const db = { query: q, transaction: async (fn) => fn({ query: q }) };
-  const svc = createPremiumRequests({ db, accounts: { requireStaff: async (_u, minimum) => { if (minimum !== "SUPERADMIN") throw new Error("ROLE"); } }, notify: async (u, n) => notes.push({ u, ...n }), superadminSettings: null, moderationAudit: { log: async (who, e) => audit.push({ who, ...e }) }, payments: {} });
-  return { svc, steps, audit, notes, refunds };
+  const refundCalls = [];
+  const payments = { refundForRejectedPremium: async (tx, args) => { refundCalls.push({ tx, ...args }); return { refunded: true, paymentId: "pay1" }; } };
+  const svc = createPremiumRequests({ db, accounts: { requireStaff: async (_u, minimum) => { if (minimum !== "SUPERADMIN") throw new Error("ROLE"); } }, notify: async (u, n) => notes.push({ u, ...n }), superadminSettings: null, moderationAudit: { log: async (who, e) => audit.push({ who, ...e }) }, payments });
+  return { svc, steps, audit, notes, refunds, refundCalls };
 }
 
 test("refus d'un dossier payé : un suivi de remboursement est ouvert ; refus d'un dossier non payé : aucun", async () => {
@@ -56,4 +58,17 @@ test("remboursement : retrait avec motif obligatoire ; suivi clôturé = plus de
   assert.equal(steps.length, 0);
   const closed = setup({ refundStatus: "DONE" });
   await assert.rejects(closed.svc.completeRefundStep("a1", "rf1", 1), /déjà clôturé/);
+});
+
+
+test("remboursement Premium : seul le passage de l'étape 2 rapproche le paiement, dans la transaction du suivi", async () => {
+  const { svc, refundCalls } = setup();
+  await svc.completeRefundStep("a1", "rf1", 1);
+  assert.equal(refundCalls.length, 0);
+  await svc.completeRefundStep("a1", "rf1", 2, { note: "Remboursement externe confirmé" });
+  assert.equal(refundCalls.length, 1);
+  assert.equal(refundCalls[0].userId, "u1");
+  assert.equal(refundCalls[0].requestCreatedAt.toISOString(), "2026-11-20T10:00:00.000Z");
+  assert.equal(refundCalls[0].by, "a1");
+  assert.equal(typeof refundCalls[0].tx.query, "function");
 });
