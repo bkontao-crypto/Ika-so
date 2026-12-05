@@ -28,7 +28,8 @@ export function parseStoredDataUrl(dataUrl, { imagesOnly = false, chatAttachment
   const mimeType = match[1].toLowerCase();
   const allowedTypes = chatAttachments ? CHAT_MIME_TYPES : MIME_TYPES;
   if (!allowedTypes.has(mimeType) || (imagesOnly && !mimeType.startsWith("image/"))) {
-    throw badRequest("Format refusé. Formats autorisés : JPEG, PNG, WebP, PDF et audio court.");
+    const formats = imagesOnly ? "JPEG, PNG et WebP" : chatAttachments ? "JPEG, PNG, WebP, PDF et audio court" : "JPEG, PNG, WebP et PDF";
+    throw badRequest("Format refusé. Formats autorisés : " + formats + ".");
   }
   const content = Buffer.from(match[2], "base64");
   if (!content.length || content.length > STORED_FILE_MAX_BYTES) {
