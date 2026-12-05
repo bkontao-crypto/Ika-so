@@ -262,3 +262,10 @@ Base historique : `main`
 - PR #153, #154, #155 et #156 sont fermées comme versions remplacées ; leurs branches historiques sont conservées. Aucune branche supprimée.
 - Les documents partagés sont synchronisés dans un lot documentaire dédié ; les PR de code ne doivent plus modifier simultanément CURRENT_TASK.md, LIVE.md et Important/SUIVI.md.
 - Aucun merge dans main, aucun déploiement, aucune migration réelle ni accès Render/Neon/production.
+
+
+## Régularisation complémentaire — newsletter et notifications (05/12/2026)
+- Newsletter : PR #177 remplace les PR #160, #161 et #162. Les lots livraison, historique de consentement et traitement par paquets de 500 sont réunis dans une branche propre depuis main. Migrations 121/122 vérifiées libres sur la base de départ. CI à contrôler.
+- Notifications : PR #178 remplace les PR #163 et #164. Le portefeuille prépayé est combiné à l'isolation des canaux, à la journalisation sans données personnelles et au maintien des limites anti-doublon. Migration 123 vérifiée libre sur la base de départ. Les modifications main de `public/js/owner/main.js` et `server/services/payments.js` ont été réintégrées. CI à contrôler.
+- PR #160/#161/#162/#163/#164 fermées comme versions remplacées ; branches historiques conservées.
+- PR #174 (E09), #175 (Trust/modération), #176 (suivi documentaire), #177 (newsletter), #178 (notifications) restent des PR brouillon ouvertes, non fusionnées.
