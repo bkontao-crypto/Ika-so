@@ -35,7 +35,7 @@ test("PostgreSQL : tout objet SQL cité par le code existe après migration", { 
   const db = createDb(url);
   try {
     await migrate(db, () => {});
-    const tables = ["ika_listings", "ika_profiles", "ika_threads", "ika_messages", "ika_payments", "ika_security_log", "ika_proofs", "stored_files", "ika_settings"];
+    const tables = ["ika_listings", "ika_profiles", "ika_threads", "ika_messages", "ika_message_attachments", "ika_payments", "ika_security_log", "ika_proofs", "stored_files", "ika_settings"];
     const rows = await db.query("select name, to_regclass(name) is not null as ok from unnest($1::text[]) as name", [tables]);
     assert.deepEqual(rows.filter((r) => !r.ok).map((r) => r.name), []);
     const fn = await db.query("select 1 from pg_proc where proname = 'ika_norm'");
