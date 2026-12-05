@@ -42,8 +42,8 @@
 - Tests adaptés/ajoutés ; CI et recette restent à contrôler. PR à préparer. Aucun merge, déploiement ni changement de production.
 - Fiche : `AI_CONTROL/03_TASKS/TASK-021_CENTRE_SUPERADMIN_HYBRIDE.md`.
 
+---
 
-docs/task-025-branch-reconciliation-2026-12-05
 ## Relais — régularisation des branches TASK-025 (05/12/2026)
 - Base : main `ca4953d36dc5db835cdac645184082de4abb3594`.
 - E09 : PR #174 ouverte, branche réconciliée depuis main ; migration 132, test PostgreSQL et rollback non destructif. CI #3846 réussie.
@@ -140,4 +140,3 @@ docs/task-025-branch-reconciliation-2026-12-05
 - Les journaux montrent `DATABASE_URL_TEST` configurée et l'exécution effective du sous-test « PostgreSQL : la file d'alertes survit à la suspension et se vide une seule fois à la reprise » (test 82).
 - Le test d'intégration avec base PostgreSQL jetable est donc validé en CI. PR toujours brouillon, non fusionnée.
 - Restent : recette navigateur mobile/ordinateur, contrôle des quatre commandes et onze liens, effets métier complets pendant coupure et tests réels des fournisseurs externes. Aucun déploiement ni accès production.
-main
