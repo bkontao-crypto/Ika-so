@@ -52,3 +52,10 @@
 - Anciennes PR #153/#154 et #155/#156 fermées comme versions remplacées ; branches historiques conservées.
 - Ne pas ajouter les trois fichiers de suivi partagés dans les PR de code. Les synchroniser uniquement depuis une PR documentaire centrale.
 - Aucune fusion dans main, aucun déploiement, aucune action sur Render/Neon/production.
+
+
+## Relais — newsletter et notifications régularisées (05/12/2026)
+- PR #177 : fusion des lots newsletter #160/#161/#162 ; livraison, historique de consentement et lots de 500 dans une seule branche.
+- PR #178 : fusion des lots notifications #163/#164 ; portefeuille prépayé et isolation e-mail/SMS/WhatsApp dans une seule branche.
+- Anciennes PR #160 à #164 fermées comme versions remplacées ; branches historiques conservées.
+- CI #177 et #178 à contrôler sur leurs HEAD réconciliés. Aucune fusion dans main, aucun paiement ni envoi externe réel, aucun déploiement.
