@@ -4,7 +4,7 @@ const PLAIN = `id, owner_id, title, category, transaction_type, price, neighborh
   surface_label, surface_m2, road_access, bedrooms, bathrooms, furnished,
   description, declared_document, latitude, longitude, image_url, status,
   moderation_note, visibility, owner_name, owner_phone, owner_role, phone_verified,
-  featured_until, created_at, expires_at, document_verified_at`;
+  featured_until, created_at, expires_at, document_verified_at, archived_mode`;
 
 /** Colonnes lues pour une annonce (jamais de SELECT *). `alias` : nom de la table dans la requête. */
 export const listingColumns = (alias = "") => {
@@ -59,6 +59,7 @@ export function toCard(row, { revealPhone = false } = {}) {
     longitude: row.longitude,
     imageUrl: row.image_url,
     status: row.status,
+    archivedMode: row.archived_mode ?? null,
     moderationNote: row.moderation_note,
     ownerName: row.owner_name,
     ownerPhone: revealPhone ? row.owner_phone : "",
