@@ -34,5 +34,21 @@ Les recherches de branches liées à TASK-031, messagerie et médias n'ont pas r
 ## Directive impériale
 La directive impériale fournie dans le projet a été relue. Elle impose l'exécution réelle, la continuité documentaire, les tests, l'absence de fausses confirmations et la protection des environnements de production.
 
-## État
-CADRAGE DOCUMENTÉ. Le développement applicatif et les tests de TASK-031 restent à réaliser. Aucun merge, déploiement ou migration réelle.
+## État mis à jour — 05/12/2026
+### Réalisé sur la branche
+- Validation des signatures JPEG, PNG, WebP, PDF et audio MPEG/OGG/WebM/MP4 ; faux MIME refusés ; plafond de 2 Mo.
+- Migration additive 134 pour la table de liaison privée et l'extension des MIME de `stored_files`, avec rollback qui refuse de supprimer des pièces jointes ou des fichiers audio.
+- API d'envoi transactionnel et téléchargement protégé par appartenance au fil ; blocage entre membres ; réponse sans cache et téléchargement forcé.
+- Quota provisoire : 10 fichiers et 10 Mo par compte et par jour UTC, protégé par verrou transactionnel.
+- Signalement utilisateur, consultation staff limitée aux fichiers signalés avec permission `moderation.review` et journal d'audit, retrait motivé.
+- Export des métadonnées, suppression des fichiers lors de la suppression du compte et exclusion des fichiers référencés du nettoyage des orphelins.
+- Tests unitaires de signatures/taille, quota, non-membre, blocage, accès modération/audit et test d'existence de la table après migration.
+
+### À valider / restant
+- CI #4249 déclenchée sur le dernier commit de test ; état en cours au dernier contrôle, aucune réussite présumée.
+- Tests PostgreSQL dédiés à la migration, au quota concurrent et au rollback sur base jetable.
+- Interface web/mobile d'envoi, affichage, téléchargement et signalement non raccordée à ce stade.
+- Antivirus non intégré : la spécification C-4 note qu'il n'est pas prévu dans l'architecture actuelle et demande de réexaminer le risque avant ouverture publique.
+- Les liens temporaires ne sont pas séparés du contrôle de session : chaque lecture est protégée par la session et l'appartenance au fil.
+- Quota 10 fichiers / 10 Mo par jour : proposition provisoire, à confirmer avant activation.
+- Aucune migration exécutée sur une base réelle ; aucun merge, déploiement ou changement Neon/Render/production.
