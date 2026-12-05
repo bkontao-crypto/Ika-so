@@ -251,7 +251,7 @@ export async function inboxPage() {
             h("a", { class: "bx-ghost", href: `#/boite/${encodeURIComponent(cur.id)}` }, icon("sliders"), h("span", null, "Options")))),
         area,
         cur.blockedByMe ? h("p", { class: "bx-blocked" }, "Vous avez bloqué cette personne. Débloquez-la depuis « Options » pour lui écrire.")
-          : h("form", { class: "bx-form", "data-module": "messaging", onSubmit: send }, h("button", { type: "button", class: "bx-send", "aria-label": "Joindre un fichier", onClick: () => fileInput.click() }, icon("paperclip")), input, h("button", { type: "submit", class: "bx-send" }, h("span", null, "Envoyer"), icon("send")), fileInput),
+          : h("form", { class: "bx-form", "data-module": "messaging", onSubmit: send }, h("button", { type: "button", class: "bx-send is-attach", "aria-label": "Joindre un fichier", onClick: () => fileInput.click() }, icon("paperclip")), input, h("button", { type: "submit", class: "bx-send" }, h("span", null, "Envoyer"), icon("send")), fileInput),
         moduleNotice("messaging")))];
   };
 
@@ -361,7 +361,7 @@ export async function threadPage(id) {
       t.blockedByMe
         ? h("p", { class: "notice chat-blocked" }, "Vous avez bloqué cette personne. Débloquez-la pour lui écrire.")
         : h("form", { class: "chat-composer", "data-module": "messaging", onSubmit: (e) => { e.preventDefault(); send(); } },
-            h("button", { class: "chat-send", type: "button", "aria-label": "Joindre un fichier", onClick: () => fileInput.click() }, icon("paperclip")), body,
+            h("button", { class: "chat-send is-attach", type: "button", "aria-label": "Joindre un fichier", onClick: () => fileInput.click() }, icon("paperclip")), body,
             h("button", { class: "chat-send", type: "submit", "aria-label": "Envoyer le message" }, icon("send")), fileInput),
       moduleNotice("messaging")),
     dialog);
