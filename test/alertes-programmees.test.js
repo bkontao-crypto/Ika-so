@@ -94,7 +94,8 @@ test("file quotidienne : les éléments en attente survivent à la suspension, s
   assert.equal(pending.length, 0, "la reprise consomme l’élément traité dans la transaction");
   assert.equal(notifications.length, 1, "une seule notification interne doit être créée");
   assert.equal(notifications[0][1], "u1");
-  assert.equal(notifications[0][2], "SEARCH_DIGEST");
+  assert.equal(notifications[0][2], "Nouvelle annonce : Terrain à Bamako");
+  assert.match(queries.find((sql) => /insert into ika_notifications/.test(sql)), /\x27SEARCH_DIGEST\x27/);
 
   assert.deepEqual(await engagement.flushDigests(), { sent: 0 });
   assert.equal(notifications.length, 1, "un second passage ne doit pas créer de doublon");
