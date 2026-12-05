@@ -2,7 +2,7 @@
 - Règle propriétaire vérifiée dans l'historique métier : WhatsApp ne concerne que la décision finale Premium. Correction dans `server/lib/notifier.js` et `server/index.js` ; `AGENCY_SUBSCRIPTION` n'est plus envoyé par WhatsApp. Test de non-envoi ajouté ; le test d'isolation d'erreur vérifie le SMS Premium sans e-mail.
 - CI PR #188, workflow pull_request #47558824587, job #145795128629, HEAD code `ee6dd671e8836a3cee8b165828012c7688d7f214` : `npm ci` réussi, `stamp-sw:check` réussi, 1005 tests réussis, 0 échec, 0 ignoré.
 - Le commit documentaire suivant `eb35faab551c0c59b72e5e44248f793b98774a86` ne modifie que le backlog.
-- PR #188 reste en brouillon et non fusionnée ; aucun déploiement, aucune migration ni action de production.
+- PR #188 a ensuite été fusionnée par le propriétaire dans main au commit `0a466c4a537f3f500950694b9c4bcd63505cf977`. Aucun déploiement, aucune migration réelle ni action de production n'est revendiquée.
 
 ---
 
@@ -10,7 +10,7 @@
 - Branche de travail issue du main `cc2a01affaecba162f11f6444099732314e730bc`: `audit/task-029-messaging-webhooks-notifications-rebased-2026-12-05`.
 - Correctifs : écritures de messages transactionnelles (messagerie privée et boîte centrale), refus de routage central en cas de course, `Cache-Control: no-store` sur les lectures personnelles, réponse 503 à Meta en cas d'échec de persistance, correction des liens e-mail internes.
 - Tests PR #188, workflow pull_request #47558131260, job #145792956224, HEAD `9b2655f693f195c18d0ec72405ebf600223101d3`: `npm ci` réussi, `stamp-sw:check` réussi, 1005 tests réussis, 0 échec, 0 ignoré.
-- PR #188 ouverte en brouillon ; aucune fusion, aucun déploiement, aucune migration, aucune action de production.
+- PR #188 fusionnée par le propriétaire dans main au commit `0a466c4a537f3f500950694b9c4bcd63505cf977` ; aucun déploiement ni migration réelle.
 - Rapport : `AI_CONTROL/08_REPORTS/2026-12-05_TASK-029_MESSAGERIE_WEBHOOKS_NOTIFICATIONS.md`.
 - La restriction des pièces d'identité annonceur reste maintenue ; aucune rétention ni purge modifiée.
 
