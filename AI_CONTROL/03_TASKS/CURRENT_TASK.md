@@ -24,8 +24,12 @@
 - Modération : signalement par l'autre membre ; lecture staff réservée aux pièces signalées et permission `moderation.review`, chaque lecture auditée ; retrait réservé aux fichiers signalés, motif obligatoire.
 - Droits et rétention : export des métadonnées des pièces jointes ; suppression des liens et fichiers du compte dans le flux de suppression ; le nettoyage manuel des fichiers orphelins reconnaît désormais les références de messagerie.
 - Tests ajoutés : signatures MIME/taille, quota, non-membre, blocage, accès staff aux seuls fichiers signalés et audit. Le test PostgreSQL vérifie l'existence de la nouvelle table après migration.
-- Limites encore ouvertes : interface navigateur/mobile d'envoi et d'affichage non raccordée ; test d'intégration PostgreSQL de TASK-031 en attente de la CI ; antivirus non intégré (la spécification C-4 indique qu'il n'est pas prévu dans l'architecture actuelle et demande de réexaminer le risque avant ouverture publique) ; aucun lien temporaire distinct n'est implémenté, l'accès reste protégé par session à chaque requête.
+- Interface utilisateur intégrée : bouton d'ajout de fichier dans la boîte de réception et la page de conversation ; affichage des pièces jointes et téléchargement ; signalement des fichiers reçus. Menu Owner Control « Pièces jointes signalées » ajouté avec examen/téléchargement, classement sans suite (restauration) et retrait motivé (purge du binaire).
+- Modération : la file, chaque lecture de fichier et chaque décision sont auditées ; accès staff uniquement aux pièces signalées ; retrait et audit atomiques.
+- Les formats audio sont autorisés uniquement avec l'option explicite chatAttachments: true ; les autres parcours documentaires restent limités à JPEG/PNG/WebP/PDF.
+- Limites encore ouvertes : recette visuelle réelle sur navigateur/Android à effectuer ; antivirus non intégré (la spécification C-4 indique qu'il n'est pas prévu dans l'architecture actuelle et demande de réexaminer le risque avant ouverture publique) ; téléchargement protégé par session à chaque requête plutôt que par lien porteur temporaire.
+- Limites de débit : upload 10/h et quota journalier 10 fichiers/10 Mo par compte UTC ; téléchargement membre 120/h ; téléchargement staff 60/h ; signalement 10/h.
 - Quota 10 fichiers / 10 Mo par jour : valeur provisoire proposée pour limiter le stockage ; la spécification initiale laisse le seuil à fixer. À confirmer avant activation commerciale.
-- CI GitHub Actions #4249 sur le HEAD de cette tranche : en cours au dernier contrôle ; aucun résultat positif n'est présumé.
+- CI GitHub Actions #4285 : PASS (npm ci, stamp-sw:check, npm test, y compris syntaxe UI Owner Control et vérifications PostgreSQL/rollback). CI #4292, lancée après la dernière restriction MIME et les limites de téléchargement, en cours au dernier contrôle.
 - Aucune migration exécutée sur Neon, aucun merge, aucun déploiement et aucune modification Render/production.
-- Statut : BACKEND IMPLÉMENTÉ SUR BRANCHE — validation CI et intégration UI restantes.
+- Statut : FONCTIONNALITÉ BACKEND + UI IMPLÉMENTÉE SUR BRANCHE — dernière CI à confirmer et recette visuelle réelle restante.
