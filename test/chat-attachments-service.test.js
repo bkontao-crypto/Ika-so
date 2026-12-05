@@ -15,7 +15,7 @@ function fixture({ access = true, blocked = [], usage = { files: 0, bytes: 0 }, 
       if (sql.includes("where status = 'REPORTED' order by reported_at")) return reported ? [{ id: "ma-1", thread_id: "thread-1" }] : [];
       if (sql.includes("where a.id = $1 and a.status = 'REPORTED'")) return reported ? [{ id: "ma-1", thread_id: "thread-1", file_name: "plan.pdf", mime_type: "application/pdf", file_size: 100, content: Buffer.from("%PDF-") }] : [];
       if (sql.includes("set status = 'REPORTED'")) return [{ id: params[0] }];
-      if (sql.includes("set status = 'REMOVED'")) return [{ id: params[0], thread_id: "thread-1" }];
+      if (sql.includes("set status = 'REMOVED'")) return [{ id: params[0], thread_id: "thread-1", file_id: "00000000-0000-4000-8000-000000000001" }];
       return [];
     },
     async transaction(fn) {
@@ -25,6 +25,8 @@ function fixture({ access = true, blocked = [], usage = { files: 0, bytes: 0 }, 
           if (sql.includes("select pg_advisory_xact_lock")) return [];
           if (sql.includes("select count(*)::int as files")) return [state.usage];
           if (sql.includes("insert into stored_files")) { state.stored.push(params); return []; }
+          if (sql.includes("delete from stored_files")) { state.deleted = (state.deleted ?? 0) + 1; return []; }
+          if (sql.includes("insert into ika_audit")) { state.auditRows = (state.auditRows ?? 0) + 1; return []; }
           if (sql.includes("insert into ika_messages")) { state.messages.push(params); return []; }
           if (sql.includes("insert into ika_message_attachments")) { state.attachments.push(params); return []; }
           return [];
@@ -38,7 +40,7 @@ function fixture({ access = true, blocked = [], usage = { files: 0, bytes: 0 }, 
     assertCanPublish() {},
     async requireActive() {},
     async requirePermission() {},
-    async audit(...args) { state.audits.push(args); },
+    async audit(...args) { state.audits.push(args); if (args[4]?.query) await args[4].query("insert into ika_audit", []); },
   };
   return { engagement: createEngagement({ db, notifiers: [] }, accounts), state };
 }
@@ -92,4 +94,6 @@ test("signalement et retrait : le retrait est réservé aux fichiers signalés",
   assert.deepEqual(await h.engagement.reportAttachment("visitor-1", "thread-1", "ma-1", "Document suspect"), { ok: true });
   assert.deepEqual(await h.engagement.removeAttachment("moderator-1", "ma-1", "Document interdit"), { ok: true });
   assert.equal(h.state.audits.length, 1);
+  assert.equal(h.state.deleted, 1, "le contenu binaire doit être purgé lors du retrait");
+  assert.ok(h.state.audits[0][4], "la trace de retrait doit partager la transaction");
 });
