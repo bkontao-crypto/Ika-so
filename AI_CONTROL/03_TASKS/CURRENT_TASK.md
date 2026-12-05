@@ -281,3 +281,12 @@ Base historique : `main`
 - `feature/whatsapp-messagerie` et `feature/whatsapp-messagerie-v2` : même SHA de tête ; doublon exact constaté, branches conservées.
 - 37 branches précédemment classées « déjà intégrées à main » restent candidates au nettoyage ; aucune suppression exécutée sans autorisation.
 - CI confirmée : PR #174, #175, #176, #177, #178 et #179 vertes. PR #177 : 944 tests réussis, 0 échec. PR #181 : correctifs Premium sélectifs en cours de validation CI.
+
+
+## Dernière vérification des branches d'audit et de sécurité — 05/12/2026
+- `audit/phase-0-service-review-2026-12-02` : sa seule différence utile actualise le statut de PR #125 ; cette PR est déjà fusionnée dans `main`. Branche redondante.
+- `audit/task-025-services-batch-5-reprise-2026-12-05` : trois fichiers de documentation seulement, aucun code. PR #151 est fermée. Les éléments de matrice sont à conserver dans les documents de référence, pas à fusionner depuis cette branche ancienne.
+- `docs/regles-metier-badge-etoile` : ancien audit du 26/11 non repris tel quel. Il est dépassé par `AI_CONTROL/08_REPORTS/2026-12-02_AUDIT_INITIAL_ACTUALISE.md` déjà dans `main`, qui reprend les risques de conservation et de contrôle d'accès du badge Étoile.
+- `securite/deux-superadmin` : ancien comptage de deux rôles, remplacé dans `main` par les emplacements exclusifs `PRINCIPAL` / `SECONDARY` et leur protection.
+- `feature/whatsapp-messagerie` et `feature/whatsapp-messagerie-v2` : même SHA, zéro commit en avance sur `main`, branches redondantes.
+- Les branches historiques sont conservées pour traçabilité ; aucune suppression exécutée.
