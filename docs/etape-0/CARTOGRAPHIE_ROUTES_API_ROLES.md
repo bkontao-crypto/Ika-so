@@ -38,11 +38,11 @@ Pages HTML : `index.html` (site), `admin.html` (équipe), `owner.html` (Owner Co
 
 | Niveau | Routes |
 |---|---|
-| équipe (contrôle dans le service) | 123 |
-| connecté | 97 |
+| équipe (contrôle dans le service ou garde de route) | 126 |
+| connecté | 100 |
 | public | 29 |
 
-Total : **249 routes**. « équipe (contrôle dans le service) » = la route n'appelle pas `requireStaff` elle-même ; le contrôle de rang est fait dans le service appelé (**à tester route par route : BUG-008**).
+Total : **255 routes**. Les 6 routes TASK-031 sont ajoutées ci-dessous ; les contrôles de garde sont couverts par `test/staff-routes-guard.test.js`. « équipe (contrôle dans le service) » = la route n'appelle pas `requireStaff` elle-même ; le contrôle de rang est fait dans le service appelé (**à tester route par route : BUG-008**).
 
 ## 3. Routes publiques (sans compte)
 
@@ -428,3 +428,17 @@ Rangs : USER < MODERATOR < ADMIN < SUPERADMIN. Les permissions nommées (`server
 ## 7. Variables d'environnement lues (`server/config.js`)
 
 `ALLOW_DEMO_OTP`, `ANALYTICS_ENABLED`, `BACKUP_DIR`, `BACKUP_KEEP`, `BOOTSTRAP_ADMIN`, `BOOTSTRAP_ADMIN_EMAIL`, `BREVO_API_KEY`, `CINETPAY_API_KEY`, `CINETPAY_SITE_ID`, `DATABASE_URL`, `EMAIL_FROM`, `EMAIL_FROM_NAME`, `EMAIL_PROVIDER`, `INFOBIP_API_KEY`, `INFOBIP_BASE_URL`, `INFOBIP_FROM`, `MAPBOX_TOKEN`, `NODE_ENV`, `PAYDUNYA_MASTER_KEY`, `PAYDUNYA_MODE`, `PAYDUNYA_PAYOUT_API_BASE_URL`, `PAYDUNYA_PAYOUT_MASTER_KEY`, `PAYDUNYA_PAYOUT_MODE`, `PAYDUNYA_PAYOUT_PRIVATE_KEY`, `PAYDUNYA_PAYOUT_TOKEN`, `PAYDUNYA_PRIVATE_KEY`, `PAYDUNYA_TOKEN`, `PAYMENT_CHANNELS`, `PAYMENT_PROVIDER`, `PAYMENT_WEBHOOK_SECRET`, `PORT`, `PUBLIC_URL`, `RESEND_API_KEY`, `SMS_PROVIDER`, `TRUST_PROXY`, `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN`, `TWILIO_FROM`
+
+
+## 6. Ajouts TASK-031 — pièces jointes privées (branche de travail)
+
+| Méthode | Chemin | Accès | Ligne actuelle |
+|---|---|---|---:|
+| POST | `/me/threads/:id/attachments` | connecté + module messagerie actif | 984 |
+| GET | `/me/threads/:id/attachments/:attachmentId` | membre du fil, session obligatoire, blocage vérifié | 997 |
+| POST | `/me/threads/:id/attachments/:attachmentId/report` | membre du fil | 1008 |
+| GET | `/staff/chat-attachments` | MODERATOR+ via permission `moderation.review` | 1013 |
+| GET | `/staff/chat-attachments/:id/file` | MODERATOR+ ; uniquement état `REPORTED`, lecture auditée | 1017 |
+| POST | `/staff/chat-attachments/:id/remove` | MODERATOR+ ; uniquement état `REPORTED`, motif obligatoire | 1028 |
+
+Les pièces jointes ne sont jamais servies par la route publique `/media/:id`. Les fichiers sont stockés dans `stored_files` et liés à `ika_message_attachments`. Le téléchargement privé est `no-store`, avec `nosniff` et `Content-Disposition: attachment`. La migration additive 134 doit être appliquée avant l'activation de ces routes en production.
