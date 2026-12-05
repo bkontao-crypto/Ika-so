@@ -39,7 +39,7 @@ async function uploadChatFile(threadId, file, onDone) {
   } catch (error) { fail(error); }
 }
 
-function chatAttachmentList(threadId, attachments) {
+function chatAttachmentList(threadId, attachments, canReport = true) {
   if (!Array.isArray(attachments) || !attachments.length) return null;
   return h("div", { class: "chat-attachments" }, attachments.map((a) => h("div", { class: "chat-attachment" },
     h("a", {
@@ -48,7 +48,7 @@ function chatAttachmentList(threadId, attachments) {
       rel: "nofollow",
     }, icon(a.mimeType?.startsWith("image/") ? "image" : a.mimeType?.startsWith("audio/") ? "file-audio" : "file-text"), h("span", null, a.fileName || "Pièce jointe")),
     h("span", { class: "chat-attachment-size" }, `${Math.max(1, Math.round(Number(a.fileSize || 0) / 1024))} Ko`),
-    h("button", { type: "button", class: "chat-attachment-report", onClick: async (e) => {
+    canReport && a.status === "ACTIVE" ? h("button", { type: "button", class: "chat-attachment-report", onClick: async (e) => {
       e.stopPropagation();
       const reason = window.prompt("Motif du signalement de cette pièce jointe :");
       if (!reason?.trim()) return;
@@ -56,7 +56,7 @@ function chatAttachmentList(threadId, attachments) {
         await api(`/me/threads/${encodeURIComponent(threadId)}/attachments/${encodeURIComponent(a.id)}/report`, { method: "POST", body: { reason } });
         toast("Pièce jointe signalée à la modération.");
       } catch (error) { fail(error); }
-    } }, "Signaler"))));
+    } }, "Signaler") : null)));
 }
 
 
@@ -210,7 +210,7 @@ export async function inboxPage() {
     const drawMsgs = () => {
       if (!active) { mount(area, h("p", { class: "bx-mt" }, "Chargement…")); return; }
       mount(area, active.messages.length ? active.messages.map((m) => h("div", { class: `bx-m ${m.mine ? "is-me" : ""}` },
-        h("div", { class: "bx-bub" }, m.body, chatAttachmentList(activeId, m.attachments)),
+        h("div", { class: "bx-bub" }, m.body, chatAttachmentList(activeId, m.attachments, !m.mine)),
         h("span", { class: "bx-mt" }, `${dayLabel(m.createdAt)} • ${clock(m.createdAt)}`))) : h("p", { class: "bx-mt" }, "Aucun message"));
       area.scrollTop = area.scrollHeight;
     };
@@ -299,7 +299,7 @@ export async function threadPage(id) {
       const day = dayLabel(m.createdAt);
       if (day !== last) { items.push(h("li", { class: "chat-day" }, h("span", null, day))); last = day; }
       items.push(h("li", { class: `bubble-row ${m.mine ? "mine" : ""}` }, h("div", { class: `bubble ${m.mine ? "bubble-mine" : "bubble-their"}` },
-        h("p", null, m.body), chatAttachmentList(id, m.attachments), h("span", { class: "bubble-meta" }, h("time", { datetime: m.createdAt }, clock(m.createdAt)), m.mine ? ticks(m.read) : null))));
+        h("p", null, m.body), chatAttachmentList(id, m.attachments, !m.mine), h("span", { class: "bubble-meta" }, h("time", { datetime: m.createdAt }, clock(m.createdAt)), m.mine ? ticks(m.read) : null))));
     }
     mount(list, items.length ? items : h("li", { class: "chat-day" }, h("span", null, "Aucun message")));
     if (stick) list.scrollTop = list.scrollHeight;
