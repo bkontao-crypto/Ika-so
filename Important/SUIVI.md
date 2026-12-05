@@ -6,6 +6,7 @@
 - Webhook WhatsApp : une panne d'enregistrement en base retourne désormais 503 au lieu d'acquitter Meta en 200 ; la relivraison est possible et l'insertion reste idempotente.
 - Notifications : les liens e-mail vers la boîte centralisée conservent le chemin interne ; le corps privé reste exclu des e-mails/SMS.
 - WhatsApp : correction d'un écart métier ; le code autorisait aussi `AGENCY_SUBSCRIPTION`, alors que la décision du propriétaire limite ce canal à la décision finale Premium. Autorisation désormais limitée à `PREMIUM`, avec test de non-envoi pour `AGENCY_SUBSCRIPTION`.
+- Web Push n'est pas branché dans le serveur audité ; les canaux hors site actuellement injectés sont e-mail, SMS et WhatsApp.
 - Paiements : contrôle de code confirmé dans le dépôt — CinetPay vérifié par requête de statut, PayDunya par hash et confirmation API ; événements de paiement traités en transaction et dédupliqués.
 - Limites à planifier : fonctionnalités messagerie de l'ordonnance non encore établies (médias, vocaux, réactions, groupes, recherche/archivage, présence complète) ; notifications externes sans outbox durable ; quotas notifier locaux au processus.
 - Rapport : `AI_CONTROL/08_REPORTS/2026-12-05_TASK-029_MESSAGERIE_WEBHOOKS_NOTIFICATIONS.md`. Fiche : `AI_CONTROL/03_TASKS/TASK-029_MESSAGERIE_WEBHOOKS_NOTIFICATIONS.md`.
