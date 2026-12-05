@@ -411,3 +411,12 @@ Lire la CI du HEAD `8569f86`, corriger les derniers écarts, puis effectuer une 
 - CI GitHub Actions #4249 en cours au dernier contrôle ; pas de résultat de test présumé.
 - Reste : corriger tout échec CI, tests PostgreSQL dédiés avec quota/concurrence et rollback sur base jetable, intégration interface web/mobile, recette Android/desktop, surveillance de la taille Neon et réévaluation antivirus avant ouverture publique.
 - Aucune migration réelle, fusion, publication, déploiement, opération Neon/Render ou accès production.
+
+
+## 05/12/2026 — TASK-031 : interface de modération, durcissement MIME et contrôles finaux
+- Interface utilisateur : bouton de pièce jointe ajouté dans les deux vues de messagerie ; fichiers attachés visibles et téléchargeables ; signalement des fichiers reçus.
+- Owner Control : menu « Pièces jointes signalées » ; file réservée au module modération ; examen avec téléchargement audité ; décision « Conserver » pour classer sans suite et restaurer ; décision « Retirer » avec motif, purge binaire et audit atomiques.
+- Sécurité : types audio autorisés uniquement via l'option explicite chatAttachments: true ; les autres uploads de documents conservent leur liste MIME antérieure. Téléchargement limité à 120/h pour membre et 60/h pour staff ; upload 10/h ; signalement 10/h.
+- Migration 134 : file_id nullable avec ON DELETE SET NULL pour purger le BYTEA lors d'un retrait tout en conservant la trace ; le rollback refuse si des métadonnées ou fichiers audio existent.
+- CI #4285 : PASS (npm ci, stamp-sw:check, npm test, tests d'interface, PostgreSQL et garde rollback). CI #4292 : en cours au dernier contrôle pour les derniers durcissements.
+- Aucun déploiement, aucune migration réelle, aucun merge. Recette visuelle sur un compte modérateur réel et appareil Android à faire après validation utilisateur.
