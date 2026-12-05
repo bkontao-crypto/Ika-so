@@ -55,7 +55,7 @@ const sendEmail = createEmailSender(config);
 const notificationBilling = createNotificationBilling({ db });
 const notificationQuota = createNotificationQuota({ db });
 // Alertes hors du site : seulement si un canal est configuré ET si la personne les a activées (désactivées par défaut).
-const waReady = Boolean(config.whatsapp?.token && config.whatsapp?.phoneNumberId && (config.whatsapp?.templatePremium || config.whatsapp?.templateAgencySubscription));
+const waReady = Boolean(config.whatsapp?.token && config.whatsapp?.phoneNumberId && config.whatsapp?.templatePremium);
 const notifier = createNotifier({ db, config, billing: notificationBilling, quota: notificationQuota, sendEmail, sendSms: smsConfigured(config) ? sendSms : null, logger,
   sendWhatsapp: waReady ? (to, kind) => {
     // La décision métier du propriétaire limite WhatsApp aux décisions finales Premium.
