@@ -720,7 +720,7 @@ router.get("/listings/:id", async (req, res) => {
     res.setHeader("Cache-Control", "no-store");
     res.json(await advertiserApplications.viewDocument(await requireOwnerGate(req, "agencies"), id(req), clean(req.params.documentId, 80)));
   });
-  router.get("/staff/advertiser-applications", async (req, res) => res.json(await advertiserApplications.listForStaff(await requireOwnerGate(req, "agencies"), { status: req.query.status || "PENDING" })));
+  router.get("/staff/advertiser-applications", async (req, res) => { res.setHeader("Cache-Control", "no-store"); res.json(await advertiserApplications.listForStaff(await requireOwnerGate(req, "agencies"), { status: req.query.status || "PENDING" })); });
   router.post("/staff/advertiser-applications/:id/decide", async (req, res) => res.json(await advertiserApplications.decide(await requireOwnerGate(req, "agencies"), req.params.id, req.body ?? {})));
   router.get("/me/center/map", premiumGate, async (req, res) => { res.setHeader("Cache-Control", "no-store"); res.json(await advertiserCenter.mapPins(requireUser(req))); });
   router.post("/staff/premium/:id", async (req, res) => res.json(await advertiserCenter.grantPremium(requireUser(req), id(req), { days: req.body?.days, reason: clean(req.body?.reason, 300) })));
@@ -1435,6 +1435,7 @@ router.get("/staff/owner/places", async (req, res) => { res.setHeader("Cache-Con
   router.get("/staff/owner/overview", async (req, res) => res.json(await stats.ownerOverview(await requireOwnerModule(req, "overview"))));
   router.get("/staff/owner/crm", async (req, res) => res.json(await stats.crmOverview(await requireOwnerModule(req, "crm"), { limit: Number(req.query.limit) || 50 })));
   router.get("/staff/owner/report.pdf", async (req, res) => {
+    res.setHeader("Cache-Control", "no-store");
     const staffId = await requireOwnerModule(req, "report.pdf");
     const pdf = await stats.reportPdf(staffId);
     res.setHeader("Content-Type", "application/pdf");
@@ -1512,6 +1513,7 @@ router.get("/staff/owner/places", async (req, res) => { res.setHeader("Cache-Con
   router.get("/staff/owner/health", async (req, res) => res.json(await stats.health(await requireOwnerModule(req, "health"))));
   router.get("/staff/owner/agencies", async (req, res) => res.json(await stats.agenciesOverview(await requireOwnerModule(req, "agencies"))));
   router.get("/staff/owner/listings.csv", async (req, res) => {
+    res.setHeader("Cache-Control", "no-store");
     const csv = await stats.listingsReportCsv(await requireOwnerModule(req, "report"));
     res.setHeader("Content-Type", "text/csv; charset=utf-8");
     res.setHeader("Content-Disposition", "attachment; filename=listings-report.csv");
@@ -1525,6 +1527,7 @@ router.get("/staff/owner/places", async (req, res) => { res.setHeader("Cache-Con
     res.send(pdf);
   });
   router.get("/staff/owner/export.csv", async (req, res) => {
+    res.setHeader("Cache-Control", "no-store");
     const csv = await stats.ownerExportCsv(await requireOwnerModule(req, "report"));
     res.setHeader("Content-Type", "text/csv; charset=utf-8");
     res.setHeader("Content-Disposition", "attachment; filename=owner-overview.csv");
@@ -1601,12 +1604,13 @@ router.get("/staff/owner/places", async (req, res) => { res.setHeader("Cache-Con
   });
 
   router.get("/staff/trust", async (req, res) => {
+    res.setHeader("Cache-Control", "no-store");
     const staffId = await requireTrustAccess(req);
     const [proofs, alerts, commentReports, userReports, reviewReports] = await Promise.all([trust.proofQueue(staffId), trust.alertsOpen(staffId), trust.commentReportsOpen(staffId), engagement.userReportsOpen(staffId), reviews.reportsOpen(staffId)]);
     res.json({ proofs, alerts, commentReports, userReports, reviewReports });
   });
   router.get("/staff/proofs/history", async (req, res) => { res.setHeader("Cache-Control", "no-store"); res.json(await trust.proofHistory(await requireTrustAccess(req), { status: clean(req.query.status, 10) })); });
-  router.get("/staff/proofs/:id/file", async (req, res) => res.json(await trust.viewProof(await requireTrustAccess(req), id(req))));
+  router.get("/staff/proofs/:id/file", async (req, res) => { res.setHeader("Cache-Control", "no-store"); res.json(await trust.viewProof(await requireTrustAccess(req), id(req))); });
   router.post("/staff/proofs/:id/decision", async (req, res) => {
     const staffId = await requireTrustAccess(req);
     const action = clean(req.body?.action);
