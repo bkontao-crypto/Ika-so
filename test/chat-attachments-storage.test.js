@@ -13,8 +13,8 @@ test("stockage messagerie : accepte les signatures réelles des images et PDF ex
 });
 
 test("stockage messagerie : accepte les signatures audio autorisées", () => {
-  assert.equal(parseStoredDataUrl(dataUrl("audio/mpeg", "ID3\u0004\u0000\u0000")).mimeType, "audio/mpeg");
-  assert.equal(parseStoredDataUrl(dataUrl("audio/ogg", "OggS\u0000\u0002")).mimeType, "audio/ogg");
+  assert.equal(parseStoredDataUrl(dataUrl("audio/mpeg", "ID3\u0004\u0000\u0000"), { chatAttachments: true }).mimeType, "audio/mpeg");
+  assert.equal(parseStoredDataUrl(dataUrl("audio/ogg", "OggS\u0000\u0002"), { chatAttachments: true }).mimeType, "audio/ogg");
   assert.equal(parseStoredDataUrl(dataUrl("audio/webm", [0x1a,0x45,0xdf,0xa3,0x00]), { chatAttachments: true }).mimeType, "audio/webm");
   assert.equal(parseStoredDataUrl(dataUrl("audio/mp4", [0,0,0,24,...Buffer.from("ftyp"),0,0,0,0]), { chatAttachments: true }).mimeType, "audio/mp4");
 });
