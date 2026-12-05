@@ -240,3 +240,16 @@ Les icônes sont des SVG en ligne (`public/js/icons.js`), sans fichier ni servic
 
 ## Lot 13 — fournisseurs tiers prêts, éteints
 Code de SMS (Twilio, Infobip), paiement (CinetPay, PayDunya), e-mail (Brevo, Resend) et alertes par personne (`GET/PUT /api/me/notify-prefs`, migration `019_fournisseurs.sql`). Guide d'activation : `docs/fournisseurs.md`. Conservation des données : `npm run retention` (simulation) puis `--apply --confirm=PURGER`. Le webhook de paiement accepte JSON et formulaire (`application/x-www-form-urlencoded`).
+
+
+## Pièces jointes privées de la messagerie — TASK-031
+
+- Migration additive : `migrations/134_chat_attachments.sql` ; stockage binaire dans `stored_files`, liaison conversation/message dans `ika_message_attachments`.
+- Formats contrôlés par signature réelle : JPEG, PNG, WebP, PDF, audio MPEG, OGG, WebM et MP4 ; **2 Mo maximum par fichier**.
+- Upload : `POST /api/me/threads/:id/attachments` avec `{ dataUrl, fileName, caption? }`. Quota provisoire : 10 fichiers et 10 Mo par compte et par jour UTC ; verrou transactionnel pour éviter les dépassements concurrents.
+- Téléchargement : `GET /api/me/threads/:id/attachments/:attachmentId` ; session obligatoire, appartenance au fil vérifiée à chaque requête, blocage entre membres appliqué, aucun accès via la route publique des photos d'annonces.
+- Signalement : `POST /api/me/threads/:id/attachments/:attachmentId/report`.
+- Modération : `GET /api/staff/chat-attachments`, `GET /api/staff/chat-attachments/:id/file`, puis `POST .../:id/dismiss` (classement sans suite) ou `POST .../:id/remove` (purge du contenu binaire). Accès réservé au personnel autorisé ; lectures et décisions sont auditées.
+- Interface : boîte de réception et menu Owner Control « Pièces jointes signalées ».
+- Le quota est une valeur provisoire à ajuster selon le coût de stockage. L'analyse antivirus n'est pas intégrée dans l'architecture actuelle ; ce risque doit être réévalué avant l'ouverture publique de la fonction.
+- Appliquer la migration uniquement après validation de la livraison et sauvegarde ; ne pas exécuter le rollback si des pièces jointes existent.
