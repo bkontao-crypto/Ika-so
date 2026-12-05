@@ -140,3 +140,16 @@ test("notifier: une panne du logger ne bloque pas les autres canaux", async () =
   assert.deepEqual(await notifier.deliver("u-logger", note), { sms: true, error: true });
   assert.equal(smsAttempts, 1);
 });
+
+test("notifier: les liens internes absolus vers l'Owner Center sont conservés", async () => {
+  let delivered;
+  const notifier = createNotifier({
+    db: makeDb({ ...row, sms_enabled: false }),
+    config: { publicUrl: "https://ika.test/" },
+    now: fixedNow,
+    sendEmail: async (message) => { delivered = message; },
+  });
+  await notifier.deliver("u-owner-desk", { kind: "MESSAGE", title: "Nouveau message", body: "Privé", link: "/owner#/contacts-centralises" });
+  assert.match(delivered.text, /https:\/\/ika\.test\/owner#\/contacts-centralises/);
+  assert.doesNotMatch(delivered.text, /Privé/);
+});
