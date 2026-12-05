@@ -1,3 +1,18 @@
+# Mise à jour du 5 décembre 2026 — TASK-029 / messagerie privée, webhooks et notifications ciblées
+
+- Branche d'audit dédiée issue du main vérifié au commit `cc2a01affaecba162f11f6444099732314e730bc`.
+- Messagerie : création de fil/message et mise à jour du fil désormais transactionnelles ; même protection dans la boîte centralisée ; refus d'un conflit de routage qui pourrait écrire un message central dans un fil personnel.
+- Confidentialité : `Cache-Control: no-store` ajouté aux lectures personnelles notifications, compteurs, messages, visites, recherches, préférences, portefeuille et historique d'alertes.
+- Webhook WhatsApp : une panne d'enregistrement en base retourne désormais 503 au lieu d'acquitter Meta en 200 ; la relivraison est possible et l'insertion reste idempotente.
+- Notifications : les liens e-mail vers la boîte centralisée conservent le chemin interne ; le corps privé reste exclu des e-mails/SMS.
+- Paiements : contrôle de code confirmé dans le dépôt — CinetPay vérifié par requête de statut, PayDunya par hash et confirmation API ; événements de paiement traités en transaction et dédupliqués.
+- Limites à planifier : fonctionnalités messagerie de l'ordonnance non encore établies (médias, vocaux, réactions, groupes, recherche/archivage, présence complète) ; notifications externes sans outbox durable ; quotas notifier locaux au processus.
+- Rapport : `AI_CONTROL/08_REPORTS/2026-12-05_TASK-029_MESSAGERIE_WEBHOOKS_NOTIFICATIONS.md`. Fiche : `AI_CONTROL/03_TASKS/TASK-029_MESSAGERIE_WEBHOOKS_NOTIFICATIONS.md`.
+- Conservation WhatsApp non définie dans la livraison du 25/11 : aucun changement de rétention, aucun effacement. Justificatifs Badge Étoile inchangés. Décision propriétaire sur les pièces d'identité annonceur conservée.
+- CI du HEAD final à contrôler. Aucun changement main, aucune fusion, aucun déploiement, aucune migration, aucun accès production, aucun secret.
+
+---
+
 # Mise à jour du 4 décembre 2026 — TASK-025 / audit des branches internes et journaux
 
 - Rapport détaillé : `AI_CONTROL/08_REPORTS/2026-12-04_AUDIT_BRANCHES_INTERNES_JOURNAUX.md`.
