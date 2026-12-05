@@ -25,6 +25,12 @@ Poursuivre la matrice HTTP et vérifier les services métier des quatre domaines
 - Broadcast/newsletter : permission `owner.stats`, réservée au SUPERADMIN ; broadcast transactionnel et audité ; newsletter limitée aux abonnés consentants.
 - Sanctions : contrôle hiérarchique, effets compte/annonces/sessions et audit dans une transaction.
 
+## Décision métier validée par le propriétaire
+- 05/12/2026 : maintien de la restriction actuelle pour les pièces d'identité des demandes annonceur.
+- MODERATOR : accès refusé, sans délégation exceptionnelle.
+- ADMIN/SUPERADMIN : accès selon module `agencies` et permissions de service ; pour les dossiers `AGENCE`, `trust.agency_badge` reste obligatoire.
+- Les tests HTTP du lot couvrent cette règle ; aucune modification de permission n'est demandée.
+
 ## Validation
 - CI de la PR #185 : réussie sur son HEAD `76991e6e8eb6931c60eeb042bf1557889b1f1a42`.
 - CI TASK-028 : en attente sur le HEAD final.
