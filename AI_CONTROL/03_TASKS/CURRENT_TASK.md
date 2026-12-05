@@ -1,4 +1,3 @@
-audit/task-025-internal-audit-logs-2026-12-04
 # Mise à jour du 04/12/2026 — TASK-025 / branches internes et journaux d'audit
 
 - Revue statique effectuée sur `main` : branches de `moderation`, `reviews`, `trust`, `activations`, `monetization`, `agency-subscriptions`, services d'audit, routes et migrations 022/061.
@@ -44,7 +43,6 @@ audit/task-025-internal-audit-logs-2026-12-04
 - Exclusions : aucune fusion, aucun déploiement, aucune migration réelle, aucun accès Render/Neon/production, aucun secret ni envoi réel.
 - Suite : vérifier les erreurs de livraison et les limites/réessais de notifier, puis poursuivre les services de notification/newsletter selon les écarts confirmés.
 ---
-main
 # Tâche en cours — TASK-025 / audit des contrôles de services et délégations staff
 
 - Agent : ChatGPT, session du 3 décembre 2026.
