@@ -16,21 +16,23 @@ const safePayload = (note) => ({
  * Livraison au moins une fois : une coupure après acceptation fournisseur et avant marquage SENT peut produire un doublon.
  */
 export function createNotificationOutbox({ db, deliver, logger = null, now = () => Date.now(), workerId = randomUUID }) {
-  async function enqueue(userId, note, notificationId) {
+  async function enqueueTx(tx, userId, note, notificationId) {
     if (!userId || !notificationId || !note?.kind) return false;
     const payload = safePayload(note);
-    await db.transaction(async (tx) => {
-      for (const channel of CHANNELS) {
-        await tx.query(
-          `insert into ika_notification_outbox
-             (id, notification_id, user_id, channel, kind, payload)
-           values ($1, $2, $3, $4, $5, $6::jsonb)
-           on conflict (notification_id, channel) do nothing`,
-          [randomUUID(), String(notificationId), userId, channel, String(note.kind).slice(0, 60), JSON.stringify(payload)],
-        );
-      }
-    });
+    for (const channel of CHANNELS) {
+      await tx.query(
+        `insert into ika_notification_outbox
+           (id, notification_id, user_id, channel, kind, payload)
+         values ($1, $2, $3, $4, $5, $6::jsonb)
+         on conflict (notification_id, channel) do nothing`,
+        [randomUUID(), String(notificationId), userId, channel, String(note.kind).slice(0, 60), JSON.stringify(payload)],
+      );
+    }
     return true;
+  }
+
+  async function enqueue(userId, note, notificationId) {
+    return db.transaction((tx) => enqueueTx(tx, userId, note, notificationId));
   }
 
   async function claim(limit = BATCH_SIZE) {
@@ -105,5 +107,5 @@ export function createNotificationOutbox({ db, deliver, logger = null, now = () 
     return result;
   }
 
-  return { enqueue, flush };
+  return { enqueue, enqueueTx, flush };
 }
