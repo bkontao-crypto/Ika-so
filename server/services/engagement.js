@@ -470,6 +470,22 @@ export function createEngagement(ctx, accounts, hooks = {}) {
       return { ok: true };
     },
 
+    async dismissAttachment(staffId, attachmentId, reason) {
+      await accounts.requirePermission(staffId, "moderation.review");
+      const text = String(reason ?? "").trim().slice(0, 300);
+      if (text.length < 3) throw badRequest("Le motif de classement sans suite est obligatoire.");
+      await db.transaction(async (tx) => {
+        const rows = await tx.query(
+          "update ika_message_attachments set status = 'ACTIVE', reported_by = null, report_reason = null, reported_at = null where id = $1 and status = 'REPORTED' returning id, thread_id",
+          [String(attachmentId).slice(0, 80)],
+        );
+        if (!rows[0]) throw notFound("Pièce jointe signalée introuvable.");
+        await accounts.audit(staffId, "DISMISS_CHAT_ATTACHMENT", null,
+          "thread=" + rows[0].thread_id + ";attachment=" + rows[0].id + ";reason=" + text, tx);
+      });
+      return { ok: true };
+    },
+
     // ---------- Blocage et signalement d'une personne ----------
     /** Bloque l'autre personne de la conversation : plus de message ni de demande de visite dans les deux sens. */
     async blockFromThread(userId, threadId) {
