@@ -4,7 +4,7 @@
 - Niveau C en raison de la migration ; fusion et application réelle restent au propriétaire.
 - Base vérifiée : main `0a466c4a537f3f500950694b9c4bcd63505cf977` ; TASK-029 PR #188 est fusionnée dans main.
 - Branche : `feature/task-030-notification-outbox-quotas-2026-12-05`.
-- Migration 133 et rollback prudent ajoutés ; services outbox/quotas, intégration notifier/engagement/démarrage serveur et tests unitaires ajoutés.
+- Migration 133 et rollback prudent ajoutés ; services outbox/quotas ; notification interne et tâches externes créées atomiquement ; intégration notifier/engagement/démarrage serveur ; tests unitaires outbox, quotas et atomicité ajoutés.
 - Quotas prévus : e-mail 1/heure/type/personne ; SMS 5/jour/personne, partagés par PostgreSQL.
 - Outbox par canal, idempotence via notification_id+channel, SKIP LOCKED, reprise de bail, backoff et huit tentatives maximum.
 - Aucun corps de message privé dans le payload ; consentement recontrôlé par le notifier ; WhatsApp Premium-only conservé.
