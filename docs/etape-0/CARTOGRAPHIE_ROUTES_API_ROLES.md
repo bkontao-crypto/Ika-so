@@ -1,6 +1,6 @@
 # Cartographie des routes, API et rôles — état initial (Étape 0)
 
-Généré automatiquement le 2026-11-11 par lecture du code (`public/js/app.js`, `server/routes/index.js`, `server/services/*.js`). **Lecture statique : aucune route n'a été appelée.**
+Généré automatiquement le 2026-11-11 par lecture du code (`public/js/app.js`, `server/routes/index.js`, `server/services/*.js`). **Lecture statique : aucune route n'a été appelée.** Addendum TASK-031 ajouté le 2026-12-05 ; les totaux historiques ci-dessous ne sont pas recalculés dans cet addendum.
 
 ## 1. Écrans (routes frontend, hash)
 
@@ -38,11 +38,11 @@ Pages HTML : `index.html` (site), `admin.html` (équipe), `owner.html` (Owner Co
 
 | Niveau | Routes |
 |---|---|
-| équipe (contrôle dans le service ou garde de route) | 126 |
-| connecté | 100 |
+| équipe (contrôle dans le service) | 123 |
+| connecté | 97 |
 | public | 29 |
 
-Total : **255 routes**. Les 6 routes TASK-031 sont ajoutées ci-dessous ; les contrôles de garde sont couverts par `test/staff-routes-guard.test.js`. « équipe (contrôle dans le service) » = la route n'appelle pas `requireStaff` elle-même ; le contrôle de rang est fait dans le service appelé (**à tester route par route : BUG-008**).
+Total historique : **249 routes au 2026-11-11**. TASK-031 ajoute 6 routes ; le total courant sera recalculé lors de la prochaine génération complète de cette cartographie. Les contrôles des nouvelles routes staff sont couverts par `test/staff-routes-guard.test.js`. « équipe (contrôle dans le service) » = la route n'appelle pas `requireStaff` elle-même ; le contrôle de rang est fait dans le service appelé (**à tester route par route : BUG-008**).
 
 ## 3. Routes publiques (sans compte)
 
