@@ -269,3 +269,15 @@ Base historique : `main`
 - Notifications : PR #178 remplace les PR #163 et #164. Le portefeuille prépayé est combiné à l'isolation des canaux, à la journalisation sans données personnelles et au maintien des limites anti-doublon. Migration 123 vérifiée libre sur la base de départ. Les modifications main de `public/js/owner/main.js` et `server/services/payments.js` ont été réintégrées. CI à contrôler.
 - PR #160/#161/#162/#163/#164 fermées comme versions remplacées ; branches historiques conservées.
 - PR #174 (E09), #175 (Trust/modération), #176 (suivi documentaire), #177 (newsletter), #178 (notifications) restent des PR brouillon ouvertes, non fusionnées.
+
+
+## Orphelines et doublons — contrôle complémentaire (05/12/2026)
+- `feature/delegations-premium-plafond` : reprise dans PR #179 ; collision historique 096 résolue par migration 124.
+- `fix/contact-annonce-boutons` : fonctionnel déjà présent dans main (route `listings.ownerOf`, méthode `ownerOf`, test `listing-contact-route.test.js`) ; branche historique redondante, non supprimée.
+- `feature/task-011-service-repartition` : 10 commits propres, mais migration 108 en collision avec `108_commissions_apporteurs_journal.sql` dans main ; les anciens documents disent que les tests n'avaient pas été exécutés. Pas de reprise automatique ; audit métier/financier et renumérotation nécessaires.
+- `fix/premium-regles-metier` : 11 commits ; contient des règles Premium utiles (reçu de paiement, remboursement après refus, exception téléphone), mais touche au webhook, aux paiements et aux remboursements et chevauche le lot notifications #178. Conservée pour audit dédié, non intégrée sans tests et revue transactionnelle.
+- `securite/deux-superadmin` : ancien garde-fou par simple comptage ; le modèle actuel utilise des emplacements `superadmin_slot` dédiés. Branche considérée comme dépassée, non intégrée.
+- `audit/phase-0-service-review-2026-12-02`, `audit/task-025-services-batch-5-reprise-2026-12-05`, `docs/regles-metier-badge-etoile` : branches documentaires uniquement, anciennes et en retard ; ne pas fusionner leurs fichiers de suivi concurrents.
+- `feature/whatsapp-messagerie` et `feature/whatsapp-messagerie-v2` : même SHA de tête ; doublon exact constaté, branches conservées.
+- 37 branches précédemment classées « déjà intégrées à main » restent candidates au nettoyage ; aucune suppression exécutée sans autorisation.
+- PR #179 : CI réussie. PR #174, #175, #176 et #178 : CI réussie. PR #177 : correctif des tests newsletter en cours de vérification sur le dernier commit.
