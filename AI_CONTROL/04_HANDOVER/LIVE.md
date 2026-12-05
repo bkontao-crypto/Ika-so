@@ -1,3 +1,13 @@
+# Relais IKA SÔ — mise à jour du 05/12/2026 (reprise du lot 5 de TASK-025)
+
+- PR #150 fusionnée par le propriétaire le 05/12/2026 à 16:05:26 UTC, HEAD `51ac78f63fa2540c9ece9875e54f5b46d42a416e` ; les deux contrôles `test` de ce HEAD ont réussi (nombre de tests non relevé ici). Cette mise à jour remplace les mentions « CI #150 en cours » plus bas.
+- PR #151 (revue des gardes de services, lot 5) : conflit de fusion avec `main` sur `CURRENT_TASK.md` et `Important/SUIVI.md`. Son contenu est repris sur la branche `audit/task-025-services-batch-5-reprise-2026-12-05`, issue de `main`. PR en brouillon, non fusionnée ; la fermeture de #151 revient au propriétaire.
+- Revue statique des gardes de 18 services (lots 5 et 6) consignée dans `docs/etape-0/MATRICE_ROUTES_STAFF_DELEGUEES_2026-12-02.md`. Aucune absence de garde staff confirmée dans les méthodes d'administration examinées ; revue non exhaustive, tests HTTP par rôle restant à réaliser.
+- Poursuite : services staff restants, tests HTTP par rôle des 216 endpoints runtime, réessais et quotas de `server/lib/notifier.js`.
+- Aucun accès Render/Neon/production, aucun secret, aucune sauvegarde/restauration réelle, aucune migration ni déploiement. Fusion réservée au propriétaire.
+
+---
+
 # Carte de relais — IKA SÔ
 
 ## Mission active — TASK-025 (04/12/2026)
