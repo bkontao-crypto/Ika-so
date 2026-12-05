@@ -24,7 +24,7 @@ test("réglages : éteint par défaut, valeurs bornées, pièces inconnues ignor
   assert.ok(Object.keys(DOC_KINDS).length === 6);
 });
 
-function setup({ policy = { enabled: true }, phoneOk = true } = {}) {
+function setup({ policy = { enabled: true }, phoneOk = true, staffRole = "SUPERADMIN" } = {}) {
   const requests = []; const docs = []; const files = new Map(); const notes = []; const audit = []; const settings = { value: policy };
   const q = async (sql, args = []) => {
     if (/select user_id from ika_profiles/.test(sql)) return [{ user_id: args[0] }];
@@ -50,8 +50,17 @@ function setup({ policy = { enabled: true }, phoneOk = true } = {}) {
   const accounts = {
     requireActive: async () => ({}),
     requireVerifiedPhone: async () => { if (!phoneOk) throw Object.assign(new Error("PHONE"), { code: "PHONE_REQUIRED" }); },
-    requireStaff: async (_id, minimum) => ({ staff_role: minimum ?? "SUPERADMIN" }),
-    requirePermission: async (_id, permission) => { if (permission !== "trust.agency_badge") throw new Error("PERMISSION"); return { staff_role: "ADMIN" }; },
+    requireStaff: async (_id, minimum = "MODERATOR") => {
+      const rank = { USER: 0, MODERATOR: 1, ADMIN: 2, SUPERADMIN: 3 };
+      if ((rank[staffRole] ?? -1) < (rank[minimum] ?? 99)) throw Object.assign(new Error("STAFF"), { status: 403 });
+      return { staff_role: staffRole };
+    },
+    requirePermission: async (_id, permission) => {
+      const rank = { USER: 0, MODERATOR: 1, ADMIN: 2, SUPERADMIN: 3 };
+      const minimum = permission === "trust.agency_badge" ? "ADMIN" : permission === "trust.proof_review" ? "MODERATOR" : "SUPERADMIN";
+      if ((rank[staffRole] ?? -1) < rank[minimum]) throw Object.assign(new Error("PERMISSION"), { status: 403 });
+      return { staff_role: staffRole };
+    },
   };
   const svc = createStarBadge({ db, accounts, superadminSettings: { get: async () => settings.value, set: async (_a, _k, v) => { settings.value = v; } }, requestsHub: { notifyStaff: async (n) => notes.push(n) }, moderationAudit: { log: async (who, e) => audit.push({ who, ...e }) } });
   return { svc, requests, docs, files, notes, audit };
@@ -117,4 +126,23 @@ test("réglages enregistrés : normalisés et tracés", async () => {
   assert.equal(saved.priceXof, 15000);
   assert.equal((await svc.policy()).durationMonths, 6);
   assert.equal(audit.at(-1).action, "STAR_BADGE_SETTINGS_UPDATE");
+});
+
+
+test("séparation des rôles : ADMIN instruit le Badge Étoile, seul SUPERADMIN règle et décide, MODERATOR est refusé", async () => {
+  const admin = setup({ staffRole: "ADMIN" });
+  const queue = await admin.svc.listForStaff("admin1");
+  assert.deepEqual(queue.requests, [], "un ADMIN habilité peut consulter la file");
+  for (const action of [
+    () => admin.svc.settings("admin1"),
+    () => admin.svc.saveSettings("admin1", { enabled: true }),
+    () => admin.svc.decide("admin1", "request-1", { action: "REJECT", note: "motif" }),
+    () => admin.svc.revoke("admin1", "request-1", { note: "motif" }),
+    () => admin.svc.sweep("admin1"),
+  ]) {
+    await assert.rejects(action, (error) => error.status === 403);
+  }
+
+  const moderator = setup({ staffRole: "MODERATOR" });
+  await assert.rejects(() => moderator.svc.listForStaff("moderator1"), (error) => error.status === 403);
 });

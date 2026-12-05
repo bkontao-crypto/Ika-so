@@ -208,6 +208,38 @@ async function call(router, method, path, userId, body = {}) {
   });
 }
 
+test("HTTP P0 : le répertoire des comptes est réservé à ADMIN avec délégation users et SUPERADMIN", async () => {
+  const h = harness({
+    roles: { user: "USER", moderator: "MODERATOR", admin: "ADMIN", usersAdmin: "ADMIN", super: "SUPERADMIN" },
+    delegations: { usersAdmin: ["users"] },
+  });
+  for (const userId of ["user", "moderator", "admin"]) {
+    const out = await call(h.router, "GET", "/staff/accounts", userId);
+    assert.equal(out.error?.status ?? out.status, 403, userId + " ne doit pas lire le répertoire des comptes");
+  }
+  for (const userId of ["usersAdmin", "super"]) {
+    const out = await call(h.router, "GET", "/staff/accounts", userId);
+    assert.equal(out.error?.status ?? out.status, 200, userId + " doit lire le répertoire avec le droit attendu");
+    assert.ok(h.reached.includes("accounts-list:" + userId));
+  }
+});
+
+test("HTTP P0 : la restriction de compte suit le module moderation et le droit métier, sans ouvrir le répertoire", async () => {
+  const h = harness({
+    roles: { user: "USER", moderator: "MODERATOR", admin: "ADMIN", usersAdmin: "ADMIN", moderationAdmin: "ADMIN", super: "SUPERADMIN" },
+    delegations: { usersAdmin: ["users"], moderationAdmin: ["moderation"] },
+  });
+  for (const userId of ["user", "admin", "usersAdmin"]) {
+    const out = await call(h.router, "POST", "/staff/accounts/target-1/status", userId, { status: "RESTRICTED", reason: "Contrôle de test" });
+    assert.equal(out.error?.status ?? out.status, 403, userId + " ne doit pas sanctionner sans module moderation");
+  }
+  for (const userId of ["moderator", "moderationAdmin", "super"]) {
+    const out = await call(h.router, "POST", "/staff/accounts/target-1/status", userId, { status: "RESTRICTED", reason: "Contrôle de test" });
+    assert.equal(out.error?.status ?? out.status, 200, userId + " doit pouvoir appliquer la restriction selon son rôle");
+    assert.ok(h.reached.includes("account-status:" + userId));
+  }
+});
+
 test("HTTP P0 : Premium et Badge refusent USER, MODERATOR et ADMIN sans délégation ; autorisent ADMIN délégué et SUPERADMIN", async () => {
   const roles = {
     ordinary: "USER",

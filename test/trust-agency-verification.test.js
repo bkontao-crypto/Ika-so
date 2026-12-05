@@ -33,14 +33,23 @@ test("nouveau RCCM : l'ancienne vérification agence est invalidée dans la mêm
 
 test("un ancien RCCM ne peut pas rétablir la vérification si un justificatif plus récent existe", async () => {
   const calls = [];
-  const db = { async query(sql, params = []) {
-    calls.push({ sql, params });
-    if (/select p\.id, p\.owner_id, p\.listing_id, p\.kind/.test(sql)) {
-      return [{ id: "proof-old", owner_id: "agency", listing_id: null, kind: "AGENCE", status: "PENDING" }];
-    }
-    if (/select id from ika_proofs where owner_id/.test(sql)) return [{ id: "proof-new" }];
-    return [];
-  } };
+  const db = {
+    async query(sql, params = []) {
+      calls.push({ scope: "db", sql, params });
+      if (/select p\.kind from ika_proofs p/.test(sql)) return [{ kind: "AGENCE" }];
+      return [];
+    },
+    async transaction(fn) {
+      return fn({ async query(sql, params = []) {
+        calls.push({ scope: "tx", sql, params });
+        if (/select p\.id, p\.owner_id, p\.listing_id, p\.kind/.test(sql)) {
+          return [{ id: "proof-old", owner_id: "agency", listing_id: null, kind: "AGENCE", status: "PENDING" }];
+        }
+        if (/select id from ika_proofs where owner_id/.test(sql)) return [{ id: "proof-new" }];
+        return [];
+      } });
+    },
+  };
   const trust = createTrust({ db }, accounts());
   await assert.rejects(
     trust.decideProof("admin", "proof-old", { action: "ACCEPT", note: "RCCM contrôlé auprès du registre.", agencyName: "Agence Test" }),
@@ -51,15 +60,25 @@ test("un ancien RCCM ne peut pas rétablir la vérification si un justificatif p
 
 test("seul le dernier RCCM accepté peut rétablir la vérification agence", async () => {
   const calls = [];
-  const db = { async query(sql, params = []) {
-    calls.push({ sql, params });
-    if (/select p\.id, p\.owner_id, p\.listing_id, p\.kind/.test(sql)) {
-      return [{ id: "proof-latest", owner_id: "agency", listing_id: null, kind: "AGENCE", status: "PENDING" }];
-    }
-    if (/select id from ika_proofs where owner_id/.test(sql)) return [{ id: "proof-latest" }];
-    if (/update ika_proofs/.test(sql)) return [{ id: "proof-latest" }];
-    return [];
-  } };
+  const db = {
+    async query(sql, params = []) {
+      calls.push({ scope: "db", sql, params });
+      if (/select p\.kind from ika_proofs p/.test(sql)) return [{ kind: "AGENCE" }];
+      return [];
+    },
+    async transaction(fn) {
+      return fn({ async query(sql, params = []) {
+        calls.push({ scope: "tx", sql, params });
+        if (/select p\.id, p\.owner_id, p\.listing_id, p\.kind/.test(sql)) {
+          return [{ id: "proof-latest", owner_id: "agency", listing_id: null, kind: "AGENCE", status: "PENDING" }];
+        }
+        if (/select id from ika_proofs where owner_id/.test(sql)) return [{ id: "proof-latest" }];
+        if (/update ika_proofs/.test(sql)) return [{ id: "proof-latest" }];
+        if (/update ika_profiles/.test(sql)) return [{ user_id: "agency" }];
+        return [];
+      } });
+    },
+  };
   const trust = createTrust({ db }, accounts());
   const result = await trust.decideProof("admin", "proof-latest", { action: "ACCEPT", note: "RCCM contrôlé auprès du registre.", agencyName: "Agence Test" });
   assert.equal(result.ok, true);
