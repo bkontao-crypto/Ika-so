@@ -16,6 +16,15 @@
 
 ---
 
+## 05/12/2026 — TASK-030 : outbox durable et quotas partagés (préparation)
+- Autorisation propriétaire niveau C : migration additive préparée uniquement sur branche dédiée ; aucune fusion ni application sur base réelle.
+- Migration 133 et rollback prudent ; service outbox par canal, reprise de baux, backoff et limite de huit tentatives ; quotas PostgreSQL partagés (e-mail 1/heure/type/personne, SMS 5/jour/personne).
+- Intégration dans notifier, engagement et worker de démarrage ; payload sans corps des messages privés ; consentement recontrôlé à la livraison.
+- Tests ajoutés : `test/notification-outbox.test.js`, `test/notification-quota.test.js`. CI à contrôler sur le HEAD final ; aucun résultat de test présumé.
+- Livraison au moins une fois ; doublon possible si une réponse fournisseur est perdue après acceptation. Pas de promesse exactly-once.
+- Aucun déploiement, aucune migration appliquée, aucun fournisseur live, aucune fusion ou changement de rétention.
+- Branche : `feature/task-030-notification-outbox-quotas-2026-12-05`. Rapport : `AI_CONTROL/08_REPORTS/2026-12-05_TASK-030_OUTBOX_QUOTAS.md`.
+
 # SUIVI D’EXÉCUTION — IKA SÔ
 
 - Version : 1.0 — 27 novembre 2026
