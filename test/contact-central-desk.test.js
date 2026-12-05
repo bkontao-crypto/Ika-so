@@ -140,14 +140,13 @@ test("les écritures de la boîte commune sont regroupées dans une transaction"
 });
 
 test("un conflit avec un fil personnel concurrent ne doit jamais router le message vers la boîte centrale", async () => {
-  const h = make();
   // Simule une ligne concurrente non centrale retournée par l'UPSERT après le contrôle préalable.
   const db = {
     async query(sql, params) {
       if (/select central from ika_threads where listing_id/.test(sql)) return [];
       if (/select id, owner_id, title, status, visibility, expires_at from ika_listings/.test(sql)) return [{ id: "l1", owner_id: "owner1", title: "Villa Bamako", status: "PUBLISHED", visibility: "PUBLIC" }];
       if (/select 1 from ika_user_blocks/.test(sql)) return [];
-      if (/count\\(\\*\\)::int as n from ika_messages/.test(sql)) return [{ n: 0 }];
+      if (sql.includes("count(*)::int as n from ika_messages")) return [{ n: 0 }];
       if (/insert into ika_threads/.test(sql)) return [{ id: "th-personal", central: false }];
       throw new Error("requête inattendue");
     },
