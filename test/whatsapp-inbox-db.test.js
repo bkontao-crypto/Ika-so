@@ -92,6 +92,13 @@ test("WhatsApp : webhook signé enregistré, statuts qui n'en reculent pas, droi
     const inbound = (id, text) => ({ object: "whatsapp_business_account", entry: [{ id: "1", changes: [{ field: "messages", value: { messaging_product: "whatsapp", contacts: [{ profile: { name: "Awa Test" }, wa_id: phone }], messages: [{ from: phone, id, timestamp: "1700000000", type: "text", text: { body: text } }] } }] }] });
     const countRows = async () => (await db.query("select count(*)::int as n from ika_whatsapp_messages where phone_number = $1", [phone]))[0].n;
 
+    // Si la base ne peut pas conserver l'événement, le webhook ne doit pas acquitter Meta : 503 permet une relivraison.
+    const capture = whatsappInbox.captureWebhook;
+    whatsappInbox.captureWebhook = async () => { throw new Error("database indisponible"); };
+    assert.equal((await webhook(inbound(`wamid.RETRY${tag}`, "À réessayer"))).status, 503, "échec d'enregistrement : relivraison demandée");
+    whatsappInbox.captureWebhook = capture;
+    assert.equal(await countRows(), 0, "aucun message n'est enregistré lors de l'échec simulé");
+
     // Message reçu : enregistré seulement si la signature est valide (le webhook existant répond 401 sinon).
     assert.equal((await webhook(inbound(`wamid.IN1${tag}`, "Bonjour"), false)).status, 401, "sans signature : refus");
     assert.equal((await webhook(inbound(`wamid.IN1${tag}`, "Bonjour"), true, true)).status, 401, "mauvaise signature : refus");
