@@ -280,7 +280,7 @@ Base historique : `main`
 - `audit/phase-0-service-review-2026-12-02`, `audit/task-025-services-batch-5-reprise-2026-12-05`, `docs/regles-metier-badge-etoile` : branches documentaires uniquement, anciennes et en retard ; ne pas fusionner leurs fichiers de suivi concurrents.
 - `feature/whatsapp-messagerie` et `feature/whatsapp-messagerie-v2` : même SHA de tête ; doublon exact constaté, branches conservées.
 - 37 branches précédemment classées « déjà intégrées à main » restent candidates au nettoyage ; aucune suppression exécutée sans autorisation.
-- CI confirmée : #174 (932 tests), #176 (documentation), #179, #181 (959 tests) et #182 (965 tests) vertes. #178 fusionnée par le propriétaire. #175 fermée et remplacée par #182. #177 est remplacée par #183, CI en cours. #169 : service worker nettoyé et empreinte recalculée, CI relancée.
+- CI confirmée : #174 (932 tests), #176 (documentation), #179, #181 (959 tests), #182 (965 tests) et #183 (965 tests) vertes. #178 fusionnée par le propriétaire. #175 fermée et remplacée par #182 ; #177 fermée et remplacée par #183. #169 : service worker nettoyé et empreinte recalculée, tests en cours.
 
 
 ## Dernière vérification des branches d'audit et de sécurité — 05/12/2026
