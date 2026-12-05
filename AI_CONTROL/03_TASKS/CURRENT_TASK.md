@@ -1,3 +1,38 @@
+# Mise à jour du 04/12/2026 — TASK-025 / branches internes et journaux d'audit
+
+- Revue statique effectuée sur `main` : branches de `moderation`, `reviews`, `trust`, `activations`, `monetization`, `agency-subscriptions`, services d'audit, routes et migrations 022/061.
+- Points conformes : décisions annonces, sanctions comptes, changements de rôle staff, mise à la une et modération des avis utilisent des transactions incluant leur audit ; les tests avis couvrent le rollback.
+- Écarts P1 consignés dans `AI_CONTROL/08_REPORTS/2026-12-04_AUDIT_BRANCHES_INTERNES_JOURNAUX.md` : migration 061 sans garde append-only SQL ; routes qui ignorent les erreurs `moderationAudit.log` ; flux Trust (décision justificatif, révocation badge, liste noire) non atomiques ; `dismissReport` accepte l'absence de ligne et n'est pas atomique ; masquage commentaire non atomique.
+- Écart P2 : `moderationAudit.log` renvoie silencieusement null si champs manquants ; aucune écriture applicative `INSERT INTO ika_admin_audit` repérée (hors fonction de purge), alors que `accounts.audit` écrit dans `ika_audit`.
+- Branche documentaire dédiée : `audit/task-025-internal-audit-logs-2026-12-04`. Aucun code applicatif ni migration modifiés dans ce lot ; aucune migration réelle, aucune base de production consultée.
+- PR #151 CI confirmée verte sur le HEAD `2466c9b763829135393fd16eeb7220231df8d715` (runs #3323/#3324), PR toujours brouillon et non fusionnée.
+- Prochaine étape proposée : lot correctif isolé, d'abord append-only E09 et transactions Trust/modération, avec tests PostgreSQL de rollback et tests HTTP par rôle. Aucun merge ou déploiement sans décision du propriétaire.
+
+---
+
+
+# Mise à jour de session — 04/12/2026 — TASK-025 / lot 5
+
+- PR #150 : CI run #3309 en échec sur HEAD précédent à cause d'une parenthèse fermante manquante dans la substitution de commande de `scripts/restore-check.sh`. Correction appliquée sur la branche PR #150 au commit `a9fca086b9337ebe884632965f3b312a893562ac`. Runs #3310 (push) et #3311 (pull_request) sur ce commit terminés avec succès : `npm ci`, `stamp-sw:check` et `npm test` ; 926 tests réussis, 0 échec, 0 ignoré.
+- Revue initiale des gardes de services menée sur `activations`, `monetization`, `agency-subscriptions`, `orders`, `referral`, `referral-journal`, `owner-center` et `stats`. Aucune absence de garde staff confirmée dans les méthodes d'administration examinées. La revue des branches internes et des 96 déclarations reste ouverte.
+- Résultat documenté dans `docs/etape-0/MATRICE_ROUTES_STAFF_DELEGUEES_2026-12-02.md` sur la branche `audit/task-025-services-batch-5-2026-12-04`.
+- Lot 6 : revue statique complémentaire de `geo`, `reviews`, `alerts`, `site-header`, `home-forms`, `homepage-settings`, `owner-delegations`, `permission-grants`, `rule-exceptions` et `places`. Aucune absence de garde staff confirmée dans les méthodes d'administration examinées ; détails et limites consignés dans la matrice.
+- Aucun accès Render/Neon/production, aucun secret, aucune sauvegarde/restauration réelle, aucune migration ni déploiement. Aucune fusion effectuée.
+
+---
+
+# Tâche en cours — TASK-025 / audit des contrôles staff, sauvegardes et notifications
+
+- Agent : ChatGPT, session du 4 décembre 2026.
+- Autorisation EXEC-001 active : corrections réversibles, tests et documentation sur branches dédiées ; aucune fusion, aucun déploiement, aucune migration réelle, aucun accès/changement Render/Neon/production, aucun secret. Le propriétaire conserve la fusion et la livraison.
+- Inventaire de référence : 216 endpoints staff runtime / 215 déclarations statiques ; 119 gardes explicites / 96 déclarations dont le contrôle est délégué aux services. La revue individuelle des 96 appels et la matrice HTTP positive/négative des 216 routes restent incomplètes.
+- PR #147 fusionnée par le propriétaire le 04/12/2026 à 00:07 UTC, commit 68724d0acf7404f71627188a90457c7977d09ee9 : refus des alias DNS partageant le même endpoint production, refus fermé si DNS indisponible, isolation des identifiants PostgreSQL.
+- PR #148 (newsletter) : correction de libération de réservation après échec de lecture des abonnés ; CI runs #3282 et #3283 réussies ; PR brouillon ouverte, non fusionnée.
+- PR #149 (notifications) : libération des réservations de limite e-mail/SMS après échec fournisseur ; tests de reprise e-mail/SMS et plafond de cinq SMS réussis ; CI runs #3286 et #3287 réussies ; PR brouillon ouverte, non fusionnée.
+- Branche active : fix/task-025-pin-restore-endpoint-2026-12-04, PR #150 brouillon. Protection complémentaire contre le DNS rebinding/TOCTOU : épingler PGHOSTADDR sur l'IP vérifiée pour la restauration ; ignorer PGHOSTADDR hérité dans les sauvegardes et outils sans connexion DB. Les premières CI ont révélé des défauts dans les fixtures de test, corrigés ; CI du HEAD en cours.
+- Aucun test réel de sauvegarde/restauration, aucune connexion Render/Neon/production, aucun secret, aucune migration ni déploiement.
+- Prochaine action : terminer la CI de la PR #150, corriger les éventuels échecs, puis poursuivre l'audit des services staff restants et les tests d'accès par rôle.
+
 ## Mise à jour courante — 04/12/2026 — TASK-025 / newsletter et notifications
 - PR #147 (garde anti-production de la restauration PostgreSQL) fusionnée par le propriétaire dans main ; dernier HEAD de PR 12791f4edba1ea6bab208e3b6769743a5392facf, CI PR run #3272 et push run #3271 réussies (npm ci, stamp-sw:check, npm test).
 - Nouveau défaut confirmé : stats.sendNewsletter réserve sent_at avant de lire les abonnés consentants ; une erreur SQL pendant cette lecture laissait la réservation active alors qu'aucun e-mail n'avait été envoyé.
@@ -155,7 +190,7 @@ Branche historique : `audit/phase-0-staff-routes-2026-12-03`
 
 
 ## Synchronisation de statut — 03/12/2026 (contrôle GitHub)
-- PR #134 (corrections P0 sécurité / Option C Agence) : **fusionnée** dans `main` le 03/12/2026 à 12:22:03 UTC ; commit de fusion `c9fbe42fb85378f72c1b478e2a210b2087142fca`.
+- PR #134 (corrections P0 sécurité / Option C Agence) : **fusionnée** dans `main` le 03/12/2026 à 12:22:03 UTC ; commit de fusion `c9fbe42fb85378f72c1b478e2a210b2087142fca`. 
 - CI du commit de fusion : workflow `tests`, run push #2842 (`47104967268`) terminé avec conclusion `success`. Le workflow PR #134 sur son HEAD `c6453a56203b6714e616e62472edb3491fac3174` est également terminé avec succès (run #2840 push et #2841 pull_request). Les métadonnées consultées ne fournissent pas le nombre détaillé de tests exécutés : aucun total n'est affirmé ici.
 - PR #137 (uniformisation des icônes de récupération de mot de passe) : fusionnée dans `main` le 03/12/2026 à 03:16:57 UTC ; commit de fusion `ac44786c61ed71fee3a85ab8eaae0b39254aec99`.
 - Cette synchronisation documentaire ne vaut pas recette navigateur/Android, validation des paramètres Render/MFA, vérification APDP, restauration réelle sur base jetable ni validation juridique du RCCM. La migration 117 reste à vérifier dans l'environnement cible avant toute exécution ; aucune migration réelle ni action Render/Neon n'a été effectuée par cette mise à jour.
@@ -216,5 +251,5 @@ Base historique : `main`
 - Revue complémentaire : les noms DNS de test et de production pouvaient être différents tout en pointant vers le même couple IP/port ; les processus Python héritaient aussi inutilement des URL contenant les mots de passe ; `pg_restore --list` de sauvegarde recevait encore les variables libpq.
 - Corrections sur la branche `audit/task-025-restore-endpoint-guard-2026-12-03`, PR #147 en brouillon : comparaison IP/port résolus et refus fermé si DNS échoue ; URL PostgreSQL transmises via stdin après retrait de l'environnement exporté ; variables PG* retirées avant les outils non connectés ; `DATABASE_URL` retirée avant les commandes de préparation de sauvegarde.
 - Tests ajoutés : alias DNS, DNS indisponible, absence d'URL/PG* dans les processus Python, `pg_dump` avec identifiants et `pg_restore --list` sans mot de passe. README et Important synchronisés, y compris l'exemple `RESTORE_TEST_PRODUCTION_URL`.
-- CI du dernier HEAD : en cours au dernier contrôle ; attendre le résultat final avant toute validation.
+- CI du dernier HEAD : en cours au dernier contrôle ; attendre le résultat final avant toute validation. 
 - Aucun accès Render/Neon/production, aucun secret réel, aucune sauvegarde/restauration réelle, aucune migration ni aucun déploiement. EXEC-001 reste limité aux corrections réversibles et tests sur branche dédiée ; fusion réservée au propriétaire.

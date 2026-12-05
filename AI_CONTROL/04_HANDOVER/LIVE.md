@@ -1,4 +1,32 @@
+# Relais — mise à jour du 04/12/2026 — TASK-025 / audit interne
+
+- Rapport : `AI_CONTROL/08_REPORTS/2026-12-04_AUDIT_BRANCHES_INTERNES_JOURNAUX.md`.
+- Branche documentaire : `audit/task-025-internal-audit-logs-2026-12-04`.
+- Constats prioritaires : E09 (migration 061) ne protège pas UPDATE/DELETE/TRUNCATE ; routes avalent des erreurs d'audit ; opérations Trust et certaines opérations de modération mutent puis auditent hors transaction ; `dismissReport` ne vérifie pas la ligne modifiée.
+- `ika_admin_audit` : schéma protégé en ajout seul par migration 022, mais aucune insertion applicative repérée hors fonction de purge ; `accounts.audit` écrit dans `ika_audit`.
+- Aucun code ni migration modifiés ; aucune base réelle consultée, aucun accès Render/Neon, aucun secret, aucune migration ni déploiement.
+- PR #151 : CI verte sur le HEAD connu, brouillon/non fusionnée. PR #150 : correction restore avec CI verte, brouillon/non fusionnée.
+- Prochaine action : préparer un correctif atomique et testable pour journaux E09/Trust/modération, sur branche distincte.
+
+# Relais IKA SÔ — mise à jour du 04/12/2026
+
+- PR #150 : correction DNS rebinding/TOCTOU sur `scripts/restore-check.sh`, commit `a9fca086b9337ebe884632965f3b312a893562ac`. CI #3310 (push) et #3311 (pull_request) réussies : 926 tests, 0 échec, 0 ignoré ; `stamp-sw:check` et `npm ci` réussis. PR brouillon, non fusionnée.
+- PR #151 : documentation de la revue de gardes de services TASK-025, lot 5 ; brouillon, non fusionnée. Revue initiale de 8 services consignée dans la matrice. CI de la branche documentaire à vérifier avant validation.
+- Poursuite : vérifier les contrôles des services restants, puis construire les tests HTTP par rôle pour les 216 endpoints runtime.
+- Aucun accès Render/Neon/production, aucun secret, aucune sauvegarde/restauration réelle, aucune migration ni aucun déploiement.
+
+---
+
 # Carte de relais — IKA SÔ
+
+## Mission active — TASK-025 (04/12/2026)
+- PR #147 fusionnée par le propriétaire : garde DNS/IP/port anti-production et isolation des identifiants PostgreSQL.
+- PR #148 brouillon, CI #3282/#3283 réussies : réservation newsletter libérée si la lecture des abonnés échoue.
+- PR #149 brouillon, CI #3286/#3287 réussies : réservations e-mail/SMS libérées après échec fournisseur ; limites conservées après succès.
+- PR #150 brouillon, branche fix/task-025-pin-restore-endpoint-2026-12-04 : prévention du DNS rebinding via PGHOSTADDR épinglé sur l'adresse vérifiée ; isolation de PGHOSTADDR hérité dans backup.sh et les outils non connectés.
+- CI PR #150 : premières exécutions ont signalé des défauts de fixtures/tests, corrigés ; exécution du HEAD actuel en cours.
+- Aucun accès Render/Neon/production, aucun secret réel, aucune sauvegarde/restauration réelle, aucune migration, aucun déploiement. Fusion réservée au propriétaire.
+- Suite : confirmer la CI #150, puis poursuivre la revue des services staff restants et la couverture HTTP par rôle.
 
 ## Mission active — TASK-025 / newsletter et notifications (04/12/2026)
 - PR #147 fusionnée par le propriétaire ; garde anti-production de restauration PostgreSQL intégrée.

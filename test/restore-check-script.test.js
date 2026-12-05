@@ -27,6 +27,12 @@ _original_getaddrinfo = socket.getaddrinfo
 def _test_getaddrinfo(host, port, family=0, type=0, proto=0, flags=0):
     if os.environ.get("RESTORE_TEST_DNS_FAIL") == "1":
         raise OSError("simulated DNS failure")
+    if host == "restore-test.example" and os.environ.get("RESTORE_TEST_DUAL_STACK") == "1":
+        # Simule un DNS dual-stack dont la préférence système est IPv6.
+        return [
+            (socket.AF_INET6, type or socket.SOCK_STREAM, proto or socket.IPPROTO_TCP, "", ("2001:db8::10", port, 0, 0)),
+            (socket.AF_INET, type or socket.SOCK_STREAM, proto or socket.IPPROTO_TCP, "", ("192.0.2.10", port)),
+        ]
     addresses = {
         "restore-test.example": "192.0.2.10",
         "production.example": "192.0.2.20",
@@ -48,7 +54,7 @@ printf 'python3 RESTORE_TEST_ADMIN_URL=%s RESTORE_TEST_PRODUCTION_URL=%s PGHOST=
 exec ${JSON.stringify(pythonExecutable)} "$@"
 `,
     psql: `#!/bin/sh
-printf '%s\\n' "$*" >> "$RESTORE_TEST_CALLS"
+printf 'psql args=%s PGHOSTADDR=%s\\n' "$*" "$PGHOSTADDR" >> "$RESTORE_TEST_CALLS"
 case "$*" in
   *"current_database()"*) printf '%s|%s\\n' "$RESTORE_TEST_EXPECTED_DB" "$RESTORE_TEST_MARKER_ACTUAL" ;;
   *"information_schema.tables"*) echo 5 ;;
@@ -56,7 +62,7 @@ case "$*" in
 esac
 `,
     pg_restore: `#!/bin/sh
-printf 'pg_restore args=%s PGPASSWORD=%s\\n' "$*" "\${PGPASSWORD-}" >> "$RESTORE_TEST_CALLS"
+printf 'pg_restore args=%s PGPASSWORD=%s PGHOSTADDR=%s\\n' "$*" "$PGPASSWORD" "$PGHOSTADDR" >> "$RESTORE_TEST_CALLS"
 exit 0
 `,
     sha256sum: `#!/bin/sh
@@ -89,6 +95,7 @@ done
     RESTORE_TEST_CALLS: calls,
     RESTORE_TEST_PROCESS_AUDIT: processAudit,
     PGHOST: "inherited-parent-db.example",
+    PGHOSTADDR: "198.51.100.99",
     PGPASSWORD: "inherited-parent-password",
     BACKUP_AGE_IDENTITY: identity,
     RESTORE_TEST_ALLOW_CREATE_DATABASE: "YES_I_UNDERSTAND_THIS_IS_A_DISPOSABLE_TEST_SERVER",
@@ -152,6 +159,17 @@ test("restore-check.sh échoue de façon sûre si la résolution DNS ne permet p
   } finally { rmSync(f.root, { recursive: true, force: true }); }
 });
 
+test("restore-check.sh conserve la préférence DNS entre IPv6 et IPv4 lors de l'épinglage", { skip: !hasBash }, () => {
+  const f = fixture({ RESTORE_TEST_DUAL_STACK: "1" });
+  try {
+    const out = spawnSync("bash", [script, f.archive], { env: f.env, encoding: "utf8" });
+    assert.equal(out.status, 0, out.stderr + out.stdout);
+    const calls = readFileSync(f.calls, "utf8");
+    assert.match(calls, /PGHOSTADDR=2001:db8::10/);
+    assert.doesNotMatch(calls, /PGHOSTADDR=192\.0\.2\.10/);
+  } finally { rmSync(f.root, { recursive: true, force: true }); }
+});
+
 test("restore-check.sh refuse un marqueur de base incorrect avant CREATE DATABASE", { skip: !hasBash }, () => {
   const f = fixture({ RESTORE_TEST_MARKER_ACTUAL: "IKA_SO_RESTORE_TEST:autre-marqueur-invalide-0000" });
   try {
@@ -176,12 +194,13 @@ test("restore-check.sh restaure dans une base temporaire et affiche les volumes 
     const nonPostgresCalls = calls.split("\n").filter((line) =>
       line.startsWith("sha256sum ") || line.startsWith("age ") || line.startsWith("pg_restore args=--list ")
     ).join("\n");
-    assert.doesNotMatch(nonPostgresCalls, /test-password|restore-test\\.example/);
+    assert.doesNotMatch(nonPostgresCalls, /test-password|restore-test\.example/);
     assert.match(calls, /DROP DATABASE IF EXISTS/);
     assert.match(calls, /age PGPASSWORD=$/m);
     assert.match(calls, /sha256sum PGPASSWORD=$/m);
-    assert.match(calls, /pg_restore args=--list .*PGPASSWORD=$/m);
-    assert.match(calls, /pg_restore args=--exit-on-error .*PGPASSWORD=test-password$/m);
+    assert.match(calls, /pg_restore args=--list .*PGPASSWORD= PGHOSTADDR=$/m);
+    assert.match(calls, /pg_restore args=--exit-on-error .*PGPASSWORD=test-password PGHOSTADDR=192\.0\.2\.10$/m);
+    assert.match(calls, /psql args=.*PGHOSTADDR=192\.0\.2\.10/m);
     const processAudit = readFileSync(f.processAudit, "utf8");
     assert.match(processAudit, /python3 RESTORE_TEST_ADMIN_URL= RESTORE_TEST_PRODUCTION_URL= PGHOST= PGPASSWORD=$/m);
   } finally { rmSync(f.root, { recursive: true, force: true }); }

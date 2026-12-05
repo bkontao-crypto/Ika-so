@@ -150,3 +150,75 @@ test("broadcastNotification refuse les appels sans permission owner.stats", asyn
   );
   assert.equal(calls.length, 0);
 });
+
+
+test("broadcastNotification regroupe les insertions et l'audit dans la même transaction", async () => {
+  const calls = [];
+  let auditTx = null;
+  const tx = {
+    async query(sql, params = []) {
+      calls.push({ sql, params });
+      if (/^select user_id from ika_profiles/.test(sql)) {
+        return [{ user_id: "u1" }, { user_id: "u2" }];
+      }
+      return [];
+    },
+  };
+  const db = {
+    async query() { assert.fail("la diffusion doit utiliser uniquement le client transactionnel"); },
+    async transaction(fn) { return fn(tx); },
+  };
+  const accounts = {
+    async requirePermission(_id, permission) { assert.equal(permission, "owner.stats"); },
+    async audit(_id, action, targetId, detail, transaction) {
+      assert.equal(action, "BROADCAST");
+      auditTx = transaction;
+      assert.match(detail, /2 destinataires/);
+    },
+  };
+  const stats = createStats({ db, accounts });
+  const result = await stats.broadcastNotification("root", {
+    title: "Information", body: "Message", target: "AGENCIES",
+  });
+  assert.deepEqual(result, { sent: 2, target: "AGENCIES", title: "Information" });
+  assert.equal(calls.length, 3, "une sélection et deux insertions");
+  assert.match(calls[0].sql, /agency_name is not null/);
+  assert.equal(auditTx, tx, "l'audit doit utiliser la même transaction que les notifications");
+});
+
+test("broadcastNotification annule la diffusion si une insertion échoue", async () => {
+  let insertions = 0;
+  let rolledBack = false;
+  let auditCalled = false;
+  const tx = {
+    async query(sql) {
+      if (/^select user_id from ika_profiles/.test(sql)) {
+        return [{ user_id: "u1" }, { user_id: "u2" }, { user_id: "u3" }];
+      }
+      if (/^insert into ika_notifications/.test(sql)) {
+        insertions++;
+        if (insertions === 2) throw new Error("échec insertion");
+      }
+      return [];
+    },
+  };
+  const db = {
+    async query() { assert.fail("la diffusion doit rester dans la transaction"); },
+    async transaction(fn) {
+      try { return await fn(tx); }
+      catch (error) { rolledBack = true; throw error; }
+    },
+  };
+  const accounts = {
+    async requirePermission() {},
+    async audit() { auditCalled = true; },
+  };
+  const stats = createStats({ db, accounts });
+  await assert.rejects(
+    stats.broadcastNotification("root", { title: "Info", body: "Message", target: "ALL" }),
+    /échec insertion/
+  );
+  assert.equal(rolledBack, true);
+  assert.equal(insertions, 2);
+  assert.equal(auditCalled, false, "aucun audit de succès si la diffusion est annulée");
+});
