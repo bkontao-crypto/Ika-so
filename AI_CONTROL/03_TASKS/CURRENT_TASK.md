@@ -280,4 +280,4 @@ Base historique : `main`
 - `audit/phase-0-service-review-2026-12-02`, `audit/task-025-services-batch-5-reprise-2026-12-05`, `docs/regles-metier-badge-etoile` : branches documentaires uniquement, anciennes et en retard ; ne pas fusionner leurs fichiers de suivi concurrents.
 - `feature/whatsapp-messagerie` et `feature/whatsapp-messagerie-v2` : même SHA de tête ; doublon exact constaté, branches conservées.
 - 37 branches précédemment classées « déjà intégrées à main » restent candidates au nettoyage ; aucune suppression exécutée sans autorisation.
-- PR #179 : CI réussie. PR #174, #175, #176 et #178 : CI réussie. PR #177 : correctif des tests newsletter en cours de vérification sur le dernier commit.
+- CI confirmée : PR #174, #175, #177, #178 et #179 vertes. PR #177 : 944 tests réussis, 0 échec. PR #176 : contrôle documentaire en cours après sa dernière mise à jour.
