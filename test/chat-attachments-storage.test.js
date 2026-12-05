@@ -15,20 +15,24 @@ test("stockage messagerie : accepte les signatures réelles des images et PDF ex
 test("stockage messagerie : accepte les signatures audio autorisées", () => {
   assert.equal(parseStoredDataUrl(dataUrl("audio/mpeg", "ID3\u0004\u0000\u0000")).mimeType, "audio/mpeg");
   assert.equal(parseStoredDataUrl(dataUrl("audio/ogg", "OggS\u0000\u0002")).mimeType, "audio/ogg");
-  assert.equal(parseStoredDataUrl(dataUrl("audio/webm", [0x1a,0x45,0xdf,0xa3,0x00])).mimeType, "audio/webm");
-  assert.equal(parseStoredDataUrl(dataUrl("audio/mp4", [0,0,0,24,...Buffer.from("ftyp"),0,0,0,0])).mimeType, "audio/mp4");
+  assert.equal(parseStoredDataUrl(dataUrl("audio/webm", [0x1a,0x45,0xdf,0xa3,0x00]), { chatAttachments: true }).mimeType, "audio/webm");
+  assert.equal(parseStoredDataUrl(dataUrl("audio/mp4", [0,0,0,24,...Buffer.from("ftyp"),0,0,0,0]), { chatAttachments: true }).mimeType, "audio/mp4");
+});
+
+test("stockage documentaire standard : l'audio reste refusé hors messagerie", () => {
+  assert.throws(() => parseStoredDataUrl(dataUrl("audio/ogg", "OggS\\u0000\\u0002")), /Format refusé/);
 });
 
 test("stockage messagerie : refuse un faux MIME et les types exécutables", () => {
   assert.throws(() => parseStoredDataUrl(dataUrl("image/png", "not a png")), /format déclaré/);
   assert.throws(() => parseStoredDataUrl(dataUrl("text/html", "<script>alert(1)</script>")), /Format refusé/);
-  assert.throws(() => parseStoredDataUrl(dataUrl("audio/webm", "not webm")), /format déclaré/);
+  assert.throws(() => parseStoredDataUrl(dataUrl("audio/webm", "not webm"), { chatAttachments: true }), /format déclaré/);
 });
 
 test("stockage messagerie : conserve le plafond absolu de 2 Mo", () => {
   const tooLarge = Buffer.alloc(STORED_FILE_MAX_BYTES + 1, 1);
   tooLarge.set([0x1a,0x45,0xdf,0xa3], 0);
-  assert.throws(() => parseStoredDataUrl(dataUrl("audio/webm", tooLarge)), /2 Mo/);
+  assert.throws(() => parseStoredDataUrl(dataUrl("audio/webm", tooLarge), { chatAttachments: true }), /2 Mo/);
 });
 
 test("TASK-031 : le rollback refuse de supprimer les métadonnées ou des fichiers utilisateur", () => {
