@@ -253,3 +253,12 @@ Base historique : `main`
 - Tests ajoutés : alias DNS, DNS indisponible, absence d'URL/PG* dans les processus Python, `pg_dump` avec identifiants et `pg_restore --list` sans mot de passe. README et Important synchronisés, y compris l'exemple `RESTORE_TEST_PRODUCTION_URL`.
 - CI du dernier HEAD : en cours au dernier contrôle ; attendre le résultat final avant toute validation. 
 - Aucun accès Render/Neon/production, aucun secret réel, aucune sauvegarde/restauration réelle, aucune migration ni aucun déploiement. EXEC-001 reste limité aux corrections réversibles et tests sur branche dédiée ; fusion réservée au propriétaire.
+
+
+## Régularisation des branches et PR TASK-025 — 05/12/2026
+- Base de régularisation : `main` au commit `ca4953d36dc5db835cdac645184082de4abb3594`.
+- E09 : ancienne PR #153 remplacée et fermée ; ancienne PR #154 fermée car elle réutilisait la migration 121 en collision avec le lot newsletter. Correctif reconstruit dans la PR #174, branche `fix/task-025-e09-append-only-reconciled-2026-12-05`, migration additive 132, rollback non destructif, test PostgreSQL protégé par `DATABASE_URL_TEST`. CI push #3846 réussie (`npm ci`, `stamp-sw:check`, `npm test`).
+- Trust/modération : PR #155 retenue comme source la plus complète ; PR #156 redondante fermée. Correctif reconstruit depuis main dans la PR #175, branche `fix/task-025-trust-moderation-atomic-reconciled-2026-12-05`, sans écraser les documents partagés. CI push #3849 en cours au dernier contrôle ; résultat final à confirmer.
+- PR #153, #154, #155 et #156 sont fermées comme versions remplacées ; leurs branches historiques sont conservées. Aucune branche supprimée.
+- Les documents partagés sont synchronisés dans un lot documentaire dédié ; les PR de code ne doivent plus modifier simultanément CURRENT_TASK.md, LIVE.md et Important/SUIVI.md.
+- Aucun merge dans main, aucun déploiement, aucune migration réelle ni accès Render/Neon/production.
