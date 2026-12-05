@@ -29,6 +29,9 @@ Des réponses contenant des données privées ou des exports n'avaient toutefois
 ### Limite métier à valider
 La route des demandes annonceur exige le module `agencies`, même pour une pièce personnelle non liée à un dossier agence. Cela réserve la consultation à ADMIN/SUPERADMIN habilités sur ce module, tandis que la revue de pièces foncières permet le rôle MODERATOR via `moderation`. Ce choix est plus restrictif pour les pièces d'identité jointes aux demandes annonceur ; il est conservé dans ce lot, sans élargissement de l'accès.
 
+### Décision du propriétaire — accès aux pièces d'identité annonceur (05/12/2026)
+Le propriétaire confirme explicitement le maintien de la restriction actuelle : les MODERATOR ne consultent pas les pièces d'identité des demandes annonceur. L'accès reste réservé aux ADMIN/SUPERADMIN habilités via le module Owner `agencies` et les permissions de service requises. Les pièces des dossiers `AGENCE` exigent en plus `trust.agency_badge`. Aucun élargissement d'accès n'est autorisé dans ce lot. Les tests HTTP existants couvrent le refus du MODERATOR et l'accès des comptes habilités.
+
 ## 3. Exports
 
 ### Contrôles confirmés
