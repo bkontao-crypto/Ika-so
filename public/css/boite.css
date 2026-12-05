@@ -248,3 +248,5 @@
 @media (prefers-reduced-motion: reduce) { .bx-panel, .bx-dot { animation: none; } }
 .bx-card.is-click{cursor:pointer}
 :root[data-theme="dark"] .bx-tab[aria-selected="true"] { background: #177048; }
+
+.bx-form .bx-send.is-attach{width:44px;justify-content:center;padding:0;background:var(--bx-cream);color:var(--bx-slate);border:1px solid var(--bx-border);box-shadow:none}
