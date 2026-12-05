@@ -10,7 +10,7 @@ TASK-029 est désormais intégrée à main (PR #188 fusionnée par le propriéta
 
 ## Architecture livrée dans le dépôt
 
-1. La création de la notification interne déclenche une insertion idempotente de trois tâches d'outbox indépendantes (EMAIL, SMS, WHATSAPP), une par canal.
+1. La notification interne et les trois tâches externes sont insérées dans la même transaction PostgreSQL ; insertion idempotente de trois tâches d'outbox indépendantes (EMAIL, SMS, WHATSAPP), une par canal.
 2. Le worker revendique les tâches avec `FOR UPDATE SKIP LOCKED`, un propriétaire de bail et une échéance. Les tâches abandonnées sont récupérables après expiration du bail.
 3. Chaque canal est livré séparément : le succès d'un canal ne fait pas recommencer un autre canal déjà envoyé.
 4. Les quotas sont conservés en base et partagés entre les instances : e-mail une fois par heure et par type/personne ; SMS cinq fois par jour/personne.
