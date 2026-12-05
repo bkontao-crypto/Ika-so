@@ -386,3 +386,15 @@ Lire la CI du HEAD `8569f86`, corriger les derniers écarts, puis effectuer une 
 - benefitsFor est un helper interne également consulté par les parcours de publication standard : il ne doit pas lever 403 pour un compte non AGENCY. Il retourne désormais un objet vide lorsque la catégorie AGENCY n'est plus accordée.
 - Pour une agence dont la dernière demande est en attente/refusée, les avantages de l'ancien abonnement ne sont plus appliqués ; pour un annonceur standard, le parcours publication continue normalement.
 - Le test PostgreSQL agence vérifie le retour vide après révocation ; les tests publication génériques vérifient la non-régression.
+
+---
+
+## 05/12/2026 — TASK-031 : pièces jointes et médias sécurisés (autorisation)
+- Le propriétaire autorise le démarrage du développement sur une branche dédiée, sans fusion automatique ni application en production.
+- Avant création : recherches de branches TASK-031, messagerie et médias ; aucune branche TASK-031 existante trouvée. Branches préexistantes identifiées et à respecter : branches d'audit/fix/feat TASK-025, audit TASK-029, et anciennes branches WhatsApp. Recherche des PR récentes de l'utilisateur : aucune PR ouverte retournée ; couverture non garantie pour toutes les PR du dépôt.
+- Branche créée : `feature/task-031-secure-chat-attachments-2026-12-05`, basée sur `main`.
+- Périmètre : médias et fichiers privés dans les conversations ; conservation des messages texte ; vocaux, réactions, groupes et présence reportés aux tâches ultérieures.
+- Règle permanente : vérifier les branches distantes et PR non fusionnées avant toute nouvelle branche ; examiner leur contenu et éviter doublon/conflit.
+- Règle permanente : ne jamais introduire les trois marqueurs Git standards de début, séparation et fin de conflit ; rechercher ces marqueurs avant commit/PR et bloquer si détectés.
+- Directive impériale relue : exécution réelle, continuité documentaire, tests, pas de fausse confirmation, protection de la production et compte rendu vérifiable.
+- Aucun code de pièce jointe n'est encore déclaré réalisé à cette étape documentaire ; aucun merge, déploiement ou migration réelle.
