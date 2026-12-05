@@ -9,7 +9,7 @@
 - Le corps des messages privés n'est pas stocké dans le payload d'outbox ; les préférences et consentements restent contrôlés au moment de l'envoi.
 - Limite : livraison au moins une fois, doublon possible si l'acceptation fournisseur précède une coupure avant le marquage SENT ; pas de promesse exactly-once.
 - Aucune migration appliquée, aucun déploiement, aucune fusion, aucun appel fournisseur réel ; rétention inchangée.
-- CI PR #189 verte sur HEAD `a01639353ec1de0ca00177c1168f1b0ef58ba74e` : 1013/1013 tests, 0 échec, 0 ignoré ; `npm ci` et `stamp-sw:check` réussis (run #47561417620). Rapport : `AI_CONTROL/08_REPORTS/2026-12-05_TASK-030_OUTBOX_QUOTAS.md`.
+- CI PR #189 verte sur HEAD `0fe760f7f4e8eb17fd11c5099edd65e6cab3140a` : 1014/1014 tests, 0 échec, 0 ignoré ; `npm ci` et `stamp-sw:check` réussis (run #47562045638). Rapport : `AI_CONTROL/08_REPORTS/2026-12-05_TASK-030_OUTBOX_QUOTAS.md`.
 
 ---
 
