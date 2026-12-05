@@ -356,3 +356,13 @@ Branche cible : `main`
 - Exclusions : aucune fusion, aucun déploiement, aucune migration réelle, aucun accès/changement Render/Neon/production, aucun secret et aucun envoi e-mail réel.
 - Branche : fix/task-025-newsletter-reservation-2026-12-04, PR #148.
 - État : correction et tests ajoutés ; CI du HEAD final à vérifier.
+
+### TASK-029 : audit messagerie privée, webhooks et notifications ciblées
+- Date : 2026-12-05.
+- Formulation : « Audit avec les messageries privées, les webhooks et les notifications ciblées, en conservant cette décision comme règle métier. »
+- Niveau : A.
+- Opérations autorisées : audit des composants existants ; corrections ciblées et réversibles sur branche dédiée ; tests ; documentation ; ouverture de PR ; suivi de CI.
+- Exclusions : aucune fusion ; aucune migration ; aucune modification de production, Neon ou Render ; aucun secret ; aucune opération de purge/rétention ; aucun changement de règle d'accès aux pièces d'identité annonceur.
+- Décision métier maintenue : MODERATOR n'accède pas aux pièces d'identité des demandes annonceur ; ADMIN/SUPERADMIN doivent avoir le module `agencies` et les permissions de service ; pièces AGENCE avec `trust.agency_badge`.
+- Condition : travailler sur branche dédiée issue du main vérifié ; préserver PR #186 et les autres travaux existants.
+- Expiration : à la clôture ou à la fermeture de la PR TASK-029.
