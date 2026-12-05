@@ -37,3 +37,24 @@ test("création valide : critères vides = sans restriction, historique tracé ;
   await assert.rejects(mk({ existing: 10 }).svc.create("u", { startsOn: day(0), endsOn: day(5), filters: {} }), /déjà 10 alertes/);
   await assert.rejects(mk({ rules: { alertsEnabled: false } }).svc.create("u", { startsOn: day(0), endsOn: day(5), filters: {} }), /indisponibles/);
 });
+
+test("file quotidienne : suspension sans perte puis reprise après réactivation", async () => {
+  const { createEngagement } = await import("../server/services/engagement.js");
+  const queries = [];
+  let enabled = false;
+  const db = {
+    transaction: async (fn) => fn({ query: async (sql) => {
+      queries.push(sql);
+      if (/pg_try_advisory_xact_lock/.test(sql)) return [{ ok: true }];
+      if (/select distinct p.user_id from ika_alert_pending/.test(sql)) return [];
+      throw new Error("La file ne doit pas être modifiée par un chemin inattendu.");
+    } }),
+  };
+  const engagement = createEngagement({ db }, {}, { alertsEnabled: async () => enabled });
+  assert.deepEqual(await engagement.flushDigests(), { sent: 0, suspended: true });
+  assert.equal(queries.length, 1);
+  enabled = true;
+  assert.deepEqual(await engagement.flushDigests(), { sent: 0 });
+  assert.equal(queries.length, 3);
+  assert.match(queries[2], /select distinct p.user_id from ika_alert_pending/);
+});

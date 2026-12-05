@@ -8,6 +8,28 @@
 
 ---
 
+# Tâche en cours — TASK-025 / audit des contrôles staff, sauvegardes et notifications
+
+- Agent : ChatGPT, session du 4 décembre 2026.
+- Autorisation EXEC-001 active : corrections réversibles, tests et documentation sur branches dédiées ; aucune fusion, aucun déploiement, aucune migration réelle, aucun accès/changement Render/Neon/production, aucun secret. Le propriétaire conserve la fusion et la livraison.
+- Inventaire de référence : 216 endpoints staff runtime / 215 déclarations statiques ; 119 gardes explicites / 96 déclarations dont le contrôle est délégué aux services. La revue individuelle des 96 appels et la matrice HTTP positive/négative des 216 routes restent incomplètes.
+- PR #147 fusionnée par le propriétaire le 04/12/2026 à 00:07 UTC, commit 68724d0acf7404f71627188a90457c7977d09ee9 : refus des alias DNS partageant le même endpoint production, refus fermé si DNS indisponible, isolation des identifiants PostgreSQL.
+- PR #148 (newsletter) : correction de libération de réservation après échec de lecture des abonnés ; CI runs #3282 et #3283 réussies ; PR brouillon ouverte, non fusionnée.
+- PR #149 (notifications) : libération des réservations de limite e-mail/SMS après échec fournisseur ; tests de reprise e-mail/SMS et plafond de cinq SMS réussis ; CI runs #3286 et #3287 réussies ; PR brouillon ouverte, non fusionnée.
+- Branche active : fix/task-025-pin-restore-endpoint-2026-12-04, PR #150 brouillon. Protection complémentaire contre le DNS rebinding/TOCTOU : épingler PGHOSTADDR sur l'IP vérifiée pour la restauration ; ignorer PGHOSTADDR hérité dans les sauvegardes et outils sans connexion DB. Les premières CI ont révélé des défauts dans les fixtures de test, corrigés ; CI du HEAD en cours.
+- Aucun test réel de sauvegarde/restauration, aucune connexion Render/Neon/production, aucun secret, aucune migration ni déploiement.
+- Prochaine action : terminer la CI de la PR #150, corriger les éventuels échecs, puis poursuivre l'audit des services staff restants et les tests d'accès par rôle.
+
+## Mise à jour courante — 04/12/2026 — TASK-025 / newsletter et notifications
+- PR #147 (garde anti-production de la restauration PostgreSQL) fusionnée par le propriétaire dans main ; dernier HEAD de PR 12791f4edba1ea6bab208e3b6769743a5392facf, CI PR run #3272 et push run #3271 réussies (npm ci, stamp-sw:check, npm test).
+- Nouveau défaut confirmé : stats.sendNewsletter réserve sent_at avant de lire les abonnés consentants ; une erreur SQL pendant cette lecture laissait la réservation active alors qu'aucun e-mail n'avait été envoyé.
+- Correction sur la branche fix/task-025-newsletter-reservation-2026-12-04, PR #148 en brouillon : en cas d'échec de lecture des abonnés, libérer sent_at, enregistrer une erreur non sensible et préserver l'erreur initiale si la libération échoue.
+- Tests dédiés dans test/newsletter-send.test.js : libération de réservation et conservation de l'erreur d'origine. Aucun envoi e-mail réel.
+- CI PR #148 : à vérifier sur le HEAD final ; PR non fusionnée.
+- Niveau A, accord « Continuez » du propriétaire le 04/12/2026 : corrections réversibles, tests et documentation sur branche dédiée uniquement.
+- Exclusions : aucune fusion, aucun déploiement, aucune migration réelle, aucun accès Render/Neon/production, aucun secret ni envoi réel.
+- Suite : vérifier les erreurs de livraison et les limites/réessais de notifier, puis poursuivre les services de notification/newsletter selon les écarts confirmés.
+---
 # Tâche en cours — TASK-025 / audit des contrôles de services et délégations staff
 
 - Agent : ChatGPT, session du 3 décembre 2026.
@@ -155,7 +177,7 @@ Branche historique : `audit/phase-0-staff-routes-2026-12-03`
 
 
 ## Synchronisation de statut — 03/12/2026 (contrôle GitHub)
-- PR #134 (corrections P0 sécurité / Option C Agence) : **fusionnée** dans `main` le 03/12/2026 à 12:22:03 UTC ; commit de fusion `c9fbe42fb85378f72c1b478e2a210b2087142fca`.
+- PR #134 (corrections P0 sécurité / Option C Agence) : **fusionnée** dans `main` le 03/12/2026 à 12:22:03 UTC ; commit de fusion `c9fbe42fb85378f72c1b478e2a210b2087142fca`. 
 - CI du commit de fusion : workflow `tests`, run push #2842 (`47104967268`) terminé avec conclusion `success`. Le workflow PR #134 sur son HEAD `c6453a56203b6714e616e62472edb3491fac3174` est également terminé avec succès (run #2840 push et #2841 pull_request). Les métadonnées consultées ne fournissent pas le nombre détaillé de tests exécutés : aucun total n'est affirmé ici.
 - PR #137 (uniformisation des icônes de récupération de mot de passe) : fusionnée dans `main` le 03/12/2026 à 03:16:57 UTC ; commit de fusion `ac44786c61ed71fee3a85ab8eaae0b39254aec99`.
 - Cette synchronisation documentaire ne vaut pas recette navigateur/Android, validation des paramètres Render/MFA, vérification APDP, restauration réelle sur base jetable ni validation juridique du RCCM. La migration 117 reste à vérifier dans l'environnement cible avant toute exécution ; aucune migration réelle ni action Render/Neon n'a été effectuée par cette mise à jour.
@@ -216,5 +238,5 @@ Base historique : `main`
 - Revue complémentaire : les noms DNS de test et de production pouvaient être différents tout en pointant vers le même couple IP/port ; les processus Python héritaient aussi inutilement des URL contenant les mots de passe ; `pg_restore --list` de sauvegarde recevait encore les variables libpq.
 - Corrections sur la branche `audit/task-025-restore-endpoint-guard-2026-12-03`, PR #147 en brouillon : comparaison IP/port résolus et refus fermé si DNS échoue ; URL PostgreSQL transmises via stdin après retrait de l'environnement exporté ; variables PG* retirées avant les outils non connectés ; `DATABASE_URL` retirée avant les commandes de préparation de sauvegarde.
 - Tests ajoutés : alias DNS, DNS indisponible, absence d'URL/PG* dans les processus Python, `pg_dump` avec identifiants et `pg_restore --list` sans mot de passe. README et Important synchronisés, y compris l'exemple `RESTORE_TEST_PRODUCTION_URL`.
-- CI du dernier HEAD : en cours au dernier contrôle ; attendre le résultat final avant toute validation.
+- CI du dernier HEAD : en cours au dernier contrôle ; attendre le résultat final avant toute validation. 
 - Aucun accès Render/Neon/production, aucun secret réel, aucune sauvegarde/restauration réelle, aucune migration ni aucun déploiement. EXEC-001 reste limité aux corrections réversibles et tests sur branche dédiée ; fusion réservée au propriétaire.

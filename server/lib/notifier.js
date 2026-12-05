@@ -25,7 +25,7 @@ const subjects = () => ({
 /** WhatsApp : `sendWhatsapp(numéro)` envoie le modèle approuvé (null = non configuré) ; `whatsappOn()` lit le réglage du superadmin (faux par défaut). */
 export function createNotifier({ db, config, sendEmail = null, sendSms = null, sendWhatsapp = null, whatsappOn = async () => false, logger = null, now = () => Date.now() }) {
   const sentEmail = new Map(); // `${userId}:${kind}` -> dernière heure d'envoi
-  const sentSms = new Map();   // userId -> [heures d'envoi]
+  const sentSms = new Map();   // userId -> [réservations { at }]
   const base = config.publicUrl || "";
 
   /** Fonction branchée sur `ctx.notifiers` : (userId, { kind, title, body, link }). Ne lève jamais. */
@@ -43,20 +43,32 @@ export function createNotifier({ db, config, sendEmail = null, sendSms = null, s
       if (sendEmail && u.email && u.email_enabled && EMAIL_KINDS.has(note.kind)) {
         const key = `${userId}:${note.kind}`;
         if (now() - (sentEmail.get(key) ?? 0) >= HOUR) {
-          sentEmail.set(key, now());
-          await sendEmail({
+          const reservationAt = now();
+          sentEmail.set(key, reservationAt);
+          try {
+            await sendEmail({
             to: u.email, subject: subjects()[note.kind] ?? brand(),
             text: `Bonjour,\n\n${note.kind === "MESSAGE" ? "Vous avez un nouveau message sur ${brand()}." : note.title}\n\nOuvrez ${brand()} pour le lire : ${link}\n\n—\nVous recevez cet e-mail parce que vous avez activé les alertes par e-mail. Pour ne plus en recevoir, décochez l'option dans « Mon profil » > « Alertes hors du site ».`,
-          });
-          out.email = true;
+            });
+            out.email = true;
+          } catch (error) {
+            if (sentEmail.get(key) === reservationAt) sentEmail.delete(key);
+            throw error;
+          }
         }
       }
       if (sendSms && u.sms_enabled && SMS_KINDS.has(note.kind) && u.phone && u.phone_verified_at && u.phone_channel === "SMS") {
-        const recent = (sentSms.get(userId) ?? []).filter((t) => now() - t < DAY);
+        const recent = (sentSms.get(userId) ?? []).filter((entry) => now() - entry.at < DAY);
         if (recent.length < SMS_PER_DAY) {
-          sentSms.set(userId, [...recent, now()]);
-          await sendSms(u.phone, note.kind === "MESSAGE" ? brand() + " : vous avez un nouveau message. Ouvrez l'application pour le lire." : note.kind === "PREMIUM" ? brand() + " : la décision sur votre dossier Premium est disponible. Ouvrez l'application pour la consulter." : note.kind === "AGENCY_SUBSCRIPTION" ? brand() + " : une mise à jour de votre abonnement agence est disponible. Ouvrez l'application." : brand() + " : vous avez une nouvelle notification. Ouvrez l'application.");
-          out.sms = true;
+          const reservation = { at: now() };
+          sentSms.set(userId, [...recent, reservation]);
+          try {
+            await sendSms(u.phone, note.kind === "MESSAGE" ? brand() + " : vous avez un nouveau message. Ouvrez l'application pour le lire." : note.kind === "PREMIUM" ? brand() + " : la décision sur votre dossier Premium est disponible. Ouvrez l'application pour la consulter." : note.kind === "AGENCY_SUBSCRIPTION" ? brand() + " : une mise à jour de votre abonnement agence est disponible. Ouvrez l'application." : brand() + " : vous avez une nouvelle notification. Ouvrez l'application.");
+            out.sms = true;
+          } catch (error) {
+            sentSms.set(userId, (sentSms.get(userId) ?? []).filter((entry) => entry !== reservation));
+            throw error;
+          }
         }
       }
       // WhatsApp : uniquement la décision finale Premium, si le superadmin l'a activé, si la personne a consenti et si son numéro est confirmé.

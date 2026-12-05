@@ -30,7 +30,7 @@ mkdir -m 700 "$publish"
 encrypted="$publish/$name"
 
 # Décompose DATABASE_URL dans les variables libpq : le secret ne passe pas dans les arguments de pg_dump.
-unset PGHOST PGPORT PGUSER PGPASSWORD PGDATABASE PGSSLMODE PGSSLROOTCERT PGSSLCERT PGSSLKEY PGPASSFILE
+unset PGHOST PGHOSTADDR PGPORT PGUSER PGPASSWORD PGDATABASE PGSSLMODE PGSSLROOTCERT PGSSLCERT PGSSLKEY PGPASSFILE
 # Le secret est transmis uniquement sur stdin au parseur Python.
 eval "$(printf '%s' "$database_url" | python3 -c '
 import shlex, sys
@@ -47,7 +47,7 @@ unset database_url
 # pg_dump produit un format custom ; aucun fichier non chiffré ne quitte le répertoire temporaire.
 pg_dump --format=custom --no-owner --no-privileges --file="$raw"
 # L'inspection de l'archive ne se connecte pas à PostgreSQL : elle ne reçoit aucun secret libpq.
-env -u PGHOST -u PGPORT -u PGUSER -u PGPASSWORD -u PGDATABASE \
+env -u PGHOST -u PGHOSTADDR -u PGPORT -u PGUSER -u PGPASSWORD -u PGDATABASE \
   -u PGSSLMODE -u PGSSLROOTCERT -u PGSSLCERT -u PGSSLKEY -u PGPASSFILE \
   pg_restore --list "$raw" >/dev/null
 unset PGHOST PGPORT PGUSER PGPASSWORD PGDATABASE PGSSLMODE PGSSLROOTCERT PGSSLCERT PGSSLKEY PGPASSFILE

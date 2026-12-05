@@ -1,0 +1,53 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { createNotifier } from "../server/lib/notifier.js";
+
+const row = {
+  email: "member@example.test",
+  phone: "+22376000000",
+  phone_verified_at: new Date("2026-01-01T00:00:00Z"),
+  phone_channel: "SMS",
+  email_enabled: true,
+  sms_enabled: true,
+  whatsapp_enabled: false,
+};
+const makeDb = (value = row) => ({ query: async () => [value] });
+const note = { kind: "MESSAGE", title: "Nouveau message", body: "Privé", link: "#/messages" };
+const fixedNow = () => 10_000_000;
+
+test("notifier: un échec e-mail libère la limite horaire pour permettre une nouvelle tentative", async () => {
+  let attempts = 0;
+  const notifier = createNotifier({
+    db: makeDb({ ...row, sms_enabled: false }),
+    config: { publicUrl: "https://ika.test" },
+    now: fixedNow,
+    sendEmail: async () => {
+      attempts += 1;
+      if (attempts === 1) throw new Error("provider unavailable");
+    },
+  });
+
+  assert.deepEqual(await notifier.deliver("u-email", note), { error: true });
+  assert.deepEqual(await notifier.deliver("u-email", note), { email: true });
+  assert.deepEqual(await notifier.deliver("u-email", note), {});
+  assert.equal(attempts, 2, "seul l'envoi réussi doit consommer la limite horaire");
+});
+
+test("notifier: un échec SMS libère sa réservation sans consommer le quota journalier", async () => {
+  let attempts = 0;
+  const notifier = createNotifier({
+    db: makeDb({ ...row, email_enabled: false }),
+    config: { publicUrl: "https://ika.test" },
+    now: fixedNow,
+    sendSms: async () => {
+      attempts += 1;
+      if (attempts === 1) throw new Error("provider unavailable");
+    },
+  });
+
+  assert.deepEqual(await notifier.deliver("u-sms", note), { error: true });
+  assert.deepEqual(await notifier.deliver("u-sms", note), { sms: true });
+  for (let i = 0; i < 4; i += 1) assert.deepEqual(await notifier.deliver("u-sms", note), { sms: true });
+  assert.deepEqual(await notifier.deliver("u-sms", note), {});
+  assert.equal(attempts, 6, "un échec ne consomme pas l'un des cinq SMS autorisés");
+});
