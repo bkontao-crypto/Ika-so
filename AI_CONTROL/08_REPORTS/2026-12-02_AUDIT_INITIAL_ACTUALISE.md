@@ -569,3 +569,18 @@ Le fichier `test/star-badge.test.js` reçoit un scénario explicite de séparati
 - Branche dédiée : `audit/task-026-proof-retention-badge-access-2026-12-05`.
 - Aucune fusion dans `main`, aucun déploiement Render, aucune migration et aucune purge réelle.
 - Aucune durée de conservation nouvelle n'est appliquée sans validation juridique/métier.
+
+
+### 14.7 Décision du propriétaire — conservation des justificatifs Badge Étoile (05/12/2026)
+
+**Décision explicite enregistrée :** conserver le réglage actuel jusqu'à validation juridique.
+
+- La valeur effective par défaut reste `retentionDays = 0` : aucune purge automatique des pièces Badge Étoile par `sweep`.
+- Ne pas modifier cette valeur, ne pas lancer de purge manuelle et ne pas programmer de suppression automatique avant validation juridique et métier documentée.
+- Cette décision ne signifie pas une conservation illimitée définitivement approuvée : elle constitue une mesure conservatoire temporaire, dans l'attente d'un calendrier légalement validé.
+- Le paramètre demeure modifiable par SUPERADMIN dans l'application ; la présente décision doit être respectée lors de toute modification de politique, de configuration ou de procédure d'exploitation.
+- Les règles de sauvegarde, d'accès restreint et de journalisation des consultations restent applicables. Une demande légale de suppression ou une obligation de conservation contradictoire devra être instruite au cas par cas, sans purge automatique improvisée.
+
+**Critère de sortie P0-18 :** obtenir un avis juridique local écrit précisant les durées et événements déclencheurs par type de justificatif, les obligations de conservation éventuelles, les droits d'accès et de suppression, puis faire approuver la politique finale. Après validation seulement : mettre à jour la politique, les textes de confidentialité et la procédure opératoire ; exécuter une simulation sur base de test, vérifier sauvegarde/restauration et journalisation, puis produire la preuve de recette. Aucun changement de `retentionDays` n'est autorisé avant cette étape.
+
+**Statut de la décision :** ENREGISTRÉE ET APPLIQUÉE AU SUIVI ; code inchangé volontairement, valeur 0 conservée. P0-18 reste OUVERT jusqu'à validation juridique et recette.
