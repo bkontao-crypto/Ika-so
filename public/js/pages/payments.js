@@ -5,8 +5,12 @@ import { needLogin } from "/js/core/router.js";
 
 const LABEL = { PENDING: "En attente de confirmation", PAID: "Payé", FAILED: "Échoué", MISMATCH: "Montant à vérifier", REFUNDED: "Remboursé", EXPIRED: "Expiré (aucune confirmation reçue)" };
 const fcfa = (n, currency = "XOF") => `${Number(n).toLocaleString("fr-FR")} ${currency === "XOF" ? "FCFA" : currency}`;
-// Commandes du catalogue (kind ORDER) : libellé générique, sans durée ; montant dans la devise de la commande.
-const what = (p) => (p.kind === "ORDER" ? `Commande · ${fcfa(p.amountXof, p.currency)}` : `${p.kind === "PREMIUM" ? "Premium" : "À la une"} · ${p.days} jours · ${fcfa(p.amountXof)}`);
+// Les commandes, offres et recharges de portefeuille ont des libellés distincts.
+const what = (p) => {
+  if (p.kind === "ORDER") return `Commande · ${fcfa(p.amountXof, p.currency)}`;
+  if (p.kind === "NOTIFICATION_CREDIT") return `Recharge du portefeuille notifications · ${fcfa(p.amountXof)}`;
+  return `${p.kind === "PREMIUM" ? "Premium" : "À la une"} · ${p.days} jours · ${fcfa(p.amountXof)}`;
+};
 
 export async function paymentsPage() {
   if (needLogin()) return;
