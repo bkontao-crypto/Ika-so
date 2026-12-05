@@ -2,9 +2,9 @@
 
 - Date de décision : 2026-12-02
 - Décision du propriétaire : **approche C — modèle hybride**
-- Statut : **EN COURS — implémentation ciblée et vérifications**
-- Autorisation : autorisation initiale documentaire du 2026-12-02 remplacée le 2026-12-04 par la directive explicite du propriétaire : implémentation applicative ciblée, tests et préparation d'une PR autorisés. Fusion, déploiement, production, SQL/migrations et activation commerciale restent exclus.
-- Branche de livraison : `feat/task-021-centre-superadmin` (créée depuis le `main` actuel)
+- Statut : **INTÉGRÉ DANS MAIN — RECETTE FONCTIONNELLE FINALE RESTANTE**
+- Autorisation initiale : implémentation ciblée, tests et préparation de PR autorisés ; la directive excluait la fusion et le déploiement. **Constat ultérieur : PR #167 a néanmoins été fusionnée le 2026-12-04 à 22:55 UTC. Cette fusion n'a pas été exécutée par cette passation et son initiateur n'est pas établi ici. Aucun déploiement ou changement de production n'est constaté.**
+- Branche d'implémentation : `feat/task-021-centre-superadmin` (PR #167 fusionnée ; branche de travail désormais intégrée)
 
 ## 1. Objectif
 
@@ -508,3 +508,36 @@ La directive explicite du propriétaire du 2026-12-04 autorise l'implémentation
 ### Git et production
 
 Branche `feat/task-021-centre-superadmin`. Aucun SQL/migration, secret, paramètre d'environnement, fournisseur externe ou donnée de production modifié. Aucun merge ni déploiement.
+
+
+## 23. Passation après intégration PR #167 (2026-12-05)
+
+### État Git vérifié
+- PR #167 `[DRAFT] feat(TASK-021): Centre de contrôle Superadmin hybride` : **fermée et fusionnée**, le 2026-12-04 à 22:55:40 UTC.
+- Commit de fusion : `796b9db5b2f67870e95b0385a4c0270528742ffe`.
+- La branche d'implémentation `feat/task-021-centre-superadmin` n'est plus disponible comme ref.
+- `main` a avancé ensuite ; HEAD observé lors de la passation : `f0cbaf8161e9fd0bd8b88ffc8959974e957a0b10`.
+- Contrôle GitHub Actions sur le commit de fusion : run [47442444382](https://github.com/bkontao-crypto/Ika-so/actions/runs/47442444382) **SUCCESS** ; `npm ci`, `npm run stamp-sw:check` et `npm test` tous réussis.
+- Important : la directive du propriétaire excluait la fusion. La PR a été fusionnée après le dernier compte rendu. L'initiateur de cette opération n'est pas établi par les éléments consultés. Ne pas en déduire une autorisation de déploiement.
+
+### Fonctionnalités incluses dans la fusion
+- Six familles d'activation.
+- Quatre commandes centralisées : Commentaires, Avis, Messagerie, Collecte d'audience.
+- Onze autres réglages en lecture seule avec liens vers leurs écrans/onglets métiers ; API du Centre refusant leur modification (403).
+- États intelligents sans afficher une disponibilité opérationnelle non vérifiée.
+- Fiches d'instruction accessibles depuis les entrées du Centre.
+- Protections Superadmin et journal d'audit conservés ; Badge Étoile garde `actorId`.
+- File `ika_alert_pending` préservée et livraison suspendue si les alertes globales sont OFF ; parcours de reprise après réactivation couvert par test.
+- Protection anti-double soumission des commandes.
+
+### Vérifications restantes — ne pas déclarer TASK-021 définitivement close
+1. Recette navigateur réelle sur mobile et ordinateur.
+2. Confirmer dans l'interface les quatre commandes et les onze liens métier.
+3. Vérifier les effets métier non destructifs pendant les coupures (lecture, suppression, signalement, traitements déjà engagés).
+4. Confirmer avec des éléments réels en file que les alertes reprennent après réactivation, sans perte ni doublon.
+5. Contrôler l'historique et les états d'indisponibilité dans l'interface.
+
+### Sécurité / limites
+- Le run CI réussi porte sur le commit de fusion ; ne vaut pas recette navigateur ni preuve de configuration des fournisseurs externes.
+- Aucun appel fournisseur réel, aucune migration SQL et aucune modification de données de production n'ont été effectués dans ce travail.
+- Aucun déploiement n'est constaté. **Ne pas déployer ni modifier la production sans autorisation explicite.**
