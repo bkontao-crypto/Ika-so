@@ -89,4 +89,4 @@ Les liens d'e-mail de la boîte centralisée vers `/owner#/contacts-centralises`
 - Aucune base Render/Neon/production consultée ; aucun secret lu ; aucun appel réel Meta, CinetPay ou PayDunya ; aucune migration ni modification de dépendance.
 
 ## 8. Garde-fous
-Aucun changement de `main`, aucune fusion, aucun déploiement Render, aucune migration réelle, aucune action sur les données de production. La PR #186 TASK-028 reste indépendante et non fusionnée ; son état de base a évolué depuis sa création et doit être réconcilié séparément par son propriétaire ou dans une tâche distincte.
+Aucun changement de `main`, aucune fusion, aucun déploiement Render, aucune migration réelle, aucune action sur les données de production. La PR #186 TASK-028 a été fusionnée par le propriétaire dans main au commit `cc2a01affaecba162f11f6444099732314e730bc` ; la branche TASK-029 a été recréée depuis ce main actualisé.
