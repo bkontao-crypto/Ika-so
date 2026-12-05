@@ -398,3 +398,16 @@ Lire la CI du HEAD `8569f86`, corriger les derniers écarts, puis effectuer une 
 - Règle permanente : ne jamais introduire les trois marqueurs Git standards de début, séparation et fin de conflit ; rechercher ces marqueurs avant commit/PR et bloquer si détectés.
 - Directive impériale relue : exécution réelle, continuité documentaire, tests, pas de fausse confirmation, protection de la production et compte rendu vérifiable.
 - Aucun code de pièce jointe n'est encore déclaré réalisé à cette étape documentaire ; aucun merge, déploiement ou migration réelle.
+
+
+## 05/12/2026 — TASK-031 : première tranche backend des pièces jointes privées
+- Branche : `feature/task-031-secure-chat-attachments-2026-12-05` ; contrôle préalable des branches et PR refait avant reprise, sans création d'une nouvelle branche.
+- Spécification C-4 appliquée : plafond de 2 Mo ; JPEG/PNG/WebP/PDF et audio court ; validation par signature du contenu ; stockage PostgreSQL dans `stored_files` ; fichiers privés rattachés à un message et à un fil.
+- Migration additive 134 et rollback protégé ajoutés. Le rollback refuse toute suppression si des pièces jointes ou fichiers audio sont présents.
+- Routes backend : upload transactionnel et téléchargement authentifié réservé aux membres du fil ; blocage entre membres appliqué ; quota provisoire 10 fichiers et 10 Mo/jour/compte UTC ; notification après commit.
+- Signalement d'une pièce jointe, accès de modération uniquement sur fichier signalé avec permission `moderation.review` et audit de lecture ; retrait avec motif obligatoire.
+- Export de données, suppression du compte et nettoyage manuel des fichiers orphelins alignés sur la nouvelle table.
+- Tests créés : signatures MIME, faux MIME, taille, quota, accès non-membre, blocage, consultation staff/audit et retrait ; table ajoutée au test PostgreSQL d'existence des objets SQL.
+- CI GitHub Actions #4249 en cours au dernier contrôle ; pas de résultat de test présumé.
+- Reste : corriger tout échec CI, tests PostgreSQL dédiés avec quota/concurrence et rollback sur base jetable, intégration interface web/mobile, recette Android/desktop, surveillance de la taille Neon et réévaluation antivirus avant ouverture publique.
+- Aucune migration réelle, fusion, publication, déploiement, opération Neon/Render ou accès production.
