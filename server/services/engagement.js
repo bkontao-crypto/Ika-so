@@ -17,12 +17,34 @@ export function createEngagement(ctx, accounts, hooks = {}) {
   const channels = ctx.notifiers ?? [];
 
   async function notify(userId, { kind, title, body = "", link = "" }) {
-    const rows = await db.query(
-      `insert into ika_notifications (id, user_id, kind, title, body, link) values ($1,$2,$3,$4,$5,$6)
-       on conflict do nothing returning id`,
-      [newId("nt"), userId, kind, String(title).slice(0, 160), String(body).slice(0, 300), String(link).slice(0, 200)],
-    );
-    if (rows[0]) for (const send of channels) Promise.resolve(send(userId, { kind, title, body, link })).catch(() => undefined);
+    const note = { kind, title, body, link };
+    const params = [newId("nt"), userId, kind, String(title).slice(0, 160), String(body).slice(0, 300), String(link).slice(0, 200)];
+    let rows;
+    if (ctx.notificationOutbox?.enqueueTx) {
+      // La notification interne et les trois tâches externes sont écrites dans la même transaction.
+      // Une panne de la file ne doit toutefois jamais faire apparaître un message privé déjà validé comme non envoyé.
+      try {
+        rows = await db.transaction(async (tx) => {
+          const inserted = await tx.query(
+            `insert into ika_notifications (id, user_id, kind, title, body, link) values ($1,$2,$3,$4,$5,$6)
+             on conflict do nothing returning id`,
+            params,
+          );
+          if (inserted[0]) await ctx.notificationOutbox.enqueueTx(tx, userId, note, inserted[0].id);
+          return inserted;
+        });
+      } catch (error) {
+        try { ctx.logger?.error("notification_outbox_enqueue_failed", { kind: String(kind).slice(0, 60), code: /^[A-Z0-9_]{1,40}$/.test(error?.code ?? "") ? error.code : "DATABASE_ERROR" }); } catch {}
+        return false;
+      }
+    } else {
+      rows = await db.query(
+        `insert into ika_notifications (id, user_id, kind, title, body, link) values ($1,$2,$3,$4,$5,$6)
+         on conflict do nothing returning id`,
+        params,
+      );
+      if (rows[0]) await Promise.allSettled(channels.map((send) => send(userId, note, rows[0].id)));
+    }
     return Boolean(rows[0]);
   }
 

@@ -35,7 +35,7 @@ const subjects = () => ({
 });
 
 /** WhatsApp : `sendWhatsapp(numéro)` envoie le modèle approuvé (null = non configuré) ; `whatsappOn()` lit le réglage du superadmin (faux par défaut). */
-export function createNotifier({ db, config, sendEmail = null, sendSms = null, sendWhatsapp = null, whatsappOn = async () => false, logger = null, now = () => Date.now(), billing = null }) {
+export function createNotifier({ db, config, sendEmail = null, sendSms = null, sendWhatsapp = null, whatsappOn = async () => false, logger = null, now = () => Date.now(), billing = null, quota = null }) {
   const sentEmail = new Map(); // `${userId}:${kind}` -> dernière heure d'envoi
   const sentSms = new Map();   // userId -> [réservations { at }]
   const base = config.publicUrl || "";
@@ -67,7 +67,7 @@ export function createNotifier({ db, config, sendEmail = null, sendSms = null, s
   }
 
   /** Fonction branchée sur `ctx.notifiers` : (userId, { kind, title, body, link }). Ne lève jamais. */
-  async function deliver(userId, note) {
+  async function deliver(userId, note, { channel: onlyChannel = null } = {}) {
     try {
       if (!sendEmail && !sendSms && !sendWhatsapp) return { skipped: "aucun canal" };
       const rows = await db.query(
@@ -82,43 +82,57 @@ export function createNotifier({ db, config, sendEmail = null, sendSms = null, s
       const link = origin
         ? (rawLink.startsWith("#") ? `${origin}/${rawLink}` : rawLink.startsWith("/") ? `${origin}${rawLink}` : origin)
         : "";
-      if (sendEmail && u.email && u.email_enabled && EMAIL_KINDS.has(note.kind)) {
+      if (sendEmail && (!onlyChannel || onlyChannel === "EMAIL") && u.email && u.email_enabled && EMAIL_KINDS.has(note.kind)) {
         const key = userId + ":" + note.kind;
-        if (now() - (sentEmail.get(key) ?? 0) >= HOUR) {
-          const reservationAt = now();
-          sentEmail.set(key, reservationAt);
+        const reservation = quota ? await quota.reserve(userId, "EMAIL", note.kind) : null;
+        const reservationAt = now();
+        const allowed = quota ? reservation?.reserved === true : now() - (sentEmail.get(key) ?? 0) >= HOUR;
+        if (allowed) {
+          if (!quota) sentEmail.set(key, reservationAt);
           try {
             const sent = await sendPaid(userId, "EMAIL", () => sendEmail({
               to: u.email, subject: subjects()[note.kind] ?? brand(),
               text: `Bonjour,\\n\\n${note.kind === "MESSAGE" ? ("Vous avez un nouveau message sur " + brand() + ".") : note.title}\\n\\nOuvrez ${brand()} pour le lire : ${link}\\n\\n—\\nVous recevez cet e-mail parce que vous avez activé les alertes par e-mail. Pour ne plus en recevoir, décochez l'option dans « Mon profil » > « Alertes hors du site ».`,
             }));
             if (sent) out.email = true;
-            else if (sentEmail.get(key) === reservationAt) sentEmail.delete(key);
+            else {
+              if (quota) await quota.release(reservation);
+              else if (sentEmail.get(key) === reservationAt) sentEmail.delete(key);
+            }
           } catch (error) {
-            if (!error?.notificationAccepted && sentEmail.get(key) === reservationAt) sentEmail.delete(key);
+            if (!error?.notificationAccepted) {
+              if (quota) await quota.release(reservation).catch(() => undefined);
+              else if (sentEmail.get(key) === reservationAt) sentEmail.delete(key);
+            }
             logChannelFailure(logger, "alerte_email_echec", error);
             out.error = true;
           }
         }
       }
-      if (sendSms && u.sms_enabled && SMS_KINDS.has(note.kind) && u.phone && u.phone_verified_at && u.phone_channel === "SMS") {
+      if (sendSms && (!onlyChannel || onlyChannel === "SMS") && u.sms_enabled && SMS_KINDS.has(note.kind) && u.phone && u.phone_verified_at && u.phone_channel === "SMS") {
         const recent = (sentSms.get(userId) ?? []).filter((entry) => now() - entry.at < DAY);
-        if (recent.length < SMS_PER_DAY) {
-          const reservation = { at: now() };
-          sentSms.set(userId, [...recent, reservation]);
+        const reservation = quota ? await quota.reserve(userId, "SMS", note.kind) : { reserved: recent.length < SMS_PER_DAY, userId, at: now() };
+        if (reservation?.reserved) {
+          if (!quota) sentSms.set(userId, [...recent, reservation]);
           try {
             const sent = await sendPaid(userId, "SMS", () => sendSms(u.phone, note.kind === "MESSAGE" ? brand() + " : vous avez un nouveau message. Ouvrez l'application pour le lire." : note.kind === "PREMIUM" ? brand() + " : la décision sur votre dossier Premium est disponible. Ouvrez l'application pour la consulter." : note.kind === "AGENCY_SUBSCRIPTION" ? brand() + " : une mise à jour de votre abonnement agence est disponible. Ouvrez l'application." : brand() + " : vous avez une nouvelle notification. Ouvrez l'application."));
             if (sent) out.sms = true;
-            else sentSms.set(userId, (sentSms.get(userId) ?? []).filter((entry) => entry !== reservation));
+            else {
+              if (quota) await quota.release(reservation);
+              else sentSms.set(userId, (sentSms.get(userId) ?? []).filter((entry) => entry !== reservation));
+            }
           } catch (error) {
-            if (!error?.notificationAccepted) sentSms.set(userId, (sentSms.get(userId) ?? []).filter((entry) => entry !== reservation));
+            if (!error?.notificationAccepted) {
+              if (quota) await quota.release(reservation).catch(() => undefined);
+              else sentSms.set(userId, (sentSms.get(userId) ?? []).filter((entry) => entry !== reservation));
+            }
             logChannelFailure(logger, "alerte_sms_echec", error);
             out.error = true;
           }
         }
       }
       // WhatsApp : uniquement la décision finale Premium, si le superadmin l'a activé, si la personne a consenti et si son numéro est confirmé.
-      if (sendWhatsapp && note.kind === "PREMIUM" && u.whatsapp_enabled && u.phone && u.phone_verified_at) {
+      if (sendWhatsapp && (!onlyChannel || onlyChannel === "WHATSAPP") && note.kind === "PREMIUM" && u.whatsapp_enabled && u.phone && u.phone_verified_at) {
         try {
           if (await whatsappOn()) {
             const sent = await sendPaid(userId, "WHATSAPP", () => sendWhatsapp(u.phone, note.kind));

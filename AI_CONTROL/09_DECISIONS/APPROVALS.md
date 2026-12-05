@@ -366,3 +366,14 @@ Branche cible : `main`
 - Décision métier maintenue : MODERATOR n'accède pas aux pièces d'identité des demandes annonceur ; ADMIN/SUPERADMIN doivent avoir le module `agencies` et les permissions de service ; pièces AGENCE avec `trust.agency_badge`.
 - Condition : travailler sur branche dédiée issue du main vérifié ; préserver PR #186 et les autres travaux existants.
 - Expiration : à la clôture ou à la fermeture de la PR TASK-029.
+
+
+### TASK-030 : outbox durable et quotas partagés des notifications externes
+- Date : 2026-12-05.
+- Formulation : « J’autorise TASK-030, y compris la préparation de la migration additive de l’outbox et des quotas partagés, sur une branche dédiée. Aucune application en production ni fusion automatique. »
+- Niveau : C (migration additive).
+- Opérations autorisées : branche dédiée ; code applicatif ciblé ; migration additive 133 et script de rollback préparés ; tests ; documentation ; ouverture de PR et lecture de CI.
+- Exclusions explicites : aucune fusion ; aucune application de migration sur une base réelle ; aucun déploiement ; aucun accès/changement production, Neon ou Render ; aucun secret ; aucun appel réel aux fournisseurs ; aucune purge ni modification de rétention.
+- Règles conservées : consentement et préférences utilisateur ; confidentialité du contenu privé ; WhatsApp limité à la décision finale Premium ; restrictions d'accès aux pièces d'identité annonceur ; aucune modification du Badge Étoile.
+- Condition : branche dédiée issue du main vérifié ; PR #188 TASK-029 est déjà fusionnée par le propriétaire dans main (commit `0a466c4a537f3f500950694b9c4bcd63505cf977`).
+- Expiration : à la clôture ou fermeture de la PR TASK-030. Fusion et application de migration restent interdites sans accord distinct.

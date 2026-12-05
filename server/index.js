@@ -11,6 +11,8 @@ import { createSmsSender } from "./lib/sms.js";
 import { createEmailSender } from "./lib/email.js";
 import { createNotifier } from "./lib/notifier.js";
 import { createNotificationBilling } from "./services/notification-billing.js";
+import { createNotificationQuota } from "./services/notification-quota.js";
+import { createNotificationOutbox } from "./services/notification-outbox.js";
 import { parseKey } from "./lib/totp.js";
 import { createMfa } from "./services/mfa.js";
 import { createMfaSessions } from "./services/mfa-session.js";
@@ -51,9 +53,10 @@ const logger = createLogger({ level: process.env.LOG_LEVEL ?? "info", sinks: [cr
 const sendSms = createSmsSender(config);
 const sendEmail = createEmailSender(config);
 const notificationBilling = createNotificationBilling({ db });
+const notificationQuota = createNotificationQuota({ db });
 // Alertes hors du site : seulement si un canal est configuré ET si la personne les a activées (désactivées par défaut).
-const waReady = Boolean(config.whatsapp?.token && config.whatsapp?.phoneNumberId && (config.whatsapp?.templatePremium || config.whatsapp?.templateAgencySubscription));
-const notifier = createNotifier({ db, config, billing: notificationBilling, sendEmail, sendSms: smsConfigured(config) ? sendSms : null, logger,
+const waReady = Boolean(config.whatsapp?.token && config.whatsapp?.phoneNumberId && config.whatsapp?.templatePremium);
+const notifier = createNotifier({ db, config, billing: notificationBilling, quota: notificationQuota, sendEmail, sendSms: smsConfigured(config) ? sendSms : null, logger,
   sendWhatsapp: waReady ? (to, kind) => {
     // La décision métier du propriétaire limite WhatsApp aux décisions finales Premium.
     const template = config.whatsapp.templatePremium;
@@ -61,7 +64,8 @@ const notifier = createNotifier({ db, config, billing: notificationBilling, send
     return services.whatsapp.sendTemplate(to, template, config.whatsapp.templateLanguage);
   } : null,
   whatsappOn: async () => (await services?.ruleExceptions.official().catch(() => null))?.whatsappDecisionEnabled === true });
-const services = createServices({ db, config, sendSms, notifiers: [notifier.deliver], notifier, notificationBilling, logger, sendEmail });
+const notificationOutbox = createNotificationOutbox({ db, deliver: notifier.deliver, logger });
+const services = createServices({ db, config, sendSms, notificationOutbox, notifier, notificationBilling, logger, sendEmail });
 await loadBrand(db); setInterval(() => { loadBrand(db).catch(() => undefined); }, 60_000).unref(); // nom du site (Superadmin), relu chaque minute
 // Quartiers et pays : lus en base au démarrage, puis relus chaque minute (plusieurs instances voient ainsi les changements du Superadmin).
 if (!(await services.places.reload())) logger.warn("quartiers_pays_non_lus", { effet: "les 10 quartiers d'origine servent ; lancez « npm run migrate » (migration 058)" });
@@ -90,6 +94,20 @@ const server = app.listen(config.port, "0.0.0.0", () => {
   logger.info("demarrage", { port: config.port, production: config.production, sms: Boolean(config.sms.provider) });
   if (!config.sms.provider) logger.warn("sms_non_configure", { effet: "aucun numéro ne sera vérifié par SMS" });
 });
+
+// Outbox externe : reprise durable après redémarrage, un canal par tâche et verrou PostgreSQL multi-instance.
+let notificationOutboxRunning = false;
+const runNotificationOutbox = () => {
+  if (notificationOutboxRunning) return;
+  notificationOutboxRunning = true;
+  notificationOutbox.flush()
+    .then((r) => { if (r.claimed) logger.info("notification_outbox_traitee", r); })
+    .catch((error) => logger.error("notification_outbox_echec", { error: String(error?.message ?? error) }))
+    .finally(() => { notificationOutboxRunning = false; });
+};
+runNotificationOutbox();
+const notificationOutboxTimer = setInterval(runNotificationOutbox, 10_000);
+notificationOutboxTimer.unref();
 
 // Résumés quotidiens des alertes : toutes les 15 minutes, on envoie ceux qui sont dus (au plus un par compte et par jour).
 // Un verrou en base évite l'envoi en double si plusieurs instances tournent ; en cas d'échec, la file reste intacte.

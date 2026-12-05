@@ -1,3 +1,18 @@
+# Mise à jour du 5 décembre 2026 — TASK-030 / outbox et quotas de notifications externes
+
+- TASK-029 PR #188 a été fusionnée par le propriétaire dans main au commit `0a466c4a537f3f500950694b9c4bcd63505cf977`.
+- TASK-030 autorisée explicitement en niveau C pour préparer une migration additive, sans fusion ni application sur une base réelle.
+- Migration 133 : outbox durable, tâches indépendantes par canal, statut, tentatives, échéance, bail et indexes.
+- Quotas PostgreSQL partagés : e-mail 1/heure/type/personne ; SMS 5/jour/personne. Réservation relâchée si l'envoi échoue.
+- La notification interne et ses tâches externes sont créées dans la même transaction PostgreSQL.
+- Worker multi-instance : `FOR UPDATE SKIP LOCKED`, reprise des baux expirés, backoff exponentiel et plafond de huit tentatives.
+- Le corps des messages privés n'est pas stocké dans le payload d'outbox ; les préférences et consentements restent contrôlés au moment de l'envoi.
+- Limite : livraison au moins une fois, doublon possible si l'acceptation fournisseur précède une coupure avant le marquage SENT ; pas de promesse exactly-once.
+- Aucune migration appliquée, aucun déploiement, aucune fusion, aucun appel fournisseur réel ; rétention inchangée.
+- CI PR #189 verte sur HEAD `0fe760f7f4e8eb17fd11c5099edd65e6cab3140a` : 1014/1014 tests, 0 échec, 0 ignoré ; `npm ci` et `stamp-sw:check` réussis (run #47562045638). Rapport : `AI_CONTROL/08_REPORTS/2026-12-05_TASK-030_OUTBOX_QUOTAS.md`.
+
+---
+
 # Mise à jour du 5 décembre 2026 — TASK-029 / messagerie privée, webhooks et notifications ciblées
 
 - Branche d'audit dédiée issue du main vérifié au commit `cc2a01affaecba162f11f6444099732314e730bc`.
@@ -11,7 +26,7 @@
 - Limites à planifier : fonctionnalités messagerie de l'ordonnance non encore établies (médias, vocaux, réactions, groupes, recherche/archivage, présence complète) ; notifications externes sans outbox durable ; quotas notifier locaux au processus.
 - Rapport : `AI_CONTROL/08_REPORTS/2026-12-05_TASK-029_MESSAGERIE_WEBHOOKS_NOTIFICATIONS.md`. Fiche : `AI_CONTROL/03_TASKS/TASK-029_MESSAGERIE_WEBHOOKS_NOTIFICATIONS.md`.
 - Conservation WhatsApp non définie dans la livraison du 25/11 : aucun changement de rétention, aucun effacement. Justificatifs Badge Étoile inchangés. Décision propriétaire sur les pièces d'identité annonceur conservée.
-- CI PR #188 : run #47558824587 réussi sur HEAD code `ee6dd671e8836a3cee8b165828012c7688d7f214` ; 1005 tests réussis, 0 échec, 0 ignoré ; `npm ci` et `stamp-sw:check` réussis. Le commit `eb35faab551c0c59b72e5e44248f793b98774a86` suivant ne modifie que le backlog documentaire. Aucun changement main, aucune fusion TASK-029, aucun déploiement, aucune migration, aucun accès production, aucun secret.
+- CI PR #188 : run #47558824587 réussi sur HEAD code `ee6dd671e8836a3cee8b165828012c7688d7f214` ; 1005 tests réussis, 0 échec, 0 ignoré ; `npm ci` et `stamp-sw:check` réussis. PR #188 a ensuite été fusionnée par le propriétaire dans main au commit `0a466c4a537f3f500950694b9c4bcd63505cf977`. Aucun déploiement, aucune migration réelle, aucun accès production, aucun secret.
 
 ---
 
