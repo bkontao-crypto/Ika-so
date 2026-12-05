@@ -33,10 +33,6 @@ export function createCentralDesk({ db, accounts, contactCentral, notify }) {
     if (recent[0].n >= MAX_MESSAGES_PER_HOUR) throw tooMany("Trop de messages envoyés. Réessayez plus tard.");
   }
 
-  async function notifyDesk(ids, userId, title, text) {
-    for (const id of ids) if (id !== userId) await notify(id, { kind: "MESSAGE", title: `Nouveau message : ${title}`, body: text.slice(0, 120), link: DESK_LINK });
-  }
-
   async function threadRow(threadId) {
     const rows = await db.query(
       `select t.id, t.central, t.owner_id, t.visitor_id, coalesce(l.title, left(pb.content, 60), 'Publication') as title
