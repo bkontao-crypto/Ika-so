@@ -77,7 +77,7 @@ export function createNotifier({ db, config, sendEmail = null, sendSms = null, s
       const u = rows[0];
       if (!u) return { skipped: "inconnu" };
       const out = {};
-      const origin = base.replace(/\\/+$/, "");
+      const origin = base.replace(/\/+$/, "");
       const rawLink = String(note.link ?? "");
       const link = origin
         ? (rawLink.startsWith("#") ? `${origin}/${rawLink}` : rawLink.startsWith("/") ? `${origin}${rawLink}` : origin)
