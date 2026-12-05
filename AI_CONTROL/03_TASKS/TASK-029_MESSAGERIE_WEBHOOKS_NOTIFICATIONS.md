@@ -24,7 +24,7 @@ Exclusions : aucune fusion, aucun déploiement, aucune migration, aucune modific
 - Fonctions messagerie encore non établies : pièces jointes, médias, vocaux, réactions, réponses/transfert, recherche/archivage, groupes et présence complète.
 - Notifications externes : déclenchement en mémoire sans outbox durable ; quotas notifier locaux au processus, à traiter dans un lot dédié sans migration implicite.
 - Conservation WhatsApp non décidée dans la livraison du 25/11 : inchangée en attente de cadrage légal.
-- CI TASK-029 : à vérifier sur le HEAD final.
+- CI PR #188 réussie : run #47558131260, job #145792956224, HEAD `9b2655f693f195c18d0ec72405ebf600223101d3` ; `npm ci`, `stamp-sw:check`, `npm test` 1005/1005, 0 échec, 0 ignoré. Le run push correspondant était encore en cours au dernier contrôle.
 
 ## Références
 Rapport détaillé : `AI_CONTROL/08_REPORTS/2026-12-05_TASK-029_MESSAGERIE_WEBHOOKS_NOTIFICATIONS.md`  
