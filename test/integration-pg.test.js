@@ -45,6 +45,27 @@ test("PostgreSQL : tout objet SQL cité par le code existe après migration", { 
   } finally { await db.close(); }
 });
 
+test("PostgreSQL TASK-031 : la table des pièces jointes protège le lien fichier et autorise la purge contrôlée", { skip }, async () => {
+  guard();
+  const { createDb } = await import("../server/db.js");
+  const { migrate } = await import("../server/migrate.js");
+  const db = createDb(url);
+  try {
+    await migrate(db, () => {});
+    const columns = await db.query(
+      "select is_nullable from information_schema.columns where table_schema = current_schema() and table_name = 'ika_message_attachments' and column_name = 'file_id'",
+    );
+    assert.equal(columns[0]?.is_nullable, "YES", "le fichier binaire peut être purgé après retrait de modération");
+    const fk = await db.query(
+      "select confdeltype from pg_constraint where conrelid = 'ika_message_attachments'::regclass and contype = 'f' and confrelid = 'stored_files'::regclass",
+    );
+    assert.equal(fk[0]?.confdeltype, "n", "la suppression du BYTEA doit détacher le lien (ON DELETE SET NULL)");
+    const mime = await db.query("select pg_get_constraintdef(oid) as definition from pg_constraint where conrelid = 'stored_files'::regclass and conname = 'stored_files_mime_type_check'");
+    assert.match(mime[0]?.definition ?? "", /audio\/webm/);
+    assert.match(mime[0]?.definition ?? "", /audio\/mp4/);
+  } finally { await db.close(); }
+});
+
 test("HTTP réel : santé, annonces publiques, 404 JSON, CSRF, en-têtes", { skip }, async () => {
   guard();
   const { createDb } = await import("../server/db.js");
