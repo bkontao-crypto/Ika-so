@@ -581,3 +581,8 @@ Branche `feat/task-021-centre-superadmin`. Aucun SQL/migration, secret, paramèt
 - Limite explicite : le nouveau test utilise un dépôt transactionnel simulé. Il renforce le scénario unitaire mais ne remplace pas le test d'intégration PostgreSQL avec données réelles en base de test.
 - PR #171 : correction de lien confirmée dans le diff ; CI/statuts toujours absents au dernier contrôle. PR #170 demeure brouillon non fusionnée.
 - Aucun accès navigateur disponible dans cette session ; recette visuelle mobile/ordinateur et fournisseurs externes restent non vérifiés.
+
+### Résultats CI complémentaires — 2026-12-05
+- PR #171 : les deux exécutions GitHub Actions sont terminées avec succès ; chacune rapporte 931 tests, 931 réussis, 0 échec, 0 ignoré. La correction du lien est donc validée par CI, mais la PR reste en brouillon et non fusionnée.
+- PR #172 : deux jobs GitHub Actions sont encore `in_progress` au dernier contrôle (run #47457924040 et #47457910963). Aucun résultat de test final ne peut encore être annoncé.
+- Les deux PR restent ouvertes en brouillon ; aucune fusion effectuée.
