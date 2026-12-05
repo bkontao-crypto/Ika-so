@@ -573,7 +573,7 @@ Branche `feat/task-021-centre-superadmin`. Aucun SQL/migration, secret, paramèt
 - Intégration et tests automatisés : **RÉUSSIS**.
 - Recette complète TASK-021 : **NON TERMINÉE** tant que la recette navigateur, le scénario de reprise avec file réelle et les effets métier en coupure ne sont pas contrôlés.
 
-### Suite de la recette — 2026-12-05 (itération 2)
+## 25. Suite de la recette — 2026-12-05 (itération 2)
 - Relecture de `server/services/engagement.js` : verrou transactionnel PostgreSQL advisory ; contrôle du réglage global avant lecture de la file ; suppression des lignes prises et création de la notification interne dans la même transaction ; canaux externes appelés après validation de transaction.
 - Constat de couverture : l'ancien test de reprise utilisait une file vide et ne prouvait donc ni conservation d'un élément en attente ni livraison sans doublon.
 - Test complémentaire ajouté sur branche `test/task-021-alert-queue-resume-2026-12-05` : simule une ligne en attente, vérifie qu'elle reste présente OFF, est consommée et crée une notification ON, puis qu'un second passage ne crée pas de doublon.
