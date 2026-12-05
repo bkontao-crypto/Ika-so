@@ -418,5 +418,5 @@ Lire la CI du HEAD `8569f86`, corriger les derniers écarts, puis effectuer une 
 - Owner Control : menu « Pièces jointes signalées » ; file réservée au module modération ; examen avec téléchargement audité ; décision « Conserver » pour classer sans suite et restaurer ; décision « Retirer » avec motif, purge binaire et audit atomiques.
 - Sécurité : types audio autorisés uniquement via l'option explicite chatAttachments: true ; les autres uploads de documents conservent leur liste MIME antérieure. Téléchargement limité à 120/h pour membre et 60/h pour staff ; upload 10/h ; signalement 10/h.
 - Migration 134 : file_id nullable avec ON DELETE SET NULL pour purger le BYTEA lors d'un retrait tout en conservant la trace ; le rollback refuse si des métadonnées ou fichiers audio existent.
-- CI #4285 : PASS (npm ci, stamp-sw:check, npm test, tests d'interface, PostgreSQL et garde rollback). CI #4292 : en cours au dernier contrôle pour les derniers durcissements.
+- CI #4292 : PASS — npm ci, stamp-sw:check, npm test ; 1 032 tests réussis, 0 échec. Le run couvre le dernier durcissement MIME, les limites de téléchargement, les tests UI, PostgreSQL et la garde rollback.
 - Aucun déploiement, aucune migration réelle, aucun merge. Recette visuelle sur un compte modérateur réel et appareil Android à faire après validation utilisateur.
