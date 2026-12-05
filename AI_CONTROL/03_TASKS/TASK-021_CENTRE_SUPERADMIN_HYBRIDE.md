@@ -541,3 +541,34 @@ Branche `feat/task-021-centre-superadmin`. Aucun SQL/migration, secret, paramèt
 - Le run CI réussi porte sur le commit de fusion ; ne vaut pas recette navigateur ni preuve de configuration des fournisseurs externes.
 - Aucun appel fournisseur réel, aucune migration SQL et aucune modification de données de production n'ont été effectués dans ce travail.
 - Aucun déploiement n'est constaté. **Ne pas déployer ni modifier la production sans autorisation explicite.**
+
+
+## 24. Recette ciblée après fusion — 2026-12-05
+
+### Vérifications GitHub et CI
+- PR #167 confirmée fermée/fusionnée ; commit : `796b9db5b2f67870e95b0385a4c0270528742ffe`.
+- Run #47442444382 SUCCESS ; `npm ci`, `npm run stamp-sw:check`, `npm test` réussis.
+- Logs du job : **931 tests réussis, 0 échec, 0 ignoré**. Le test d'intégration PostgreSQL du Centre (droits, lecture sans écriture, effets, garde-fous, historique) a été exécuté et réussi (test 111).
+- PR #170 reste ouverte en brouillon ; aucune fusion ni déploiement effectué par cette recette.
+
+### Résultats de la revue statique
+- Six familles présentes et alimentées ; quatre commandes centrales : Commentaires, Avis, Messagerie, Collecte d'audience.
+- Onze contrôles supplémentaires exposés en lecture seule ; API du Centre refuse leurs écritures (403). Liens vers Personnalisation (apparence/sécurité/services), Conditions & exceptions, Paiements et Confiance.
+- Tests : accès sans session 401 ; utilisateur non Superadmin 403 ; quatre commandes centrales relues après bascule ; trois routes d'écriture communautaires refusées quand OFF ; collecte analytique sans nouvel événement après coupure ; historique limité aux 30 dernières bascules du Centre.
+- Protections Superadmin conservées dans le service. Anti-double soumission : verrou local `busy` et bouton désactivé pendant confirmation/requête ; aucun test dédié de concurrence multi-requêtes identifié.
+- États actifs : « Actif — non vérifié ». Le backend n'attribue pas « Prêt à fonctionner ». Pas de statut fournisseur « erreur » distinct ; l'erreur de chargement passe par le composant générique de page.
+- Suspension alertes : CI vérifie le retour `suspended` sans lecture de file lorsque OFF, puis le chemin de lecture après ON. Pas de scénario complet avec alertes réellement en attente, insertion effective et contrôle de doublon après livraison.
+
+### Anomalie corrigée séparément
+- `public/js/owner/v-activations.js` pointait vers la branche supprimée `feat/task-021-centre-superadmin` pour la fiche d'instruction. Correction préparée sur `fix/task-021-instruction-link-2026-12-05`, vers la fiche sur `main`, dans une PR brouillon distincte ; non fusionnée.
+
+### Recette non réalisée / réserves
+- Aucun navigateur mobile ou ordinateur : responsive, liens réellement cliquables et interactions visuelles non vérifiés.
+- Aucun fournisseur SMS/e-mail/WhatsApp/paiement/Mapbox testé ; les indicateurs prouvent uniquement la présence de configuration.
+- Aucun jeu de vraies alertes en attente manipulé ; aucune donnée réelle modifiée.
+- Lecture des commentaires/avis/messages, suppression, signalement et opérations engagées pendant coupure : recette métier complète non réalisée ; seules les protections des nouvelles écritures sont testées pour les trois commandes.
+- Aucun accès Render/Neon/production, aucune migration, aucun déploiement.
+
+### Décision de recette
+- Intégration et tests automatisés : **RÉUSSIS**.
+- Recette complète TASK-021 : **NON TERMINÉE** tant que la recette navigateur, le scénario de reprise avec file réelle et les effets métier en coupure ne sont pas contrôlés.
