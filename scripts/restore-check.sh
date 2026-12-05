@@ -61,7 +61,14 @@ def resolved_endpoints(parts, port, name):
         records = socket.getaddrinfo(parts.hostname, port, type=socket.SOCK_STREAM)
     except OSError:
         raise SystemExit(f"Refus : impossible de vérifier le point de terminaison de {name} ; résolution DNS indisponible.")
-    endpoints = {(record[4][0].split("%", 1)[0], record[4][1]) for record in records}
+    # Conserver l'ordre fourni par getaddrinfo : il reflète la préférence du
+    # système (notamment IPv4/IPv6). Un tri lexical peut épingler une famille
+    # inaccessible alors qu'une autre adresse vérifiée est disponible.
+    endpoints = []
+    for record in records:
+        endpoint = (record[4][0].split("%", 1)[0], record[4][1])
+        if endpoint not in endpoints:
+            endpoints.append(endpoint)
     if not endpoints:
         raise SystemExit(f"Refus : aucun point de terminaison résolu pour {name}.")
     return endpoints
@@ -81,11 +88,11 @@ if test_parts.hostname.lower() != expected_host.lower():
 
 test_endpoints = resolved_endpoints(test_parts, test_port, "RESTORE_TEST_ADMIN_URL")
 production_endpoints = resolved_endpoints(production_parts, production_port, "RESTORE_TEST_PRODUCTION_URL")
-if test_endpoints.intersection(production_endpoints):
+if set(test_endpoints).intersection(production_endpoints):
     raise SystemExit("Refus : le point de terminaison PostgreSQL de test correspond à celui de production, même via un alias DNS.")
 
 # Épingle la connexion à une adresse déjà vérifiée pour éviter un changement DNS entre contrôle et connexion.
-print(sorted(test_endpoints)[0][0])
+print(test_endpoints[0][0])
 
 if actual_db != expected_db:
     raise SystemExit("Refus : la base admin ne correspond pas à RESTORE_TEST_EXPECTED_DB.")
