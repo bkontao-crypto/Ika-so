@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { parseStoredDataUrl, STORED_FILE_MAX_BYTES } from "../server/lib/file-storage.js";
 
 const dataUrl = (mime, bytes) => `data:${mime};base64,${Buffer.from(bytes).toString("base64")}`;
@@ -28,4 +29,12 @@ test("stockage messagerie : conserve le plafond absolu de 2 Mo", () => {
   const tooLarge = Buffer.alloc(STORED_FILE_MAX_BYTES + 1, 1);
   tooLarge.set([0x1a,0x45,0xdf,0xa3], 0);
   assert.throws(() => parseStoredDataUrl(dataUrl("audio/webm", tooLarge)), /2 Mo/);
+});
+
+test("TASK-031 : le rollback refuse de supprimer les métadonnées ou des fichiers utilisateur", () => {
+  const rollback = readFileSync(new URL("../scripts/rollback/134_chat_attachments_down.sql", import.meta.url), "utf8");
+  assert.match(rollback, /exists \(select 1 from ika_message_attachments\)/);
+  assert.match(rollback, /stored_files where mime_type like 'audio\/%'/);
+  assert.match(rollback, /raise exception 'Retour arrière refusé/);
+  assert.doesNotMatch(rollback, /delete from stored_files/i);
 });
