@@ -1,3 +1,13 @@
+# Mise à jour du 4 décembre 2026 — TASK-025 / audit des branches internes et journaux
+
+- Rapport détaillé : `AI_CONTROL/08_REPORTS/2026-12-04_AUDIT_BRANCHES_INTERNES_JOURNAUX.md`.
+- Branches internes : transactions et audits vérifiés sur modération annonces, sanctions comptes, rôles staff, mise à la une, avis, preuves foncières, badges, blacklist, activations et monétisation.
+- Points conformes : `moderation.decide`, `setAccountStatus`, `setStaffRole`, `setFeatured`, `reviews.hide` et `dismissReports` associent leurs opérations et audits dans une transaction.
+- Écarts P1 : E09 sans trigger append-only dans migration 061 ; plusieurs routes ignorent les échecs de `moderationAudit.log` ; `trust.decideProof`, `revokeBadge`, `blacklistAdd/remove`, `moderation.dismissReport` et `hideComment` n'associent pas toutes les mutations et leur audit dans une transaction ; `dismissReport` ne vérifie pas l'existence effective du signalement.
+- Écart P2 : `ika_admin_audit` a des protections SQL mais aucune insertion applicative courante repérée ; `accounts.audit` alimente `ika_audit`. Le service E09 ignore silencieusement les champs obligatoires manquants.
+- Aucun code applicatif ni migration modifiés dans ce lot ; revue statique uniquement, aucune base Render/Neon/production consultée.
+- PR #151 et #150 restent brouillonnes et non fusionnées ; leurs CI sont vertes sur les HEAD contrôlés.
+
 ## Mise à jour du 4 décembre 2026 — TASK-025 / PR #150 et revue de services
 - PR #150 : correction du risque DNS rebinding/TOCTOU dans `restore-check.sh`, épinglage de `PGHOSTADDR` sur l'adresse vérifiée. Commit `a9fca086b9337ebe884632965f3b312a893562ac`. Workflows #3310 et #3311 réussis : `npm ci`, `stamp-sw:check`, 926 tests réussis, 0 échec, 0 ignoré. PR toujours en brouillon, non fusionnée.
 - PR #151 : revue documentaire initiale des gardes dans activations, monétisation, abonnements Agence, commandes, parrainage, journal financier, Owner Center et statistiques. Aucune absence de garde staff confirmée dans les méthodes d'administration examinées. Revue non exhaustive ; PR en brouillon.
