@@ -189,3 +189,14 @@ Source : `ETAT_REPRISE_AGENT.md`, section 3 (points ouverts de la Phase 4, de la
 - La reprise de la file avec élément réellement inséré en base de test est validée en CI : conservation pendant OFF, notification après ON, aucune duplication au second passage.
 - PR #173 reste brouillon, non fusionnée. Restent la recette navigateur mobile/ordinateur, vérification des commandes/liens, effets métier en coupure et tests fournisseurs externes.
 - Aucun déploiement, migration ou accès à la production.
+
+
+## TASK-031 — pièces jointes privées de la messagerie (05/12/2026)
+- Branche dédiée : `feature/task-031-secure-chat-attachments-2026-12-05`, créée après précontrôle des branches et PR pertinentes.
+- Backend ajouté : validation réelle JPEG/PNG/WebP/PDF + audio MPEG/OGG/WebM/MP4 ; 2 Mo maximum ; migration additive 134 et rollback protecteur.
+- Routes privées : téléversement et téléchargement réservés aux membres du fil ; blocage appliqué ; quota provisoire 10 fichiers / 10 Mo par jour et par compte (UTC).
+- Signalement par un membre ; consultation du fichier par le personnel uniquement après signalement, permission `moderation.review` et audit ; retrait motivé par la modération.
+- Export des métadonnées et suppression des fichiers rattachés au compte ; nettoyage des orphelins mis à jour.
+- Tests ajoutés pour MIME/taille, quota, IDOR/non-membre, blocage et accès staff ; table ajoutée au contrôle d'intégration PostgreSQL.
+- CI #4249 en cours au dernier contrôle ; aucune réussite déclarée avant résultat complet. UI d'envoi/affichage et recette Android/desktop restent à faire.
+- Antivirus non intégré conformément au cadrage C-4 actuel ; risque à réévaluer avant ouverture publique. Migration 134 non exécutée sur base réelle ; aucun merge ni déploiement.
