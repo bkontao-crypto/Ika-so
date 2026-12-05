@@ -28,6 +28,7 @@ function fixture({ access = true, blocked = [], usage = { files: 0, bytes: 0 }, 
           if (sql.includes("delete from stored_files")) { state.deleted = (state.deleted ?? 0) + 1; return []; }
           if (sql.includes("insert into ika_audit")) { state.auditRows = (state.auditRows ?? 0) + 1; return []; }
           if (sql.includes("set status = 'REMOVED'")) return [{ id: params[0], thread_id: "thread-1", file_id: "00000000-0000-4000-8000-000000000001" }];
+          if (sql.includes("set status = 'ACTIVE'")) return [{ id: params[0], thread_id: "thread-1" }];
           if (sql.includes("insert into ika_messages")) { state.messages.push(params); return []; }
           if (sql.includes("insert into ika_message_attachments")) { state.attachments.push(params); return []; }
           return [];
@@ -95,6 +96,13 @@ test("modération : le personnel ne lit que les fichiers signalés et chaque lec
   const missing = fixture({ reported: false });
   await assert.rejects(missing.engagement.staffAttachment("moderator-1", "ma-1"), /signalée introuvable/);
   assert.equal(missing.state.audits.length, 0);
+});
+
+test("modération : un signalement infondé peut être classé sans suite avec audit", async () => {
+  const h = fixture();
+  assert.deepEqual(await h.engagement.dismissAttachment("moderator-1", "ma-1", "Fichier conforme"), { ok: true });
+  assert.equal(h.state.audits.length, 1);
+  assert.ok(h.state.audits[0][4], "le classement et sa trace doivent être transactionnels");
 });
 
 test("signalement et retrait : le retrait est réservé aux fichiers signalés", async () => {
