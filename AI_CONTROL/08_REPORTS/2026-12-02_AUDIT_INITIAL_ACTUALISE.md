@@ -575,7 +575,7 @@ Le fichier `test/star-badge.test.js` reçoit un scénario explicite de séparati
 
 **Décision explicite enregistrée :** conserver le réglage actuel jusqu'à validation juridique.
 
-- La valeur effective par défaut reste `retentionDays = 0` : aucune purge automatique des pièces Badge Étoile par `sweep`.
+- La valeur par défaut dans le code reste `retentionDays = 0` : aucune purge automatique des pièces Badge Étoile par `sweep` lorsque cette politique est celle chargée. La valeur éventuellement surchargée dans les réglages persistés de production n'a pas été lue ni vérifiée ; aucune affirmation n'est faite sur cette configuration runtime.
 - Ne pas modifier cette valeur, ne pas lancer de purge manuelle et ne pas programmer de suppression automatique avant validation juridique et métier documentée.
 - Cette décision ne signifie pas une conservation illimitée définitivement approuvée : elle constitue une mesure conservatoire temporaire, dans l'attente d'un calendrier légalement validé.
 - Le paramètre demeure modifiable par SUPERADMIN dans l'application ; la présente décision doit être respectée lors de toute modification de politique, de configuration ou de procédure d'exploitation.
@@ -583,4 +583,4 @@ Le fichier `test/star-badge.test.js` reçoit un scénario explicite de séparati
 
 **Critère de sortie P0-18 :** obtenir un avis juridique local écrit précisant les durées et événements déclencheurs par type de justificatif, les obligations de conservation éventuelles, les droits d'accès et de suppression, puis faire approuver la politique finale. Après validation seulement : mettre à jour la politique, les textes de confidentialité et la procédure opératoire ; exécuter une simulation sur base de test, vérifier sauvegarde/restauration et journalisation, puis produire la preuve de recette. Aucun changement de `retentionDays` n'est autorisé avant cette étape.
 
-**Statut de la décision :** ENREGISTRÉE ET APPLIQUÉE AU SUIVI ; code inchangé volontairement, valeur 0 conservée. P0-18 reste OUVERT jusqu'à validation juridique et recette.
+**Statut de la décision :** ENREGISTRÉE ET APPLIQUÉE AU SUIVI ; code inchangé volontairement, valeur par défaut 0 conservée. La valeur runtime éventuellement enregistrée en production reste à vérifier par une lecture autorisée, sans modification. P0-18 reste OUVERT jusqu'à validation juridique et recette.
