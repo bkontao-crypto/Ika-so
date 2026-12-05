@@ -1,4 +1,3 @@
- fix/task-025-pin-restore-endpoint-2026-12-04
 # Tâche en cours — TASK-025 / audit des contrôles staff, sauvegardes et notifications
 
 - Agent : ChatGPT, session du 4 décembre 2026.
