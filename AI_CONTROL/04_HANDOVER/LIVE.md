@@ -58,3 +58,10 @@
 - PR #173 : nouveau test d'intégration PostgreSQL réel ajouté dans un fichier séparé ; base jetable créée/supprimée par le test, garde `DATABASE_URL_TEST` + nom contenant `test`. Test couvre conservation pendant OFF, consommation + notification lors du ON, et absence de doublon au second passage.
 - PR #173 brouillon ; CI en cours au dernier contrôle. Ne pas déclarer l'intégration validée avant résultat CI.
 - Aucun merge, déploiement, migration ou accès à une base de production.
+
+
+## CI PostgreSQL PR #173 — 05/12/2026
+- PR #173 (`fecef68ddb41d847b5607b61a20fe7e062e9bafe`) : deux jobs CI réussis ; chacun rapporte 932 tests, 932 réussis, 0 échec, 0 ignoré.
+- Les journaux montrent `DATABASE_URL_TEST` configurée et l'exécution effective du sous-test « PostgreSQL : la file d'alertes survit à la suspension et se vide une seule fois à la reprise » (test 82).
+- Le test d'intégration avec base PostgreSQL jetable est donc validé en CI. PR toujours brouillon, non fusionnée.
+- Restent : recette navigateur mobile/ordinateur, contrôle des quatre commandes et onze liens, effets métier complets pendant coupure et tests réels des fournisseurs externes. Aucun déploiement ni accès production.
