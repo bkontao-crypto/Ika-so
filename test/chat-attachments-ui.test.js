@@ -27,5 +27,5 @@ test("TASK-031 : la file de modération est intégrée au menu Owner Control", (
   assert.match(modules, /export const chatAttachmentsView/);
   assert.match(modules, /\/staff\/chat-attachments/);
   assert.match(main, /chat-attachments/);
-  assert.match(main, /chat-attachments: "moderation"/);
+  assert.match(main, /"chat-attachments": "moderation"/);
 });
