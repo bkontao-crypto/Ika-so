@@ -2428,3 +2428,17 @@ Branche : `feat/owner-center-unifie` (depuis `main` 9d85141). Non fusionnée. D�
 - `securite/deux-superadmin` : garde-fou historique par comptage remplacé par le modèle actuel des emplacements `PRINCIPAL` et `SECONDARY`.
 - Branches WhatsApp : même SHA, zéro commit en avance sur main ; doublon exact.
 - Aucune branche historique supprimée ; l'historique reste récupérable.
+
+
+## Mise à jour du 5 décembre 2026 — TASK-027 / contre-audit des contrôles d'accès staff
+- Branche dédiée : `audit/task-027-access-http-matrix-2026-12-05`, créée depuis `main` au commit `d70c88f3840580a8ee91d394ee5662e6704e6817`.
+- Contre-vérification : protections SUPERADMIN sans slot, dernier titulaire, MFA fail-closed, droits financiers non délégables et seuils Premium/Badge Étoile présents dans le code `main` et couverts par tests ciblés. Les états réels Render/Neon et les migrations de production ne sont pas vérifiés.
+- Ajout de deux tests HTTP dans `test/p0-security-http.test.js` : répertoire des comptes (module users + ADMIN) et restriction de compte (module moderation + permission métier, avec maintien du rôle MODERATOR sur ce périmètre).
+- CI du HEAD de TASK-027 à contrôler avant de déclarer les tests réussis. La matrice exhaustive des 215 déclarations / 216 endpoints reste ouverte.
+- Rapport : `AI_CONTROL/08_REPORTS/2026-12-05_TASK-027_CONTRE_AUDIT_ACCES_STAFF.md`.
+- Conservation des justificatifs inchangée jusqu'à validation juridique ; aucune purge, aucune migration, aucun accès production, aucune fusion ni aucun déploiement.
+
+
+### Précision TASK-027 — journal E09 (05/12/2026)
+- Contre-vérification du dépôt `main` : `migrations/132_moderation_audit_append_only.sql`, son rollback et `test/moderation-audit-append-only-pg.test.js` sont présents. Le SQL protège UPDATE, DELETE et TRUNCATE tout en autorisant INSERT.
+- Cela prouve la présence du correctif et de son test dans le dépôt, pas l'application de la migration 132 sur la base de production. Les mutations/audits non atomiques identifiés le 04/12 restent à examiner.

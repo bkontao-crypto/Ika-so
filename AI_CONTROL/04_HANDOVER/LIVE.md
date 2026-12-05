@@ -1,3 +1,7 @@
+# Relais — 05/12/2026 — PR n°185 : résolution de conflit
+- Claude, à la demande du propriétaire. `main` (`6a9d1b7`) intégré dans `audit/task-027-access-http-matrix-2026-12-05`. Conflit dans `Important/SUIVI.md` : les deux versions sont conservées (les statuts de CI cités y sont datés).
+- PR laissée en brouillon, non fusionnée ; aucun déploiement ni migration réelle.
+
 # Relais — 05/12/2026 — PR n°181 : version du cache hors connexion
 - Claude, à la demande du propriétaire. Cause de l'échec des 2 contrôles `test` sur `df5bf58` : `stamp-sw:check` (`public/sw.js` périmé après la réconciliation avec `main`).
 - Correctif : `npm run stamp-sw` (version `ika-so-1af19a7daf`). Local, PostgreSQL 16 : `stamp-sw:check` à jour ; `npm test` 969/969, 0 échec, 0 ignoré.
