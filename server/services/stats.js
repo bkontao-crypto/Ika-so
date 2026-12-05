@@ -671,8 +671,7 @@ export function createStats({ db, accounts, analytics = null, clock = () => new 
         let subscribers;
         try {
           subscribers = await db.query(
-            `select u.id as user_id, u.email
-               from ika_newsletter_optin o
+            `select u.id as user_id, u.email from ika_newsletter_optin o
                join ika_users u on u.id = o.user_id
               where u.email is not null
                 and not exists (
