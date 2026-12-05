@@ -39,6 +39,7 @@ export function createRights({ db }, accounts) {
         comments: await many("select listing_id, body, status, created_at from ika_comments where user_id = $1 order by created_at"),
         threads: await many("select t.id, t.listing_id, t.owner_id, t.visitor_id, t.created_at from ika_threads t where (t.owner_id = $1 and t.central is not true) or t.visitor_id = $1"),
         messages: await many("select m.thread_id, m.sender_id, m.body, m.created_at from ika_messages m join ika_threads t on t.id = m.thread_id where (t.owner_id = $1 and t.central is not true) or t.visitor_id = $1 order by m.created_at"),
+        chatAttachments: await many("select a.thread_id, a.message_id, a.file_name, a.mime_type, a.file_size, a.status, a.report_reason, a.created_at from ika_message_attachments a join ika_threads t on t.id = a.thread_id where (t.owner_id = $1 and t.central is not true) or t.visitor_id = $1 order by a.created_at"),
         visitRequests: await many("select * from ika_visit_requests where requester_id = $1 or owner_id = $1 order by created_at"),
         draft: await one("select payload, updated_at from ika_listing_drafts where user_id = $1"),
         outsideAlerts: await one("select email_enabled, sms_enabled, whatsapp_enabled, consent_at from ika_notify_prefs where user_id = $1"),
@@ -92,6 +93,7 @@ export function createRights({ db }, accounts) {
         // Fichiers à supprimer : justificatifs (privés) et images des annonces du compte.
         const fileIds = new Set();
         for (const r of await tx.query("select file_id::text as id from ika_proofs where owner_id = $1 and file_id is not null", [userId])) fileIds.add(r.id);
+        for (const r of await tx.query("select a.file_id::text as id from ika_message_attachments a join ika_threads t on t.id = a.thread_id where t.owner_id = $1 or t.visitor_id = $1", [userId])) fileIds.add(r.id);
         // Pièces jointes aux demandes annonceur (pièce d'identité, RCCM…) : fichiers et demandes supprimés avec le compte.
         for (const r of await tx.query("select d->>'fileId' as id from ika_advertiser_applications a, jsonb_array_elements(a.documents) d where a.user_id = $1 and d->>'fileId' is not null", [userId])) fileIds.add(r.id);
         await tx.query("delete from ika_advertiser_applications where user_id = $1", [userId]);
@@ -115,6 +117,8 @@ export function createRights({ db }, accounts) {
           `update ika_listings set status = 'ARCHIVED', visibility = 'HIDDEN', title = 'Annonce retirée', description = 'Annonce retirée à la demande du titulaire.',
              owner_name = 'Compte supprimé', owner_phone = '', image_url = '', declared_document = null, latitude = null, longitude = null, updated_at = now()
            where owner_id = $1`, [userId]);
+        // Les fichiers de messagerie sont privés : supprimer leurs liens avant les BYTEA (FK RESTRICT), puis les conversations seront supprimées plus bas.
+        await tx.query("delete from ika_message_attachments where thread_id in (select id from ika_threads where owner_id = $1 or visitor_id = $1)", [userId]);
         for (const id of fileIds) await tx.query("delete from stored_files where id = $1::uuid", [id]);
 
         // Données d'usage.
