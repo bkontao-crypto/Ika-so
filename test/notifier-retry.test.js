@@ -100,7 +100,7 @@ test("notifier: une erreur du réglage WhatsApp n'interrompt pas les autres cana
     whatsappOn: async () => { throw new Error("réglage indisponible"); },
   });
 
-  assert.deepEqual(await notifier.deliver("u-wa", { ...note, kind: "AGENCY_SUBSCRIPTION" }), {
+  assert.deepEqual(await notifier.deliver("u-wa", { ...note, kind: "PREMIUM" }), {
     email: true, sms: true, error: true,
   });
   assert.equal(emailAttempts, 1);
