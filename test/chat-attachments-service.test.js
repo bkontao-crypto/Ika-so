@@ -27,6 +27,7 @@ function fixture({ access = true, blocked = [], usage = { files: 0, bytes: 0 }, 
           if (sql.includes("insert into stored_files")) { state.stored.push(params); return []; }
           if (sql.includes("delete from stored_files")) { state.deleted = (state.deleted ?? 0) + 1; return []; }
           if (sql.includes("insert into ika_audit")) { state.auditRows = (state.auditRows ?? 0) + 1; return []; }
+          if (sql.includes("set status = 'REMOVED'")) return [{ id: params[0], thread_id: "thread-1", file_id: "00000000-0000-4000-8000-000000000001" }];
           if (sql.includes("insert into ika_messages")) { state.messages.push(params); return []; }
           if (sql.includes("insert into ika_message_attachments")) { state.attachments.push(params); return []; }
           return [];
@@ -77,6 +78,13 @@ test("pièce jointe : un utilisateur hors conversation ne peut pas télécharger
 test("pièce jointe : le blocage entre membres interdit le téléchargement", async () => {
   const h = fixture({ blocked: [{ blocker_id: "owner-1" }] });
   await assert.rejects(h.engagement.privateAttachment("visitor-1", "thread-1", "ma-1"), /message n'a pas pu être envoyé/);
+});
+
+test("modération : la consultation de la file des signalements est auditée", async () => {
+  const h = fixture({ reported: true });
+  const rows = await h.engagement.reportedAttachments("moderator-1");
+  assert.equal(rows.length, 1);
+  assert.equal(h.state.audits.length, 1);
 });
 
 test("modération : le personnel ne lit que les fichiers signalés et chaque lecture est auditée", async () => {
