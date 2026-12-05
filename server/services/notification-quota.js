@@ -20,8 +20,8 @@ export function createNotificationQuota({ db }) {
       return { reserved: true, unlimited: true };
     }
     const expression = window === "hour"
-      ? "date_trunc('hour', now())"
-      : "date_trunc('day', now())";
+      ? "date_trunc('hour', now() at time zone 'UTC') at time zone 'UTC'"
+      : "date_trunc('day', now() at time zone 'UTC') at time zone 'UTC'";
     const rows = await db.query(
       `insert into ika_notification_rate_limits(user_id, channel, quota_key, window_start, used)
        values ($1, $2, $3, ${expression}, 1)
