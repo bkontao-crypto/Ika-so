@@ -51,3 +51,10 @@
 - Assertion corrigée sur la branche PR #172 ; nouveau commit `0747ae3345a7ab589e76fcb747c8fba0b2a032e3`.
 - Nouvelle CI pas encore publiée au contrôle ; PR #172 reste brouillon, non fusionnée. Vérifier les deux jobs avant de conclure.
 - Aucun merge, déploiement ou accès production.
+
+
+### Résultats CI et test PostgreSQL — 05/12/2026
+- PR #172 : après correction, les deux jobs sont verts ; 932/932 tests réussis dans chaque exécution, 0 échec, 0 ignoré. PR reste en brouillon.
+- PR #173 : nouveau test d'intégration PostgreSQL réel ajouté dans un fichier séparé ; base jetable créée/supprimée par le test, garde `DATABASE_URL_TEST` + nom contenant `test`. Test couvre conservation pendant OFF, consommation + notification lors du ON, et absence de doublon au second passage.
+- PR #173 brouillon ; CI en cours au dernier contrôle. Ne pas déclarer l'intégration validée avant résultat CI.
+- Aucun merge, déploiement, migration ou accès à une base de production.
