@@ -33,7 +33,6 @@
 - Autorisation EXEC-001 : corrections réversibles, tests et documentation sur branche dédiée ; aucune fusion, aucun déploiement, aucune migration réelle, aucun accès/changement Render/Neon/production, aucun secret. Le propriétaire garde la fusion et le déploiement.
 - Prochaine action : poursuivre l'examen des services appelés par les routes staff restantes, en privilégiant les flux de sauvegarde/restauration, notifications/newsletters et contrôles de rôles ; ajouter des tests de régression ciblés et maintenir les matrices à jour.
 
-main
 ---
 
 Branche active : `audit/task-025-batch-2-2026-12-03`
@@ -168,7 +167,7 @@ Branche historique : `audit/phase-0-staff-routes-2026-12-03`
 
 
 ## Synchronisation de statut — 03/12/2026 (contrôle GitHub)
-- PR #134 (corrections P0 sécurité / Option C Agence) : **fusionnée** dans `main` le 03/12/2026 à 12:22:03 UTC ; commit de fusion `c9fbe42fb85378f72c1b478e2a210b2087142fca`.
+- PR #134 (corrections P0 sécurité / Option C Agence) : **fusionnée** dans `main` le 03/12/2026 à 12:22:03 UTC ; commit de fusion `c9fbe42fb85378f72c1b478e2a210b2087142fca`. 
 - CI du commit de fusion : workflow `tests`, run push #2842 (`47104967268`) terminé avec conclusion `success`. Le workflow PR #134 sur son HEAD `c6453a56203b6714e616e62472edb3491fac3174` est également terminé avec succès (run #2840 push et #2841 pull_request). Les métadonnées consultées ne fournissent pas le nombre détaillé de tests exécutés : aucun total n'est affirmé ici.
 - PR #137 (uniformisation des icônes de récupération de mot de passe) : fusionnée dans `main` le 03/12/2026 à 03:16:57 UTC ; commit de fusion `ac44786c61ed71fee3a85ab8eaae0b39254aec99`.
 - Cette synchronisation documentaire ne vaut pas recette navigateur/Android, validation des paramètres Render/MFA, vérification APDP, restauration réelle sur base jetable ni validation juridique du RCCM. La migration 117 reste à vérifier dans l'environnement cible avant toute exécution ; aucune migration réelle ni action Render/Neon n'a été effectuée par cette mise à jour.
@@ -229,5 +228,5 @@ Base historique : `main`
 - Revue complémentaire : les noms DNS de test et de production pouvaient être différents tout en pointant vers le même couple IP/port ; les processus Python héritaient aussi inutilement des URL contenant les mots de passe ; `pg_restore --list` de sauvegarde recevait encore les variables libpq.
 - Corrections sur la branche `audit/task-025-restore-endpoint-guard-2026-12-03`, PR #147 en brouillon : comparaison IP/port résolus et refus fermé si DNS échoue ; URL PostgreSQL transmises via stdin après retrait de l'environnement exporté ; variables PG* retirées avant les outils non connectés ; `DATABASE_URL` retirée avant les commandes de préparation de sauvegarde.
 - Tests ajoutés : alias DNS, DNS indisponible, absence d'URL/PG* dans les processus Python, `pg_dump` avec identifiants et `pg_restore --list` sans mot de passe. README et Important synchronisés, y compris l'exemple `RESTORE_TEST_PRODUCTION_URL`.
-- CI du dernier HEAD : en cours au dernier contrôle ; attendre le résultat final avant toute validation.
+- CI du dernier HEAD : en cours au dernier contrôle ; attendre le résultat final avant toute validation. 
 - Aucun accès Render/Neon/production, aucun secret réel, aucune sauvegarde/restauration réelle, aucune migration ni aucun déploiement. EXEC-001 reste limité aux corrections réversibles et tests sur branche dédiée ; fusion réservée au propriétaire.
