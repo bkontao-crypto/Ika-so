@@ -2390,3 +2390,12 @@ Branche : `feat/owner-center-unifie` (depuis `main` 9d85141). Non fusionnée. D�
 - CI du HEAD `26d58d12108d3db9b2be648c5ce81762975e5425` : run #3152 — 919 réussis, 0 échec, 0 ignoré ; `npm ci` et `stamp-sw:check` réussis.
 - Services examinés dans ce lot : geo, advertiser-center, reviews, alerts, site-header, home-forms, homepage-settings, owner-delegations, permission-grants et rule-exceptions.
 - La matrice exhaustive des 96 déclarations de routes à garde service et les tests HTTP par rôle pour les 216 endpoints restent en cours. Aucune action de production.
+
+
+## Régularisation des branches TASK-025 — 5 décembre 2026
+- Main de référence : `ca4953d36dc5db835cdac645184082de4abb3594`.
+- E09 : PR #174 remplace #153/#154. La migration 132 évite la collision de migration 121 identifiée sur l'ancienne #154 et le lot newsletter. Le test PostgreSQL vérifie INSERT autorisé et refus UPDATE/DELETE/TRUNCATE ; rollback limité aux triggers/fonction. CI #3846 réussie : installation, contrôle du service worker et suite de tests terminés avec succès.
+- Atomicité Trust/modération : PR #175 remplace #155/#156. Elle reprend la variante la plus complète : opérations Trust et modération, journaux `ika_audit` et E09 dans la même transaction, vérification des lignes affectées, erreurs d'audit propagées, tests ciblés. CI #3849 encore en cours au dernier contrôle. Les tests PostgreSQL réels de rollback/concurrence restent à compléter.
+- Les anciennes PR #153, #154, #155 et #156 sont fermées comme versions remplacées ; aucune branche historique n'a été supprimée.
+- La PR documentaire dédiée est le seul endroit où les fichiers CURRENT_TASK.md, LIVE.md et Important/SUIVI.md sont modifiés pour ce lot, afin d'éviter les conflits croisés.
+- Aucun merge dans main, aucun déploiement, aucune migration sur une base réelle, aucun accès Render/Neon/production.
