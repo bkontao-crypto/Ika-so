@@ -2428,3 +2428,14 @@ Branche : `feat/owner-center-unifie` (depuis `main` 9d85141). Non fusionnée. D�
 - `securite/deux-superadmin` : garde-fou historique par comptage remplacé par le modèle actuel des emplacements `PRINCIPAL` et `SECONDARY`.
 - Branches WhatsApp : même SHA, zéro commit en avance sur main ; doublon exact.
 - Aucune branche historique supprimée ; l'historique reste récupérable.
+
+
+## Mise à jour du 5 décembre 2026 — TASK-028 / pièces privées, exports, notifications et sanctions
+- Branche dédiée : `audit/task-028-docs-exports-notifications-sanctions-2026-12-05`.
+- Confidentialité : ajout de `Cache-Control: no-store` sur la file de confiance, la lecture des justificatifs fonciers, la liste des demandes annonceur et trois exports Owner (rapport PDF, annonces CSV, export synthèse CSV). La lecture des pièces jointes de demande annonceur avait déjà no-store.
+- Accès pièces : contrôles de module/permission et journalisation confirmés dans les services ; documents d'agence exigent aussi `trust.agency_badge`.
+- Exports : droits de module et permissions de service présents ; exports d'activité/utilisateurs/journal déjà limités et no-store.
+- Notifications : broadcast et envoi newsletter exigent `owner.stats` (SUPERADMIN non délégable) ; broadcast transactionnel et journalisé ; newsletter aux seuls abonnés consentants.
+- Sanctions : contrôle du rang, interdiction de sanctionner un rang égal/supérieur, bannissement ADMIN uniquement, durée maximale de 10 ans, effets compte/annonces/sessions et audit dans la même transaction. Tests unitaires service ajoutés.
+- Rapport : `AI_CONTROL/08_REPORTS/2026-12-05_TASK-028_PIECES_EXPORTS_NOTIFICATIONS_SANCTIONS.md`. Fiche : `AI_CONTROL/03_TASKS/TASK-028_PIECES_EXPORTS_NOTIFICATIONS_SANCTIONS.md`.
+- CI TASK-028 à contrôler avant validation. CI PR #185 confirmée réussie. Aucun changement main, aucune fusion, aucun déploiement, aucune migration réelle, aucune purge ni modification des justificatifs.
