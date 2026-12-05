@@ -26,7 +26,7 @@ Exclusions : aucune fusion, aucun déploiement, aucune migration, aucune modific
 - Web Push n'est pas branché dans le démarrage serveur actuel ; seuls e-mail, SMS et WhatsApp sont injectés comme canaux externes.
 - WhatsApp est strictement limité à la décision finale Premium conformément à la décision propriétaire du 21/11 ; le cas `AGENCY_SUBSCRIPTION` est désormais refusé.
 - Conservation WhatsApp non décidée dans la livraison du 25/11 : inchangée en attente de cadrage légal.
-- CI du HEAD précédent : run #47558131260, job #145792956224, `npm ci`, `stamp-sw:check`, `npm test` 1005/1005 réussis. Correction WhatsApp Premium-only ajoutée ensuite ; nouvelle CI requise sur le HEAD final.
+- CI PR #188 réussie : run #47558824587, job #145795128629, HEAD code `ee6dd671e8836a3cee8b165828012c7688d7f214` ; `npm ci`, `stamp-sw:check`, `npm test` 1005/1005, 0 échec, 0 ignoré. Le commit suivant `eb35faab551c0c59b72e5e44248f793b98774a86` est documentaire uniquement.
 
 ## Références
 Rapport détaillé : `AI_CONTROL/08_REPORTS/2026-12-05_TASK-029_MESSAGERIE_WEBHOOKS_NOTIFICATIONS.md`  
