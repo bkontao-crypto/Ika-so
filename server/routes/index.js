@@ -995,7 +995,9 @@ router.get("/listings/:id", async (req, res) => {
     res.status(201).json(out);
   });
   router.get("/me/threads/:id/attachments/:attachmentId", async (req, res) => {
-    const file = await engagement.privateAttachment(requireUser(req), id(req), clean(req.params.attachmentId, 80));
+    const userId = requireUser(req);
+    limiter.hit(`chatdownload:${userId}`, 120, 60 * 60_000);
+    const file = await engagement.privateAttachment(userId, id(req), clean(req.params.attachmentId, 80));
     res.setHeader("Cache-Control", "private, no-store");
     res.setHeader("Pragma", "no-cache");
     res.setHeader("X-Content-Type-Options", "nosniff");
@@ -1015,7 +1017,9 @@ router.get("/listings/:id", async (req, res) => {
     res.json(await engagement.reportedAttachments(await requireOwnerGate(req, "moderation")));
   });
   router.get("/staff/chat-attachments/:id/file", async (req, res) => {
-    const file = await engagement.staffAttachment(await requireOwnerGate(req, "moderation"), id(req));
+    const staffId = await requireOwnerGate(req, "moderation");
+    limiter.hit(`chatstafffile:${staffId}`, 60, 60 * 60_000);
+    const file = await engagement.staffAttachment(staffId, id(req));
     res.setHeader("Cache-Control", "private, no-store");
     res.setHeader("Pragma", "no-cache");
     res.setHeader("X-Content-Type-Options", "nosniff");
