@@ -253,3 +253,40 @@ Base historique : `main`
 - Tests ajoutés : alias DNS, DNS indisponible, absence d'URL/PG* dans les processus Python, `pg_dump` avec identifiants et `pg_restore --list` sans mot de passe. README et Important synchronisés, y compris l'exemple `RESTORE_TEST_PRODUCTION_URL`.
 - CI du dernier HEAD : en cours au dernier contrôle ; attendre le résultat final avant toute validation. 
 - Aucun accès Render/Neon/production, aucun secret réel, aucune sauvegarde/restauration réelle, aucune migration ni aucun déploiement. EXEC-001 reste limité aux corrections réversibles et tests sur branche dédiée ; fusion réservée au propriétaire.
+
+
+## Régularisation des branches et PR TASK-025 — 05/12/2026
+- Base de régularisation : `main` au commit `ca4953d36dc5db835cdac645184082de4abb3594`.
+- E09 : ancienne PR #153 remplacée et fermée ; ancienne PR #154 fermée car elle réutilisait la migration 121 en collision avec le lot newsletter. Correctif reconstruit dans la PR #174, branche `fix/task-025-e09-append-only-reconciled-2026-12-05`, migration additive 132, rollback non destructif, test PostgreSQL protégé par `DATABASE_URL_TEST`. CI push #3846 réussie (`npm ci`, `stamp-sw:check`, `npm test`).
+- Trust/modération : PR #155 retenue comme source la plus complète ; PR #156 redondante fermée. Correctif reconstruit depuis main dans la PR #175, branche `fix/task-025-trust-moderation-atomic-reconciled-2026-12-05`, sans écraser les documents partagés. CI push #3849 en cours au dernier contrôle ; résultat final à confirmer.
+- PR #153, #154, #155 et #156 sont fermées comme versions remplacées ; leurs branches historiques sont conservées. Aucune branche supprimée.
+- Les documents partagés sont synchronisés dans un lot documentaire dédié ; les PR de code ne doivent plus modifier simultanément CURRENT_TASK.md, LIVE.md et Important/SUIVI.md.
+- Aucun merge dans main, aucun déploiement, aucune migration réelle ni accès Render/Neon/production.
+
+
+## Régularisation complémentaire — newsletter et notifications (05/12/2026)
+- Newsletter : PR #177 remplace les PR #160, #161 et #162. Les lots livraison, historique de consentement et traitement par paquets de 500 sont réunis dans une branche propre depuis main. Migrations 121/122 vérifiées libres sur la base de départ. CI à contrôler.
+- Notifications : PR #178 remplace les PR #163 et #164. Le portefeuille prépayé est combiné à l'isolation des canaux, à la journalisation sans données personnelles et au maintien des limites anti-doublon. Migration 123 vérifiée libre sur la base de départ. Les modifications main de `public/js/owner/main.js` et `server/services/payments.js` ont été réintégrées. CI à contrôler.
+- PR #160/#161/#162/#163/#164 fermées comme versions remplacées ; branches historiques conservées.
+- PR #174 (E09), #175 (Trust/modération), #176 (suivi documentaire), #177 (newsletter), #178 (notifications) restent des PR brouillon ouvertes, non fusionnées.
+
+
+## Orphelines et doublons — contrôle complémentaire (05/12/2026)
+- `feature/delegations-premium-plafond` : reprise dans PR #179 ; collision historique 096 résolue par migration 124.
+- `fix/contact-annonce-boutons` : fonctionnel déjà présent dans main (route `listings.ownerOf`, méthode `ownerOf`, test `listing-contact-route.test.js`) ; branche historique redondante, non supprimée.
+- `feature/task-011-service-repartition` : branche historique obsolète. TASK-011 étapes 1 à 4 sont déjà intégrées dans `main` : moteur de répartition, migration 107, migration 108 de bénéficiaires, journal, routes, écran Owner Center et tests. La migration 108 historique de cette branche n'est pas à reprendre (le numéro 108 est déjà utilisé). Aucun portage nécessaire.
+- `fix/premium-regles-metier` : branche ancienne non fusionnable en bloc. Reprise sélective des vrais écarts dans PR #181 : remboursement Premium à l'étape 2, exception téléphone cohérente entre API et écrans, prix CinetPay, sécurisation HTML du reçu. Aucun paiement ou remboursement externe déclenché.
+- `securite/deux-superadmin` : ancien garde-fou par simple comptage ; le modèle actuel utilise des emplacements `superadmin_slot` dédiés. Branche considérée comme dépassée, non intégrée.
+- `audit/phase-0-service-review-2026-12-02`, `audit/task-025-services-batch-5-reprise-2026-12-05`, `docs/regles-metier-badge-etoile` : branches documentaires uniquement, anciennes et en retard ; ne pas fusionner leurs fichiers de suivi concurrents.
+- `feature/whatsapp-messagerie` et `feature/whatsapp-messagerie-v2` : même SHA de tête ; doublon exact constaté, branches conservées.
+- 37 branches précédemment classées « déjà intégrées à main » restent candidates au nettoyage ; aucune suppression exécutée sans autorisation.
+- CI confirmée : #169 (958 tests), #170–#173, #174 (932 tests), #176 (955 tests), #179 (933 tests), #181 (959 tests), #182 (965 tests) et #183 (965 tests) vertes. #178 fusionnée par le propriétaire. #175 et #177 fermées, remplacées respectivement par #182 et #183.
+
+
+## Dernière vérification des branches d'audit et de sécurité — 05/12/2026
+- `audit/phase-0-service-review-2026-12-02` : sa seule différence utile actualise le statut de PR #125 ; cette PR est déjà fusionnée dans `main`. Branche redondante.
+- `audit/task-025-services-batch-5-reprise-2026-12-05` : trois fichiers de documentation seulement, aucun code. PR #151 est fermée. Les éléments de matrice sont à conserver dans les documents de référence, pas à fusionner depuis cette branche ancienne.
+- `docs/regles-metier-badge-etoile` : ancien audit du 26/11 non repris tel quel. Il est dépassé par `AI_CONTROL/08_REPORTS/2026-12-02_AUDIT_INITIAL_ACTUALISE.md` déjà dans `main`, qui reprend les risques de conservation et de contrôle d'accès du badge Étoile.
+- `securite/deux-superadmin` : ancien comptage de deux rôles, remplacé dans `main` par les emplacements exclusifs `PRINCIPAL` / `SECONDARY` et leur protection.
+- `feature/whatsapp-messagerie` et `feature/whatsapp-messagerie-v2` : même SHA, zéro commit en avance sur `main`, branches redondantes.
+- Les branches historiques sont conservées pour traçabilité ; aucune suppression exécutée.
