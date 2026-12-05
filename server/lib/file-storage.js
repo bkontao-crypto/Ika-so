@@ -2,7 +2,8 @@ import { randomUUID } from "node:crypto";
 import { badRequest } from "./errors.js";
 
 export const STORED_FILE_MAX_BYTES = 2 * 1024 * 1024;
-const MIME_TYPES = new Set(["image/png", "image/jpeg", "image/webp", "application/pdf", "audio/mpeg", "audio/ogg", "audio/webm", "audio/mp4"]);
+const MIME_TYPES = new Set(["image/png", "image/jpeg", "image/webp", "application/pdf"]);
+const CHAT_MIME_TYPES = new Set([...MIME_TYPES, "audio/mpeg", "audio/ogg", "audio/webm", "audio/mp4"]);
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const API_MEDIA_RE = /^\/api\/media\/([0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{12})$/i;
 const STATIC_MEDIA_RE = /^\/media\/[a-z0-9][a-z0-9._-]{0,120}\.(?:jpe?g|png|webp)$/i;
@@ -21,11 +22,12 @@ function hasAudioSignature(mimeType, content) {
 }
 
 /** Décode et vérifie le type réel du fichier, sans faire confiance au seul MIME déclaré. */
-export function parseStoredDataUrl(dataUrl, { imagesOnly = false } = {}) {
+export function parseStoredDataUrl(dataUrl, { imagesOnly = false, chatAttachments = false } = {}) {
   const match = /^data:([a-z]+\/[a-z0-9.+-]+);base64,([A-Za-z0-9+/]+={0,2})$/i.exec(String(dataUrl ?? ""));
   if (!match) throw badRequest("Fichier illisible. Envoyez un fichier encodé correctement.");
   const mimeType = match[1].toLowerCase();
-  if (!MIME_TYPES.has(mimeType) || (imagesOnly && !mimeType.startsWith("image/"))) {
+  const allowedTypes = chatAttachments ? CHAT_MIME_TYPES : MIME_TYPES;
+  if (!allowedTypes.has(mimeType) || (imagesOnly && !mimeType.startsWith("image/"))) {
     throw badRequest("Format refusé. Formats autorisés : JPEG, PNG, WebP, PDF et audio court.");
   }
   const content = Buffer.from(match[2], "base64");
