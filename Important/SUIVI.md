@@ -2407,3 +2407,15 @@ Branche : `feat/owner-center-unifie` (depuis `main` 9d85141). Non fusionnée. D�
 - Les changements main sur le routage de personnalisation et l'interdiction de mettre à la une une annonce expirée ont été conservés dans la PR #178.
 - Anciennes PR #160/#161/#162/#163/#164 fermées ; branches historiques non supprimées. PR #177 et #178 ouvertes, brouillon, CI à contrôler.
 - Aucun e-mail, SMS, WhatsApp ou paiement réel ; aucune migration réelle, fusion ou déploiement.
+
+
+## Résultat de l'inspection des branches orphelines — 5 décembre 2026
+- Plafond Premium des délégations : réactivé dans PR #179, migration 124 après constat que la migration 096 est déjà utilisée par `096_visites_reporter_archive.sql`. CI verte.
+- Boutons Appeler/WhatsApp : déjà corrigés dans main ; `ownerOf` existe dans le service et la route, le test de régression est présent. Pas de PR supplémentaire.
+- Répartition TASK-011 : branche non intégrée, migration 108 en collision avec `108_commissions_apporteurs_journal.sql`. Les documents historiques déclarent les tests non exécutés ; aucun transfert automatique.
+- Règles métier Premium : branche non intégrée et ancienne ; les changements de webhook, remboursement Premium et exceptions téléphone nécessitent une revue de paiement/transaction et une intégration ordonnée après le portefeuille de notifications.
+- Deux Superadmin : garde-fou historique par comptage, remplacé par le modèle actuel des emplacements `superadmin_slot`.
+- Branches audit/service batch et badge étoile : documentation seule, trop ancienne pour être fusionnée telle quelle.
+- Branches WhatsApp : deux noms, même SHA de tête ; doublon exact.
+- 37 branches déjà contenues dans main : candidates à suppression après vérification finale. Aucune branche supprimée ; les branches historiques et les PR remplacées restent récupérables.
+- État CI : #174, #175, #176, #178, #179 vertes ; #177 est en vérification après corrections de deux régressions de tests hérités.
