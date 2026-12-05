@@ -440,5 +440,6 @@ Rangs : USER < MODERATOR < ADMIN < SUPERADMIN. Les permissions nommées (`server
 | GET | `/staff/chat-attachments` | MODERATOR+ via permission `moderation.review` | 1013 |
 | GET | `/staff/chat-attachments/:id/file` | MODERATOR+ ; uniquement état `REPORTED`, lecture auditée | 1017 |
 | POST | `/staff/chat-attachments/:id/remove` | MODERATOR+ ; uniquement état `REPORTED`, motif obligatoire | 1028 |
+| POST | `/staff/chat-attachments/:id/dismiss` | MODERATOR+ ; classe sans suite et restaure le fichier avec motif | 1032 |
 
 Les pièces jointes ne sont jamais servies par la route publique `/media/:id`. Les fichiers sont stockés dans `stored_files` et liés à `ika_message_attachments`. Le téléchargement privé est `no-store`, avec `nosniff` et `Content-Disposition: attachment`. La migration additive 134 doit être appliquée avant l'activation de ces routes en production.
