@@ -43,3 +43,12 @@
 - Quatre commandes centralisées, onze réglages en lecture seule, six familles, états actifs non vérifiés ; file des alertes quotidiennes suspendue sans perte lorsque le réglage global est OFF.
 - Tests adaptés/ajoutés ; CI et recette restent à contrôler. PR à préparer. Aucun merge, déploiement ni changement de production.
 - Fiche : `AI_CONTROL/03_TASKS/TASK-021_CENTRE_SUPERADMIN_HYBRIDE.md`.
+
+
+## Relais — régularisation des branches TASK-025 (05/12/2026)
+- Base : main `ca4953d36dc5db835cdac645184082de4abb3594`.
+- E09 : PR #174 ouverte, branche réconciliée depuis main ; migration 132, test PostgreSQL et rollback non destructif. CI #3846 réussie.
+- Trust/modération : PR #175 ouverte, branche réconciliée depuis main ; mutations métier et journaux historiques/E09 regroupés dans les transactions, tests ciblés repris. CI #3849 en cours au dernier contrôle.
+- Anciennes PR #153/#154 et #155/#156 fermées comme versions remplacées ; branches historiques conservées.
+- Ne pas ajouter les trois fichiers de suivi partagés dans les PR de code. Les synchroniser uniquement depuis une PR documentaire centrale.
+- Aucune fusion dans main, aucun déploiement, aucune action sur Render/Neon/production.
