@@ -16,7 +16,11 @@ export function createBrevoSender(config, fetchImpl = fetch) {
       body: JSON.stringify({ sender: { name: e.fromName, email: e.from }, to: [{ email: to }], subject, textContent: text }),
       signal: AbortSignal.timeout(10_000),
     });
-    if (!r.ok) throw new Error(FAIL);
+    if (!r.ok) {
+      const error = new Error(FAIL);
+      error.deliveryState = r.status >= 400 && r.status < 500 ? "FAILED" : "UNKNOWN";
+      throw error;
+    }
   };
 }
 
@@ -29,7 +33,11 @@ export function createResendSender(config, fetchImpl = fetch) {
       body: JSON.stringify({ from: `${e.fromName} <${e.from}>`, to: [to], subject, text }),
       signal: AbortSignal.timeout(10_000),
     });
-    if (!r.ok) throw new Error(FAIL);
+    if (!r.ok) {
+      const error = new Error(FAIL);
+      error.deliveryState = r.status >= 400 && r.status < 500 ? "FAILED" : "UNKNOWN";
+      throw error;
+    }
   };
 }
 
