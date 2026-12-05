@@ -122,6 +122,15 @@ function harness({ roles, delegations = {}, permissions = {} }) {
     },
     reviews: { async reportsOpen(userId) { await accounts.requirePermission(userId, "moderation.review"); reached.push("review-reports:" + userId); return []; } },
     advertiserProfiles: { async setImagesHidden(userId) { await accounts.requirePermission(userId, "moderation.review"); reached.push("profile-images:" + userId); return {}; } },
+    advertiserApplications: {
+      async listForStaff(userId) { await accounts.requirePermission(userId, "moderation.review"); reached.push("applications-list:" + userId); return []; },
+      async viewDocument(userId, applicationId, documentId) {
+        await accounts.requirePermission(userId, "moderation.review");
+        if (documentId === "agency-doc") await accounts.requirePermission(userId, "trust.agency_badge");
+        reached.push("application-document:" + userId + ":" + documentId);
+        return { fileType: "application/pdf", fileData: "data:application/pdf;base64,AA==" };
+      },
+    },
     ruleExceptions: {
       async official() { return { alertsEnabled: true }; },
       catalogue: {},
@@ -169,6 +178,8 @@ function harness({ roles, delegations = {}, permissions = {} }) {
       async listingsReportCsv(userId) { await accounts.requirePermission(userId, "analytics.read"); return { body: "csv" }; },
       async listingsReportPdf(userId) { await accounts.requirePermission(userId, "analytics.read"); return { body: Buffer.from("pdf") }; },
       async ownerExportCsv(userId) { await accounts.requirePermission(userId, "analytics.read"); return { body: "csv" }; },
+      async broadcastNotification(userId) { await accounts.requirePermission(userId, "owner.stats"); reached.push("broadcast:" + userId); return { sent: 1 }; },
+      async sendNewsletter(userId) { await accounts.requirePermission(userId, "owner.stats"); reached.push("newsletter-send:" + userId); return { status: "SENT" }; },
     },
     moderationAudit: { async log() {}, async list() { reached.push("audit-list"); return []; } },
     discover: { async dismissAccountReports() {} },
@@ -190,10 +201,10 @@ function harness({ roles, delegations = {}, permissions = {} }) {
   return { router, reached, ownerDelegations, requestsHub, notifications };
 }
 
-async function call(router, method, path, userId) {
+async function call(router, method, path, userId, body = {}) {
   return router.call(method, path, {
     user: userId ? { id: userId } : undefined,
-    body: {}, query: {}, headers: {},
+    body, query: {}, headers: {},
   });
 }
 
@@ -538,4 +549,78 @@ test("HTTP P0 : les modules Owner Center exigent délégation et permission expl
   assert.equal((await call(h.router, "POST", "/staff/owner/pipeline", "adminPipelineGrant")).status, 201);
   assert.equal((await call(h.router, "POST", "/staff/owner/complaints/complaint-1/resolve", "adminComplaints")).status, 200);
   assert.equal((await call(h.router, "GET", "/staff/owner/dashboard", "super")).status, 200);
+});
+
+
+test("HTTP P0 : les dossiers et fichiers privés ne sont pas mis en cache et exigent le module approprié", async () => {
+  const h = harness({
+    roles: { user: "USER", moderator: "MODERATOR", admin: "ADMIN", agencies: "ADMIN", agencyProof: "ADMIN", trust: "ADMIN", super: "SUPERADMIN" },
+    delegations: { moderator: ["moderation"], agencies: ["agencies"], agencyProof: ["agencies"], trust: ["trust"] },
+    permissions: { agencyProof: ["trust.agency_badge"] },
+  });
+
+  for (const userId of ["user", "admin", "agencies"]) {
+    const out = await call(h.router, "GET", "/staff/proofs/proof-1/file", userId);
+    assert.equal(out.error?.status ?? out.status, 403, userId + " ne doit pas ouvrir les pièces foncières");
+  }
+  for (const userId of ["moderator", "trust", "super"]) {
+    const out = await call(h.router, "GET", "/staff/proofs/proof-1/file", userId);
+    assert.equal(out.status, 200);
+    assert.equal(out.headers["cache-control"], "no-store");
+    assert.ok(h.reached.includes("proof-view:" + userId));
+  }
+
+  for (const userId of ["user", "moderator", "admin", "trust"]) {
+    const out = await call(h.router, "GET", "/staff/advertiser-applications", userId);
+    assert.equal(out.error?.status ?? out.status, 403, userId + " ne doit pas consulter les dossiers annonceur sans module agencies");
+  }
+  const list = await call(h.router, "GET", "/staff/advertiser-applications", "agencies");
+  assert.equal(list.status, 200);
+  assert.equal(list.headers["cache-control"], "no-store");
+
+  const personal = await call(h.router, "GET", "/staff/advertiser-applications/app-1/documents/personal-doc", "agencies");
+  assert.equal(personal.status, 200);
+  assert.equal(personal.headers["cache-control"], "no-store");
+  const agencyDenied = await call(h.router, "GET", "/staff/advertiser-applications/app-1/documents/agency-doc", "agencies");
+  assert.equal(agencyDenied.error?.status ?? agencyDenied.status, 403, "une pièce d'agence exige trust.agency_badge en plus du module agencies");
+  const agencyAllowed = await call(h.router, "GET", "/staff/advertiser-applications/app-1/documents/agency-doc", "agencyProof");
+  assert.equal(agencyAllowed.status, 200);
+  assert.equal(agencyAllowed.headers["cache-control"], "no-store");
+});
+
+test("HTTP P0 : les exports staff sont privés, non mis en cache et réservés aux modules de rapport", async () => {
+  const h = harness({
+    roles: { user: "USER", moderator: "MODERATOR", admin: "ADMIN", report: "ADMIN", super: "SUPERADMIN" },
+    delegations: { report: ["report", "report.pdf"] },
+    permissions: { report: ["analytics.read"] },
+  });
+  const paths = ["/staff/owner/report.pdf", "/staff/owner/listings.csv", "/staff/owner/listings.pdf", "/staff/owner/export.csv"];
+  for (const path of paths) {
+    for (const userId of ["user", "moderator", "admin"]) {
+      const denied = await call(h.router, "GET", path, userId);
+      assert.equal(denied.error?.status ?? denied.status, 403, userId + " ne doit pas exporter " + path);
+    }
+    for (const userId of ["report", "super"]) {
+      const out = await call(h.router, "GET", path, userId);
+      assert.equal(out.status, 200, userId + " doit exporter " + path);
+      assert.equal(out.headers["cache-control"], "no-store", path + " doit désactiver le cache");
+    }
+  }
+});
+
+test("HTTP P0 : les diffusions et newsletters collectives sont réservées au SUPERADMIN", async () => {
+  const h = harness({ roles: { user: "USER", moderator: "MODERATOR", admin: "ADMIN", super: "SUPERADMIN" } });
+  const body = { title: "Information IKA SÔ", body: "Message de test", target: "STAFF" };
+  for (const userId of ["user", "moderator", "admin"]) {
+    const broadcast = await call(h.router, "POST", "/staff/owner/broadcast", userId, body);
+    assert.equal(broadcast.error?.status ?? broadcast.status, 403, userId + " ne doit pas diffuser");
+    const newsletter = await call(h.router, "POST", "/staff/owner/newsletters/nl-1/send", userId);
+    assert.equal(newsletter.error?.status ?? newsletter.status, 403, userId + " ne doit pas envoyer une newsletter");
+  }
+  const broadcast = await call(h.router, "POST", "/staff/owner/broadcast", "super", body);
+  assert.equal(broadcast.status, 201);
+  const newsletter = await call(h.router, "POST", "/staff/owner/newsletters/nl-1/send", "super");
+  assert.equal(newsletter.status, 200);
+  assert.ok(h.reached.includes("broadcast:super"));
+  assert.ok(h.reached.includes("newsletter-send:super"));
 });
