@@ -5,7 +5,7 @@ import { createCentralDesk } from "../server/services/contact-central-desk.js";
 import { brand } from "../server/lib/brand.js";
 
 function make({ central = true, members = ["adm1", "sup1"], blocked = false, recent = 0, listing = { id: "l1", owner_id: "owner1", title: "Villa Bamako", status: "PUBLISHED", visibility: "PUBLIC" }, threads = [] } = {}) {
-  const state = { threads: [...threads], messages: [], notes: [], updates: [], baseCalls: [] };
+  const state = { threads: [...threads], messages: [], notes: [], updates: [], baseCalls: [], transactions: 0 };
   const db = { async query(sql, params) {
     const s = sql.replace(/\s+/g, " ");
     if (/select central from ika_threads where listing_id/.test(s)) return state.threads.filter((t) => t.listing_id === params[0] && t.visitor_id === params[1]).map((t) => ({ central: t.central }));
@@ -29,6 +29,7 @@ function make({ central = true, members = ["adm1", "sup1"], blocked = false, rec
     if (/from ika_messages m where m\.thread_id/.test(s)) return state.messages.filter((m) => m.thread_id === params[0]).map((m) => ({ ...m, author: m.sender_id === "vis1" ? "Visiteur" : "Agent IKA" }));
     throw new Error(`requête inattendue : ${s.slice(0, 120)}`);
   } };
+  db.transaction = async (fn) => { state.transactions += 1; return fn({ query: db.query.bind(db) }); };
   const contactCentral = { async messagingRoute() { return { central }; }, async deskMembers() { return members; } };
   const accounts = {
     async ensureProfile(id) { return { id }; }, assertCanPublish() {},
@@ -126,4 +127,38 @@ test("vues personnelles : propriétaire sans accès au fil central, visiteur voi
   assert.equal((await desk.personalThread(one, "owner1", "th2")).otherName, "Aminata"); // fil personnel : inchangé
   const counts = async () => ({ notifications: 1, threads: 3, visits: 0 });
   assert.equal((await desk.personalUnread(counts, "owner1")).threads, 2); // le fil central non lu ne compte pas pour le propriétaire
+});
+
+test("les écritures de la boîte commune sont regroupées dans une transaction", async () => {
+  const visitor = make();
+  await visitor.desk.sendToListing(visitor.baseCall("send"), "vis1", "l1", "Bonjour");
+  assert.equal(visitor.state.transactions, 1, "création du fil et premier message dans une seule transaction");
+
+  const reply = make({ threads: [{ id: "th1", listing_id: "l1", owner_id: "owner1", visitor_id: "vis1", central: true, title: "Villa Bamako" }] });
+  await reply.desk.deskReply("adm1", "th1", "Disponible.");
+  assert.equal(reply.state.transactions, 1, "réponse et mise à jour du fil dans une seule transaction");
+});
+
+test("un conflit avec un fil personnel concurrent ne doit jamais router le message vers la boîte centrale", async () => {
+  // Simule une ligne concurrente non centrale retournée par l'UPSERT après le contrôle préalable.
+  let messageWrites = 0;
+  const db = {
+    async query(sql, params) {
+      if (sql.includes("insert into ika_messages")) { messageWrites += 1; return []; }
+      if (/select central from ika_threads where listing_id/.test(sql)) return [];
+      if (/select id, owner_id, title, status, visibility, expires_at from ika_listings/.test(sql)) return [{ id: "l1", owner_id: "owner1", title: "Villa Bamako", status: "PUBLISHED", visibility: "PUBLIC" }];
+      if (/select 1 from ika_user_blocks/.test(sql)) return [];
+      if (sql.includes("count(*)::int as n from ika_messages")) return [{ n: 0 }];
+      if (/insert into ika_threads/.test(sql)) return [{ id: "th-personal", central: false }];
+      throw new Error("requête inattendue");
+    },
+    transactionCount: 0,
+    async transaction(fn) { this.transactionCount += 1; return fn({ query: this.query.bind(this) }); },
+  };
+  const contactCentral = { async messagingRoute() { return { central: true }; }, async deskMembers() { return ["adm1"]; } };
+  const accounts = { async ensureProfile(id) { return { id }; }, assertCanPublish() {}, async requireStaff() {} };
+  const desk = createCentralDesk({ db, accounts, contactCentral, notify: async () => { throw new Error("aucune notification attendue"); } });
+  await assert.rejects(desk.sendToListing(async () => ({ fallback: true }), "vis1", "l1", "Bonjour"), (e) => e.status === 409);
+  assert.equal(db.transactionCount, 1);
+  assert.equal(messageWrites, 0);
 });
