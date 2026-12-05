@@ -2,8 +2,8 @@ import { randomUUID } from "node:crypto";
 
 const CHANNELS = ["EMAIL", "SMS", "WHATSAPP"];
 const MAX_ATTEMPTS = 8;
-const BATCH_SIZE = 20;
-const LOCK_MS = 90_000;
+const BATCH_SIZE = 10;
+const LOCK_MS = 300_000;
 
 const safePayload = (note) => ({
   title: String(note?.title ?? "").slice(0, 160),
