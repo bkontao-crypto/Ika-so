@@ -301,7 +301,7 @@ export const chatAttachmentsView = (ctx) => page(ctx, {
           const v = await formDialog("Classer le signalement sans suite", [{ name: "reason", label: "Justification obligatoire", type: "textarea", required: true, max: 300 }], { submit: "Conserver le fichier" });
           if (v) act(() => api(`/staff/chat-attachments/${encodeURIComponent(r.id)}/dismiss`, { method: "POST", body: { reason: v.reason } }), "Signalement classé sans suite ; fichier conservé.", reload);
         } }, "Conserver"),
-        h("button", { class: "btn danger sm", type: "button", onClick: async () => {
+        h("button", { class: "btn btn-danger sm", type: "button", onClick: async () => {
           const v = await formDialog("Retirer définitivement la pièce jointe", [{ name: "reason", label: "Motif obligatoire du retrait", type: "textarea", required: true, max: 300 }], { submit: "Retirer le fichier", intro: "Le fichier sera supprimé de la base ; sa trace de modération sera conservée." });
           if (v) act(() => api(`/staff/chat-attachments/${encodeURIComponent(r.id)}/remove`, { method: "POST", body: { reason: v.reason } }), "Fichier retiré et contenu binaire purgé.", reload);
         } }, "Retirer")) },
