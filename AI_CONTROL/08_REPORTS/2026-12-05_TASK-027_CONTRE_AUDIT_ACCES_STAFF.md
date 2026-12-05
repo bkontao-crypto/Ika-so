@@ -38,10 +38,11 @@ Ces tests sont ajoutés au niveau route avec services simulés : ils prouvent l'
 3. **Conservation des justificatifs** : gel de toute modification maintenu jusqu'à validation juridique locale écrite. Le défaut du code `retentionDays=0` n'est pas une preuve de la valeur runtime stockée en production. Aucune purge ne doit être exécutée.
 4. **Validation APDP / analytique** : modèle de collecte, consentement et textes restent à valider ; ne pas activer de nouveaux identifiants visiteurs/sessions sur la seule base de cet audit.
 5. **Sauvegarde/restauration** : la validation réelle doit se faire uniquement sur une instance PostgreSQL jetable techniquement identifiée ; aucun test de restauration réel n'est déclaré.
-6. **Journaux et atomicité** : la protection append-only E09 et les mutations/audits non atomiques repérés le 04/12 doivent être rapprochés des branches/PR dédiées avant de les déclarer intégrés à `main`.
+6. **Journaux et atomicité** : contre-vérification complémentaire effectuée après la rédaction initiale : migration `132_moderation_audit_append_only.sql`, rollback et test PostgreSQL `test/moderation-audit-append-only-pg.test.js` sont bien présents dans `main`. Cela établit la protection SQL prévue dans le code du dépôt, pas que la migration 132 a été appliquée en production. Les mutations/audits non atomiques repérés le 04/12 restent à examiner action par action.
 
 ## 4. Suite technique
 
+- Migration 132 E09 : présente dans `main` avec trigger contre UPDATE/DELETE/TRUNCATE et test PostgreSQL dédié ; application sur la base de production non vérifiée.
 - Attendre et vérifier la CI du HEAD de cette branche.
 - Étendre ensuite les tests HTTP par lots, en priorité aux routes qui lisent des pièces privées, changent les rôles, modifient des comptes, déclenchent des paiements ou exportent des données.
 - Pour chaque lot : rapprocher route → gate Owner → permission → garde de service → effet SQL → audit ; tester refus et autorisations ; mettre à jour les matrices et le suivi.
