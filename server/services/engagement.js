@@ -437,7 +437,9 @@ export function createEngagement(ctx, accounts, hooks = {}) {
 
     async reportedAttachments(staffId) {
       await accounts.requirePermission(staffId, "moderation.review");
-      return db.query("select id, thread_id, file_name, mime_type, file_size, reported_by, report_reason, reported_at from ika_message_attachments where status = 'REPORTED' order by reported_at asc limit 100");
+      const rows = await db.query("select id, thread_id, file_name, mime_type, file_size, reported_by, report_reason, reported_at from ika_message_attachments where status = 'REPORTED' order by reported_at asc limit 100");
+      await accounts.audit(staffId, "LIST_REPORTED_CHAT_ATTACHMENTS", null, "count=" + rows.length);
+      return rows;
     },
 
     async staffAttachment(staffId, attachmentId) {
@@ -447,7 +449,7 @@ export function createEngagement(ctx, accounts, hooks = {}) {
         [String(attachmentId).slice(0, 80)],
       );
       if (!rows[0]) throw notFound("Pièce jointe signalée introuvable.");
-      await accounts.audit(staffId, "VIEW_CHAT_ATTACHMENT", rows[0].thread_id, rows[0].id);
+      await accounts.audit(staffId, "VIEW_CHAT_ATTACHMENT", null, "thread=" + rows[0].thread_id + ";attachment=" + rows[0].id);
       return rows[0];
     },
 
@@ -455,12 +457,16 @@ export function createEngagement(ctx, accounts, hooks = {}) {
       await accounts.requirePermission(staffId, "moderation.review");
       const text = String(reason ?? "").trim().slice(0, 300);
       if (text.length < 3) throw badRequest("Le motif de retrait est obligatoire.");
-      const rows = await db.query(
-        "update ika_message_attachments set status = 'REMOVED', removed_by = $2, removed_reason = $3, removed_at = now() where id = $1 and status = 'REPORTED' returning id, thread_id",
-        [String(attachmentId).slice(0, 80), staffId, text],
-      );
-      if (!rows[0]) throw notFound("Pièce jointe signalée introuvable.");
-      await accounts.audit(staffId, "REMOVE_CHAT_ATTACHMENT", rows[0].thread_id, rows[0].id);
+      await db.transaction(async (tx) => {
+        const rows = await tx.query(
+          "update ika_message_attachments set status = 'REMOVED', removed_by = $2, removed_reason = $3, removed_at = now() where id = $1 and status = 'REPORTED' returning id, thread_id, file_id",
+          [String(attachmentId).slice(0, 80), staffId, text],
+        );
+        if (!rows[0]) throw notFound("Pièce jointe signalée introuvable.");
+        if (rows[0].file_id) await tx.query("delete from stored_files where id = $1::uuid", [rows[0].file_id]);
+        await accounts.audit(staffId, "REMOVE_CHAT_ATTACHMENT", null,
+          "thread=" + rows[0].thread_id + ";attachment=" + rows[0].id + ";reason=" + text, tx);
+      });
       return { ok: true };
     },
 
