@@ -34,7 +34,7 @@ test("newsletter: libère la réservation si la lecture des abonnés échoue ava
   const release = calls.find((call) => /update ika_newsletters set sent_at = null/i.test(call.sql));
   assert.ok(release, "la réservation doit être libérée");
   assert.equal(release.params[0], "nl_test");
-  assert.match(release.params[1], /Lecture des abonnés impossible/);
+  assert.match(release.params[1], /Impossible de charger les abonnés consentants/);
 });
 
 test("newsletter: conserve l'erreur de lecture si la libération de la réservation échoue", async () => {
