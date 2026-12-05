@@ -1,3 +1,13 @@
+## 05/12/2026 — TASK-029 : messagerie privée, webhooks et notifications ciblées
+- Branche de travail issue du main `cc2a01affaecba162f11f6444099732314e730bc`: `audit/task-029-messaging-webhooks-notifications-rebased-2026-12-05`.
+- Correctifs : écritures de messages transactionnelles (messagerie privée et boîte centrale), refus de routage central en cas de course, `Cache-Control: no-store` sur les lectures personnelles, réponse 503 à Meta en cas d'échec de persistance, correction des liens e-mail internes.
+- Tests PR #188, workflow pull_request #47558131260, job #145792956224, HEAD `9b2655f693f195c18d0ec72405ebf600223101d3`: `npm ci` réussi, `stamp-sw:check` réussi, 1005 tests réussis, 0 échec, 0 ignoré.
+- PR #188 ouverte en brouillon ; aucune fusion, aucun déploiement, aucune migration, aucune action de production.
+- Rapport : `AI_CONTROL/08_REPORTS/2026-12-05_TASK-029_MESSAGERIE_WEBHOOKS_NOTIFICATIONS.md`.
+- La restriction des pièces d'identité annonceur reste maintenue ; aucune rétention ni purge modifiée.
+
+---
+
 # SUIVI D’EXÉCUTION — IKA SÔ
 
 - Version : 1.0 — 27 novembre 2026
