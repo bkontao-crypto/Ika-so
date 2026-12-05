@@ -600,3 +600,11 @@ Branche `feat/task-021-centre-superadmin`. Aucun SQL/migration, secret, paramèt
 - PR #173 : brouillon ouvert, CI en cours au dernier contrôle. Résultat à confirmer avant de valider la recette.
 - Risque résiduel à contrôler après CI : le job doit effectivement disposer de `DATABASE_URL_TEST` ; si absent, le test est ignoré avec motif explicite. Vérifier le compteur `skipped` et le log de test.
 - Toujours pas de recette navigateur mobile/ordinateur ni fournisseurs externes. Aucun merge, déploiement ou accès production.
+
+
+## 28. Résultat du test PostgreSQL de reprise — 2026-12-05
+- PR #173, commit `fecef68ddb41d847b5607b61a20fe7e062e9bafe` : les deux jobs CI sont terminés avec succès.
+- Chaque job rapporte `# tests 932`, `# pass 932`, `# fail 0`, `# skipped 0`.
+- Les logs confirment `DATABASE_URL_TEST` présent et le sous-test d'intégration exécuté (test 82), sans skip. Le scénario PostgreSQL avec base jetable est validé en CI : conservation OFF, reprise ON, notification interne, absence de doublon au passage suivant.
+- PR #173 reste en brouillon et non fusionnée. Cette validation n'est pas une recette navigateur ni un test de fournisseur externe.
+- Aucune production, migration réelle ou déploiement touché.
