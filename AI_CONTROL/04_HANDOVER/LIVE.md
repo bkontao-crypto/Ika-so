@@ -78,3 +78,12 @@
 - PR #178 Notifications/portefeuille : succès.
 - PR #179 Plafond des délégations Premium : succès.
 - PR #176 documentation : CI réussie (dernier HEAD vérifié avant cette mise à jour). PR #181 : CI en cours.
+
+
+## Autres branches historiques — clôture de l'audit (05/12/2026)
+- Audit initial phase 0 : contenu déjà couvert par PR #125 fusionnée ; branche redondante.
+- Reprise services batch 5 : documentation seule, PR #151 fermée, aucun code à porter.
+- Audit badge Étoile du 26/11 : non fusionné ; ses points sont remplacés par l'audit initial actualisé du 02/12 déjà présent dans main.
+- Sécurité deux Superadmin : ancienne logique de comptage remplacée par les emplacements `PRINCIPAL` et `SECONDARY`.
+- Deux branches WhatsApp : même SHA et aucune avance sur main.
+- Aucun effacement de branche ; conservation de l'historique.
