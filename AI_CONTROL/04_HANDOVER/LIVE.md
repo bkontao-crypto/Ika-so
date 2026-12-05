@@ -69,3 +69,12 @@
 - Deux Superadmin : ancien comptage dépassé par les emplacements `superadmin_slot`.
 - Trois branches de documentation anciennes et deux branches WhatsApp identiques conservées ; 37 branches déjà intégrées conservées comme candidates au nettoyage.
 - Aucune suppression de branche ; aucune fusion dans main ; aucun déploiement.
+
+
+## CI — état final des lots réconciliés (05/12/2026)
+- PR #174 E09 : succès.
+- PR #175 Trust/modération : succès.
+- PR #177 Newsletter : succès, 944 tests réussis, 0 échec.
+- PR #178 Notifications/portefeuille : succès.
+- PR #179 Plafond des délégations Premium : succès.
+- PR #176 documentation : CI de la dernière mise à jour en cours au moment de ce relais.
