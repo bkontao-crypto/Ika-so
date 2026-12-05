@@ -49,6 +49,8 @@ export async function premiumPage() {
     return;
   }
   const phoneOk = Boolean(access?.phoneVerified); const premium = Boolean(access?.premium);
+  const phoneNeeded = access?.phoneRequiredForPremium !== false;
+  const canPay = phoneOk || !phoneNeeded;
   // Formules Premium payables en ligne (vide si les paiements ne sont pas ouverts ou si aucun prix n'est fixé).
   const offers = S.user ? ((await api("/offers").catch(() => ({ offers: [] }))).offers ?? []).filter((o) => o.kind === "PREMIUM") : [];
   const fcfa = (n) => `${Number(n).toLocaleString("fr-FR")} FCFA`;
@@ -81,11 +83,11 @@ export async function premiumPage() {
 
     offers.length && !access?.unlimited ? h("section", { class: "card pad stack pm-buy", id: "pm-buy" },
       h("h2", null, premium ? "Renouveler le Premium" : "Choisir ma formule Premium"),
-      S.user && !phoneOk ? h("p", { class: "small pm-warn" }, "Votre numéro n'est pas encore confirmé : confirmez-le avant de payer (étape 1). Le centre de contrôle s'ouvre dès que le numéro est confirmé et l'abonnement actif.") : null,
+      S.user && !phoneOk && phoneNeeded ? h("p", { class: "small pm-warn" }, "Votre numéro n'est pas encore confirmé : confirmez-le avant de payer (étape 1). Le centre de contrôle s'ouvre dès que le numéro est confirmé et l'abonnement actif.") : null,
       premium && access?.premiumUntil ? h("p", { class: "small muted" }, `Votre Premium actuel court jusqu'au ${new Date(access.premiumUntil).toLocaleDateString("fr-FR")} ; les nouveaux jours s'ajoutent à la suite.`) : null,
       h("ul", { class: "pm-offers" }, offers.map((o) => h("li", { class: "pm-offer" },
         h("div", null, h("strong", null, o.label), h("p", { class: "small muted" }, `${o.days} jours · ${fcfa(o.priceXof)}`)),
-        h("button", { class: "btn btn-gold", type: "button", onClick: (e) => pay(o, e.currentTarget) }, `Payer ${fcfa(o.priceXof)}`)))),
+        h("button", { class: "btn btn-gold", type: "button", disabled: S.user && !canPay, onClick: (e) => pay(o, e.currentTarget) }, `Payer ${fcfa(o.priceXof)}`)))),
       h("p", { class: "small muted" }, "Paiement sécurisé par mobile money. Vous serez redirigé vers la page du fournisseur puis ramené sur " + brand() + ". Retrouvez vos paiements et factures dans « Mes paiements ».")) : null,
 
     h("div", { class: "pm-key" }, KEY.map(([ic, t, d]) => h("article", { class: "pm-keycard" }, h("span", { class: "pm-kic" }, icon(ic)), h("h2", null, t), h("p", { class: "small muted" }, d)))),

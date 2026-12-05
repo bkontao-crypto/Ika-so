@@ -621,6 +621,18 @@ export function createStats({ db, accounts, analytics = null, clock = () => new 
       ).catch(() => []);
       return rows.map(r => ({ ...r, created_at: r.created_at?.toISOString?.(), sent_at: r.sent_at?.toISOString?.() }));
     },
+    async newsletterDeliverySummary(userId, newsletterId) {
+      await accounts.requirePermission(userId, "owner.stats");
+      const exists = await db.query("select id from ika_newsletters where id = $1", [newsletterId]);
+      if (!exists.length) throw notFound("Newsletter introuvable.");
+      const rows = await db.query(
+        "select status, count(*)::int as count from ika_newsletter_deliveries where newsletter_id = $1 group by status",
+        [newsletterId]
+      );
+      const counts = { SENDING: 0, SENT: 0, FAILED: 0, UNKNOWN: 0 };
+      for (const row of rows) if (Object.hasOwn(counts, row.status)) counts[row.status] = Number(row.count);
+      return { newsletterId, total: Object.values(counts).reduce((sum, n) => sum + n, 0), counts };
+    },
     async createNewsletter(userId, input) {
       await accounts.requirePermission(userId, "owner.stats");
       const id = "nl_" + Date.now().toString(36);
@@ -641,52 +653,192 @@ export function createStats({ db, accounts, analytics = null, clock = () => new 
     async sendNewsletter(userId, newsletterId) {
       await accounts.requirePermission(userId, "owner.stats");
       if (!sendEmail) throw badRequest("Envoi impossible : aucun fournisseur e-mail n'est configuré (EMAIL_PROVIDER). La newsletter reste en brouillon.");
-      // Réservation : un seul envoi à la fois par newsletter (sent_at posé = en cours ou terminé).
+      // Réservation atomique : un seul processus peut reprendre cette newsletter à la fois.
       const claimed = await db.query(
-        "update ika_newsletters set sent_at = now(), last_error = null where id = $1 and status = 'DRAFT' and sent_at is null returning id, subject, content",
+        "update ika_newsletters set sent_at = now(), last_error = null where id = $1 and status = 'DRAFT' and (sent_at is null or sent_at < now() - interval '2 hours') returning id, subject, content",
         [newsletterId]
       );
       if (!claimed.length) throw badRequest("Newsletter introuvable, déjà envoyée ou envoi en cours.");
       const nl = claimed[0];
-      const release = (message) => db.query("update ika_newsletters set sent_at = null, last_error = $2 where id = $1", [newsletterId, message]);
-      let subscribers;
+      const release = (message) => db.query(
+        "update ika_newsletters set sent_at = null, status = 'DRAFT', last_error = $2 where id = $1",
+        [newsletterId, message]
+      );
+      let sent = 0;
+      let failed = 0;
+      let unknown = 0;
       try {
-        subscribers = await db.query(
-          "select u.email from ika_newsletter_optin o join ika_users u on u.id = o.user_id where u.email is not null order by o.opted_in_at limit 500"
-        );
+        let subscribers;
+        try {
+          subscribers = await db.query(
+            `select u.id as user_id, u.email from ika_newsletter_optin o
+               join ika_users u on u.id = o.user_id
+              where u.email is not null
+                and not exists (
+                  select 1 from ika_newsletter_deliveries d
+                   where d.newsletter_id = $1 and d.user_id = u.id
+                     and d.status in ('SENT', 'SENDING', 'UNKNOWN')
+                )
+                and not exists (
+                  select 1 from ika_newsletter_deliveries d
+                   where d.newsletter_id = $1 and d.user_id = u.id
+                     and d.status = 'FAILED' and d.attempts >= 3
+                )
+              order by o.opted_in_at, u.id
+              limit 500`,
+            [newsletterId]
+          );
+        } catch (error) {
+          try { await release("Impossible de charger les abonnés consentants ; nouvel essai autorisé."); } catch { /* préserver l'erreur initiale */ }
+          throw error;
+        }
+        if (!subscribers.length) {
+          const previous = await db.query(
+            "select count(*)::int as count from ika_newsletter_deliveries where newsletter_id = $1",
+            [newsletterId]
+          );
+          if (!Number(previous[0]?.count ?? 0)) {
+            await release("Aucun abonné consentant.");
+            throw badRequest("Aucun abonné consentant : la newsletter reste en brouillon.");
+          }
+        }
+
+        const footer = "\n\n—\nVous recevez ce message car vous avez accepté la newsletter d'" + brand() + ". Pour ne plus la recevoir : Mon compte > Newsletter.";
+        for (const subscriber of subscribers) {
+          const deliveryUserId = subscriber.user_id;
+          // Seuls les refus explicites (FAILED) sont retentés. SENDING/UNKNOWN restent bloqués
+          // pour éviter un doublon si le fournisseur a accepté le message avant une coupure réseau.
+          const pending = await db.query(
+            `insert into ika_newsletter_deliveries (newsletter_id, user_id, status, attempts)
+             values ($1, $2, 'SENDING', 1)
+             on conflict (newsletter_id, user_id) do update
+               set status = 'SENDING', attempts = ika_newsletter_deliveries.attempts + 1,
+                   last_error = null, updated_at = now()
+             where ika_newsletter_deliveries.status = 'FAILED'
+             returning status`,
+            [newsletterId, deliveryUserId]
+          );
+          if (!pending.length) {
+            const existing = await db.query(
+              "select status from ika_newsletter_deliveries where newsletter_id = $1 and user_id = $2",
+              [newsletterId, deliveryUserId]
+            );
+            if (existing[0]?.status === "SENT") sent++;
+            else unknown++;
+            continue;
+          }
+
+          try {
+            await sendEmail({ to: subscriber.email, subject: nl.subject, text: `${nl.content ?? ""}${footer}` });
+          } catch (error) {
+            const reason = String(error?.message ?? "Résultat de livraison incertain").slice(0, 300);
+            const state = error?.deliveryState === "FAILED" ? "FAILED" : "UNKNOWN";
+            await db.query(
+              "update ika_newsletter_deliveries set status = $3, last_error = $4, updated_at = now() where newsletter_id = $1 and user_id = $2",
+              [newsletterId, deliveryUserId, state, reason]
+            );
+            if (state === "FAILED") failed++;
+            else unknown++;
+            continue;
+          }
+
+          // Si cette écriture échoue après acceptation du fournisseur, le statut reste SENDING.
+          // Une reprise le classe UNKNOWN au lieu de renvoyer potentiellement le même message.
+          await db.query(
+            "update ika_newsletter_deliveries set status = 'SENT', sent_at = now(), last_error = null, updated_at = now() where newsletter_id = $1 and user_id = $2",
+            [newsletterId, deliveryUserId]
+          );
+          sent++;
+        }
+
+        const [deliveryRows, remainingRows] = await Promise.all([
+          db.query(
+            "select status, count(*)::int as count from ika_newsletter_deliveries where newsletter_id = $1 group by status",
+            [newsletterId]
+          ),
+          db.query(
+            `select count(*)::int as count
+               from ika_newsletter_optin o
+               join ika_users u on u.id = o.user_id
+              where u.email is not null
+                and not exists (
+                  select 1 from ika_newsletter_deliveries d
+                   where d.newsletter_id = $1 and d.user_id = u.id
+                     and d.status in ('SENT', 'SENDING', 'UNKNOWN')
+                )
+                and not exists (
+                  select 1 from ika_newsletter_deliveries d
+                   where d.newsletter_id = $1 and d.user_id = u.id
+                     and d.status = 'FAILED' and d.attempts >= 3
+                )`,
+            [newsletterId]
+          ),
+        ]);
+        const totals = { SENDING: 0, SENT: 0, FAILED: 0, UNKNOWN: 0 };
+        for (const row of deliveryRows) if (Object.hasOwn(totals, row.status)) totals[row.status] = Number(row.count);
+        const remaining = Number(remainingRows[0]?.count ?? 0);
+        const unresolved = totals.FAILED + totals.UNKNOWN + totals.SENDING;
+        const complete = remaining === 0 && unresolved === 0;
+        const finalStatus = complete ? "SENT" : "DRAFT";
+        const summaryParts = [];
+        if (remaining > 0) summaryParts.push(`${remaining} destinataire(s) restent à traiter ; relancer la campagne pour poursuivre les lots de 500.`);
+        if (totals.FAILED > 0) summaryParts.push(`${totals.FAILED} refus explicites (3 tentatives maximum par destinataire).`);
+        if (totals.UNKNOWN > 0) summaryParts.push(`${totals.UNKNOWN} résultat(s) incertain(s) à vérifier auprès du fournisseur.`);
+        if (totals.SENDING > 0) summaryParts.push(`${totals.SENDING} envoi(s) resté(s) en cours, à vérifier.`);
+        const summary = summaryParts.length ? summaryParts.join(" ") : null;
+        await db.transaction(async (tx) => {
+          await tx.query(
+            "update ika_newsletters set status = $2, recipients = $3, failed = $4, last_error = $5, sent_at = case when $2 = 'SENT' then sent_at else null end where id = $1",
+            [newsletterId, finalStatus, totals.SENT, unresolved, summary]
+          );
+          await accounts.audit(userId, "NEWSLETTER_SEND", null,
+            `${newsletterId} lot_envoyé=${sent} total_envoyé=${totals.SENT} refus=${totals.FAILED} incertains=${totals.UNKNOWN} restants=${remaining} statut=${finalStatus}`, tx);
+        });
+        return {
+          id: newsletterId, status: finalStatus, recipients: totals.SENT,
+          failed: totals.FAILED, unknown: totals.UNKNOWN, remaining,
+          retryable: remaining > 0, requiresReview: totals.UNKNOWN > 0 || totals.SENDING > 0 || (totals.FAILED > 0 && remaining === 0),
+        };
       } catch (error) {
-        // La réservation est prise, mais aucun envoi n'a commencé : libérer pour permettre une nouvelle tentative.
-        // Ne pas remplacer l'erreur initiale si la mise à jour de libération échoue elle aussi.
-        await release("Lecture des abonnés impossible ; aucun e-mail envoyé.").catch(() => undefined);
+        try { await release("Erreur technique pendant l'envoi ; les livraisons SENDING doivent être vérifiées avant relance."); } catch { /* préserver l'erreur initiale */ }
         throw error;
       }
-      if (!subscribers.length) {
-        await release("Aucun abonné consentant.");
-        throw badRequest("Aucun abonné consentant : la newsletter reste en brouillon.");
-      }
-      const footer = "\n\n—\nVous recevez ce message car vous avez accepté la newsletter d'" + brand() + ". Pour ne plus la recevoir : Mon compte > Newsletter.";
-      let sent = 0; let failed = 0;
-      for (const { email } of subscribers) {
-        try { await sendEmail({ to: email, subject: nl.subject, text: `${nl.content ?? ""}${footer}` }); sent += 1; }
-        catch { failed += 1; }
-      }
-      if (!sent) {
-        await release("Aucun e-mail n'a pu partir (fournisseur en erreur).");
-        throw badRequest("Aucun e-mail n'a pu être envoyé : la newsletter reste en brouillon.");
-      }
-      await db.query("update ika_newsletters set status = 'SENT', recipients = $2, failed = $3 where id = $1", [newsletterId, sent, failed]);
-      await accounts.audit(userId, "NEWSLETTER_SEND", null, `${newsletterId} envoyés=${sent} échecs=${failed}`);
-      return { id: newsletterId, status: "SENT", recipients: sent, failed };
     },
     /** Consentement d'un compte à la newsletter (action de la personne elle-même, pas du personnel). */
     async setNewsletterOptIn(userId, on) {
-      if (on) await db.query("insert into ika_newsletter_optin (user_id) values ($1) on conflict (user_id) do nothing", [userId]);
-      else await db.query("delete from ika_newsletter_optin where user_id = $1", [userId]);
-      return { subscribed: Boolean(on) };
+      const subscribed = on === true;
+      await db.transaction(async (tx) => {
+        const changed = subscribed
+          ? await tx.query(
+              "insert into ika_newsletter_optin (user_id) values ($1) on conflict (user_id) do nothing returning user_id",
+              [userId]
+            )
+          : await tx.query("delete from ika_newsletter_optin where user_id = $1 returning user_id", [userId]);
+        // Une action idempotente sans changement d'état ne crée pas de faux événement.
+        if (changed.length) {
+          await tx.query(
+            "insert into ika_newsletter_consent_events (user_id, event, source, policy_version) values ($1, $2, 'account_settings', 'newsletter-v1')",
+            [userId, subscribed ? "SUBSCRIBED" : "UNSUBSCRIBED"]
+          );
+        }
+      });
+      return { subscribed };
     },
     async newsletterOptIn(userId) {
       const rows = await db.query("select 1 from ika_newsletter_optin where user_id = $1", [userId]);
       return { subscribed: rows.length > 0 };
+    },
+    async newsletterConsentHistory(userId) {
+      const rows = await db.query(
+        "select event, occurred_at, source, policy_version from ika_newsletter_consent_events where user_id = $1 order by occurred_at desc, id desc limit 30",
+        [userId]
+      );
+      return rows.map((row) => ({
+        event: row.event,
+        occurred_at: row.occurred_at?.toISOString?.() ?? row.occurred_at,
+        source: row.source,
+        policy_version: row.policy_version,
+      }));
     },
     /** Pages légales (CGU, confidentialité). */
     async getLegalPages(userId) {
@@ -754,21 +906,17 @@ export function createStats({ db, accounts, analytics = null, clock = () => new 
       };
       if (!Object.hasOwn(targets, target)) throw badRequest("Cible de notification invalide.");
       const where = targets[target];
-      // La sélection, toutes les insertions et l'audit forment une seule opération :
-      // une panne en cours de diffusion annule l'ensemble au lieu de laisser un envoi partiel.
-      return db.transaction(async (tx) => {
-        const users = await tx.query(`select user_id from ika_profiles where ${where} limit 500`);
-        let sent = 0;
-        for (const u of users) {
-          await tx.query(
-            "insert into ika_notifications (id, user_id, kind, title, body) values ($1, $2, 'BROADCAST', $3, $4)",
-            [newId("nt"), u.user_id, t, b]
-          );
-          sent++;
-        }
-        await accounts.audit(userId, "BROADCAST", null, `${target} · ${sent} destinataires · ${t}`, tx);
-        return { sent, target, title: t };
-      });
+      const users = await db.query(`select user_id from ika_profiles where ${where} limit 500`);
+      let sent = 0;
+      for (const u of users) {
+        await db.query(
+          "insert into ika_notifications (id, user_id, kind, title, body) values ($1, $2, 'BROADCAST', $3, $4)",
+          ["nt_" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), u.user_id, t, b]
+        );
+        sent++;
+      }
+      await accounts.audit(userId, "BROADCAST", null, `${target} · ${sent} destinataires · ${t}`);
+      return { sent, target, title: t };
     },
 
     /** Pipeline CRM complet (7 étapes). */

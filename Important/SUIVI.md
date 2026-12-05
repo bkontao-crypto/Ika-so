@@ -2392,6 +2392,44 @@ Branche : `feat/owner-center-unifie` (depuis `main` 9d85141). Non fusionnée. D�
 - La matrice exhaustive des 96 déclarations de routes à garde service et les tests HTTP par rôle pour les 216 endpoints restent en cours. Aucune action de production.
 
 
+## Régularisation des branches TASK-025 — 5 décembre 2026
+- Main de référence : `ca4953d36dc5db835cdac645184082de4abb3594`.
+- E09 : PR #174 remplace #153/#154. La migration 132 évite la collision de migration 121 identifiée sur l'ancienne #154 et le lot newsletter. Le test PostgreSQL vérifie INSERT autorisé et refus UPDATE/DELETE/TRUNCATE ; rollback limité aux triggers/fonction. CI #3846 réussie : installation, contrôle du service worker et suite de tests terminés avec succès.
+- Atomicité Trust/modération : PR #175 remplace #155/#156. Elle reprend la variante la plus complète : opérations Trust et modération, journaux `ika_audit` et E09 dans la même transaction, vérification des lignes affectées, erreurs d'audit propagées, tests ciblés. CI #3849 encore en cours au dernier contrôle. Les tests PostgreSQL réels de rollback/concurrence restent à compléter.
+- Les anciennes PR #153, #154, #155 et #156 sont fermées comme versions remplacées ; aucune branche historique n'a été supprimée.
+- La PR documentaire dédiée est le seul endroit où les fichiers CURRENT_TASK.md, LIVE.md et Important/SUIVI.md sont modifiés pour ce lot, afin d'éviter les conflits croisés.
+- Aucun merge dans main, aucun déploiement, aucune migration sur une base réelle, aucun accès Render/Neon/production.
+
+
+## Régularisation newsletter et notifications — 5 décembre 2026
+- PR #177 remplace #160/#161/#162 : suivi individuel des livraisons, historique de consentement et envoi par lots de 500, avec reprises limitées et sans doublon. Migrations 121 et 122 libres sur le main de départ ; tests dédiés repris et fusionnés.
+- PR #178 remplace #163/#164 : portefeuille de notifications prépayé et fiabilité des canaux. Les réservations/débits sont conservés avec l'isolation des échecs e-mail/SMS/WhatsApp et des logs ne contenant pas les données privées. Migration 123 libre sur le main de départ.
+- Les changements main sur le routage de personnalisation et l'interdiction de mettre à la une une annonce expirée ont été conservés dans la PR #178.
+- Anciennes PR #160/#161/#162/#163/#164 fermées ; branches historiques non supprimées. PR #177 et #178 ouvertes, brouillon, CI à contrôler.
+- Aucun e-mail, SMS, WhatsApp ou paiement réel ; aucune migration réelle, fusion ou déploiement.
+
+
+## Résultat de l'inspection des branches orphelines — 5 décembre 2026
+- Plafond Premium des délégations : réactivé dans PR #179, migration 124 après constat que la migration 096 est déjà utilisée par `096_visites_reporter_archive.sql`. CI verte.
+- Boutons Appeler/WhatsApp : déjà corrigés dans main ; `ownerOf` existe dans le service et la route, le test de régression est présent. Pas de PR supplémentaire.
+- TASK-011 : étapes 1 à 4 déjà intégrées dans main : règles pures, migrations 107 et 108, service de répartition, journal, routes, écran Owner Center et tests PostgreSQL. L'ancienne branche `feature/task-011-service-repartition` est redondante ; ne pas réintroduire sa migration 108.
+- Règles métier Premium : branche ancienne reprise sélectivement dans PR #181. Correctifs isolés : remboursement rapproché à l'étape 2, exception téléphone alignée entre API et interfaces, montant CinetPay multiple de 5, reçu HTML sécurisé. Tests ajoutés ; CI en cours.
+- Deux Superadmin : garde-fou historique par comptage, remplacé par le modèle actuel des emplacements `superadmin_slot`.
+- Branches audit/service batch et badge étoile : documentation seule, trop ancienne pour être fusionnée telle quelle.
+- Branches WhatsApp : deux noms, même SHA de tête ; doublon exact.
+- 37 branches déjà contenues dans main : candidates à suppression après vérification finale. Aucune branche supprimée ; les branches historiques et les PR remplacées restent récupérables.
+- État CI : #169 (958 tests), #170–#173, #174 (932 tests), #176 (955 tests), #179 (933 tests), #181 (959 tests), #182 (965 tests) et #183 (965 tests) vertes. #178 est fusionnée par le propriétaire. #175 et #177 sont fermées et remplacées par #182 et #183.
+
+
+## Clôture de l'examen des branches d'audit et de sécurité — 05/12/2026
+- `audit/phase-0-service-review-2026-12-02` : redondante, car PR #125 est déjà fusionnée dans main.
+- `audit/task-025-services-batch-5-reprise-2026-12-05` : documentation seulement, PR #151 fermée, aucun code à intégrer.
+- `docs/regles-metier-badge-etoile` : audit du 26/11 conservé comme archive, mais dépassé par `AI_CONTROL/08_REPORTS/2026-12-02_AUDIT_INITIAL_ACTUALISE.md` présent dans main. Les sujets badge Étoile (paiement non branché, conservation par défaut illimitée, balayage manuel, contrôle des rôles) restent à traiter depuis les constats actuels, pas depuis l'ancienne branche.
+- `securite/deux-superadmin` : garde-fou historique par comptage remplacé par le modèle actuel des emplacements `PRINCIPAL` et `SECONDARY`.
+- Branches WhatsApp : même SHA, zéro commit en avance sur main ; doublon exact.
+- Aucune branche historique supprimée ; l'historique reste récupérable.
+
+
 ## Mise à jour du 5 décembre 2026 — TASK-027 / contre-audit des contrôles d'accès staff
 - Branche dédiée : `audit/task-027-access-http-matrix-2026-12-05`, créée depuis `main` au commit `d70c88f3840580a8ee91d394ee5662e6704e6817`.
 - Contre-vérification : protections SUPERADMIN sans slot, dernier titulaire, MFA fail-closed, droits financiers non délégables et seuils Premium/Badge Étoile présents dans le code `main` et couverts par tests ciblés. Les états réels Render/Neon et les migrations de production ne sont pas vérifiés.

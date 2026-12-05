@@ -67,7 +67,8 @@ import { createListingContact } from "./contact-central-listing.js";
 export function createServices({ db, config, sendSms, paymentProvider, notifiers = [], notifier: givenNotifier = null, notificationBilling: givenNotificationBilling = null, logger = null, sendEmail = null, backup: givenBackup } ) {
   const ctx = { db, config, sendSms, sendEmail, paymentProvider, notifiers };
   const accounts = createAccounts(ctx);
-  const trust = createTrust(ctx, accounts);
+  const moderationAudit = createModerationAudit(ctx);
+  const trust = createTrust(ctx, accounts, moderationAudit);
   let agencySubscriptions = null;
   const listingCap = async (userId) => {
     const benefits = await agencySubscriptions?.benefitsFor(userId);
@@ -84,13 +85,12 @@ export function createServices({ db, config, sendSms, paymentProvider, notifiers
   const transactions = createTransactions({ db, accounts });
   const engagement = createEngagement(ctx, accounts, { alertsEnabled: async () => (await ruleExceptions.official()).alertsEnabled });
   const imports = createImports(ctx, accounts, listings, () => monetization);
-  const moderation = createModeration(ctx, accounts, engagement);
-  const moderationAudit = createModerationAudit(ctx);
+  const moderation = createModeration(ctx, accounts, engagement, moderationAudit);
   const notificationBilling = givenNotificationBilling ?? createNotificationBilling({ db });
   notificationBilling.setGuards({ accounts, moderationAudit });
   const crm = createCrm(ctx);
   const whatsapp = createWhatsApp(ctx);
-  const superadminSettings = createSuperadminSettings(ctx);
+  const superadminSettings = createSuperadminSettings(ctx, moderationAudit);
   const consentServices = createConsentServicesReader(superadminSettings);
   const modules = createModules(superadminSettings);
   const seo = createSeo(ctx, listings);

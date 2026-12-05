@@ -21,13 +21,17 @@ function setup({ appSecret = SECRET, permissions = {} } = {}) {
     { key: "main", value: { welcome_title: "Bienvenue", colors: { primary: "#0b6b3a" }, modules: { crm: false }, api_key: "SECRET_INTERNE" } },
     { key: "autre", value: { token: "NE_DOIT_PAS_SORTIR" } },
   ];
-  const db = { query: async (sql, params) => { calls.dbQueries.push({ sql, params }); return /ika_superadmin_settings/.test(sql) ? (/insert/.test(sql) ? [{ key: params[0] }] : settingsRows) : [{ id: "lead-1", advertiser_id: "adv-1", notes: "" }]; } };
+  const db = {
+    query: async (sql, params) => { calls.dbQueries.push({ sql, params }); return /ika_superadmin_settings/.test(sql) ? (/insert/.test(sql) ? [{ key: params[0] }] : settingsRows) : [{ id: "lead-1", advertiser_id: "adv-1", notes: "" }]; },
+    transaction: async (fn) => fn({ query: async (sql, params) => { calls.dbQueries.push({ sql, params, transaction: true }); return /ika_superadmin_settings/.test(sql) ? [{ key: params[0] }] : []; } }),
+  };
+  const moderationAudit = { list: async () => [{ id: "a1" }], log: async (_actor, _payload, tx) => { assert.ok(tx, "l'audit E09 doit partager la transaction"); calls.settingsWrites.push("audit"); } };
   const services = {
     db,
     whatsapp: createWhatsApp({ config: { whatsapp: { appSecret, verifyToken: "jeton" } }, logger: { info() {}, error() {} } }),
     crm: { update: async (adv, leadId, patch) => { calls.crmUpdates.push({ adv, leadId, patch }); return {}; } },
-    superadminSettings: createSuperadminSettings({ db }),
-    moderationAudit: { list: async () => [{ id: "a1" }], log: async () => { calls.settingsWrites.push("audit"); } },
+    superadminSettings: createSuperadminSettings({ db }, moderationAudit),
+    moderationAudit,
     accounts: {
       requireStaff: async (uid, min) => { if (RANK[ROLES[uid] ?? "USER"] < RANK[min]) throw forbidden("Réservé."); return { staff_role: ROLES[uid] ?? "USER" }; },
       requirePermission: async (uid, permission) => {
@@ -90,7 +94,7 @@ test("réglages publics : sans connexion, seulement la liste blanche", async () 
 });
 
 test("réglages Superadmin : anonyme 401, ADMIN et utilisateur 403, SUPERADMIN autorisé", async () => {
-  const { router } = setup();
+  const { router, calls } = setup();
   for (const [method, url] of [["GET", "/staff/superadmin-settings"], ["GET", "/staff/superadmin-settings/main"], ["PUT", "/staff/superadmin-settings/main"]]) {
     assert.equal((await router.call(method, url, { body: { value: {} } })).error?.status, 401, `${method} ${url} anonyme`);
     assert.equal((await router.call(method, url, { user: { id: "u1" }, body: { value: {} } })).error?.status, 403, `${method} ${url} utilisateur`);
@@ -100,6 +104,7 @@ test("réglages Superadmin : anonyme 401, ADMIN et utilisateur 403, SUPERADMIN a
   assert.equal(ok.error, null); assert.ok(ok.body.main);
   const put = await router.call("PUT", "/staff/superadmin-settings/main", { user: { id: "sup" }, body: { value: { welcome_title: "x" } } });
   assert.equal(put.error, null);
+  assert.deepEqual(calls.settingsWrites, ["audit"], "le journal E09 est écrit par le service dans la transaction");
 });
 
 test("journal d'audit de modération : exige audit.read explicitement", async () => {
@@ -118,4 +123,23 @@ test("annonces similaires : une seule route, qui appelle similarPublic (plus de 
   assert.equal(router.routes.filter((r) => r.method === "GET" && r.path === "/listings/:id/similar").length, 1);
   const out = await router.call("GET", "/listings/ann-9/similar");
   assert.deepEqual(out.body, [{ id: "s1", of: "ann-9" }]);
+});
+
+test("réglage Superadmin : une panne du journal E09 annule l'écriture du réglage", async () => {
+  let rolledBack = false;
+  let settingWriteAttempted = false;
+  let tx;
+  const db = {
+    query: async () => [],
+    transaction: async (fn) => {
+      tx = { query: async (sql) => { if (/insert into ika_superadmin_settings/i.test(sql)) settingWriteAttempted = true; return [{ key: "main", value: { welcome_title: "Nouveau" } }]; } };
+      try { return await fn(tx); }
+      catch (error) { rolledBack = true; throw error; }
+    },
+  };
+  const audit = { log: async (_actor, _entry, q) => { assert.equal(q, tx); throw new Error("E09 indisponible"); } };
+  const settings = createSuperadminSettings({ db }, audit);
+  await assert.rejects(settings.set("sup", "main", { welcome_title: "Nouveau" }, { audit: true }), /E09 indisponible/);
+  assert.equal(settingWriteAttempted, true);
+  assert.equal(rolledBack, true);
 });

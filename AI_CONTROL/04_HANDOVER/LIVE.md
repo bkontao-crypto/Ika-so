@@ -1,3 +1,12 @@
+# Relais — 05/12/2026 — PR n°185 : résolution de conflit
+- Claude, à la demande du propriétaire. `main` (`6a9d1b7`) intégré dans `audit/task-027-access-http-matrix-2026-12-05`. Conflit dans `Important/SUIVI.md` : les deux versions sont conservées (les statuts de CI cités y sont datés).
+- PR laissée en brouillon, non fusionnée ; aucun déploiement ni migration réelle.
+
+# Relais — 05/12/2026 — PR n°181 : version du cache hors connexion
+- Claude, à la demande du propriétaire. Cause de l'échec des 2 contrôles `test` sur `df5bf58` : `stamp-sw:check` (`public/sw.js` périmé après la réconciliation avec `main`).
+- Correctif : `npm run stamp-sw` (version `ika-so-1af19a7daf`). Local, PostgreSQL 16 : `stamp-sw:check` à jour ; `npm test` 969/969, 0 échec, 0 ignoré.
+- Aucune fusion, aucun déploiement, aucune migration réelle. Suite : confirmer la CI ; fusion réservée au propriétaire.
+
 # Relais — mise à jour du 04/12/2026 — TASK-025 / audit interne
 
 - Rapport : `AI_CONTROL/08_REPORTS/2026-12-04_AUDIT_BRANCHES_INTERNES_JOURNAUX.md`.
@@ -14,8 +23,6 @@
 - PR #151 : documentation de la revue de gardes de services TASK-025, lot 5 ; brouillon, non fusionnée. Revue initiale de 8 services consignée dans la matrice. CI de la branche documentaire à vérifier avant validation.
 - Poursuite : vérifier les contrôles des services restants, puis construire les tests HTTP par rôle pour les 216 endpoints runtime.
 - Aucun accès Render/Neon/production, aucun secret, aucune sauvegarde/restauration réelle, aucune migration ni aucun déploiement.
-
----
 
 # Carte de relais — IKA SÔ
 
@@ -44,6 +51,55 @@
 - Tests adaptés/ajoutés ; CI et recette restent à contrôler. PR à préparer. Aucun merge, déploiement ni changement de production.
 - Fiche : `AI_CONTROL/03_TASKS/TASK-021_CENTRE_SUPERADMIN_HYBRIDE.md`.
 
+---
+
+## Relais — régularisation des branches TASK-025 (05/12/2026)
+- Base : main `ca4953d36dc5db835cdac645184082de4abb3594`.
+- E09 : PR #174 ouverte, branche réconciliée depuis main ; migration 132, test PostgreSQL et rollback non destructif. CI #3846 réussie.
+- Trust/modération : PR #175 ouverte, branche réconciliée depuis main ; mutations métier et journaux historiques/E09 regroupés dans les transactions, tests ciblés repris. CI #3849 en cours au dernier contrôle.
+- Anciennes PR #153/#154 et #155/#156 fermées comme versions remplacées ; branches historiques conservées.
+- Ne pas ajouter les trois fichiers de suivi partagés dans les PR de code. Les synchroniser uniquement depuis une PR documentaire centrale.
+- Aucune fusion dans main, aucun déploiement, aucune action sur Render/Neon/production.
+
+
+## Relais — newsletter et notifications régularisées (05/12/2026)
+- PR #177 : fusion des lots newsletter #160/#161/#162 ; livraison, historique de consentement et lots de 500 dans une seule branche.
+- PR #178 : fusion des lots notifications #163/#164 ; portefeuille prépayé et isolation e-mail/SMS/WhatsApp dans une seule branche.
+- Anciennes PR #160 à #164 fermées comme versions remplacées ; branches historiques conservées.
+- CI #177 et #178 à contrôler sur leurs HEAD réconciliés. Aucune fusion dans main, aucun paiement ni envoi externe réel, aucun déploiement.
+
+
+## Branches orphelines — état au 05/12/2026
+- #179 reprend le plafond Premium des délégations avec migration 124 ; CI réussie.
+- Boutons Appeler/WhatsApp : le correctif est déjà dans main ; branche historique redondante.
+- TASK-011 : déjà entièrement intégré dans main (étapes 1 à 4, migrations 107/108, service, journal, routes, écran et tests). L'ancienne branche de service est redondante et sa migration 108 ne doit pas être reprise.
+- Règles Premium : reprise sélective depuis main dans PR #181 ; CI réussie, 959 tests réussis, 0 échec. Correctifs : rapprochement transactionnel du remboursement à l'étape 2, exception téléphone cohérente, contrôle CinetPay et échappement du reçu.
+- Deux Superadmin : ancien comptage dépassé par les emplacements `superadmin_slot`.
+- Trois branches de documentation anciennes et deux branches WhatsApp identiques conservées ; 37 branches déjà intégrées conservées comme candidates au nettoyage.
+- Aucune suppression de branche ; aucune fusion dans main ; aucun déploiement.
+
+
+## CI — état final des lots réconciliés (05/12/2026)
+- PR #174 E09 : CI réussie, ouverte en brouillon.
+- PR #175 Trust/modération : fermée et remplacée par #182 après la fusion de #178.
+- PR #177 Newsletter : remplacée par #183 après la fusion de #178 ; CI en cours.
+- PR #178 Notifications/portefeuille : fusionnée par le propriétaire dans main.
+- PR #179 Plafond des délégations Premium : CI réussie, ouverte en brouillon.
+- PR #176 documentation : CI réussie sur le dernier HEAD vérifié.
+- PR #181 Premium : CI réussie, 959 tests réussis, 0 échec.
+- PR #182 Trust/modération recalée : CI réussie, 965 tests réussis, 0 échec.
+- PR #183 Newsletter recalée : CI réussie, 965 tests réussis, 0 échec.
+- PR #169 : service worker nettoyé, empreinte validée ; CI réussie, 958 tests réussis, 0 échec.
+- PR #170–#173 : CI réussies et branches fusionnables, aucun conflit détecté.
+
+
+## Autres branches historiques — clôture de l'audit (05/12/2026)
+- Audit initial phase 0 : contenu déjà couvert par PR #125 fusionnée ; branche redondante.
+- Reprise services batch 5 : documentation seule, PR #151 fermée, aucun code à porter.
+- Audit badge Étoile du 26/11 : non fusionné ; ses points sont remplacés par l'audit initial actualisé du 02/12 déjà présent dans main.
+- Sécurité deux Superadmin : ancienne logique de comptage remplacée par les emplacements `PRINCIPAL` et `SECONDARY`.
+- Deux branches WhatsApp : même SHA et aucune avance sur main.
+- Aucun effacement de branche ; conservation de l'historique.
 
 ## Passation — TASK-021 / Centre de contrôle Superadmin (05/12/2026)
 - **État : code intégré dans `main`, recette fonctionnelle finale non terminée.**
