@@ -2390,3 +2390,12 @@ Branche : `feat/owner-center-unifie` (depuis `main` 9d85141). Non fusionnée. D�
 - CI du HEAD `26d58d12108d3db9b2be648c5ce81762975e5425` : run #3152 — 919 réussis, 0 échec, 0 ignoré ; `npm ci` et `stamp-sw:check` réussis.
 - Services examinés dans ce lot : geo, advertiser-center, reviews, alerts, site-header, home-forms, homepage-settings, owner-delegations, permission-grants et rule-exceptions.
 - La matrice exhaustive des 96 déclarations de routes à garde service et les tests HTTP par rôle pour les 216 endpoints restent en cours. Aucune action de production.
+
+
+## Mise à jour du 5 décembre 2026 — TASK-027 / contre-audit des contrôles d'accès staff
+- Branche dédiée : `audit/task-027-access-http-matrix-2026-12-05`, créée depuis `main` au commit `d70c88f3840580a8ee91d394ee5662e6704e6817`.
+- Contre-vérification : protections SUPERADMIN sans slot, dernier titulaire, MFA fail-closed, droits financiers non délégables et seuils Premium/Badge Étoile présents dans le code `main` et couverts par tests ciblés. Les états réels Render/Neon et les migrations de production ne sont pas vérifiés.
+- Ajout de deux tests HTTP dans `test/p0-security-http.test.js` : répertoire des comptes (module users + ADMIN) et restriction de compte (module moderation + permission métier, avec maintien du rôle MODERATOR sur ce périmètre).
+- CI du HEAD de TASK-027 à contrôler avant de déclarer les tests réussis. La matrice exhaustive des 215 déclarations / 216 endpoints reste ouverte.
+- Rapport : `AI_CONTROL/08_REPORTS/2026-12-05_TASK-027_CONTRE_AUDIT_ACCES_STAFF.md`.
+- Conservation des justificatifs inchangée jusqu'à validation juridique ; aucune purge, aucune migration, aucun accès production, aucune fusion ni aucun déploiement.
