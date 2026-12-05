@@ -58,3 +58,44 @@ test("file quotidienne : suspension sans perte puis reprise après réactivation
   assert.equal(queries.length, 3);
   assert.match(queries[2], /select distinct p.user_id from ika_alert_pending/);
 });
+
+
+test("file quotidienne : les éléments en attente survivent à la suspension, sont livrés une fois à la reprise", async () => {
+  const { createEngagement } = await import("../server/services/engagement.js");
+  let enabled = false;
+  let pending = [{ user_id: "u1", listing_id: "l1", label: "Recherche Bamako", created_at: new Date() }];
+  const notifications = [];
+  const queries = [];
+  const db = {
+    transaction: async (fn) => fn({ query: async (sql, args = []) => {
+      queries.push(sql);
+      if (/pg_try_advisory_xact_lock/.test(sql)) return [{ ok: true }];
+      if (/select distinct p.user_id from ika_alert_pending/.test(sql)) {
+        return pending.length ? [{ user_id: "u1" }] : [];
+      }
+      if (/with gone as \(delete from ika_alert_pending/.test(sql)) {
+        const taken = pending.filter((p) => p.user_id === args[0]);
+        pending = pending.filter((p) => p.user_id !== args[0]);
+        return taken.map((p) => ({ id: p.listing_id, title: "Terrain à Bamako", neighborhood: "Bamako", label: p.label }));
+      }
+      if (/insert into ika_notifications/.test(sql)) { notifications.push(args); return []; }
+      if (/update ika_alert_prefs set last_digest_at/.test(sql)) return [];
+      throw new Error(`Requête inattendue : ${sql}`);
+    } })
+  };
+  const engagement = createEngagement({ db }, {}, { alertsEnabled: async () => enabled });
+
+  assert.deepEqual(await engagement.flushDigests(), { sent: 0, suspended: true });
+  assert.equal(pending.length, 1, "la suspension ne doit ni supprimer ni consommer la file");
+  assert.equal(notifications.length, 0);
+
+  enabled = true;
+  assert.deepEqual(await engagement.flushDigests(), { sent: 1 });
+  assert.equal(pending.length, 0, "la reprise consomme l’élément traité dans la transaction");
+  assert.equal(notifications.length, 1, "une seule notification interne doit être créée");
+  assert.equal(notifications[0][1], "u1");
+  assert.equal(notifications[0][2], "SEARCH_DIGEST");
+
+  assert.deepEqual(await engagement.flushDigests(), { sent: 0 });
+  assert.equal(notifications.length, 1, "un second passage ne doit pas créer de doublon");
+});
