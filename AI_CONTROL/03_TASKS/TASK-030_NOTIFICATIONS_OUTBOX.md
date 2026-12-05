@@ -26,7 +26,7 @@ TASK-029 est fusionnée dans `main` (PR #188, commit de fusion `0a466c4a537f3f50
 - `notifier.js` : livraison isolée par canal et branchement des quotas persistants ; les préférences et contrôles existants restent la dernière vérification au moment de l'envoi.
 - `engagement.js` : l'enregistrement de la notification interne est suivi de l'attente des insertions d'outbox (échecs isolés).
 - `server/index.js` : worker démarré au lancement et toutes les dix secondes, protégé contre le chevauchement local ; verrou PostgreSQL pour les instances multiples.
-- Tests unitaires ajoutés pour la déduplication, l'isolation par canal, les reprises, le plafonnement des tentatives et les quotas partagés.
+- Tests unitaires ajoutés pour l'atomicité notification/outbox, la déduplication, l'isolation par canal, les reprises, le plafonnement des tentatives et les quotas partagés.
 
 ## Garanties et limites
 
