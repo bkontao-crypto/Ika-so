@@ -1,3 +1,17 @@
+# Mise à jour du 5 décembre 2026 — TASK-030 / outbox et quotas de notifications externes
+
+- TASK-029 PR #188 a été fusionnée par le propriétaire dans main au commit `0a466c4a537f3f500950694b9c4bcd63505cf977`.
+- TASK-030 autorisée explicitement en niveau C pour préparer une migration additive, sans fusion ni application sur une base réelle.
+- Migration 133 : outbox durable, tâches indépendantes par canal, statut, tentatives, échéance, bail et indexes.
+- Quotas PostgreSQL partagés : e-mail 1/heure/type/personne ; SMS 5/jour/personne. Réservation relâchée si l'envoi échoue.
+- Worker multi-instance : `FOR UPDATE SKIP LOCKED`, reprise des baux expirés, backoff exponentiel et plafond de huit tentatives.
+- Le corps des messages privés n'est pas stocké dans le payload d'outbox ; les préférences et consentements restent contrôlés au moment de l'envoi.
+- Limite : livraison au moins une fois, doublon possible si l'acceptation fournisseur précède une coupure avant le marquage SENT ; pas de promesse exactly-once.
+- Aucune migration appliquée, aucun déploiement, aucune fusion, aucun appel fournisseur réel ; rétention inchangée.
+- CI du HEAD final à contrôler. Rapport : `AI_CONTROL/08_REPORTS/2026-12-05_TASK-030_OUTBOX_QUOTAS.md`.
+
+---
+
 # Mise à jour du 5 décembre 2026 — TASK-029 / messagerie privée, webhooks et notifications ciblées
 
 - Branche d'audit dédiée issue du main vérifié au commit `cc2a01affaecba162f11f6444099732314e730bc`.
