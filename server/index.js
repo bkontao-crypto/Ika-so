@@ -55,7 +55,8 @@ const notificationBilling = createNotificationBilling({ db });
 const waReady = Boolean(config.whatsapp?.token && config.whatsapp?.phoneNumberId && (config.whatsapp?.templatePremium || config.whatsapp?.templateAgencySubscription));
 const notifier = createNotifier({ db, config, billing: notificationBilling, sendEmail, sendSms: smsConfigured(config) ? sendSms : null, logger,
   sendWhatsapp: waReady ? (to, kind) => {
-    const template = kind === "AGENCY_SUBSCRIPTION" ? config.whatsapp.templateAgencySubscription : config.whatsapp.templatePremium;
+    // La décision métier du propriétaire limite WhatsApp aux décisions finales Premium.
+    const template = config.whatsapp.templatePremium;
     if (!template) return Promise.resolve({ skipped: "modèle WhatsApp non configuré pour ce type d'alerte" });
     return services.whatsapp.sendTemplate(to, template, config.whatsapp.templateLanguage);
   } : null,
