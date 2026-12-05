@@ -2441,3 +2441,5 @@ Branche : `feat/owner-center-unifie` (depuis `main` 9d85141). Non fusionnée. D�
 - CI TASK-028 à contrôler avant validation. CI PR #185 confirmée réussie. Aucun changement main, aucune fusion, aucun déploiement, aucune migration réelle, aucune purge ni modification des justificatifs.
 
 - Précision notifications : `engagement.notifications(userId)` filtre par `user_id = $1`; `markRead` cible également le compte connecté, même lors du marquage global. La confidentialité des notifications individuelles est donc cloisonnée par compte dans le service.
+
+- **Décision du propriétaire (05/12/2026) — pièces d'identité des demandes annonceur :** restriction actuelle conservée. Les MODERATOR n'ont pas accès ; ADMIN/SUPERADMIN doivent disposer du module `agencies` et des permissions de service requises ; les pièces d'un dossier `AGENCE` exigent aussi `trust.agency_badge`. Tests HTTP TASK-028 prévus pour verrouiller cette règle. Aucun élargissement d'accès.
