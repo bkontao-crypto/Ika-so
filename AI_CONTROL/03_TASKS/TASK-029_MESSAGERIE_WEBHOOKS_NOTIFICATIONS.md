@@ -23,8 +23,9 @@ Exclusions : aucune fusion, aucun déploiement, aucune migration, aucune modific
 - Protections confirmées : accès aux fils par participant, blocage bilatéral, signalement, boîte centralisée réservée aux ADMIN désignés, HMAC Meta, confirmation fournisseur CinetPay/PayDunya, déduplication transactionnelle des paiements.
 - Fonctions messagerie encore non établies : pièces jointes, médias, vocaux, réactions, réponses/transfert, recherche/archivage, groupes et présence complète.
 - Notifications externes : déclenchement en mémoire sans outbox durable ; quotas notifier locaux au processus, à traiter dans un lot dédié sans migration implicite.
+- WhatsApp est strictement limité à la décision finale Premium conformément à la décision propriétaire du 21/11 ; le cas `AGENCY_SUBSCRIPTION` est désormais refusé.
 - Conservation WhatsApp non décidée dans la livraison du 25/11 : inchangée en attente de cadrage légal.
-- CI PR #188 réussie : run #47558131260, job #145792956224, HEAD `9b2655f693f195c18d0ec72405ebf600223101d3` ; `npm ci`, `stamp-sw:check`, `npm test` 1005/1005, 0 échec, 0 ignoré. Le run push correspondant était encore en cours au dernier contrôle.
+- CI du HEAD précédent : run #47558131260, job #145792956224, `npm ci`, `stamp-sw:check`, `npm test` 1005/1005 réussis. Correction WhatsApp Premium-only ajoutée ensuite ; nouvelle CI requise sur le HEAD final.
 
 ## Références
 Rapport détaillé : `AI_CONTROL/08_REPORTS/2026-12-05_TASK-029_MESSAGERIE_WEBHOOKS_NOTIFICATIONS.md`  
