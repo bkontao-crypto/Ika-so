@@ -5,11 +5,12 @@
 - Confidentialité : `Cache-Control: no-store` ajouté aux lectures personnelles notifications, compteurs, messages, visites, recherches, préférences, portefeuille et historique d'alertes.
 - Webhook WhatsApp : une panne d'enregistrement en base retourne désormais 503 au lieu d'acquitter Meta en 200 ; la relivraison est possible et l'insertion reste idempotente.
 - Notifications : les liens e-mail vers la boîte centralisée conservent le chemin interne ; le corps privé reste exclu des e-mails/SMS.
+- WhatsApp : correction d'un écart métier ; le code autorisait aussi `AGENCY_SUBSCRIPTION`, alors que la décision du propriétaire limite ce canal à la décision finale Premium. Autorisation désormais limitée à `PREMIUM`, avec test de non-envoi pour `AGENCY_SUBSCRIPTION`.
 - Paiements : contrôle de code confirmé dans le dépôt — CinetPay vérifié par requête de statut, PayDunya par hash et confirmation API ; événements de paiement traités en transaction et dédupliqués.
 - Limites à planifier : fonctionnalités messagerie de l'ordonnance non encore établies (médias, vocaux, réactions, groupes, recherche/archivage, présence complète) ; notifications externes sans outbox durable ; quotas notifier locaux au processus.
 - Rapport : `AI_CONTROL/08_REPORTS/2026-12-05_TASK-029_MESSAGERIE_WEBHOOKS_NOTIFICATIONS.md`. Fiche : `AI_CONTROL/03_TASKS/TASK-029_MESSAGERIE_WEBHOOKS_NOTIFICATIONS.md`.
 - Conservation WhatsApp non définie dans la livraison du 25/11 : aucun changement de rétention, aucun effacement. Justificatifs Badge Étoile inchangés. Décision propriétaire sur les pièces d'identité annonceur conservée.
-- CI PR #188 : run #47558131260 réussi sur HEAD `9b2655f693f195c18d0ec72405ebf600223101d3` ; 1005 tests réussis, 0 échec, 0 ignoré ; `npm ci` et `stamp-sw:check` réussis. Run push #47558116198 encore en cours au dernier contrôle. Aucun changement main, aucune fusion TASK-029, aucun déploiement, aucune migration, aucun accès production, aucun secret.
+- CI PR #188 sur HEAD précédent `9b2655f693f195c18d0ec72405ebf600223101d3` : 1005 tests réussis, 0 échec, 0 ignoré. Correctif WhatsApp Premium-only ajouté ensuite ; CI du HEAD final à relire. Aucun changement main, aucune fusion TASK-029, aucun déploiement, aucune migration, aucun accès production, aucun secret.
 
 ---
 
