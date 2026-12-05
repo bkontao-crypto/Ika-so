@@ -172,3 +172,10 @@ Source : `ETAT_REPRISE_AGENT.md`, section 3 (points ouverts de la Phase 4, de la
 ## TASK-021 — suivi CI reprise des alertes (05/12/2026)
 - PR #172 : CI initiale en échec sur assertion incorrecte du nouveau test (931/932 réussis). Correction du test poussée sur la branche dédiée, commit `0747ae3345a7ab589e76fcb747c8fba0b2a032e3` ; CI du nouveau commit à confirmer.
 - Ne pas fusionner : PR brouillon. Recette PostgreSQL réelle, navigateur mobile/ordinateur et fournisseurs externes toujours ouverts.
+
+
+## TASK-021 — suivi reprise des alertes (05/12/2026, mise à jour)
+- PR #172 : CI verte sur les deux jobs après correction ; 932/932 réussis par job, aucun ignoré.
+- PR #173 : test d'intégration PostgreSQL réel ajouté, PR brouillon ; CI en cours. Vérifier `DATABASE_URL_TEST` et le compteur des tests ignorés avant validation.
+- Les PR #172 et #173 ne sont pas fusionnées. Recette navigateur mobile/ordinateur et tests des fournisseurs externes encore ouverts.
+- Aucun déploiement, migration ou accès à la production.
