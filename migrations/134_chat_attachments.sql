@@ -9,7 +9,7 @@ create table if not exists ika_message_attachments (
   thread_id text not null references ika_threads(id) on delete cascade,
   message_id text not null unique references ika_messages(id) on delete cascade,
   sender_id text not null references ika_users(id) on delete cascade,
-  file_id uuid not null unique references stored_files(id) on delete restrict,
+  file_id uuid unique references stored_files(id) on delete set null,
   file_name text not null check (length(file_name) between 1 and 120),
   mime_type text not null check (mime_type in ('image/png','image/jpeg','image/webp','application/pdf','audio/mpeg','audio/ogg','audio/webm','audio/mp4')),
   file_size integer not null check (file_size between 1 and 2097152),
