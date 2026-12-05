@@ -8,7 +8,7 @@ const STATE = {
   configuration_required: ["warn", "Configuration requise"],
   disabled: ["neutral", "Désactivé"],
 };
-const INSTRUCTIONS = "https://github.com/bkontao-crypto/Ika-so/blob/feat/task-021-centre-superadmin/AI_CONTROL/03_TASKS/TASK-021_CENTRE_SUPERADMIN_HYBRIDE.md";
+const INSTRUCTIONS = "https://github.com/bkontao-crypto/Ika-so/blob/main/AI_CONTROL/03_TASKS/TASK-021_CENTRE_SUPERADMIN_HYBRIDE.md";
 const instructionLink = () => h("a", { class: "muted small", href: INSTRUCTIONS, target: "_blank", rel: "noopener" }, "Fiche d’instruction");
 const statePill = (x) => {
   const [tone, label] = STATE[x.state] ?? STATE.disabled;
