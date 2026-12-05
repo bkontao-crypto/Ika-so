@@ -592,3 +592,11 @@ Branche `feat/task-021-centre-superadmin`. Aucun SQL/migration, secret, paramèt
 - Assertion corrigée : vérification du titre généré et du littéral `SEARCH_DIGEST` dans la requête d'insertion.
 - Nouveau commit : `0747ae3345a7ab589e76fcb747c8fba0b2a032e3`. Résultat CI du nouveau commit en attente ; ne pas considérer le test validé avant deux jobs verts.
 - PR #172 demeure en brouillon et non fusionnée. Le scénario reste simulé ; une intégration PostgreSQL avec données en attente est toujours requise.
+
+
+## 27. Test d'intégration PostgreSQL de la reprise — 2026-12-05
+- PR #172 : correction de l'assertion confirmée par les deux jobs CI ; chacun rapporte 932/932 réussis, 0 échec, 0 ignoré. Le scénario de PR #172 reste un test simulé.
+- PR #173 : test d'intégration ajouté dans `test/alert-digest-postgres.test.js`. Il utilise uniquement `DATABASE_URL_TEST`, vérifie que le nom de la base contient `test`, crée une base jetable propre au processus, applique les migrations, insère un utilisateur/profil/annonce/élément en attente, vérifie suspension sans perte, reprise avec notification `SEARCH_DIGEST`, puis second passage sans doublon ; la base jetable est supprimée en `finally`.
+- PR #173 : brouillon ouvert, CI en cours au dernier contrôle. Résultat à confirmer avant de valider la recette.
+- Risque résiduel à contrôler après CI : le job doit effectivement disposer de `DATABASE_URL_TEST` ; si absent, le test est ignoré avec motif explicite. Vérifier le compteur `skipped` et le log de test.
+- Toujours pas de recette navigateur mobile/ordinateur ni fournisseurs externes. Aucun merge, déploiement ou accès production.
