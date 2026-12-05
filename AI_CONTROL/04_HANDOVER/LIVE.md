@@ -72,12 +72,15 @@
 
 
 ## CI — état final des lots réconciliés (05/12/2026)
-- PR #174 E09 : succès.
-- PR #175 Trust/modération : succès.
-- PR #177 Newsletter : succès, 944 tests réussis, 0 échec.
-- PR #178 Notifications/portefeuille : succès.
-- PR #179 Plafond des délégations Premium : succès.
-- PR #176 documentation : CI réussie sur le HEAD précédant les dernières mises à jour documentaires ; nouveau contrôle en cours. PR #181 : CI réussie, 959 tests réussis, 0 échec. PR #169 : correction du cache SW, CI relancée.
+- PR #174 E09 : CI réussie, ouverte en brouillon.
+- PR #175 Trust/modération : fermée et remplacée par #182 après la fusion de #178.
+- PR #177 Newsletter : remplacée par #183 après la fusion de #178 ; CI en cours.
+- PR #178 Notifications/portefeuille : fusionnée par le propriétaire dans main.
+- PR #179 Plafond des délégations Premium : CI réussie, ouverte en brouillon.
+- PR #176 documentation : CI réussie sur le dernier HEAD vérifié.
+- PR #181 Premium : CI réussie, 959 tests réussis, 0 échec.
+- PR #182 Trust/modération recalée : CI réussie, 965 tests réussis, 0 échec.
+- PR #183 Newsletter recalée : CI en cours ; PR #169 : CI relancée après correction du service worker.
 
 
 ## Autres branches historiques — clôture de l'audit (05/12/2026)
