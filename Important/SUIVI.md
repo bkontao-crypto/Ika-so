@@ -2439,3 +2439,5 @@ Branche : `feat/owner-center-unifie` (depuis `main` 9d85141). Non fusionnée. D�
 - Sanctions : contrôle du rang, interdiction de sanctionner un rang égal/supérieur, bannissement ADMIN uniquement, durée maximale de 10 ans, effets compte/annonces/sessions et audit dans la même transaction. Tests unitaires service ajoutés.
 - Rapport : `AI_CONTROL/08_REPORTS/2026-12-05_TASK-028_PIECES_EXPORTS_NOTIFICATIONS_SANCTIONS.md`. Fiche : `AI_CONTROL/03_TASKS/TASK-028_PIECES_EXPORTS_NOTIFICATIONS_SANCTIONS.md`.
 - CI TASK-028 à contrôler avant validation. CI PR #185 confirmée réussie. Aucun changement main, aucune fusion, aucun déploiement, aucune migration réelle, aucune purge ni modification des justificatifs.
+
+- Précision notifications : `engagement.notifications(userId)` filtre par `user_id = $1`; `markRead` cible également le compte connecté, même lors du marquage global. La confidentialité des notifications individuelles est donc cloisonnée par compte dans le service.
