@@ -10,6 +10,7 @@ import { loadBrand } from "./lib/brand.js";
 import { createSmsSender } from "./lib/sms.js";
 import { createEmailSender } from "./lib/email.js";
 import { createNotifier } from "./lib/notifier.js";
+import { createNotificationBilling } from "./services/notification-billing.js";
 import { parseKey } from "./lib/totp.js";
 import { createMfa } from "./services/mfa.js";
 import { createMfaSessions } from "./services/mfa-session.js";
@@ -49,16 +50,17 @@ await migrate(db); // idempotent ; sous verrou si plusieurs instances démarrent
 const logger = createLogger({ level: process.env.LOG_LEVEL ?? "info", sinks: [createWebhookSink(process.env.ERROR_WEBHOOK_URL)].filter(Boolean) });
 const sendSms = createSmsSender(config);
 const sendEmail = createEmailSender(config);
+const notificationBilling = createNotificationBilling({ db });
 // Alertes hors du site : seulement si un canal est configuré ET si la personne les a activées (désactivées par défaut).
 const waReady = Boolean(config.whatsapp?.token && config.whatsapp?.phoneNumberId && (config.whatsapp?.templatePremium || config.whatsapp?.templateAgencySubscription));
-const notifier = createNotifier({ db, config, sendEmail, sendSms: smsConfigured(config) ? sendSms : null, logger,
+const notifier = createNotifier({ db, config, billing: notificationBilling, sendEmail, sendSms: smsConfigured(config) ? sendSms : null, logger,
   sendWhatsapp: waReady ? (to, kind) => {
     const template = kind === "AGENCY_SUBSCRIPTION" ? config.whatsapp.templateAgencySubscription : config.whatsapp.templatePremium;
     if (!template) return Promise.resolve({ skipped: "modèle WhatsApp non configuré pour ce type d'alerte" });
     return services.whatsapp.sendTemplate(to, template, config.whatsapp.templateLanguage);
   } : null,
   whatsappOn: async () => (await services?.ruleExceptions.official().catch(() => null))?.whatsappDecisionEnabled === true });
-const services = createServices({ db, config, sendSms, notifiers: [notifier.deliver], notifier, logger, sendEmail });
+const services = createServices({ db, config, sendSms, notifiers: [notifier.deliver], notifier, notificationBilling, logger, sendEmail });
 await loadBrand(db); setInterval(() => { loadBrand(db).catch(() => undefined); }, 60_000).unref(); // nom du site (Superadmin), relu chaque minute
 // Quartiers et pays : lus en base au démarrage, puis relus chaque minute (plusieurs instances voient ainsi les changements du Superadmin).
 if (!(await services.places.reload())) logger.warn("quartiers_pays_non_lus", { effet: "les 10 quartiers d'origine servent ; lancez « npm run migrate » (migration 058)" });
