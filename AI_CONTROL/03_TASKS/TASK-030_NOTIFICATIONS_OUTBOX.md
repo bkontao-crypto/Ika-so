@@ -53,4 +53,4 @@ CI PR #189 : run #47561417620, job #145803318486, HEAD `a01639353ec1de0ca00177c1
 - `server/index.js`
 - `test/notification-outbox.test.js`
 - `test/notification-outbox-atomic.test.js`
-- `test/notification-quota.test.js`
+- `test/notification-quota.test.js`\n- `test/notification-outbox-pg.test.js` (PostgreSQL jetable : migration, atomicité, worker et quotas concurrents)
