@@ -85,7 +85,7 @@ La messagerie applicative examinée stocke principalement du texte (1000 caract�
 - Aucune donnée privée ni aucun message réel n'a été modifié.
 
 ## 7. Validation et limites
-- CI PR #188 sur le HEAD précédent `9b2655f693f195c18d0ec72405ebf600223101d3` : `npm ci`, `stamp-sw:check` et `npm test` 1005/1005 réussis, 0 échec, 0 ignoré. Une correction supplémentaire a ensuite rétabli la règle WhatsApp Premium uniquement ; la CI du HEAD contenant cette dernière correction doit être relue avant validation finale.
+- CI PR #188 : workflow pull_request #47558824587, job #145795128629, HEAD code `ee6dd671e8836a3cee8b165828012c7688d7f214` — `npm ci` réussi, `stamp-sw:check` réussi, `npm test` : 1005 réussis, 0 échec, 0 ignoré. Le commit `eb35faab551c0c59b72e5e44248f793b98774a86` qui suit ne modifie que le backlog documentaire.
 - Les tests ajoutés couvrent les transactions de messagerie avec base simulée, les refus de routage, les en-têtes HTTP, les liens e-mail et le refus d'acquittement Meta après panne de persistance.
 - Les tests PostgreSQL de la boîte WhatsApp et des paiements existent dans le dépôt ; leur exécution dépend des jobs CI.
 - Aucune base Render/Neon/production consultée ; aucun secret lu ; aucun appel réel Meta, CinetPay ou PayDunya ; aucune migration ni modification de dépendance.
