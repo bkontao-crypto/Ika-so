@@ -64,8 +64,8 @@ import { createListingContact } from "./contact-central-listing.js";
 - Assemble les services métier. `db` doit offrir query(texte, paramètres) -> lignes.
 - `sendSms(numéro, texte)` est injectable : Twilio en production, un faux dans les tests.
  */
-export function createServices({ db, config, sendSms, paymentProvider, notifiers = [], notifier: givenNotifier = null, notificationBilling: givenNotificationBilling = null, logger = null, sendEmail = null, backup: givenBackup } ) {
-  const ctx = { db, config, sendSms, sendEmail, paymentProvider, notifiers };
+export function createServices({ db, config, sendSms, paymentProvider, notifiers = [], notifier: givenNotifier = null, notificationBilling: givenNotificationBilling = null, notificationOutbox = null, logger = null, sendEmail = null, backup: givenBackup } ) {
+  const ctx = { db, config, sendSms, sendEmail, paymentProvider, notifiers, notificationOutbox, logger };
   const accounts = createAccounts(ctx);
   const moderationAudit = createModerationAudit(ctx);
   const trust = createTrust(ctx, accounts, moderationAudit);
