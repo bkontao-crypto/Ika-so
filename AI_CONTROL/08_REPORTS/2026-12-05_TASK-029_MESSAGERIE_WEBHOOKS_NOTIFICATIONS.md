@@ -83,7 +83,7 @@ Les liens d'e-mail de la boîte centralisée vers `/owner#/contacts-centralises`
 - Aucune donnée privée ni aucun message réel n'a été modifié.
 
 ## 7. Validation et limites
-- CI TASK-029 : à contrôler sur le HEAD final de la branche avant de déclarer les tests réussis.
+- CI PR #188 : workflow pull_request #47558131260, job #145792956224, HEAD `9b2655f693f195c18d0ec72405ebf600223101d3` — `npm ci` réussi, `stamp-sw:check` réussi, `npm test` : 1005 réussis, 0 échec, 0 ignoré. Le workflow push #47558116198 était encore en cours au dernier contrôle ; le workflow pull_request vert valide le HEAD de la PR.
 - Les tests ajoutés couvrent les transactions de messagerie avec base simulée, les refus de routage, les en-têtes HTTP, les liens e-mail et le refus d'acquittement Meta après panne de persistance.
 - Les tests PostgreSQL de la boîte WhatsApp et des paiements existent dans le dépôt ; leur exécution dépend des jobs CI.
 - Aucune base Render/Neon/production consultée ; aucun secret lu ; aucun appel réel Meta, CinetPay ou PayDunya ; aucune migration ni modification de dépendance.
