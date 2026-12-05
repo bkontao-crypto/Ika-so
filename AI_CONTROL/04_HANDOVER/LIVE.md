@@ -80,7 +80,8 @@
 - PR #176 documentation : CI réussie sur le dernier HEAD vérifié.
 - PR #181 Premium : CI réussie, 959 tests réussis, 0 échec.
 - PR #182 Trust/modération recalée : CI réussie, 965 tests réussis, 0 échec.
-- PR #183 Newsletter recalée : CI en cours ; PR #169 : CI relancée après correction du service worker.
+- PR #183 Newsletter recalée : CI réussie, 965 tests réussis, 0 échec.
+- PR #169 : service worker nettoyé, empreinte validée ; tests en cours.
 
 
 ## Autres branches historiques — clôture de l'audit (05/12/2026)
