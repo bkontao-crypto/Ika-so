@@ -93,7 +93,7 @@ export function createRights({ db }, accounts) {
         // Fichiers à supprimer : justificatifs (privés) et images des annonces du compte.
         const fileIds = new Set();
         for (const r of await tx.query("select file_id::text as id from ika_proofs where owner_id = $1 and file_id is not null", [userId])) fileIds.add(r.id);
-        for (const r of await tx.query("select a.file_id::text as id from ika_message_attachments a join ika_threads t on t.id = a.thread_id where t.owner_id = $1 or t.visitor_id = $1", [userId])) fileIds.add(r.id);
+        for (const r of await tx.query("select a.file_id::text as id from ika_message_attachments a join ika_threads t on t.id = a.thread_id where (t.owner_id = $1 or t.visitor_id = $1) and a.file_id is not null", [userId])) fileIds.add(r.id);
         // Pièces jointes aux demandes annonceur (pièce d'identité, RCCM…) : fichiers et demandes supprimés avec le compte.
         for (const r of await tx.query("select d->>'fileId' as id from ika_advertiser_applications a, jsonb_array_elements(a.documents) d where a.user_id = $1 and d->>'fileId' is not null", [userId])) fileIds.add(r.id);
         await tx.query("delete from ika_advertiser_applications where user_id = $1", [userId]);
