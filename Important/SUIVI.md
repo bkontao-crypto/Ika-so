@@ -2399,3 +2399,8 @@ Branche : `feat/owner-center-unifie` (depuis `main` 9d85141). Non fusionnée. D�
 - CI du HEAD de TASK-027 à contrôler avant de déclarer les tests réussis. La matrice exhaustive des 215 déclarations / 216 endpoints reste ouverte.
 - Rapport : `AI_CONTROL/08_REPORTS/2026-12-05_TASK-027_CONTRE_AUDIT_ACCES_STAFF.md`.
 - Conservation des justificatifs inchangée jusqu'à validation juridique ; aucune purge, aucune migration, aucun accès production, aucune fusion ni aucun déploiement.
+
+
+### Précision TASK-027 — journal E09 (05/12/2026)
+- Contre-vérification du dépôt `main` : `migrations/132_moderation_audit_append_only.sql`, son rollback et `test/moderation-audit-append-only-pg.test.js` sont présents. Le SQL protège UPDATE, DELETE et TRUNCATE tout en autorisant INSERT.
+- Cela prouve la présence du correctif et de son test dans le dépôt, pas l'application de la migration 132 sur la base de production. Les mutations/audits non atomiques identifiés le 04/12 restent à examiner.
