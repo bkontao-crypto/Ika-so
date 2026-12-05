@@ -40,9 +40,21 @@ function fixture({ failThreadUpdate = false, failNotification = false } = {}) {
           return [];
         },
       };
-      const result = await fn(tx);
-      state.committed += 1;
-      return result;
+      const before = {
+        threads: [...state.threads],
+        messages: [...state.messages],
+        notifications: [...state.notifications],
+      };
+      try {
+        const result = await fn(tx);
+        state.committed += 1;
+        return result;
+      } catch (error) {
+        state.threads = before.threads;
+        state.messages = before.messages;
+        state.notifications = before.notifications;
+        throw error;
+      }
     },
   };
   const accounts = {
@@ -71,6 +83,8 @@ test("messagerie : si la mise à jour du fil échoue, aucune notification n'est 
   assert.equal(h.state.transactions, 1);
   assert.equal(h.state.committed, 0);
   assert.equal(h.state.notifications.length, 0);
+  assert.equal(h.state.messages.length, 0, "le message doit être annulé avec la transaction");
+  assert.equal(h.state.threads.length, 0, "le fil doit être annulé avec la transaction");
 });
 
 test("messagerie : une panne de notification après commit ne transforme pas l'envoi en échec", async () => {
