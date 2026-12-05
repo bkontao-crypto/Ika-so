@@ -101,10 +101,10 @@ test("notifier: une erreur du réglage WhatsApp n'interrompt pas les autres cana
   });
 
   assert.deepEqual(await notifier.deliver("u-wa", { ...note, kind: "PREMIUM" }), {
-    email: true, sms: true, error: true,
+    sms: true, error: true,
   });
-  assert.equal(emailAttempts, 1);
-  assert.equal(smsAttempts, 1);
+  assert.equal(emailAttempts, 0, "la décision Premium n'utilise pas l'e-mail");
+  assert.equal(smsAttempts, 1, "la panne WhatsApp ne doit pas interrompre le SMS");
 });
 
 test("notifier: les journaux d'échec ne révèlent ni numéro, ni e-mail, ni contenu privé", async () => {
