@@ -1046,14 +1046,8 @@ router.get("/listings/:id", async (req, res) => {
     await accounts.requireStaff(staffId, "SUPERADMIN");
     const raw = req.body?.value ?? req.body;
     const value = req.params.key === POLICY_KEY ? normalizePolicy(raw) : req.params.key === STAR_POLICY_KEY ? normalizeStarPolicy(raw) : req.params.key === CONSENT_SERVICES_KEY ? normalizeConsentServices(raw, { strict: true }) : raw;
-    const out = await superadminSettings.set(staffId, req.params.key, value);
+    const out = await superadminSettings.set(staffId, req.params.key, value, { audit: true });
     if (req.params.key === CONSENT_SERVICES_KEY) services.consentServices?.invalidate();
-    await moderationAudit.log(staffId, {
-      action: "superadmin_settings_update",
-      targetType: "settings",
-      targetId: null,
-      details: { key: req.params.key, value },
-    }).catch(() => {});
     res.json(out);
   });
 
@@ -1560,27 +1554,23 @@ router.get("/staff/owner/places", async (req, res) => { res.setHeader("Cache-Con
     const action = clean(req.body?.action);
     const out = await moderation.decide(staffId, id(req), action, clean(req.body?.reason, 500));
     if (action === "APPROVE") track(req, "listing_published", { userId: staffId, listingId: id(req) });
-    await moderationAudit.log(staffId, { action: `listing_${action.toLowerCase()}`, targetType: "listing", targetId: id(req), details: { reason: clean(req.body?.reason, 500) } }).catch(() => {});
     res.json(out);
   });
   router.post("/staff/listings/:id/feature", async (req, res) => {
     const staffId = await requireOwnerGate(req, "moderation");
     const on = Boolean(req.body?.on);
     const out = await moderation.setFeatured(staffId, id(req), on);
-    await moderationAudit.log(staffId, { action: on ? "listing_feature" : "listing_unfeature", targetType: "listing", targetId: id(req) }).catch(() => {});
     res.json(out);
   });
   router.post("/staff/reports/:id/dismiss", async (req, res) => {
     const staffId = await requireOwnerGate(req, "moderation");
     const out = await moderation.dismissReport(staffId, id(req));
-    await moderationAudit.log(staffId, { action: "report_dismiss", targetType: "report", targetId: id(req) }).catch(() => {});
     res.json(out);
   });
   router.post("/staff/comments/:id/hide", async (req, res) => {
     const staffId = await requireOwnerGate(req, "moderation");
     const out = await moderation.hideComment(staffId, id(req));
     track(req, "comment_deleted", { userId: staffId, listingId: out.listingId });
-    await moderationAudit.log(staffId, { action: "comment_hide", targetType: "comment", targetId: id(req), details: { listingId: out.listingId } }).catch(() => {});
     res.json({ ok: true });
   });
   router.post("/staff/accounts/:id/status", async (req, res) => {
@@ -1588,7 +1578,6 @@ router.get("/staff/owner/places", async (req, res) => { res.setHeader("Cache-Con
     const status = clean(req.body?.status);
     const reason = clean(req.body?.reason, 500);
     const out = await moderation.setAccountStatus(staffId, id(req), status, reason, req.body?.until ?? null);
-    await moderationAudit.log(staffId, { action: "account_status", targetType: "user", targetId: id(req), details: { status, reason, until: req.body?.until ?? null } }).catch(() => {});
     if (status === "ACTIVE") await services.discover.dismissAccountReports(staffId, id(req)).catch(() => {});
     res.json(out);
   });
@@ -1596,7 +1585,6 @@ router.get("/staff/owner/places", async (req, res) => { res.setHeader("Cache-Con
     const staffId = requireUser(req);
     const role = clean(req.body?.role);
     const out = await moderation.setStaffRole(staffId, id(req), role);
-    await moderationAudit.log(staffId, { action: "account_role", targetType: "user", targetId: id(req), details: { role } }).catch(() => {});
     res.json(out);
   });
 
@@ -1613,12 +1601,6 @@ router.get("/staff/owner/places", async (req, res) => { res.setHeader("Cache-Con
     const note = clean(req.body?.note, 500);
     const out = await trust.decideProof(staffId, id(req), { action, note, agencyName: clean(req.body?.agencyName, 120) });
     if (action === "ACCEPT") track(req, "verification_completed", { userId: out.ownerId, listingId: out.listingId });
-    await moderationAudit.log(staffId, {
-      action: action === "ACCEPT" ? "badge_grant" : "badge_reject",
-      targetType: out.listingId ? "listing" : "user",
-      targetId: out.listingId || out.ownerId || null,
-      details: { proofId: id(req), action, note, ownerId: out.ownerId, listingId: out.listingId }
-    }).catch(() => {});
     res.json({ ok: true });
   });
   router.post("/staff/badges/revoke", async (req, res) => {
@@ -1627,12 +1609,6 @@ router.get("/staff/owner/places", async (req, res) => { res.setHeader("Cache-Con
     const userId = clean(req.body?.userId, 80);
     const reason = clean(req.body?.reason, 500);
     const out = await trust.revokeBadge(staffId, { listingId, userId, reason });
-    await moderationAudit.log(staffId, {
-      action: "badge_revoke",
-      targetType: listingId ? "listing" : "user",
-      targetId: listingId || userId || null,
-      details: { listingId, userId, reason }
-    }).catch(() => {});
     res.json(out);
   });
   router.post("/staff/alerts/:id/close", async (req, res) => res.json(await trust.closeAlert(await requireOwnerGate(req, "moderation"), id(req))));

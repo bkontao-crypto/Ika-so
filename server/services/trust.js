@@ -7,7 +7,7 @@ import { storeDataUrl } from "../lib/file-storage.js";
 const REPORT_COMMENT_REASONS = ["Insulte ou propos haineux", "Arnaque ou demande d'acompte", "Publicité ou spam", "Autre"];
 const ALERT_THRESHOLD_COMMENT_REPORTS = 3;
 
-export function createTrust(ctx, accounts) {
+export function createTrust(ctx, accounts, moderationAudit = null) {
   const { db } = ctx;
 
   async function hasPermission(staffId, permission) {
@@ -120,41 +120,74 @@ export function createTrust(ctx, accounts) {
     },
 
     async decideProof(staffId, id, { action, note, agencyName }) {
-      await accounts.requireStaff(staffId); // les droits d'abord : un simple compte ne doit pas pouvoir sonder les pièces
-      const rows = await db.query("select p.id, p.owner_id, p.listing_id, p.kind, p.status, l.declared_document from ika_proofs p left join ika_listings l on l.id = p.listing_id where p.id = $1", [String(id)]);
-      const proof = rows[0];
-      if (!proof) throw notFound("Pièce introuvable.");
-      // Un badge d'agence engage la plateforme plus qu'un document : réservé aux administrateurs.
-      await accounts.requirePermission(staffId, proof.kind === "AGENCE" ? "trust.agency_badge" : "trust.proof_review");
-      if (proof.status !== "PENDING") throw conflict("Pièce déjà traitée.");
-      if (proof.kind === "AGENCE" && action === "ACCEPT") {
-        const latest = await db.query("select id from ika_proofs where owner_id = $1 and kind = 'AGENCE' order by created_at desc limit 1", [proof.owner_id]);
-        if (latest[0]?.id !== proof.id) throw conflict("Un justificatif RCCM plus récent existe. Contrôlez le dernier document envoyé.");
-      }
+      await accounts.requireStaff(staffId);
+      const initial = await db.query(
+        "select p.kind from ika_proofs p where p.id = $1",
+        [String(id)],
+      );
+      if (!initial[0]) throw notFound("Pièce introuvable.");
+      await accounts.requirePermission(staffId, initial[0].kind === "AGENCE" ? "trust.agency_badge" : "trust.proof_review");
+
       const text = String(note ?? "").trim().slice(0, 500);
       if (action === "REFUSE") {
         if (text.length < 3) throw badRequest("Indiquez le motif du refus.");
       } else if (action === "ACCEPT") {
         if (text.length < 3) throw badRequest("Indiquez ce que vous avez contrôlé (organisme, numéro, vérification faite).");
-        // Le badge ne vaut que pour un titre foncier (note juridique) : bail, lettre d'attribution, etc. n'ont pas ce badge.
-        if (proof.kind === "DOCUMENT_FONCIER" && proof.declared_document !== "Titre Foncier") throw badRequest("Le badge « Titre foncier contrôlé » n'est donné que si l'annonce déclare un Titre Foncier. Refusez la pièce en expliquant pourquoi.");
-        if (proof.kind === "AGENCE" && String(agencyName ?? "").trim().length < 2) throw badRequest("Indiquez le nom de l'agence.");
+        if (initial[0].kind === "AGENCE" && String(agencyName ?? "").trim().length < 2) throw badRequest("Indiquez le nom de l'agence.");
       } else throw badRequest("Action inconnue.");
-      const updated = await db.query(
-        `update ika_proofs set status = $2, reviewer_id = $3, review_note = $4, reviewed_at = now(),
-           agency_name = $5 where id = $1 and status = 'PENDING' returning id`,
-        [id, action === "ACCEPT" ? "ACCEPTED" : "REFUSED", staffId, text, proof.kind === "AGENCE" ? String(agencyName ?? "").trim().slice(0, 120) : null],
-      );
-      if (!updated[0]) throw conflict("Pièce déjà traitée.");
-      if (action === "ACCEPT") {
-        if (proof.kind === "DOCUMENT_FONCIER") {
-          await db.query("update ika_listings set document_verified_at = now() where id = $1", [proof.listing_id]);
-        } else {
-          await db.query("update ika_profiles set agency_verified_at = now(), agency_name = $2 where user_id = $1", [proof.owner_id, String(agencyName).trim().slice(0, 120)]);
+
+      return db.transaction(async (tx) => {
+        const rows = await tx.query(
+          `select p.id, p.owner_id, p.listing_id, p.kind, p.status, l.declared_document
+           from ika_proofs p left join ika_listings l on l.id = p.listing_id
+           where p.id = $1 for update of p`,
+          [String(id)],
+        );
+        const proof = rows[0];
+        if (!proof) throw notFound("Pièce introuvable.");
+        if (proof.kind !== initial[0].kind) throw conflict("La pièce a changé pendant le contrôle. Rechargez la file.");
+        if (proof.status !== "PENDING") throw conflict("Pièce déjà traitée.");
+        if (proof.kind === "AGENCE" && action === "ACCEPT") {
+          const latest = await tx.query(
+            "select id from ika_proofs where owner_id = $1 and kind = 'AGENCE' order by created_at desc limit 1",
+            [proof.owner_id],
+          );
+          if (latest[0]?.id !== proof.id) throw conflict("Un justificatif RCCM plus récent existe. Contrôlez le dernier document envoyé.");
         }
-      }
-      await accounts.audit(staffId, action === "ACCEPT" ? "PROOF_ACCEPT" : "PROOF_REFUSE", proof.listing_id, `${proof.kind}: ${text}`);
-      return { ok: true, ownerId: proof.owner_id, listingId: proof.listing_id };
+        if (action === "ACCEPT" && proof.kind === "DOCUMENT_FONCIER" && proof.declared_document !== "Titre Foncier") {
+          throw badRequest("Le badge « Titre foncier contrôlé » n'est donné que si l'annonce déclare un Titre Foncier. Refusez la pièce en expliquant pourquoi.");
+        }
+        const updated = await tx.query(
+          `update ika_proofs set status = $2, reviewer_id = $3, review_note = $4, reviewed_at = now(),
+             agency_name = $5 where id = $1 and status = 'PENDING' returning id`,
+          [proof.id, action === "ACCEPT" ? "ACCEPTED" : "REFUSED", staffId, text,
+            proof.kind === "AGENCE" ? String(agencyName ?? "").trim().slice(0, 120) : null],
+        );
+        if (!updated[0]) throw conflict("Pièce déjà traitée.");
+        if (action === "ACCEPT") {
+          if (proof.kind === "DOCUMENT_FONCIER") {
+            const listing = await tx.query(
+              "update ika_listings set document_verified_at = now() where id = $1 returning id",
+              [proof.listing_id],
+            );
+            if (!listing[0]) throw notFound("Annonce associée à la pièce introuvable.");
+          } else {
+            const profile = await tx.query(
+              "update ika_profiles set agency_verified_at = now(), agency_name = $2 where user_id = $1 returning user_id",
+              [proof.owner_id, String(agencyName).trim().slice(0, 120)],
+            );
+            if (!profile[0]) throw notFound("Profil de l'agence introuvable.");
+          }
+        }
+        await accounts.audit(staffId, action === "ACCEPT" ? "PROOF_ACCEPT" : "PROOF_REFUSE", proof.listing_id, `${proof.kind}: ${text}`, tx);
+        await moderationAudit?.log(staffId, {
+          action: action === "ACCEPT" ? "badge_grant" : "badge_reject",
+          targetType: proof.listing_id ? "listing" : "user",
+          targetId: proof.listing_id || proof.owner_id,
+          details: { proofId: proof.id, action, note: text, ownerId: proof.owner_id, listingId: proof.listing_id },
+        }, tx);
+        return { ok: true, ownerId: proof.owner_id, listingId: proof.listing_id };
+      });
     },
 
     /** Retirer un badge (pièce périmée, fraude découverte). Motif obligatoire, tracé. */
@@ -162,11 +195,30 @@ export function createTrust(ctx, accounts) {
       await accounts.requirePermission(staffId, "trust.badge_remove");
       const text = String(reason ?? "").trim().slice(0, 500);
       if (text.length < 3) throw badRequest("Indiquez le motif du retrait.");
-      if (listingId) await db.query("update ika_listings set document_verified_at = null where id = $1", [String(listingId)]);
-      else if (userId) await db.query("update ika_profiles set agency_verified_at = null, agency_name = null where user_id = $1", [String(userId)]);
-      else throw badRequest("Cible manquante.");
-      await accounts.audit(staffId, "BADGE_REVOKE", listingId ?? null, `${listingId ?? userId}: ${text}`);
-      return { ok: true };
+      if (Boolean(listingId) === Boolean(userId)) throw badRequest("Indiquez une seule cible : annonce ou compte.");
+      return db.transaction(async (tx) => {
+        let rows;
+        if (listingId) {
+          rows = await tx.query(
+            "update ika_listings set document_verified_at = null where id = $1 returning id",
+            [String(listingId)],
+          );
+        } else {
+          rows = await tx.query(
+            "update ika_profiles set agency_verified_at = null, agency_name = null where user_id = $1 returning user_id",
+            [String(userId)],
+          );
+        }
+        if (!rows[0]) throw notFound("Cible du badge introuvable.");
+        await accounts.audit(staffId, "BADGE_REVOKE", listingId ?? null, `${listingId ?? userId}: ${text}`, tx);
+        await moderationAudit?.log(staffId, {
+          action: "badge_revoke",
+          targetType: listingId ? "listing" : "user",
+          targetId: listingId || userId,
+          details: { listingId: listingId ?? null, userId: userId ?? null, reason: text },
+        }, tx);
+        return { ok: true };
+      });
     },
 
     // ---------- Liste noire ----------
@@ -183,26 +235,49 @@ export function createTrust(ctx, accounts) {
       const why = String(reason ?? "").trim().slice(0, 300);
       if (v.length < 6) throw badRequest("Valeur trop courte.");
       if (why.length < 3) throw badRequest("Indiquez le motif.");
-      const rows = await db.query(
-        "insert into ika_blacklist (id, kind, value, reason, created_by) values ($1,$2,$3,$4,$5) on conflict (kind, value) do nothing returning id",
-        [newId("bl"), kind, v, why, staffId],
-      );
-      if (!rows[0]) throw conflict("Déjà sur la liste noire.");
-      // Les comptes déjà concernés sont bloqués avec le même motif, sessions fermées.
-      const col = kind === "EMAIL" ? "select id from ika_users where email = $1" : "select user_id as id from ika_profiles where phone = $1";
-      for (const u of await db.query(col, [v])) {
-        await db.query("update ika_profiles set account_status = 'BANNED', status_reason = $2 where user_id = $1 and staff_role = 'USER'", [u.id, `Liste noire : ${why}`]);
-        await db.query("delete from ika_sessions where user_id = $1 and exists (select 1 from ika_profiles where user_id = $1 and account_status = 'BANNED')", [u.id]);
-      }
-      await accounts.audit(staffId, "BLACKLIST_ADD", null, `${kind} ${v.slice(0, 4)}… : ${why}`);
-      return { id: rows[0].id };
+      return db.transaction(async (tx) => {
+        const rows = await tx.query(
+          "insert into ika_blacklist (id, kind, value, reason, created_by) values ($1,$2,$3,$4,$5) on conflict (kind, value) do nothing returning id",
+          [newId("bl"), kind, v, why, staffId],
+        );
+        if (!rows[0]) throw conflict("Déjà sur la liste noire.");
+        const sql = kind === "EMAIL"
+          ? "select id from ika_users where email = $1"
+          : "select user_id as id from ika_profiles where phone = $1";
+        for (const u of await tx.query(sql, [v])) {
+          await tx.query(
+            "update ika_profiles set account_status = 'BANNED', status_reason = $2 where user_id = $1 and staff_role = 'USER'",
+            [u.id, `Liste noire : ${why}`],
+          );
+          await tx.query(
+            "delete from ika_sessions where user_id = $1 and exists (select 1 from ika_profiles where user_id = $1 and account_status = 'BANNED')",
+            [u.id],
+          );
+        }
+        await accounts.audit(staffId, "BLACKLIST_ADD", null, `${kind} ${v.slice(0, 4)}… : ${why}`, tx);
+        await moderationAudit?.log(staffId, {
+          action: "blacklist_add",
+          targetType: "blacklist",
+          targetId: rows[0].id,
+          details: { kind, valuePrefix: v.slice(0, 4), reason: why },
+        }, tx);
+        return { id: rows[0].id };
+      });
     },
 
     async blacklistRemove(staffId, id) {
       await accounts.requirePermission(staffId, "trust.blacklist");
-      await db.query("delete from ika_blacklist where id = $1", [String(id)]);
-      await accounts.audit(staffId, "BLACKLIST_REMOVE", null, String(id));
-      return { ok: true };
+      return db.transaction(async (tx) => {
+        const rows = await tx.query("delete from ika_blacklist where id = $1 returning id", [String(id)]);
+        if (!rows[0]) throw notFound("Entrée de liste noire introuvable.");
+        await accounts.audit(staffId, "BLACKLIST_REMOVE", null, String(id), tx);
+        await moderationAudit?.log(staffId, {
+          action: "blacklist_remove",
+          targetType: "blacklist",
+          targetId: String(id),
+        }, tx);
+        return { ok: true };
+      });
     },
 
     // ---------- Détection d'anomalies (alertes dans le centre de contrôle) ----------
@@ -246,9 +321,20 @@ export function createTrust(ctx, accounts) {
 
     async closeAlert(staffId, id) {
       await accounts.requirePermission(staffId, "moderation.review");
-      await db.query("update ika_alerts set status = 'CLOSED', closed_by = $2 where id = $1", [String(id), staffId]);
-      await accounts.audit(staffId, "ALERT_CLOSE", null, String(id));
-      return { ok: true };
+      return db.transaction(async (tx) => {
+        const rows = await tx.query(
+          "update ika_alerts set status = 'CLOSED', closed_by = $2 where id = $1 and status = 'OPEN' returning id",
+          [String(id), staffId],
+        );
+        if (!rows[0]) throw notFound("Alerte ouverte introuvable.");
+        await accounts.audit(staffId, "ALERT_CLOSE", null, String(id), tx);
+        await moderationAudit?.log(staffId, {
+          action: "alert_close",
+          targetType: "alert",
+          targetId: String(id),
+        }, tx);
+        return { ok: true };
+      });
     },
 
     // ---------- Signalement des commentaires ----------
@@ -283,9 +369,21 @@ export function createTrust(ctx, accounts) {
 
     async dismissCommentReports(staffId, commentId) {
       await accounts.requirePermission(staffId, "moderation.review");
-      await db.query("update ika_comment_reports set status = 'DISMISSED' where comment_id = $1", [String(commentId)]);
-      await accounts.audit(staffId, "DISMISS_COMMENT_REPORTS", null, String(commentId));
-      return { ok: true };
+      return db.transaction(async (tx) => {
+        const rows = await tx.query(
+          "update ika_comment_reports set status = 'DISMISSED' where comment_id = $1 and status = 'OPEN' returning id",
+          [String(commentId)],
+        );
+        if (!rows.length) throw notFound("Aucun signalement ouvert pour ce commentaire.");
+        await accounts.audit(staffId, "DISMISS_COMMENT_REPORTS", null, String(commentId), tx);
+        await moderationAudit?.log(staffId, {
+          action: "comment_reports_dismiss",
+          targetType: "comment",
+          targetId: String(commentId),
+          details: { dismissed: rows.length },
+        }, tx);
+        return { ok: true, dismissed: rows.length };
+      });
     },
 
     assertNotBlacklisted: (kind, value) => assertNotBlacklisted(db, kind, value),
