@@ -2418,4 +2418,4 @@ Branche : `feat/owner-center-unifie` (depuis `main` 9d85141). Non fusionnée. D�
 - Branches audit/service batch et badge étoile : documentation seule, trop ancienne pour être fusionnée telle quelle.
 - Branches WhatsApp : deux noms, même SHA de tête ; doublon exact.
 - 37 branches déjà contenues dans main : candidates à suppression après vérification finale. Aucune branche supprimée ; les branches historiques et les PR remplacées restent récupérables.
-- État CI : #174, #175, #177, #178 et #179 vertes. #177 : 944 tests réussis, 0 échec. #176 : CI documentaire en cours après la dernière mise à jour.
+- État CI : #174, #175, #176, #177, #178 et #179 vertes. #177 : 944 tests réussis, 0 échec. #181 : validation CI en cours.
