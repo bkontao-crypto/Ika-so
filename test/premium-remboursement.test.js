@@ -9,6 +9,7 @@ function setup({ paid = true, refundStatus = "OPEN" } = {}) {
   const q = async (sql, args = []) => {
     if (/select \* from ika_premium_requests where id/.test(sql)) return [request];
     if (/insert into ika_premium_refunds/.test(sql)) { refunds.push(args); return []; }
+    if (/select created_at from ika_premium_requests where id/.test(sql)) return [{ created_at: request.created_at }];
     if (/select \* from ika_premium_refunds where id/.test(sql)) return [refund];
     if (/insert into ika_premium_refund_steps/.test(sql)) { if (steps.some((s) => s.step === args[1])) return []; steps.push({ step: args[1], done_by: args[2] }); return [{ step: args[1] }]; }
     if (/select count\(\*\)::int as n from ika_premium_refund_steps/.test(sql)) return [{ n: steps.length }];
