@@ -167,3 +167,8 @@ Source : `ETAT_REPRISE_AGENT.md`, section 3 (points ouverts de la Phase 4, de la
 - Le test HTTP de pondérations vérifie que la route passe sans erreur jusqu'au service ; le faux limiteur de test expose maintenant hit(), comme le contrat réel.
 - PR #140 reste en brouillon. Aucune fusion, migration réelle, opération Render/Neon, déploiement ou recette de production.
 - Restent : matrice HTTP exhaustive par rôle/permission, recette navigateur/Android, contrôle opérationnel MFA sans lire le secret, migration 118 en environnement cible après autorisation, restauration jetable et validations APDP/juridiques.
+
+
+## TASK-021 — suivi CI reprise des alertes (05/12/2026)
+- PR #172 : CI initiale en échec sur assertion incorrecte du nouveau test (931/932 réussis). Correction du test poussée sur la branche dédiée, commit `0747ae3345a7ab589e76fcb747c8fba0b2a032e3` ; CI du nouveau commit à confirmer.
+- Ne pas fusionner : PR brouillon. Recette PostgreSQL réelle, navigateur mobile/ordinateur et fournisseurs externes toujours ouverts.
