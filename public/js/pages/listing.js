@@ -66,7 +66,7 @@ export async function listingPage(id) {
       if (kind === "CALL") {
         location.href = `tel:${clean}`;
       } else {
-        const text = encodeURIComponent(`Bonjour, je vous contacte depuis ${brand()} au sujet de « ${item.title} ». Est-elle toujours disponible ?`);
+        const text = encodeURIComponent(`Bonjour, je vous contacte depuis le site ${brand()} au sujet de « ${item.title} ». Est-elle toujours disponible ?`);
         const wa = clean.replace(/^\+/, "");
         const opened = window.open(`https://wa.me/${wa}?text=${text}`, "_blank", "noopener,noreferrer");
         if (!opened) toast("Autorisez les fenêtres pop-up pour ouvrir WhatsApp.", true);
