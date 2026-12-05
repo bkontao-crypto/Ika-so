@@ -141,9 +141,7 @@ test("les écritures de la boîte commune sont regroupées dans une transaction"
 
 test("un conflit avec un fil personnel concurrent ne doit jamais router le message vers la boîte centrale", async () => {
   const h = make();
-  const original = h.desk;
   // Simule une ligne concurrente non centrale retournée par l'UPSERT après le contrôle préalable.
-  const { createCentralDesk } = await import("../server/services/contact-central-desk.js");
   const db = {
     async query(sql, params) {
       if (/select central from ika_threads where listing_id/.test(sql)) return [];
@@ -153,11 +151,12 @@ test("un conflit avec un fil personnel concurrent ne doit jamais router le messa
       if (/insert into ika_threads/.test(sql)) return [{ id: "th-personal", central: false }];
       throw new Error("requête inattendue");
     },
-    async transaction(fn) { return fn({ query: this.query.bind(this) }); },
+    transactionCount: 0,
+    async transaction(fn) { this.transactionCount += 1; return fn({ query: this.query.bind(this) }); },
   };
   const contactCentral = { async messagingRoute() { return { central: true }; }, async deskMembers() { return ["adm1"]; } };
   const accounts = { async ensureProfile(id) { return { id }; }, assertCanPublish() {}, async requireStaff() {} };
   const desk = createCentralDesk({ db, accounts, contactCentral, notify: async () => { throw new Error("aucune notification attendue"); } });
   await assert.rejects(desk.sendToListing(async () => ({ fallback: true }), "vis1", "l1", "Bonjour"), (e) => e.status === 409);
-  assert.ok(original);
+  assert.equal(db.transactionCount, 0);
 });
