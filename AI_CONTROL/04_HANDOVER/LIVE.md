@@ -35,3 +35,9 @@
 - Réserves : aucune recette navigateur mobile/ordinateur ; pas de test fournisseur externe ; pas de cycle réel de file d'alertes avec éléments en attente ; effets complets lecture/suppression/signalement pendant coupure non validés.
 - Anomalie du lien de fiche d'instruction vers l'ancienne branche corrigée sur PR brouillon distincte : `fix/task-021-instruction-link-2026-12-05`.
 - TASK-021 reste ouverte jusqu'à recette navigateur et scénario d'alertes réel en environnement de test. Aucun déploiement ni accès production.
+
+## Itération 2 — reprise des alertes (05/12/2026)
+- L'ancien test utilisait une file vide. Un test complémentaire avec ligne en attente simulée a été ajouté dans PR #172 : suspension sans consommation, reprise avec notification interne, second passage sans doublon.
+- PR #172 brouillon ; aucun statut CI visible au dernier contrôle : résultat non vérifié. Test simulé, pas encore test PostgreSQL réel.
+- PR #171 corrige le lien vers la fiche d'instruction ; CI/statuts non visibles. PR #170 reste brouillon.
+- Aucun navigateur ni fournisseur externe testé ; aucune production touchée. TASK-021 reste ouverte.
