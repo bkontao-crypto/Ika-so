@@ -22,7 +22,7 @@ export function createEngagement(ctx, accounts, hooks = {}) {
        on conflict do nothing returning id`,
       [newId("nt"), userId, kind, String(title).slice(0, 160), String(body).slice(0, 300), String(link).slice(0, 200)],
     );
-    if (rows[0]) for (const send of channels) Promise.resolve(send(userId, { kind, title, body, link }, rows[0].id)).catch(() => undefined);
+    if (rows[0]) await Promise.allSettled(channels.map((send) => send(userId, { kind, title, body, link }, rows[0].id)));
     return Boolean(rows[0]);
   }
 
