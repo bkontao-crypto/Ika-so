@@ -8,6 +8,6 @@
 - Quotas prévus : e-mail 1/heure/type/personne ; SMS 5/jour/personne, partagés par PostgreSQL.
 - Outbox par canal, idempotence via notification_id+channel, SKIP LOCKED, reprise de bail, backoff et huit tentatives maximum.
 - Aucun corps de message privé dans le payload ; consentement recontrôlé par le notifier ; WhatsApp Premium-only conservé.
-- CI à lancer/relire sur le HEAD final. Aucun résultat local n'est revendiqué.
+- CI PR #189 verte sur HEAD `a01639353ec1de0ca00177c1168f1b0ef58ba74e` : `npm ci`, `stamp-sw:check`, 1013 tests réussis, 0 échec, 0 ignoré (run #47561417620). Aucun test local n'est revendiqué.
 - Aucun merge, déploiement, migration appliquée, base réelle, fournisseur live, secret ou rétention modifiée.
 - Rapport : `AI_CONTROL/08_REPORTS/2026-12-05_TASK-030_OUTBOX_QUOTAS.md`.
