@@ -77,7 +77,11 @@ export function createNotifier({ db, config, sendEmail = null, sendSms = null, s
       const u = rows[0];
       if (!u) return { skipped: "inconnu" };
       const out = {};
-      const link = note.link?.startsWith("#") ? `${base}/${note.link}` : base || "";
+      const origin = base.replace(/\/+$/, "");
+      const rawLink = String(note.link ?? "");
+      const link = origin
+        ? (rawLink.startsWith("#") ? `${origin}/${rawLink}` : rawLink.startsWith("/") ? `${origin}${rawLink}` : origin)
+        : "";
       if (sendEmail && u.email && u.email_enabled && EMAIL_KINDS.has(note.kind)) {
         const key = userId + ":" + note.kind;
         if (now() - (sentEmail.get(key) ?? 0) >= HOUR) {
@@ -114,7 +118,7 @@ export function createNotifier({ db, config, sendEmail = null, sendSms = null, s
         }
       }
       // WhatsApp : uniquement la décision finale Premium, si le superadmin l'a activé, si la personne a consenti et si son numéro est confirmé.
-      if (sendWhatsapp && ["PREMIUM", "AGENCY_SUBSCRIPTION"].includes(note.kind) && u.whatsapp_enabled && u.phone && u.phone_verified_at) {
+      if (sendWhatsapp && note.kind === "PREMIUM" && u.whatsapp_enabled && u.phone && u.phone_verified_at) {
         try {
           if (await whatsappOn()) {
             const sent = await sendPaid(userId, "WHATSAPP", () => sendWhatsapp(u.phone, note.kind));

@@ -65,6 +65,8 @@ function harness({ roles, delegations = {}, permissions = {} }) {
     accounts,
     ownerDelegations,
     requestsHub,
+    notifier: { async getPrefs() { return {}; } },
+    notificationBilling: { async wallet() { return {}; } },
     premiumRequests: {
       async listForStaff(userId) { reached.push("premium:" + userId); return { requests: [] }; },
     },
@@ -119,6 +121,9 @@ function harness({ roles, delegations = {}, permissions = {} }) {
     engagement: {
       async userReportsOpen(userId) { await accounts.requirePermission(userId, "moderation.review"); reached.push("user-reports:" + userId); return []; },
       async dismissUserReports(userId) { await accounts.requirePermission(userId, "moderation.review"); reached.push("user-report-dismiss:" + userId); return {}; },
+      async notifications() { return []; }, async unreadCounts() { return {}; }, async threads() { return []; },
+      async thread() { return { messages: [] }; }, async visits() { return []; }, async listSearches() { return []; },
+      async getAlertPrefs() { return { mode: "INSTANT" }; },
     },
     reviews: { async reportsOpen(userId) { await accounts.requirePermission(userId, "moderation.review"); reached.push("review-reports:" + userId); return []; } },
     advertiserProfiles: { async setImagesHidden(userId) { await accounts.requirePermission(userId, "moderation.review"); reached.push("profile-images:" + userId); return {}; } },
@@ -140,6 +145,7 @@ function harness({ roles, delegations = {}, permissions = {} }) {
       async listAll(userId) { await accounts.requireStaff(userId, "ADMIN"); reached.push("alerts-list:" + userId); return []; },
       async suspend(userId) { await accounts.requireStaff(userId, "ADMIN"); reached.push("alerts-suspend:" + userId); return { ok: true }; },
       async plans(userId) { await accounts.requireStaff(userId, "ADMIN"); reached.push("alerts-plans:" + userId); return []; },
+      async history() { return []; },
       async savePlan(userId) { await accounts.requireStaff(userId, "SUPERADMIN"); reached.push("alerts-save-plan:" + userId); return { ok: true }; },
     },
     ownerCenter: {
@@ -655,4 +661,18 @@ test("HTTP P0 : les diffusions et newsletters collectives sont réservées au SU
   assert.equal(newsletter.status, 200);
   assert.ok(h.reached.includes("broadcast:super"));
   assert.ok(h.reached.includes("newsletter-send:super"));
+});
+
+test("HTTP P0 : notifications, messagerie, visites et préférences personnelles sont no-store", async () => {
+  const h = harness({ roles: { user: "USER" } });
+  const paths = [
+    "/me/notification-wallet", "/me/notify-prefs", "/me/searches", "/me/alert-prefs",
+    "/me/notifications", "/me/unread", "/me/threads", "/me/threads/thread-1",
+    "/me/visits", "/me/alerts/alert-1/history",
+  ];
+  for (const path of paths) {
+    const out = await call(h.router, "GET", path, "user");
+    assert.equal(out.error?.status ?? out.status, 200, path);
+    assert.equal(out.headers["cache-control"], "no-store", path + " ne doit pas être mis en cache");
+  }
 });

@@ -46,7 +46,7 @@ test("WhatsApp : envoyé à la décision Premium quand tout est réuni", async (
   assert.deepEqual(wa, ["+22376000000"]);
 });
 test("WhatsApp : rien si réglage éteint, sans consentement, sans numéro confirmé ou autre type de notification", async () => {
-  for (const [row, on, nt] of [[waRow, false, note], [{ ...waRow, whatsapp_enabled: false }, true, note], [{ ...waRow, phone_verified_at: null }, true, note], [waRow, true, { ...note, kind: "MESSAGE" }]]) {
+  for (const [row, on, nt] of [[waRow, false, note], [{ ...waRow, whatsapp_enabled: false }, true, note], [{ ...waRow, phone_verified_at: null }, true, note], [waRow, true, { ...note, kind: "MESSAGE" }], [waRow, true, { ...note, kind: "AGENCY_SUBSCRIPTION" }]]) {
     const { n, wa } = mkWa(row, on);
     assert.equal((await n.deliver("u1", nt)).whatsapp, undefined);
     assert.equal(wa.length, 0);

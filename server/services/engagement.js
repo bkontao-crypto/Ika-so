@@ -255,26 +255,29 @@ export function createEngagement(ctx, accounts, hooks = {}) {
       const recent = await db.query("select count(*)::int as n from ika_messages where sender_id = $1 and created_at > now() - interval '1 hour'", [userId]);
       if (recent[0].n >= MAX_MESSAGES_PER_HOUR) throw tooMany("Trop de messages envoyés. Réessayez plus tard.");
       let t = thread;
-      if (!t) {
-        const rows = listing.publicationId
-          ? await db.query(
-            `insert into ika_threads (id, publication_id, owner_id, visitor_id) values ($1,$2,$3,$4)
-             on conflict (publication_id, visitor_id) where publication_id is not null do update set last_message_at = ika_threads.last_message_at
-             returning id, owner_id, visitor_id`,
-            [newId("th"), listing.publicationId, listing.owner_id, userId])
-          : await db.query(
-            `insert into ika_threads (id, listing_id, owner_id, visitor_id) values ($1,$2,$3,$4)
-             on conflict (listing_id, visitor_id) do update set last_message_at = ika_threads.last_message_at
-             returning id, owner_id, visitor_id`,
-            [newId("th"), listing.id, listing.owner_id, userId],
-          );
-        t = { ...rows[0], title: listing.title };
-      }
-      await db.query("insert into ika_messages (id, thread_id, sender_id, body) values ($1,$2,$3,$4)", [newId("ms"), t.id, userId, text]);
-      const mine = t.owner_id === userId ? "owner_read_at" : "visitor_read_at";
-      await db.query(`update ika_threads set last_message_at = now(), ${mine} = now() where id = $1`, [t.id]);
+      await db.transaction(async (tx) => {
+        if (!t) {
+          const rows = listing.publicationId
+            ? await tx.query(
+              `insert into ika_threads (id, publication_id, owner_id, visitor_id) values ($1,$2,$3,$4)
+               on conflict (publication_id, visitor_id) where publication_id is not null do update set last_message_at = ika_threads.last_message_at
+               returning id, owner_id, visitor_id`,
+              [newId("th"), listing.publicationId, listing.owner_id, userId])
+            : await tx.query(
+              `insert into ika_threads (id, listing_id, owner_id, visitor_id) values ($1,$2,$3,$4)
+               on conflict (listing_id, visitor_id) do update set last_message_at = ika_threads.last_message_at
+               returning id, owner_id, visitor_id`,
+              [newId("th"), listing.id, listing.owner_id, userId],
+            );
+          t = { ...rows[0], title: listing.title };
+        }
+        await tx.query("insert into ika_messages (id, thread_id, sender_id, body) values ($1,$2,$3,$4)", [newId("ms"), t.id, userId, text]);
+        const mine = t.owner_id === userId ? "owner_read_at" : "visitor_read_at";
+        await tx.query(`update ika_threads set last_message_at = now(), ${mine} = now() where id = $1`, [t.id]);
+      });
       const other = t.owner_id === userId ? t.visitor_id : t.owner_id;
-      await notify(other, { kind: "MESSAGE", title: `Nouveau message : ${t.title}`, body: text.slice(0, 120), link: `#/boite/${t.id}` });
+      // Le message est déjà enregistré : une panne de notification ne doit pas provoquer un renvoi du message par le client.
+      await notify(other, { kind: "MESSAGE", title: `Nouveau message : ${t.title}`, body: text.slice(0, 120), link: `#/boite/${t.id}` }).catch(() => undefined);
       return { threadId: t.id };
     },
 

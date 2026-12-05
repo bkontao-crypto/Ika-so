@@ -100,11 +100,11 @@ test("notifier: une erreur du réglage WhatsApp n'interrompt pas les autres cana
     whatsappOn: async () => { throw new Error("réglage indisponible"); },
   });
 
-  assert.deepEqual(await notifier.deliver("u-wa", { ...note, kind: "AGENCY_SUBSCRIPTION" }), {
-    email: true, sms: true, error: true,
+  assert.deepEqual(await notifier.deliver("u-wa", { ...note, kind: "PREMIUM" }), {
+    sms: true, error: true,
   });
-  assert.equal(emailAttempts, 1);
-  assert.equal(smsAttempts, 1);
+  assert.equal(emailAttempts, 0, "la décision Premium n'utilise pas l'e-mail");
+  assert.equal(smsAttempts, 1, "la panne WhatsApp ne doit pas interrompre le SMS");
 });
 
 test("notifier: les journaux d'échec ne révèlent ni numéro, ni e-mail, ni contenu privé", async () => {
@@ -139,4 +139,17 @@ test("notifier: une panne du logger ne bloque pas les autres canaux", async () =
 
   assert.deepEqual(await notifier.deliver("u-logger", note), { sms: true, error: true });
   assert.equal(smsAttempts, 1);
+});
+
+test("notifier: les liens internes absolus vers l'Owner Center sont conservés", async () => {
+  let delivered;
+  const notifier = createNotifier({
+    db: makeDb({ ...row, sms_enabled: false }),
+    config: { publicUrl: "https://ika.test/" },
+    now: fixedNow,
+    sendEmail: async (message) => { delivered = message; },
+  });
+  await notifier.deliver("u-owner-desk", { kind: "MESSAGE", title: "Nouveau message", body: "Privé", link: "/owner#/contacts-centralises" });
+  assert.match(delivered.text, /https:\/\/ika\.test\/owner#\/contacts-centralises/);
+  assert.doesNotMatch(delivered.text, /Privé/);
 });
