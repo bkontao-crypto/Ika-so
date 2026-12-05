@@ -241,10 +241,29 @@ export async function accountSettings(refresh = () => {}, { embedded = false } =
       } })) : null) : null,
     prefs && (prefs.emailAvailable || prefs.smsAvailable || prefs.whatsappAvailable) ? h("article", { class: "card pad stack" },
       h("h2", null, "Alertes hors du site"),
-      h("p", { class: "small muted" }, "Désactivées par défaut. Vous pouvez les activer ou les couper à tout moment. Aucun message privé n'est jamais recopié dans un e-mail ou un SMS : seulement « vous avez un nouveau message »."),
-      prefs.emailAvailable ? h("label", { class: "row" }, h("input", { type: "checkbox", checked: prefs.email, onChange: (e) => savePrefs({ email: e.target.checked, sms: prefs.sms, whatsapp: prefs.whatsapp }) }), h("span", null, "Me prévenir par e-mail")) : null,
-      prefs.smsAvailable ? h("label", { class: "row" }, h("input", { type: "checkbox", checked: prefs.sms, disabled: !m.phoneVerified, onChange: (e) => savePrefs({ email: prefs.email, sms: e.target.checked, whatsapp: prefs.whatsapp }) }), h("span", null, m.phoneVerified ? "Me prévenir par SMS (messages et visites, 5 par jour au plus)" : "Me prévenir par SMS (vérifiez d'abord votre numéro)")) : null,
-      prefs.whatsappAvailable ? h("label", { class: "row" }, h("input", { type: "checkbox", checked: prefs.whatsapp, disabled: !m.phoneVerified, onChange: (e) => savePrefs({ email: prefs.email, sms: prefs.sms, whatsapp: e.target.checked }) }), h("span", null, m.phoneVerified ? "Me prévenir par WhatsApp (seulement la décision sur mon dossier Premium)" : "Me prévenir par WhatsApp (vérifiez d'abord votre numéro)")) : null) : null,
+      h("p", { class: "small muted" }, "Les alertes externes sont facturées à l'envoi réussi. Les notifications dans l'application et les alertes de sécurité essentielles restent gratuites."),
+      prefs.wallet ? h("div", { class: "card pad stack" },
+        h("strong", null, "Portefeuille de notifications"),
+        h("p", { class: "title" }, Number(prefs.wallet.availableXof || 0).toLocaleString("fr-FR") + " FCFA disponibles"),
+        h("p", { class: "small muted" }, (prefs.wallet.prices || []).map((p) => p.channel.toUpperCase() + " : " + (p.enabled ? Number(p.priceXof).toLocaleString("fr-FR") + " FCFA / envoi" : "indisponible")).join(" · ")),
+        (prefs.wallet.history || []).length ? h("ul", { class: "small muted" }, prefs.wallet.history.slice(0, 5).map((entry) => h("li", null, entry.description + " — " + (entry.amountXof > 0 ? "+" : "") + Number(entry.amountXof).toLocaleString("fr-FR") + " FCFA"))) : null,
+        h("form", { class: "row wrap", onSubmit: async (e) => {
+          e.preventDefault();
+          const amountXof = Number(new FormData(e.target).get("amountXof"));
+          try {
+            const out = await api("/notification-wallet/checkout", { method: "POST", body: { amountXof } });
+            if (out.paymentUrl) window.location.assign(out.paymentUrl);
+            else if (out.instructions) toast(typeof out.instructions === "string" ? out.instructions : JSON.stringify(out.instructions));
+            else toast("Paiement en attente. Vous pouvez le retrouver dans vos paiements.");
+          } catch (error) { fail(error); }
+        }},
+          h("input", { type: "number", name: "amountXof", min: 500, max: 1000000, step: 100, required: true, placeholder: "Montant en FCFA" }),
+          h("button", { class: "btn btn-small", type: "submit" }, "Recharger le portefeuille")
+        )
+      ) : null,
+      prefs.emailAvailable ? h("label", { class: "row" }, h("input", { type: "checkbox", checked: prefs.email, disabled: !prefs.email && !(prefs.wallet?.prices || []).some((p) => p.channel === "email" && p.enabled && prefs.wallet.availableXof >= p.priceXof), onChange: (e) => savePrefs({ email: e.target.checked, sms: prefs.sms, whatsapp: prefs.whatsapp }) }), h("span", null, "Me prévenir par e-mail (tarif par envoi affiché ci-dessus)")) : null,
+      prefs.smsAvailable ? h("label", { class: "row" }, h("input", { type: "checkbox", checked: prefs.sms, disabled: !prefs.sms && (!m.phoneVerified || !(prefs.wallet?.prices || []).some((p) => p.channel === "sms" && p.enabled && prefs.wallet.availableXof >= p.priceXof)), onChange: (e) => savePrefs({ email: prefs.email, sms: e.target.checked, whatsapp: prefs.whatsapp }) }), h("span", null, m.phoneVerified ? "Me prévenir par SMS (messages et visites, 5 par jour au plus)" : "Me prévenir par SMS (vérifiez d'abord votre numéro)")) : null,
+      prefs.whatsappAvailable ? h("label", { class: "row" }, h("input", { type: "checkbox", checked: prefs.whatsapp, disabled: !prefs.whatsapp && (!m.phoneVerified || !(prefs.wallet?.prices || []).some((p) => p.channel === "whatsapp" && p.enabled && prefs.wallet.availableXof >= p.priceXof)), onChange: (e) => savePrefs({ email: prefs.email, sms: prefs.sms, whatsapp: e.target.checked }) }), h("span", null, m.phoneVerified ? "Me prévenir par WhatsApp (seulement la décision sur mon dossier Premium)" : "Me prévenir par WhatsApp (vérifiez d'abord votre numéro)")) : null) : null,
     stats ? h("article", { class: "card pad stack" },
       h("h2", null, "Statistiques d'usage"),
       h("p", { class: "small muted" }, "Facultatif. " + brand() + " peut compter certaines actions (annonces vues, favoris, contacts) pour s'améliorer. Ni votre adresse IP, ni vos messages, ni votre numéro ne sont enregistrés. Refuser ne change rien à votre usage ; si vous refusez, vos actions restent comptées sans votre nom."),
