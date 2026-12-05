@@ -1,6 +1,5 @@
 # Carte de relais — IKA SÔ
 
-fix/task-025-pin-restore-endpoint-2026-12-04
 ## Mission active — TASK-025 (04/12/2026)
 - PR #147 fusionnée par le propriétaire : garde DNS/IP/port anti-production et isolation des identifiants PostgreSQL.
 - PR #148 brouillon, CI #3282/#3283 réussies : réservation newsletter libérée si la lecture des abonnés échoue.
