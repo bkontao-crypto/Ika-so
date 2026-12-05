@@ -8,7 +8,7 @@
 - Correctifs poussés : transactions messagerie ; garde anti-course boîte centrale ; `no-store` des lectures personnelles ; 503 Meta si la persistance échoue ; liens internes notifier.
 - Correctif métier complémentaire : WhatsApp est réservé à `PREMIUM` final ; `AGENCY_SUBSCRIPTION` ne déclenche plus WhatsApp.
 - Tests ajoutés/étendus : `messaging-atomic`, `contact-central-desk`, `notifier-retry`, `p0-security-http`, `whatsapp-inbox-db`.
-- CI verte sur le HEAD précédent (1005/1005 tests). Correctif WhatsApp Premium-only poussé après ce contrôle ; CI finale en attente. PR en brouillon, non fusionnée.
+- CI PR #188 verte sur le HEAD code `ee6dd671e8836a3cee8b165828012c7688d7f214` : 1005/1005 tests, 0 échec, 0 ignoré ; `npm ci` et `stamp-sw:check` réussis. Le commit `eb35faab551c0c59b72e5e44248f793b98774a86` est documentaire seulement. PR en brouillon, non fusionnée.
 - Exclusions : aucune migration, aucun changement production/Neon/Render, aucun secret, aucune fusion, aucun déploiement, aucune purge ou modification de rétention.
 - Décision maintenue : MODERATOR refusé pour les pièces d'identité des demandes annonceur ; ADMIN/SUPERADMIN selon module `agencies` et permissions ; documents AGENCE avec `trust.agency_badge`.
 - Limites ouvertes : outbox durable et quotas multi-instance pour canaux externes ; médias/vocaux/groupes et autres capacités de messagerie de l'ordonnance ; politique de conservation WhatsApp à cadrer légalement.
