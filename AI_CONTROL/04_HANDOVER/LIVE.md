@@ -77,7 +77,7 @@
 - PR #177 Newsletter : succès, 944 tests réussis, 0 échec.
 - PR #178 Notifications/portefeuille : succès.
 - PR #179 Plafond des délégations Premium : succès.
-- PR #176 documentation : CI réussie (dernier HEAD vérifié avant cette mise à jour). PR #181 : CI en cours.
+- PR #176 documentation : CI réussie sur le HEAD précédant les dernières mises à jour documentaires ; nouveau contrôle en cours. PR #181 : CI réussie, 959 tests réussis, 0 échec. PR #169 : correction du cache SW, CI relancée.
 
 
 ## Autres branches historiques — clôture de l'audit (05/12/2026)
