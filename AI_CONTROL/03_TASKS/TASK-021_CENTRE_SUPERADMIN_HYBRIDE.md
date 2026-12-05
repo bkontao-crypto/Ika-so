@@ -586,3 +586,9 @@ Branche `feat/task-021-centre-superadmin`. Aucun SQL/migration, secret, paramèt
 - PR #171 : les deux exécutions GitHub Actions sont terminées avec succès ; chacune rapporte 931 tests, 931 réussis, 0 échec, 0 ignoré. La correction du lien est donc validée par CI, mais la PR reste en brouillon et non fusionnée.
 - PR #172 : deux jobs GitHub Actions sont encore `in_progress` au dernier contrôle (run #47457924040 et #47457910963). Aucun résultat de test final ne peut encore être annoncé.
 - Les deux PR restent ouvertes en brouillon ; aucune fusion effectuée.
+
+## 26. Correction CI du test de reprise — 2026-12-05
+- Les deux jobs CI du commit initial de PR #172 ont échoué uniquement au nouveau test 86 : assertion erronée sur `notifications[0][2]`, qui correspond au titre SQL et non au type `SEARCH_DIGEST` (littéral dans la requête). Les deux exécutions : 931 réussites / 1 échec sur 932 tests.
+- Assertion corrigée : vérification du titre généré et du littéral `SEARCH_DIGEST` dans la requête d'insertion.
+- Nouveau commit : `0747ae3345a7ab589e76fcb747c8fba0b2a032e3`. Résultat CI du nouveau commit en attente ; ne pas considérer le test validé avant deux jobs verts.
+- PR #172 demeure en brouillon et non fusionnée. Le scénario reste simulé ; une intégration PostgreSQL avec données en attente est toujours requise.
