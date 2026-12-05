@@ -1,4 +1,3 @@
-audit/task-025-internal-audit-logs-2026-12-04
 # Mise à jour du 4 décembre 2026 — TASK-025 / audit des branches internes et journaux
 
 - Rapport détaillé : `AI_CONTROL/08_REPORTS/2026-12-04_AUDIT_BRANCHES_INTERNES_JOURNAUX.md`.
@@ -22,7 +21,6 @@ audit/task-025-internal-audit-logs-2026-12-04
 - Audit de stats.sendNewsletter : si la lecture des abonnés consentants échouait après la réservation sent_at, aucun e-mail ne partait mais la réservation n'était pas libérée. La newsletter restait alors bloquée.
 - Correctif sur PR #148 : libération de la réservation en cas d'échec de lecture, message non sensible, conservation de l'erreur initiale si la libération échoue. Tests ajoutés dans test/newsletter-send.test.js.
 - CI PR #148 en attente de contrôle ; aucun envoi réel, aucune migration, aucun accès Render/Neon/production, aucun déploiement ni fusion par l'agent.
-main
 
 # Suivi principal IKA SÔ
 
