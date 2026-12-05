@@ -45,10 +45,10 @@ La directive impériale fournie dans le projet a été relue. Elle impose l'exé
 - Tests unitaires de signatures/taille, quota, non-membre, blocage, accès modération/audit et test d'existence de la table après migration.
 
 ### À valider / restant
-- CI #4249 déclenchée sur le dernier commit de test ; état en cours au dernier contrôle, aucune réussite présumée.
-- Tests PostgreSQL dédiés à la migration, au quota concurrent et au rollback sur base jetable.
+- CI #4285 : PASS (installation, contrôle du service worker, tests complets, syntaxe UI Owner Control, contrôles PostgreSQL du schéma et test du garde rollback). CI #4292 en cours après les derniers durcissements MIME et rate limits.
+- Test PostgreSQL dédié : colonne de rattachement nullable pour purge, FK ON DELETE SET NULL et contrainte MIME audio vérifiés ; garde de rollback vérifiée. Test de concurrence du quota sur une base jetable reste à compléter.
 - Interface web/mobile d'envoi, affichage, téléchargement et signalement non raccordée à ce stade.
 - Antivirus non intégré : la spécification C-4 note qu'il n'est pas prévu dans l'architecture actuelle et demande de réexaminer le risque avant ouverture publique.
 - Les liens temporaires ne sont pas séparés du contrôle de session : chaque lecture est protégée par la session et l'appartenance au fil.
-- Quota 10 fichiers / 10 Mo par jour : proposition provisoire, à confirmer avant activation.
+- Quota 10 fichiers / 10 Mo par jour UTC, 10 uploads/heure, 120 téléchargements/heure membre, 60 téléchargements/heure staff et 10 signalements/heure : valeurs proposées/provisoires, à confirmer avant activation.
 - Aucune migration exécutée sur une base réelle ; aucun merge, déploiement ou changement Neon/Render/production.
