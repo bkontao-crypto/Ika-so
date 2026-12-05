@@ -59,3 +59,13 @@
 - PR #178 : fusion des lots notifications #163/#164 ; portefeuille prépayé et isolation e-mail/SMS/WhatsApp dans une seule branche.
 - Anciennes PR #160 à #164 fermées comme versions remplacées ; branches historiques conservées.
 - CI #177 et #178 à contrôler sur leurs HEAD réconciliés. Aucune fusion dans main, aucun paiement ni envoi externe réel, aucun déploiement.
+
+
+## Branches orphelines — état au 05/12/2026
+- #179 reprend le plafond Premium des délégations avec migration 124 ; CI réussie.
+- Boutons Appeler/WhatsApp : le correctif est déjà dans main ; branche historique redondante.
+- TASK-011 répartition : migration 108 entre en collision avec la migration 108 existante de main ; ancien suivi indique tests non exécutés. À réauditer avant reprise.
+- Règles Premium : branche ancienne à risque financier (webhook/remboursement/exception téléphone), chevauche le lot wallet #178 ; revue dédiée requise.
+- Deux Superadmin : ancien comptage dépassé par les emplacements `superadmin_slot`.
+- Trois branches de documentation anciennes et deux branches WhatsApp identiques conservées ; 37 branches déjà intégrées conservées comme candidates au nettoyage.
+- Aucune suppression de branche ; aucune fusion dans main ; aucun déploiement.
