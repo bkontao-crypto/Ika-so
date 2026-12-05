@@ -33,3 +33,15 @@
 
 /* Message « fonction désactivée » à la place de la zone de saisie */
 .chat > .module-notice, .bx-chat > .module-notice { margin: 0; padding: 12px 16px; text-align: center; }
+
+
+/* TASK-031 — pièces jointes privées de la messagerie */
+.chat-attachments{display:grid;gap:6px;margin-top:8px;min-width:0}
+.chat-attachment{display:flex;flex-wrap:wrap;align-items:center;gap:8px;min-width:0;padding:8px 10px;border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink);font-size:.82rem}
+.chat-attachment>a{display:inline-flex;align-items:center;gap:7px;min-width:0;overflow-wrap:anywhere;text-decoration:none;font-weight:700}
+.chat-attachment>a:hover{text-decoration:underline}
+.chat-attachment-size{font-size:.72rem;color:var(--muted)}
+.chat-attachment-report{margin-left:auto;border:0;background:transparent;color:var(--muted);font-size:.72rem;text-decoration:underline}
+.chat-attachment-report:hover{color:var(--danger)}
+.chat-composer .chat-send.is-attach{background:var(--card);color:var(--muted);border:1px solid var(--line)}
+.bx-form .bx-send.is-attach{width:44px;justify-content:center;padding:0;background:var(--card);color:var(--muted);border:1px solid var(--line);box-shadow:none}
