@@ -42,7 +42,7 @@ test("Premium : 10 invitations maximum, refus libère une place et comptes non P
 
     const links = await db.query("select id, target_id from ika_team_links where requester_id = $1 order by created_at", [premium]);
     assert.equal((await reviews.respondTeamRequest(links[0].target_id, links[0].id, true)).status, "ACCEPTED");
-    assert.equal((await outcome(reviews.sendTeamRequest(premium, targets[10])).ok), false);
+    assert.equal((await outcome(reviews.sendTeamRequest(premium, targets[10]))).ok, false, "une invitation acceptée reste comptée");
     assert.equal((await reviews.respondTeamRequest(links[1].target_id, links[1].id, false)).status, "DECLINED");
     assert.equal((await reviews.sendTeamRequest(premium, targets[10])).status, "PENDING");
 
