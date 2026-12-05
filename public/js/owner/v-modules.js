@@ -283,6 +283,36 @@ export const trustView = (ctx) => page(ctx, {
   },
 });
 
+export const chatAttachmentsView = (ctx) => page(ctx, {
+  eyebrow: "MODÉRATION", title: "Pièces jointes signalées",
+  desc: "Examen réservé aux fichiers signalés. Chaque lecture est auditée ; le retrait purge le contenu binaire.",
+  load: () => api("/staff/chat-attachments"),
+  build(rows, reload) {
+    const items = rows ?? [];
+    const bytes = items.reduce((sum, r) => sum + Number(r.file_size || 0), 0);
+    const listing = items.length ? table([
+      { label: "Fichier", render: (r) => h("div", { class: "item" }, h("b", null, r.file_name), h("small", null, r.mime_type + " · " + nf(Math.round(Number(r.file_size || 0) / 1024)) + " Ko")) },
+      { label: "Motif du signalement", render: (r) => h("span", { class: "small" }, r.report_reason || "Sans précision") },
+      { label: "Conversation", render: (r) => h("small", null, String(r.thread_id).slice(0, 12)) },
+      { label: "Date", render: (r) => dateTime(r.reported_at) },
+      { label: "Décision", render: (r) => h("div", { class: "row" },
+        h("a", { class: "btn sm", href: `/api/staff/chat-attachments/${encodeURIComponent(r.id)}/file`, download: r.file_name || "piece-jointe" }, ico("download"), "Examiner"),
+        h("button", { class: "btn sm", type: "button", onClick: async () => {
+          const v = await formDialog("Classer le signalement sans suite", [{ name: "reason", label: "Justification obligatoire", type: "textarea", required: true, max: 300 }], { submit: "Conserver le fichier" });
+          if (v) act(() => api(`/staff/chat-attachments/${encodeURIComponent(r.id)}/dismiss`, { method: "POST", body: { reason: v.reason } }), "Signalement classé sans suite ; fichier conservé.", reload);
+        } }, "Conserver"),
+        h("button", { class: "btn danger sm", type: "button", onClick: async () => {
+          const v = await formDialog("Retirer définitivement la pièce jointe", [{ name: "reason", label: "Motif obligatoire du retrait", type: "textarea", required: true, max: 300 }], { submit: "Retirer le fichier", intro: "Le fichier sera supprimé de la base ; sa trace de modération sera conservée." });
+          if (v) act(() => api(`/staff/chat-attachments/${encodeURIComponent(r.id)}/remove`, { method: "POST", body: { reason: v.reason } }), "Fichier retiré et contenu binaire purgé.", reload);
+        } }, "Retirer")) },
+    ], items, { emptyText: "Aucune pièce jointe signalée." }) : empty("Aucune pièce jointe signalée.", "check");
+    return [
+      minis(mini("Signalements en attente", nf(items.length)), mini("Volume en attente", nf(Math.round(bytes / 1024)) + " Ko")),
+      panel("File de modération des pièces jointes", "Téléchargez le fichier pour l'examiner. Vous pouvez le conserver en classant le signalement sans suite, ou le retirer avec un motif.", listing),
+    ];
+  },
+});
+
 export const complaintsView = (ctx) => page(ctx, {
   eyebrow: "PILOTAGE", title: "Signalements & réclamations", desc: "Statuts : ouverte → en cours → résolue → close. Prioritaire = ouverte depuis plus de 72 h.",
   load: () => api("/staff/owner/complaints"),
