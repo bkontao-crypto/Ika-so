@@ -2430,6 +2430,20 @@ Branche : `feat/owner-center-unifie` (depuis `main` 9d85141). Non fusionnée. D�
 - Aucune branche historique supprimée ; l'historique reste récupérable.
 
 
+## Mise à jour du 5 décembre 2026 — TASK-028 / pièces privées, exports, notifications et sanctions
+- Branche dédiée : `audit/task-028-docs-exports-notifications-sanctions-2026-12-05`.
+- Confidentialité : ajout de `Cache-Control: no-store` sur la file de confiance, la lecture des justificatifs fonciers, la liste des demandes annonceur et trois exports Owner (rapport PDF, annonces CSV, export synthèse CSV). La lecture des pièces jointes de demande annonceur avait déjà no-store.
+- Accès pièces : contrôles de module/permission et journalisation confirmés dans les services ; documents d'agence exigent aussi `trust.agency_badge`.
+- Exports : droits de module et permissions de service présents ; exports d'activité/utilisateurs/journal déjà limités et no-store.
+- Notifications : broadcast et envoi newsletter exigent `owner.stats` (SUPERADMIN non délégable) ; broadcast transactionnel et journalisé ; newsletter aux seuls abonnés consentants.
+- Sanctions : contrôle du rang, interdiction de sanctionner un rang égal/supérieur, bannissement ADMIN uniquement, durée maximale de 10 ans, effets compte/annonces/sessions et audit dans la même transaction. Tests unitaires service ajoutés.
+- Rapport : `AI_CONTROL/08_REPORTS/2026-12-05_TASK-028_PIECES_EXPORTS_NOTIFICATIONS_SANCTIONS.md`. Fiche : `AI_CONTROL/03_TASKS/TASK-028_PIECES_EXPORTS_NOTIFICATIONS_SANCTIONS.md`.
+- CI TASK-028 à contrôler avant validation. CI PR #185 confirmée réussie. Aucun changement main, aucune fusion, aucun déploiement, aucune migration réelle, aucune purge ni modification des justificatifs.
+
+- Précision notifications : `engagement.notifications(userId)` filtre par `user_id = $1`; `markRead` cible également le compte connecté, même lors du marquage global. La confidentialité des notifications individuelles est donc cloisonnée par compte dans le service.
+
+- **Décision du propriétaire (05/12/2026) — pièces d'identité des demandes annonceur :** restriction actuelle conservée. Les MODERATOR n'ont pas accès ; ADMIN/SUPERADMIN doivent disposer du module `agencies` et des permissions de service requises ; les pièces d'un dossier `AGENCE` exigent aussi `trust.agency_badge`. Tests HTTP TASK-028 prévus pour verrouiller cette règle. Aucun élargissement d'accès.
+
 ## Mise à jour du 5 décembre 2026 — TASK-027 / contre-audit des contrôles d'accès staff
 - Branche dédiée : `audit/task-027-access-http-matrix-2026-12-05`, créée depuis `main` au commit `d70c88f3840580a8ee91d394ee5662e6704e6817`.
 - Contre-vérification : protections SUPERADMIN sans slot, dernier titulaire, MFA fail-closed, droits financiers non délégables et seuils Premium/Badge Étoile présents dans le code `main` et couverts par tests ciblés. Les états réels Render/Neon et les migrations de production ne sont pas vérifiés.
