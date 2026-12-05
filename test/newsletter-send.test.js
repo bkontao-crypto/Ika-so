@@ -16,7 +16,7 @@ test("newsletter: libère la réservation si la lecture des abonnés échoue ava
       if (/update ika_newsletters set sent_at = now\(\)/i.test(sql)) {
         return [{ id: "nl_test", subject: "Actualités", content: "Bonjour" }];
       }
-      if (/select u\.email from ika_newsletter_optin/i.test(sql)) throw original;
+      if (/select u\.id as user_id, u\.email from ika_newsletter_optin/i.test(sql)) throw original;
       if (/update ika_newsletters set sent_at = null/i.test(sql)) return [];
       throw new Error("Unexpected SQL: " + sql);
     },
@@ -34,7 +34,7 @@ test("newsletter: libère la réservation si la lecture des abonnés échoue ava
   const release = calls.find((call) => /update ika_newsletters set sent_at = null/i.test(call.sql));
   assert.ok(release, "la réservation doit être libérée");
   assert.equal(release.params[0], "nl_test");
-  assert.match(release.params[1], /Lecture des abonnés impossible/);
+  assert.match(release.params[1], /Impossible de charger les abonnés consentants/);
 });
 
 test("newsletter: conserve l'erreur de lecture si la libération de la réservation échoue", async () => {
@@ -44,7 +44,7 @@ test("newsletter: conserve l'erreur de lecture si la libération de la réservat
       if (/update ika_newsletters set sent_at = now\(\)/i.test(sql)) {
         return [{ id: "nl_test", subject: "Actualités", content: "Bonjour" }];
       }
-      if (/select u\.email from ika_newsletter_optin/i.test(sql)) throw original;
+      if (/select u\.id as user_id, u\.email from ika_newsletter_optin/i.test(sql)) throw original;
       if (/update ika_newsletters set sent_at = null/i.test(sql)) throw new Error("release failed");
       throw new Error("Unexpected SQL: " + sql);
     },
