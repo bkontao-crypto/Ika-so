@@ -64,8 +64,8 @@
 ## Branches orphelines — état au 05/12/2026
 - #179 reprend le plafond Premium des délégations avec migration 124 ; CI réussie.
 - Boutons Appeler/WhatsApp : le correctif est déjà dans main ; branche historique redondante.
-- TASK-011 répartition : migration 108 entre en collision avec la migration 108 existante de main ; ancien suivi indique tests non exécutés. À réauditer avant reprise.
-- Règles Premium : branche ancienne à risque financier (webhook/remboursement/exception téléphone), chevauche le lot wallet #178 ; revue dédiée requise.
+- TASK-011 : déjà entièrement intégré dans main (étapes 1 à 4, migrations 107/108, service, journal, routes, écran et tests). L'ancienne branche de service est redondante et sa migration 108 ne doit pas être reprise.
+- Règles Premium : reprise sélective depuis main dans PR #181 ; rapprochement transactionnel du remboursement à l'étape 2, exception téléphone cohérente, contrôle CinetPay et échappement du reçu. CI en cours.
 - Deux Superadmin : ancien comptage dépassé par les emplacements `superadmin_slot`.
 - Trois branches de documentation anciennes et deux branches WhatsApp identiques conservées ; 37 branches déjà intégrées conservées comme candidates au nettoyage.
 - Aucune suppression de branche ; aucune fusion dans main ; aucun déploiement.
