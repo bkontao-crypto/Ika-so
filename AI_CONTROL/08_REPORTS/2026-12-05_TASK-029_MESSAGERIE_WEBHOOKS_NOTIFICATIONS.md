@@ -57,6 +57,7 @@ La messagerie applicative examinée stocke principalement du texte (1000 caract�
 - Les notifications internes sont rattachées à `user_id`; lecture et marquage comme lu sont filtrés par l'identifiant du compte connecté.
 - Les alertes de recherche ciblent les comptes dont les recherches correspondent ; le mode quotidien utilise une file transactionnelle, un verrou advisory et une notification groupée.
 - Les notifications e-mail/SMS/WhatsApp hors site nécessitent le fournisseur configuré et le consentement individuel ; SMS exige un numéro confirmé et un canal SMS.
+- Aucun fournisseur Web Push n'est branché dans le démarrage serveur audité : les canaux externes injectés sont e-mail, SMS et WhatsApp. Le push reste à concevoir/autoriser séparément.
 - Le texte d'un message privé et les numéros ne sont pas transmis dans les e-mails/SMS : le message externe reste générique. Les erreurs fournisseur sont journalisées sans données personnelles.
 - **Règle WhatsApp rétablie :** le code permettait aussi l'envoi pour `AGENCY_SUBSCRIPTION`, alors que la décision propriétaire enregistrée dans `Important/SUIVI.md` (21/11 et 05/12) limite WhatsApp à la décision finale Premium. L'autorisation est maintenant strictement `PREMIUM` et le template agence n'est plus sélectionné par le canal notifier. Le test couvre explicitement le refus `AGENCY_SUBSCRIPTION`.
 - Le portefeuille prépayé réserve les coûts et ne débite qu'après confirmation de l'envoi.
