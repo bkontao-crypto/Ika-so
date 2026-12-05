@@ -1,3 +1,13 @@
+# Mise à jour de session — 05/12/2026 — TASK-025 / reprise du lot 5
+
+- PR #150 fusionnée par le propriétaire le 05/12/2026 à 16:05:26 UTC, HEAD `51ac78f63fa2540c9ece9875e54f5b46d42a416e` ; les deux contrôles `test` de ce HEAD ont réussi (nombre de tests non relevé ici). Elle remplace les mentions « CI #150 en cours » plus bas.
+- PR #151 (revue des gardes de services, lot 5) : conflit de fusion avec `main` sur `CURRENT_TASK.md` et `Important/SUIVI.md`. Contenu repris sur la branche `audit/task-025-services-batch-5-reprise-2026-12-05`, issue de `main`. Brouillon, non fusionnée ; la fermeture de #151 revient au propriétaire.
+- Revue statique des gardes de 18 services (lots 5 et 6) : `activations`, `monetization`, `agency-subscriptions`, `orders`, `referral`, `referral-journal`, `owner-center`, `stats`, `geo`, `reviews`, `alerts`, `site-header`, `home-forms`, `homepage-settings`, `owner-delegations`, `permission-grants`, `rule-exceptions` et `places`. Aucune absence de garde staff confirmée dans les méthodes d'administration examinées ; revue non exhaustive (gardes d'entrée uniquement). Détails et limites dans `docs/etape-0/MATRICE_ROUTES_STAFF_DELEGUEES_2026-12-02.md`.
+- Reste ouvert : revue des 96 déclarations à garde déléguée, tests HTTP positifs/négatifs par rôle des 216 endpoints runtime, réessais et quotas de `server/lib/notifier.js`.
+- Aucun accès Render/Neon/production, aucun secret, aucune sauvegarde/restauration réelle, aucune migration ni déploiement. Aucune fusion effectuée par l'agent.
+
+---
+
 # Tâche en cours — TASK-025 / audit des contrôles staff, sauvegardes et notifications
 
 - Agent : ChatGPT, session du 4 décembre 2026.
