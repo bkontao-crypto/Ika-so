@@ -15,4 +15,17 @@
 - Toute modification documentaire ou code doit préserver les fichiers existants, être ciblée, vérifiée et consignée dans `Dossier_Suivi` ainsi que les documents de suivi AI_CONTROL concernés.
 - Rappel de la Directive impériale : autonomie d'exécution, analyse préalable du projet, pas de questions répétitives, résolution réelle, tests avant toute déclaration de réussite, protection des données et systèmes de production, compte rendu court avec statut/travail/vérifications/points restants. Source : `directive_imperiale_agent_ia.md` fourni dans le projet.
 - Interdictions : aucune fusion, aucun déploiement, aucun accès ou changement de production/Neon/Render, aucune migration appliquée, aucune purge, aucun appel fournisseur réel.
-- Statut initial : CADRAGE ENREGISTRÉ — développement et tests TASK-031 à poursuivre sur cette branche.
+## État d'avancement — 05/12/2026 (tranche backend)
+- Code ajouté sur la branche : validation de signatures réelles pour JPEG, PNG, WebP, PDF et audio MPEG/OGG/WebM/MP4 ; refus des faux MIME ; plafond strict de 2 Mo.
+- Migration additive préparée : `migrations/134_chat_attachments.sql`. Elle étend la liste MIME de `stored_files` et crée `ika_message_attachments`, sans déplacer ni supprimer les conversations ou fichiers existants.
+- Rollback préparé : `scripts/rollback/134_chat_attachments_down.sql`. Il refuse le retour arrière si des pièces jointes ou fichiers audio existent.
+- Messagerie backend : téléversement transactionnel, liaison au message, quota provisoire de 10 fichiers et 10 Mo par compte et par jour (UTC), verrou transactionnel par utilisateur ; notification après commit seulement.
+- Accès privé : téléchargement par route authentifiée et membre du fil uniquement ; blocage entre membres appliqué ; réponse `no-store`, `nosniff`, pièce jointe forcée au téléchargement. La route publique `/api/media/:id` n'est pas utilisée.
+- Modération : signalement par l'autre membre ; lecture staff réservée aux pièces signalées et permission `moderation.review`, chaque lecture auditée ; retrait réservé aux fichiers signalés, motif obligatoire.
+- Droits et rétention : export des métadonnées des pièces jointes ; suppression des liens et fichiers du compte dans le flux de suppression ; le nettoyage manuel des fichiers orphelins reconnaît désormais les références de messagerie.
+- Tests ajoutés : signatures MIME/taille, quota, non-membre, blocage, accès staff aux seuls fichiers signalés et audit. Le test PostgreSQL vérifie l'existence de la nouvelle table après migration.
+- Limites encore ouvertes : interface navigateur/mobile d'envoi et d'affichage non raccordée ; test d'intégration PostgreSQL de TASK-031 en attente de la CI ; antivirus non intégré (la spécification C-4 indique qu'il n'est pas prévu dans l'architecture actuelle et demande de réexaminer le risque avant ouverture publique) ; aucun lien temporaire distinct n'est implémenté, l'accès reste protégé par session à chaque requête.
+- Quota 10 fichiers / 10 Mo par jour : valeur provisoire proposée pour limiter le stockage ; la spécification initiale laisse le seuil à fixer. À confirmer avant activation commerciale.
+- CI GitHub Actions #4249 sur le HEAD de cette tranche : en cours au dernier contrôle ; aucun résultat positif n'est présumé.
+- Aucune migration exécutée sur Neon, aucun merge, aucun déploiement et aucune modification Render/production.
+- Statut : BACKEND IMPLÉMENTÉ SUR BRANCHE — validation CI et intégration UI restantes.
