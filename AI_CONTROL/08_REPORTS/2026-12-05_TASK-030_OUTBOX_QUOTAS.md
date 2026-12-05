@@ -1,0 +1,35 @@
+# Rapport TASK-030 — Outbox durable et quotas externes
+
+Date : 05/12/2026  
+Branche : `feature/task-030-notification-outbox-quotas-2026-12-05`  
+Base : `main` `0a466c4a537f3f500950694b9c4bcd63505cf977`
+
+## Résumé
+
+TASK-029 est désormais intégrée à main (PR #188 fusionnée par le propriétaire). TASK-030 ajoute une file externe persistante, un worker réentrant et des quotas globaux en base. Les changements restent isolés sur la branche dédiée.
+
+## Architecture livrée dans le dépôt
+
+1. La création de la notification interne déclenche une insertion idempotente de trois tâches d'outbox indépendantes (EMAIL, SMS, WHATSAPP), une par canal.
+2. Le worker revendique les tâches avec `FOR UPDATE SKIP LOCKED`, un propriétaire de bail et une échéance. Les tâches abandonnées sont récupérables après expiration du bail.
+3. Chaque canal est livré séparément : le succès d'un canal ne fait pas recommencer un autre canal déjà envoyé.
+4. Les quotas sont conservés en base et partagés entre les instances : e-mail une fois par heure et par type/personne ; SMS cinq fois par jour/personne.
+5. Les erreurs relançables utilisent un backoff exponentiel, jusqu'à huit tentatives. Les tâches non éligibles sont SKIPPED ; les tentatives épuisées deviennent DEAD.
+
+## Protection métier et données
+
+- Corps des messages privés exclu du payload d'outbox.
+- Consentement, préférences et vérification du téléphone contrôlés à la livraison.
+- WhatsApp toujours limité à la décision finale Premium.
+- Aucun changement aux pièces d'identité, au Badge Étoile, aux règles de conservation ou à la rétention.
+- Migration 133 additive ; rollback refuse de supprimer des lignes d'outbox ou de quota.
+- Livraison au moins une fois, pas exactement une fois : une fenêtre de panne entre l'acceptation fournisseur et le marquage SENT peut produire un doublon. Les adaptateurs actuels ne partagent pas tous une fonction d'idempotence fournisseur.
+- Aucun nettoyage automatique des files et quotas : la rétention reste à définir séparément.
+
+## Vérifications
+
+CI non encore contrôlée sur le HEAD final à la rédaction de ce rapport. Les tests ajoutés sont :
+- `test/notification-outbox.test.js`
+- `test/notification-quota.test.js`
+
+Aucun appel réel fournisseur, aucune migration appliquée, aucun accès à une base de production, aucun déploiement ou fusion.
