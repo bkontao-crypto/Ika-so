@@ -572,3 +572,12 @@ Branche `feat/task-021-centre-superadmin`. Aucun SQL/migration, secret, paramèt
 ### Décision de recette
 - Intégration et tests automatisés : **RÉUSSIS**.
 - Recette complète TASK-021 : **NON TERMINÉE** tant que la recette navigateur, le scénario de reprise avec file réelle et les effets métier en coupure ne sont pas contrôlés.
+
+### Suite de la recette — 2026-12-05 (itération 2)
+- Relecture de `server/services/engagement.js` : verrou transactionnel PostgreSQL advisory ; contrôle du réglage global avant lecture de la file ; suppression des lignes prises et création de la notification interne dans la même transaction ; canaux externes appelés après validation de transaction.
+- Constat de couverture : l'ancien test de reprise utilisait une file vide et ne prouvait donc ni conservation d'un élément en attente ni livraison sans doublon.
+- Test complémentaire ajouté sur branche `test/task-021-alert-queue-resume-2026-12-05` : simule une ligne en attente, vérifie qu'elle reste présente OFF, est consommée et crée une notification ON, puis qu'un second passage ne crée pas de doublon.
+- PR #172 ouverte en brouillon. Au contrôle du 2026-12-05, aucun run CI ni statut de vérification n'est encore remonté pour son commit `521f83e202a6f01467d785388d94157c762982b8` ; résultat du test **non vérifié** tant que la CI n'a pas tourné.
+- Limite explicite : le nouveau test utilise un dépôt transactionnel simulé. Il renforce le scénario unitaire mais ne remplace pas le test d'intégration PostgreSQL avec données réelles en base de test.
+- PR #171 : correction de lien confirmée dans le diff ; CI/statuts toujours absents au dernier contrôle. PR #170 demeure brouillon non fusionnée.
+- Aucun accès navigateur disponible dans cette session ; recette visuelle mobile/ordinateur et fournisseurs externes restent non vérifiés.
