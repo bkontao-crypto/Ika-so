@@ -27,3 +27,11 @@
 - Aucun fournisseur externe réellement testé ; aucune migration ou donnée de production modifiée ; aucun déploiement confirmé. Ne pas déployer sans autorisation explicite.
 - Fiche complète : `AI_CONTROL/03_TASKS/TASK-021_CENTRE_SUPERADMIN_HYBRIDE.md`, §23. Backlog mis à jour.
 - Branche de cette passation documentaire : `handoff/task-021-relais-2026-12-05` (basée sur `main`, non fusionnée).
+
+
+## Recette ciblée — TASK-021 (05/12/2026)
+- PR #167 et commit de fusion confirmés ; run #47442444382 SUCCESS, 931 tests réussis, 0 échec/ignoré ; test d'intégration PostgreSQL du Centre exécuté (test 111).
+- Six familles, quatre commandes, onze contrôles lecture seule, garde Superadmin, historique et anti-double soumission vérifiés statiquement et/ou par CI.
+- Réserves : aucune recette navigateur mobile/ordinateur ; pas de test fournisseur externe ; pas de cycle réel de file d'alertes avec éléments en attente ; effets complets lecture/suppression/signalement pendant coupure non validés.
+- Anomalie du lien de fiche d'instruction vers l'ancienne branche corrigée sur PR brouillon distincte : `fix/task-021-instruction-link-2026-12-05`.
+- TASK-021 reste ouverte jusqu'à recette navigateur et scénario d'alertes réel en environnement de test. Aucun déploiement ni accès production.
