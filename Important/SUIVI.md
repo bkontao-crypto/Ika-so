@@ -1,8 +1,17 @@
+## Mise à jour du 4 décembre 2026 — TASK-025 / PR #150 et revue de services
+- PR #150 : correction du risque DNS rebinding/TOCTOU dans `restore-check.sh`, épinglage de `PGHOSTADDR` sur l'adresse vérifiée. Commit `a9fca086b9337ebe884632965f3b312a893562ac`. Workflows #3310 et #3311 réussis : `npm ci`, `stamp-sw:check`, 926 tests réussis, 0 échec, 0 ignoré. PR toujours en brouillon, non fusionnée.
+- PR #151 : revue documentaire initiale des gardes dans activations, monétisation, abonnements Agence, commandes, parrainage, journal financier, Owner Center et statistiques. Aucune absence de garde staff confirmée dans les méthodes d'administration examinées. Revue non exhaustive ; PR en brouillon.
+- Inventaire inchangé : 216 endpoints staff runtime / 215 déclarations statiques ; 119 gardes explicites / 96 contrôles délégués aux services. La revue complète des 96 déclarations et les tests HTTP par rôle restent à réaliser.
+- Aucun accès Render/Neon/production, aucun secret réel, aucune sauvegarde/restauration réelle, aucune migration, aucun déploiement. Fusion réservée au propriétaire.
+
+---
+
 ## Mise à jour du 4 décembre 2026 — TASK-025 / notifications et newsletters
 - PR #147 fusionnée par le propriétaire ; CI PR et post-fusion réussies sur le HEAD 12791f4edba1ea6bab208e3b6769743a5392facf.
 - Audit de stats.sendNewsletter : si la lecture des abonnés consentants échouait après la réservation sent_at, aucun e-mail ne partait mais la réservation n'était pas libérée. La newsletter restait alors bloquée.
 - Correctif sur PR #148 : libération de la réservation en cas d'échec de lecture, message non sensible, conservation de l'erreur initiale si la libération échoue. Tests ajoutés dans test/newsletter-send.test.js.
 - CI PR #148 en attente de contrôle ; aucun envoi réel, aucune migration, aucun accès Render/Neon/production, aucun déploiement ni fusion par l'agent.
+
 # Suivi principal IKA SÔ
 
 ## Mise à jour du 4 décembre 2026 — TASK-025 / sauvegardes, restauration et notifications
