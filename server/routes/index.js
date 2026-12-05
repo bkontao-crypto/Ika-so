@@ -1029,6 +1029,10 @@ router.get("/listings/:id", async (req, res) => {
     const staffId = await requireOwnerGate(req, "moderation");
     res.json(await engagement.removeAttachment(staffId, id(req), clean(req.body?.reason, 300)));
   });
+  router.post("/staff/chat-attachments/:id/dismiss", async (req, res) => {
+    const staffId = await requireOwnerGate(req, "moderation");
+    res.json(await engagement.dismissAttachment(staffId, id(req), clean(req.body?.reason, 300)));
+  });
   router.post("/me/threads/:id/block", async (req, res) => {
     const userId = requireUser(req);
     limiter.hit(`block:${userId}`, 30, 60 * 60_000);
