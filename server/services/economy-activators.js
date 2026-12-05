@@ -52,9 +52,11 @@ export function registerEconomyActivators({ orders, payments, agencySubscription
       }
       if (!product.durationDays) throw conflict("Ce produit de mise en avant n'a pas de durée.");
       if (target?.type !== "listing" || !target.id) throw badRequest("Choisissez l'annonce à mettre en avant.");
-      const [l] = await q.query("select id, owner_id, status, visibility, featured_until from ika_listings where id = $1", [target.id]);
+      const [l] = await q.query("select id, owner_id, status, visibility, expires_at, featured_until from ika_listings where id = $1", [target.id]);
       if (!l || l.owner_id !== userId) throw notFound("Annonce introuvable.");
       if (l.status !== "PUBLISHED" || l.visibility === "HIDDEN") throw badRequest("Seule une annonce publiée et visible peut être mise en avant.");
+      // Décision D3 (02/12/2026) : une annonce échue (date de fin dépassée) ne peut plus être mise en avant, même avant le passage de la tâche d'expiration.
+      if (l.expires_at && new Date(l.expires_at) <= new Date()) throw badRequest("Cette annonce est expirée ; renouvelez-la avant de la mettre en avant.");
       // Plafond des places « à la une » (même réglage que le parcours historique) ; une annonce déjà à la une peut être prolongée.
       if (!(l.featured_until && new Date(l.featured_until) > new Date())) {
         const cap = await payments.featuredCap();

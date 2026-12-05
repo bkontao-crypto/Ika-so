@@ -1,3 +1,4 @@
+audit/task-025-internal-audit-logs-2026-12-04
 # Mise à jour du 4 décembre 2026 — TASK-025 / audit des branches internes et journaux
 
 - Rapport détaillé : `AI_CONTROL/08_REPORTS/2026-12-04_AUDIT_BRANCHES_INTERNES_JOURNAUX.md`.
@@ -8,8 +9,31 @@
 - Aucun code applicatif ni migration modifiés dans ce lot ; revue statique uniquement, aucune base Render/Neon/production consultée.
 - PR #151 et #150 restent brouillonnes et non fusionnées ; leurs CI sont vertes sur les HEAD contrôlés.
 
+## Mise à jour du 4 décembre 2026 — TASK-025 / PR #150 et revue de services
+- PR #150 : correction du risque DNS rebinding/TOCTOU dans `restore-check.sh`, épinglage de `PGHOSTADDR` sur l'adresse vérifiée. Commit `a9fca086b9337ebe884632965f3b312a893562ac`. Workflows #3310 et #3311 réussis : `npm ci`, `stamp-sw:check`, 926 tests réussis, 0 échec, 0 ignoré. PR toujours en brouillon, non fusionnée.
+- PR #151 : revue documentaire initiale des gardes dans activations, monétisation, abonnements Agence, commandes, parrainage, journal financier, Owner Center et statistiques. Aucune absence de garde staff confirmée dans les méthodes d'administration examinées. Revue non exhaustive ; PR en brouillon.
+- Inventaire inchangé : 216 endpoints staff runtime / 215 déclarations statiques ; 119 gardes explicites / 96 contrôles délégués aux services. La revue complète des 96 déclarations et les tests HTTP par rôle restent à réaliser.
+- Aucun accès Render/Neon/production, aucun secret réel, aucune sauvegarde/restauration réelle, aucune migration, aucun déploiement. Fusion réservée au propriétaire.
+
+---
+
+## Mise à jour du 4 décembre 2026 — TASK-025 / notifications et newsletters
+- PR #147 fusionnée par le propriétaire ; CI PR et post-fusion réussies sur le HEAD 12791f4edba1ea6bab208e3b6769743a5392facf.
+- Audit de stats.sendNewsletter : si la lecture des abonnés consentants échouait après la réservation sent_at, aucun e-mail ne partait mais la réservation n'était pas libérée. La newsletter restait alors bloquée.
+- Correctif sur PR #148 : libération de la réservation en cas d'échec de lecture, message non sensible, conservation de l'erreur initiale si la libération échoue. Tests ajoutés dans test/newsletter-send.test.js.
+- CI PR #148 en attente de contrôle ; aucun envoi réel, aucune migration, aucun accès Render/Neon/production, aucun déploiement ni fusion par l'agent.
+main
+
 # Suivi principal IKA SÔ
 
+## Mise à jour du 4 décembre 2026 — TASK-025 / sauvegardes, restauration et notifications
+- PR #147 fusionnée par le propriétaire le 04/12 à 00:07 UTC (commit 68724d0acf7404f71627188a90457c7977d09ee9) : comparaison DNS/IP/port du serveur de test et de production, refus fermé si DNS échoue, isolation des URL et variables PostgreSQL.
+- PR #148 ouverte en brouillon : la réservation newsletter est libérée si la lecture des abonnés consentants échoue ; l'erreur initiale est conservée si la libération échoue. CI runs #3282 et #3283 réussies ; aucune livraison e-mail réelle.
+- PR #149 ouverte en brouillon : les réservations de limite e-mail/SMS sont libérées après échec du fournisseur ; les limites existantes s'appliquent après livraison réussie. Tests de reprise e-mail/SMS et plafond journalier ajoutés ; CI runs #3286 et #3287 réussies ; aucun SMS/e-mail réel.
+- PR #150 ouverte en brouillon sur fix/task-025-pin-restore-endpoint-2026-12-04 : correction complémentaire du risque DNS rebinding/TOCTOU. Après comparaison DNS/IP/port, la connexion de restauration est épinglée sur une adresse vérifiée via PGHOSTADDR, en conservant PGHOST pour le nom TLS. backup.sh retire aussi un éventuel PGHOSTADDR hérité ; les outils non connectés à PostgreSQL ne le reçoivent pas.
+- CI PR #150 : premières exécutions ont détecté des défauts de fixtures et d'assertions, corrigés ; validation complète du HEAD courant encore en cours.
+- Aucun accès Render/Neon/production, aucun secret réel, aucune sauvegarde/restauration réelle, aucune migration, aucun déploiement. Fusion des PR réservée au propriétaire.
+- Suite : valider la CI #150, puis continuer la revue des services appelés par les routes staff et les tests HTTP positifs/négatifs par rôle.
 ## Mise à jour du 3 décembre 2026 — TASK-025 / audit des services staff
 - PR #140 / TASK-024 est fusionnée dans main ; CI post-fusion run #3117 réussie. L'audit exhaustif des permissions staff continue dans TASK-025.
 - Correction : l'ajout groupé de quartiers est maintenant transactionnel ; si une insertion SQL échoue au milieu, aucune insertion du lot n'est validée. Test de rollback ajouté ; run #3120 réussi (npm ci, stamp-sw:check, npm test).

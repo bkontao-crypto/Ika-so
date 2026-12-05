@@ -5,6 +5,10 @@ Cette fiche ne garde que l'état durable. Le détail historique est dans Git : l
 
 **Objectif :** [Cahier d'ordonnance technique](https://github.com/bkontao-crypto/Ika-so/blob/main/CAHIER%20D'ORDONNANCE%20TECHNIQUE_Refonte%20complète%20du%20système%20économique%2C%20commercial%20et%20financier)
 
+## Mise à jour — 05/12/2026 — PR n°151 : résolution de conflits
+- À la demande du propriétaire, `main` (`8be5de8`) intégré dans `audit/task-025-services-batch-5-2026-12-04`. Conflits résolus dans `CURRENT_TASK.md` et `Important/SUIVI.md` : les deux versions sont conservées. Les statuts datés du 04/12 sont de l'historique (la PR n°150 a depuis été fusionnée, le 05/12).
+- Documentation seulement ; PR n°151 non fusionnée. La branche `audit/task-025-services-batch-5-reprise-2026-12-05` vise à remplacer cette PR : n'en garder qu'une.
+
 ## Mise à jour courante — 03/12/2026 — TASK-019, PR n°138 (type réel du compte) : correctifs de revue
 - Cette fiche n'avait pas été actualisée depuis le 01/12 (sections ci-dessous). État du 02-03/12 d'après `AI_CONTROL/04_HANDOVER/LIVE.md` (lu, non revérifié) : PR n°118 (TASK-019) fusionnée le 02/12 à 04:30:53 UTC (commit `89e2ef33`) ; PR n°121 à n°124, n°125 et n°128 fusionnées (les deux dernières : documentation seulement) ; audit Phase 0 en cours (PR n°130, brouillon, documentation).
 - PR n°138 ouverte (non brouillon) : branche `feature/task-019-type-compte` vers `main`. Migration additive 118 (`migrations/118_type_compte.sql` : colonne `ika_profiles.account_type`, CLIENT par défaut, OWNER ou AGENCY seulement après approbation d'une demande « Devenir annonceur » ; reprise depuis la demande approuvée la plus récente) et retour arrière `scripts/rollback/118_type_compte_down.sql`. La catégorie AGENCY de `resolveCategories` vient désormais de `account_type` et non du libellé `display_role` ; `monetization.categoriesOf` lit la colonne.

@@ -59,22 +59,33 @@ test("Centre des activations : droits, lecture sans écriture, effets, garde-fou
     const first = await get();
     assert.deepEqual(await state(), before);
     assert.deepEqual(first.history, []);
-    for (const [key, enabled] of Object.entries({ crm: true, premium: true, discover: true, alerts: true, videoLinks: false, advertiserApplication: true, onlinePayment: false, starBadge: false, whatsappDecision: false, analytics: true, securityLog: true, preferences: false, comments: true, reviews: true, messaging: true })) {
+    for (const [key, enabled] of Object.entries({ comments: true, reviews: true, messaging: true, analytics: true })) {
       assert.equal(find(first, key).enabled, enabled, key);
     }
+    assert.deepEqual(first.elsewhereControls.map((x) => x.key).sort(),
+      ["crm", "premium", "discover", "videoLinks", "alerts", "advertiserApplication", "onlinePayment", "starBadge", "whatsappDecision", "securityLog", "preferences"].sort());
+    assert.equal(first.families.length, 6);
+    assert.equal(find(first, "comments").state, "unverified");
+    assert.ok(first.elsewhereControls.every((x) => x.screen));
+    assert.equal(first.elsewhereControls.find((x) => x.key === "crm").screen, "#/customize?tab=appearance");
+    assert.equal(first.elsewhereControls.find((x) => x.key === "securityLog").screen, "#/customize?tab=security");
+    assert.equal(first.elsewhereControls.find((x) => x.key === "preferences").screen, "#/customize?tab=services");
 
     // Garde-fous : demande invalide, clé inconnue, allumage sans configuration.
     assert.equal((await flip("inconnu", true)).status, 404);
-    assert.equal((await flip("crm", "oui")).status, 400);
-    for (const key of ["onlinePayment", "whatsappDecision"]) assert.equal((await flip(key, true)).status, 409, key);
+    assert.equal((await flip("comments", "oui")).status, 400);
+    for (const key of ["onlinePayment", "whatsappDecision"]) assert.equal((await flip(key, true)).status, 403, key);
     assert.deepEqual(await state(), before);
 
     // Demander l'état déjà en place ne change et ne journalise rien.
-    assert.equal((await flip("crm", true)).body.changed, false);
+    assert.equal((await flip("comments", true)).body.changed, false);
+    for (const key of ["crm", "premium", "discover", "videoLinks", "alerts", "advertiserApplication", "onlinePayment", "starBadge", "whatsappDecision", "securityLog", "preferences"]) {
+      assert.equal((await flip(key, false)).status, 403, key);
+    }
     assert.deepEqual(await state(), before);
 
-    // Chaque interrupteur disponible : aller, vérification, retour.
-    for (const key of ["crm", "premium", "discover", "alerts", "videoLinks", "advertiserApplication", "starBadge", "analytics", "securityLog", "preferences", "comments", "reviews", "messaging"]) {
+    // Les quatre commandes centralisées sont réversibles et relues après chaque bascule.
+    for (const key of ["comments", "reviews", "messaging", "analytics"]) {
       const initial = find(first, key).enabled;
       for (const value of [!initial, initial]) {
         const r = await flip(key, value);
@@ -82,39 +93,46 @@ test("Centre des activations : droits, lecture sans écriture, effets, garde-fou
         assert.equal(find(await get(), key).enabled, value, `${key} relu`);
       }
     }
-    // Effets réels sur les routes concernées, immédiats.
-    await flip("crm", false); await flip("discover", false);
-    assert.equal((await call(boss, "/me/crm/stats")).status, 403);
-    assert.deepEqual((await call(boss, "/discover")).body.items, []);
+    // Les trois commandes communautaires ferment l'écriture sur leurs routes métier.
+    for (const [key, path] of [
+      ["comments", "/social/PUBLICATION/id-inexistant/comments"],
+      ["reviews", "/advertisers/id-inexistant/reviews"],
+      ["messaging", "/listings/id-inexistant/messages"],
+    ]) {
+      await flip(key, false);
+      assert.equal((await call("", path, "POST", { body: "Test" })).status, 403, key);
+      await flip(key, true);
+    }
+
+    // Effet réel de la collecte : aucune nouvelle ligne après sa désactivation.
     const events = async () => { await new Promise((r) => setTimeout(r, 400)); return (await db.query("select count(*)::int as n from ika_analytics_events"))[0].n; };
-    await call("", "/e", "POST", { pagePath: "/" }); // remplit la mémoire courte de la collecte
+    await call("", "/e", "POST", { pagePath: "/" });
     const counted = await events();
     await flip("analytics", false);
-    await call("", "/e", "POST", { pagePath: "/annonces" }); // autre page : le dédoublonnage ne peut pas expliquer l'absence
+    await call("", "/e", "POST", { pagePath: "/annonces" });
     assert.equal(await events(), counted, "coupure immédiate malgré la mémoire courte");
 
     // Les autres réglages sont conservés.
-    await call(boss, "/staff/superadmin-settings/main", "PUT", { value: { welcome_title: "Conservé", modules: { crm: false } } });
-    await flip("premium", false);
+    await call(boss, "/staff/superadmin-settings/main", "PUT", { value: { welcome_title: "Conservé", modules: { crm: false, premium: false } } });
     const main = (await call(boss, "/staff/superadmin-settings/main")).body.value;
     assert.equal(main.welcome_title, "Conservé");
     assert.deepEqual(main.modules, { crm: false, premium: false });
 
     // Historique : auteur, fonction, état ; le plus récent d'abord.
     const history = (await get()).history;
-    assert.equal(history[0].key, "premium");
+    assert.equal(history[0].key, "analytics");
     assert.equal(history[0].enabled, false);
     assert.equal(history[0].by, "Essai patron");
-    assert.equal((await db.query("select count(*)::int as n from ika_moderation_audit where action = 'ACTIVATION_CHANGE'"))[0].n, 30);
+    assert.equal((await db.query("select count(*)::int as n from ika_moderation_audit where action = 'ACTIVATION_CHANGE'"))[0].n, 15);
 
     // Variable d'hébergeur prioritaire ; fournisseur présent → le paiement peut s'ouvrir ; aucune clé exposée.
     const other = await start({ ANALYTICS_ENABLED: "false", PAYMENT_PROVIDER: "fake", PAYMENT_WEBHOOK_SECRET: "secret-a-ne-pas-montrer" });
     const seen = (await other(boss, "/staff/owner/activations")).body;
     assert.equal(find(seen, "analytics").enabled, false);
     assert.match(find(seen, "analytics").blocked, /ANALYTICS_ENABLED/);
+    assert.equal(find(seen, "analytics").state, "configuration_required");
     assert.equal((await flip("analytics", true, other)).status, 409);
-    assert.equal((await flip("onlinePayment", true, other)).status, 200);
-    assert.equal((await flip("onlinePayment", false, other)).status, 200);
+    assert.equal((await flip("onlinePayment", true, other)).status, 403);
     assert.ok(!JSON.stringify(seen).includes("secret-a-ne-pas-montrer"));
   } finally {
     for (const s of servers) { s.closeAllConnections?.(); s.close(); }
