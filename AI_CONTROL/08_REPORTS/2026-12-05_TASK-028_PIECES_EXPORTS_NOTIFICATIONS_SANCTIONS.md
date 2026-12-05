@@ -51,6 +51,7 @@ L'en-tête est maintenant posé avant la génération de la réponse. Les permis
 - Le service refuse les cibles inconnues ; les destinataires sont limités aux comptes actifs, au personnel actif ou aux agences actives.
 - La sélection, les insertions de notifications et l'audit sont exécutés dans une seule transaction ; plafond de 500 destinataires.
 - `POST /staff/owner/newsletters/:id/send` exige également `owner.stats`. L'envoi réel exige un fournisseur e-mail configuré et utilise uniquement les personnes inscrites dans `ika_newsletter_optin`. Sans fournisseur ou sans abonné consentant, la newsletter reste en brouillon.
+- Les notifications individuelles sont lues par `engagement.notifications(userId)`, filtrées par `user_id = $1`. Le marquage individuel utilise à la fois l'identifiant de notification et le `user_id` du compte connecté ; le marquage global reste lui aussi limité au compte connecté.
 - Tests HTTP ajoutés : USER, MODERATOR et ADMIN refusés ; SUPERADMIN autorisé pour la diffusion collective et l'envoi de newsletter.
 
 Limite : les tests HTTP utilisent des services simulés pour prouver le garde route/service ; ils ne constituent pas un envoi réel auprès d'un fournisseur.
