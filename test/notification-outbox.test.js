@@ -86,7 +86,7 @@ test("outbox: les tâches sont plafonnées et les erreurs terminales ne bouclent
   });
   await outbox.enqueue("user-3", { kind: "MESSAGE" }, "nt-3");
   let result;
-  for (let i = 0; i < 8; i += 1) result = await outbox.flush({ limit: 1 });
-  assert.equal(result.dead, 1);
-  assert.equal(db.rows.filter((r) => r.status === "DEAD").length, 1);
+  for (let i = 0; i < 8; i += 1) result = await outbox.flush();
+  assert.equal(result.dead, 3);
+  assert.equal(db.rows.filter((r) => r.status === "DEAD").length, 3);
 });
