@@ -65,7 +65,7 @@ const notifier = createNotifier({ db, config, billing: notificationBilling, quot
   } : null,
   whatsappOn: async () => (await services?.ruleExceptions.official().catch(() => null))?.whatsappDecisionEnabled === true });
 const notificationOutbox = createNotificationOutbox({ db, deliver: notifier.deliver, logger });
-const services = createServices({ db, config, sendSms, notifiers: [(userId, note, notificationId) => notificationOutbox.enqueue(userId, note, notificationId)], notifier, notificationBilling, logger, sendEmail });
+const services = createServices({ db, config, sendSms, notificationOutbox, notifier, notificationBilling, logger, sendEmail });
 await loadBrand(db); setInterval(() => { loadBrand(db).catch(() => undefined); }, 60_000).unref(); // nom du site (Superadmin), relu chaque minute
 // Quartiers et pays : lus en base au démarrage, puis relus chaque minute (plusieurs instances voient ainsi les changements du Superadmin).
 if (!(await services.places.reload())) logger.warn("quartiers_pays_non_lus", { effet: "les 10 quartiers d'origine servent ; lancez « npm run migrate » (migration 058)" });
