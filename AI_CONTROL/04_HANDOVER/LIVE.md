@@ -1,4 +1,3 @@
-audit/task-025-internal-audit-logs-2026-12-04
 # Relais — mise à jour du 04/12/2026 — TASK-025 / audit interne
 
 - Rapport : `AI_CONTROL/08_REPORTS/2026-12-04_AUDIT_BRANCHES_INTERNES_JOURNAUX.md`.
@@ -15,7 +14,6 @@ audit/task-025-internal-audit-logs-2026-12-04
 - PR #151 : documentation de la revue de gardes de services TASK-025, lot 5 ; brouillon, non fusionnée. Revue initiale de 8 services consignée dans la matrice. CI de la branche documentaire à vérifier avant validation.
 - Poursuite : vérifier les contrôles des services restants, puis construire les tests HTTP par rôle pour les 216 endpoints runtime.
 - Aucun accès Render/Neon/production, aucun secret, aucune sauvegarde/restauration réelle, aucune migration ni aucun déploiement.
-main
 
 ---
 
