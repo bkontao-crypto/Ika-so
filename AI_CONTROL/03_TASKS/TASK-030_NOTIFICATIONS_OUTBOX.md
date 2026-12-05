@@ -40,7 +40,7 @@ TASK-029 est fusionnée dans `main` (PR #188, commit de fusion `0a466c4a537f3f50
 
 ## Vérifications
 
-À compléter après contrôle CI sur le HEAD final. Aucun résultat de test ne sera déclaré avant lecture du run correspondant.
+CI PR #189 : run #47561417620, job #145803318486, HEAD `a01639353ec1de0ca00177c1168f1b0ef58ba74e` : `npm ci` réussi ; `npm run stamp-sw:check` réussi ; `npm test` 1013 réussis, 0 échec, 0 ignoré. Run push #47561410968 également réussi.
 
 ## Fichiers principaux
 
