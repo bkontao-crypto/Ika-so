@@ -508,3 +508,64 @@ Date : 2026-12-02. Autorisation du propriétaire : « autorise les corrections P
 - Les tests HTTP P0 existants couvrent paiements/remboursements, Premium, Requests Hub, notifications et Star Badge.
 - La matrice exhaustive des 215 routes staff reste à exécuter ; cette couverture ciblée ne vaut pas validation exhaustive.
 - Contrôle de cohérence : le nom légal déclaré par le candidat est obligatoire et doit correspondre au nom de l'agence associé au RCCM accepté ; un nom différent empêche l'approbation.
+
+
+## 14. Contrôle de suivi — justificatifs, Badge Étoile et accès sensibles (05/12/2026)
+
+**Base de comparaison :** code actuellement présent sur `main`, consulté le 05/12/2026. Cette annexe actualise les constats des sections 5, 13.9 et 13.10 sans effacer les observations historiques du 02/12. Aucun accès à la base de production, aucune purge, migration ou modification de données réelles n'a été effectué.
+
+### 14.1 Conservation des justificatifs — P0-18 toujours ouvert
+
+État du code :
+- `server/lib/retention.js` fixe par défaut 90 jours après décision pour les fichiers de `ika_proofs`. La décision et les métadonnées restent conservées ; seuls les fichiers et l'ancienne copie binaire sont effacés.
+- Les pièces jointes des demandes annonceur sont conservées un an après décision. Le titulaire peut renouveler cette durée d'un an ; l'échéance est portée par `documents_expire_at`.
+- `scripts/retention.mjs` fonctionne en simulation par défaut. L'effacement exige explicitement `--apply --confirm=PURGER`, après vérification de la sauvegarde. La purge est transactionnelle et inscrit `RETENTION_PURGE` dans `ika_audit`. Aucune commande n'a été exécutée dans cet audit.
+- Les pièces du Badge Étoile relèvent d'un mécanisme distinct dans `server/services/star-badge.js`. `retentionDays=0` est la valeur par défaut et signifie qu'aucune purge automatique n'est déclenchée par `sweep`. Lorsque la valeur est supérieure à zéro, `sweep` efface les pièces des dossiers décidés dont le délai est dépassé, puis renseigne `documents_purged_at`. Cette opération est manuelle et protégée SUPERADMIN ; elle n'est pas incluse dans la commande générale `scripts/retention.mjs`.
+
+**Conclusion :** les mécanismes techniques de simulation, confirmation et journalisation existent, mais le calendrier de conservation du Badge Étoile reste indéfini en pratique (0 = conservation jusqu'à suppression manuelle). Les durées par défaut du projet sont explicitement signalées comme devant être validées par un juriste malien. Ne pas remplacer arbitrairement 0 par 90 ou 365 jours sans validation métier/juridique.
+
+**Action restante :** faire approuver un calendrier par catégorie de justificatif, puis décider si les pièces du Badge Étoile suivent une durée finie après décision, une durée renouvelable par le titulaire, ou une conservation jusqu'à demande de suppression. Après cette décision seulement : régler `retentionDays`, documenter le responsable de purge, puis ajouter une recette de simulation et une preuve de purge sur base de test.
+
+### 14.2 Badge Étoile — règles actuelles vérifiées
+
+Le Badge Étoile est distinct du Premium et atteste uniquement que l'identité du titulaire a été vérifiée ; il ne certifie ni la qualité juridique d'un bien ni la réussite d'une transaction.
+
+Valeurs par défaut constatées dans `server/lib/star-badge-policy.js` :
+- Activation : désactivée.
+- Téléphone confirmé : obligatoire.
+- Paiement : non exigé ; prix : 0 FCFA.
+- Durée : 12 mois ; délai d'étude annoncé : 5 jours.
+- Étapes requises : 1 Étude, 2 Vérification, 3 Confirmation.
+- Particulier/autre : carte d'identité, photo récente et certificat de résidence obligatoires ; selfie facultatif.
+- Agence : carte d'identité, photo récente, RCCM et justificatif de siège obligatoires ; selfie facultatif.
+
+La politique est normalisée côté serveur. L'approbation exige les étapes configurées et, si le paiement est activé ultérieurement, un paiement constaté. Le remplacement d'une pièce de brouillon supprime l'ancien fichier dans la même transaction ; l'envoi exige les pièces obligatoires et l'acceptation des conditions.
+
+### 14.3 Accès Badge Étoile et pièces de confiance — correction présente, couverture à compléter
+
+État actuel vérifié dans `server/services/star-badge.js`, `server/services/trust.js` et `server/routes/index.js` :
+- ADMIN minimum + permission `trust.agency_badge` : lecture de la file, traitement des étapes et consultation tracée des pièces du Badge Étoile.
+- SUPERADMIN uniquement : lecture/écriture des réglages, décision finale, retrait du badge et exécution de `sweep`.
+- Justificatifs immobiliers : `trust.proof_review` est exigée pour la file, l'historique et l'ouverture ; une pièce de type AGENCE exige en plus `trust.agency_badge`. La décision contrôle la permission correspondant au type de pièce.
+- Les routes Badge Étoile sont aussi soumises à la délégation Owner du module trust ; la garde du service constitue une seconde barrière. Les routes Premium utilisent le module payments et le service distingue la revue ADMIN des opérations finales SUPERADMIN.
+- Les accès aux pièces sont journalisés (`VIEW_PROOF`, `STAR_DOCUMENT_VIEW` ou `VIEW_APPLICATION_DOCUMENT` selon le parcours).
+
+Le constat historique P0-19 du 02/12 ne doit donc pas être recopié comme état actuel sans nuance : les gardes internes Badge Étoile et Premium visibles sur `main` imposent désormais les seuils ci-dessus. La matrice HTTP complète par rôle reste toutefois à démontrer ; les tests de service ne prouvent pas à eux seuls toute la chaîne session → route → délégation Owner → service → permission → réponse HTTP.
+
+### 14.4 Contrôle d'accès restant — limites et non-régressions
+
+- Maintenir l'Option A déjà retenue : ADMIN limité aux modules effectivement délégués ; décisions Premium et remboursements sensibles réservés au SUPERADMIN. Aucun droit n'est élargi dans cette annexe.
+- Compléter les tests HTTP positifs/négatifs par rôle pour les routes de confiance, candidatures annonceur, Premium, remboursements et accès aux fichiers.
+- Reprendre la matrice des 215 routes staff et vérifier les routes qui délèguent l'autorisation au service ; ne pas considérer `requireUser` seul comme une permission administrative.
+- Vérifier les frontières des permissions financières relevées en §13.11–13.12, notamment les décisions de commissions, remboursements, rapprochements et tarifs ; ne pas modifier ces droits sans matrice métier et tests.
+- Le risque historique des comptes SUPERADMIN sans emplacement (`superadmin_slot = NULL`) reste distinct et doit être vérifié sur une base de test avant toute régularisation. Aucune donnée de production n'a été lue.
+
+### 14.5 Test de non-régression ajouté
+
+Le fichier `test/star-badge.test.js` reçoit un scénario explicite de séparation des rôles : ADMIN autorisé à consulter la file mais refusé pour les réglages, la décision finale, le retrait et la purge ; MODERATOR refusé pour la file Badge Étoile. Le test est ajouté sur une branche dédiée. Son résultat doit être confirmé par la CI du commit/PR ; aucun résultat de test n'est déclaré avant cette exécution.
+
+### 14.6 Garde-fous d'exécution
+
+- Branche dédiée : `audit/task-026-proof-retention-badge-access-2026-12-05`.
+- Aucune fusion dans `main`, aucun déploiement Render, aucune migration et aucune purge réelle.
+- Aucune durée de conservation nouvelle n'est appliquée sans validation juridique/métier.
