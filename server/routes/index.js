@@ -980,6 +980,55 @@ router.get("/listings/:id", async (req, res) => {
     track(req, "message_sent", { userId, metadata: { from: "thread" } });
     res.status(201).json(sent);
   });
+
+  router.post("/me/threads/:id/attachments", messagingGate, async (req, res) => {
+    const userId = requireUser(req);
+    limiter.hit(`chatfile:${userId}`, 10, 60 * 60_000);
+    const dataUrl = String(req.body?.dataUrl ?? "");
+    if (!dataUrl || dataUrl.length > 2_850_000) return res.status(400).json({ error: "Fichier absent ou trop volumineux." });
+    const out = await engagement.uploadAttachment(userId, id(req), {
+      dataUrl,
+      fileName: clean(req.body?.fileName, 120),
+      caption: clean(req.body?.caption, 500),
+    });
+    track(req, "message_sent", { userId, metadata: { from: "thread_attachment" } });
+    res.status(201).json(out);
+  });
+  router.get("/me/threads/:id/attachments/:attachmentId", async (req, res) => {
+    const file = await engagement.privateAttachment(requireUser(req), id(req), clean(req.params.attachmentId, 80));
+    res.setHeader("Cache-Control", "private, no-store");
+    res.setHeader("Pragma", "no-cache");
+    res.setHeader("X-Content-Type-Options", "nosniff");
+    res.setHeader("Content-Security-Policy", "default-src 'none'; sandbox");
+    res.setHeader("Content-Disposition", "attachment; filename=\"attachment\"; filename*=UTF-8''" + encodeURIComponent(file.file_name));
+    res.setHeader("Content-Type", file.mime_type);
+    res.setHeader("Content-Length", Buffer.byteLength(file.content));
+    res.end(file.content);
+  });
+  router.post("/me/threads/:id/attachments/:attachmentId/report", async (req, res) => {
+    const userId = requireUser(req);
+    limiter.hit(`chatreport:${userId}`, 10, 60 * 60_000);
+    res.status(201).json(await engagement.reportAttachment(userId, id(req), clean(req.params.attachmentId, 80), clean(req.body?.reason, 300)));
+  });
+  router.get("/staff/chat-attachments", async (req, res) => {
+    res.setHeader("Cache-Control", "no-store");
+    res.json(await engagement.reportedAttachments(await requireOwnerGate(req, "moderation")));
+  });
+  router.get("/staff/chat-attachments/:id/file", async (req, res) => {
+    const file = await engagement.staffAttachment(await requireOwnerGate(req, "moderation"), id(req));
+    res.setHeader("Cache-Control", "private, no-store");
+    res.setHeader("Pragma", "no-cache");
+    res.setHeader("X-Content-Type-Options", "nosniff");
+    res.setHeader("Content-Security-Policy", "default-src 'none'; sandbox");
+    res.setHeader("Content-Disposition", "attachment; filename=\"attachment\"; filename*=UTF-8''" + encodeURIComponent(file.file_name));
+    res.setHeader("Content-Type", file.mime_type);
+    res.setHeader("Content-Length", Buffer.byteLength(file.content));
+    res.end(file.content);
+  });
+  router.post("/staff/chat-attachments/:id/remove", async (req, res) => {
+    const staffId = await requireOwnerGate(req, "moderation");
+    res.json(await engagement.removeAttachment(staffId, id(req), clean(req.body?.reason, 300)));
+  });
   router.post("/me/threads/:id/block", async (req, res) => {
     const userId = requireUser(req);
     limiter.hit(`block:${userId}`, 30, 60 * 60_000);
