@@ -30,6 +30,7 @@ TASK-029 est désormais intégrée à main (PR #188 fusionnée par le propriéta
 
 CI PR #189 : run #47561417620, job #145803318486, HEAD `a01639353ec1de0ca00177c1168f1b0ef58ba74e` : `npm ci` réussi ; `stamp-sw:check` réussi ; `npm test` 1013 réussis, 0 échec, 0 ignoré. Run push #47561410968 également réussi. Les tests ajoutés sont :
 - `test/notification-outbox.test.js`
+- `test/notification-outbox-atomic.test.js`
 - `test/notification-quota.test.js`
 
 Aucun appel réel fournisseur, aucune migration appliquée, aucun accès à une base de production, aucun déploiement ou fusion.
