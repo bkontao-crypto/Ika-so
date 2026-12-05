@@ -28,7 +28,7 @@ TASK-029 est désormais intégrée à main (PR #188 fusionnée par le propriéta
 
 ## Vérifications
 
-CI PR #189 : run #47561417620, job #145803318486, HEAD `a01639353ec1de0ca00177c1168f1b0ef58ba74e` : `npm ci` réussi ; `stamp-sw:check` réussi ; `npm test` 1013 réussis, 0 échec, 0 ignoré. Run push #47561410968 également réussi. Les tests ajoutés sont :
+CI PR #189 : run #47562045638, job #145805309980, HEAD `0fe760f7f4e8eb17fd11c5099edd65e6cab3140a` : `npm ci` réussi ; `stamp-sw:check` réussi ; `npm test` 1014 réussis, 0 échec, 0 ignoré. Le test PostgreSQL jetable confirme l'application de la migration 133, l'atomicité de l'insertion, le traitement multi-canal et les quotas concurrents. Les tests ajoutés sont :
 - `test/notification-outbox.test.js`
 - `test/notification-outbox-atomic.test.js`
 - `test/notification-quota.test.js`\n- `test/notification-outbox-pg.test.js` (PostgreSQL jetable : migration, atomicité, worker et quotas concurrents)
