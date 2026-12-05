@@ -148,9 +148,12 @@ export function createEngagement(ctx, accounts, hooks = {}) {
      */
     async flushDigests({ userId = null, force = false } = {}) {
       const sent = [];
+      let suspended = false;
       await db.transaction(async (tx) => {
         const lock = await tx.query("select pg_try_advisory_xact_lock(727002) as ok");
         if (!lock[0].ok) return;
+        // Une désactivation globale suspend la file sans supprimer ni consommer ses éléments.
+        if (hooks.alertsEnabled && !(await hooks.alertsEnabled())) { suspended = true; return; }
         const due = await tx.query(
           `select distinct p.user_id from ika_alert_pending p
            left join ika_alert_prefs a on a.user_id = p.user_id
@@ -182,6 +185,7 @@ export function createEngagement(ctx, accounts, hooks = {}) {
           if (!force) await tx.query("update ika_alert_prefs set last_digest_at = now() where user_id = $1", [id]);
         }
       });
+      if (suspended) return { sent: 0, suspended: true };
       // Canaux externes (SMS, e-mail…) : seulement après validation de la transaction.
       for (const n of sent) for (const send of channels) Promise.resolve(send(n.userId, { kind: "SEARCH_DIGEST", title: n.title, body: n.body, link: n.link })).catch(() => undefined);
       return { sent: sent.length };

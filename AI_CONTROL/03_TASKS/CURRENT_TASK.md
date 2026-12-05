@@ -1,3 +1,4 @@
+ fix/task-025-pin-restore-endpoint-2026-12-04
 # Tâche en cours — TASK-025 / audit des contrôles staff, sauvegardes et notifications
 
 - Agent : ChatGPT, session du 4 décembre 2026.
@@ -9,6 +10,31 @@
 - Branche active : fix/task-025-pin-restore-endpoint-2026-12-04, PR #150 brouillon. Protection complémentaire contre le DNS rebinding/TOCTOU : épingler PGHOSTADDR sur l'IP vérifiée pour la restauration ; ignorer PGHOSTADDR hérité dans les sauvegardes et outils sans connexion DB. Les premières CI ont révélé des défauts dans les fixtures de test, corrigés ; CI du HEAD en cours.
 - Aucun test réel de sauvegarde/restauration, aucune connexion Render/Neon/production, aucun secret, aucune migration ni déploiement.
 - Prochaine action : terminer la CI de la PR #150, corriger les éventuels échecs, puis poursuivre l'audit des services staff restants et les tests d'accès par rôle.
+
+## Mise à jour courante — 04/12/2026 — TASK-025 / newsletter et notifications
+- PR #147 (garde anti-production de la restauration PostgreSQL) fusionnée par le propriétaire dans main ; dernier HEAD de PR 12791f4edba1ea6bab208e3b6769743a5392facf, CI PR run #3272 et push run #3271 réussies (npm ci, stamp-sw:check, npm test).
+- Nouveau défaut confirmé : stats.sendNewsletter réserve sent_at avant de lire les abonnés consentants ; une erreur SQL pendant cette lecture laissait la réservation active alors qu'aucun e-mail n'avait été envoyé.
+- Correction sur la branche fix/task-025-newsletter-reservation-2026-12-04, PR #148 en brouillon : en cas d'échec de lecture des abonnés, libérer sent_at, enregistrer une erreur non sensible et préserver l'erreur initiale si la libération échoue.
+- Tests dédiés dans test/newsletter-send.test.js : libération de réservation et conservation de l'erreur d'origine. Aucun envoi e-mail réel.
+- CI PR #148 : à vérifier sur le HEAD final ; PR non fusionnée.
+- Niveau A, accord « Continuez » du propriétaire le 04/12/2026 : corrections réversibles, tests et documentation sur branche dédiée uniquement.
+- Exclusions : aucune fusion, aucun déploiement, aucune migration réelle, aucun accès Render/Neon/production, aucun secret ni envoi réel.
+- Suite : vérifier les erreurs de livraison et les limites/réessais de notifier, puis poursuivre les services de notification/newsletter selon les écarts confirmés.
+---
+# Tâche en cours — TASK-025 / audit des contrôles de services et délégations staff
+
+- Agent : ChatGPT, session du 3 décembre 2026.
+- Statut : lots 1, 2 et 3 fusionnés dans main par le propriétaire. PR #143 (lot 3) fusionnée le 03/12/2026 à 21:23:20 UTC ; commit de fusion `37c987e2030bfb2829fc3b824f9a8af9f8830688`.
+- Lot 3 : `stats.broadcastNotification` applique désormais une liste blanche stricte des cibles `ALL`, `STAFF`, `AGENCIES`. Une cible inconnue produit une erreur 400 avant toute requête DB ; la permission `owner.stats` reste obligatoire.
+- Tests PR #143 : workflow #3163, job #144605576884 — `npm ci`, `npm run stamp-sw:check` et `npm test` réussis. La sortie de test complète n'a pas été extraite ici ; aucun nombre de tests n'est affirmé.
+- PR #143 : https://github.com/bkontao-crypto/Ika-so/pull/143.
+- Branche de poursuite documentaire et audit : `audit/task-025-batch-4-2026-12-03`, basée sur le commit de fusion #143.
+- Inventaire connu : 216 endpoints runtime / 215 déclarations statiques ; 119 gardes explicites / 96 déclarations où le contrôle est délégué aux services.
+- Limites : les 96 déclarations déléguées ne sont pas toutes revues ; les tests HTTP positifs/négatifs exhaustifs des 216 endpoints restent à faire. Recette navigateur/Android, MFA opérationnelle, sauvegarde/restauration jetable et vérifications de production non effectuées.
+- Autorisation EXEC-001 : corrections réversibles, tests et documentation sur branche dédiée ; aucune fusion, aucun déploiement, aucune migration réelle, aucun accès/changement Render/Neon/production, aucun secret. Le propriétaire garde la fusion et le déploiement.
+- Prochaine action : poursuivre l'examen des services appelés par les routes staff restantes, en privilégiant les flux de sauvegarde/restauration, notifications/newsletters et contrôles de rôles ; ajouter des tests de régression ciblés et maintenir les matrices à jour.
+
+main
 ---
 
 Branche active : `audit/task-025-batch-2-2026-12-03`

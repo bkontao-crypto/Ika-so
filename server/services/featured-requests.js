@@ -15,9 +15,11 @@ export function createFeaturedRequests({ db, accounts, moderation, notify, getPo
     /** Un annonceur demande la mise à la une d'une de SES annonces en ligne. */
     async create(userId, { listingId, message } = {}) {
       await accounts.requireActive(userId);
-      const rows = await db.query("select id, title, status from ika_listings where id = $1 and owner_id = $2", [String(listingId ?? ""), userId]);
+      const rows = await db.query("select id, title, status, expires_at from ika_listings where id = $1 and owner_id = $2", [String(listingId ?? ""), userId]);
       if (!rows[0]) throw notFound("Annonce introuvable.");
       if (rows[0].status !== "PUBLISHED") throw badRequest("Seule une annonce en ligne peut être demandée à la une.");
+      // Décision D3 (02/12/2026) : une annonce échue (date de fin dépassée) ne peut plus être demandée à la une, même avant le passage de la tâche d'expiration.
+      if (rows[0].expires_at && new Date(rows[0].expires_at) <= new Date()) throw badRequest("Cette annonce est expirée ; renouvelez-la avant de demander une mise à la une.");
       const pending = await db.query("select id from ika_featured_requests where listing_id = $1 and status = 'PENDING'", [rows[0].id]);
       if (pending[0]) throw conflict("Une demande est déjà en attente pour cette annonce.");
       const text = String(message ?? "").trim().slice(0, 500);
