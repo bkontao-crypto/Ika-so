@@ -27,6 +27,12 @@ _original_getaddrinfo = socket.getaddrinfo
 def _test_getaddrinfo(host, port, family=0, type=0, proto=0, flags=0):
     if os.environ.get("RESTORE_TEST_DNS_FAIL") == "1":
         raise OSError("simulated DNS failure")
+    if host == "restore-test.example" and os.environ.get("RESTORE_TEST_DUAL_STACK") == "1":
+        # Simule un DNS dual-stack dont la préférence système est IPv6.
+        return [
+            (socket.AF_INET6, type or socket.SOCK_STREAM, proto or socket.IPPROTO_TCP, "", ("2001:db8::10", port, 0, 0)),
+            (socket.AF_INET, type or socket.SOCK_STREAM, proto or socket.IPPROTO_TCP, "", ("192.0.2.10", port)),
+        ]
     addresses = {
         "restore-test.example": "192.0.2.10",
         "production.example": "192.0.2.20",
@@ -150,6 +156,17 @@ test("restore-check.sh échoue de façon sûre si la résolution DNS ne permet p
     assert.notEqual(out.status, 0);
     assert.match(out.stderr, /résolution DNS indisponible/);
     assert.ok(!existsSync(f.calls) || readFileSync(f.calls, "utf8").trim() === "");
+  } finally { rmSync(f.root, { recursive: true, force: true }); }
+});
+
+test("restore-check.sh conserve la préférence DNS entre IPv6 et IPv4 lors de l'épinglage", { skip: !hasBash }, () => {
+  const f = fixture({ RESTORE_TEST_DUAL_STACK: "1" });
+  try {
+    const out = spawnSync("bash", [script, f.archive], { env: f.env, encoding: "utf8" });
+    assert.equal(out.status, 0, out.stderr + out.stdout);
+    const calls = readFileSync(f.calls, "utf8");
+    assert.match(calls, /PGHOSTADDR=2001:db8::10/);
+    assert.doesNotMatch(calls, /PGHOSTADDR=192\.0\.2\.10/);
   } finally { rmSync(f.root, { recursive: true, force: true }); }
 });
 
