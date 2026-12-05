@@ -4,10 +4,13 @@ import { newId } from "../lib/security.js";
 import { USER_REPORT_REASONS, buildExcerpt } from "../lib/user-reports.js";
 import { ALERT_MODES, DIGEST_MIN_GAP_MS, buildDigest } from "../lib/digest.js";
 import { LISTING_COLUMNS, toCard } from "./cards.js";
+import { parseStoredDataUrl, storeDataUrl } from "../lib/file-storage.js";
 
 const MAX_SEARCHES = 10;
 const MAX_MESSAGES_PER_HOUR = 30;
 const MAX_PENDING_VISITS = 3;
+const MAX_CHAT_FILES_PER_DAY = 10;
+const MAX_CHAT_BYTES_PER_DAY = 10 * 1024 * 1024;
 const DAY = 24 * 3600 * 1000;
 
 /** `hooks.alertsEnabled()` : les alertes sont-elles ouvertes (réglage superadmin) ? Faux = aucune détection. */
@@ -272,6 +275,51 @@ export function createEngagement(ctx, accounts, hooks = {}) {
       return this.post(userId, await threadFor(userId, threadId), text);
     },
 
+
+    async uploadAttachment(userId, threadId, { dataUrl, fileName, caption = "" }) {
+      const profile = await accounts.ensureProfile(userId);
+      accounts.assertCanPublish(profile);
+      const t = await threadFor(userId, threadId);
+      const other = t.owner_id === userId ? t.visitor_id : t.owner_id;
+      await assertNotBlocked(userId, other);
+      const parsed = parseStoredDataUrl(dataUrl);
+      const safeName = Array.from(String(fileName ?? "piece-jointe").normalize("NFKC"))
+        .filter((ch) => ch.charCodeAt(0) >= 32 && ch.charCodeAt(0) !== 127 && ch !== "/" && ch !== String.fromCharCode(92))
+        .join("").trim().slice(0, 120) || "piece-jointe";
+      const note = String(caption ?? "").trim().slice(0, 500);
+      const body = note || "Pièce jointe : " + safeName;
+      const messageId = newId("ms");
+      const attachmentId = newId("ma");
+      let stored;
+      await db.transaction(async (tx) => {
+        await tx.query("select pg_advisory_xact_lock(hashtext($1)::bigint)", ["chat-attachments:" + userId]);
+        const usage = await tx.query(
+          "select count(*)::int as files, coalesce(sum(file_size), 0)::bigint as bytes from ika_message_attachments where sender_id = $1 and created_at >= (date_trunc('day', now() at time zone 'UTC') at time zone 'UTC')",
+          [userId],
+        );
+        const files = Number(usage[0]?.files ?? 0);
+        const bytes = Number(usage[0]?.bytes ?? 0);
+        if (files >= MAX_CHAT_FILES_PER_DAY || bytes + parsed.fileSize > MAX_CHAT_BYTES_PER_DAY) {
+          throw tooMany("Quota journalier de pièces jointes atteint. Réessayez demain.");
+        }
+        stored = await storeDataUrl(tx, dataUrl);
+        await tx.query("insert into ika_messages (id, thread_id, sender_id, body) values ($1,$2,$3,$4)", [messageId, t.id, userId, body]);
+        await tx.query(
+          "insert into ika_message_attachments (id, thread_id, message_id, sender_id, file_id, file_name, mime_type, file_size) values ($1,$2,$3,$4,$5,$6,$7,$8)",
+          [attachmentId, t.id, messageId, userId, stored.id, safeName, stored.mimeType, stored.fileSize],
+        );
+        const mine = t.owner_id === userId ? "owner_read_at" : "visitor_read_at";
+        await tx.query("update ika_threads set last_message_at = now(), " + mine + " = now() where id = $1", [t.id]);
+      });
+      await notify(other, {
+        kind: "MESSAGE",
+        title: "Nouveau message : " + t.title,
+        body: body.slice(0, 120),
+        link: "#/boite/" + t.id,
+      }).catch(() => undefined);
+      return { threadId: t.id, messageId, attachmentId, fileName: safeName, mimeType: stored.mimeType, fileSize: stored.fileSize };
+    },
+
     async post(userId, thread, text, listing = null) {
       await assertNotBlocked(userId, thread ? (thread.owner_id === userId ? thread.visitor_id : thread.owner_id) : listing.owner_id);
       const recent = await db.query("select count(*)::int as n from ika_messages where sender_id = $1 and created_at > now() - interval '1 hour'", [userId]);
@@ -334,6 +382,16 @@ export function createEngagement(ctx, accounts, hooks = {}) {
         "select id, sender_id, body, created_at from ika_messages where thread_id = $1 order by created_at asc limit 200",
         [t.id],
       );
+      const attachmentRows = await db.query(
+        "select id, message_id, file_name, mime_type, file_size, status from ika_message_attachments where thread_id = $1 and status <> 'REMOVED' order by created_at asc",
+        [t.id],
+      );
+      const attachmentsByMessage = new Map();
+      for (const a of attachmentRows) {
+        const list = attachmentsByMessage.get(a.message_id) ?? [];
+        list.push({ id: a.id, fileName: a.file_name, mimeType: a.mime_type, fileSize: a.file_size, status: a.status });
+        attachmentsByMessage.set(a.message_id, list);
+      }
       const col = t.owner_id === userId ? "owner_read_at" : "visitor_read_at";
       await db.query(`update ika_threads set ${col} = now() where id = $1`, [t.id]);
       await db.query("update ika_notifications set read_at = now() where user_id = $1 and link = $2 and read_at is null", [userId, `#/boite/${t.id}`]);
@@ -346,8 +404,64 @@ export function createEngagement(ctx, accounts, hooks = {}) {
         id: t.id, listingId: t.listing_id, publicationId: t.publication_id, title: t.title, imageUrl: img[0]?.image_url ?? "", blockedByMe: Boolean(blocked[0]),
         otherId: other, otherName: who[0]?.name ?? "", otherIsAdvertiser: t.owner_id === other,
         messages: messages.map((m) => ({ id: m.id, mine: m.sender_id === userId, body: m.body, createdAt: m.created_at,
-          read: m.sender_id === userId && otherReadAt != null && new Date(otherReadAt) >= new Date(m.created_at) })),
+          read: m.sender_id === userId && otherReadAt != null && new Date(otherReadAt) >= new Date(m.created_at),
+          attachments: attachmentsByMessage.get(m.id) ?? [] })),
       };
+    },
+
+
+    async privateAttachment(userId, threadId, attachmentId) {
+      const t = await threadFor(userId, threadId);
+      const other = t.owner_id === userId ? t.visitor_id : t.owner_id;
+      await assertNotBlocked(userId, other);
+      const rows = await db.query(
+        "select a.file_name, a.mime_type, a.file_size, f.content from ika_message_attachments a join stored_files f on f.id = a.file_id where a.id = $1 and a.thread_id = $2 and a.status in ('ACTIVE','REPORTED') and a.sender_id in ($3, $4)",
+        [String(attachmentId).slice(0, 80), t.id, t.owner_id, t.visitor_id],
+      );
+      if (!rows[0]) throw notFound("Pièce jointe introuvable.");
+      return rows[0];
+    },
+
+    async reportAttachment(userId, threadId, attachmentId, reason) {
+      await accounts.requireActive(userId);
+      const t = await threadFor(userId, threadId);
+      const text = String(reason ?? "").trim().slice(0, 300);
+      if (text.length < 3) throw badRequest("Indiquez le motif du signalement.");
+      const rows = await db.query(
+        "update ika_message_attachments set status = 'REPORTED', reported_by = $3, report_reason = $4, reported_at = now() where id = $1 and thread_id = $2 and sender_id <> $3 and status = 'ACTIVE' returning id",
+        [String(attachmentId).slice(0, 80), t.id, userId, text],
+      );
+      if (!rows[0]) throw notFound("Pièce jointe introuvable ou déjà signalée.");
+      return { ok: true };
+    },
+
+    async reportedAttachments(staffId) {
+      await accounts.requirePermission(staffId, "moderation.review");
+      return db.query("select id, thread_id, file_name, mime_type, file_size, reported_by, report_reason, reported_at from ika_message_attachments where status = 'REPORTED' order by reported_at asc limit 100");
+    },
+
+    async staffAttachment(staffId, attachmentId) {
+      await accounts.requirePermission(staffId, "moderation.review");
+      const rows = await db.query(
+        "select a.id, a.thread_id, a.file_name, a.mime_type, a.file_size, f.content from ika_message_attachments a join stored_files f on f.id = a.file_id where a.id = $1 and a.status = 'REPORTED'",
+        [String(attachmentId).slice(0, 80)],
+      );
+      if (!rows[0]) throw notFound("Pièce jointe signalée introuvable.");
+      await accounts.audit(staffId, "VIEW_CHAT_ATTACHMENT", rows[0].thread_id, rows[0].id);
+      return rows[0];
+    },
+
+    async removeAttachment(staffId, attachmentId, reason) {
+      await accounts.requirePermission(staffId, "moderation.review");
+      const text = String(reason ?? "").trim().slice(0, 300);
+      if (text.length < 3) throw badRequest("Le motif de retrait est obligatoire.");
+      const rows = await db.query(
+        "update ika_message_attachments set status = 'REMOVED', removed_by = $2, removed_reason = $3, removed_at = now() where id = $1 and status = 'REPORTED' returning id, thread_id",
+        [String(attachmentId).slice(0, 80), staffId, text],
+      );
+      if (!rows[0]) throw notFound("Pièce jointe signalée introuvable.");
+      await accounts.audit(staffId, "REMOVE_CHAT_ATTACHMENT", rows[0].thread_id, rows[0].id);
+      return { ok: true };
     },
 
     // ---------- Blocage et signalement d'une personne ----------
