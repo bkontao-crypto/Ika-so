@@ -1,7 +1,7 @@
 // Boîte commune des contacts centralisés : les messages des annonces et profils couverts arrivent aux comptes Superadmin/Admin désignés,
 // jamais au propriétaire. Le propriétaire réel reste enregistré sur le fil (owner_id) mais n'y a plus accès. Chaque réponse garde son auteur réel.
 // Le module enveloppe les points d'entrée de la messagerie existante : réglage éteint = comportement d'origine, strictement.
-import { badRequest, forbidden, notFound, tooMany } from "../lib/errors.js";
+import { badRequest, conflict, forbidden, notFound, tooMany } from "../lib/errors.js";
 import { newId } from "../lib/security.js";
 import { brand } from "../lib/brand.js";
 
@@ -46,9 +46,20 @@ export function createCentralDesk({ db, accounts, contactCentral, notify }) {
     return rows[0] ?? null;
   }
 
+  async function persistVisitorMessage(tx, thread, userId, text) {
+    await tx.query("insert into ika_messages (id, thread_id, sender_id, body) values ($1,$2,$3,$4)", [newId("ms"), thread.id, userId, text]);
+    await tx.query("update ika_threads set last_message_at = now(), visitor_read_at = now() where id = $1", [thread.id]);
+  }
+
+  async function notifyDesk(ids, userId, title, text) {
+    for (const id of ids) if (id !== userId) {
+      try { await notify(id, { kind: "MESSAGE", title: `Nouveau message : ${title}`, body: text.slice(0, 120), link: DESK_LINK }); }
+      catch { /* Le message est conservé ; une panne d'alerte ne doit pas faire renvoyer le message. */ }
+    }
+  }
+
   async function writeVisitorMessage(thread, userId, text, deskIds) {
-    await db.query("insert into ika_messages (id, thread_id, sender_id, body) values ($1,$2,$3,$4)", [newId("ms"), thread.id, userId, text]);
-    await db.query("update ika_threads set last_message_at = now(), visitor_read_at = now() where id = $1", [thread.id]);
+    await db.transaction((tx) => persistVisitorMessage(tx, thread, userId, text));
     await notifyDesk(deskIds, userId, thread.title, text);
     return { threadId: thread.id };
   }
@@ -58,16 +69,23 @@ export function createCentralDesk({ db, accounts, contactCentral, notify }) {
     const members = await contactCentral.deskMembers();
     if (!members.length) throw badRequest(UNAVAILABLE);
     await assertCanWrite(userId, members);
-    const rows = target.publicationId
-      ? await db.query(
-        `insert into ika_threads (id, publication_id, owner_id, visitor_id, central) values ($1,$2,$3,$4,true)
-         on conflict (publication_id, visitor_id) where publication_id is not null do update set last_message_at = ika_threads.last_message_at returning id, central`,
-        [newId("th"), target.publicationId, target.owner_id, userId])
-      : await db.query(
-        `insert into ika_threads (id, listing_id, owner_id, visitor_id, central) values ($1,$2,$3,$4,true)
-         on conflict (listing_id, visitor_id) do update set last_message_at = ika_threads.last_message_at returning id, central`,
-        [newId("th"), target.id, target.owner_id, userId]);
-    return writeVisitorMessage({ id: rows[0].id, title: target.title }, userId, text, members);
+    let thread;
+    await db.transaction(async (tx) => {
+      const rows = target.publicationId
+        ? await tx.query(
+          `insert into ika_threads (id, publication_id, owner_id, visitor_id, central) values ($1,$2,$3,$4,true)
+           on conflict (publication_id, visitor_id) where publication_id is not null do update set last_message_at = ika_threads.last_message_at returning id, central`,
+          [newId("th"), target.publicationId, target.owner_id, userId])
+        : await tx.query(
+          `insert into ika_threads (id, listing_id, owner_id, visitor_id, central) values ($1,$2,$3,$4,true)
+           on conflict (listing_id, visitor_id) do update set last_message_at = ika_threads.last_message_at returning id, central`,
+          [newId("th"), target.id, target.owner_id, userId]);
+      if (!rows[0] || rows[0].central !== true) throw conflict("La conversation existe déjà dans la messagerie personnelle. Actualisez la page avant de réessayer.");
+      thread = { id: rows[0].id, title: target.title };
+      await persistVisitorMessage(tx, thread, userId, text);
+    });
+    await notifyDesk(members, userId, thread.title, text);
+    return { threadId: thread.id };
   }
 
   const mapNames = (central) => (row) => (central.has(row.id) ? { ...row, otherName: brand() } : row);
@@ -129,9 +147,11 @@ export function createCentralDesk({ db, accounts, contactCentral, notify }) {
       const text = cleanText(body);
       const t = await threadRow(threadId);
       if (!t || t.central !== true) throw notFound("Conversation introuvable.");
-      await db.query("insert into ika_messages (id, thread_id, sender_id, body) values ($1,$2,$3,$4)", [newId("ms"), t.id, staffId, text]);
-      await db.query("update ika_threads set last_message_at = now(), owner_read_at = now() where id = $1", [t.id]);
-      await notify(t.visitor_id, { kind: "MESSAGE", title: `Nouveau message : ${t.title}`, body: text.slice(0, 120), link: `#/boite/${t.id}` });
+      await db.transaction(async (tx) => {
+        await tx.query("insert into ika_messages (id, thread_id, sender_id, body) values ($1,$2,$3,$4)", [newId("ms"), t.id, staffId, text]);
+        await tx.query("update ika_threads set last_message_at = now(), owner_read_at = now() where id = $1", [t.id]);
+      });
+      await notify(t.visitor_id, { kind: "MESSAGE", title: `Nouveau message : ${t.title}`, body: text.slice(0, 120), link: `#/boite/${t.id}` }).catch(() => undefined);
       return { threadId: t.id };
     },
 
