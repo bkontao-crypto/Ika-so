@@ -887,8 +887,8 @@ router.get("/listings/:id", async (req, res) => {
   router.post("/staff/reviews/:id/dismiss-reports", async (req, res) => res.json(await reviews.dismissReports(requireUser(req), id(req))));
 
   // ---------- Alertes hors du site (désactivées par défaut ; choix de la personne) ----------
-  router.get("/me/notification-wallet", async (req, res) => res.json(await notificationBilling.wallet(requireUser(req))));
-  router.get("/me/notify-prefs", async (req, res) => res.json(await notifier.getPrefs(requireUser(req))));
+  router.get("/me/notification-wallet", async (req, res) => { res.setHeader("Cache-Control", "no-store"); res.json(await notificationBilling.wallet(requireUser(req))); });
+  router.get("/me/notify-prefs", async (req, res) => { res.setHeader("Cache-Control", "no-store"); res.json(await notifier.getPrefs(requireUser(req))); });
   router.put("/me/notify-prefs", async (req, res) => {
     const userId = requireUser(req);
     limiter.hit(`nprefs:${userId}`, 20, 60 * 60_000);
@@ -931,13 +931,13 @@ router.get("/listings/:id", async (req, res) => {
   });
 
   // ---------- Engagement : alertes, messages, visites ----------
-  router.get("/me/searches", async (req, res) => res.json(await engagement.listSearches(requireUser(req))));
+  router.get("/me/searches", async (req, res) => { res.setHeader("Cache-Control", "no-store"); res.json(await engagement.listSearches(requireUser(req))); });
   router.post("/me/searches", async (req, res) => {
     const userId = requireUser(req);
     limiter.hit(`search:${userId}`, 20, 60 * 60_000);
     res.status(201).json(await engagement.saveSearch(userId, { label: clean(req.body?.label, 80), filters: req.body?.filters ?? {} }));
   });
-  router.get("/me/alert-prefs", async (req, res) => res.json(await engagement.getAlertPrefs(requireUser(req))));
+  router.get("/me/alert-prefs", async (req, res) => { res.setHeader("Cache-Control", "no-store"); res.json(await engagement.getAlertPrefs(requireUser(req))); });
   router.put("/me/alert-prefs", async (req, res) => {
     const userId = requireUser(req);
     limiter.hit(`alertprefs:${userId}`, 20, 60 * 60_000);
@@ -960,8 +960,8 @@ router.get("/listings/:id", async (req, res) => {
   router.get("/staff/boost-plans", async (req, res) => res.json(await services.alerts.plans(await requireOwnerModule(req, "alerts"))));
   router.put("/staff/boost-plans/:id", async (req, res) => res.json(await services.alerts.savePlan(requireUser(req), id(req), req.body ?? {})));
   router.post("/me/searches/:id/delete", async (req, res) => res.json(await engagement.deleteSearch(requireUser(req), id(req))));
-  router.get("/me/notifications", async (req, res) => res.json(await engagement.notifications(requireUser(req))));
-  router.get("/me/unread", async (req, res) => res.json(await engagement.unreadCounts(requireUser(req))));
+  router.get("/me/notifications", async (req, res) => { res.setHeader("Cache-Control", "no-store"); res.json(await engagement.notifications(requireUser(req))); });
+  router.get("/me/unread", async (req, res) => { res.setHeader("Cache-Control", "no-store"); res.json(await engagement.unreadCounts(requireUser(req))); });
   router.post("/me/notifications/read", async (req, res) => res.json(await engagement.markRead(requireUser(req), clean(req.body?.id, 80))));
   router.post("/listings/:id/messages", messagingGate, async (req, res) => {
     const userId = requireUser(req);
@@ -971,8 +971,8 @@ router.get("/listings/:id", async (req, res) => {
     track(req, "message_sent", { userId, listingId: id(req), metadata: { from: "listing" } });
     res.status(201).json(sent);
   });
-  router.get("/me/threads", async (req, res) => res.json(await engagement.threads(requireUser(req))));
-  router.get("/me/threads/:id", async (req, res) => res.json(await engagement.thread(requireUser(req), id(req))));
+  router.get("/me/threads", async (req, res) => { res.setHeader("Cache-Control", "no-store"); res.json(await engagement.threads(requireUser(req))); });
+  router.get("/me/threads/:id", async (req, res) => { res.setHeader("Cache-Control", "no-store"); res.json(await engagement.thread(requireUser(req), id(req))); });
   router.post("/me/threads/:id/messages", messagingGate, async (req, res) => {
     const userId = requireUser(req);
     limiter.hit(`msg:${userId}`, 30, 60 * 60_000);
@@ -1000,7 +1000,7 @@ router.get("/listings/:id", async (req, res) => {
     track(req, "visit_requested", { userId, listingId: id(req) });
     res.status(201).json(visit);
   });
-  router.get("/me/visits", async (req, res) => res.json(await engagement.visits(requireUser(req))));
+  router.get("/me/visits", async (req, res) => { res.setHeader("Cache-Control", "no-store"); res.json(await engagement.visits(requireUser(req))); });
   router.post("/me/visits/:id/answer", async (req, res) => res.json(await engagement.answerVisit(requireUser(req), id(req), { accept: req.body?.accept === true, note: clean(req.body?.note, 300) })));
   router.post("/me/visits/:id/cancel", async (req, res) => res.json(await engagement.cancelVisit(requireUser(req), id(req))));
 
