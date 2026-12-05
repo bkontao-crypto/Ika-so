@@ -6,7 +6,7 @@
 - Branche : `feature/task-030-notification-outbox-quotas-2026-12-05`, créée depuis `main` au commit `0a466c4a537f3f500950694b9c4bcd63505cf977` (TASK-029 PR #188 déjà fusionnée par le propriétaire).
 - Migration préparée : `133_notification_outbox_quotas.sql` ; rollback prudent : `scripts/rollback/133_notification_outbox_quotas_down.sql`.
 - Code : `server/services/notification-outbox.js`, `server/services/notification-quota.js`, intégration dans `server/lib/notifier.js`, `server/services/engagement.js` et `server/index.js`.
-- Tests ajoutés : `test/notification-outbox.test.js`, `test/notification-quota.test.js`. CI du HEAD final à contrôler avant tout statut vérifié.
+- Tests ajoutés : `test/notification-outbox.test.js`, `test/notification-outbox-atomic.test.js`, `test/notification-quota.test.js`. CI du HEAD final à contrôler avant tout statut vérifié.
 - Règles préservées : consentement et préférences recontrôlés à l'envoi ; messages privés non copiés dans le payload d'outbox ; WhatsApp réservé à la décision finale Premium ; restrictions d'accès aux pièces d'identité et rétention inchangées.
 - Limite documentée : livraison au moins une fois (un doublon reste possible si le fournisseur a accepté avant une coupure du processus) ; aucune promesse d'exactly-once.
 - Exclusions : aucune fusion, aucun déploiement, aucune migration appliquée, aucun accès/changement production/Neon/Render, aucun secret, aucun appel réel fournisseur, aucune purge.
