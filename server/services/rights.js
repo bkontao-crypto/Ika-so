@@ -39,7 +39,7 @@ export function createRights({ db }, accounts) {
         comments: await many("select listing_id, body, status, created_at from ika_comments where user_id = $1 order by created_at"),
         threads: await many("select t.id, t.listing_id, t.owner_id, t.visitor_id, t.created_at from ika_threads t where (t.owner_id = $1 and t.central is not true) or t.visitor_id = $1"),
         messages: await many("select m.thread_id, m.sender_id, m.body, m.created_at from ika_messages m join ika_threads t on t.id = m.thread_id where (t.owner_id = $1 and t.central is not true) or t.visitor_id = $1 order by m.created_at"),
-        chatAttachments: await many("select a.thread_id, a.message_id, a.file_name, a.mime_type, a.file_size, a.status, a.report_reason, a.created_at from ika_message_attachments a join ika_threads t on t.id = a.thread_id where (t.owner_id = $1 and t.central is not true) or t.visitor_id = $1 order by a.created_at"),
+        chatAttachments: await many("select a.thread_id, a.message_id, a.file_name, a.mime_type, a.file_size, a.status, a.created_at from ika_message_attachments a join ika_threads t on t.id = a.thread_id where (t.owner_id = $1 and t.central is not true) or t.visitor_id = $1 order by a.created_at"),
         visitRequests: await many("select * from ika_visit_requests where requester_id = $1 or owner_id = $1 order by created_at"),
         draft: await one("select payload, updated_at from ika_listing_drafts where user_id = $1"),
         outsideAlerts: await one("select email_enabled, sms_enabled, whatsapp_enabled, consent_at from ika_notify_prefs where user_id = $1"),
