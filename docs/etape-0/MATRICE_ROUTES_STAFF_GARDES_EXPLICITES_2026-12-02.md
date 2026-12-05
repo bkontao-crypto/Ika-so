@@ -175,9 +175,9 @@ La délégation Owner `partners` est contrôlée au niveau route pour ces six op
 
 | Ligne actuelle | Méthode | Route | Garde explicite | Contrôle de service |
 |---:|---|---|---|---|
-| 1013 | GET | `/staff/chat-attachments` | `requireOwnerGate(moderation)` | `engagement.reportedAttachments` + permission `moderation.review` + audit de consultation de la file |
-| 1017 | GET | `/staff/chat-attachments/:id/file` | `requireOwnerGate(moderation)` | `engagement.staffAttachment` ; état `REPORTED` uniquement ; lecture auditée |
-| 1028 | POST | `/staff/chat-attachments/:id/remove` | `requireOwnerGate(moderation)` | `engagement.removeAttachment` ; motif obligatoire ; purge binaire et audit atomiques |
-| 1032 | POST | `/staff/chat-attachments/:id/dismiss` | `requireOwnerGate(moderation)` | `engagement.dismissAttachment` ; motif obligatoire ; restauration et audit atomiques |
+| 1015 | GET | `/staff/chat-attachments` | `requireOwnerGate(moderation)` | `engagement.reportedAttachments` + permission `moderation.review` + audit de consultation de la file |
+| 1019 | GET | `/staff/chat-attachments/:id/file` | `requireOwnerGate(moderation)` | `engagement.staffAttachment` ; état `REPORTED` uniquement ; lecture auditée |
+| 1032 | POST | `/staff/chat-attachments/:id/remove` | `requireOwnerGate(moderation)` | `engagement.removeAttachment` ; motif obligatoire ; purge binaire et audit atomiques |
+| 1036 | POST | `/staff/chat-attachments/:id/dismiss` | `requireOwnerGate(moderation)` | `engagement.dismissAttachment` ; motif obligatoire ; restauration et audit atomiques |
 
 Les trois routes membre (`POST/GET/POST /me/threads/:id/attachments...`) sont protégées par session et contrôle d'appartenance au fil dans le service ; elles ne sont pas des routes staff.
