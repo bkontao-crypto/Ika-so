@@ -42,7 +42,7 @@ Pages HTML : `index.html` (site), `admin.html` (équipe), `owner.html` (Owner Co
 | connecté | 97 |
 | public | 29 |
 
-Total historique : **249 routes au 2026-11-11**. TASK-031 ajoute 6 routes ; le total courant sera recalculé lors de la prochaine génération complète de cette cartographie. Les contrôles des nouvelles routes staff sont couverts par `test/staff-routes-guard.test.js`. « équipe (contrôle dans le service) » = la route n'appelle pas `requireStaff` elle-même ; le contrôle de rang est fait dans le service appelé (**à tester route par route : BUG-008**).
+Total historique : **249 routes au 2026-11-11**. TASK-031 ajoute 7 routes ; le total courant sera recalculé lors de la prochaine génération complète de cette cartographie. Les contrôles des nouvelles routes staff sont couverts par `test/staff-routes-guard.test.js`. « équipe (contrôle dans le service) » = la route n'appelle pas `requireStaff` elle-même ; le contrôle de rang est fait dans le service appelé (**à tester route par route : BUG-008**).
 
 ## 3. Routes publiques (sans compte)
 
