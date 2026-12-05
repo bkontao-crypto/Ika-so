@@ -25,7 +25,7 @@
 - Limites à planifier : fonctionnalités messagerie de l'ordonnance non encore établies (médias, vocaux, réactions, groupes, recherche/archivage, présence complète) ; notifications externes sans outbox durable ; quotas notifier locaux au processus.
 - Rapport : `AI_CONTROL/08_REPORTS/2026-12-05_TASK-029_MESSAGERIE_WEBHOOKS_NOTIFICATIONS.md`. Fiche : `AI_CONTROL/03_TASKS/TASK-029_MESSAGERIE_WEBHOOKS_NOTIFICATIONS.md`.
 - Conservation WhatsApp non définie dans la livraison du 25/11 : aucun changement de rétention, aucun effacement. Justificatifs Badge Étoile inchangés. Décision propriétaire sur les pièces d'identité annonceur conservée.
-- CI PR #188 : run #47558824587 réussi sur HEAD code `ee6dd671e8836a3cee8b165828012c7688d7f214` ; 1005 tests réussis, 0 échec, 0 ignoré ; `npm ci` et `stamp-sw:check` réussis. Le commit `eb35faab551c0c59b72e5e44248f793b98774a86` suivant ne modifie que le backlog documentaire. Aucun changement main, aucune fusion TASK-029, aucun déploiement, aucune migration, aucun accès production, aucun secret.
+- CI PR #188 : run #47558824587 réussi sur HEAD code `ee6dd671e8836a3cee8b165828012c7688d7f214` ; 1005 tests réussis, 0 échec, 0 ignoré ; `npm ci` et `stamp-sw:check` réussis. PR #188 a ensuite été fusionnée par le propriétaire dans main au commit `0a466c4a537f3f500950694b9c4bcd63505cf977`. Aucun déploiement, aucune migration réelle, aucun accès production, aucun secret.
 
 ---
 
