@@ -58,10 +58,11 @@ La messagerie applicative examinée stocke principalement du texte (1000 caract�
 - Les alertes de recherche ciblent les comptes dont les recherches correspondent ; le mode quotidien utilise une file transactionnelle, un verrou advisory et une notification groupée.
 - Les notifications e-mail/SMS/WhatsApp hors site nécessitent le fournisseur configuré et le consentement individuel ; SMS exige un numéro confirmé et un canal SMS.
 - Le texte d'un message privé et les numéros ne sont pas transmis dans les e-mails/SMS : le message externe reste générique. Les erreurs fournisseur sont journalisées sans données personnelles.
+- **Règle WhatsApp rétablie :** le code permettait aussi l'envoi pour `AGENCY_SUBSCRIPTION`, alors que la décision propriétaire enregistrée dans `Important/SUIVI.md` (21/11 et 05/12) limite WhatsApp à la décision finale Premium. L'autorisation est maintenant strictement `PREMIUM` et le template agence n'est plus sélectionné par le canal notifier. Le test couvre explicitement le refus `AGENCY_SUBSCRIPTION`.
 - Le portefeuille prépayé réserve les coûts et ne débite qu'après confirmation de l'envoi.
 
-### Défaut corrigé
-Les liens d'e-mail de la boîte centralisée vers `/owner#/contacts-centralises` sont maintenant résolus vers l'URL publique du site, au lieu de renvoyer à la racine.
+### Défauts corrigés
+- Les liens d'e-mail de la boîte centralisée vers `/owner#/contacts-centralises` sont maintenant résolus vers l'URL publique du site, au lieu de renvoyer à la racine.
 
 ### Limites de fiabilité à suivre
 - La diffusion des canaux externes est déclenchée en mémoire après l'insertion de la notification interne ; aucun outbox durable ni mécanisme général de reprise automatique n'est démontré dans le code audité. Une interruption du processus peut perdre l'envoi externe alors que la notification interne existe.
@@ -83,7 +84,7 @@ Les liens d'e-mail de la boîte centralisée vers `/owner#/contacts-centralises`
 - Aucune donnée privée ni aucun message réel n'a été modifié.
 
 ## 7. Validation et limites
-- CI PR #188 : workflow pull_request #47558131260, job #145792956224, HEAD `9b2655f693f195c18d0ec72405ebf600223101d3` — `npm ci` réussi, `stamp-sw:check` réussi, `npm test` : 1005 réussis, 0 échec, 0 ignoré. Le workflow push #47558116198 était encore en cours au dernier contrôle ; le workflow pull_request vert valide le HEAD de la PR.
+- CI PR #188 sur le HEAD précédent `9b2655f693f195c18d0ec72405ebf600223101d3` : `npm ci`, `stamp-sw:check` et `npm test` 1005/1005 réussis, 0 échec, 0 ignoré. Une correction supplémentaire a ensuite rétabli la règle WhatsApp Premium uniquement ; la CI du HEAD contenant cette dernière correction doit être relue avant validation finale.
 - Les tests ajoutés couvrent les transactions de messagerie avec base simulée, les refus de routage, les en-têtes HTTP, les liens e-mail et le refus d'acquittement Meta après panne de persistance.
 - Les tests PostgreSQL de la boîte WhatsApp et des paiements existent dans le dépôt ; leur exécution dépend des jobs CI.
 - Aucune base Render/Neon/production consultée ; aucun secret lu ; aucun appel réel Meta, CinetPay ou PayDunya ; aucune migration ni modification de dépendance.
