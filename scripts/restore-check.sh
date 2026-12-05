@@ -61,7 +61,7 @@ def resolved_endpoints(parts, port, name):
         records = socket.getaddrinfo(parts.hostname, port, type=socket.SOCK_STREAM)
     except OSError:
         raise SystemExit(f"Refus : impossible de vérifier le point de terminaison de {name} ; résolution DNS indisponible.")
-    # Conserver l'ordre fourni par getaddrinfo : il reflète la préférence du
+    # Conserver lordre fourni par getaddrinfo : il reflète la préférence du
     # système (notamment IPv4/IPv6). Un tri lexical peut épingler une famille
     # inaccessible alors qu'une autre adresse vérifiée est disponible.
     endpoints = []
