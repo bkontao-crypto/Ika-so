@@ -411,6 +411,7 @@ export function createEngagement(ctx, accounts, hooks = {}) {
 
 
     async privateAttachment(userId, threadId, attachmentId) {
+      await accounts.requireActive(userId);
       const t = await threadFor(userId, threadId);
       const other = t.owner_id === userId ? t.visitor_id : t.owner_id;
       await assertNotBlocked(userId, other);
