@@ -6,6 +6,6 @@
 - Branche active : `test/task-031-payment-adapters-fake-network-v2-2026-12-06`, créée depuis le nouveau `main` après fusion de PR #194.
 - Tests : `test/payment-provider-adapters.test.js` ; fiche et rapport TASK-031 créés.
 - L'ancienne PR #195 a été fermée comme supersédée car sa branche était en retard de neuf commits ; aucune force-push effectuée.
-- CI du nouveau HEAD : à contrôler ; aucun test local revendiqué.
-- Prochaine action : vérifier la CI, corriger toute défaillance, puis ouvrir une PR brouillon si le HEAD est à jour.
+- PR #196 ouverte en brouillon : https://github.com/bkontao-crypto/Ika-so/pull/196 ; CI du HEAD actuel en cours, aucun test local revendiqué.
+- Prochaine action : vérifier la CI du HEAD final, corriger toute défaillance et actualiser le rapport.
 - Limites : faux réseau uniquement ; aucun secret, paiement réel, appel fournisseur réel, migration, déploiement, production, Render ou Neon.
