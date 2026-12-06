@@ -22,9 +22,9 @@ Réduire le risque P0-14 identifié dans l'audit : disposer de tests automatisé
 
 ## Validation
 - Branche : `test/task-031-payment-adapters-fake-network-v2-2026-12-06`.
-- Base : `main` au commit `2579b9822dd3c25ea9f980b71ad18f31e6ebb57e`.
-- Commit initial du test : `a0f2b8bd461644f81137554e6390fe324c3297ba`.
-- CI : à vérifier sur le HEAD final. Pas d'exécution locale revendiquée.
+- Base : `main` au commit `04ed45b4e64864578c766833f53cb1ebf15f0a95`.
+- Commit initial du test : `9af135e6795a0fa140b1db67826ace131b9ec0b6`.
+- CI PR #196 en cours sur le HEAD documentaire ; résultat à vérifier après le dernier commit. Pas d'exécution locale revendiquée.
 
 ## Limites et exclusions
 - Les tests simulent le réseau ; ils ne prouvent pas la compatibilité réelle avec les environnements CinetPay/PayDunya.
