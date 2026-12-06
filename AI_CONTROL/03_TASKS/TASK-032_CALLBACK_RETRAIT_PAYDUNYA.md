@@ -28,10 +28,12 @@ Dans `test/payouts-pg.test.js`, extension du test d'intégration PostgreSQL exis
 
 ## Validation
 - Branche : `test/task-032-paydunya-payout-callback-http-2026-12-06`.
-- Commit de code : `c42057f35538a4d2493a4221bc43c47eea94f6f2`.
-- Tests locaux : non exécutés dans cet environnement.
-- CI : en attente de la PR et du dernier HEAD.
-- Statut : EN COURS ; ne pas déclarer TASK-032 terminée avant tests ciblés, suite complète et CI réussie.
+- PR #198 : ouverte en brouillon vers `main`.
+- HEAD ayant passé la CI : `b0213137a44a2a1d9f68d45c892d8ba401c53849`.
+- GitHub Actions run #4360 / ID `47595786529` : succès global ; `npm ci`, `npm run stamp-sw:check` et `npm test` réussis.
+- Tests locaux : non exécutés dans cet environnement ; validation effectuée par CI.
+- Après la présente mise à jour documentaire, la CI doit être revérifiée sur le nouveau HEAD exact.
+- Statut : validation du code réussie sur le HEAD cité ; tâche en attente de contrôle CI post-documentation et revue propriétaire.
 
 ## Exclusions et sécurité
 Aucun appel fournisseur réel, paiement, versement, activation des retraits, changement de solde en production, déploiement, fusion ou opération Render/Neon. La fusion reste réservée au propriétaire.
