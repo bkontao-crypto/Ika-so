@@ -1,12 +1,11 @@
-# Relais — 06/12/2026 — TASK-027 / matrice HTTP des accès staff
+# Relais — 06/12/2026 — TASK-031 / adaptateurs de paiement
 
-- Base vérifiée : `main` au commit `f251f196366c0bba1f2228d4208dfcc9f135498a` ; aucune PR ouverte au début de la session.
-- Branche de travail : `audit/task-027-staff-role-http-2026-12-06`.
-- Lot ajouté : test HTTP de `POST /staff/accounts/:id/role` dans `test/p0-security-http.test.js`.
-- Règle vérifiée au niveau HTTP : USER, MODERATOR et ADMIN sont refusés ; SUPERADMIN peut atteindre le service. Le service est simulé dans ce test.
-- Invariants de service (slots Superadmin, dernier titulaire, verrou transactionnel, audit) restent couverts séparément ; ce lot ne les remplace pas.
-- Commit initial : `34b751ce25e6f10e7c4d46355afdc83cd6acc5c7`.
-- Documentation de TASK-027 et rapport mis à jour sur la branche.
-- CI sur le HEAD final : non encore confirmée.
-- PR #193 ouverte en brouillon : https://github.com/bkontao-crypto/Ika-so/pull/193. Sur le commit test initial, `npm ci` et `stamp-sw:check` sont réussis ; `npm test` était encore en cours au dernier contrôle. Vérifier la CI du HEAD final.
-- Aucune fusion, aucun déploiement, aucune migration réelle, aucun accès production/Render/Neon, aucun secret, aucune purge.
+- PR #194 (TASK-027 pièces Agence) : CI réussie sur le HEAD final `3b0fe7603e1229b00df170a8e83a98b4af0019e0` ; PR ouverte en brouillon, non fusionnée.
+- Le contrôle sanctions est déjà couvert par test HTTP ; ne pas refaire ce lot.
+- Risque retenu : audit P0-14 signale l'absence de tests dédiés checkout CinetPay/PayDunya.
+- Branche active : `test/task-031-payment-adapters-fake-network-2026-12-06`, créée depuis `main` au commit `2579b9822dd3c25ea9f980b71ad18f31e6ebb57e`.
+- Test ajouté : `test/payment-provider-adapters.test.js` (commit `a0f2b8bd461644f81137554e6390fe324c3297ba`).
+- Couverture : requêtes de création, données envoyées, vérification API après notification, hash invalide, pending, succès, échec, réponses incomplètes et rejet avant appel réseau.
+- CI du nouveau lot : à contrôler sur le HEAD final ; aucun test local revendiqué.
+- Prochaine action : vérifier la CI, corriger toute défaillance, puis ouvrir une PR brouillon.
+- Limites : faux réseau uniquement ; aucun secret, paiement réel, appel fournisseur réel, migration, déploiement, production, Render ou Neon.
