@@ -14,6 +14,8 @@ function setup() {
     adminNone: "ADMIN",
     adminTrust: "ADMIN",
     adminAgencies: "ADMIN",
+    adminAgenciesReview: "ADMIN",
+    adminAgenciesTrustReview: "ADMIN",
     adminUsers: "ADMIN",
     adminContentOnly: "ADMIN",
     adminPartners: "ADMIN",
@@ -23,6 +25,8 @@ function setup() {
   const delegations = {
     adminTrust: ["trust"],
     adminAgencies: ["agencies"],
+    adminAgenciesReview: ["agencies"],
+    adminAgenciesTrustReview: ["agencies", "trust"],
     adminUsers: ["users"],
     adminPartners: ["partners"],
     adminPartnersNoPermission: ["partners"],
@@ -32,6 +36,7 @@ function setup() {
       const role = roles[userId];
       if (role === "SUPERADMIN") return { staff_role: role };
       if (role === "ADMIN" && permission === "trust.agency_badge" && delegations[userId]?.includes("trust")) return { staff_role: role };
+      if (role === "ADMIN" && permission === "moderation.review" && ["adminAgenciesReview", "adminAgenciesTrustReview"].includes(userId)) return { staff_role: role };
       if (role === "ADMIN" && permission === "contenu.gerer" && ["adminContentOnly", "adminPartners"].includes(userId)) return { staff_role: role };
       if (role === "MODERATOR" && permission === "moderation.review") return { staff_role: role };
       throw Object.assign(new Error("Permission refusée"), { status: 403 });
@@ -47,7 +52,13 @@ function setup() {
         return { ok: true };
       },
     },
-    advertiserApplications: { async viewDocument() { return { ok: true }; } },
+    advertiserApplications: {
+      async viewDocument(userId) {
+        await accounts.requirePermission(userId, "moderation.review");
+        await accounts.requirePermission(userId, "trust.agency_badge");
+        return { ok: true };
+      },
+    },
     trust: { async blacklistList() { return []; } },
     userCenter: { async directory() { return []; } },
     partners: Object.fromEntries(["listForStaff", "create", "update", "setStatus", "remove", "uploadLogo"].map((method) => [method, async (userId) => {
@@ -79,7 +90,12 @@ test("P0-19 : documents Agence et Star Badge respectent les délégations dédi�
     assert.equal(statusOf(await call(router, userId, "GET", "/staff/advertiser-applications/a1/documents/d1")), 403, userId);
   }
   assert.equal((await call(router, "adminTrust", "GET", "/staff/star-badge-requests/sb1/documents/d1")).status, 200);
-  assert.equal((await call(router, "adminAgencies", "GET", "/staff/advertiser-applications/a1/documents/d1")).status, 200);
+  assert.equal(statusOf(await call(router, "adminAgencies", "GET", "/staff/advertiser-applications/a1/documents/d1")), 403,
+    "la délégation agencies seule ne suffit pas : moderation.review manque");
+  assert.equal(statusOf(await call(router, "adminAgenciesReview", "GET", "/staff/advertiser-applications/a1/documents/d1")), 403,
+    "agencies + moderation.review ne suffisent pas pour une pièce AGENCE : trust.agency_badge manque");
+  assert.equal((await call(router, "adminAgenciesTrustReview", "GET", "/staff/advertiser-applications/a1/documents/d1")).status, 200,
+    "les trois contrôles cumulés autorisent la consultation");
   assert.equal((await call(router, "super", "GET", "/staff/star-badge-requests/sb1/documents/d1")).status, 200);
   assert.equal((await call(router, "super", "GET", "/staff/advertiser-applications/a1/documents/d1")).status, 200);
 });

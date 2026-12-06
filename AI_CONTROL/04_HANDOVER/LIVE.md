@@ -1,12 +1,12 @@
-# Relais — 06/12/2026 — TASK-027 / matrice HTTP des accès staff
+# Relais — 06/12/2026 — TASK-027 / pièces justificatives Agence
 
-- Base vérifiée : `main` au commit `f251f196366c0bba1f2228d4208dfcc9f135498a` ; aucune PR ouverte au début de la session.
-- Branche de travail : `audit/task-027-staff-role-http-2026-12-06`.
-- Lot ajouté : test HTTP de `POST /staff/accounts/:id/role` dans `test/p0-security-http.test.js`.
-- Règle vérifiée au niveau HTTP : USER, MODERATOR et ADMIN sont refusés ; SUPERADMIN peut atteindre le service. Le service est simulé dans ce test.
-- Invariants de service (slots Superadmin, dernier titulaire, verrou transactionnel, audit) restent couverts séparément ; ce lot ne les remplace pas.
-- Commit initial : `34b751ce25e6f10e7c4d46355afdc83cd6acc5c7`.
-- Documentation de TASK-027 et rapport mis à jour sur la branche.
-- CI sur le HEAD final : non encore confirmée.
-- PR #193 ouverte en brouillon : https://github.com/bkontao-crypto/Ika-so/pull/193. Sur le commit test initial, `npm ci` et `stamp-sw:check` sont réussis ; `npm test` était encore en cours au dernier contrôle. Vérifier la CI du HEAD final.
-- Aucune fusion, aucun déploiement, aucune migration réelle, aucun accès production/Render/Neon, aucun secret, aucune purge.
+- PR #193 fusionnée dans main par le propriétaire ; commit main : `2579b9822dd3c25ea9f980b71ad18f31e6ebb57e`.
+- CI PR #193 verte sur HEAD `52d6054f2001b59fe480ff660eb728c01ae4be9a` : `npm ci`, `stamp-sw:check`, `npm test`.
+- Nouveau lot sur branche `audit/task-027-agency-docs-http-2026-12-06`, créée depuis ce main.
+- Test P0-19 renforcé dans `test/p0-owner-gates-http.test.js` : garde Owner `agencies` + permission service `moderation.review` + permission `trust.agency_badge` pour les pièces AGENCE.
+- ADMIN agencies seul : refus ; ADMIN agencies + moderation.review sans trust.agency_badge : refus ; ADMIN avec les contrôles cumulés : autorisé ; SUPERADMIN : autorisé.
+- Limite : service simulé, pas de lecture SQL réelle ; aucun document réel consulté.
+- PR #194 ouverte en brouillon : https://github.com/bkontao-crypto/Ika-so/pull/194.
+- HEAD test final actuel : `bf774a2ea2534801788ea11574142155f612e9b5` ; CI du HEAD final en attente (ne pas extrapoler les runs du commit précédent).
+- Prochaine action : vérifier CI du HEAD final, corriger si nécessaire, puis poursuivre les autres routes staff sensibles.
+- Aucun déploiement, aucune migration réelle, aucun accès Render/Neon/production, aucun secret, aucun fournisseur réel, aucune purge.

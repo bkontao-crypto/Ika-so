@@ -28,3 +28,11 @@ Distinguer les protections déjà intégrées des risques historiques et étendr
 
 ## Exclusions
 Aucune fusion, aucun déploiement, aucune migration réelle, aucun accès Render/Neon/production, aucun secret, aucune opération réelle fournisseur, aucune purge.
+
+## Lot suivant — pièces justificatives Agence (06/12/2026)
+- PR #193 intégrée dans main par le propriétaire ; CI du HEAD final `52d6054f2001b59fe480ff660eb728c01ae4be9a` réussie : `npm ci`, `stamp-sw:check`, `npm test`.
+- Nouveau lot sur branche `audit/task-027-agency-docs-http-2026-12-06` : renforcement du test P0-19.
+- La simulation du service vérifie maintenant `moderation.review` puis `trust.agency_badge` pour une pièce AGENCE, en plus de la garde route `agencies`.
+- Cas positifs/négatifs ajoutés : ADMIN agencies seul refusé ; agencies + moderation.review mais sans trust.agency_badge refusé ; trois contrôles réunis autorisés ; SUPERADMIN autorisé.
+- Rapport : `AI_CONTROL/08_REPORTS/2026-12-05_TASK-027_CONTRE_AUDIT_ACCES_STAFF.md`.
+- Limite : service simulé, pas de lecture SQL réelle. CI du nouveau HEAD à confirmer.
