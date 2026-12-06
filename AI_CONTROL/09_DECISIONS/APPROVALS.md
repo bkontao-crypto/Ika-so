@@ -377,3 +377,14 @@ Branche cible : `main`
 - Règles conservées : consentement et préférences utilisateur ; confidentialité du contenu privé ; WhatsApp limité à la décision finale Premium ; restrictions d'accès aux pièces d'identité annonceur ; aucune modification du Badge Étoile.
 - Condition : branche dédiée issue du main vérifié ; PR #188 TASK-029 est déjà fusionnée par le propriétaire dans main (commit `0a466c4a537f3f500950694b9c4bcd63505cf977`).
 - Expiration : à la clôture ou fermeture de la PR TASK-030. Fusion et application de migration restent interdites sans accord distinct.
+
+
+### TASK-034 — consolidation IKA SÔ, Phase 0 : audit et architecture cible
+- Date : 2026-12-06.
+- Formulation du propriétaire : « ambition = complet ; méthode = progressive ; organisation des interfaces = unifiee. Poursuis conformément à ces décisions et à ma directive impériale. »
+- Niveau : A pour l'audit statique et la documentation de Phase 0.
+- Opérations autorisées : consulter l'Ordonnance consolidée et les règles du dépôt ; lire le dépôt et les PR/CI ; requalifier les constats ; créer la fiche TASK-034 et le rapport d'audit ; mettre à jour les documents de suivi ; créer une branche dédiée et ouvrir une PR documentaire en brouillon.
+- Exclusions explicites : aucun code applicatif ; aucune migration ; aucune suppression/altération de données ; aucun appel fournisseur réel ; aucun secret ; aucune modification Render, Neon ou production ; aucune fusion ; aucun déploiement.
+- Condition : Phase 0 uniquement. L'Ordonnance consolidée §25 impose la validation du diagnostic et de l'architecture cible avant toute intervention structurelle.
+- Expiration : à la fusion ou à la fermeture de la PR documentaire de TASK-034.
+- État : Phase 0 exécutée ; en attente de validation du propriétaire avant TASK-035.
