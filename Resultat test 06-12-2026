@@ -1,0 +1,292 @@
+RAPPORT DE TEST ET DE VALIDATION PROJET : SCHOOL MANAGER PRO
+============================================================
+
+DATE DU RAPPORT : 6 décembre 2026 VERSION DU PROJET :
+school-manager-pro@0.69.0 ENVIRONNEMENT : Installation locale sous
+Microsoft Windows PERIMETRE : Installation, base de données, migrations,
+permissions, routes, navigation, compilation et vérification récente
+
+1. OBJET DU RAPPORT
+
+Ce document récapitule les opérations réalisées et les contrôles
+communiqués depuis le début de l’installation locale de School Manager
+Pro jusqu’au 6 décembre 2026.
+
+Il présente : - les contrôles qui ont réussi ; - les modifications
+apportées à la navigation ; - les résultats de compilation ; - le nouvel
+incident rencontré lors d’une tentative de relance des migrations ; -
+les vérifications restant nécessaires avant une validation fonctionnelle
+complète du site.
+
+Ce rapport est établi à partir des commandes et résultats partagés dans
+l’échange. Il ne constitue pas une certification indépendante du
+logiciel.
+
+2. ENVIRONNEMENT DU PROJET
+
+Système d’exploitation : Microsoft Windows 10, version 10.0.26300.9974
+Node.js : 24.21.0 (version relevée lors du contrôle précédent)
+Gestionnaire de paquets : npm Base de données : PostgreSQL 18 Front-end
+: React 18, Vite 5 et TypeScript Version du projet : 0.69.0
+
+Répertoire du projet : C:-manager-prodossier (5)_manager_pro
+
+3. SYNTHESE DE L’ETAT DU PROJET
+
+A. RESULTATS POSITIFS DEJA CONSTATES
+
+1.  Initialisation précédente de la base : Les migrations 001 à 016
+    avaient été signalées comme appliquées lors de l’installation
+    précédente. La création du compte administrateur avait également été
+    signalée.
+
+2.  Connexion PostgreSQL : Le contrôle npm run check avait précédemment
+    confirmé une connexion PostgreSQL réussie.
+
+3.  Comptes : Le contrôle précédent avait détecté un utilisateur actif
+    et au moins un administrateur actif.
+
+4.  Cartographie des routes : npm run routes:map avait indiqué 347
+    routes et 0 route à inspecter manuellement.
+
+5.  Vérification des routes : npm run routes:check avait indiqué 347
+    routes et 0 route à inspecter manuellement.
+
+6.  Tests des profils : npm run test:profiles avait donné 12 contrôles
+    réussis et 0 échec.
+
+7.  Permissions : Un contrôle de la base avait fait état de 420
+    permissions. Pour le rôle administrateur examiné, les permissions de
+    lecture suivantes étaient présentes :
+
+    -   transport.read
+    -   equipment.read
+    -   hr.read
+    -   canteen.read
+    -   tickets.read
+    -   meetings.read
+
+8.  Navigation : Le fichier client/src/components/Layout.tsx a été
+    modifié afin d’ajouter ou de rendre visibles des entrées de menu
+    pour les modules Réunions, Support informatique, Cantine, Ressources
+    humaines, Transport et Équipements.
+
+9.  Compilation : La commande npm run build, exécutée dans le dossier
+    client, avait réussi. TypeScript n’avait signalé aucune erreur et
+    Vite avait transformé 874 modules. Les bundles des modules
+    Equipment, Tickets, Meetings, Transport, Canteen et Hr avaient été
+    générés.
+
+B. INCIDENT RENCONTRE LE 6 DECEMBRE 2026
+
+Une nouvelle tentative d’initialisation des migrations a été effectuée
+depuis le répertoire racine du projet avec :
+
+npm run db:init
+
+Le terminal a retourné :
+
+Initialisation en échec : Cannot find module ‘pg’
+
+Le même résultat a été obtenu avec :
+
+node database/init.pg.js
+
+La trace indique que le module manquant est requis par : -
+database/pg.js - database/init.pg.js
+
+DIAGNOSTIC : Le paquet Node.js “pg”, qui sert de pilote de connexion à
+PostgreSQL, n’est pas disponible dans les dépendances Node.js résolues
+depuis le répertoire racine du projet au moment de cette tentative.
+
+Cet incident empêche le script d’initialisation de démarrer. Il ne
+démontre pas que les migrations précédemment appliquées ont été
+annulées, ni que la base PostgreSQL est endommagée.
+
+ETAT ACTUEL : - La dernière tentative de lancement des migrations a
+échoué. - La cause affichée est l’absence du module Node.js “pg”. -
+L’état des migrations dans la base n’a pas été revalidé lors de cette
+dernière tentative. - Aucune nouvelle migration n’est confirmée comme
+appliquée le 6 décembre 2026.
+
+4. ACTION CORRECTIVE A EFFECTUER
+
+Etape 1 : depuis le répertoire racine du projet, exécuter :
+
+npm install
+
+Cette commande installe les dépendances déclarées par le projet.
+Attendre la fin complète de l’installation et relever les éventuelles
+erreurs npm.
+
+Etape 2 : vérifier la présence du pilote PostgreSQL :
+
+npm ls pg
+
+Le paquet pg doit apparaître dans l’arbre des dépendances sans être
+signalé comme manquant.
+
+Etape 3 : si pg est toujours absent, vérifier d’abord s’il est déclaré
+dans package.json. Ne pas modifier les versions de dépendances au
+hasard. Si le projet ne le déclare réellement pas, ajouter le paquet
+avec la version adaptée au projet, après vérification de son fichier
+package.json :
+
+npm install pg
+
+Etape 4 : relancer le script :
+
+npm run db:init
+
+Etape 5 : contrôler l’application :
+
+npm run check
+
+Puis exécuter :
+
+npm run routes:check npm run test:profiles
+
+IMPORTANT : Ne pas supprimer package-lock.json et ne pas effacer ou
+recréer la base de données pour corriger cette erreur. Ne pas relancer
+des opérations destructrices. Les migrations 001 à 016 avaient déjà été
+signalées comme appliquées lors de l’installation précédente. Vérifier
+les journaux et le mécanisme de suivi des migrations avant toute
+intervention manuelle.
+
+5. POINTS TECHNIQUES A SURVEILLER
+
+Lors du contrôle précédent, npm run check avait signalé deux points de
+configuration :
+
+-   DATABASE_URL ou PGHOST non renseigné selon le contrôle de
+    configuration ;
+-   JWT_SECRET signalé comme point de vigilance.
+
+Le même contrôle avait toutefois confirmé une connexion PostgreSQL. Il
+convient donc de vérifier la configuration réellement utilisée par le
+serveur et les variables attendues par le script.
+
+Ne jamais inclure dans ce rapport, dans une capture d’écran ou dans un
+message public : - le mot de passe de la base de données ; - le mot de
+passe du compte administrateur ; - un jeton de session ; - la valeur de
+JWT_SECRET ; - toute autre donnée d’authentification.
+
+6. ETAT DES MODULES AJOUTES AU MENU
+
+Module : Ressources humaines Route : #/hr Permission de lecture :
+hr.read Bundle : généré lors de la compilation précédente
+
+Module : Transport Route : #/transport Permission de lecture :
+transport.read Bundle : généré lors de la compilation précédente
+
+Module : Équipements Route : #/equipment Permission de lecture :
+equipment.read Bundle : généré lors de la compilation précédente
+
+Module : Cantine Route : #/canteen Permission de lecture : canteen.read
+Bundle : généré lors de la compilation précédente
+
+Module : Support informatique Route : #/tickets Permission de lecture :
+tickets.read Bundle : généré lors de la compilation précédente
+
+Module : Réunions Route : #/meetings Permission de lecture :
+meetings.read Bundle : généré lors de la compilation précédente
+
+La génération des bundles prouve que les modules ont été intégrés à la
+compilation du front-end. Elle ne prouve pas à elle seule que chaque
+écran, chaque API et chaque opération métier fonctionne correctement.
+
+7. TESTS FONCTIONNELS RESTANT A EFFECTUER
+
+Après correction du module pg et confirmation du démarrage du serveur :
+
+1.  Se connecter avec le compte administrateur.
+
+2.  Se déconnecter puis se reconnecter afin de renouveler la session.
+
+3.  Actualiser le navigateur avec Ctrl + F5.
+
+4.  Vérifier la présence des six entrées de menu listées dans ce
+    rapport.
+
+5.  Ouvrir chaque module et vérifier l’absence de page blanche ou
+    d’erreur.
+
+6.  Vérifier le chargement des données depuis les API.
+
+7.  Tester les opérations autorisées : consultation, création,
+    modification et suppression, selon les permissions prévues.
+
+8.  Tester un compte non administrateur afin de contrôler les
+    restrictions d’accès.
+
+9.  En cas de menu absent, contrôler la réponse de /auth/me et vérifier
+    que le tableau perms contient les permissions attendues.
+
+10. Examiner la console du navigateur et l’onglet Réseau si un écran ou
+    une API rencontre une erreur.
+
+11. CONCLUSION ET AVIS DE VALIDATION AU 6 DECEMBRE 2026
+
+Les contrôles précédents montrent que plusieurs étapes importantes ont
+été réalisées avec succès : - les migrations 001 à 016 avaient été
+signalées comme appliquées ; - PostgreSQL avait répondu au contrôle de
+connexion ; - les contrôles de routes avaient couvert 347 routes sans
+élément à inspecter manuellement ; - les 12 contrôles de profils
+communiqués avaient réussi ; - le catalogue examiné comprenait 420
+permissions ; - la navigation avait été complétée pour les modules
+ciblés ; - la compilation du front-end avait réussi avec 874 modules
+transformés.
+
+Cependant, une nouvelle tentative d’exécution des migrations le 6
+décembre 2026 a échoué parce que le module Node.js “pg” est introuvable.
+La vérification de l’état actuel des migrations n’a donc pas pu être
+effectuée pendant cette dernière tentative.
+
+AVIS : VALIDATION TECHNIQUE PARTIELLE — COMPILATION PRECEDEMMENT
+REUSSIE. INITIALISATION DES MIGRATIONS BLOQUEE LORS DE LA DERNIERE
+TENTATIVE PAR L’ABSENCE DU MODULE “pg”. VERIFICATION ET RECETTE
+FONCTIONNELLE A FINALISER.
+
+En conséquence, le site ne doit pas être déclaré entièrement validé au 6
+décembre 2026 tant que : - le module pg n’est pas correctement installé
+et résolu ; - le script db:init n’a pas été relancé et vérifié ; - le
+contrôle général n’a pas été réexécuté ; - les menus et modules n’ont
+pas été testés dans le navigateur ; - les principales opérations métier
+et les droits d’accès n’ont pas été vérifiés.
+
+9. FICHE DE CLOTURE DES TESTS
+
+Date du test navigateur : ______________________________________
+
+Installation des dépendances : [ ] Conforme [ ] Non conforme
+
+Module pg détecté par npm ls pg : [ ] Oui [ ] Non
+
+Exécution de npm run db:init : [ ] Réussie [ ] Échec
+
+Contrôle npm run check : [ ] Conforme [ ] Non conforme
+
+Connexion administrateur : [ ] Conforme [ ] Non conforme
+
+Les six menus sont visibles : [ ] Conforme [ ] Non conforme
+
+Les six modules s’ouvrent : [ ] Conforme [ ] Non conforme
+
+Les données sont chargées : [ ] Conforme [ ] Non conforme
+
+Les opérations métier sont testées : [ ] Conforme [ ] Non conforme
+
+Les permissions par profil sont vérifiées : [ ] Conforme [ ] Non
+conforme
+
+Anomalies restantes :
+____________________________________________________________
+____________________________________________________________
+
+Nom du testeur :
+____________________________________________________________
+
+Décision finale : [ ] Validé [ ] Validé avec réserves [ ] Non validé
+
+============================================================ FIN DU
+RAPPORT ============================================================
