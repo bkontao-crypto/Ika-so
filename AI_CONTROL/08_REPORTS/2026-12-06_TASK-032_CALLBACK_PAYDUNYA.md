@@ -1,14 +1,16 @@
-# Rapport intermédiaire — TASK-032 callback PayDunya
+# Rapport — TASK-032 callback PayDunya
 
 Date : 06 décembre 2026.
 
-- Branche dédiée créée depuis le commit de `main` `c4415981fd50b4ff789a29b21246b0b3834baae8`.
-- Fichier de test modifié : `test/payouts-pg.test.js`.
-- Commit actuel : `c42057f35538a4d2493a4221bc43c47eea94f6f2`.
-- Scénarios HTTP ajoutés : signature invalide, token inconnu, statut serveur pending, indisponibilité fournisseur.
-- Infrastructure : Express réel, requêtes HTTP locales, PostgreSQL jetable, réseau fournisseur simulé.
-- Exécution locale : non effectuée ; ne pas confondre code ajouté et test exécuté.
-- CI : en attente de création de PR.
+- Branche dédiée : `test/task-032-paydunya-payout-callback-http-2026-12-06`, créée depuis `main` `c4415981fd50b4ff789a29b21246b0b3834baae8`.
+- PR #198 : ouverte en brouillon, base `main`.
+- Fichier de test : `test/payouts-pg.test.js`.
+- Scénarios HTTP : signature invalide, token inconnu, statut serveur pending sans écriture financière, indisponibilité fournisseur sans validation abusive.
+- Infrastructure : Express réel, requêtes HTTP locales, PostgreSQL isolé, réseau fournisseur simulé.
+- HEAD testé par CI : `b0213137a44a2a1d9f68d45c892d8ba401c53849`.
+- GitHub Actions run #4360 / ID `47595786529` : succès ; `npm ci`, `npm run stamp-sw:check` et `npm test` réussis.
+- Exécution locale : non effectuée ; ne pas confondre code ajouté et test local exécuté.
+- La CI devra être contrôlée de nouveau après le commit documentaire de ce rapport et de la fiche.
 - Production : aucune intervention ; aucun secret réel ni appel PayDunya réel.
 - Retraits : toujours désactivés.
-- Suite : contrôler le CI sur le HEAD exact, corriger seulement les échecs démontrés, puis mettre à jour ce rapport et les documents de suivi.
+- PR conservée en brouillon ; aucune fusion, aucun déploiement.
