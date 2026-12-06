@@ -1,17 +1,12 @@
-# Tâche en cours — TASK-027 / contre-audit des accès staff
+# Tâche en cours — TASK-031 / tests des adaptateurs de paiement
 
 - Session : 06/12/2026.
-- Statut : EN COURS — lot HTTP sur l'accès aux pièces justificatives Agence.
-- Autorisation : EXEC-001 ACTIVE ; corrections réversibles, tests, documentation, branche dédiée, PR brouillon et CI autorisés. Pas de fusion par l'agent, déploiement ou action de production.
-- Main vérifié : commit `2579b9822dd3c25ea9f980b71ad18f31e6ebb57e` ; PR #193 a été fusionnée par le propriétaire. CI PR #193 réussie sur le HEAD final : `npm ci`, `stamp-sw:check`, `npm test`.
-- Lot #193 : test HTTP changement de rôle staff dans `test/p0-security-http.test.js`, USER/MODERATOR/ADMIN refusés et SUPERADMIN autorisé.
-- Branche actuelle : `audit/task-027-agency-docs-http-2026-12-06`.
-- Fichier modifié : `test/p0-owner-gates-http.test.js`. Le test P0-19 vérifie maintenant la garde `agencies`, puis `moderation.review`, puis `trust.agency_badge` pour les pièces AGENCE.
-- Cas testés : agencies seul refusé ; agencies + moderation.review sans trust.agency_badge refusé ; permissions cumulées autorisées ; SUPERADMIN autorisé.
-- Rapport : `AI_CONTROL/08_REPORTS/2026-12-05_TASK-027_CONTRE_AUDIT_ACCES_STAFF.md`.
-- PR #194 ouverte en brouillon : https://github.com/bkontao-crypto/Ika-so/pull/194.
-- HEAD test final actuel : `bf774a2ea2534801788ea11574142155f612e9b5` (ajout de la délégation agencies au cas de test qui isole le refus trust.agency_badge).
-- CI du HEAD final : en attente ; les runs précédents sur le HEAD antérieur ne valident pas ce commit.
-- Limite : service simulé, aucun accès SQL réel.
-- Prochaine action : ouvrir PR brouillon, vérifier CI du HEAD complet, puis continuer la matrice routes staff.
-- Exclusions : aucune fusion, aucun déploiement, aucune migration réelle, aucun accès Render/Neon/production, aucun secret, aucun appel fournisseur réel, aucune purge.
+- Statut : EN COURS — tests automatisés des adaptateurs CinetPay et PayDunya avec faux réseau.
+- Autorisation : EXEC-001 ACTIVE ; tests réversibles, documentation, branche dédiée, PR brouillon et CI autorisés. Aucune fusion par l'agent, aucun déploiement, aucune opération de production, aucun secret, aucun paiement réel.
+- Base vérifiée : `main` au commit `04ed45b4e64864578c766833f53cb1ebf15f0a95` (PR #194 fusionnée par le propriétaire).
+- Branche active : `test/task-031-payment-adapters-fake-network-v2-2026-12-06`. L'ancienne branche TASK-031, devenue obsolète après l'avance de main, a été abandonnée sans force-push ; PR #195 fermée comme supersédée.
+- Fichiers ajoutés : `test/payment-provider-adapters.test.js`, `AI_CONTROL/03_TASKS/TASK-031_ADAPTATEURS_PAIEMENT.md`, `AI_CONTROL/08_REPORTS/2026-12-06_TASK-031_ADAPTATEURS_PAIEMENT.md`.
+- Couverture : création checkout CinetPay/PayDunya, URLs et champs transmis, montant invalide, réponse incomplète, vérification serveur après notification, hash PayDunya, statuts pending/paid/failed, refus avant réseau pour notification invalide.
+- CI : à vérifier sur le HEAD final ; aucun test local n'est revendiqué.
+- PR #196 ouverte en brouillon : https://github.com/bkontao-crypto/Ika-so/pull/196 ; HEAD actuel avant mise à jour documentaire : `436397acae4815ff5928b7266666cec6d7445514`. CI en cours, résultat non revendiqué.
+- Exclusions : aucun vrai endpoint fournisseur appelé ; aucun secret ou compte réel ; aucune transaction réelle ; aucune modification de logique métier, migration, réglage, production, Render ou Neon.
