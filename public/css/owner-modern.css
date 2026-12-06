@@ -118,3 +118,13 @@ label.field{font-size:13px;color:var(--ink);font-weight:700}
 .av-row>.btn{flex:0 0 112px;justify-content:center}
 @media(max-width:620px){.av-row{flex-direction:column;align-items:stretch}.av-row>.btn{flex:0 0 auto}}
 .ec-pre { white-space: pre-wrap; }
+/* Fiche module et assistant guidé (Centre de contrôle) */
+.av-row .row{gap:8px}
+.av-row .row>.btn{flex:0 0 auto}
+.ec-lines li{display:flex;flex-direction:column;gap:2px}
+.ec-lines li>a{margin-top:6px;align-self:flex-start}
+.drawer .stack>.ec-lines{margin-top:2px}
+@media(max-width:620px){
+  .av-row>.row{width:100%;flex-wrap:wrap}
+  .av-row>.row>.btn,.av-row>.row>a{flex:1 1 auto}
+}
