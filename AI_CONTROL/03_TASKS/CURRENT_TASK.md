@@ -1,15 +1,16 @@
 # Tâche en cours — TASK-032 / callback HTTP PayDunya
 
 - Session : 06/12/2026.
-- Statut : EN COURS — tests HTTP ciblés ajoutés ; validation locale/CI non encore obtenue.
+- Statut : VALIDATION CI RÉUSSIE sur le commit de tests `b0213137a44a2a1d9f68d45c892d8ba401c53849` ; mise à jour documentaire en cours, puis contrôle CI obligatoire sur le nouveau HEAD.
 - Autorisation : EXEC-001, limitée aux tests, corrections réversibles, documentation, branche et PR brouillon.
 - Branche : `test/task-032-paydunya-payout-callback-http-2026-12-06`, créée depuis `main` au commit `c4415981fd50b4ff789a29b21246b0b3834baae8`.
-- Commit actuel : `c42057f35538a4d2493a4221bc43c47eea94f6f2`.
-- Fichier modifié : `test/payouts-pg.test.js`.
-- Couverture ajoutée : signature invalide, token inconnu, vérification du statut côté serveur, statut pending sans écriture financière, erreur réseau sans validation abusive.
-- Infrastructure : Express/HTTP réel, PostgreSQL isolé via `DATABASE_URL_TEST`, réseau PayDunya simulé.
+- PR : #198, brouillon, base `main`.
+- HEAD ayant passé la CI : `b0213137a44a2a1d9f68d45c892d8ba401c53849`.
+- CI GitHub Actions : run #4360 / ID `47595786529`, succès ; `npm ci`, `npm run stamp-sw:check` et `npm test` tous réussis.
+- Fichier de test : `test/payouts-pg.test.js`.
+- Couverture : signature invalide, token inconnu, callback authentifié avec vérification serveur, statut pending sans écriture financière, réseau fournisseur indisponible sans validation abusive.
+- Infrastructure : Express/HTTP réel, PostgreSQL isolé, réseau fournisseur simulé. Tests locaux non exécutés ; validation obtenue via CI.
 - Fiche : `AI_CONTROL/03_TASKS/TASK-032_CALLBACK_RETRAIT_PAYDUNYA.md`.
 - Rapport : `AI_CONTROL/08_REPORTS/2026-12-06_TASK-032_CALLBACK_PAYDUNYA.md`.
-- PR : à créer en brouillon ; CI non encore déclenchée.
 - Sécurité : retraits désactivés ; aucun appel fournisseur réel, aucune clé réelle, aucune opération financière, aucun déploiement, aucune modification Render/Neon/production, aucune fusion.
-- Prochaine action : ouvrir la PR brouillon, lire les journaux CI du HEAD exact, corriger les échecs démontrés et exécuter la suite complète via CI.
+- Prochaine action : contrôler la CI après cette mise à jour documentaire sur le dernier HEAD exact ; conserver la PR en brouillon et ne pas fusionner.
