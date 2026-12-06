@@ -16,8 +16,8 @@ Le lot couvre :
 - rejet des notifications invalides avant appel de confirmation.
 
 ## État de validation
-- Commit test initial : `a0f2b8bd461644f81137554e6390fe324c3297ba`.
-- CI du HEAD final : en attente de vérification.
+- Commit test initial : `9af135e6795a0fa140b1db67826ace131b9ec0b6`.
+- PR #196 ouverte en brouillon ; CI sur le HEAD courant en cours. Résultat final à vérifier.
 - Aucun test local exécuté ou revendiqué dans cette session.
 - Aucun vrai réseau fournisseur contacté.
 
