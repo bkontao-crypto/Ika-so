@@ -25,6 +25,7 @@ function setup() {
   const delegations = {
     adminTrust: ["trust"],
     adminAgencies: ["agencies"],
+    adminAgenciesReview: ["agencies"],
     adminAgenciesTrustReview: ["agencies", "trust"],
     adminUsers: ["users"],
     adminPartners: ["partners"],
