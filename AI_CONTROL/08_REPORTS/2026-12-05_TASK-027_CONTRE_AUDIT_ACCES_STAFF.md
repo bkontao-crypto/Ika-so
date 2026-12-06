@@ -64,3 +64,23 @@ Ces tests sont ajoutés au niveau route avec services simulés : ils prouvent l'
 - Limite : test d'assemblage HTTP avec service simulé. Les invariants métier (slots PRINCIPAL/SECONDARY, auto-modification, dernier titulaire, verrou transactionnel et audit atomique) restent couverts séparément par les tests du service, notamment `test/superadmin-mfa-db.test.js` et les tests de modération.
 - CI sur le HEAD final : en attente ; aucun résultat de test n'est revendiqué à cette étape.
 - Aucun changement applicatif, migration, donnée de production, secret, déploiement ou fusion.
+
+
+## 7. Lot HTTP — pièces justificatives Agence (06/12/2026)
+
+### Résultat du contre-audit
+La route `GET /staff/advertiser-applications/:id/documents/:documentId` applique une garde Owner `agencies`. Le service `advertiserApplications.viewDocument` exige ensuite `moderation.review` et, si le dossier est de type `AGENCE`, `trust.agency_badge`. La réponse est configurée `Cache-Control: no-store` et le service journalise la consultation.
+
+### Lacune de preuve corrigée
+Le test HTTP P0-19 simulait auparavant `viewDocument` par un simple succès : il vérifiait la garde de module, mais ne prouvait pas les refus dus aux permissions métier du service. Le simulateur vérifie désormais les permissions cumulées et les cas suivants :
+- utilisateur, MODERATOR et ADMIN sans délégation agencies : refus ;
+- ADMIN avec agencies seul : refus faute de `moderation.review` ;
+- ADMIN avec agencies + `moderation.review` : refus faute de `trust.agency_badge` sur un document AGENCE ;
+- ADMIN avec agencies + les deux permissions : autorisé ;
+- SUPERADMIN : autorisé.
+
+### Limites
+- Test HTTP avec service simulé : vérifie le chaînage route/service et les refus attendus, pas le stockage SQL réel ni la lecture effective du fichier.
+- La règle existante MODERATOR sans accès aux pièces d'identité annonceur est conservée.
+- Aucun document réel, compte réel ou secret consulté ; aucune modification de rétention.
+- CI du nouveau lot à confirmer sur le HEAD final de sa PR.
