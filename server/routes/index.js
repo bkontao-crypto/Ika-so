@@ -1424,7 +1424,17 @@ router.get("/staff/owner/places", async (req, res) => { res.setHeader("Cache-Con
   router.post("/staff/economy/orders/:id/reject-refund", async (req, res) => res.json(await services.orders.rejectRefund(requireUser(req), id(req), clean(req.body?.note, 300))));
   // Centre des activations : réservé au Superadmin (contrôle dans le service).
   router.get("/staff/owner/activations", async (req, res) => { res.setHeader("Cache-Control", "no-store"); res.json(await services.activations.overview(requireUser(req))); });
-  router.put("/staff/owner/activations/:key", async (req, res) => res.json(await services.activations.set(requireUser(req), clean(req.params.key, 40), req.body?.enabled)));
+  router.put("/staff/owner/activations/:key", async (req, res) => res.json(await services.activations.set(requireUser(req), clean(req.params.key, 40), req.body?.enabled, {
+    expected: typeof req.body?.expected === "boolean" ? req.body.expected : null,
+    reason: clean(req.body?.reason, 300) || null,
+  })));
+  // Contrôles réels d'une capacité (aucune écriture métier, aucun secret renvoyé).
+  router.post("/staff/owner/activations/:key/verify", async (req, res) => res.json(await services.activations.verify(requireUser(req), clean(req.params.key, 40))));
+  // Assistant guidé : plan d'activation, étapes manquantes, activation contrôlée.
+  router.get("/staff/owner/activations/:key/guide", async (req, res) => { res.setHeader("Cache-Control", "no-store"); res.json(await services.activations.guide(requireUser(req), clean(req.params.key, 40))); });
+  router.post("/staff/owner/activations/:key/activate", async (req, res) => res.json(await services.activations.activate(requireUser(req), clean(req.params.key, 40), {
+    confirm: req.body?.confirm === true, reason: clean(req.body?.reason, 300) || null,
+  })));
   router.get("/staff/owner/observatory", async (req, res) => { res.setHeader("Cache-Control", "no-store"); await requireOwnerModule(req, "observatory"); res.json(await observatory.report({ from: clean(req.query.from, 10), to: clean(req.query.to, 10) })); });
   router.get("/staff/owner/overview", async (req, res) => res.json(await stats.ownerOverview(await requireOwnerModule(req, "overview"))));
   router.get("/staff/owner/crm", async (req, res) => res.json(await stats.crmOverview(await requireOwnerModule(req, "crm"), { limit: Number(req.query.limit) || 50 })));
