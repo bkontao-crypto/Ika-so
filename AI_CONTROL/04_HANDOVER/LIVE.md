@@ -6,6 +6,7 @@
 - CI de référence : run #4373 / ID `47691312837`, succès sur le HEAD ci-dessus ; `npm ci`, `npm run stamp-sw:check` et `npm test` réussis.
 - TASK-034 : audit Phase 0 achevé ; requalification des 27 constats après intégration TASK-033, architecture cible et lots proposés.
 - Branche documentaire : `audit/task-034-consolidation-phase0-2026-12-06`.
+- PR #201 : https://github.com/bkontao-crypto/Ika-so/pull/201 (brouillon, non fusionnée).
 - Fiche : `AI_CONTROL/03_TASKS/TASK-034_CONSOLIDATION_PHASE0.md`.
 - Rapport : `AI_CONTROL/08_REPORTS/2026-12-06_AUDIT_CONSOLIDATION_IKA_SO.md`.
 - Périmètre de cette branche : documentation/audit uniquement. Aucun code applicatif, aucune migration, aucune donnée, aucune modification Render/Neon/production.

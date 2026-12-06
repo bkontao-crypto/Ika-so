@@ -5,6 +5,7 @@
 - Niveau : A (documentation et audit statique uniquement).
 - Base : `main`, commit `431e86f18b3dc03710fd53dd66c77eb29dd4361d`.
 - Branche de documentation : `audit/task-034-consolidation-phase0-2026-12-06`.
+- PR : #201, brouillon, non fusionnée.
 - Statut : audit Phase 0 terminé ; en attente de validation du diagnostic avant tout changement structurel.
 - Rapport : `AI_CONTROL/08_REPORTS/2026-12-06_AUDIT_CONSOLIDATION_IKA_SO.md`.
 

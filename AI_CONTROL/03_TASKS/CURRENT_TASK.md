@@ -6,7 +6,7 @@
 - Autorisation : accord utilisateur pour poursuivre la consolidation selon ces choix ; niveau A pour l'audit et la documentation de Phase 0. Les changements applicatifs, migrations, production et fusion ne sont pas autorisés par cette fiche.
 - Branche : `audit/task-034-consolidation-phase0-2026-12-06`, créée depuis `main` au commit `431e86f18b3dc03710fd53dd66c77eb29dd4361d`.
 - HEAD documentaire initial : `d77f2ba9bd8fc916a4cb8b940998489715901f79` (les mises à jour de suivi peuvent avancer le HEAD).
-- PR : à créer en brouillon après mise à jour du suivi.
+- PR : #201, brouillon, base `main`, aucune fusion autorisée.
 - CI de référence : run #4373 / ID `47691312837`, succès sur le commit de base `431e86f18b3dc03710fd53dd66c77eb29dd4361d` ; `npm ci`, `stamp-sw:check`, `npm test` réussis.
 - Rapport : `AI_CONTROL/08_REPORTS/2026-12-06_AUDIT_CONSOLIDATION_IKA_SO.md`.
 - Fiche : `AI_CONTROL/03_TASKS/TASK-034_CONSOLIDATION_PHASE0.md`.
