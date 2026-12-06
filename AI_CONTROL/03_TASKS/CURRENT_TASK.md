@@ -10,5 +10,5 @@
 - Rapport : `AI_CONTROL/08_REPORTS/2026-12-05_TASK-027_CONTRE_AUDIT_ACCES_STAFF.md`.
 - CI : non encore confirmée sur le HEAD final ; ne pas déclarer le test réussi.
 - Limite : test HTTP avec services simulés ; invariants réels du service restent testés séparément.
-- Prochaine action : ouvrir une PR brouillon, attendre CI, vérifier le HEAD exact et corriger si nécessaire.
+- PR : #193 ouverte en brouillon. CI sur le HEAD test initial : `npm ci` et `stamp-sw:check` réussis ; `npm test` encore en cours au dernier contrôle. Vérifier la CI sur le HEAD final après les mises à jour documentaires.
 - Exclusions : aucune fusion, aucun déploiement, aucune migration appliquée, aucun accès/changement Render/Neon/production, aucun secret, aucun appel réel fournisseur, aucune purge.
