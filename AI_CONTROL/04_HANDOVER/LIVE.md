@@ -1,12 +1,11 @@
-# Relais — 06/12/2026 — TASK-027 / pièces justificatives Agence
+# Relais — 06/12/2026 — TASK-031 / adaptateurs de paiement
 
-- PR #193 fusionnée dans main par le propriétaire ; commit main : `2579b9822dd3c25ea9f980b71ad18f31e6ebb57e`.
-- CI PR #193 verte sur HEAD `52d6054f2001b59fe480ff660eb728c01ae4be9a` : `npm ci`, `stamp-sw:check`, `npm test`.
-- Nouveau lot sur branche `audit/task-027-agency-docs-http-2026-12-06`, créée depuis ce main.
-- Test P0-19 renforcé dans `test/p0-owner-gates-http.test.js` : garde Owner `agencies` + permission service `moderation.review` + permission `trust.agency_badge` pour les pièces AGENCE.
-- ADMIN agencies seul : refus ; ADMIN agencies + moderation.review sans trust.agency_badge : refus ; ADMIN avec les contrôles cumulés : autorisé ; SUPERADMIN : autorisé.
-- Limite : service simulé, pas de lecture SQL réelle ; aucun document réel consulté.
-- PR #194 ouverte en brouillon : https://github.com/bkontao-crypto/Ika-so/pull/194.
-- HEAD test final actuel : `bf774a2ea2534801788ea11574142155f612e9b5` ; CI du HEAD final en attente (ne pas extrapoler les runs du commit précédent).
-- Prochaine action : vérifier CI du HEAD final, corriger si nécessaire, puis poursuivre les autres routes staff sensibles.
-- Aucun déploiement, aucune migration réelle, aucun accès Render/Neon/production, aucun secret, aucun fournisseur réel, aucune purge.
+- PR #194 (TASK-027 pièces Agence) fusionnée par le propriétaire dans `main`, commit `04ed45b4e64864578c766833f53cb1ebf15f0a95` ; CI réussie sur le HEAD final de PR #194.
+- Le contrôle sanctions est déjà couvert par test HTTP ; ne pas refaire ce lot.
+- Risque retenu : audit P0-14 signale l'absence de tests dédiés checkout CinetPay/PayDunya.
+- Branche active : `test/task-031-payment-adapters-fake-network-v2-2026-12-06`, créée depuis le nouveau `main` après fusion de PR #194.
+- Tests : `test/payment-provider-adapters.test.js` ; fiche et rapport TASK-031 créés.
+- L'ancienne PR #195 a été fermée comme supersédée car sa branche était en retard de neuf commits ; aucune force-push effectuée.
+- CI du nouveau HEAD : à contrôler ; aucun test local revendiqué.
+- Prochaine action : vérifier la CI, corriger toute défaillance, puis ouvrir une PR brouillon si le HEAD est à jour.
+- Limites : faux réseau uniquement ; aucun secret, paiement réel, appel fournisseur réel, migration, déploiement, production, Render ou Neon.
