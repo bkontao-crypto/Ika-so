@@ -103,6 +103,11 @@ function harness({ roles, delegations = {}, permissions = {} }) {
         reached.push("account-status:" + userId);
         return { ok: true };
       },
+      async setStaffRole(userId, targetId, role) {
+        await accounts.requireStaff(userId, "SUPERADMIN");
+        reached.push("staff-role:" + userId + ":" + targetId + ":" + role);
+        return { ok: true, role };
+      },
       async hideComment(userId) { await accounts.requirePermission(userId, "moderation.review"); reached.push("comment-hide:" + userId); return { listingId: null }; },
       async dismissReport(userId) { await accounts.requirePermission(userId, "moderation.review"); reached.push("report-dismiss:" + userId); return {}; },
     },
@@ -675,4 +680,20 @@ test("HTTP P0 : notifications, messagerie, visites et préférences personnelles
     assert.equal(out.error?.status ?? out.status, 200, path);
     assert.equal(out.headers["cache-control"], "no-store", path + " ne doit pas être mis en cache");
   }
+});
+
+test("HTTP P0 : le changement de rôle staff est réservé au SUPERADMIN", async () => {
+  const h = harness({
+    roles: { user: "USER", moderator: "MODERATOR", admin: "ADMIN", super: "SUPERADMIN" },
+  });
+  for (const userId of ["user", "moderator", "admin"]) {
+    const denied = await call(h.router, "POST", "/staff/accounts/target-1/role", userId, { role: "MODERATOR" });
+    assert.equal(denied.error?.status ?? denied.status, 403, userId + " ne doit pas modifier un rôle staff");
+  }
+  assert.equal(h.reached.some((entry) => entry.startsWith("staff-role:")), false,
+    "aucune mutation de rôle ne doit atteindre le service pour un rôle non SUPERADMIN");
+
+  const allowed = await call(h.router, "POST", "/staff/accounts/target-1/role", "super", { role: "MODERATOR" });
+  assert.equal(allowed.status, 200);
+  assert.ok(h.reached.includes("staff-role:super:target-1:MODERATOR"));
 });

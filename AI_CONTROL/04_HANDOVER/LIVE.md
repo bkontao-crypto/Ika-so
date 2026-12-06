@@ -1,13 +1,12 @@
-# Relais — 05/12/2026 — TASK-030 / outbox et quotas de notifications externes
+# Relais — 06/12/2026 — TASK-027 / matrice HTTP des accès staff
 
-- Autorisation explicite du propriétaire : préparer le code et la migration additive outbox/quotas sur une branche dédiée ; aucune application en production ni fusion automatique.
-- Niveau C en raison de la migration ; fusion et application réelle restent au propriétaire.
-- Base vérifiée : main `0a466c4a537f3f500950694b9c4bcd63505cf977` ; TASK-029 PR #188 est fusionnée dans main.
-- Branche : `feature/task-030-notification-outbox-quotas-2026-12-05`.
-- Migration 133 et rollback prudent ajoutés ; services outbox/quotas ; notification interne et tâches externes créées atomiquement ; intégration notifier/engagement/démarrage serveur ; tests unitaires outbox, quotas et atomicité ajoutés, plus un test PostgreSQL jetable couvrant la migration et la concurrence.
-- Quotas prévus : e-mail 1/heure/type/personne ; SMS 5/jour/personne, partagés par PostgreSQL.
-- Outbox par canal, idempotence via notification_id+channel, SKIP LOCKED, reprise de bail, backoff et huit tentatives maximum.
-- Aucun corps de message privé dans le payload ; consentement recontrôlé par le notifier ; WhatsApp Premium-only conservé.
-- CI PR #189 verte sur HEAD `0fe760f7f4e8eb17fd11c5099edd65e6cab3140a` : `npm ci`, `stamp-sw:check`, 1014 tests réussis, 0 échec, 0 ignoré (run #47562045638). Aucun test local n'est revendiqué.
-- Aucun merge, déploiement, migration appliquée, base réelle, fournisseur live, secret ou rétention modifiée.
-- Rapport : `AI_CONTROL/08_REPORTS/2026-12-05_TASK-030_OUTBOX_QUOTAS.md`.
+- Base vérifiée : `main` au commit `f251f196366c0bba1f2228d4208dfcc9f135498a` ; aucune PR ouverte au début de la session.
+- Branche de travail : `audit/task-027-staff-role-http-2026-12-06`.
+- Lot ajouté : test HTTP de `POST /staff/accounts/:id/role` dans `test/p0-security-http.test.js`.
+- Règle vérifiée au niveau HTTP : USER, MODERATOR et ADMIN sont refusés ; SUPERADMIN peut atteindre le service. Le service est simulé dans ce test.
+- Invariants de service (slots Superadmin, dernier titulaire, verrou transactionnel, audit) restent couverts séparément ; ce lot ne les remplace pas.
+- Commit initial : `34b751ce25e6f10e7c4d46355afdc83cd6acc5c7`.
+- Documentation de TASK-027 et rapport mis à jour sur la branche.
+- CI sur le HEAD final : non encore confirmée.
+- PR #193 ouverte en brouillon : https://github.com/bkontao-crypto/Ika-so/pull/193. Sur le commit test initial, `npm ci` et `stamp-sw:check` sont réussis ; `npm test` était encore en cours au dernier contrôle. Vérifier la CI du HEAD final.
+- Aucune fusion, aucun déploiement, aucune migration réelle, aucun accès production/Render/Neon, aucun secret, aucune purge.

@@ -54,3 +54,13 @@ Ces tests sont ajoutés au niveau route avec services simulés : ils prouvent l'
 - Aucune migration réelle, aucun accès Render/Neon/production, aucun secret lu.
 - Aucun réglage de Badge Étoile ni aucune pièce justificative modifiés ; aucune purge.
 - PR à maintenir en brouillon jusqu'à CI et revue ; fusion et déploiement réservés au propriétaire.
+
+
+## 6. Lot complémentaire — changement de rôle staff (06/12/2026)
+
+- Branche dédiée créée depuis `main` au commit `f251f196366c0bba1f2228d4208dfcc9f135498a`.
+- Ajout dans `test/p0-security-http.test.js` d'un test HTTP de `POST /staff/accounts/:id/role` : USER, MODERATOR et ADMIN sont refusés ; SUPERADMIN atteint le service.
+- Le service simulé dans ce test vérifie explicitement le rang SUPERADMIN et confirme qu'aucune mutation n'est appelée pour les trois rôles refusés.
+- Limite : test d'assemblage HTTP avec service simulé. Les invariants métier (slots PRINCIPAL/SECONDARY, auto-modification, dernier titulaire, verrou transactionnel et audit atomique) restent couverts séparément par les tests du service, notamment `test/superadmin-mfa-db.test.js` et les tests de modération.
+- CI sur le HEAD final : en attente ; aucun résultat de test n'est revendiqué à cette étape.
+- Aucun changement applicatif, migration, donnée de production, secret, déploiement ou fusion.
