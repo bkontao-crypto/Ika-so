@@ -1,10 +1,11 @@
-# Relais — 06/12/2026 — après TASK-031
+# Relais — 06/12/2026 — TASK-032 callback PayDunya
 
-- PR #194 (TASK-027 pièces Agence) : fusionnée par le propriétaire ; CI réussie.
-- PR #196 (TASK-031 adaptateurs CinetPay/PayDunya) : fusionnée le 06/12/2026 ; commit de fusion `2b4e979078ac4edca787720b1546153286d037bf`.
-- CI confirmée réussie sur le HEAD `60fc200ef322a70b0f58f15f011a0692920015e3` : `npm ci`, `npm run stamp-sw:check`, `npm test`, pour les événements push et pull_request.
-- Tests automatisés dédiés avec faux réseau ajoutés dans `test/payment-provider-adapters.test.js`.
-- Aucune transaction ni connexion réelle aux fournisseurs ; aucune clé réelle ou modification de production.
-- TASK-031 terminée ; fiche et rapport disponibles dans `AI_CONTROL/03_TASKS/` et `AI_CONTROL/08_REPORTS/`.
-- Prochaine tâche recommandée : audit ciblé des opérations financières et retraits (chaîne route → service → permissions → tests HTTP), en maintenant les retraits désactivés.
-- Règles persistantes : pas de fusion par l'agent, pas de déploiement, pas de migration/DB production, pas de secrets, pas d'appel fournisseur réel sans autorisation distincte.
+- TASK-031 : terminée ; PR #196 et clôture documentaire PR #197 fusionnées.
+- TASK-032 : PR #198 ouverte en brouillon sur la branche `test/task-032-paydunya-payout-callback-http-2026-12-06`, depuis `main` `c4415981fd50b4ff789a29b21246b0b3834baae8`.
+- Tests HTTP ajoutés dans `test/payouts-pg.test.js) : signature invalide, token inconnu, callback authentifié avec vérification serveur, statut pending sans écriture financière, indisponibilité fournisseur sans validation abusive.
+- CI réussie sur le HEAD `b0213137a44a2a1d9f68d45c892d8ba401c53849` : run #4360 (`47595786529`), étapes `npm ci`, `stamp-sw:check` et `npm test` réussies.
+- Tests locaux non exécutés ; la preuve de validation est la CI GitHub sur le HEAD indiqué.
+- Action suivante : après mise à jour des documents de suivi, revérifier la CI sur le nouveau HEAD exact. PR reste brouillon, aucune fusion.
+- Fiche : `AI_CONTROL/03_TASKS/TASK-032_CALLBACK_RETRAIT_PAYDUNYA.md` ; rapport : `AI_CONTROL/08_REPORTS/2026-12-06_TASK-032_CALLBACK_PAYDUNYA.md`.
+- Retraits désactivés. Aucun fournisseur réel, paiement, déploiement, Render/Neon/production, fusion ou opération destructive.
+- Règles persistantes : propriétaire seul responsable des fusions ; pas de force-push ; vérifier les preuves avant toute déclaration de réussite.

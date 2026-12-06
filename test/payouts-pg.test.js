@@ -4,6 +4,7 @@
 // concurrence ; annulation ; apporteur inactif ; aucune écriture au journal ; historique en ajout seul.
 import test from "node:test";
 import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
 import { once } from "node:events";
 import { generateCode } from "../server/lib/referral-rules.js";
 
@@ -23,6 +24,7 @@ test("Retraits : interrupteur, droits, moyen de paiement, seuils, solde, doublon
   const target = new URL(url); target.pathname = `/${name}`;
   const db = createDb(target.href);
   let server;
+  let callbackServer;
   try {
     await migrate(db, () => {});
     const config = getConfig({ NODE_ENV: "test", DATABASE_URL: target.href, BOOTSTRAP_ADMIN: "true", PAYMENT_PROVIDER: "fake", PAYMENT_WEBHOOK_SECRET: "essai-retraits" });
@@ -183,7 +185,8 @@ test("Retraits : interrupteur, droits, moyen de paiement, seuils, solde, doublon
     await is(call(boss.cookie, `${ST}/settings/limits/xx1`, "PUT", { min: 1, max: 2, secondApproval: 2, confirm: true }), 400, /Devise/);
     const lim = await ok(call(boss.cookie, `${ST}/settings/limits/XOF`, "PUT", { min: 1000, max: 50000, secondApproval: 20000, confirm: true }));
     assert.deepEqual(lim.limits.XOF, { min: 1000, max: 50000, secondApproval: 20000 });
-    await is(ask(alice, { amount: 2000, currency: "XOF" }), 201);
+    const callbackRequest = await ok(ask(alice, { amount: 2000, currency: "XOF" }), 201);
+    await db.query("update ika_payout_requests set status = 'APPROVED', approved_by = $2, approved_at = now(), provider_name = 'paydunya', provider_invoice_token = $3 where id = $1", [callbackRequest.id, boss.id, "CALLBACK_TOKEN_123456789"]);
     await is(ask(alice, { amount: 60000, currency: "XOF" }), 400, /maximum/);
     const [limAudit] = await db.query("select note from ika_audit where action = 'PAYOUT_LIMITS'");
     assert.match(limAudit.note, /"before":\{"min":5000/);
@@ -196,7 +199,46 @@ test("Retraits : interrupteur, droits, moyen de paiement, seuils, solde, doublon
     assert.ok(cancelled.requests.length >= 3 && cancelled.requests.every((r) => r.status === "CANCELLED"));
     await is(call(boss.cookie, `${ST}?status=PERDU`), 400);
 
-    // 12. Aucun versement : aucune écriture ajoutée au journal, aucune écriture PAYOUT ; historique complet et en ajout seul.
+    // 12. Callback PayDunya : route HTTP réelle, PostgreSQL isolé et réseau fournisseur simulé.
+    const callbackConfig = getConfig({ NODE_ENV: "test", DATABASE_URL: target.href, BOOTSTRAP_ADMIN: "false", PAYDUNYA_PAYOUT_MODE: "live", PAYDUNYA_PAYOUT_MASTER_KEY: "callback-master-test", PAYDUNYA_PAYOUT_PRIVATE_KEY: "callback-private-test", PAYDUNYA_PAYOUT_TOKEN: "callback-api-token-test", PUBLIC_URL: "https://ika-so.example" });
+    let providerReply = { response_code: "00", status: "pending", transaction_id: "CALLBACK-TX-001" };
+    let providerError = null;
+    const providerCalls = [];
+    const realFetch = globalThis.fetch;
+    globalThis.fetch = async (url, options) => { providerCalls.push({ url: String(url), options }); if (providerError) throw providerError; return { ok: true, json: async () => providerReply }; };
+    let callbackApp;
+    try { callbackApp = createApp({ services, config: callbackConfig, health: () => db.query("select 1") }); } finally { globalThis.fetch = realFetch; }
+    callbackServer = callbackApp.listen(0, "127.0.0.1");
+    await once(callbackServer, "listening");
+    const callbackBase = "http://127.0.0.1:" + callbackServer.address().port + "/api/webhooks/paydunya/payouts";
+    const callbackHash = createHash("sha512").update("callback-master-test").digest("hex");
+    const sendCallback = (hash, token) => fetch(callbackBase, { method: "POST", headers: { "content-type": "application/x-www-form-urlencoded" }, body: new URLSearchParams({ hash, token }) });
+    const journalBeforeCallback = await journalCount();
+    const invalidSignature = await sendCallback("0".repeat(128), "CALLBACK_TOKEN_123456789");
+    assert.equal(invalidSignature.status, 401, "signature invalide rejetée par la route HTTP");
+    assert.equal(providerCalls.length, 0, "aucune interrogation fournisseur après signature invalide");
+    const unknownToken = await sendCallback(callbackHash, "TOKEN_INCONNU_123456789");
+    assert.equal(unknownToken.status, 404, "token inconnu rejeté sans validation financière");
+    assert.equal(providerCalls.length, 0, "aucune interrogation fournisseur pour un token inconnu");
+    const pendingCallback = await sendCallback(callbackHash, "CALLBACK_TOKEN_123456789");
+    assert.equal(pendingCallback.status, 200, "callback authentifié acquitté après vérification serveur");
+    assert.equal(providerCalls.length, 1, "le serveur interroge PayDunya au lieu de croire le callback");
+    assert.ok(providerCalls[0].url.startsWith("https://app.paydunya.com/api/v2/disburse"), "appel réseau simulé vers l'API de statut");
+    assert.equal(providerCalls[0].options.headers["PAYDUNYA-MASTER-KEY"], "callback-master-test");
+    const [pendingRow] = await db.query("select status, provider_status from ika_payout_requests where id = $1", [callbackRequest.id]);
+    assert.equal(pendingRow.status, "APPROVED");
+    assert.equal(pendingRow.provider_status, "PENDING");
+    assert.equal(await journalCount(), journalBeforeCallback, "PENDING ne crée aucune écriture financière");
+    assert.equal((await db.query("select count(*)::int as n from ika_financial_entries where entry_type = $1", ["PAYOUT"]))[0].n, 0);
+    providerError = new Error("réseau fournisseur indisponible (simulation)");
+    const unavailable = await sendCallback(callbackHash, "CALLBACK_TOKEN_123456789");
+    assert.equal(unavailable.status, 500, "erreur fournisseur propagée sans acquittement abusif");
+    const [afterError] = await db.query("select status, provider_status from ika_payout_requests where id = $1", [callbackRequest.id]);
+    assert.deepEqual(afterError, { status: "APPROVED", provider_status: "PENDING" });
+    assert.equal(await journalCount(), journalBeforeCallback, "erreur fournisseur sans écriture financière");
+    assert.equal((await db.query("select count(*)::int as n from ika_financial_entries where entry_type = $1", ["PAYOUT"]))[0].n, 0);
+
+    // 13. Aucun versement : aucune écriture ajoutée au journal ; historique complet et en ajout seul.
     assert.equal(await journalCount(), before + 2, "seules les deux écritures posées à la main par le test");
     assert.equal((await db.query("select count(*)::int as n from ika_financial_entries where entry_type = 'PAYOUT'"))[0].n, 0);
     const kinds = (await db.query("select kind from ika_payout_events where partner_id = $1 order by id", [A])).map((e) => e.kind);
@@ -212,6 +254,8 @@ test("Retraits : interrupteur, droits, moyen de paiement, seuils, solde, doublon
       `insert into ika_payout_requests (id, partner_id, user_id, amount, currency, method_id, operator, phone, holder_name, status)
        values ('x2', $1, $2, 5000, 'XOF', 'pm', 'WAVE', '+22370000001', 'Awa', 'PAID')`, [A, alice.id]));
   } finally {
+    callbackServer?.closeAllConnections?.();
+    callbackServer?.close();
     server?.closeAllConnections?.();
     server?.close();
     await db.close();

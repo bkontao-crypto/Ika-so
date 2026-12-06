@@ -1,13 +1,16 @@
-# Tâche en cours — TASK-031 / tests des adaptateurs de paiement
+# Tâche en cours — TASK-032 / callback HTTP PayDunya
 
 - Session : 06/12/2026.
-- Statut : TERMINÉE — tests automatisés CinetPay et PayDunya intégrés dans `main`.
-- PR #196 : fusionnée le 06/12/2026 ; commit de fusion `2b4e979078ac4edca787720b1546153286d037bf`.
-- HEAD testé : `60fc200ef322a70b0f58f15f011a0692920015e3`.
-- CI push et pull_request : réussies. Étapes confirmées : `npm ci`, `npm run stamp-sw:check`, `npm test`.
-- Fichier de tests : `test/payment-provider-adapters.test.js`.
-- Couverture : création checkout CinetPay/PayDunya, champs et URLs transmis, montant invalide, réponses incomplètes, vérification serveur après notification, hash PayDunya, statuts pending/paid/failed et rejet avant appel réseau des notifications invalides.
-- Fiche : `AI_CONTROL/03_TASKS/TASK-031_ADAPTATEURS_PAIEMENT.md`.
-- Rapport : `AI_CONTROL/08_REPORTS/2026-12-06_TASK-031_ADAPTATEURS_PAIEMENT.md`.
-- Limites : tests avec faux réseau uniquement ; aucune validation fournisseur réelle, aucun paiement réel, aucune clé réelle, aucune migration, aucun déploiement, aucune modification de production, Render ou Neon.
-- Prochaine étape : reprendre l'audit ciblé des opérations financières (routes, services, permissions et tests HTTP), sans activer les retraits ni exécuter de transactions.
+- Statut : VALIDATION CI RÉUSSIE sur le commit de tests `b0213137a44a2a1d9f68d45c892d8ba401c53849` ; mise à jour documentaire en cours, puis contrôle CI obligatoire sur le nouveau HEAD.
+- Autorisation : EXEC-001, limitée aux tests, corrections réversibles, documentation, branche et PR brouillon.
+- Branche : `test/task-032-paydunya-payout-callback-http-2026-12-06`, créée depuis `main` au commit `c4415981fd50b4ff789a29b21246b0b3834baae8`.
+- PR : #198, brouillon, base `main`.
+- HEAD ayant passé la CI : `b0213137a44a2a1d9f68d45c892d8ba401c53849`.
+- CI GitHub Actions : run #4360 / ID `47595786529`, succès ; `npm ci`, `npm run stamp-sw:check` et `npm test` tous réussis.
+- Fichier de test : `test/payouts-pg.test.js`.
+- Couverture : signature invalide, token inconnu, callback authentifié avec vérification serveur, statut pending sans écriture financière, réseau fournisseur indisponible sans validation abusive.
+- Infrastructure : Express/HTTP réel, PostgreSQL isolé, réseau fournisseur simulé. Tests locaux non exécutés ; validation obtenue via CI.
+- Fiche : `AI_CONTROL/03_TASKS/TASK-032_CALLBACK_RETRAIT_PAYDUNYA.md`.
+- Rapport : `AI_CONTROL/08_REPORTS/2026-12-06_TASK-032_CALLBACK_PAYDUNYA.md`.
+- Sécurité : retraits désactivés ; aucun appel fournisseur réel, aucune clé réelle, aucune opération financière, aucun déploiement, aucune modification Render/Neon/production, aucune fusion.
+- Prochaine action : contrôler la CI après cette mise à jour documentaire sur le dernier HEAD exact ; conserver la PR en brouillon et ne pas fusionner.
