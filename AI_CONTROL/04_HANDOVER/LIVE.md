@@ -1,3 +1,13 @@
+# Correctif PWA — retour de la connexion Google (08/12/2026)
+
+- Agent : Claude. Branche : `fix/pwa-retour-connexion-google-2026-12-08`, depuis `main` `431e86f`. Demande du propriétaire ; fusion et déploiement non faits.
+- Constat : dans l'application installée, l'écran resté derrière la page Google ne revérifiait jamais la session (cause probable, non reproduite sur téléphone).
+- Correctif : `public/js/core/session-return.js` (revérification au retour au premier plan), branché dans `public/js/app.js` ; `public/sw.js` restampé.
+- Tests locaux : `npm test` 975 réussis, 0 échec, 61 ignorés ; Chromium avec API simulée : `#/connexion` → page demandée.
+- Prochaine action : propriétaire — fusionner, déployer sur Render, tester dans la PWA. Si échec : relever le téléphone (Android/iPhone) et l'écran obtenu.
+
+---
+
 # Relais — 06/12/2026 — TASK-032 callback PayDunya
 
 - TASK-031 : terminée ; PR #196 et clôture documentaire PR #197 fusionnées.
