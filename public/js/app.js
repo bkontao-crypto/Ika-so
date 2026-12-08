@@ -11,6 +11,7 @@ import { showExpiryAlert } from "/js/components/expiry-alert.js";
 import "/js/bootstrap-settings.js";
 import { brand, brandUpper, setBrand } from "./core/brand.js";
 import { captureReferral } from "./core/referral-link.js";
+import { createSessionReturn } from "/js/core/session-return.js";
 
 captureReferral(); // lien « /?ref=CODE » d'un apporteur : code gardé jusqu'à l'inscription
 
@@ -148,10 +149,14 @@ document.getElementById("quickSearch")?.addEventListener("submit", (e) => {
 onSession(() => { renderChrome(); showExpiryAlert(); });
 window.addEventListener("hashchange", render);
 // Mémoire de 30 secondes : si l'utilisateur quitte le site plus de 30 s, il retrouve l'accueil en haut ; sinon il reprend où il était.
+const checkSessionOnReturn = createSessionReturn({ S, api, refreshSession, currentRoute, rerender: render, go: (to) => { location.hash = `#${to}`; } });
+window.addEventListener("focus", checkSessionOnReturn);
+window.addEventListener("pageshow", (e) => { if (e.persisted) checkSessionOnReturn(); }); // retour arrière : page gardée en mémoire
 const MEMORY_MS = 30_000;
 let hiddenAt = 0;
 document.addEventListener("visibilitychange", () => {
   if (document.hidden) { hiddenAt = Date.now(); return; }
+  checkSessionOnReturn();
   const away = hiddenAt ? Date.now() - hiddenAt : 0;
   hiddenAt = 0;
   if (away <= MEMORY_MS) return;

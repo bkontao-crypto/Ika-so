@@ -1,4 +1,16 @@
+audit/task-034-consolidation-phase0-2026-12-06
 # Tâche en cours — TASK-034 / consolidation IKA SÔ, Phase 0
+
+# Correctif PWA — retour de la connexion Google (08/12/2026)
+
+- Agent : Claude. Branche : `fix/pwa-retour-connexion-google-2026-12-08`, depuis `main` `431e86f`. Demande du propriétaire ; fusion et déploiement non faits.
+- Constat : dans l'application installée, l'écran resté derrière la page Google ne revérifiait jamais la session (cause probable, non reproduite sur téléphone).
+- Correctif : `public/js/core/session-return.js` (revérification au retour au premier plan), branché dans `public/js/app.js` ; `public/sw.js` restampé.
+- Tests locaux : `npm test` 975 réussis, 0 échec, 61 ignorés ; Chromium avec API simulée : `#/connexion` → page demandée.
+- Prochaine action : propriétaire — fusionner, déployer sur Render, tester dans la PWA. Si échec : relever le téléphone (Android/iPhone) et l'écran obtenu.
+
+# Tâche en cours — TASK-032 / callback HTTP PayDunya
+ main
 
 - Session : 06/12/2026.
 - Statut : AUDIT PHASE 0 TERMINÉ ; rapport documentaire préparé ; en attente de validation avant toute intervention structurelle.

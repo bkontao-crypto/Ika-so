@@ -386,3 +386,6 @@ Lire la CI du HEAD `8569f86`, corriger les derniers écarts, puis effectuer une 
 - benefitsFor est un helper interne également consulté par les parcours de publication standard : il ne doit pas lever 403 pour un compte non AGENCY. Il retourne désormais un objet vide lorsque la catégorie AGENCY n'est plus accordée.
 - Pour une agence dont la dernière demande est en attente/refusée, les avantages de l'ancien abonnement ne sont plus appliqués ; pour un annonceur standard, le parcours publication continue normalement.
 - Le test PostgreSQL agence vérifie le retour vide après révocation ; les tests publication génériques vérifient la non-régression.
+
+## 08/12/2026 — PWA : retour de la connexion Google
+- **RÉALISÉ, NON VÉRIFIÉ SUR TÉLÉPHONE** : session revérifiée au retour au premier plan. `npm test` 975 réussis / 0 échec / 61 ignorés ; contrôle Chromium avec API simulée.
