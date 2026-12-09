@@ -3,9 +3,9 @@
 export const DEFAULT_HOMEPAGE_SETTINGS = Object.freeze({
   image: "/media/villa-badala.jpg",
   badge: "L'immobilier au Mali, en toute confiance",
-  titleLine1: "Trouvez votre",
-  titleLine2: "bien immobilier idéal",
-  subtitle: "Maisons, appartements, terrains et locaux commerciaux au Mali, en toute simplicité.",
+  titleLine1: "Trouvez le lieu où",
+  titleLine2: "commence votre histoire.",
+  subtitle: "Maisons, appartements, terrains, locaux commerciaux et bureaux au Mali : des annonces relues, des numéros vérifiés par code, un contact direct.",
   assurance1: "Annonces modérées",
   assurance2: "Téléphones vérifiés",
   assurance3: "Contact direct",
