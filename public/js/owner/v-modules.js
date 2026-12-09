@@ -438,7 +438,8 @@ export const requestsView = (ctx) => {
           h("button", { class: "btn sm", type: "button", disabled: pageData.page <= 1, onClick: () => { currentPage--; renderRows(); } }, "Précédent"),
           h("button", { class: "btn sm", type: "button", disabled: pageData.page >= pageData.pages, onClick: () => { currentPage++; renderRows(); } }, "Suivant"));
         resultRoot.replaceChildren(
-          h("p", { class: `note ${filtered.some((r) => r.late) ? "bad" : ""}` }, `${filtered.length} dossier(s) correspondent aux filtres. ${late} en retard sur ${rows.length} chargé(s).`),
+          h("p", { class: `note ${filtered.some((r) => r.late) ? "bad" : ""}` }, `${filtered.length} dossier(s) correspondent aux filtres. ${late} en retard sur ${rows.length} chargé(s) ; ${totalPending} en attente selon le résumé serveur.`),
+          ...(totalPending > rows.length ? [h("p", { class: "note warn" }, "Attention : certaines listes métier conservent leurs plafonds de lecture historiques. La pagination parcourt les dossiers chargés ; le total serveur indique qu'il reste des demandes au-delà des résultats reçus.")] : []),
           ...(cards.length ? cards : [empty("Aucun dossier ne correspond à ces filtres.", "check")]),
           pager);
       };
