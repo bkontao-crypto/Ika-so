@@ -1,9 +1,9 @@
-# Relais — 09/12/2026 — CONTACT-PUBLIC-001 (Identité & contact vers le bloc de contact public)
+# Relais — 09/12/2026 — ROADMAP-PHASE0 (état des lieux de la feuille de route d'exécution)
 
-- Demande du propriétaire (09/12/2026, captures) : le bloc « Une question ? » des pages publiques affichait des coordonnées figées (`+223 XX XX XX XX`, `contact@ikaso.ml`) sans lien avec Owner Center > Personnalisation du site > Identité & contact.
-- Constat : l'API publique `GET /api/platform-settings` (clés `contact_email` et `contact_phone` de `ika_settings`, écrites par `PUT /api/staff/owner/settings`) existait déjà ; seul `public/js/components/contact-cta.js` ne l'utilisait pas.
-- Fait (branche `fix/contact-cta-coordonnees-admin`, commit `83525fe`) : le bloc lit ces deux réglages ; une coordonnée vide n'est pas affichée (aucun faux numéro) ; un numéro malien à 8 chiffres est présenté par paires.
-- Non modifié : la ligne « Bamako, Mali » reste fixe. Il n'existe aucun champ d'adresse dans l'administration ; en ajouter un demande des changements dans `server/services/stats.js` (`getSettings`, `saveSettings`, `publicPlatform`) et `public/js/owner/v-modules.js`. Décision du propriétaire attendue.
-- Aucun serveur, migration, base, Render, Neon ou production touché. `public/js/components/contact-cta.js` n'est pas dans la liste `SHELL` de `public/sw.js` : pas d'empreinte à régénérer.
-- Tests : AUCUN exécuté par l'agent (pas d'exécution possible depuis le chat). CI de la PR à relever avant fusion. Recette navigateur : modifier le téléphone et l'e-mail dans Identité & contact, enregistrer, recharger l'accueil.
-- Limite préexistante, non traitée : `saveSettings` ignore les champs vides ; on ne peut pas effacer depuis l'écran un téléphone ou un e-mail déjà enregistré.
+- Autorisation du propriétaire (09/12/2026) : créer la branche `audit/roadmap-phase0-2026-12-09`, y écrire le rapport Phase 0 et mettre à jour LIVE et CURRENT_TASK. Rien d'autre.
+- Fait : rapport `AI_CONTROL/08_REPORTS/2026-12-09_ROADMAP_PHASE0_ETAT_DES_LIEUX.md` (tableau des anomalies avec statuts PASS/FIXED/ISSUE/NOT TESTED/BLOCKED).
+- Constat : l'audit du 02/12 et ses annexes couvrent déjà une grande partie de la Phase 1 ; les corrections P0 sont sur `main`. Les lots Phase 2 (catégories, surfaces), Phase 3 (mentions légales, APK, carte), Phase 4 et Phase 7 restent NOT TESTED.
+- `/mentions-legales` : la route existe ; 404 si le réglage `site.mentions` est vide (cause probable, valeur de production non lue).
+- Tests : AUCUN exécuté (pas d'exécution possible depuis le chat). Aucun serveur, migration, base, Render, Neon ou production touché.
+- CONTACT-PUBLIC-001 (branche `fix/contact-cta-coordonnees-admin`, commit `83525fe`) : l'ancien LIVE annonçait une PR ouverte ; aucune PR ouverte n'a été trouvée le 09/12/2026. Statut à confirmer par le propriétaire. Décision encore attendue sur la ligne d'adresse « Bamako, Mali » (aucun champ d'adresse dans l'administration).
+- Prochaine action : lire `ETAT_REPRISE_AGENT.md`, `Important/SUIVI.md` et les branches ; recevoir le rapport d'audit n° 1 et son complément du 9 décembre ; puis Phase 2 lot 2.1 sur base de test.
