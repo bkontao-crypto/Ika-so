@@ -426,7 +426,7 @@ Branche cible : `main`
 - Formulation exacte du propriétaire : « Je valide TASK-035 et j'autorise le Lot 1 de développement uniquement, dans les limites définies dans sa fiche. »
 - Référence : TASK-035 validée ; PR #219 fusionnée dans main à 18:39:14 UTC, commit `3faab63a6498f4059dbb956ade9a6a1b8cce95c9`.
 - Niveau : développement applicatif ciblé et réversible, sans migration ni modification de données.
-- Opérations autorisées : branche dédiée issue de main ; modifications de code et tests strictement limités à la fiche `AI_CONTROL/03_TASKS/TASK-036_LOT1_PARAMETRES_CANONIQUES.md) ; documentation de suivi ; ouverture d'une PR en brouillon ; lecture de la CI.
+- Opérations autorisées : branche dédiée issue de main ; modifications de code et tests strictement limités à la fiche `AI_CONTROL/03_TASKS/TASK-036_LOT1_PARAMETRES_CANONIQUES.md` ; documentation de suivi ; ouverture d'une PR en brouillon ; lecture de la CI.
 - Périmètre : éditeur canonique du logo ; consentement analytique unique dans /profil ; renvois des activations Paiement en ligne et Badge Étoile ; valeurs par défaut communes de l'accueil ; libellés distincts nom de marque / titre SEO.
 - Exclusions explicites : lots 2 à 7 de TASK-035 ; toute refonte hors périmètre ; SQL, migrations, schéma, données, secrets, Render, Neon, production, fournisseurs réels, fusion, déploiement et rollback.
 - Condition : aucune modification de `main` directement ; aucune fusion de la PR TASK-036 sans nouvel accord explicite ; aucune modification d'environnement ou donnée réelle.
