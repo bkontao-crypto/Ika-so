@@ -4,6 +4,11 @@ import { h, mount, api } from "/js/dom.js";
 import { app, S } from "/js/core/state.js";
 import { brand } from "../core/brand.js";
 
+// Habillage de l'annuaire des partenaires (cartes, bandeau de vigilance) : chargé à la demande, après les feuilles du site.
+if (!document.querySelector('link[href="/css/partenaires-refonte.css"]')) {
+  const l = document.createElement("link"); l.rel = "stylesheet"; l.href = "/css/partenaires-refonte.css"; document.head.append(l);
+}
+
 const CARDS = [
   { image: "/media/villa-badala.jpg", label: "Mise à la une", title: "Annonces sponsorisées",
     text: "Placez une annonce publiée en tête des résultats et dans la rubrique « Annonces sponsorisées » de la page d'accueil, pour 7 ou 30 jours.",
@@ -22,6 +27,8 @@ const CARDS = [
 const isAdmin = () => ["ADMIN", "SUPERADMIN"].includes(S.meta?.staffRole);
 const initials = (name) => String(name).split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]).join("").toUpperCase();
 const readDataUrl = (file) => new Promise((resolve, reject) => { const r = new FileReader(); r.onload = () => resolve(r.result); r.onerror = () => reject(new Error("Lecture du logo impossible.")); r.readAsDataURL(file); });
+/** Nom de domaine affiché au pied de la carte (vide si l'adresse n'est pas une URL complète). */
+const siteHost = (url) => { try { return new URL(url).hostname.replace(/^www\./, ""); } catch { return ""; } };
 
 function partnerCard(p, { manage, reload, edit }) {
   const logo = p.logoUrl
@@ -32,7 +39,9 @@ function partnerCard(p, { manage, reload, edit }) {
   return h("article", { class: `partner-card${hidden ? " is-hidden" : ""}` },
     h("div", { class: "partner-head" }, logo, h("div", null, h("h3", null, p.name), h("span", { class: "pill" }, p.category), hidden ? h("span", { class: "pill pill-dark" }, "Masqué") : null)),
     p.description ? h("p", { class: "partner-text" }, p.description) : null,
-    p.websiteUrl ? h("a", { class: "sponsor-link", href: p.websiteUrl, target: "_blank", rel: "noopener noreferrer nofollow sponsored" }, "Visiter le site", h("span", null, "↗")) : null,
+    p.websiteUrl ? h("div", { class: "partner-foot" },
+      h("span", { class: "partner-host" }, siteHost(p.websiteUrl)),
+      h("a", { class: "partner-more", href: p.websiteUrl, target: "_blank", rel: "noopener noreferrer nofollow sponsored" }, "En savoir plus →")) : null,
     manage ? h("div", { class: "partner-actions" },
       h("button", { class: "btn btn-outline btn-small", type: "button", onClick: () => edit(p) }, "Modifier"),
       h("button", { class: "btn btn-outline btn-small", type: "button", onClick: () => run(() => api(`/staff/partners/${encodeURIComponent(p.id)}/status`, { method: "POST", body: { status: hidden ? "ACTIVE" : "HIDDEN" } })) }, hidden ? "Réafficher" : "Masquer"),
@@ -86,8 +95,9 @@ async function partnersSection() {
     function draw() {
       mount(host,
         h("div", { class: "section-head" }, h("div", null, h("span", { class: "section-kicker" }, "Ils nous font confiance"), h("h2", { class: "section-title" }, "Nos partenaires"),
-          h("p", { class: "section-desc" }, "Professionnels de l'immobilier présentés par l'équipe " + brand() + ". " + brand() + " ne garantit pas leurs services : vérifiez toujours avant de payer.")),
+          h("p", { class: "section-desc" }, "Professionnels de l'immobilier présentés par l'équipe " + brand() + ".")),
           manage ? h("button", { class: "btn btn-primary", type: "button", onClick: () => edit(null) }, "Ajouter un partenaire") : null),
+        h("p", { class: "partner-vigil", role: "note" }, h("strong", null, "Point de vigilance : "), brand() + " ne garantit pas les services des partenaires présentés : vérifiez toujours avant de payer."),
         formHost,
         data.partners.length
           ? h("div", { class: "partner-grid" }, data.partners.map((p) => partnerCard(p, { manage, reload, edit })))
