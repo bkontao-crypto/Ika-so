@@ -4,6 +4,7 @@ import { headerSection, layoutSection, footerSection, legibilityRows } from "./v
 import { previewDocument } from "./proof-viewer.js";
 import { proofHistoryPanel } from "./v-proof-history.js";
 import { brandSlug } from "../core/brand.js";
+import { DEFAULT_HOMEPAGE_SETTINGS } from "../shared/homepage-defaults.js";
 
 /** Gabarit : en-tête + chargement asynchrone + reprise sur erreur. build(data, reload) → nœuds. */
 export function page(ctx, { eyebrow, title, desc, load, build, actions }) {
@@ -925,20 +926,20 @@ export const backupsView = (ctx) => page(ctx, {
 
 // Page d'accueil (repris de l'ancien centre) : tous les textes, couleurs, avantages et photo d'arrière-plan (import ou URL).
 const HOME_FIELDS = [
-  ["badge", "Petit bandeau supérieur", "L’immobilier au Mali, en toute confiance"],
-  ["titleLine1", "Titre – première ligne", "Trouvez votre"],
-  ["titleLine2", "Titre – deuxième ligne", "bien immobilier idéal"],
-  ["subtitle", "Texte descriptif", "Maisons, appartements…"],
-  ["assurance1", "Avantage 1", "Annonces modérées"],
-  ["assurance2", "Avantage 2", "Téléphones vérifiés"],
-  ["assurance3", "Avantage 3", "Contact direct"],
-  ["trustTitle", "Titre du macaron confiance", "Confiance"],
-  ["trustLine1", "Ligne 1 du macaron", "Sécurité"],
-  ["trustLine2", "Ligne 2 du macaron", "Sérénité"],
-  ["overlayColor", "Couleur de l’overlay (hex)", "#091f19"],
-  ["overlayOpacity", "Opacité de l’overlay (0 à 1)", "0.75"],
-  ["accentColor", "Couleur du titre et du badge (accueil seulement)", "#C9EF75"],
-  ["textColor", "Couleur du texte principal", "#ffffff"],
+  ["badge", "Petit bandeau supérieur", DEFAULT_HOMEPAGE_SETTINGS.badge],
+  ["titleLine1", "Titre – première ligne", DEFAULT_HOMEPAGE_SETTINGS.titleLine1],
+  ["titleLine2", "Titre – deuxième ligne", DEFAULT_HOMEPAGE_SETTINGS.titleLine2],
+  ["subtitle", "Texte descriptif", DEFAULT_HOMEPAGE_SETTINGS.subtitle],
+  ["assurance1", "Avantage 1", DEFAULT_HOMEPAGE_SETTINGS.assurance1],
+  ["assurance2", "Avantage 2", DEFAULT_HOMEPAGE_SETTINGS.assurance2],
+  ["assurance3", "Avantage 3", DEFAULT_HOMEPAGE_SETTINGS.assurance3],
+  ["trustTitle", "Titre du macaron confiance", DEFAULT_HOMEPAGE_SETTINGS.trustTitle],
+  ["trustLine1", "Ligne 1 du macaron", DEFAULT_HOMEPAGE_SETTINGS.trustLine1],
+  ["trustLine2", "Ligne 2 du macaron", DEFAULT_HOMEPAGE_SETTINGS.trustLine2],
+  ["overlayColor", "Couleur de l’overlay (hex)", DEFAULT_HOMEPAGE_SETTINGS.overlayColor],
+  ["overlayOpacity", "Opacité de l’overlay (0 à 1)", DEFAULT_HOMEPAGE_SETTINGS.overlayOpacity],
+  ["accentColor", "Couleur du titre et du badge (accueil seulement)", DEFAULT_HOMEPAGE_SETTINGS.accentColor],
+  ["textColor", "Couleur du texte principal", DEFAULT_HOMEPAGE_SETTINGS.textColor],
 ];
 export function homepageSection(s, reload) {
   const original = { ...s };
@@ -988,7 +989,7 @@ export function homepageSection(s, reload) {
 export function settingsSection({ s, sec }, reload) {
   const f = { platformName: s.platformName, contactEmail: s.contactEmail, contactPhone: s.contactPhone, currency: s.currency };
   const inp = (k, l) => { const i = h("input", { class: "input", value: f[k] ?? "" }); i.addEventListener("input", () => { f[k] = i.value; }); return h("label", { class: "field" }, l, i); };
-  return [panel("Identité & contact", null, h("div", { class: "form two" }, inp("platformName", "Nom de la plateforme"), inp("contactEmail", "E-mail de contact"), inp("contactPhone", "Téléphone de contact"), inp("currency", "Devise"),
+  return [panel("Identité & contact", null, h("div", { class: "form two" }, inp("platformName", "Nom de marque (identité du site)"), inp("contactEmail", "E-mail de contact"), inp("contactPhone", "Téléphone de contact"), inp("currency", "Devise"),
     h("div", { class: "wide" }, h("button", { class: "btn primary", type: "button", onClick: () => act(() => api("/staff/owner/settings", { method: "PUT", body: f }), "Paramètres enregistrés.", reload) }, "Enregistrer")))),
     panel("Journal de connexions", "Connexions, déconnexions, inscriptions et échecs de connexion : sans adresse IP, sans e-mail saisi, sans agent utilisateur brut (famille d'appareil seulement).",
       h("div", { class: "stack" }, h("div", { class: "row" }, sec.enabled ? pill("ok", "Activé") : pill("neutral", "Désactivé"), sec.available ? h("span", { class: "muted small" }, `${nf(sec.total)} ligne(s) · ${nf(sec.last24h)} sur 24 h${sec.since ? ` · depuis ${dateOnly(sec.since)}` : ""}`) : pill("gold", "Migration 042 à appliquer")),
@@ -996,12 +997,51 @@ export function settingsSection({ s, sec }, reload) {
         h("div", null, h("button", { class: "btn", type: "button", onClick: () => act(() => api("/staff/owner/security-log", { method: "PUT", body: { enabled: !sec.enabled } }), sec.enabled ? "Journal désactivé." : "Journal activé.", reload) }, sec.enabled ? "Désactiver" : "Activer"))))];
 }
 
-export function seoSection({ seo, logo, legal }, reload) {
-  const S = { ...seo }; const L = { ...legal }; const G = { logoUrl: logo.logoUrl };
+export function seoSection({ seo, header, legal }, reload) {
+  const S = { ...seo }; const L = { ...legal };
+  const logo = { logoUrl: header.pendingLogo || header.logoUrl || "" };
   const fld = (o, k, l, area, max) => { const i = h(area ? "textarea" : "input", { class: "input", maxlength: max ?? 300 }); i.value = o[k] ?? ""; i.addEventListener("input", () => { o[k] = i.value; }); return h("label", { class: "field wide" }, l, i); };
-  return [panel("Référencement", null, h("div", { class: "form" }, fld(S, "title", "Titre (120 max)", false, 120), fld(S, "description", "Description (300 max)", true, 300), fld(S, "keywords", "Mots-clés", false, 200), h("div", null, h("button", { class: "btn primary", type: "button", onClick: () => act(() => api("/staff/owner/seo", { method: "PUT", body: S }), "SEO enregistré.", reload) }, "Enregistrer")))),
-    panel("Logo", "Chemin du site (/media/…) ou adresse https", h("div", { class: "form" }, fld(G, "logoUrl", "Adresse du logo", false, 500), h("div", null, h("button", { class: "btn primary", type: "button", onClick: () => act(() => api("/staff/owner/logo", { method: "PUT", body: G }), "Logo enregistré.", reload) }, "Enregistrer")))),
-    panel("Pages légales", "CGU, confidentialité, mentions légales", h("div", { class: "form" }, fld(L, "cgu", "Conditions générales", true, 10000), fld(L, "privacy", "Politique de confidentialité", true, 10000), fld(L, "mentions", "Mentions légales", true, 5000), h("div", null, h("button", { class: "btn primary", type: "button", onClick: () => act(() => api("/staff/owner/legal", { method: "PUT", body: L }), "Pages légales publiées.", reload) }, "Enregistrer et publier"))))];
+  const logoInput = h("input", { class: "input", maxlength: "500", placeholder: "/media/logo.png ou https://…", value: logo.logoUrl, "aria-label": "Adresse du logo" });
+  const logoPreview = h("div", { class: "stack" });
+  const logoStatus = h("p", { class: "small muted", role: "status" }, "Le fichier importé reste en attente jusqu’à la publication.");
+  const file = h("input", { class: "input", type: "file", accept: "image/png,image/jpeg,image/webp", "aria-label": "Importer un logo" });
+  function drawLogo() {
+    logoPreview.replaceChildren(
+      logo.logoUrl ? h("img", { src: logo.logoUrl, alt: "Aperçu du logo", style: { maxHeight: "72px", maxWidth: "260px", objectFit: "contain", background: "#fff", padding: "8px", borderRadius: "8px", border: "1px solid #ddd" } }) : h("p", { class: "small muted" }, "Le logo d’origine de la plateforme sera utilisé."),
+      logoStatus);
+  }
+  logoInput.addEventListener("input", () => { logo.logoUrl = logoInput.value.trim(); drawLogo(); });
+  file.addEventListener("change", async () => {
+    const selected = file.files?.[0]; if (!selected) return;
+    if (!/^image\/(png|jpeg|webp)$/.test(selected.type) || selected.size > 2 * 1024 * 1024) {
+      logoStatus.textContent = "Format non accepté ou fichier supérieur à 2 Mo."; file.value = ""; return;
+    }
+    try {
+      logoStatus.textContent = "Importation du logo…";
+      const dataUrl = await new Promise((resolve, reject) => {
+        const reader = new FileReader(); reader.onload = () => resolve(reader.result); reader.onerror = () => reject(new Error("Lecture du fichier impossible."));
+        reader.readAsDataURL(selected);
+      });
+      const result = await api("/staff/site-header/logo", { method: "POST", body: { dataUrl } });
+      logo.logoUrl = result.logoUrl; logoInput.value = result.logoUrl;
+      logoStatus.textContent = "Logo importé en attente. Cliquez sur « Publier le logo » pour le rendre public.";
+      drawLogo();
+    } catch (error) { logoStatus.textContent = error.message || "Importation impossible."; }
+    file.value = "";
+  });
+  drawLogo();
+  const saveLogo = () => act(() => api("/staff/site-header/logo", { method: "PUT", body: { logoUrl: logo.logoUrl } }), "Logo publié.", reload);
+  return [
+    panel("Référencement", "Le nom de marque et le titre SEO sont deux réglages distincts.", h("div", { class: "form" },
+      fld(S, "title", "Titre SEO (120 max)", false, 120), fld(S, "description", "Description (300 max)", true, 300), fld(S, "keywords", "Mots-clés", false, 200),
+      h("div", null, h("button", { class: "btn primary", type: "button", onClick: () => act(() => api("/staff/owner/seo", { method: "PUT", body: S }), "Référencement enregistré.", reload) }, "Enregistrer")))),
+    panel("Logo", "Un seul éditeur publie le logo du site et de l’en-tête.", h("div", { class: "stack" },
+      h("label", { class: "field wide" }, "Adresse du logo", logoInput), file, logoPreview,
+      h("div", { class: "row" },
+        h("button", { class: "btn primary", type: "button", onClick: saveLogo }, "Publier le logo"),
+        h("button", { class: "btn", type: "button", onClick: () => { logo.logoUrl = ""; logoInput.value = ""; logoStatus.textContent = "Le logo d’origine sera rétabli après publication."; drawLogo(); } }, "Revenir au logo d’origine")))),
+    panel("Pages légales", "CGU, confidentialité, mentions légales", h("div", { class: "form" }, fld(L, "cgu", "Conditions générales", true, 10000), fld(L, "privacy", "Politique de confidentialité", true, 10000), fld(L, "mentions", "Mentions légales", true, 5000), h("div", null, h("button", { class: "btn primary", type: "button", onClick: () => act(() => api("/staff/owner/legal", { method: "PUT", body: L }), "Pages légales publiées.", reload) }, "Enregistrer et publier")))),
+  ];
 }
 
 // Apparence & modules : réglage superadmin « main » (lu par bootstrap-settings.js sur le site public).

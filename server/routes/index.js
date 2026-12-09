@@ -1202,6 +1202,7 @@ router.get("/listings/:id", async (req, res) => {
   router.get("/staff/site-header", async (req, res) => res.json(await siteHeader.getForStaff(requireUser(req))));
   router.put("/staff/site-header", async (req, res) => res.json(await siteHeader.save(requireUser(req), req.body ?? {})));
   router.post("/staff/site-header/logo", async (req, res) => res.status(201).json(await siteHeader.uploadLogo(requireUser(req), req.body?.dataUrl)));
+  router.put("/staff/site-header/logo", async (req, res) => res.json(await siteHeader.saveLogo(requireUser(req), req.body ?? {})));
   router.get("/homepage-settings", async (_req, res) => res.json(await homepageSettings.get()));
   router.get("/platform-settings", async (_req, res) => res.json(await stats.publicPlatform()));
   router.put("/staff/homepage-settings", async (req, res) => res.json(await homepageSettings.save(requireUser(req), req.body ?? {})));
@@ -1458,7 +1459,8 @@ router.get("/staff/owner/places", async (req, res) => { res.setHeader("Cache-Con
   router.get("/staff/owner/ai", async (req, res) => res.json(await stats.aiAssist(requireUser(req))));
   router.get("/staff/owner/report", async (req, res) => res.json(await stats.fullReport(await requireOwnerModule(req, "report"))));
   router.get("/staff/owner/logo", async (req, res) => res.json(await stats.getLogo(requireUser(req))));
-  router.put("/staff/owner/logo", async (req, res) => res.json(await stats.saveLogo(requireUser(req), req.body?.logoUrl)));
+  // Ancienne route conservée pour compatibilité : elle délègue au propriétaire canonique du logo.
+  router.put("/staff/owner/logo", async (req, res) => res.json(await siteHeader.saveLogo(requireUser(req), req.body ?? {})));
   router.get("/staff/owner/newsletters", async (req, res) => res.json(await stats.listNewsletters(requireUser(req))));
   router.get("/staff/owner/newsletters/:id/deliveries", async (req, res) => res.json(await stats.newsletterDeliverySummary(requireUser(req), id(req))));
   router.post("/staff/owner/newsletters", async (req, res) => res.status(201).json(await stats.createNewsletter(requireUser(req), req.body ?? {})));

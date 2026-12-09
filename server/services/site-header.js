@@ -312,17 +312,26 @@ export function createSiteHeader({ db, accounts, onChanged = () => {} }) {
       await accounts.audit(userId, "SITE_LOGO_UPLOAD", null, `${file.mimeType}, ${file.fileSize} octets (en attente, non publié)`);
       return { logoUrl, pending: true };
     },
+    async saveLogo(userId, input) {
+      await accounts.requirePermission(userId, "contenu.gerer");
+      if (!input || typeof input !== "object" || Array.isArray(input)) throw badRequest("Configuration du logo invalide.");
+      const url = String(input.logoUrl ?? "").trim().slice(0, 500);
+      const current = await logo(), pending = String(await setting("site_header_logo_pending")).trim();
+      const external = url.startsWith("https://") && SAFE_LOGO.test(url);
+      if (url && !(STATIC_LOGO.test(url) || (STORED_LOGO.test(url) && (url === current || url === pending)) || external)) {
+        throw badRequest("Logo invalide : importez une image, choisissez un fichier déjà enregistré ou indiquez une adresse HTTPS.");
+      }
+      await put("platform_logo", url);
+      await put("site_header_logo_pending", "");
+      await accounts.audit(userId, "SITE_LOGO_PUBLISH", null, url.slice(0, 80) || "logo d'origine");
+      onChanged();
+      return { logoUrl: await logo() };
+    },
     async save(userId, input) {
       await accounts.requirePermission(userId, "contenu.gerer");
       if (!input || typeof input !== "object" || Array.isArray(input)) throw badRequest("Configuration invalide.");
+      if (Object.prototype.hasOwnProperty.call(input, "logoUrl")) throw badRequest("Le logo se gère dans l’onglet Logo, séparément de l’en-tête.");
       const next = sanitize(input);
-      if (input.logoUrl !== undefined) {
-        const url = String(input.logoUrl ?? "").trim();
-        const current = await logo(), pending = String(await setting("site_header_logo_pending")).trim();
-        if (url && !(STATIC_LOGO.test(url) || (STORED_LOGO.test(url) && (url === current || url === pending)))) throw badRequest("Logo : importez une image (PNG, JPEG, WebP) ou indiquez un fichier /media/… du site.");
-        await put("platform_logo", url);
-        await put("site_header_logo_pending", "");
-      }
       await put("site_header", JSON.stringify(next));
       await accounts.audit(userId, "SITE_HEADER_SAVE", null, `${next.tabs.filter((t) => t.visible).length} onglet(s) visible(s), ${next.tabs.filter((t) => t.custom).length} personnalisé(s)`);
       onChanged();

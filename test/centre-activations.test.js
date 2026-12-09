@@ -70,6 +70,8 @@ test("Centre des activations : droits, lecture sans écriture, effets, garde-fou
     assert.equal(first.elsewhereControls.find((x) => x.key === "crm").screen, "#/customize?tab=appearance");
     assert.equal(first.elsewhereControls.find((x) => x.key === "securityLog").screen, "#/customize?tab=security");
     assert.equal(first.elsewhereControls.find((x) => x.key === "preferences").screen, "#/customize?tab=services");
+    assert.equal(first.elsewhereControls.find((x) => x.key === "onlinePayment").screen, "#/payment-settings");
+    assert.equal(first.elsewhereControls.find((x) => x.key === "starBadge").screen, "#/star-settings");
 
     // Garde-fous : demande invalide, clé inconnue, allumage sans configuration.
     assert.equal((await flip("inconnu", true)).status, 404);

@@ -6,18 +6,9 @@ import { icon } from "/js/icons.js";
 import { listingCard, mapView } from "/js/components/listing-card.js";
 import { getPref, setPref } from "/js/core/prefs.js";
 import { brand, brandUpper } from "../core/brand.js";
+import { DEFAULT_HOMEPAGE_SETTINGS as DEFAULT_HOME_HERO_CONFIG } from "/js/shared/homepage-defaults.js";
 
 const BLANK = { transaction: "", category: "", zone: "", minPrice: "", maxPrice: "", q: "", sort: "", minSurface: "", bedrooms: "" };
-
-// Identité de la bannière d'accueil : personnalisation centralisée (photo et textes).
-// Remplacer la photo par un fichier placé dans public/media/ et adapter les textes ci-dessous.
-const DEFAULT_HOME_HERO_CONFIG = {
-  image: "/media/villa-badala.jpg",
-  badge: "L'immobilier au Mali, en toute confiance",
-  titleLine1: "Trouvez le lieu où",
-  titleLine2: "commence votre histoire.",
-  subtitle: "Maisons, appartements, terrains, locaux commerciaux et bureaux au Mali, en toute simplicité.",
-};
 const KINDS = [
   { category: "Maison", title: "Maisons & villas", text: "Un espace pour vivre", icon: "home" },
   { category: "Appartement", title: "Appartements", text: "La ville à portée de main", icon: "building" },

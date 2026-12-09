@@ -194,3 +194,16 @@ Principes confirmés :
 - /profil reste la page de compte active ; MFA personnel et MFA administratif restent distincts.
 
 Cette architecture est une conception issue d'une lecture statique du commit de référence. Elle ne vaut pas preuve de fonctionnement en production et n'autorise aucune modification applicative. Les lots de développement sont détaillés dans TASK-035 et nécessitent une autorisation distincte.
+
+
+## 14. Autorisation de réalisation — TASK-036 Lot 1 (09/12/2026)
+
+Le propriétaire a validé TASK-035 et autorisé séparément le Lot 1 de développement uniquement. La fiche de périmètre est `AI_CONTROL/03_TASKS/TASK-036_LOT1_PARAMETRES_CANONIQUES.md`.
+
+- Logo : le service `site-header` est l'unique propriétaire d'écriture de `platform_logo` ; l'onglet Logo est l'éditeur canonique ; l'En-tête est en lecture seule pour le logo. La route historique `/staff/owner/logo` délègue au même service.
+- Accueil : les valeurs par défaut serveur et navigateur partagent `public/js/shared/homepage-defaults.js`.
+- Activations : paiement en ligne vers `#/payment-settings), Badge Étoile vers `#/star-settings).
+- Profil : le consentement analytique actif reste dans `/profil`, séparé des choix cookies/services externes.
+- Identité : nom de marque et titre SEO sont libellés distinctement.
+
+Cette autorisation ne couvre ni les lots 2 à 7, ni SQL/migrations/données, ni secrets, ni Render/Neon/production, ni fusion ou déploiement. La mise en œuvre et les preuves de test sont suivies dans TASK-036.

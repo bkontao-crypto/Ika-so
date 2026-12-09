@@ -22,7 +22,7 @@ const router = buildRoutes({ services, config: {}, limiter: () => {}, logger: { 
 const staffRoutes = router.routes.filter((r) => r.path.startsWith("/staff/"));
 
 test("il existe des routes /staff/* à contrôler", () => {
-  assert.equal(staffRoutes.length, 224, `nombre de routes /staff/* enregistrées inattendu : ${staffRoutes.length}`);
+  assert.equal(staffRoutes.length, 225, `nombre de routes /staff/* enregistrées inattendu : ${staffRoutes.length}`);
 });
 
 test("sans connexion, aucune route /staff/* n'atteint un service : toutes répondent 401", async () => {
@@ -86,10 +86,10 @@ function serviceFunctionHasGuard(serviceVar, fn) {
 }
 
 test("chaque route /staff/* a une garde de rôle (dans la route ou dans le service appelé)", () => {
-  assert.equal(staffBlocks.length, 223, `blocs /staff/* trouvés : ${staffBlocks.length}`);
+  assert.equal(staffBlocks.length, 224, `blocs /staff/* trouvés : ${staffBlocks.length}`);
   const explicitCount = staffBlocks.filter((b) => GUARD.test(b.text)).length;
   assert.equal(explicitCount, 119, "la matrice explicite doit rester synchronisée");
-  assert.equal(staffBlocks.length - explicitCount, 104, "la matrice des gardes service doit rester synchronisée");
+  assert.equal(staffBlocks.length - explicitCount, 105, "la matrice des gardes service doit rester synchronisée");
   const unguarded = [];
   for (const b of staffBlocks) {
     if (GUARD.test(b.text)) continue;

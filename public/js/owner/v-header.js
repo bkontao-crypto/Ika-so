@@ -1,5 +1,5 @@
-// Owner Center > Personnalisation > En-tête : onglets (ajout, nom, ordre, visibilité), logo, couleurs, bouton Publier.
-// Chaque couleur est contrôlée en direct (contraste WCAG) ; la publication est bloquée tant qu'un texte est illisible (le serveur revérifie).
+// Owner Center > Personnalisation > En-tête : onglets (ajout, nom, ordre, visibilité), couleurs, bouton Publier.
+// Le logo est consultable ici mais modifiable uniquement dans l'onglet Logo.
 import { api, h, panel, pill, act } from "./ui.js";
 import { ratio, level, suggestInk, normalizeHex, MIN_TEXT } from "/js/lib/contrast.js";
 import { brandUpper } from "../core/brand.js";
@@ -7,8 +7,6 @@ import { brandUpper } from "../core/brand.js";
 const LEVEL_UI = { ok: ["ok", "Lisible"], low: ["warn", "Texte peu lisible"], bad: ["bad", "Texte illisible"] };
 const fmt = (r) => (r == null ? "—" : `${String(r).replace(".", ",")}:1`);
 const fill = (el, ...nodes) => el.replaceChildren(...nodes.flat().filter(Boolean)); // replaceChildren natif écrirait « null »
-const readDataUrl = (file) => new Promise((resolve, reject) => { const r = new FileReader(); r.onload = () => resolve(r.result); r.onerror = () => reject(new Error("Lecture impossible.")); r.readAsDataURL(file); });
-
 /** Panneau « lisibilité » : une ligne par paire texte/fond à vérifier ; renvoie aussi le nombre de blocages. */
 export function legibilityRows(pairs) {
   let blocking = 0;
@@ -31,9 +29,9 @@ export function legibilityRows(pairs) {
 export function headerSection(src, reload) {
   const d = {
     mobile: [...src.mobile], tabs: src.tabs.map((t) => ({ ...t })), light: { ...src.light }, dark: { ...src.dark },
-    publishLabel: src.publishLabel, publishVisible: src.publishVisible, themeToggle: src.themeToggle, logoUrl: src.pendingLogo || src.logoUrl || "",
+    publishLabel: src.publishLabel, publishVisible: src.publishVisible, themeToggle: src.themeToggle,
   };
-  const tabsBox = h("div", { class: "stack" }), logoBox = h("div", { class: "stack" }), colorsBox = h("div", { class: "stack" });
+  const tabsBox = h("div", { class: "stack" }), colorsBox = h("div", { class: "stack" });
   const previewBox = h("div", { class: "stack" }), lisibBox = h("div", { class: "stack" });
   const mobileBox = h("div", { class: "stack" });
   const labelOf = (id) => src.mobileCatalog.find((c) => c.id === id)?.label ?? id;
@@ -74,21 +72,6 @@ export function headerSection(src, reload) {
     } }, "+ Ajouter un onglet")));
   }
 
-  function drawLogo() {
-    const status = h("span", { class: "small muted", role: "status" }, "PNG, JPEG ou WebP · 2 Mo maximum. Le logo choisi remplace celui de l'en-tête et le logo du site.");
-    const file = h("input", { class: "input", type: "file", accept: "image/png,image/jpeg,image/webp", "aria-label": "Importer un logo" });
-    file.addEventListener("change", async () => {
-      const f = file.files?.[0]; if (!f) return;
-      if (!/^image\/(png|jpeg|webp)$/.test(f.type) || f.size > 2 * 1024 * 1024) { status.textContent = "Format non accepté ou fichier supérieur à 2 Mo."; file.value = ""; return; }
-      try { status.textContent = "Envoi…"; d.logoUrl = (await api("/staff/site-header/logo", { method: "POST", body: { dataUrl: await readDataUrl(f) } })).logoUrl; drawLogo(); drawPreview(); }
-      catch (error) { status.textContent = error.message || "Envoi impossible."; }
-    });
-    fill(logoBox, 
-      d.logoUrl ? h("img", { src: d.logoUrl, alt: "Logo actuel", style: { maxHeight: "64px", maxWidth: "240px", objectFit: "contain", background: "#fff", padding: "6px", borderRadius: "8px", border: "1px solid #ddd" } }) : h("p", { class: "small muted" }, "Logo d'origine du site."),
-      file, status,
-      d.logoUrl ? h("div", null, h("button", { type: "button", class: "btn", onClick: () => { d.logoUrl = ""; drawLogo(); drawPreview(); } }, "Revenir au logo d'origine")) : null);
-  }
-
   const colorField = (obj, key, label) => {
     const text = h("input", { class: "input", maxlength: "7", placeholder: "thème", value: obj[key] || "", "aria-label": label });
     const pick = h("input", { type: "color", value: normalizeHex(obj[key]) || "#ffffff", "aria-label": `${label} (sélecteur)` });
@@ -109,7 +92,7 @@ export function headerSection(src, reload) {
     const bg = normalizeHex(pair.bg) || fallback.bg, ink = normalizeHex(pair.ink) || fallback.ink;
     return h("div", null, h("span", { class: "small muted" }, name),
       h("div", { class: "row", style: { alignItems: "center", gap: "14px", padding: "10px 14px", borderRadius: "10px", border: "1px solid #ccc", background: bg, color: ink, flexWrap: "wrap" } },
-        d.logoUrl ? h("img", { src: d.logoUrl, alt: "", style: { height: "32px", objectFit: "contain" } }) : h("b", null, brandUpper()),
+        src.logoUrl ? h("img", { src: src.logoUrl, alt: "", style: { height: "32px", objectFit: "contain" } }) : h("b", null, brandUpper()),
         ...d.tabs.filter((t) => t.visible !== false).map((t) => h("span", { style: { fontWeight: "600", fontSize: "14px" } }, t.label || "—")),
         d.publishVisible ? h("span", { style: { marginLeft: "auto", border: `1px solid ${ink}`, borderRadius: "999px", padding: "2px 12px", fontSize: "13px" } }, d.publishLabel || "Publier") : null));
   }
@@ -125,7 +108,7 @@ export function headerSection(src, reload) {
   }
 
   saveBtn.addEventListener("click", () => act(() => api("/staff/site-header", { method: "PUT", body: d }), "En-tête publié.", reload));
-  drawTabs(); drawLogo(); drawColors(); drawPreview();
+  drawTabs(); drawColors(); drawPreview();
 
   const flags = h("div", { class: "stack" },
     h("label", { class: "field" }, h("span", null, "Texte du bouton principal"), (() => { const i = h("input", { class: "input", maxlength: "24", value: d.publishLabel }); i.addEventListener("input", () => { d.publishLabel = i.value; drawPreview(); }); return i; })()),
@@ -134,7 +117,9 @@ export function headerSection(src, reload) {
 
   return [
     panel("Onglets", "Ajoutez, renommez, réordonnez ou masquez. Les onglets d'origine ne se suppriment pas : on les masque.", tabsBox),
-    panel("Logo", "Lié au logo du site : il remplace celui de l'en-tête.", logoBox),
+    panel("Logo", "Aperçu en lecture seule. Toute modification se fait dans l'onglet Logo.", h("div", { class: "stack" },
+      src.logoUrl ? h("img", { src: src.logoUrl, alt: "Logo publié", style: { maxHeight: "64px", maxWidth: "240px", objectFit: "contain", background: "#fff", padding: "6px", borderRadius: "8px", border: "1px solid #ddd" } }) : h("p", { class: "small muted" }, "Logo d’origine de la plateforme."),
+      h("a", { class: "btn", href: "#/customize?tab=logo" }, "Ouvrir l’éditeur du logo"))),
     panel("Couleurs de l'en-tête", "Le fond et le texte sont contrôlés : un texte illisible bloque la publication.", h("div", { class: "stack" }, colorsBox, lisibBox)),
     panel("Barre du bas (téléphone)", "Les accès affichés en bas de l'écran sur mobile.", mobileBox),
     panel("Bouton principal", null, flags),

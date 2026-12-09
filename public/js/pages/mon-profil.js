@@ -376,12 +376,12 @@ export async function profilePage() {
           toggle(followSettings.anonymousByDefault, "Suivre anonymement par défaut", () => run(() => api("/me/follow-settings", { method: "PUT", body: { anonymousByDefault: !followSettings.anonymousByDefault, applyToExisting: !followSettings.anonymousByDefault } }), followSettings.anonymousByDefault ? "Vos prochains abonnements montreront votre nom." : "Vous êtes maintenant anonyme pour tous vos abonnements."))),
         consent?.terms?.acceptedAt ? setting("Conditions et confidentialité",
           `Acceptées le ${fmtDateTime(consent.terms.acceptedAt)} (version ${consent.terms.version ?? "—"}).`) : null,
-        setting("Cookies et services externes", "Préférences, statistiques, cartes et services externes, marketing : autorisés par défaut à l'inscription. Vous pouvez retirer chaque choix à tout moment.",
+        setting("Cookies et services externes", "Gérez les catégories de cookies et de services externes proposées par le site. Ce réglage est distinct du consentement analytique lié à votre compte.",
           h("button", { class: "mp-btn sm", type: "button", onClick: openConsentPanel }, "Gérer mes choix")),
-        consent ? setting("Collecte de mes données", consent.decidedAt
-          ? `${consent.accepted === true ? "Acceptée" : "Désactivée"} le ${fmtDateTime(consent.decidedAt)} (texte ${consent.decidedTextVersion ?? "—"}). Vous pouvez la modifier ici à tout moment.`
-          : "Aucun choix enregistré. Vous pouvez l'activer ici.",
-          toggle(consent.accepted === true, "Collecte de mes données", () => run(() => api("/me/analytics-consent", { method: "PUT", body: { accepted: consent.accepted !== true } }), "Préférence enregistrée."))) : null)),
+        consent ? setting("Consentement analytique", consent.decidedAt
+          ? `${consent.accepted === true ? "Accord donné" : "Refus enregistré"} le ${fmtDateTime(consent.decidedAt)} (texte ${consent.decidedTextVersion ?? "—"}). En cas de refus, vos actions restent anonymes.`
+          : "Aucun choix enregistré. Vos actions ne sont pas associées à votre compte tant que vous n’acceptez pas.",
+          toggle(consent.accepted === true, "Associer mes actions à mon compte pour les statistiques", () => run(() => api("/me/analytics-consent", { method: "PUT", body: { accepted: consent.accepted !== true } }), "Préférence enregistrée."))) : null)),
     h("div", { class: "mp-col" },
       h("div", { class: "mp-card" },
         h("div", { class: "mp-group" }, h("h4", null, "Vérification"),

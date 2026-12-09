@@ -5,7 +5,7 @@
 - Niveau : A — conception et documentation uniquement.
 - Base : main, commit ff096a01d673b2aab4773f452115dbf9b1a4ddee.
 - Branche de livraison : docs/task-035-interfaces-unifiees-2026-12-09.
-- Statut : LIVRABLES DOCUMENTAIRES TERMINÉS ; PR #219 ouverte en brouillon ; CI GitHub Actions en cours sur la dernière révision ; suivre le dernier contrôle dans la PR #219 ; fusion réservée au propriétaire.
+- Statut : VALIDÉE PAR LE PROPRIÉTAIRE le 09/12/2026 ; PR #219 fusionnée dans main à 18:39:14 UTC ; commit de fusion 3faab63a6498f4059dbb956ade9a6a1b8cce95c9. Le Lot 1 est autorisé séparément via TASK-036.
 - Rapport : AI_CONTROL/08_REPORTS/TASK-035_ARCHITECTURE_INTERFACES_UNIFIEES.md.
 
 ## 1. Objectif
@@ -47,7 +47,7 @@ Cette autorisation ne vaut pas autorisation de commencer le développement. Chaq
 | 035-09 | Définir les règles d'accès et les critères de tests | TERMINÉ | Matrice de rôles, contrôles serveur, scénarios positifs/négatifs et responsive. |
 | 035-10 | Mettre à jour l'architecture et les documents de suivi | TERMINÉ | ARCHITECTURE_TECHNIQUE.md, TASK-034, backlog, CURRENT_TASK, LIVE, APPROVALS et fiche d'instruction des activations. |
 | 035-11 | Exécuter les tests applicatifs | NON EXÉCUTÉ — hors périmètre de conception | Aucun code ni test applicatif modifié ; CI PR #219 : run #48354790618 en cours au dernier contrôle. |
-| 035-12 | Développer les interfaces cibles | NON AUTORISÉ | Exige une nouvelle autorisation du propriétaire. |
+| 035-12 | Développer les interfaces cibles | HORS PÉRIMÈTRE DE TASK-035 | Le Lot 1 a reçu une autorisation distincte dans TASK-036 ; les lots 2 à 7 restent non autorisés. |
 
 ## 4. Décisions architecturales principales
 
@@ -66,11 +66,11 @@ Cette autorisation ne vaut pas autorisation de commencer le développement. Chaq
 
 Les détails, API existantes, tables et réserves sont dans le rapport principal.
 
-## 5. Lots de développement préparés — non autorisés
+## 5. Lots de développement préparés — état des autorisations
 
 | Lot | Objet | Dépendance |
 |---|---|---|
-| 1 | Paramètres canoniques : logo, consentement, liens d'activation, valeurs par défaut de l'accueil | Contrats d'écriture, audit et permissions |
+| 1 | Paramètres canoniques : logo, consentement, liens d'activation, valeurs par défaut de l'accueil | AUTORISÉ séparément le 09/12/2026 via TASK-036 ; contrats d'écriture, audit et permissions à vérifier |
 | 2 | File centrale des demandes : annonceurs, annonces, featured, Premium | Filtrage par délégation et actions métier |
 | 3 | Signalements/réclamations et séparation confiance/alertes | Permissions et historiques |
 | 4 | Navigation Commerce & finances et compatibilité des catalogues | Références legacy, commandes et prix |
@@ -78,7 +78,7 @@ Les détails, API existantes, tables et réserves sont dans le rapport principal
 | 6 | Journaux, alias, lectures partagées et invalidation | Confidentialité et isolation |
 | 7 | Recette responsive, accessibilité et non-régression | Lots précédents terminés |
 
-Aucun de ces lots ne démarre avec la seule validation documentaire de TASK-035.
+La validation documentaire de TASK-035 n'autorisait pas à elle seule le développement. Le propriétaire a ensuite autorisé explicitement le Lot 1 uniquement ; les lots 2 à 7 restent bloqués.
 
 ## 6. Contrôles et limites
 
@@ -89,6 +89,6 @@ Aucun de ces lots ne démarre avec la seule validation documentaire de TASK-035.
 - Render/Neon/production : non consultés.
 - Code applicatif, API, SQL, migrations et données : non modifiés.
 
-## 7. Prochaine action
+## 7. Suite
 
-Faire examiner le rapport et la PR documentaire TASK-035 par le propriétaire. Après validation, demander une autorisation distincte pour le Lot 1. Ne pas commencer le code avant cet accord.
+TASK-035 est validée et sa PR documentaire #219 est fusionnée dans main. Le Lot 1 est exécuté séparément sous TASK-036 et sur une branche dédiée. Les lots 2 à 7 restent non autorisés et exigent chacun une décision explicite du propriétaire.

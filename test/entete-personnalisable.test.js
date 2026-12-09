@@ -74,18 +74,24 @@ test("droits : sans permission, rien n'est enregistré", async () => {
   await assert.rejects(() => svc.save("u", { tabs: tabs() }), /interdit/);
   assert.equal(db.kv.size, 0);
 });
-test("logo : fichier du site ou import en attente seulement ; devient le logo du site", async () => {
+test("logo : un seul éditeur publie le logo ; le service d'en-tête refuse cette écriture", async () => {
+  const denied = make(true);
+  await assert.rejects(() => denied.svc.saveLogo("u", { logoUrl: "/media/logo-ika-so.webp" }), /interdit/);
+  assert.equal(denied.db.kv.size, 0);
   const { svc, db } = make();
-  await assert.rejects(() => svc.save("u", { tabs: tabs(), logoUrl: "https://evil.ml/x.png" }), /Logo/);
-  await assert.rejects(() => svc.save("u", { tabs: tabs(), logoUrl: "/api/media/11111111-1111-1111-1111-111111111111" }), /Logo/); // fichier jamais importé
-  const ok = await svc.save("u", { tabs: tabs(), logoUrl: "/media/logo-ika-so.webp" });
+  await assert.rejects(() => svc.save("u", { tabs: tabs(), logoUrl: "/media/logo-ika-so.webp" }), /onglet Logo/);
+  await assert.rejects(() => svc.saveLogo("u", { logoUrl: "javascript:alert(1)" }), /Logo invalide/);
+  await assert.rejects(() => svc.saveLogo("u", { logoUrl: "/api/media/11111111-1111-1111-1111-111111111111" }), /Logo invalide/); // fichier jamais importé
+  const ok = await svc.saveLogo("u", { logoUrl: "/media/logo-ika-so.webp" });
   assert.equal(ok.logoUrl, "/media/logo-ika-so.webp");
   assert.equal(db.kv.get("platform_logo"), "/media/logo-ika-so.webp");
+  const external = await svc.saveLogo("u", { logoUrl: "https://cdn.example.test/logo.png" }); // compatibilité de l'ancien éditeur
+  assert.equal(external.logoUrl, "https://cdn.example.test/logo.png");
   db.kv.set("site_header_logo_pending", "/api/media/22222222-2222-2222-2222-222222222222");
-  const pub = await svc.save("u", { tabs: tabs(), logoUrl: "/api/media/22222222-2222-2222-2222-222222222222" });
+  const pub = await svc.saveLogo("u", { logoUrl: "/api/media/22222222-2222-2222-2222-222222222222" });
   assert.equal(pub.logoUrl, "/api/media/22222222-2222-2222-2222-222222222222");
   assert.equal(db.kv.get("site_header_logo_pending"), ""); // plus d'attente
-  const reset = await svc.save("u", { tabs: tabs(), logoUrl: "" });
+  const reset = await svc.saveLogo("u", { logoUrl: "" });
   assert.equal(reset.logoUrl, "");
 });
 test("une valeur enregistrée altérée ne casse jamais l'en-tête", async () => {

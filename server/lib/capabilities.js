@@ -200,8 +200,8 @@ export const CAPABILITIES = Object.freeze([
     family: "Finances et offres",
     service: "superadminSettings",
     sourceOfTruth: "ika_superadmin_settings.payments_policy.onlineEnabled",
-    command: "#/payments",
-    screen: "#/payments",
+    command: "#/payment-settings",
+    screen: "#/payment-settings",
     description: "Démarrage des paiements en ligne par un fournisseur configuré.",
     requirements: [
       { id: "payment_provider", kind: "required", label: "Fournisseur de paiement configuré", capability: null, detail: "Sans fournisseur, aucun paiement ne peut être démarré.", check: "payment_provider" },
@@ -217,8 +217,8 @@ export const CAPABILITIES = Object.freeze([
     family: "Vérification et confiance",
     service: "starBadge",
     sourceOfTruth: "ika_superadmin_settings.star_badge_policy.enabled",
-    command: "#/trust",
-    screen: "#/trust",
+    command: "#/star-settings",
+    screen: "#/star-settings",
     description: "Demandes et délivrance du badge de confiance Étoile.",
     requirements: [
       { id: "accounts", kind: "required", label: "Comptes et authentification", capability: null, detail: "Un badge se délivre à un compte." },

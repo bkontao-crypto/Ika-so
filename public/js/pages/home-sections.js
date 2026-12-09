@@ -7,14 +7,7 @@ import { field, select } from "/js/components/ui.js";
 import { icon } from "/js/icons.js";
 import { listingCard } from "/js/components/listing-card.js";
 import { brand, brandSlug } from "../core/brand.js";
-
-const DEFAULT_HERO = {
-  image: "/media/villa-badala.jpg",
-  badge: "L'immobilier au Mali, en toute confiance",
-  titleLine1: "Trouvez le lieu où",
-  titleLine2: "commence votre histoire.",
-  subtitle: "Maisons, appartements, terrains, locaux commerciaux et bureaux au Mali : des annonces relues, des numéros vérifiés par code, un contact direct.",
-};
+import { DEFAULT_HOMEPAGE_SETTINGS as DEFAULT_HERO } from "/js/shared/homepage-defaults.js";
 const KINDS = [
   { category: "Maison", title: "Maisons & villas", text: "Un espace pour vivre", icon: "home" },
   { category: "Appartement", title: "Appartements", text: "La ville à portée de main", icon: "building" },

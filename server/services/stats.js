@@ -78,7 +78,6 @@ export function scored({ views, favorites, contactClicks }, w = DEFAULT_RANKING_
 /** Un chemin du site : commence par « / », sans « // », sans caractère d'URL dangereux. */
 const SITE_PATH = /^\/(?!\/)[A-Za-z0-9\-._~%/]*$/;
 /** Logo : chemin du site ou adresse https, sans espace ni guillemet ni chevron (il finit dans un attribut HTML). */
-const LOGO_URL = /^(\/(?!\/)[^\s"'<>\\]*|https:\/\/[^\s"'<>\\]+)$/;
 const trimPath = (value) => { const v = String(value ?? "").trim(); return v.length > 1 ? v.replace(/\/+$/, "") : v; };
 
 const CAMPAIGN_KINDS = ["BANNER", "PROMO", "SPONSORED", "NEWS", "SIDEBAR"];
@@ -603,15 +602,6 @@ export function createStats({ db, accounts, analytics = null, clock = () => new 
       await accounts.requirePermission(userId, "owner.stats");
       const rows = await db.query("select value from ika_settings where key = 'platform_logo'");
       return { logoUrl: rows[0]?.value || "" };
-    },
-    async saveLogo(userId, logoUrl) {
-      await accounts.requirePermission(userId, "owner.stats");
-      const url = String(logoUrl || "").trim().slice(0, 500);
-      if (url && !LOGO_URL.test(url)) throw badRequest("Logo invalide : indiquez un chemin du site (/media/logo.png) ou une adresse https.");
-      await db.query("insert into ika_settings (key, value) values ('platform_logo', $1) on conflict (key) do update set value = $1", [url]);
-      await accounts.audit(userId, "LOGO_UPDATE", null, url.slice(0, 50));
-      onSettingsChanged();
-      return { logoUrl: url };
     },
     /** Newsletters. */
     async listNewsletters(userId) {
