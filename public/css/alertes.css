@@ -1,0 +1,51 @@
+/* Page Alertes (#/alertes) : habillage « Statistiques & Suivi » (compteurs avec icônes, filtres, état vide, bloc Booster PRO).
+   Chargée à la demande par alertes.js. Couleurs : uniquement les variables de tokens.css (clair et sombre). */
+.al-head { display: grid; gap: .35rem; }
+.al-title { display: flex; align-items: center; flex-wrap: wrap; gap: .6rem; }
+.al-title h1 { margin: 0; }
+.al-title > .ic { width: 26px; height: 26px; color: var(--is-green-text); }
+.al-chip { display: inline-flex; align-items: center; padding: .2rem .65rem; border-radius: 999px; background: var(--is-surface-2); border: 1px solid var(--is-line); color: var(--is-muted); font-size: .8rem; font-weight: 600; }
+
+.al-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: .75rem; }
+.al-stat { display: grid; gap: .65rem; padding: 1rem 1.1rem; background: var(--is-card); border: 1px solid var(--is-line); border-radius: 16px; box-shadow: 0 1px 2px rgba(11, 42, 29, .06); }
+.al-stat-top { display: flex; align-items: center; justify-content: space-between; gap: .5rem; }
+.al-stat strong { font-size: 1.7rem; line-height: 1; color: var(--is-ink); }
+.al-stat-label { color: var(--is-muted); font-size: .92rem; }
+.al-stat-ico { display: inline-grid; place-items: center; width: 34px; height: 34px; border-radius: 10px; background: var(--is-green-soft); color: var(--is-green-text); }
+.al-stat-ico .ic { width: 18px; height: 18px; }
+
+.al-toolbar { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: .75rem; }
+.al-create { display: inline-flex; align-items: center; gap: .5rem; padding: .7rem 1.1rem; border: 0; border-radius: 12px; background: var(--is-leaf); color: var(--is-on-leaf); font: inherit; font-weight: 700; cursor: pointer; box-shadow: 0 4px 12px rgba(18, 115, 75, .25); }
+.al-create:hover:not(:disabled) { background: var(--is-green-2); }
+.al-create:disabled { opacity: .55; cursor: not-allowed; box-shadow: none; }
+.al-create .ic { width: 18px; height: 18px; }
+.al-tools { display: flex; gap: .5rem; }
+.al-tool { display: inline-grid; place-items: center; width: 40px; height: 40px; border: 1px solid var(--is-line-strong); border-radius: 10px; background: var(--is-card); color: var(--is-ink); cursor: pointer; }
+.al-tool[aria-pressed="true"] { background: var(--is-green-soft); border-color: var(--is-leaf); color: var(--is-green-text); }
+.al-tool .ic { width: 18px; height: 18px; }
+.al-filters { display: flex; flex-wrap: wrap; gap: .5rem; }
+.al-filter { padding: .35rem .85rem; border: 1px solid var(--is-line-strong); border-radius: 999px; background: var(--is-card); color: var(--is-ink); font: inherit; font-size: .88rem; cursor: pointer; }
+.al-filter[aria-pressed="true"] { background: var(--is-leaf); border-color: var(--is-leaf); color: var(--is-on-leaf); }
+
+.al-empty { display: flex; align-items: center; gap: 1rem; padding: .5rem 0; }
+.al-empty h2 { margin: 0 0 .2rem; font-size: 1.1rem; }
+.al-empty p { margin: 0; color: var(--is-muted); }
+.al-radar { flex: none; width: 76px; height: 76px; fill: none; stroke: var(--is-line-strong); stroke-width: 1.4; stroke-linecap: round; }
+.al-radar .al-sweep { stroke: var(--is-leaf); stroke-width: 2; }
+.al-radar .al-dot { fill: var(--is-leaf); stroke: none; }
+.al-radar .al-bell { stroke: var(--is-ink); stroke-width: 1.6; }
+
+.al-boost { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 1rem; padding: 1.1rem 1.25rem; background: var(--is-green-soft); border: 1px solid var(--is-line-strong); border-radius: 16px; }
+.al-boost h2 { display: flex; align-items: center; gap: .5rem; margin: 0 0 .25rem; font-size: 1.1rem; }
+.al-boost p { margin: 0; color: var(--is-ink); }
+.al-boost ul { margin: .5rem 0 0; padding-left: 1.1rem; }
+.al-pro { padding: .1rem .5rem; border-radius: 8px; background: var(--is-gold-soft); color: var(--is-gold-text); font-size: .72rem; font-weight: 800; letter-spacing: .04em; }
+.al-more { display: inline-flex; align-items: center; gap: .45rem; padding: .55rem 1rem; border: 1px solid var(--is-line-strong); border-radius: 10px; background: var(--is-card); color: var(--is-ink); font-weight: 600; text-decoration: none; }
+.al-more .ic { width: 16px; height: 16px; }
+
+@media (max-width: 560px) {
+  .al-stats { grid-template-columns: repeat(2, 1fr); }
+  .al-create { width: 100%; justify-content: center; }
+  .al-toolbar { flex-direction: column; align-items: stretch; }
+  .al-tools { justify-content: flex-end; }
+}
