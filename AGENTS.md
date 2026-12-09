@@ -2,6 +2,16 @@
 
 Dépôt travaillé successivement par des agents généralistes. GitHub est la mémoire commune.
 
+## Règle prioritaire — IKA SÔ OWNER GUARDIAN
+
+**Obligation pour tout agent IA intervenant sur ce dépôt :** avant sa première intervention sur IKA SÔ, lire intégralement et appliquer le skill permanent contenu dans `AI_CONTROL/02_RULES/ORDRE_PERMANENT_EXECUTION_ACCELEREE.md`, section `SKILL PERMANENT — IKA SÔ OWNER GUARDIAN`.
+
+- Cette lecture est obligatoire pour chaque nouvel agent ou nouvel environnement d'agent, avant toute analyse, modification, commande ou action sur le projet.
+- Le skill reste applicable pendant toute la participation de l'agent au projet ; il n'est pas nécessaire de le recopier dans chaque prompt ni de le relire à chaque session si sa version n'a pas changé.
+- Relire le document si sa version/SHA change, si une tâche l'exige ou si une règle doit être clarifiée.
+- Si le document est inaccessible ou si l'agent ne peut pas en vérifier les règles, suspendre toute intervention susceptible de modifier le projet et prévenir le propriétaire.
+- Cette obligation complète le démarrage ci-dessous et ne remplace aucune règle de sécurité, d'autorisation, de verrou de tâche ou d'approbation.
+
 ## Démarrage obligatoire
 1. Lire `AI_CONTROL/00_START_HERE.md` : protocole court et rôle des fichiers.
 2. Lire `AI_CONTROL/04_HANDOVER/LIVE.md` et `AI_CONTROL/03_TASKS/CURRENT_TASK.md`.
