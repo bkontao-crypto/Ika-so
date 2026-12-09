@@ -36,12 +36,16 @@ for (const [source, target] of Object.entries(DICTIONARIES.en)) {
 
 // Clés contenant des gabarits « ${} » : elles deviennent des expressions régulières pour traduire
 // les textes construits dynamiquement (ex. « Messages, 3 non lus »).
+// Les gabarits les plus spécifiques passent en premier : sans ce tri, « ${} annonce${} » capterait
+// « Publier et gérer vos annonces, Standard : inclus » avant le gabarit exact de cette phrase.
 const TEMPLATES = Object.entries(DICTIONARIES.en)
   .filter(([source]) => source.includes("${}"))
   .map(([source, target]) => {
     const parts = source.split("${}").map((part) => part.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"));
-    return { regex: new RegExp(`^${parts.join("(.+?)")}$`), target };
-  });
+    const literal = source.split("${}").join("").length;
+    return { regex: new RegExp(`^${parts.join("(.+?)")}$`), target, literal };
+  })
+  .sort((a, b) => b.literal - a.literal);
 
 function readStoredLocale() {
   if (!isBrowser) return DEFAULT_LOCALE;
@@ -83,7 +87,9 @@ export function translateText(text, locale = current) {
     const match = regex.exec(text);
     if (!match) continue;
     let index = 0;
-    return fillBrand(target.replace(/\$\{\}/g, () => match[++index] ?? ""));
+    // Les parties capturées sont elles-mêmes traduites : « ${}, Standard : inclus » reçoit
+    // « Publier et gérer vos annonces » et doit le rendre en anglais.
+    return fillBrand(target.replace(/\$\{\}/g, () => translateText(match[++index] ?? "", locale)));
   }
   // Espaces de début / fin conservés (mise en page des libellés).
   const trimmed = text.trim();
@@ -157,6 +163,41 @@ export function translateDocument(root = isBrowser ? document.body : null) {
   }
 }
 
+// Les textes écrits directement (textContent, innerText, nœuds ajoutés après le montage) ne passent
+// pas par h()/mount(). Un observateur les traduit à la volée quand la langue courante est l'anglais.
+let observer = null;
+let observing = false;
+function translateNodeNow(node) {
+  if (!node) return;
+  if (node.nodeType === 3) {
+    const translated = translateText(node.nodeValue);
+    if (translated !== node.nodeValue) node.nodeValue = translated;
+    return;
+  }
+  if (node.nodeType !== 1) return;
+  for (const attribute of TRANSLATED_ATTRIBUTES) {
+    if (!node.hasAttribute?.(attribute)) continue;
+    const value = node.getAttribute(attribute);
+    const translated = translateText(value);
+    if (translated !== value) node.setAttribute(attribute, translated);
+  }
+  for (const child of Array.from(node.childNodes ?? [])) translateNodeNow(child);
+}
+function startObserver() {
+  if (!isBrowser || observer || typeof MutationObserver === "undefined") return;
+  observer = new MutationObserver((records) => {
+    if (observing || current !== "en") return;
+    observing = true;
+    try {
+      for (const record of records) {
+        if (record.type === "characterData") translateNodeNow(record.target);
+        else for (const node of Array.from(record.addedNodes ?? [])) translateNodeNow(node);
+      }
+    } finally { observing = false; }
+  });
+  observer.observe(document.body, { childList: true, subtree: true, characterData: true });
+}
+
 // Point d'entrée public pour les scripts qui ne sont pas des modules (vérifications, outils).
 if (isBrowser) {
   window.IKA_I18N = {
@@ -169,6 +210,7 @@ if (isBrowser) {
     onLocaleChange,
   };
   if (document.documentElement) document.documentElement.lang = localeInfo(current).htmlLang;
+  startObserver();
 }
 
 export default { LOCALES, STORAGE_KEY, DEFAULT_LOCALE, getLocale, setLocale, localeInfo, translateText, toFrench, onLocaleChange, translateDocument };
