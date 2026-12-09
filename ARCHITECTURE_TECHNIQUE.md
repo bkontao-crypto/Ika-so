@@ -200,7 +200,7 @@ Cette architecture est une conception issue d'une lecture statique du commit de 
 
 Le propriétaire a validé TASK-035 et autorisé séparément le Lot 1 de développement uniquement. La fiche de périmètre est `AI_CONTROL/03_TASKS/TASK-036_LOT1_PARAMETRES_CANONIQUES.md`.
 
-- Logo : le service `site-header` est l'unique propriétaire d'écriture de `platform_logo) ; l'onglet Logo est l'éditeur canonique ; l'En-tête est en lecture seule pour le logo. La route historique `/staff/owner/logo` délègue au même service.
+- Logo : le service `site-header` est l'unique propriétaire d'écriture de `platform_logo` ; l'onglet Logo est l'éditeur canonique ; l'En-tête est en lecture seule pour le logo. La route historique `/staff/owner/logo` délègue au même service.
 - Accueil : les valeurs par défaut serveur et navigateur partagent `public/js/shared/homepage-defaults.js`.
 - Activations : paiement en ligne vers `#/payment-settings), Badge Étoile vers `#/star-settings).
 - Profil : le consentement analytique actif reste dans `/profil), séparé des choix cookies/services externes.
