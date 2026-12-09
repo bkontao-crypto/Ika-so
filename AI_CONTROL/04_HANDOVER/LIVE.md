@@ -9,8 +9,8 @@
 - Préservation : le texte public existant « Trouvez le lieu où commence votre histoire. » est conservé comme valeur de repli commune ; les valeurs déjà enregistrées ne sont pas réécrites.
 - Contrôles à faire : revue des diffs ; tests unitaires et suite CI ; vérifier les routes et permissions côté serveur.
 - Exclusions toujours actives : lots 2 à 7 ; SQL/migrations/données ; secrets ; Render/Neon/production ; fournisseurs réels ; fusion et déploiement.
-- Tests : pas encore exécutés sur la branche à ce stade ; ne pas annoncer de réussite avant lecture du workflow.
-- PR : à ouvrir après revue statique et correction des éventuels écarts.
-- Prochaine action : terminer la vérification des fichiers modifiés, ouvrir la PR TASK-036 en brouillon, puis consulter les résultats CI.
+- Tests : premier contrôle a signalé une empreinte service worker périmée ; empreinte actualisée. Run #48379845945 en cours ; ne pas annoncer de réussite avant lecture des journaux et de la conclusion.
+- PR #220 : https://github.com/bkontao-crypto/Ika-so/pull/220 (ouverte en brouillon, non fusionnée).
+- Prochaine action : consulter le run #48379845945, vérifier tous les tests et corriger les éventuels échecs.
 - TASK-035 : documentation validée et fusionnée ; aucun code applicatif n'a été modifié dans cette tâche.
 - ROADMAP-PHASE0 : partielle, suspendue, non clôturée.
