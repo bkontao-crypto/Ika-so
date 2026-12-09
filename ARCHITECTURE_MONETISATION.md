@@ -1,9 +1,10 @@
 # ARCHITECTURE DE LA MONÉTISATION — IKA SÔ
 
 - Source : cahier d'ordonnance technique v1.0 du 28/11/2026 ; décisions du propriétaire A à D du 28/11/2026
-- Branche : `feature/systeme-economique-ika-so` (fusion dans `main` uniquement après vérification finale du propriétaire)
-- État : Phase 1 réalisée (socle). Phases 2 à 7 à faire.
-- Numérotation des migrations (28/11/2026) : 096 = visites (PR #18), 097 = contacts centralisés (PR #19), **098 = monétisation (cette branche)**. Les phases suivantes commencent à 099. Aucun numéro en double.
+- Référence de code : branche principale `main`, commit de référence `f5bedf17610b2e4ee1bf4c25b2c4cf77e3bdae99` (09/12/2026).
+- État documentaire révisé le 09/12/2026 : le socle, les commandes, plusieurs activateurs, les apporteurs, le journal financier, les portefeuilles, les retraits, les abonnements agences et le sponsoring disposent d'éléments de code dans le dépôt. Cela ne prouve ni leur déploiement sur Render, ni l'exécution des migrations en production, ni l'activation commerciale.
+- Cette architecture décrit l'état du dépôt GitHub, pas un état de production certifié. Le site Render `https://ika-so-e1s2.onrender.com` n'a pas pu être interrogé pendant cette révision ; les réglages réels, les données et les parcours en ligne restent donc **NON VÉRIFIÉS**.
+- Les numéros de migrations et leur état doivent être lus dans `migrations/` et les preuves de déploiement ; ne pas déduire qu'une migration est exécutée de sa seule présence dans Git.
 
 ## 1. Principe
 
@@ -96,9 +97,19 @@ Activer exige `confirm: true` (sinon 400). Chaque changement est inscrit dans `i
 
 `economie.modules`, `economie.revenus`, `economie.paiements`, `economie.tarifs`, `economie.produits`, `economie.commissions`, `economie.retraits`, `economie.remboursements`, `economie.partenaires`, `economie.campagnes`, `economie.rapports` — réservées au SUPERADMIN et non délégables (politique P0, migration 117).
 
-## 8. Phases suivantes (rappel)
+## 8. État consolidé des phases au 09/12/2026
 
-3 : publication, abonnements, sponsoring. 4 : apporteurs. 5 : journal financier append-only, répartition, portefeuilles, retraits, transactions. 6 : leads, vérifications, visites, publicité, services, gestion immobilière. 7 : recette.
+| Domaine | État dans le dépôt `main` | Limite de preuve |
+|---|---|---|
+| Phase 1 — socle et Monetization Manager | Présent : politique, catégories, services, catalogue, permissions et interface Owner Center. | Paramètres et activation réels en production non vérifiés. |
+| Phase 2 — commandes et paiements | Présent : commandes, lignes figées, événements, paiements, factures, webhooks et parcours Owner Center/client. | Fournisseurs CinetPay/PayDunya et paiements réels non certifiés par ce document ; tests en conditions réelles non établis. |
+| Phase 3 — publication, Premium, boosts et sponsoring | Présent dans le code : crédits de publication, activateurs, abonnements Premium, abonnements agences et campagnes sponsorisées. Migrations 102/103 et 113/115 présentes dans le dépôt. | Migration 113 et 115 ne sont pas prouvées exécutées en production. Produits et interrupteurs peuvent rester fermés. L'interface sponsoring ne propose pas encore le format visuel + lien (voir audit TASK-016). |
+| Phase 4 — apporteurs d'affaires | Présent côté serveur : règles, inscriptions/commissions, contestations et raccords au journal. | Parcours UI complet et disponibilité réelle doivent être confirmés sur le site ; le journal dépend de son interrupteur et de la reprise historique. |
+| Phase 5 — journal, répartition, portefeuilles et retraits | Implémentation présente : migrations 106 à 111, services de journal/portefeuille/retraits, PayDunya PUSH préparé pour Orange Money Mali, contrôles et tests documentés. | Portefeuille = suivi de sommes dues, pas compte bancaire. Retraits désactivés par défaut. Leur ouverture reste conditionnée à la confirmation réglementaire au Mali et à la reprise des commissions ; aucun paiement réel ni déploiement n'est prouvé ici. Transactions immobilières et commissions vente/location restent à traiter selon le backlog métier. |
+| Phase 6 — autres revenus et services | Non certifiée par la présente réconciliation. | Leads, vérifications, visites payantes, publicité, services professionnels et gestion immobilière nécessitent un audit fonctionnel distinct. |
+| Phase 7 — recette générale | Non certifiée. | Aucun parcours complet de recette production, mobile/desktop, paiements et permissions n'a été exécuté dans cette révision. |
+
+**Règle de lecture :** « présent dans le dépôt » signifie que des fichiers/services/migrations sont visibles dans Git ; « opérationnel sur le site » exige une vérification du déploiement, de la base, des interrupteurs, des API et du parcours utilisateur. Ces niveaux ne sont pas interchangeables.
 
 ## 9. Commandes (Phase 2)
 
@@ -161,5 +172,16 @@ Activer exige `confirm: true` (sinon 400). Chaque changement est inscrit dans `i
 - Les campagnes payantes utilisent les produits `SPONSOR_CAMPAIGN_3D/7D/15D/30D`, les prix initiaux indicatifs 1 000/2 000/3 500/5 000 FCFA. Une campagne conserve un seul `sponsored_placement` : HOMEPAGE, CITY, NEIGHBORHOOD, CATEGORY ou RECOMMENDATIONS.
 - Après paiement confirmé, la campagne reste DRAFT jusqu'à validation Superadmin ; la durée commence à l'approbation. Les nouvelles campagnes sont servies par groupes de trois, triées par impressions croissantes, puis dernière diffusion la plus ancienne et identifiant stable. Seules les campagnes renvoyées voient leur compteur incrémenté. L'ancien flux de campagnes manuelles est conservé sur l'accueil.
 - Les produits agence et sponsoring sont initialisés inactifs ; l'ouverture exige les interrupteurs généraux, module, catégorie, pays et produit existants. Le modèle WhatsApp agence est séparé (`WHATSAPP_TEMPLATE_AGENCY_SUBSCRIPTION`) et reste désactivé sans modèle Meta approuvé.
-- Migration 113 et rollback protégés sont présents sur la branche `feature/task-016-abonnements-sponsoring` / PR #101. La migration n'a pas été exécutée sur une base réelle et la PR n'est pas fusionnée.
+- Migration 113 et son rollback protégé sont présents dans `main` ; la PR #101 a été fusionnée le 01/12/2026. La présence de la migration dans Git ne prouve pas son exécution sur la base de production.
 - Complément technique : un index unique partiel interdit deux commandes PENDING/PAYMENT_INITIATED simultanées sur la même campagne. L'accueil et la recherche consomment les placements HOMEPAGE, CITY, NEIGHBORHOOD, CATEGORY et RECOMMENDATIONS selon le contexte ; un placement CITY est également éligible sur la page d'un quartier de cette ville.
+
+## 14. Vérification du site et limites de cette révision (09/12/2026)
+
+- Le code a été réconcilié avec le contenu de `main` au commit `f5bedf17610b2e4ee1bf4c25b2c4cf77e3bdae99` et avec les documents `docs/PORTEFEUILLES.md`, `docs/RETRAITS.md` et `AI_CONTROL/03_TASKS/TASK-016_AUDIT_TECHNIQUE_SPONSORING.md`.
+- La PR #101 est fusionnée ; les anciennes mentions « branche dédiée » et « PR non fusionnée » ont été corrigées.
+- Le code contient les services et migrations décrits dans le tableau de la section 8. Les migrations ne sont pas déclarées exécutées simplement parce qu'elles existent dans le dépôt.
+- L'accès au site Render n'a pas abouti pendant l'audit. Aucune session Superadmin, API de production, base Neon, configuration Render, paiement réel ou parcours utilisateur en ligne n'a été vérifié.
+- Les tests applicatifs n'ont pas été exécutés pendant cette révision documentaire. Les résultats CI cités dans les documents spécialisés restent des preuves historiques liées à leurs SHA, et non une nouvelle validation de ce commit.
+- Pour certifier l'état opérationnel, il reste à relever sur l'environnement effectivement déployé : SHA déployé, migrations appliquées, valeurs des interrupteurs globaux/modules/catégories/pays/produits, état des fournisseurs, permissions Superadmin, parcours commande-paiement-activation-remboursement, abonnements agences, campagnes, commissions et retraits. Ne jamais activer les retraits dans le cadre de cette vérification.
+
+**Conclusion :** l'architecture du dépôt est nettement plus avancée que ne l'indiquait l'introduction historique. La monétisation n'est toutefois pas déclarée intégralement opérationnelle sur le site : la preuve de déploiement et la recette production manquent.
