@@ -6,7 +6,7 @@
 - Branche : `feat/task-038-lot3-signalements-reclamations-2026-12-09`.
 - Référence fonctionnelle : TASK-035, §4.5 et §4.6 ; Ordonnances consolidées v1 ; directive impériale.
 - Autorisation : le propriétaire a explicitement demandé « Continuez avec Lot 3 » le 09/12/2026. Niveau A : code, tests, branche dédiée, PR et suivi CI ; aucune fusion ni production.
-- Statut : CODE MODIFIÉ ET TESTS AJOUTÉS ; PR #222 ouverte en brouillon ; CI push #48431772811 et CI PR #48431898986 en cours sur le HEAD `e7e20286926428979afa6adb522e67240fba5631`.
+- Statut : CODE ET TESTS VALIDÉS PAR CI — PR #222 ouverte en brouillon ; CI push #48431772811 et CI PR #48431898986 réussies sur le HEAD code/test `e7e20286926428979afa6adb522e67240fba5631` (1 068/1 068). Les commits suivants ne modifient que les documents de suivi.
 - Rapport : `AI_CONTROL/08_REPORTS/TASK-038_LOT3_SIGNALEMENTS_RECLAMATIONS.md`.
 
 ## 1. Objectif
@@ -56,7 +56,8 @@ Faire de `#/complaints` la file officielle et unique de traitement des réclamat
 - [x] Les MODERATOR conservent leurs actions via `moderation` ; les ADMIN utilisent la délégation `complaints`.
 - [x] Les lectures privées de la file et des dossiers sont non mises en cache.
 - [x] Tests HTTP de permissions et tests statiques ciblés ajoutés.
-- [ ] CI complète réussie sur le dernier HEAD de la branche et de la PR (runs #48431772811 et #48431898986 en cours).
+- [x] CI push #48431772811 et CI PR #48431898986 réussies sur le HEAD code/test `e7e20286926428979afa6adb522e67240fba5631` : 1 068 tests réussis, 0 échec, 0 ignoré.
+- [ ] Revue visuelle navigateur, mobile/Android et desktop.
 - [ ] Revue visuelle navigateur, mobile/Android et desktop.
 
 ## 6. Exclusions
@@ -70,4 +71,4 @@ Faire de `#/complaints` la file officielle et unique de traitement des réclamat
 
 ## 7. Protocole de livraison
 
-Branche dédiée issue de `main`. PR #222 ouverte en brouillon : https://github.com/bkontao-crypto/Ika-so/pull/222. Suivre la CI du dernier HEAD, corriger les échecs et mettre à jour le rapport. Niveau A : le propriétaire conserve la fusion. Aucun test navigateur/production n'est revendiqué sans exécution réelle.
+Branche dédiée issue de `main`. PR #222 ouverte en brouillon : https://github.com/bkontao-crypto/Ika-so/pull/222. CI push et PR réussies sur le HEAD code/test ; les commits suivants sont documentaires. La revue visuelle navigateur/Android/desktop reste à faire. Niveau A : le propriétaire conserve la fusion. Aucun test navigateur/production n'est revendiqué sans exécution réelle.
