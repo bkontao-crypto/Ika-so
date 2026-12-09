@@ -527,6 +527,7 @@ test("HTTP P0 : les routes de modération et de confiance exigent le bon module 
     ["GET", "/staff/proofs/history"],
     ["GET", "/staff/proofs/proof-1/file"],
     ["POST", "/staff/proofs/proof-1/decision"],
+    ["POST", "/staff/alerts/alert-1/close"],
   ];
   for (const [method, path] of trustRoutes) {
     for (const userId of ["admin", "adminModeration"]) {
@@ -539,7 +540,6 @@ test("HTTP P0 : les routes de modération et de confiance exigent le bon module 
     }
   }
   const moderationRoutes = [
-    ["POST", "/staff/alerts/alert-1/close"],
     ["POST", "/staff/profiles/profile-1/images"],
   ];
   for (const [method, path] of moderationRoutes) {
