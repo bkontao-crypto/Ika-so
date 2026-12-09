@@ -337,3 +337,18 @@ dialog .field .hint{color:var(--muted,#5b6b63);font-size:12px;margin-top:4px}
 .lisib-low{border-color:#e0a800;background:color-mix(in srgb,#e0a800 10%,transparent)}
 .lisib-sample{display:inline-block;padding:2px 8px;border-radius:6px;font-weight:600}
 input::placeholder,textarea::placeholder{color:var(--muted);opacity:1}
+
+
+/* File centrale des demandes : filtres adaptatifs et cartes de traitement. */
+.request-filters{display:grid;grid-template-columns:repeat(auto-fit,minmax(155px,1fr));gap:10px;align-items:end}
+.request-card{align-items:flex-start}
+.request-card>.grow{min-width:0}
+.request-card>.btn{flex:0 0 auto;align-self:center}
+.request-pager{justify-content:flex-end;flex-wrap:wrap;align-items:center}
+.request-pager>span{margin-right:auto}
+@media(max-width:640px){
+  .request-card{flex-direction:column;align-items:stretch}
+  .request-card>.btn{width:100%;justify-content:center}
+  .request-pager{justify-content:space-between}
+  .request-pager>span{flex-basis:100%;margin:0 0 6px}
+}

@@ -6,9 +6,9 @@
 - Autorisation exacte : « Je valide TASK-035 et j'autorise le Lot 1 de développement uniquement, dans les limites définies dans sa fiche. »
 - Base : main, commit `3faab63a6498f4059dbb956ade9a6a1b8cce95c9` (fusion documentaire TASK-035).
 - Branche dédiée : `feat/task-036-lot1-parametres-canoniques-2026-12-09`.
-- Statut : LOT 1 RÉALISÉ — CI #48381018358 réussie sur le HEAD `4b4161c8b4d5b2c2ff3861078604d767d5d621b7` ; PR #220 en brouillon, en attente de revue propriétaire.
+- Statut : LOT 1 FUSIONNÉ — PR #220 fusionnée par le propriétaire le 09/12/2026 à 19:43:47 UTC ; commit `1de5304dece9039fa4f9d5ce210af4b66dfb72ef`. CI code/test #48381018358 réussie sur le HEAD `4b4161c8b4d5b2c2ff3861078604d767d5d621b7`.
 - Niveau : développement applicatif réversible, sans migration ni modification de données.
-- PR : https://github.com/bkontao-crypto/Ika-so/pull/220 (ouverte en brouillon, non fusionnée).
+- PR : https://github.com/bkontao-crypto/Ika-so/pull/220 (fusionnée par le propriétaire ; aucun déploiement effectué par cette tâche).
 
 ## 1. Objectif
 
@@ -87,8 +87,8 @@ Les autres fichiers ne peuvent être modifiés que pour maintenir la fiche de t�
 
 ## 6. État d'exécution
 
-Les modifications du Lot 1 sont terminées sur la branche dédiée. CI #48381018358 réussie sur le HEAD `4b4161c8b4d5b2c2ff3861078604d767d5d621b7` : `npm ci`, `npm run stamp-sw:check` et `npm test` réussis. Les tests automatisés ne constituent pas une recette navigateur ou production ; aucun fonctionnement en production n'est revendiqué.
+Les modifications du Lot 1 sont terminées et la PR #220 a été fusionnée par le propriétaire dans main le 09/12/2026 à 19:43:47 UTC (commit `1de5304dece9039fa4f9d5ce210af4b66dfb72ef`). CI #48381018358 réussie sur le HEAD code/test `4b4161c8b4d5b2c2ff3861078604d767d5d621b7` : `npm ci`, `npm run stamp-sw:check` et `npm test` réussis. Les tests automatisés ne constituent pas une recette navigateur ou production ; aucun fonctionnement en production n'est revendiqué.
 
 ## 7. Suite
 
-Lot 1 livré sur PR #220 en brouillon, non fusionnée et non déployée ; attendre la revue du propriétaire. Les lots 2 à 7 restent bloqués jusqu'à une nouvelle autorisation explicite.
+Lot 1 livré et fusionné par le propriétaire via PR #220. La suite de l'architecture est maintenant suivie sous TASK-037 : Lot 2 autorisé séparément le 09/12/2026 ; les lots 3 à 7 restent non autorisés.

@@ -181,7 +181,9 @@ export function createAdvertiserApplications({ db, accounts, notify = null, onAp
 
     async listForStaff(userId, { status = "PENDING" } = {}) {
       await accounts.requirePermission(userId, "moderation.review");
-      return db.query(
+      let canViewAgencyDocuments = true;
+      try { await accounts.requirePermission(userId, "trust.agency_badge"); } catch { canViewAgencyDocuments = false; }
+      const rows = await db.query(
         `select a.id, a.user_id, a.type, a.status, a.display_role_requested, a.data, a.admin_note, a.created_at,
                 u.name as user_name, p.full_name,
                 (select coalesce(jsonb_agg(jsonb_build_object('side', m.side, 'body', m.body, 'at', m.created_at) order by m.created_at), '[]'::jsonb) from ika_advertiser_app_messages m where m.application_id = a.id) as messages,
@@ -194,6 +196,11 @@ export function createAdvertiserApplications({ db, accounts, notify = null, onAp
          where (($1 = 'OPEN' and a.status = any($2::text[])) or a.status = $1) order by a.created_at desc limit 100`,
         [status, OPEN_STATUSES]
       );
+      return rows.map((row) => ({
+        ...row,
+        documents: row.type === "AGENCE" && !canViewAgencyDocuments ? [] : row.documents,
+        documentsRestricted: row.type === "AGENCE" && !canViewAgencyDocuments,
+      }));
     },
 
     async decide(userId, applicationId, { action, note }) {

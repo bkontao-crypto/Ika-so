@@ -310,3 +310,29 @@ test("renouvellement : remet le rappel à zéro pour la nouvelle échéance", as
   await createAdvertiserApplications({ db, accounts: staffAccounts() }).renewDocuments("u1", "a1");
   assert.match(db.calls.at(-1).sql, /documents_expiry_notified_at = null/);
 });
+
+test("file annonceur : les pièces AGENCE sont masquées sans trust.agency_badge", async () => {
+  const db = fakeDb([[/from ika_advertiser_applications a/, () => [{
+    id: "a1", type: "AGENCE", documents: [{ id: "doc1", label: "RCCM" }],
+  }]]]);
+  const accounts = staffAccounts({
+    requirePermission: async (_userId, permission) => {
+      if (permission === "trust.agency_badge") { const e = new Error("Permission refusée."); e.status = 403; throw e; }
+      return { staff_role: "ADMIN" };
+    },
+  });
+  const svc = createAdvertiserApplications({ db, accounts });
+  const rows = await svc.listForStaff("admin", { status: "OPEN" });
+  assert.deepEqual(rows[0].documents, []);
+  assert.equal(rows[0].documentsRestricted, true);
+});
+
+test("file annonceur : les pièces AGENCE restent listées pour un rôle habilité", async () => {
+  const documents = [{ id: "doc1", label: "RCCM" }];
+  const db = fakeDb([[/from ika_advertiser_applications a/, () => [{ id: "a1", type: "AGENCE", documents }]]]);
+  const accounts = staffAccounts({ requirePermission: async () => ({ staff_role: "ADMIN" }) });
+  const svc = createAdvertiserApplications({ db, accounts });
+  const rows = await svc.listForStaff("admin", { status: "OPEN" });
+  assert.deepEqual(rows[0].documents, documents);
+  assert.equal(rows[0].documentsRestricted, false);
+});

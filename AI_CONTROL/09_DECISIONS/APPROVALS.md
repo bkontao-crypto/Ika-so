@@ -433,3 +433,14 @@ Branche cible : `main`
 - Branche : `feat/task-036-lot1-parametres-canoniques-2026-12-09`.
 - PR : #220 ouverte en brouillon le 09/12/2026 ; https://github.com/bkontao-crypto/Ika-so/pull/220 ; non fusionnée.
 - Expiration : à la clôture de la PR TASK-036 ; l'autorisation ne couvre aucun autre lot.
+
+### TASK-037 — Lot 2 TASK-035 : file centrale des demandes
+- Date : 2026-12-09, après fusion de la PR #220.
+- Formulation du propriétaire : « C'est fait lancer le Lot 2 immédiatement ».
+- Contexte vérifié avant exécution : PR #220 (Lot 1) fusionnée par le propriétaire dans `main` à 19:43:47 UTC, commit `1de5304dece9039fa4f9d5ce210af4b66dfb72ef`.
+- Opérations autorisées : créer une branche dédiée ; unifier dans `#/requests` la consultation des demandes annonceur/agence, annonces en attente, mises à la une et demandes Premium ; ajouter filtres, recherche, pagination et tiroirs de détail ; appeler les endpoints de décision métier existants ; retirer les panneaux d'affichage concurrents des vues Annonces, Agences et Paiements ; renforcer l'affichage des pièces AGENCE selon `trust.agency_badge` ; tests associés ; mise à jour des fiches de suivi ; ouvrir une PR en brouillon et lire la CI.
+- Branche : `feat/task-037-lot2-file-demandes-2026-12-09`.
+- Exclusions explicites : Lots 3 à 7 ; signalements/réclamations et confiance ; endpoint générique de décision ; modification des règles métier ou financières ; SQL, migrations, schéma, données, secrets ; Render, Neon, fournisseurs et production ; fusion, déploiement ou rollback.
+- Condition : chaque service métier conserve ses validations, permissions, contrôles de concurrence et journaux ; les listes sont chargées uniquement si le résumé serveur confirme le module ; les pièces privées restent protégées par le serveur.
+- Expiration : autorisation d'exécution expirée à la livraison de la PR #221 en brouillon le 09/12/2026 ; toute correction substantielle ou tout nouveau lot exige un accord distinct.
+- État : LOT 2 LIVRÉ SUR PR #221 — aucune fusion ni mise en production autorisée par cette entrée.

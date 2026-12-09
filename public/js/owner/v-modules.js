@@ -5,6 +5,7 @@ import { previewDocument } from "./proof-viewer.js";
 import { proofHistoryPanel } from "./v-proof-history.js";
 import { brandSlug } from "../core/brand.js";
 import { DEFAULT_HOMEPAGE_SETTINGS } from "../shared/homepage-defaults.js";
+import { filterRequestQueue, normalizeRequestQueue, paginateRequestQueue } from "./request-queue.js";
 
 /** Gabarit : en-tête + chargement asynchrone + reprise sur erreur. build(data, reload) → nœuds. */
 export function page(ctx, { eyebrow, title, desc, load, build, actions }) {
@@ -21,49 +22,18 @@ export const mini = (l, v, sub) => h("div", { class: "card mini" }, h("small", n
 export const minis = (...m) => h("div", { class: "mini-stats" }, m);
 export const tracer = (ctx, type, id, label = "Retracer") => h("button", { class: "btn sm", type: "button", onClick: () => ctx.go(`#/trace/${type}/${encodeURIComponent(id)}`) }, ico("route"), label);
 
-// Demandes gratuites de mise à la une (repris de l'ancien centre) : mettre à la une ou refuser avec motif.
-const featuredRequestsPanel = (reload) => {
-  const box = h("div", { class: "stack" });
-  const decideFR = (id, action, note, months) => act(() => api(`/staff/featured-requests/${encodeURIComponent(id)}/decision`, { method: "POST", body: { action, note, months } }), action === "ACCEPT" ? "Annonce mise à la une." : "Demande refusée, l'annonceur est prévenu.", reload);
-  const row = (r, open, max = 1) => h("article", { class: "card panel row" },
-    h("div", { class: "grow stack" }, h("b", null, r.title || "Annonce"), h("p", { class: "muted small" }, `${r.neighborhood || ""} · demandé par ${r.requesterName} · ${dateTime(r.createdAt)}`),
-      h("p", { class: "small" }, r.message ? `« ${r.message} »` : "Aucun message."),
-      r.status === "PENDING" ? null : h("p", { class: "small muted" }, `${r.status === "ACCEPTED" ? "Acceptée" : "Refusée"}${r.note ? ` — ${r.note}` : ""}`)),
-    open ? h("div", { class: "row" },
-      h("a", { class: "btn sm", href: `/#/annonce/${encodeURIComponent(r.listingId)}`, target: "_blank", rel: "noopener" }, ico("external"), "Voir l'annonce"),
-      h("select", { "aria-label": "Durée de mise à la une" }, ...Array.from({ length: max }, (_, i) => h("option", { value: String(i + 1) }, `${i + 1} mois`))),
-      h("button", { class: "btn primary sm", type: "button", onClick: (e) => decideFR(r.id, "ACCEPT", "", Number(e.currentTarget.parentElement.querySelector("select").value)) }, ico("check"), "Mettre à la une"),
-      h("button", { class: "btn sm", type: "button", onClick: async () => { const v = await formDialog("Refuser la demande", [{ name: "note", label: "Motif du refus (obligatoire)", type: "textarea", required: true, max: 500 }], { submit: "Refuser" }); if (v) decideFR(r.id, "REJECT", v.note); } }, "Refuser")) : null);
-  async function fill() {
-    try {
-      const [pending, done, offers] = await Promise.all([api("/staff/featured-requests"), api("/staff/featured-requests?status=DONE"), api("/offers").catch(() => ({}))]);
-      const max = offers?.manualFeaturedMaxMonths ?? 1;
-      box.replaceChildren(...(pending.length ? pending.map((r) => row(r, true, max)) : [empty("Aucune demande de mise à la une en attente.", "check")]),
-        done.length ? h("h3", { class: "tiny muted" }, "Traitées récemment") : null, ...done.slice(0, 30).map((r) => row(r, false)));
-    } catch (error) { box.replaceChildren(errorBox(error.message || "Chargement impossible.", fill)); }
-  }
-  fill();
-  return panel("Demandes de mise à la une", "Demandes gratuites envoyées par les annonceurs depuis « Mes annonces ». Aucun paiement n'est lié à cette demande.", box);
-};
-
 // ---------- Pilotage ----------
 export const listingsView = (ctx) => page(ctx, {
   eyebrow: "PILOTAGE", title: "Annonces & modération", desc: "File de modération, signalements et annonces en ligne.",
   load: () => api("/staff/queue"),
   build(d, reload) {
     const s = d.stats;
-    const pending = d.pending.length ? d.pending.map((it) => h("article", { class: "card panel row" },
-      h("div", { class: "grow stack" }, h("div", { class: "row" }, pill("gold", "EN ATTENTE"), it.similarIds?.length ? pill("red", `Doublon possible (${it.similarIds.length})`) : null), h("b", null, it.title),
-        h("p", { class: "muted small" }, `${it.transactionType} · ${it.category} · ${it.neighborhood} · ${fcfa(it.price)}`), h("p", { class: "muted small" }, `${it.ownerName}${it.phoneVerified ? " · numéro vérifié" : ""} · document déclaré : ${it.declaredDocument ?? "non précisé"} (sans garantie)`)),
-      h("div", { class: "row" }, h("button", { class: "btn primary sm", type: "button", onClick: () => act(() => api(`/staff/listings/${encodeURIComponent(it.id)}/decision`, { method: "POST", body: { action: "APPROVE" } }), "Annonce publiée.", reload) }, ico("check"), "Approuver"),
-        h("button", { class: "btn sm", type: "button", onClick: async () => { const v = await formDialog("Refuser l'annonce", [{ name: "reason", label: "Motif du refus (obligatoire)", type: "textarea", required: true, max: 500 }], { submit: "Refuser" }); if (v) act(() => api(`/staff/listings/${encodeURIComponent(it.id)}/decision`, { method: "POST", body: { action: "REJECT", reason: v.reason } }), "Annonce refusée.", reload); } }, ico("x"), "Refuser"), tracer(ctx, "listing", it.id))))
-      : [empty("Rien en attente de modération.", "check")];
     const reports = d.reports.length ? table([{ label: "Annonce", render: (r) => h("div", { class: "item" }, h("b", null, r.title ?? r.listingId), h("small", null, r.details || "Sans précision")) }, { label: "Motif", key: "reason" },
       { label: "", render: (r) => h("div", { class: "row" }, tracer(ctx, "listing", r.listingId), h("button", { class: "btn sm", type: "button", onClick: () => act(() => api(`/staff/reports/${encodeURIComponent(r.id)}/dismiss`, { method: "POST", body: {} }), "Signalement ignoré.", reload) }, "Ignorer")) }], d.reports) : empty("Aucun signalement ouvert.", "check");
     const online = table([{ label: "Annonce", render: (r) => h("div", { class: "item" }, h("b", null, r.title), h("small", null, r.neighborhood)) }, { label: "À la une", render: (r) => (r.featured ? pill("ok", "Oui") : pill("neutral", "Non")) },
       { label: "", render: (r) => h("div", { class: "row" }, tracer(ctx, "listing", r.id), h("button", { class: "btn sm", type: "button", onClick: () => act(() => api(`/staff/listings/${encodeURIComponent(r.id)}/feature`, { method: "POST", body: { on: !r.featured } }), r.featured ? "Retirée de la une." : "Mise à la une (7 jours).", reload) }, r.featured ? "Retirer de la une" : "Mettre à la une")) }], d.online, { emptyText: "Aucune annonce en ligne." });
     return [minis(mini("Publiées", nf(s.published)), mini("En attente", nf(s.pending)), mini("Signalements ouverts", nf(s.openReports)), mini("Nouvelles · 7 jours", nf(s.newListings7d))),
-      h("div", { class: "stack" }, ...pending), featuredRequestsPanel(reload), h("div", { class: "cols2" }, panel("Signalements ouverts", null, reports), panel("En ligne (20 dernières)", null, online))];
+      h("div", { class: "cols2" }, panel("Signalements ouverts", null, reports), panel("En ligne (20 dernières)", null, online))];
   },
 });
 
@@ -159,31 +129,9 @@ async function openAppDoc(appId, doc) {
     await previewDocument(fileData, APP_DOC(doc.label));
   } catch (error) { fail(error); }
 }
-const applicationsPanel = (reload) => {
-  const box = h("div", { class: "stack" });
-  const decide = (a, body, ok) => act(() => api(`/staff/advertiser-applications/${encodeURIComponent(a.id)}/decide`, { method: "POST", body }), ok, reload);
-  async function fill() {
-    try {
-      const apps = await api("/staff/advertiser-applications?status=OPEN");
-      box.replaceChildren(...(apps.length ? apps.map((a) => h("article", { class: "card panel stack" },
-        h("div", { class: "row" }, h("b", null, a.full_name || a.user_name || a.user_id), pill("neutral", a.type), a.status === "ADDITIONAL_INFO_REQUIRED" ? pill("warn", "En attente de la réponse du candidat") : a.status === "UNDER_REVIEW" ? pill("info", "Réponse reçue / en cours d'examen") : null),
-        (a.messages ?? []).map((m) => h("p", { class: "small", style: { margin: 0 } }, h("b", null, m.side === "STAFF" ? "Équipe : " : "Candidat : "), m.body, h("span", { class: "muted" }, ` · ${dateTime(m.at)}`))),
-        h("p", { class: "muted small" }, a.data?.description || "Aucune description."),
-        h("p", { class: "muted small" }, `Demandé : ${a.display_role_requested || "—"} · ${dateOnly(a.created_at)}`),
-        (a.documents || []).length ? h("div", { class: "row" }, a.documents.map((d) => h("button", { class: "btn sm", type: "button", onClick: () => openAppDoc(a.id, d) }, ico("external"), `Voir : ${APP_DOC(d.label)}`))) : h("p", { class: "muted small" }, "Aucune pièce jointe (facultatif)."),
-        h("div", { class: "row" },
-          h("button", { class: "btn primary sm", type: "button", onClick: () => decide(a, { action: "APPROVE" }, "Demande approuvée.") }, ico("check"), "Approuver"),
-          h("button", { class: "btn sm", type: "button", onClick: async () => { const v = await formDialog("Demander des informations", [{ name: "note", label: "Informations à demander au candidat", type: "textarea", required: true, max: 500 }], { submit: "Envoyer" }); if (v) decide(a, { action: "NEED_INFO", note: v.note }, "Informations demandées."); } }, "Demander des infos"),
-          h("button", { class: "btn sm", type: "button", onClick: async () => { const v = await formDialog("Refuser la demande", [{ name: "note", label: "Motif du refus", type: "textarea", required: true, max: 500 }], { submit: "Refuser" }); if (v) decide(a, { action: "REJECT", note: v.note }, "Demande refusée."); } }, "Refuser")))) : [empty("Aucune demande annonceur en attente.", "check")]));
-    } catch (error) { box.replaceChildren(errorBox(error.message || "Chargement impossible.", fill)); }
-  }
-  fill();
-  return panel("Demandes annonceurs en cours", "Approuver, demander des informations ou refuser. Les pièces se consultent sans être téléchargées.", box);
-};
-
 export const agenciesView = (ctx) => page(ctx, {
   eyebrow: "PILOTAGE", title: "Agences & annonceurs", desc: "Annonceurs approuvés (agences et particuliers) et agences vérifiées.", load: () => api("/staff/owner/agencies"),
-  build: (rows, reload) => [applicationsPanel(reload),
+  build: (rows, reload) => [
     minis(mini("Annonceurs & agences", nf(rows.length)), mini("Approuvés", nf(rows.filter((r) => r.approvedAt).length)), mini("Agences vérifiées", nf(rows.filter((r) => r.verifiedAt).length)), mini("Annonces publiées", nf(rows.reduce((a, r) => a + r.published, 0)))),
     panel("Annonceurs & agences", `${rows.length} compte${rows.length > 1 ? "s" : ""}`, table([
       { label: "Annonceur", render: (r) => h("div", { class: "item" }, h("b", null, r.agency ?? r.name), h("small", null, [r.agency ? r.name : null, r.displayRole].filter(Boolean).join(" · "))) },
@@ -340,8 +288,8 @@ const reconcilePanels = (rec, reload) => {
 let ctx0 = null;
 export const paymentsView = (ctx) => { ctx0 = ctx; return page(ctx, {
   eyebrow: "PILOTAGE", title: "Paiements & finances", desc: "Encaissements, tarifs des offres, rapprochement et remboursements.",
-  load: async () => { const [o, s, rec, offers, pr] = await Promise.all([api("/staff/owner/overview").catch(() => null), api("/staff/owner/subscriptions").catch(() => null), api("/staff/payments/reconcile").catch(() => null), api("/staff/offers").catch(() => []), api("/staff/premium-requests").catch(() => null)]); return { o, s, rec, offers, pr }; },
-  build({ o, s, rec, offers, pr }, reload) {
+  load: async () => { const [o, s, rec, offers] = await Promise.all([api("/staff/owner/overview").catch(() => null), api("/staff/owner/subscriptions").catch(() => null), api("/staff/payments/reconcile").catch(() => null), api("/staff/offers").catch(() => [])]); return { o, s, rec, offers }; },
+  build({ o, s, rec, offers }, reload) {
     // Les chiffres d'encaissement dépendent des modules « Vue générale » et « Abonnements » ; sans eux, seules les sections « Paiements » s'affichent.
     const f = o?.finance;
     const head = f && s ? [minis(mini("Paiements réussis", nf(f.paymentsPaid)), mini("Montant encaissé", fcfa(Number(f.amountPaid))), mini("En attente", nf(f.paymentsPending)), mini("Comptes Premium actifs", nf(s.premium?.active ?? 0)), mini("Premium à la main · 30 j", nf(s.premium?.manual30d ?? 0)))] : [];
@@ -349,12 +297,11 @@ export const paymentsView = (ctx) => { ctx0 = ctx; return page(ctx, {
     const stats = f && s ? [h("div", { class: "cols2" }, panel("Par statut", null, bars(Object.entries(s.byStatus).map(([k, v]) => ({ label: k, value: v.count })))),
         panel("Montants par statut", null, table([{ label: "Statut", render: (r) => statusPill(r[0]) }, { label: "Nombre", render: (r) => nf(r[1].count), num: true }, { label: "Total", render: (r) => fcfa(r[1].total), num: true }], Object.entries(s.byStatus))))] : [];
     const recent = s ? [panel("20 derniers paiements", null, table([{ label: "Formule", key: "label" }, { label: "Montant", render: (r) => fcfa(r.amount), num: true }, { label: "Statut", render: (r) => statusPill(r.status) }, { label: "Date", render: (r) => dateTime(r.createdAt) }], s.recent, { emptyText: "Aucun paiement." }))] : [];
-    return [...head, ...(pr ? [premiumRequestsPanel(pr, reload)] : []), ...grants, offersPanel(offers, reload), ...stats, ...reconcilePanels(rec, reload), ...recent];
+    return [...head, ...grants, offersPanel(offers, reload), ...stats, ...reconcilePanels(rec, reload), ...recent];
   },
 }); };
 
 // ---------- Demandes Premium à la main (paiement en ligne fermé) ----------
-const PREMIUM_STATUS = { PENDING: "En attente", APPROVED: "Approuvée", REJECTED: "Refusée", CANCELLED: "Retirée" };
 const PREMIUM_ACCOUNT = { AGENCY: "Agence", INDIVIDUAL: "Particulier", OTHER: "Autre" };
 /** Les 3 étapes d'étude : indépendantes, validables en même temps ; chaque validation est tracée à la personne. */
 const STEP_HINT = { 1: "Lire le dossier et la demande", 2: "Contrôler l'identité, le numéro, les annonces", 3: "Confirmer la décision avec les éléments réunis" };
@@ -409,49 +356,163 @@ function premiumDecisionControls(r, max, reload) {
     h("div", { class: "row" }, approve,
       h("button", { class: "btn sm", type: "button", onClick: () => { const note = window.prompt(r.paid ? "Motif du refus (transmis à l'annonceur ; un suivi de remboursement en 3 étapes sera ouvert) :" : "Motif du refus (transmis à l'annonceur) :"); if (note === null) return; if (note.trim().length < 3) { toast("Le motif est obligatoire (3 caractères au moins)."); return; } act(() => api(`/staff/premium-requests/${encodeURIComponent(r.id)}/decision`, { method: "POST", body: { action: "REJECT", note: note.trim() } }), "Demande refusée.", reload); } }, "Refuser")));
 }
-export function premiumRequestsPanel(data, reload) {
-  const max = data.policy?.manualPremiumMaxMonths ?? 3;
-  const list = panel("Demandes Premium", `${(data.requests ?? []).filter((r) => r.status === "PENDING").length} en attente · 3 étapes à valider avant approbation · délai annoncé : ${data.policy?.reviewDelayDays ?? 3} jours`, table([
-    { label: "Annonceur", render: (r) => h("div", { class: "item" }, h("b", null, r.name || "—"), h("small", null, r.email || ""), r.certified === undefined ? null : h("div", null, r.certified ? pill("ok", "Badge agence / titre") : pill("neutral", "Sans badge agence / titre")), h("small", null, `${PREMIUM_ACCOUNT[r.accountType] ?? "—"}${r.phone ? ` · ${r.phone}` : ""}`), r.message ? h("small", null, `« ${r.message} »`) : null) },
-    { label: "Demandé", render: (r) => `${r.paid ? "Payé" : `${r.months} mois`} · ${dateTime(r.createdAt)}${r.reviewDueAt && r.status === "PENDING" ? ` · réponse avant le ${dateOnly(r.reviewDueAt)}` : ""}`, num: true },
-    { label: "Étapes", render: (r) => ((r.steps ?? []).length || r.status === "PENDING" ? pill((r.steps ?? []).length === 3 ? "ok" : "neutral", `${(r.steps ?? []).length}/3`) : h("small", { class: "muted" }, "—")) },
-    { label: "Statut", render: (r) => pill(r.status === "APPROVED" ? "ok" : "neutral", PREMIUM_STATUS[r.status] ?? r.status) },
-    { label: "", render: (r) => (r.status === "PENDING" ? h("small", { class: "muted" }, "Dossier ci-dessous") : h("div", { class: "item" }, h("small", { class: "muted" }, r.decidedAt ? `${dateTime(r.decidedAt)}${r.status === "APPROVED" ? ` · ${r.grantedMonths} mois` : ""}` : (r.cancelledAt ? dateTime(r.cancelledAt) : "")), r.decidedNote ? h("small", null, r.decidedNote) : null)) },
-  ], data.requests ?? [], { emptyText: "Aucune demande Premium." }));
-  const cards = (data.requests ?? []).filter((r) => r.status === "PENDING").map((r) => panel(`Dossier de ${r.name || "l'annonceur"}`,
-    `${r.paid ? "Payé : dossier à étudier" : `${r.months} mois demandés`} · reçu le ${dateTime(r.createdAt)}${r.reviewDueAt ? ` · réponse avant le ${dateOnly(r.reviewDueAt)}` : ""}${r.message ? ` · « ${r.message} »` : ""}`,
-    h("div", { class: "stack" }, premiumSteps(r, reload), premiumDecisionControls(r, max, reload))));
-  const refunds = (data.refunds ?? []).filter((f) => f.status === "OPEN").map((f) => panel(`Remboursement à suivre : ${f.name || "annonceur"}`,
-    `Dossier refusé après paiement : le Premium payé reste actif · suivi ouvert le ${dateTime(f.openedAt)} · aucun remboursement automatique`,
-    refundSteps(f, reload)));
-  return h("div", { class: "stack" }, list, ...cards, ...refunds);
-}
-
-// ---------- Demandes & validations : toutes les demandes en attente, au même endroit ----------
+// ---------- File centrale des demandes : une expérience, quatre services métier ----------
 const REQ_ICON = { advertisers: "building", listings: "list", featured: "sparkles", premium: "wallet" };
-const REQ_ACTION = { advertisers: "Examiner", listings: "Modérer", featured: "Décider", premium: "Traiter" };
-export const requestsView = (ctx) => page(ctx, {
-  eyebrow: "PILOTAGE", title: "Demandes & validations",
-  desc: "Les demandes annonceur, les annonces à valider, les mises à la une et les demandes Premium, de la plus ancienne à la plus récente.",
-  load: () => api("/staff/requests-hub"),
-  actions: (d, reload) => h("button", { class: "btn", type: "button", onClick: () => { reload(); toast("Données actualisées."); } }, ico("refresh"), "Actualiser"),
-  build(d) {
-    const sections = d.sections ?? [];
-    if (!sections.length) return [empty("Aucun module de demandes ne vous est attribué.", "shield")];
-    const late = sections.reduce((n, x) => n + x.items.filter((i) => i.late).length, 0);
-    const stats = h("section", { class: "grid stats" }, sections.map((x) => h("div", { class: "card stat" },
-      h("div", { class: "stathead" }, x.title, h("span", { class: "staticon" }, ico(REQ_ICON[x.key] ?? "list"))),
-      h("strong", null, x.total == null ? "—" : String(x.total).padStart(2, "0")),
-      h("span", { class: `delta ${x.items.some((i) => i.late) ? "bad" : "flat"}` }, x.total ? (x.items.some((i) => i.late) ? `En attente depuis plus de ${d.lateAfterHours} h` : "À traiter") : "Rien en attente"))));
-    const blocks = sections.map((x) => panel(x.title, x.total ? `${x.total} en attente` : "Aucune demande en attente", table([
-      { label: "Demande", render: (r) => h("div", { class: "item" }, h("b", null, r.title || "—"), r.detail ? h("small", null, r.detail) : null) },
-      { label: "Reçue", render: (r) => h("span", { title: dateTime(r.createdAt) }, ago(r.createdAt)) },
-      { label: "Délai", render: (r) => (r.late ? pill("warn", "En retard") : pill("ok", "Dans les temps")) },
-      { label: "", render: () => h("button", { class: "btn sm primary", type: "button", onClick: () => ctx.go(`#/${x.module}`) }, REQ_ACTION[x.key] ?? "Ouvrir") },
-    ], x.items, { emptyText: "Rien à traiter pour le moment." })));
-    return [h("p", { class: `note ${late ? "bad" : ""}` }, late ? `${late} demande${late > 1 ? "s" : ""} attend${late > 1 ? "ent" : ""} depuis plus de ${d.lateAfterHours} h.` : "Aucune demande en retard."), stats, ...blocks];
-  },
-});
+const REQ_LABEL = { advertisers: "Annonceur / agence", listings: "Annonce à modérer", featured: "Mise à la une", premium: "Premium" };
+const REQ_STATUS = [
+  { value: "ALL", label: "Tous les statuts ouverts" },
+  { value: "PENDING", label: "En attente" },
+  { value: "UNDER_REVIEW", label: "En cours d'examen" },
+  { value: "ADDITIONAL_INFO_REQUIRED", label: "Informations demandées" },
+  { value: "LATE", label: "En retard" },
+];
+const REQ_AGE = [
+  { value: "ALL", label: "Tous les âges" },
+  { value: "LT24", label: "Moins de 24 h" },
+  { value: "D1_3", label: "De 1 à 3 jours" },
+  { value: "GT3", label: "Plus de 3 jours" },
+];
+function requestField(label, options, value, onChange) {
+  const select = h("select", { class: "input", "aria-label": label }, options.map((o) => h("option", { value: o.value }, o.label)));
+  select.value = value;
+  select.addEventListener("change", () => onChange(select.value));
+  return h("label", { class: "field" }, label, select);
+}
+async function requestQueueData() {
+  const summary = await api("/staff/requests-hub");
+  const keys = new Set((summary.sections ?? []).map((s) => s.key));
+  const safe = (promise) => promise.catch((error) => ({ error: error.message || "Lecture impossible." }));
+  const [advertisers, listings, featured, premium, offers] = await Promise.all([
+    keys.has("advertisers") ? safe(api("/staff/advertiser-applications?status=OPEN")) : [],
+    keys.has("listings") ? safe(api("/staff/queue")) : null,
+    keys.has("featured") ? safe(api("/staff/featured-requests")) : [],
+    keys.has("premium") ? safe(api("/staff/premium-requests")) : null,
+    keys.has("featured") ? safe(api("/offers")) : {},
+  ]);
+  return { summary, advertisers, listings, featured, premium, offers };
+}
+export const requestsView = (ctx) => {
+  let filters = { module: "ALL", status: "ALL", age: "ALL", priority: "ALL", search: "" };
+  let currentPage = 1;
+  return page(ctx, {
+    eyebrow: "PILOTAGE", title: "File centrale des demandes",
+    desc: "Une file de travail commune. Les décisions restent exécutées par les services et permissions propres à chaque métier.",
+    load: requestQueueData,
+    actions: (_d, reload) => h("button", { class: "btn", type: "button", onClick: () => { reload(); toast("File actualisée."); } }, ico("refresh"), "Actualiser"),
+    build(d, reload) {
+      const sections = d.summary.sections ?? [];
+      if (!sections.length) return [empty("Aucun module de demandes ne vous est attribué.", "shield")];
+      const errors = [];
+      for (const [key, value] of [["advertisers", d.advertisers], ["listings", d.listings], ["featured", d.featured], ["premium", d.premium]]) {
+        if (value?.error) errors.push(panel(`Indisponible : ${REQ_LABEL[key]}`, value.error, null));
+      }
+      const rows = normalizeRequestQueue({
+        advertisers: Array.isArray(d.advertisers) ? d.advertisers : [],
+        listings: Array.isArray(d.listings?.pending) ? d.listings.pending : [],
+        featured: Array.isArray(d.featured) ? d.featured : [],
+        premium: Array.isArray(d.premium?.requests) ? d.premium.requests : [],
+        lateAfterHours: d.summary.lateAfterHours ?? 48,
+      });
+      const totalPending = sections.reduce((n, s) => n + (Number(s.total) || 0), 0);
+      const late = rows.filter((r) => r.late).length;
+      const stats = h("section", { class: "grid stats" }, sections.map((s) => h("div", { class: "card stat" },
+        h("div", { class: "stathead" }, s.title, h("span", { class: "staticon" }, ico(REQ_ICON[s.key] ?? "list"))),
+        h("strong", null, s.total == null ? "—" : String(s.total).padStart(2, "0")),
+        h("span", { class: `delta ${(s.items ?? []).some((i) => i.late) ? "bad" : "flat"}` }, s.total ? "À traiter" : "Rien en attente"))));
+      const search = h("input", { class: "input", type: "search", placeholder: "Rechercher un dossier, un nom, un identifiant…", "aria-label": "Rechercher dans les demandes" });
+      search.value = filters.search;
+      const resultRoot = h("div", { class: "stack" });
+      const renderRows = () => {
+        const filtered = filterRequestQueue(rows, filters);
+        const pageData = paginateRequestQueue(filtered, currentPage, 20);
+        currentPage = pageData.page;
+        const cards = pageData.items.map((item) => h("article", { class: "card panel row request-card" },
+          h("div", { class: "grow stack" },
+            h("div", { class: "row" }, pill("info", REQ_LABEL[item.key]), pill(item.late ? "warn" : "ok", item.late ? "En retard" : "Dans les délais"), pill("neutral", item.statusLabel)),
+            h("b", null, item.title),
+            h("p", { class: "muted small" }, item.detail || "Aucun détail complémentaire."),
+            h("p", { class: "muted small" }, `Reçue ${ago(item.createdAt)} · ${dateTime(item.createdAt)}${item.dueAt ? ` · échéance ${dateTime(item.dueAt)}` : ""}`)),
+          h("button", { class: "btn primary sm", type: "button", onClick: () => openRequest(item, d, ctx, () => { closeDrawer(); reload(); }) }, "Ouvrir le dossier")));
+        const pager = h("div", { class: "row request-pager" },
+          h("span", { class: "muted small" }, `${pageData.from}–${pageData.to} sur ${pageData.total} dossier(s) · page ${pageData.page}/${pageData.pages}`),
+          h("button", { class: "btn sm", type: "button", disabled: pageData.page <= 1, onClick: () => { currentPage--; renderRows(); } }, "Précédent"),
+          h("button", { class: "btn sm", type: "button", disabled: pageData.page >= pageData.pages, onClick: () => { currentPage++; renderRows(); } }, "Suivant"));
+        resultRoot.replaceChildren(
+          h("p", { class: `note ${filtered.some((r) => r.late) ? "bad" : ""}` }, `${filtered.length} dossier(s) correspondent aux filtres. ${late} en retard sur ${rows.length} chargé(s) ; ${totalPending} en attente selon le résumé serveur.`),
+          ...(totalPending > rows.length ? [h("p", { class: "note warn" }, "Attention : certaines listes métier conservent leurs plafonds de lecture historiques. La pagination parcourt les dossiers chargés ; le total serveur indique qu'il reste des demandes au-delà des résultats reçus.")] : []),
+          ...(cards.length ? cards : [empty("Aucun dossier ne correspond à ces filtres.", "check")]),
+          pager);
+      };
+      const onFilter = (key, value) => { filters = { ...filters, [key]: value }; currentPage = 1; renderRows(); };
+      search.addEventListener("input", () => onFilter("search", search.value));
+      const toolbar = h("div", { class: "card panel stack" },
+        h("div", { class: "request-filters" },
+          requestField("Type de demande", [{ value: "ALL", label: "Tous les modules" }, ...sections.map((s) => ({ value: s.key, label: REQ_LABEL[s.key] ?? s.title }))], filters.module, (v) => onFilter("module", v)),
+          requestField("Statut", REQ_STATUS, filters.status, (v) => onFilter("status", v)),
+          requestField("Ancienneté", REQ_AGE, filters.age, (v) => onFilter("age", v)),
+          requestField("Priorité", [{ value: "ALL", label: "Toutes" }, { value: "NORMAL", label: "Dans les délais" }, { value: "LATE", label: "En retard" }], filters.priority, (v) => onFilter("priority", v))),
+        h("label", { class: "field" }, "Recherche", search));
+      renderRows();
+      return [stats, ...errors, toolbar, resultRoot];
+    },
+  });
+};
+async function openRequest(item, data, ctx, refresh) {
+  const r = item.raw;
+  const enc = encodeURIComponent;
+  if (item.key === "advertisers") {
+    const status = { PENDING: "En attente", UNDER_REVIEW: "En cours d'examen", ADDITIONAL_INFO_REQUIRED: "Informations demandées" };
+    openDrawer(`Demande annonceur · ${r.full_name || r.user_name || r.user_id}`,
+      h("div", { class: "row" }, pill("neutral", r.type), statusPill(r.status), r.display_role_requested ? pill("info", r.display_role_requested) : null),
+      h("p", { class: "note" }, r.data?.description || "Aucune description fournie."),
+      h("dl", { class: "kv" }, h("dt", null, "Déposée"), h("dd", null, dateTime(r.created_at)), h("dt", null, "Identifiant compte"), h("dd", null, r.user_id), h("dt", null, "Nom"), h("dd", null, r.full_name || r.user_name || "—"), h("dt", null, "Statut"), h("dd", null, status[r.status] ?? r.status), h("dt", null, "Demande"), h("dd", null, r.display_role_requested || "—")),
+      h("h3", { class: "tiny muted" }, "ÉCHANGES AVEC LE CANDIDAT"),
+      ...(r.messages ?? []).length ? r.messages.map((m) => h("div", { class: "note" }, h("b", null, m.side === "STAFF" ? "Équipe" : "Candidat"), h("p", null, m.body), h("small", null, dateTime(m.at)))) : [h("p", { class: "muted small" }, "Aucun échange enregistré.")],
+      h("h3", { class: "tiny muted" }, "PIÈCES JOINTES"),
+      ...(r.documents ?? []).length ? r.documents.map((doc) => h("button", { class: "btn sm", type: "button", onClick: () => openAppDoc(r.id, doc) }, ico("eye"), `Consulter ${APP_DOC(doc.label)}`)) : [h("p", { class: "muted small" }, r.documentsRestricted ? "Pièces confidentielles : accès réservé aux agents habilités « Confiance / badge agence »." : "Aucune pièce jointe.")],
+      r.status !== "APPROVED" && r.status !== "REJECTED" ? h("div", { class: "row" },
+        h("button", { class: "btn primary sm", type: "button", onClick: () => act(() => api(`/staff/advertiser-applications/${enc(r.id)}/decide`, { method: "POST", body: { action: "APPROVE" } }), "Demande approuvée.", refresh) }, ico("check"), "Approuver"),
+        h("button", { class: "btn sm", type: "button", onClick: async () => { const v = await formDialog("Demander des informations", [{ name: "note", label: "Informations à demander au candidat", type: "textarea", required: true, max: 500 }], { submit: "Envoyer" }); if (v) act(() => api(`/staff/advertiser-applications/${enc(r.id)}/decide`, { method: "POST", body: { action: "NEED_INFO", note: v.note } }), "Informations demandées.", refresh); } }, "Demander des infos"),
+        h("button", { class: "btn sm", type: "button", onClick: async () => { const v = await formDialog("Refuser la demande", [{ name: "note", label: "Motif du refus", type: "textarea", required: true, max: 500 }], { submit: "Refuser" }); if (v) act(() => api(`/staff/advertiser-applications/${enc(r.id)}/decide`, { method: "POST", body: { action: "REJECT", note: v.note } }), "Demande refusée.", refresh); } }, "Refuser")) : h("p", { class: "note" }, "Cette demande a déjà reçu une décision."));
+    return;
+  }
+  if (item.key === "listings") {
+    openDrawer(`Annonce à modérer · ${r.title || r.id}`,
+      h("div", { class: "row" }, pill("warn", "En attente"), r.similarIds?.length ? pill("bad", `Doublons possibles : ${r.similarIds.length}`) : null),
+      h("p", { class: "note" }, `${r.transactionType || "—"} · ${r.category || "—"} · ${r.neighborhood || "—"}`),
+      h("dl", { class: "kv" }, h("dt", null, "Propriétaire"), h("dd", null, r.ownerName || "—"), h("dt", null, "Prix"), h("dd", null, fcfa(r.price)), h("dt", null, "Surface"), h("dd", null, r.surface ? `${r.surface} m²` : "—"), h("dt", null, "Chambres"), h("dd", null, r.bedrooms ?? "—"), h("dt", null, "Téléphone vérifié"), h("dd", null, r.phoneVerified ? "Oui" : "Non"), h("dt", null, "Document déclaré"), h("dd", null, r.declaredDocument || "Non précisé"), h("dt", null, "Déposée"), h("dd", null, dateTime(r.createdAt ?? r.created_at))),
+      h("p", null, r.description || "Aucune description."),
+      h("div", { class: "row" }, tracer(ctx, "listing", r.id), h("a", { class: "btn sm", href: `/#/annonce/${enc(r.id)}`, target: "_blank", rel: "noopener" }, ico("external"), "Voir l'annonce publique")),
+      h("div", { class: "row" },
+        h("button", { class: "btn primary sm", type: "button", onClick: () => act(() => api(`/staff/listings/${enc(r.id)}/decision`, { method: "POST", body: { action: "APPROVE" } }), "Annonce publiée.", refresh) }, ico("check"), "Approuver"),
+        h("button", { class: "btn sm", type: "button", onClick: async () => { const v = await formDialog("Refuser l'annonce", [{ name: "reason", label: "Motif du refus (obligatoire)", type: "textarea", required: true, max: 500 }], { submit: "Refuser" }); if (v) act(() => api(`/staff/listings/${enc(r.id)}/decision`, { method: "POST", body: { action: "REJECT", reason: v.reason } }), "Annonce refusée.", refresh); } }, "Refuser")));
+    return;
+  }
+  if (item.key === "featured") {
+    const max = Math.max(1, Math.min(12, Number(data.offers?.manualFeaturedMaxMonths) || 1));
+    const duration = h("select", { class: "input", "aria-label": "Durée de mise à la une" }, ...Array.from({ length: max }, (_, i) => h("option", { value: String(i + 1) }, `${i + 1} mois`)));
+    openDrawer(`Mise à la une · ${r.title || r.id}`,
+      h("div", { class: "row" }, statusPill(r.status), pill("neutral", r.requesterName || "Annonceur")),
+      h("p", { class: "note" }, r.message || "Aucun message transmis."),
+      h("dl", { class: "kv" }, h("dt", null, "Annonce"), h("dd", null, r.title || "—"), h("dt", null, "Quartier"), h("dd", null, r.neighborhood || "—"), h("dt", null, "Reçue"), h("dd", null, dateTime(r.createdAt)), h("dt", null, "État de l'annonce"), h("dd", null, r.listingStatus || "—")),
+      h("a", { class: "btn sm", href: `/#/annonce/${enc(r.listingId)}`, target: "_blank", rel: "noopener" }, ico("external"), "Voir l'annonce publique"),
+      h("div", { class: "field" }, "Durée accordée", duration),
+      h("div", { class: "row" },
+        h("button", { class: "btn primary sm", type: "button", onClick: () => act(() => api(`/staff/featured-requests/${enc(r.id)}/decision`, { method: "POST", body: { action: "ACCEPT", months: Number(duration.value) } }), "Annonce mise à la une.", refresh) }, "Accepter et mettre à la une"),
+        h("button", { class: "btn sm", type: "button", onClick: async () => { const v = await formDialog("Refuser la demande", [{ name: "note", label: "Motif du refus (obligatoire)", type: "textarea", required: true, min: 3, max: 500 }], { submit: "Refuser" }); if (v) act(() => api(`/staff/featured-requests/${enc(r.id)}/decision`, { method: "POST", body: { action: "REJECT", note: v.note } }), "Demande refusée.", refresh); } }, "Refuser")));
+    return;
+  }
+  if (item.key === "premium") {
+    const max = data.premium?.policy?.manualPremiumMaxMonths ?? 3;
+    openDrawer(`Demande Premium · ${r.name || "Annonceur"}`,
+      h("div", { class: "row" }, statusPill(r.status), r.paid ? pill("ok", "Payé") : pill("neutral", `${r.months} mois demandés`), r.certified ? pill("ok", "Compte certifié") : pill("neutral", "Non certifié")),
+      h("dl", { class: "kv" }, h("dt", null, "Annonceur"), h("dd", null, r.name || "—"), h("dt", null, "E-mail"), h("dd", null, r.email || "—"), h("dt", null, "Téléphone"), h("dd", null, r.phone || "—"), h("dt", null, "Type de compte"), h("dd", null, PREMIUM_ACCOUNT[r.accountType] ?? r.accountType ?? "—"), h("dt", null, "Reçue"), h("dd", null, dateTime(r.createdAt)), h("dt", null, "Échéance de réponse"), h("dd", null, dateTime(r.reviewDueAt))),
+      h("p", { class: "note" }, r.message || "Aucun message transmis."),
+      h("h3", { class: "tiny muted" }, "ÉTAPES DE VÉRIFICATION"),
+      premiumSteps(r, refresh),
+      premiumDecisionControls(r, max, refresh));
+  }
+}
 
 // ---------- Réglages paiement (superadmin) ----------
 export const paymentSettingsView = (ctx) => page(ctx, {
