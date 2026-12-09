@@ -61,7 +61,7 @@ Toute extension du périmètre exige une nouvelle décision du propriétaire.
 - `server/services/site-header.js`.
 - `server/services/stats.js`.
 - `server/services/activations.js`.
-- `server/routes/index.js).
+- `server/routes/index.js`.
 - Tests ciblés du Lot 1.
 
 Les autres fichiers ne peuvent être modifiés que pour maintenir la fiche de tâche, le backlog et les relais de suivi.
