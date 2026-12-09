@@ -1,21 +1,7 @@
 import { badRequest } from "../lib/errors.js";
 import { storeDataUrl } from "../lib/file-storage.js";
 import { MIN_TEXT, ratio, suggestInk } from "../../public/js/lib/contrast.js";
-
-const DEFAULTS = Object.freeze({
-  image: "/media/villa-badala.jpg",
-  badge: "L'immobilier au Mali, en toute confiance",
-  titleLine1: "Trouvez votre",
-  titleLine2: "bien immobilier idéal",
-  subtitle: "Maisons, appartements, terrains et locaux commerciaux au Mali, en toute simplicité.",
-  assurance1: "Annonces modérées", assurance2: "Téléphones vérifiés", assurance3: "Contact direct",
-  trustTitle: "Confiance", trustLine1: "Sécurité", trustLine2: "Sérénité",
-  // Couleurs de la bannière (palette forêt / lime / sable)
-  overlayColor: "#091f19",
-  overlayOpacity: "0.75",
-  accentColor: "#C9EF75",
-  textColor: "#ffffff",
-});
+import { DEFAULT_HOMEPAGE_SETTINGS as DEFAULTS } from "../../public/js/shared/homepage-defaults.js";
 const LIMITS = { image: 1200, badge: 120, titleLine1: 90, titleLine2: 120, subtitle: 300, assurance1: 60, assurance2: 60, assurance3: 60, trustTitle: 40, trustLine1: 40, trustLine2: 40, overlayColor: 20, overlayOpacity: 6, accentColor: 20, textColor: 20 };
 /** Photo d'une page d'accueil : fichier du dossier public/media, ou photo importée (stored_files). Les adresses externes sont refusées : la politique de sécurité du site les bloquerait. */
 const STATIC_IMAGE = /^\/media\/[\w.-]+\.(jpe?g|png|webp)$/i;
