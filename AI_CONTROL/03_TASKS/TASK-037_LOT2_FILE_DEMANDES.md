@@ -6,7 +6,8 @@
 - Branche : `feat/task-037-lot2-file-demandes-2026-12-09`.
 - Référence fonctionnelle : TASK-035, §4.3, §4.4, §9 (Lot 2), §10 (tests d'acceptation).
 - Autorisation : le propriétaire a explicitement demandé « C'est fait lancer le Lot 2 immédiatement » le 09/12/2026, après fusion du Lot 1. Autorisation limitée au Lot 2.
-- Statut : CODE LIVRÉ — CI push #48392053629 réussie (1 063/1 063) sur le HEAD `35ea8cf0cd0129b5a99613b7ebdb569b06307d62` ; PR #221 ouverte en brouillon, non fusionnée ; CI PR #48392542422 en cours ; recette navigateur/Android non exécutée.
+- Statut : CODE LIVRÉ — CI push #48392053629 réussie (1 063/1 063) sur le HEAD `35ea8cf0cd0129b5a99613b7ebdb569b06307d62` ; CI de contrôle sur le HEAD `e5446395333612f6f9a38ed38e4eaa1984e3413d` en cours ; PR #221 en brouillon, non fusionnée ; recette navigateur/Android non exécutée.
+- Rapport : `AI_CONTROL/08_REPORTS/TASK-037_LOT2_FILE_DEMANDES.md`.
 
 ## 1. Objectif
 
@@ -42,6 +43,7 @@ Faire de `#/requests` une véritable file de travail commune pour les quatre cat
 ## 4. Fichiers concernés (prévision, à ajuster selon le diff réel)
 
 - `public/js/owner/main.js` (libellé de navigation).
+- `public/js/owner/main.js`.
 - `public/js/owner/v-modules.js`
 - `public/js/owner/request-queue.js`
 - `public/css/owner.css`
@@ -76,3 +78,8 @@ Faire de `#/requests` une véritable file de travail commune pour les quatre cat
 ## 7. Protocole
 
 Travail réalisé sur cette branche dédiée. PR #221 : https://github.com/bkontao-crypto/Ika-so/pull/221 (brouillon, non fusionnée). CI push #48392053629 réussie sur le HEAD code/test : `npm ci`, `npm run stamp-sw:check`, `npm test` ; 1 063 tests réussis, 0 échec, 0 ignoré. La CI PR #48392542422 relance la suite. Les tests automatisés ne remplacent pas la recette navigateur/Android, non effectuée. Aucun SQL, migration, donnée, secret, Render, Neon ou production modifié. La fusion et le déploiement nécessitent un accord distinct du propriétaire.
+
+## 8. Limites connues à suivre
+
+- Les endpoints sources ont des plafonds historiques : demandes annonceur 100, demandes de mise à la une 100, Premium 200 ; la modération renvoie toutes les annonces en attente. La file affiche un avertissement lorsque le total serveur dépasse les lignes chargées. Une pagination serveur complète de ces trois domaines pourra être traitée si nécessaire dans une suite autorisée.
+- Les règles CSS mobiles sont présentes, mais la recette visuelle sur Android/téléphone et desktop n'a pas été exécutée.
