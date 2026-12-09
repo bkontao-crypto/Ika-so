@@ -4,7 +4,7 @@
 - Base : `main` `f25b01d65a60e5d70f3917f6bc36f4155de09d47` (PR #221 / Lot 2 fusionnée).
 - Branche : `feat/task-038-lot3-signalements-reclamations-2026-12-09`.
 - Autorisation : « Continuez avec Lot 3 » ; niveau A.
-- État : code modifié, tests ajoutés ; PR #222 ouverte en brouillon ; CI push #48431772811 et CI PR #48431898986 en cours sur le HEAD `e7e20286926428979afa6adb522e67240fba5631`.
+- État : code et tests validés par CI ; PR #222 ouverte en brouillon ; CI push #48431772811 et CI PR #48431898986 réussies sur le HEAD code/test `e7e20286926428979afa6adb522e67240fba5631`.
 
 ## 1. Travaux effectués
 
@@ -46,7 +46,9 @@
 - Tests de séparation : la route Confiance ne charge plus les signalements.
 - Tests statiques UI/API ajoutés pour les quatre catégories, les filtres, les routes et l'absence de doublons.
 - Premier CI : 1 067/1 068 tests réussis ; échec unique car la matrice statique des routes staff attendait 119 gardes explicites alors que les nouvelles routes en ajoutaient 2. La matrice a été mise à jour pour inclure `requireComplaintsActionAccess` (121 gardes explicites, 103 contrôles délégués aux services).
-- CI push #48431772811 et CI PR #48431898986 : en cours sur le HEAD `e7e20286926428979afa6adb522e67240fba5631`.
+- CI push #48431772811 : réussie ; npm ci, stamp-sw:check, npm test ; **1 068 tests réussis, 0 échec, 0 ignoré**.
+- CI PR #48431898986 : réussie sur le même HEAD code/test ; **1 068 tests réussis, 0 échec, 0 ignoré**.
+- Les commits après le HEAD testé sont uniquement des mises à jour des fiches et rapports AI_CONTROL.
 - Navigateur, Android, responsive et production : non testés.
 
 ## 4. Exclusions respectées
@@ -55,7 +57,6 @@ Aucun SQL, migration, changement de schéma, modification de données, secret, d
 
 ## 5. Points à terminer
 
-- Lire la conclusion CI du dernier commit de la branche et celle de la PR.
-- Corriger tout échec puis recontrôler le dernier HEAD.
-- PR #222 ouverte en brouillon ; lire la conclusion CI, corriger si nécessaire et mettre à jour le rapport.
+- La CI push et la CI PR sont réussies sur le HEAD code/test ; les commits suivants sont documentaires.
+- La recette visuelle navigateur/mobile/Android et desktop reste à exécuter ; aucun résultat visuel n'est revendiqué.
 - La recette visuelle navigateur/mobile/Android reste une vérification séparée.
