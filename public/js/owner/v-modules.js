@@ -4,6 +4,7 @@ import { headerSection, layoutSection, footerSection, legibilityRows } from "./v
 import { previewDocument } from "./proof-viewer.js";
 import { proofHistoryPanel } from "./v-proof-history.js";
 import { brandSlug } from "../core/brand.js";
+import { DEFAULT_HOMEPAGE_SETTINGS } from "../shared/homepage-defaults.js";
 
 /** Gabarit : en-tête + chargement asynchrone + reprise sur erreur. build(data, reload) → nœuds. */
 export function page(ctx, { eyebrow, title, desc, load, build, actions }) {
