@@ -5,7 +5,7 @@
 - Niveau : A — conception et documentation uniquement.
 - Base : main, commit ff096a01d673b2aab4773f452115dbf9b1a4ddee.
 - Branche de livraison : docs/task-035-interfaces-unifiees-2026-12-09.
-- Statut : LIVRABLES DOCUMENTAIRES TERMINÉS ; PR en revue ; fusion réservée au propriétaire.
+- Statut : LIVRABLES DOCUMENTAIRES TERMINÉS ; PR #219 ouverte en brouillon ; CI #48354790618 en cours ; fusion réservée au propriétaire.
 - Rapport : AI_CONTROL/08_REPORTS/TASK-035_ARCHITECTURE_INTERFACES_UNIFIEES.md.
 
 ## 1. Objectif
@@ -46,7 +46,7 @@ Cette autorisation ne vaut pas autorisation de commencer le développement. Chaq
 | 035-08 | Définir les sources de vérité et les responsabilités de données | TERMINÉ | Cartographie logo, identité, SEO, accueil, consentement, catalogues, demandes, journaux. |
 | 035-09 | Définir les règles d'accès et les critères de tests | TERMINÉ | Matrice de rôles, contrôles serveur, scénarios positifs/négatifs et responsive. |
 | 035-10 | Mettre à jour l'architecture et les documents de suivi | TERMINÉ | ARCHITECTURE_TECHNIQUE.md, TASK-034, backlog, CURRENT_TASK, LIVE, APPROVALS et fiche d'instruction des activations. |
-| 035-11 | Exécuter les tests applicatifs | NON EXÉCUTÉ — hors périmètre de conception | Aucun code ni test applicatif modifié ; CI PR à consulter lorsqu'elle sera disponible. |
+| 035-11 | Exécuter les tests applicatifs | NON EXÉCUTÉ — hors périmètre de conception | Aucun code ni test applicatif modifié ; CI PR #219 : run #48354790618 en cours au dernier contrôle. |
 | 035-12 | Développer les interfaces cibles | NON AUTORISÉ | Exige une nouvelle autorisation du propriétaire. |
 
 ## 4. Décisions architecturales principales
