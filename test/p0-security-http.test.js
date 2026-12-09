@@ -539,6 +539,8 @@ test("HTTP P0 : les routes de modération et de confiance exigent le bon module 
       assert.equal(out.error?.status ?? out.status, 200, userId + " doit accéder à son périmètre de preuve");
     }
   }
+  assert.equal(h.reached.some((entry) => ["comment-reports:moderator", "user-reports:moderator", "review-reports:moderator", "comment-reports:adminTrust", "user-reports:adminTrust", "review-reports:adminTrust"].includes(entry)), false,
+    "Les signalements ne doivent plus être chargés dans l'écran Confiance.");
   const moderationRoutes = [
     ["POST", "/staff/profiles/profile-1/images"],
   ];
