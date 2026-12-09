@@ -302,7 +302,6 @@ export const paymentsView = (ctx) => { ctx0 = ctx; return page(ctx, {
 }); };
 
 // ---------- Demandes Premium à la main (paiement en ligne fermé) ----------
-const PREMIUM_STATUS = { PENDING: "En attente", APPROVED: "Approuvée", REJECTED: "Refusée", CANCELLED: "Retirée" };
 const PREMIUM_ACCOUNT = { AGENCY: "Agence", INDIVIDUAL: "Particulier", OTHER: "Autre" };
 /** Les 3 étapes d'étude : indépendantes, validables en même temps ; chaque validation est tracée à la personne. */
 const STEP_HINT = { 1: "Lire le dossier et la demande", 2: "Contrôler l'identité, le numéro, les annonces", 3: "Confirmer la décision avec les éléments réunis" };
@@ -426,6 +425,7 @@ export const requestsView = (ctx) => {
       const renderRows = () => {
         const filtered = filterRequestQueue(rows, filters);
         const pageData = paginateRequestQueue(filtered, currentPage, 20);
+        currentPage = pageData.page;
         const cards = pageData.items.map((item) => h("article", { class: "card panel row request-card" },
           h("div", { class: "grow stack" },
             h("div", { class: "row" }, pill("info", REQ_LABEL[item.key]), pill(item.late ? "warn" : "ok", item.late ? "En retard" : "Dans les délais"), pill("neutral", item.statusLabel)),
