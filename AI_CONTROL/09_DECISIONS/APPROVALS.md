@@ -431,5 +431,5 @@ Branche cible : `main`
 - Exclusions explicites : lots 2 à 7 de TASK-035 ; toute refonte hors périmètre ; SQL, migrations, schéma, données, secrets, Render, Neon, production, fournisseurs réels, fusion, déploiement et rollback.
 - Condition : aucune modification de `main` directement ; aucune fusion de la PR TASK-036 sans nouvel accord explicite ; aucune modification d'environnement ou donnée réelle.
 - Branche : `feat/task-036-lot1-parametres-canoniques-2026-12-09`.
-- PR : non ouverte au moment de l'inscription.
+- PR : #220 ouverte en brouillon le 09/12/2026 ; https://github.com/bkontao-crypto/Ika-so/pull/220 ; non fusionnée.
 - Expiration : à la clôture de la PR TASK-036 ; l'autorisation ne couvre aucun autre lot.
