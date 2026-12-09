@@ -203,7 +203,7 @@ Le propriétaire a validé TASK-035 et autorisé séparément le Lot 1 de dével
 - Logo : le service `site-header` est l'unique propriétaire d'écriture de `platform_logo` ; l'onglet Logo est l'éditeur canonique ; l'En-tête est en lecture seule pour le logo. La route historique `/staff/owner/logo` délègue au même service.
 - Accueil : les valeurs par défaut serveur et navigateur partagent `public/js/shared/homepage-defaults.js`.
 - Activations : paiement en ligne vers `#/payment-settings), Badge Étoile vers `#/star-settings).
-- Profil : le consentement analytique actif reste dans `/profil), séparé des choix cookies/services externes.
+- Profil : le consentement analytique actif reste dans `/profil`, séparé des choix cookies/services externes.
 - Identité : nom de marque et titre SEO sont libellés distinctement.
 
 Cette autorisation ne couvre ni les lots 2 à 7, ni SQL/migrations/données, ni secrets, ni Render/Neon/production, ni fusion ou déploiement. La mise en œuvre et les preuves de test sont suivies dans TASK-036.
