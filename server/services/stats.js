@@ -1245,7 +1245,7 @@ export function createStats({ db, accounts, analytics = null, clock = () => new 
       const reports = await db.query(
         `select r.id, r.listing_id, r.reason, r.status, r.created_at, l.title
          from ika_reports r left join ika_listings l on l.id = r.listing_id
-         where r.status in ('OPEN', 'IN_PROGRESS') order by r.created_at desc limit 100`
+         where r.status in ('OPEN', 'IN_PROGRESS') order by r.created_at desc limit 50`
       );
       return {
         listingReports: reports.map(r => ({ ...r, created_at: r.created_at?.toISOString?.() })),
