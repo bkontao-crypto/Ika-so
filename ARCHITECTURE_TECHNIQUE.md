@@ -1,7 +1,7 @@
 # ARCHITECTURE TECHNIQUE — IKA SÔ
 
-- Version : 1.0 — 27 novembre 2026
-- Référence de code : branche `main`, commit `734dd2910da9ccce23112bdc09d960b49512a6c0`
+- Version : 1.1 — 9 décembre 2026 (complément TASK-035)
+- Référence de code : branche `main`, commit `ff096a01d673b2aab4773f452115dbf9b1a4ddee`
 - Nature : description documentaire de l'architecture observée dans le dépôt, complétée par les principes de cible explicitement documentés. Les constats de code ne valent pas validation fonctionnelle de bout en bout.
 - Niveau de preuve : inventaire et lecture statique du dépôt ; CI consultée pour le commit de référence. Aucune recette de production n'est revendiquée.
 - Attention : ce document ne prouve pas la configuration ni le fonctionnement de l'environnement Render/Neon en production.
@@ -174,3 +174,23 @@ Règles :
 - pas de dépendance, migration, refonte ou changement de fournisseur sans justification et autorisation ;
 - ne jamais modifier `main`, la base ou la production sans accord explicite ;
 - mettre à jour le suivi et la fiche de reprise après toute intervention significative.
+
+
+## 13. Interfaces unifiées — complément TASK-035 (09/12/2026)
+
+La conception détaillée des interfaces unifiées est consignée dans :
+- Rapport : AI_CONTROL/08_REPORTS/TASK-035_ARCHITECTURE_INTERFACES_UNIFIEES.md
+- Tâche : AI_CONTROL/03_TASKS/TASK-035_ARCHITECTURE_INTERFACES_UNIFIEES.md
+
+Principes confirmés :
+- navigation Owner organisée par domaines métier ;
+- une interface officielle d'écriture par réglage ;
+- file centrale des demandes avec actions conservant les services métier et leurs permissions ;
+- une file officielle des signalements/réclamations ;
+- commerce et finances regroupés dans la navigation sans fusion des responsabilités ;
+- alias activity/audit vers une seule vue, journal de connexions conservé distinct ;
+- un seul éditeur du logo, propriété cible du service site-header ;
+- homepage-settings reste propriétaire des champs du hero ; site-header garde la structure et les sections ;
+- /profil reste la page de compte active ; MFA personnel et MFA administratif restent distincts.
+
+Cette architecture est une conception issue d'une lecture statique du commit de référence. Elle ne vaut pas preuve de fonctionnement en production et n'autorise aucune modification applicative. Les lots de développement sont détaillés dans TASK-035 et nécessitent une autorisation distincte.

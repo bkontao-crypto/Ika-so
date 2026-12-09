@@ -5,8 +5,8 @@
 - Niveau : A (documentation et audit statique uniquement).
 - Base : `main`, commit `431e86f18b3dc03710fd53dd66c77eb29dd4361d`.
 - Branche de documentation : `audit/task-034-consolidation-phase0-2026-12-06`.
-- PR : #201, brouillon, non fusionnée.
-- Statut : audit Phase 0 terminé ; en attente de validation du diagnostic avant tout changement structurel.
+- PR : #201, fusionnée le 08/12/2026 à 02:51:53 UTC par le propriétaire.
+- Statut : AUDIT VALIDÉ PAR LE PROPRIÉTAIRE le 09/12/2026 ; la préparation documentaire de TASK-035 est autorisée séparément.
 - Rapport : `AI_CONTROL/08_REPORTS/2026-12-06_AUDIT_CONSOLIDATION_IKA_SO.md`.
 
 ## Périmètre exécuté
@@ -37,5 +37,5 @@
 - CI GitHub Actions run #4373 / ID `47691312837` : `npm ci`, `npm run stamp-sw:check` et `npm test` réussis.
 - Aucune recette navigateur ou production revendiquée.
 
-## Prochaine étape
-Après validation du rapport Phase 0, ouvrir TASK-035 pour la conception détaillée des interfaces unifiées et des contrats de services. Aucun changement structurel ne doit précéder cette validation, conformément à l'Ordonnance consolidée §25.
+## Validation du propriétaire et suite
+Le propriétaire a explicitement validé le rapport TASK-034 le 09/12/2026. La PR #201 est déjà fusionnée dans main. TASK-035 a été ouverte pour détailler l'architecture des interfaces unifiées et les contrats de services. Cette validation ne vaut pas autorisation de modifier le code applicatif, les API, SQL, les migrations ou la production. Le développement des lots suivants exige une autorisation distincte, conformément aux garde-fous de l'Ordonnance consolidée et d'AI_CONTROL.

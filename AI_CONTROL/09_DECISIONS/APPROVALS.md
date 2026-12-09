@@ -399,3 +399,23 @@ Branche cible : `main`
 - Exclusions : aucune fusion ; aucun déploiement ; aucun changement de code applicatif, API, base de données, migration, Render, Neon ou production.
 - Branche : `docs/owner-guardian-skill-2026-12-09`.
 - État : **INTÉGRATION TERMINÉE** ; PR #203 fusionnée par le propriétaire le 09/12/2026 à 01:31:32 UTC ; commit de fusion `f5bedf17610b2e4ee1bf4c25b2c4cf77e3bdae99`.
+
+
+### Validation TASK-034 et autorisation TASK-035 — 09/12/2026
+
+**TASK-034 — validation du rapport**
+- Date : 09/12/2026.
+- Formulation du propriétaire : « Je valide le rapport TASK-034. »
+- Décision : rapport Phase 0 validé ; PR #201 était déjà fusionnée dans main le 08/12/2026.
+- Effet : clôture de l'attente de validation du rapport ; n'autorise pas rétroactivement de modification applicative.
+
+**TASK-035 — architecture détaillée des interfaces unifiées**
+- Date : 09/12/2026.
+- Formulations du propriétaire : « Prépare TASK-035 : architecture détaillée des interfaces unifiées, sans commencer les modifications du code avant l'autorisation requise. » puis « Executez toi meme ».
+- Niveau : A — conception et documentation.
+- Opérations autorisées : lecture statique du dépôt et des suivis ; cartographie des 27 constats ; conception de navigation, interfaces, contrats API, services, permissions et sources de données ; mise à jour des documents de référence ; branche dédiée ; PR documentaire ; lecture de la CI.
+- Livrables autorisés : rapport TASK-035, fiche TASK-035, mise à jour de ARCHITECTURE_TECHNIQUE.md, de TASK-034, du backlog, de CURRENT_TASK, de LIVE, de ce registre et correction documentaire des liens d'instruction des activations.
+- Exclusions explicites : aucun code applicatif, aucun changement API, aucune migration ou modification SQL, aucune donnée, aucun secret, aucun accès ou changement Render/Neon/production, aucun appel fournisseur réel, aucune fusion et aucun déploiement.
+- Condition : le développement de chaque lot ultérieur exige une autorisation distincte du propriétaire ; la présente autorisation ne couvre que la conception et la documentation.
+- PR : #219 ouverte en brouillon sur `docs/task-035-interfaces-unifiees-2026-12-09` ; CI GitHub Actions en cours sur la dernière révision ; suivre le dernier contrôle dans la PR #219.
+- Expiration : à la fusion ou fermeture de la PR documentaire TASK-035.
