@@ -1,0 +1,88 @@
+# TASK-036 — Développement du Lot 1 : paramètres canoniques
+
+- Date d'ouverture : 09/12/2026.
+- Propriétaire : IKA SÔ.
+- Référence : TASK-035 validée par le propriétaire le 09/12/2026.
+- Autorisation exacte : « Je valide TASK-035 et j'autorise le Lot 1 de développement uniquement, dans les limites définies dans sa fiche. »
+- Base : main, commit `3faab63a6498f4059dbb956ade9a6a1b8cce95c9` (fusion documentaire TASK-035).
+- Branche dédiée : `feat/task-036-lot1-parametres-canoniques-2026-12-09`.
+- Statut : EN COURS — modifications ciblées et tests préparés ; CI à exécuter sur la PR.
+- Niveau : développement applicatif réversible, sans migration ni modification de données.
+- PR : à ouvrir après vérification du diff et cohérence des documents.
+
+## 1. Objectif
+
+Exécuter exclusivement le Lot 1 défini dans TASK-035 : unifier les paramètres canoniques et leurs surfaces d'écriture, corriger les renvois d'activation, et aligner les valeurs de repli de l'accueil.
+
+## 2. Périmètre autorisé
+
+1. Logo :
+   - un seul éditeur d'écriture dans Personnalisation > Logo ;
+   - le service `site-header` est le propriétaire unique de la publication de `platform_logo` ;
+   - l'onglet En-tête affiche le logo en lecture seule et renvoie vers l'éditeur canonique ;
+   - la route historique `PUT /staff/owner/logo` est conservée comme compatibilité et délègue au service canonique ;
+   - le chemin d'écriture concurrent dans `stats.saveLogo` est supprimé.
+2. Consentement analytique :
+   - conserver une seule commande active dans la page `/profil` ;
+   - clarifier son libellé sans confondre ce choix avec les préférences cookies/services externes ;
+   - préserver le refus et l'anonymisation des événements historiques.
+3. Activations :
+   - Paiement en ligne renvoie vers `#/payment-settings` ;
+   - Badge Étoile renvoie vers `#/star-settings` ;
+   - les autres destinations métier restent inchangées.
+4. Accueil :
+   - créer un module commun de valeurs par défaut ;
+   - le service serveur et le repli du site public utilisent la même source ;
+   - préserver le texte public existant « Trouvez le lieu où commence votre histoire. ».
+5. Identité et SEO :
+   - libeller clairement le nom de marque et le titre SEO comme deux champs distincts.
+
+## 3. Exclusions impératives
+
+- Lots 2 à 7 de TASK-035.
+- Refonte globale du Owner Control Center ou de la navigation.
+- SQL, migrations, schéma, données, suppression de fichiers ou historiques.
+- Modifications de tarifs, règles commerciales, paiements, commissions ou activation commerciale.
+- Secrets, fournisseurs externes, appels réels, Render, Neon ou production.
+- Fusion dans `main`, déploiement, rollback ou changement de configuration d'hébergement.
+- Réactivation de `compte-unifie.js) ou création de routes orphelines.
+
+Toute extension du périmètre exige une nouvelle décision du propriétaire.
+
+## 4. Fichiers ciblés
+
+- `public/js/shared/homepage-defaults.js` (nouveau).
+- `public/js/pages/home-sections.js`.
+- `public/js/pages/mon-profil.js`.
+- `public/js/owner/v-customize.js`.
+- `public/js/owner/v-header.js`.
+- `public/js/owner/v-modules.js`.
+- `server/services/homepage-settings.js`.
+- `server/services/site-header.js`.
+- `server/services/stats.js`.
+- `server/services/activations.js`.
+- `server/routes/index.js).
+- Tests ciblés du Lot 1.
+
+Les autres fichiers ne peuvent être modifiés que pour maintenir la fiche de tâche, le backlog et les relais de suivi.
+
+## 5. Critères d'acceptation
+
+- [ ] Un seul écran de l'Owner écrit le logo ; aperçu En-tête non modifiable.
+- [ ] La route historique de logo délègue au même service canonique.
+- [ ] Une publication du logo met à jour le site et l'en-tête, efface l'état en attente et journalise l'action.
+- [ ] Le contrôle analytique actif reste unique dans `/profil` ; le refus conserve l'anonymisation historique.
+- [ ] Les liens Paiement en ligne et Badge Étoile pointent vers les écrans de réglage réels.
+- [ ] Les valeurs par défaut du serveur et du client proviennent de la même constante.
+- [ ] Le nom de marque et le titre SEO sont explicitement distingués.
+- [ ] Tests ciblés et suite CI réussis ; aucun test ignoré non expliqué.
+- [ ] Diff relu ; aucun fichier hors périmètre ni changement de schéma/donnée.
+- [ ] PR livrée sans fusion ni déploiement.
+
+## 6. État d'exécution
+
+À la création de cette fiche, les modifications sont en cours sur la branche dédiée. Les résultats de tests et le HEAD final seront consignés après exécution de la CI. Aucun fonctionnement en production n'est revendiqué.
+
+## 7. Suite
+
+Terminer le Lot 1, examiner les tests et le diff, mettre à jour les documents de suivi, ouvrir une PR non fusionnée et remettre le résultat au propriétaire. Les lots suivants restent bloqués jusqu'à une nouvelle autorisation explicite.
