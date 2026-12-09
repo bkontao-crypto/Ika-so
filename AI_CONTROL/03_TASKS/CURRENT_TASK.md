@@ -1,11 +1,11 @@
-# Tâche terminée — OWNER-GUARDIAN-001 / intégration du skill
+# Tâche en cours — CONTACT-PUBLIC-001 / coordonnées du bloc de contact public
 
 - Date : 09/12/2026.
-- Statut : **TERMINÉE — PR #203 fusionnée par le propriétaire**.
-- PR : https://github.com/bkontao-crypto/Ika-so/pull/203
-- Commit de fusion : `f5bedf17610b2e4ee1bf4c25b2c4cf77e3bdae99`.
-- Objectif : rendre permanentes les exigences du propriétaire relatives à la vision IKA SÔ, à l'écoute préalable, à la consolidation des suivis, à l'interface Super Admin, à l'identité visuelle, au responsive, aux API réelles et à la documentation fonctionnelle.
-- Intégration : skill Owner Guardian v1.0 ajouté à `AI_CONTROL/02_RULES/ORDRE_PERMANENT_EXECUTION_ACCELEREE.md`, sans créer de fichier parallèle.
-- Périmètre livré : documentation uniquement. Aucun code applicatif, API, base de données, migration, Render, Neon ou production touché.
-- Tests applicatifs : non exécutés, non nécessaires pour ce lot documentaire.
-- Prochaine action : appliquer le skill à chaque nouvelle mission IKA SÔ, sans lancer de tâche spontanée.
+- Statut : **EN COURS — PR ouverte depuis la branche, non fusionnée, CI à relever**.
+- Branche : `fix/contact-cta-coordonnees-admin` (créée depuis `main`, commit de code `83525fe`).
+- Autorisation : demande explicite du propriétaire le 09/12/2026 (deux captures : bloc « Une question ? » du site et Owner Center > Personnalisation du site > Identité & contact). Niveau A : interface publique seulement, aucune migration, aucune donnée.
+- Objectif : relier le téléphone et l'e-mail saisis dans « Identité & contact » au bloc de contact public, au lieu des valeurs figées.
+- Périmètre : `public/js/components/contact-cta.js` ; `AI_CONTROL/03_TASKS/CURRENT_TASK.md` ; `AI_CONTROL/04_HANDOVER/LIVE.md`.
+- Hors périmètre : la ligne « Bamako, Mali » (aucun champ d'adresse n'existe dans l'administration) ; serveur, migration, Render, Neon, production.
+- Tests applicatifs : non exécutés par l'agent. CI de la PR et recette navigateur à faire par le propriétaire.
+- Prochaine action : relever la CI de la PR ; recette ; décision du propriétaire sur la ligne d'adresse (voir `AI_CONTROL/04_HANDOVER/LIVE.md`).
