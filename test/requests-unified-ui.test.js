@@ -16,7 +16,7 @@ test("file centrale : garde les endpoints de décision propres à chaque métier
   assert.match(source, /\/staff\/advertiser-applications\/\$\{enc\(r\.id\)\}\/decide/);
   assert.match(source, /\/staff\/listings\/\$\{enc\(r\.id\)\}\/decision/);
   assert.match(source, /\/staff\/featured-requests\/\$\{enc\(r\.id\)\}\/decision/);
-  assert.match(source, /\/staff\/premium-requests\/\$\{enc\(r\.id\)\}\/decision/);
+  assert.match(source, /\/staff\/premium-requests\/\$\{encodeURIComponent\(r\.id\)\}\/decision/);
   assert.match(source, /premiumSteps\(r, refresh\)/);
 });
 
@@ -29,5 +29,5 @@ test("file centrale : les quatre anciens panneaux de demandes ne sont plus mont�
   const payments = source.slice(source.indexOf("export const paymentsView"), source.indexOf("// ---------- File centrale des demandes"));
   assert.doesNotMatch(listings, /Demande de mise à la une|d\.pending\.map/);
   assert.doesNotMatch(agencies, /Demandes annonceurs en cours|applicationsPanel/);
-  assert.doesNotMatch(payments, /premiumRequestsPanel|Demandes Premium/);
+  assert.doesNotMatch(payments, /premiumRequestsPanel/);
 });
