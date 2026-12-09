@@ -11,15 +11,16 @@ const dayStr = (ms) => new Date(ms).toISOString().slice(0, 10); // jours UTC = j
 /**
  * Durée de publication : date de début (facultative) et date de fin (facultative). Le serveur revérifie tout (dates, plafonds, propriétaire).
  * `initial` : dates déjà enregistrées (modification). `lockStart` : le début d'une annonce déjà en ligne ne change plus.
+ * La carte s'affiche en bas du formulaire (paramètre `extra` de listingForm), avant les boutons d'action.
  */
 function datesCard(initial = {}, { lockStart = false } = {}) {
   const start = h("input", { class: "input", type: "date", min: dayStr(Date.now()), value: initial.startsAt ? initial.startsAt.slice(0, 10) : "", "aria-label": "Date de début de publication" });
   const end = h("input", { class: "input", type: "date", min: dayStr(Date.now() + DAY), value: initial.expiresAt ? initial.expiresAt.slice(0, 10) : "", "aria-label": "Date de fin de publication" });
   if (lockStart) start.disabled = true;
-  const node = h("article", { class: "card pad stack" },
-    h("h2", null, "Durée de publication"),
-    h("p", { class: "small muted" }, "Facultatif. Une fois validée par la modération, l'annonce devient visible à la date de début et disparaît automatiquement à la date de fin ; vous serez prévenu avant. Sans date de fin, la publication dure 45 jours après la validation."),
-    h("div", { class: "grid" },
+  const node = h("section", { class: "pub-section", "aria-labelledby": "pub-dates" },
+    h("div", { class: "pub-section-head" }, h("h2", { class: "pub-section-title", id: "pub-dates" }, "Durée de publication"), h("span", { class: "pub-opt" }, "Facultatif")),
+    h("p", { class: "pub-section-desc" }, "Une fois validée par la modération, l'annonce devient visible à la date de début et disparaît automatiquement à la date de fin ; vous serez prévenu avant. Sans date de fin, la publication dure 45 jours après la validation."),
+    h("div", { class: "pub-grid" },
       field("Visible à partir du", start),
       field("Fin de publication", end)));
   return {
@@ -75,8 +76,8 @@ export async function publishPage() {
   if (pushLocal) pushRemote(f);
 
   const dates = datesCard();
-  mount(app, h("div", null, legacyNotice(KEY), dates.node, listingForm({
-    f, title: "Publier une annonce", submitLabel: "Publier", withPhone: !S.meta?.phoneVerified, saveDraft,
+  mount(app, h("div", null, legacyNotice(KEY), listingForm({
+    f, title: "Publier une annonce", submitLabel: "Publier l'annonce", withPhone: !S.meta?.phoneVerified, saveDraft, extra: dates.node,
     onSubmit: async () => {
       let picked;
       try { picked = dates.read(); } catch (error) { toast(error.message, true); return; } // dates incohérentes : rien n'est envoyé
@@ -131,9 +132,8 @@ export async function editPage(id) {
   const dates = datable ? datesCard(current, { lockStart: item.status === "PUBLISHED" }) : null;
   mount(app, h("div", null,
     item.status === "PUBLISHED" ? h("p", { class: "notice" }, "Une annonce publiée repasse en modération après toute modification.") : null,
-    dates?.node ?? null,
     listingForm({
-      f, title: "Modifier l'annonce", submitLabel: "Enregistrer", withPhone: false,
+      f, title: "Modifier l'annonce", submitLabel: "Enregistrer", withPhone: false, extra: dates?.node ?? null,
       onSubmit: async () => {
         let picked = null;
         try { picked = dates ? dates.read() : null; } catch (error) { toast(error.message, true); return; }
