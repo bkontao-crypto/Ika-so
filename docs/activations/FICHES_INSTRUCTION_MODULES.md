@@ -92,7 +92,7 @@ Vocabulaire des états :
 - **Option facultative** : paiement en ligne (sinon activation manuelle par l'équipe).
 - **Désactivé** : nouvelles demandes et achats fermés ; abonnements en cours conservés jusqu'à échéance.
 
-## 11. Paiement en ligne — écran officiel `#/payments`
+## 11. Paiement en ligne — écran officiel `#/payment-settings`
 
 - **Source de vérité** : `ika_superadmin_settings.payments_policy.onlineEnabled`.
 - **Prérequis obligatoires** : fournisseur déclaré et complet, secret de webhook (≥ 16 caractères),
@@ -100,7 +100,7 @@ Vocabulaire des états :
 - **Nature** : décision **commerciale** — l'assistant exige une confirmation explicite.
 - **Désactivé** : aucun paiement démarré ; les paiements déjà lancés restent confirmés.
 
-## 12. Badge Étoile — écran officiel `#/trust`
+## 12. Badge Étoile — écran officiel `#/star-settings`
 
 - **Source de vérité** : `ika_superadmin_settings.star_badge_policy.enabled` (normalisé côté serveur).
 - **Prérequis** : comptes, tables `ika_star_requests` / `ika_profiles`.
