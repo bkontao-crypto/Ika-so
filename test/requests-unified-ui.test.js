@@ -29,5 +29,5 @@ test("file centrale : les quatre anciens panneaux de demandes ne sont plus mont√
   const payments = source.slice(source.indexOf("export const paymentsView"), source.indexOf("// ---------- File centrale des demandes"));
   assert.doesNotMatch(listings, /Demande de mise √† la une|d\.pending\.map/);
   assert.doesNotMatch(agencies, /Demandes annonceurs en cours|applicationsPanel/);
-  assert.doesNotMatch(payments, /premiumRequestsPanel|/);
+  assert.doesNotMatch(payments, /premiumRequestsPanel|Demandes Premium/);
 });
