@@ -1,5 +1,7 @@
 import { brand } from "./core/brand.js";
+import { TRANSLATED_ATTRIBUTES, translateText } from "./i18n/index.js";
 // Aides d'interface sans dépendance. Tout texte passe par textContent : aucune injection de HTML possible.
+// Chaque texte et attribut visible passe aussi par le moteur bilingue (voir /js/i18n/index.js).
 
 export function h(tag, props, ...children) {
   const el = document.createElement(tag);
@@ -11,18 +13,30 @@ export function h(tag, props, ...children) {
     else if (key === "style" && typeof value === "string") el.style.cssText = value;
     else if (key.startsWith("on") && typeof value === "function") el.addEventListener(key.slice(2).toLowerCase(), value);
     else if (key === "value" || key === "checked" || key === "disabled" || key === "selected") el[key] = value;
-    else el.setAttribute(key, value === true ? "" : String(value));
+    else el.setAttribute(key, TRANSLATED_ATTRIBUTES.includes(key) ? translateText(String(value)) : (value === true ? "" : String(value)));
   }
   const add = (child) => {
     if (child == null || child === false) return;
     if (Array.isArray(child)) child.forEach(add);
-    else el.append(child instanceof Node ? child : document.createTextNode(String(child)));
+    else el.append(child instanceof Node ? child : document.createTextNode(translateText(String(child))));
   };
   children.forEach(add);
   return el;
 }
 
-export const mount = (root, ...nodes) => root.replaceChildren(...nodes.flat().filter(Boolean));
+// Le montage traduit l'arbre entier : les textes déjà construits (et les attributs) suivent la langue courante.
+const translateTree = (node) => {
+  if (!node) return;
+  if (node.nodeType === 3) { node.nodeValue = translateText(node.nodeValue); return; }
+  if (node.nodeType !== 1) return;
+  for (const attribute of TRANSLATED_ATTRIBUTES) if (node.hasAttribute?.(attribute)) node.setAttribute(attribute, translateText(node.getAttribute(attribute)));
+  for (const child of Array.from(node.childNodes ?? [])) translateTree(child);
+};
+export const mount = (root, ...nodes) => {
+  const result = root.replaceChildren(...nodes.flat().filter(Boolean));
+  translateTree(root); // chaque nœud texte et attribut repasse par translateText
+  return result;
+};
 
 /**
  * Remplace un texte DANS les nœuds texte d'un élément (jamais de HTML interprété : `to` reste du texte).

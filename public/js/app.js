@@ -12,6 +12,7 @@ import "/js/bootstrap-settings.js";
 import { brand, brandUpper, setBrand } from "./core/brand.js";
 import { captureReferral } from "./core/referral-link.js";
 import { createSessionReturn } from "/js/core/session-return.js";
+import { onLocaleChange, translateDocument } from "/js/i18n/index.js";
 
 captureReferral(); // lien « /?ref=CODE » d'un apporteur : code gardé jusqu'à l'inscription
 
@@ -137,6 +138,14 @@ api("/platform-settings").then((s) => {
 }).catch(() => undefined);
 
 startDecorating();
+translateDocument(document.body); // textes statiques de index.html (pied de page, etc.) dans la langue mémorisée
+
+// Changement de langue : on retraduit la page statique (en-tête, pied de page) puis on redessine
+// l'écran courant, sans rechargement du navigateur (aucune saisie perdue, aucune requête inutile).
+onLocaleChange(() => {
+  translateDocument(document.body);
+  render();
+});
 
 // Recherche rapide du header modernisé
 document.getElementById("quickSearch")?.addEventListener("submit", (e) => {

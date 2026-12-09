@@ -487,3 +487,13 @@ body.page-loading #app { min-height: 100vh; }
 .gallery-zoom { cursor: zoom-in; }
 /* Mode sombre : --danger est clair, le texte posé dessus doit être foncé. */
 :root[data-theme="dark"] .btn-danger, :root[data-theme="dark"] .offline-banner, :root[data-theme="dark"] .banner { color: #2b0805; }
+
+/* Sélecteur de langue de l'en-tête (FR / EN) : même gabarit que les boutons d'action. */
+.header-actions .ika-auth-lang-anchor { position: relative; display: inline-flex; }
+.header-actions .ika-auth-language { display: inline-flex; align-items: center; gap: 6px; height: 36px; padding: 0 12px; border: 1px solid var(--line, rgba(0,0,0,.12)); border-radius: 12px; background: transparent; color: inherit; font: 600 12px/1 inherit; cursor: pointer; }
+.header-actions .ika-auth-language:hover { border-color: var(--green, #0b6b3a); }
+.header-actions .ika-auth-language .ic { width: 12px; height: 12px; opacity: .7; }
+.header-actions .ika-auth-lang-anchor .ika-auth-popover { position: absolute; top: calc(100% + 8px); right: 0; z-index: 60; min-width: 190px; padding: 6px; border: 1px solid var(--line, rgba(0,0,0,.12)); border-radius: 14px; background: var(--surface, #fff); box-shadow: 0 18px 40px rgba(0,0,0,.18); }
+.header-actions .ika-auth-lang-anchor .ika-auth-popover button { display: block; width: 100%; padding: 9px 12px; border: 0; border-radius: 10px; background: transparent; color: inherit; font: 600 13px/1.2 inherit; text-align: left; cursor: pointer; }
+.header-actions .ika-auth-lang-anchor .ika-auth-popover button:hover { background: rgba(11,107,58,.08); }
+.header-actions .ika-auth-lang-anchor .ika-auth-popover button.is-current { color: var(--green, #0b6b3a); }
