@@ -7,7 +7,7 @@
 - Décisions confirmées : ambition complète ; méthode progressive ; organisation des interfaces unifiée par domaine métier.
 - Nature : conception fonctionnelle et technique issue d'une lecture statique du code et des documents du dépôt.
 - Statut : architecture documentaire achevée et validée par le propriétaire le 09/12/2026 ; PR #219 fusionnée dans main à 18:39:14 UTC (commit 3faab63a6498f4059dbb956ade9a6a1b8cce95c9).
-- Livraison : branche dédiée ; PR #219 fusionnée. Le développement du Lot 1 est autorisé séparément et suivi sous TASK-036 ; les lots 2 à 7 restent non autorisés.
+- Livraison : branche dédiée ; PR #219 fusionnée. Le Lot 1 (TASK-036) est fusionné dans main via PR #220. Le Lot 2 est explicitement autorisé et suivi sous TASK-037 ; les lots 3 à 7 restent non autorisés.
 
 ## 1. Décision et objectif
 
@@ -389,7 +389,7 @@ La conformité responsive n'est pas validée par cette conception : elle devra �
 | 6 — Journaux et données partagées | Alias activité/audit, filtres, lectures communes et invalidation | Pas de fuite inter-comptes ; journaux de connexion distincts ; cache sûr. |
 | 7 — Recette globale | Responsive, accessibilité, tests, non-régression et contrôle fonctionnel | Tests verts sur HEAD final ; scénarios par rôle ; recette navigateur ; preuve de persistance. |
 
-Mise à jour du 09/12/2026 : le propriétaire a validé TASK-035 et autorisé explicitement le Lot 1 uniquement. Ce développement est suivi séparément dans TASK-036, sur une branche dédiée, sans migration ni déploiement. Les lots 2 à 7 restent non autorisés et exigent une décision distincte.
+Mise à jour du 09/12/2026 : le propriétaire a validé TASK-035 et autorisé le Lot 1, suivi sous TASK-036. La PR #220 du Lot 1 a été fusionnée par le propriétaire dans main à 19:43:47 UTC (commit `1de5304dece9039fa4f9d5ce210af4b66dfb72ef`). Le propriétaire a ensuite explicitement autorisé le Lot 2, suivi sous TASK-037, sur une branche dédiée sans migration ni déploiement. Les lots 3 à 7 restent non autorisés et exigent une décision distincte.
 
 ## 10. Matrice de tests d'acceptation à exécuter pendant le développement
 
