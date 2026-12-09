@@ -3,9 +3,10 @@
 - Date : 09/12/2026.
 - Base : main `1de5304dece9039fa4f9d5ce210af4b66dfb72ef` (Lot 1 fusionné par le propriétaire).
 - Branche : `feat/task-037-lot2-file-demandes-2026-12-09`.
-- PR : https://github.com/bkontao-crypto/Ika-so/pull/221 (brouillon, non fusionnée).
+- PR : https://github.com/bkontao-crypto/Ika-so/pull/221 (fusionnée par le propriétaire le 09/12/2026 à 23:12:12 UTC ; commit `f25b01d65a60e5d70f3917f6bc36f4155de09d47`).
 - Autorisation : « C'est fait lancer le Lot 2 immédiatement ».
-- Portée : Lot 2 uniquement ; les lots 3 à 7 restent non autorisés.
+- État : **FUSIONNÉ PAR LE PROPRIÉTAIRE** ; CI push #48393099028 et CI PR #48393114362 réussies sur le HEAD `e5446395333612f6f9a38ed38e4eaa1984e3413d`.
+- Portée initiale : Lot 2 uniquement ; les lots 3 à 7 étaient exclus de cette autorisation.
 
 ## 1. Réalisé
 
@@ -55,8 +56,8 @@
 
 - Premier run #48391477773 : trois échecs d'assertions de test ; ils concernaient l'ordre chronologique attendu et deux assertions statiques trop strictes. Les assertions ont été corrigées.
 - Run push #48392053629 sur le HEAD code `35ea8cf0cd0129b5a99613b7ebdb569b06307d62` : réussi ; `npm ci`, `npm run stamp-sw:check`, `npm test` ; **1 063 tests réussis, 0 échec, 0 ignoré**.
-- Un contrôle complémentaire est lancé sur le HEAD actuel `e5446395333612f6f9a38ed38e4eaa1984e3413d` pour inclure l'avertissement de plafonds de lecture ; run #48393099028 en cours.
-- La CI PR #221 relance également la suite.
+- Contrôle complémentaire push #48393099028 sur le HEAD `e5446395333612f6f9a38ed38e4eaa1984e3413d` : réussi.
+- Contrôle PR #48393114362 sur le même HEAD : réussi.
 - Aucun test navigateur, Android ou production n'a été effectué.
 
 ## 4. Limites connues
@@ -71,4 +72,4 @@ Aucun SQL, migration, changement de schéma, modification de données, secret, f
 
 ## 6. État de livraison
 
-PR #221 ouverte en brouillon, non fusionnée et non déployée. Le code du Lot 2 est livré pour revue ; la recette navigateur/Android et la confirmation CI du dernier HEAD restent à faire avant clôture complète.
+PR #221 fusionnée par le propriétaire dans `main` le 09/12/2026 à 23:12:12 UTC (commit `f25b01d65a60e5d70f3917f6bc36f4155de09d47`). Les contrôles CI push et PR sur le dernier HEAD de la branche ont réussi. La recette navigateur/Android reste à effectuer ; aucun déploiement ni fonctionnement en production n'est revendiqué.
