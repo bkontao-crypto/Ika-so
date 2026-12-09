@@ -1,25 +1,12 @@
-# Tâche en cours — TASK-034 / consolidation IKA SÔ, Phase 0
+# Tâche en cours — OWNER-GUARDIAN-001 / intégration du skill
 
-- Session : 06/12/2026.
-- Statut : AUDIT PHASE 0 TERMINÉ ; rapport documentaire préparé ; en attente de validation avant toute intervention structurelle.
-- Décisions du propriétaire : ambition complète ; méthode progressive ; interfaces unifiées par domaine métier.
-- Autorisation : accord utilisateur pour poursuivre la consolidation selon ces choix ; niveau A pour l'audit et la documentation de Phase 0. Les changements applicatifs, migrations, production et fusion ne sont pas autorisés par cette fiche.
-- Branche : `audit/task-034-consolidation-phase0-2026-12-06`, créée depuis `main` au commit `431e86f18b3dc03710fd53dd66c77eb29dd4361d`.
-- HEAD documentaire initial : `d77f2ba9bd8fc916a4cb8b940998489715901f79` (les mises à jour de suivi peuvent avancer le HEAD).
-- PR : #201, brouillon, base `main`, aucune fusion autorisée.
-- CI de référence : run #4373 / ID `47691312837`, succès sur le commit de base `431e86f18b3dc03710fd53dd66c77eb29dd4361d` ; `npm ci`, `stamp-sw:check`, `npm test` réussis.
-- Rapport : `AI_CONTROL/08_REPORTS/2026-12-06_AUDIT_CONSOLIDATION_IKA_SO.md`.
-- Fiche : `AI_CONTROL/03_TASKS/TASK-034_CONSOLIDATION_PHASE0.md`.
-- Travaux : relecture Ordonnance v1.0, contrôle du HEAD et des PR fusionnées, relecture statique des écrans/routes/services et requalification des constats A–E.
-- Exclusions : aucun code applicatif ; aucune migration ; aucune lecture/écriture de données réelles ; aucun fournisseur réel ; aucun secret ; aucun Render, Neon ou production ; aucune fusion ou aucun déploiement.
-- Prochaine action : soumettre le rapport et attendre validation de la Phase 0. Après validation seulement, préparer TASK-035 (conception détaillée) et demander l'accord requis avant tout changement structurel.
-
----
-
-# Correctif PWA — retour de la connexion Google (08/12/2026)
-
-- Agent : Claude. Branche : `fix/pwa-retour-connexion-google-2026-12-08`, depuis `main` `431e86f`. Demande du propriétaire ; PR #202 fusionnée dans `main` (`801325d`) ; déploiement non vérifié.
-- Constat : dans l'application installée, l'écran resté derrière la page Google ne revérifiait jamais la session (cause probable, non reproduite sur téléphone).
-- Correctif : `public/js/core/session-return.js` (revérification au retour au premier plan), branché dans `public/js/app.js` ; `public/sw.js` restampé.
-- Tests locaux : `npm test` 975 réussis, 0 échec, 61 ignorés ; Chromium avec API simulée : `#/connexion` → page demandée.
-- Prochaine action : propriétaire — déployer sur Render, tester dans la PWA. Si échec : relever le téléphone (Android/iPhone) et l'écran obtenu.
+- Date : 09/12/2026.
+- Statut : PR documentaire à soumettre ; intégration en attente de validation et fusion par le propriétaire.
+- Objectif : rendre permanentes les exigences du propriétaire relatives à la vision IKA SÔ, à l'écoute préalable, à la consolidation des suivis, à l'interface Super Admin, à l'identité visuelle, au responsive, aux API réelles et à la documentation fonctionnelle.
+- Autorisation : demande explicite « envoie sur le depot ». Niveau C, car une règle permanente AI_CONTROL est modifiée.
+- Branche : `docs/owner-guardian-skill-2026-12-09`, créée depuis `main` au commit `98a3a1a4a2d7e7f13194879c17e28f7b454c46ac`.
+- Fichier consolidé : `AI_CONTROL/02_RULES/ORDRE_PERMANENT_EXECUTION_ACCELEREE.md` (aucun nouveau fichier de skill créé).
+- Registre : `AI_CONTROL/09_DECISIONS/APPROVALS.md`.
+- Exclusions : aucune fusion ; aucun changement applicatif, API, base de données, migration, Render, Neon ou production.
+- Tests : aucun test applicatif requis ou exécuté ; modification documentaire uniquement.
+- Prochaine action : créer la PR, puis attendre la validation et la fusion personnelle du propriétaire.
