@@ -75,6 +75,9 @@ test("droits : sans permission, rien n'est enregistré", async () => {
   assert.equal(db.kv.size, 0);
 });
 test("logo : un seul éditeur publie le logo ; le service d'en-tête refuse cette écriture", async () => {
+  const denied = make(true);
+  await assert.rejects(() => denied.svc.saveLogo("u", { logoUrl: "/media/logo-ika-so.webp" }), /interdit/);
+  assert.equal(denied.db.kv.size, 0);
   const { svc, db } = make();
   await assert.rejects(() => svc.save("u", { tabs: tabs(), logoUrl: "/media/logo-ika-so.webp" }), /onglet Logo/);
   await assert.rejects(() => svc.saveLogo("u", { logoUrl: "javascript:alert(1)" }), /Logo invalide/);
