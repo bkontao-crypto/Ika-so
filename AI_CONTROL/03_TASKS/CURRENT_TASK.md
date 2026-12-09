@@ -7,7 +7,7 @@
 - Branche : `feat/task-036-lot1-parametres-canoniques-2026-12-09`.
 - Fiche : `AI_CONTROL/03_TASKS/TASK-036_LOT1_PARAMETRES_CANONIQUES.md`.
 - Périmètre : éditeur canonique du logo ; consentement analytique unique dans /profil ; renvois Paiement en ligne et Badge Étoile ; source commune des valeurs par défaut de l'accueil ; distinction nom de marque / titre SEO.
-- Modifications réalisées à ce stade : module partagé `public/js/shared/homepage-defaults.js) ; consolidation du service et des routes de logo ; suppression de l'écriture concurrente stats.saveLogo ; correction des liens d'activation ; libellés profil/identité/SEO ; tests ciblés ajoutés.
+- Modifications réalisées à ce stade : module partagé `public/js/shared/homepage-defaults.js` ; consolidation du service et des routes de logo ; suppression de l'écriture concurrente stats.saveLogo ; correction des liens d'activation ; libellés profil/identité/SEO ; tests ciblés ajoutés.
 - Exclusions : lots 2 à 7 ; SQL/migrations/données ; secrets ; Render/Neon/production ; fournisseurs ; fusion et déploiement.
 - Tests : non exécutés depuis cette session à ce stade ; CI à lire sur la PR après ouverture.
 - PR : à créer après contrôle du diff et mise à jour de la fiche.
