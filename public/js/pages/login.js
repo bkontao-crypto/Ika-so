@@ -8,6 +8,7 @@ import { trackConversion } from "/js/core/marketing.js";
 import { clearReferral, pendingReferral } from "/js/core/referral-link.js";
 import { icon } from "/js/icons.js";
 import { authLogoTile, syncAuthLogo } from "/js/components/auth-brand.js";
+import { languageButton, languageMenu } from "/js/components/language-selector.js";
 
 const GOOGLE_NOTES = {
   indisponible: "La connexion avec Google n'est pas disponible pour le moment.",
@@ -180,10 +181,8 @@ export async function loginPage() {
         root.querySelector("input[name=identifier]")?.focus();
       } }, icon("lock"), "Connexion"),
       h("div", { class: "ika-auth-menu-anchor ika-auth-lang-anchor" },
-        h("button", { class: "ika-auth-language", type: "button", "data-trigger": "language", "aria-label": "Sélecteur de langue", "aria-expanded": "false", onClick: () => togglePanel("language") }, "FR", icon("chevron-down")),
-        h("div", { class: "ika-auth-popover", role: "menu", "data-panel": "language", hidden: true },
-          h("button", { type: "button", role: "menuitem", class: "is-current", onClick: () => closePanels() }, "🇫🇷 Français · sélectionné"),
-          h("p", { class: "ika-auth-popover-note" }, "Le français est la langue actuellement disponible dans l'application."))),
+        languageButton({ className: "ika-auth-language", onClick: () => togglePanel("language") }),
+        languageMenu({ className: "ika-auth-popover", onPick: () => closePanels() })),
       h("div", { class: "ika-auth-menu-anchor" },
         h("button", { class: "ika-auth-icon-btn", type: "button", title: "Ouvrir le menu", "aria-label": "Ouvrir le menu", "data-trigger": "menu", "aria-expanded": "false", onClick: () => togglePanel("menu") }, icon("list")),
         h("nav", { class: "ika-auth-popover ika-auth-main-menu", "aria-label": "Menu", "data-panel": "menu", hidden: true },

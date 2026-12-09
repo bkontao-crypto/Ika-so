@@ -3,6 +3,7 @@ import { icon } from "/js/icons.js";
 import { S, clearSession } from "/js/core/state.js";
 import { currentRoute, go } from "/js/core/router.js";
 import { savedTheme, saveTheme } from "/js/core/prefs.js";
+import { languageSwitcher } from "/js/components/language-selector.js";
 
 // Navigation de la refonte : Accueil, Acheter, Louer, Terrains, Carte, Annonceurs, Partenaires.
 // Toutes les routes d'origine restent accessibles (Favoris et Messages : icônes d'en-tête et menu du profil ;
@@ -219,7 +220,7 @@ export function renderChrome() {
     : h("a", { href: "#/connexion", class: "btn btn-small", id: "loginLink" }, "Connexion");
   // Menu complet sur mobile et tablette : toutes les entrées de navigation dans un tiroir latéral.
   const menuBtn = h("button", { class: "icon-btn rx-menu-btn", type: "button", "aria-label": "Ouvrir le menu", "aria-haspopup": "dialog", onClick: (e) => openMenu(e.currentTarget) }, icon("list"));
-  mount(actions, publish, HEADER?.themeToggle === false ? null : themeBtn, inbox, account, menuBtn);
+  mount(actions, publish, HEADER?.themeToggle === false ? null : themeBtn, languageSwitcher(), inbox, account, menuBtn);
   applyHeaderStyle();
   applyFooter();
 }
