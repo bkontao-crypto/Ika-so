@@ -5,8 +5,10 @@ import { api, h } from "/js/dom.js";
 import { icon } from "/js/icons.js";
 import { brand } from "../core/brand.js";
 
-// Coordonnées affichées : à remplacer par les vraies quand elles seront définitives.
-const CONTACT = { phone: "+223 XX XX XX XX", email: "contact@ikaso.ml", place: "Bamako, Mali" };
+// Coordonnées affichées : le téléphone et l'e-mail sont lus dans Owner Center > Personnalisation du site > « Identité & contact »
+// (GET /api/platform-settings). Une coordonnée non renseignée n'est pas affichée : jamais de numéro ou d'adresse factice.
+// La localisation n'a pas encore de réglage dans l'administration : texte fixe.
+const PLACE = "Bamako, Mali";
 const NEEDS = ["Je cherche un bien", "Je veux vendre un bien", "Je veux louer un bien", "Je suis une agence ou un démarcheur", "Autre demande"];
 const POINTS = [
   "Présentation claire des caractéristiques du bien",
@@ -14,6 +16,34 @@ const POINTS = [
   "Mise en relation avec les personnes intéressées",
   "Accompagnement pour organiser une visite",
 ];
+const EMAIL = /^[^\s@<>"']+@[^\s@<>"']+\.[^\s@<>"']+$/;
+
+let platformPromise = null;
+/** Réglages publics, lus une seule fois par chargement du site ; un échec n'est pas gardé (nouvel essai à l'affichage suivant). */
+const loadPlatform = () => (platformPromise ??= api("/platform-settings").catch(() => { platformPromise = null; return null; }));
+
+/** Numéro malien à 8 chiffres écrit par paires (+223 70 76 84 94) ; tout autre format est affiché tel que saisi. */
+const prettyPhone = (value) => {
+  const m = /^\+223(\d{2})(\d{2})(\d{2})(\d{2})$/.exec(value.replace(/[\s.-]/g, ""));
+  return m ? `+223 ${m[1]} ${m[2]} ${m[3]} ${m[4]}` : value;
+};
+
+/** Liste des coordonnées : se remplit dès que les réglages publics sont arrivés ; sans réponse, seule la localisation reste. */
+function contactInfos() {
+  const list = h("ul", { class: "cta-infos" });
+  const draw = (platform) => {
+    const phone = String(platform?.contactPhone ?? "").trim();
+    const email = String(platform?.contactEmail ?? "").trim();
+    const dial = phone.replace(/[^+\d]/g, "");
+    list.replaceChildren(...[
+      phone && dial ? h("li", null, icon("phone"), h("a", { href: `tel:${dial}` }, prettyPhone(phone))) : null,
+      email ? h("li", null, h("span", { class: "cta-glyph", "aria-hidden": "true" }, "✉"), EMAIL.test(email) ? h("a", { href: `mailto:${email}` }, email) : h("span", null, email)) : null,
+      h("li", null, icon("pin"), h("span", null, PLACE)),
+    ].filter(Boolean));
+  };
+  loadPlatform().then(draw);
+  return list;
+}
 
 /** Feuille de style du bloc, chargée une seule fois à la première apparition. */
 function loadCss() {
@@ -74,10 +104,7 @@ export function contactCta() {
         h("span", { class: "cta-kicker" }, "Parlons de votre projet"),
         h("h2", { id: "cta-contact-title" }, "Une question ?", h("br"), "Nous sommes à votre écoute."),
         h("p", null, `Contactez l'équipe ${brand()} pour une recherche immobilière, une demande de visite ou la publication d'une annonce.`),
-        h("ul", { class: "cta-infos" },
-          h("li", null, icon("phone"), h("a", { href: `tel:${CONTACT.phone.replace(/[^+\d]/g, "")}` }, CONTACT.phone)),
-          h("li", null, h("span", { class: "cta-glyph", "aria-hidden": "true" }, "✉"), h("a", { href: `mailto:${CONTACT.email}` }, CONTACT.email)),
-          h("li", null, icon("pin"), h("span", null, CONTACT.place)))),
+        contactInfos()),
       h("div", { class: "cta-card" },
         h("h3", null, "Envoyer un message"),
         h("p", { class: "cta-card-sub" }, "Remplissez ce formulaire pour préparer votre demande."),
