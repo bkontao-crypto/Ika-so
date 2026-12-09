@@ -388,3 +388,14 @@ Branche cible : `main`
 - Condition : Phase 0 uniquement. L'Ordonnance consolidée §25 impose la validation du diagnostic et de l'architecture cible avant toute intervention structurelle.
 - Expiration : à la fusion ou à la fermeture de la PR documentaire de TASK-034.
 - État : Phase 0 exécutée ; en attente de validation du propriétaire avant TASK-035.
+
+
+### OWNER-GUARDIAN-001 — intégration du skill de protection des objectifs IKA SÔ
+- Date : 2026-12-09.
+- Formulation du propriétaire : « envoie sur le depot », après validation du périmètre du skill IKA SÔ Owner Guardian v1.0.
+- Niveau : C, car l'intégration modifie une règle permanente AI_CONTROL.
+- Opérations autorisées : branche dédiée ; intégrer le skill dans `AI_CONTROL/02_RULES/ORDRE_PERMANENT_EXECUTION_ACCELEREE.md` ; actualiser le présent registre, `CURRENT_TASK.md` et `LIVE.md` ; ouvrir une Pull Request.
+- Exigences intégrées : écouter les exigences jusqu'au signal explicite de fin ; lire et consolider les documents existants avant toute création ; économiser les tokens ; interface Super Admin intuitive ; identité visuelle IKA SÔ unifiée ; responsive et lisibilité ; correspondance réelle interface/API/permissions ; documentation fonctionnelle précise ; vérification et preuve avant déclaration de conformité.
+- Exclusions : aucune fusion ; aucun déploiement ; aucun changement de code applicatif, API, base de données, migration, Render, Neon ou production.
+- Branche : `docs/owner-guardian-skill-2026-12-09`.
+- État : intégration documentaire proposée ; validation/merge du propriétaire requis.
