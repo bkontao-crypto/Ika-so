@@ -5,7 +5,7 @@
 - Niveau : A — conception et documentation uniquement.
 - Base : main, commit ff096a01d673b2aab4773f452115dbf9b1a4ddee.
 - Branche de livraison : docs/task-035-interfaces-unifiees-2026-12-09.
-- Statut : LIVRABLES DOCUMENTAIRES TERMINÉS ; PR #219 ouverte en brouillon ; CI push run #48355248978 en cours sur le HEAD final ; fusion réservée au propriétaire.
+- Statut : LIVRABLES DOCUMENTAIRES TERMINÉS ; PR #219 ouverte en brouillon ; CI GitHub Actions en cours sur la dernière révision ; suivre le dernier contrôle dans la PR #219 ; fusion réservée au propriétaire.
 - Rapport : AI_CONTROL/08_REPORTS/TASK-035_ARCHITECTURE_INTERFACES_UNIFIEES.md.
 
 ## 1. Objectif

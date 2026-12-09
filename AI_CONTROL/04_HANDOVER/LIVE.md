@@ -8,6 +8,6 @@
 - Livrables : rapport TASK-035 et fiche TASK-035 ; ARCHITECTURE_TECHNIQUE, TASK-034, backlog, CURRENT_TASK, APPROVALS et fiches d'activation synchronisés.
 - Règle : la file #/requests regroupe l'expérience, mais chaque action conserve le service métier et la permission serveur de son domaine. Les sources distinctes (alertes, MFA, catalogue, journaux) ne sont pas fusionnées.
 - Exclusions respectées : aucun code, API, SQL, migration, donnée, secret, Render, Neon ou production modifié ; aucune fusion ou déploiement.
-- Tests : aucun test applicatif exécuté ; CI GitHub Actions push run #48355248978 en cours sur le HEAD final au dernier contrôle.
+- Tests : aucun test applicatif exécuté ; CI GitHub Actions en cours sur la dernière révision ; suivre le dernier contrôle dans la PR #219.
 - Prochaine action : laisser terminer la CI PR #219, puis attendre l'examen du propriétaire avant le premier lot de développement.
 - Tâche ROADMAP-PHASE0 : partielle, suspendue, non clôturée ; reprendre séparément après TASK-035 si nécessaire.

@@ -11,5 +11,5 @@
 - Tests applicatifs : non exécutés ; aucun code n'a été modifié.
 - Tâche précédente : ROADMAP-PHASE0, partielle, suspendue sans être déclarée terminée ; sa reprise sera décidée après TASK-035.
 - PR : https://github.com/bkontao-crypto/Ika-so/pull/219.
-- CI : run #48354790618 en cours au dernier contrôle.
+- CI : contrôles GitHub Actions en cours sur la dernière révision ; suivre leur état dans la PR #219.
 - Prochaine action : attendre la CI et l'examen du propriétaire ; aucun développement avant autorisation distincte.
