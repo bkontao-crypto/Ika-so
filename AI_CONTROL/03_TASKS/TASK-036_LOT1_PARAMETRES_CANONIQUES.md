@@ -6,7 +6,7 @@
 - Autorisation exacte : « Je valide TASK-035 et j'autorise le Lot 1 de développement uniquement, dans les limites définies dans sa fiche. »
 - Base : main, commit `3faab63a6498f4059dbb956ade9a6a1b8cce95c9` (fusion documentaire TASK-035).
 - Branche dédiée : `feat/task-036-lot1-parametres-canoniques-2026-12-09`.
-- Statut : EN COURS — PR #220 ouverte en brouillon ; CI run #48379845945 en cours sur le HEAD 522c9ca33daf60447a21aa78bf298e5c18c88f2e.
+- Statut : EN COURS — PR #220 ouverte en brouillon ; CI à contrôler sur le dernier HEAD.
 - Niveau : développement applicatif réversible, sans migration ni modification de données.
 - PR : https://github.com/bkontao-crypto/Ika-so/pull/220 (ouverte en brouillon, non fusionnée).
 
@@ -53,7 +53,9 @@ Toute extension du périmètre exige une nouvelle décision du propriétaire.
 
 - `public/js/shared/homepage-defaults.js` (nouveau).
 - `public/js/pages/home-sections.js`.
+- `public/js/pages/home.js` (ancien repli conservé mais aligné).
 - `public/js/pages/mon-profil.js`.
+- `public/sw.js` (préchargement du module commun et empreinte).
 - `public/js/owner/v-customize.js`.
 - `public/js/owner/v-header.js`.
 - `public/js/owner/v-modules.js`.
@@ -62,7 +64,9 @@ Toute extension du périmètre exige une nouvelle décision du propriétaire.
 - `server/services/stats.js`.
 - `server/services/activations.js`.
 - `server/routes/index.js`.
-- Tests ciblés du Lot 1.
+- `test/entete-personnalisable.test.js`.
+- `test/centre-activations.test.js`.
+- `test/task-036-canonical-settings.test.js`.
 
 Les autres fichiers ne peuvent être modifiés que pour maintenir la fiche de tâche, le backlog et les relais de suivi.
 
@@ -81,7 +85,7 @@ Les autres fichiers ne peuvent être modifiés que pour maintenir la fiche de t�
 
 ## 6. État d'exécution
 
-Les modifications sont en cours sur la branche dédiée. Le premier échec CI concernait uniquement l'empreinte du service worker ; elle a été actualisée et le run #48379845945 est en cours. Aucun test n'est déclaré réussi avant lecture de la conclusion et des journaux. Aucun fonctionnement en production n'est revendiqué.
+Les modifications sont en cours sur la branche dédiée. L'empreinte du service worker est actualisée après les changements des fichiers préchargés. Les tests doivent être confirmés sur le dernier HEAD de la PR #220 ; aucun test n'est déclaré réussi avant lecture de la conclusion et des journaux. Aucun fonctionnement en production n'est revendiqué.
 
 ## 7. Suite
 
