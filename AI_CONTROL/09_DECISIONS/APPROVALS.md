@@ -417,5 +417,5 @@ Branche cible : `main`
 - Livrables autorisés : rapport TASK-035, fiche TASK-035, mise à jour de ARCHITECTURE_TECHNIQUE.md, de TASK-034, du backlog, de CURRENT_TASK, de LIVE, de ce registre et correction documentaire des liens d'instruction des activations.
 - Exclusions explicites : aucun code applicatif, aucun changement API, aucune migration ou modification SQL, aucune donnée, aucun secret, aucun accès ou changement Render/Neon/production, aucun appel fournisseur réel, aucune fusion et aucun déploiement.
 - Condition : le développement de chaque lot ultérieur exige une autorisation distincte du propriétaire ; la présente autorisation ne couvre que la conception et la documentation.
-- PR : #219 ouverte en brouillon sur `docs/task-035-interfaces-unifiees-2026-12-09` ; CI PR run #48355058214 et push run #48355033481 en cours au dernier contrôle.
+- PR : #219 ouverte en brouillon sur `docs/task-035-interfaces-unifiees-2026-12-09` ; CI push run #48355248978 en cours sur le HEAD final au dernier contrôle.
 - Expiration : à la fusion ou fermeture de la PR documentaire TASK-035.

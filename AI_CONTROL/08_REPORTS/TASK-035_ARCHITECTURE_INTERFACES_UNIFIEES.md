@@ -7,7 +7,7 @@
 - Décisions confirmées : ambition complète ; méthode progressive ; organisation des interfaces unifiée par domaine métier.
 - Nature : conception fonctionnelle et technique issue d'une lecture statique du code et des documents du dépôt.
 - Statut : architecture documentaire achevée ; aucune modification applicative, API, SQL, migration ou production.
-- Livraison : branche dédiée et PR documentaire en brouillon ; fusion réservée au propriétaire.
+- Livraison : branche dédiée ; PR #219 ouverte en brouillon ; fusion réservée au propriétaire.
 
 ## 1. Décision et objectif
 
@@ -167,7 +167,7 @@ Catégories à regrouper dans cette file :
 
 ### 4.5 Signalements et réclamations
 
-**Interface canonique cible :** #/complaints, avec filtres « Annonnes », « Personnes », « Commentaires » et statuts de dossier.
+**Interface canonique cible :** #/complaints, avec filtres « Annonces », « Personnes », « Commentaires » et statuts de dossier.
 
 - Les signalements de personnes et d'annonces ne doivent plus être présentés en double dans les écrans Confiance et Annonces.
 - Les réclamations avec affectation, commentaires internes/visibles, résolution et clôture conservent leur workflow.
