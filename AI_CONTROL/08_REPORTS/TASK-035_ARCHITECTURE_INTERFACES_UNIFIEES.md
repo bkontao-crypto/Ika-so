@@ -6,8 +6,8 @@
 - Base métier : rapport TASK-034 validé par le propriétaire le 09/12/2026 ; Ordonnances consolidées v1.0 ; Directive impériale et règles AI_CONTROL.
 - Décisions confirmées : ambition complète ; méthode progressive ; organisation des interfaces unifiée par domaine métier.
 - Nature : conception fonctionnelle et technique issue d'une lecture statique du code et des documents du dépôt.
-- Statut : architecture documentaire achevée ; aucune modification applicative, API, SQL, migration ou production.
-- Livraison : branche dédiée ; PR #219 ouverte en brouillon ; fusion réservée au propriétaire.
+- Statut : architecture documentaire achevée et validée par le propriétaire le 09/12/2026 ; PR #219 fusionnée dans main à 18:39:14 UTC (commit 3faab63a6498f4059dbb956ade9a6a1b8cce95c9).
+- Livraison : branche dédiée ; PR #219 fusionnée. Le développement du Lot 1 est autorisé séparément et suivi sous TASK-036 ; les lots 2 à 7 restent non autorisés.
 
 ## 1. Décision et objectif
 
@@ -389,7 +389,7 @@ La conformité responsive n'est pas validée par cette conception : elle devra �
 | 6 — Journaux et données partagées | Alias activité/audit, filtres, lectures communes et invalidation | Pas de fuite inter-comptes ; journaux de connexion distincts ; cache sûr. |
 | 7 — Recette globale | Responsive, accessibilité, tests, non-régression et contrôle fonctionnel | Tests verts sur HEAD final ; scénarios par rôle ; recette navigateur ; preuve de persistance. |
 
-Les lots 1 à 7 ne sont pas autorisés par la présente tâche. Ils exigent une autorisation de développement distincte, avec niveau déterminé selon leur contenu.
+Mise à jour du 09/12/2026 : le propriétaire a validé TASK-035 et autorisé explicitement le Lot 1 uniquement. Ce développement est suivi séparément dans TASK-036, sur une branche dédiée, sans migration ni déploiement. Les lots 2 à 7 restent non autorisés et exigent une décision distincte.
 
 ## 10. Matrice de tests d'acceptation à exécuter pendant le développement
 
