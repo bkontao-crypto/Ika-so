@@ -45,7 +45,7 @@ Exécuter exclusivement le Lot 1 défini dans TASK-035 : unifier les paramètres
 - Modifications de tarifs, règles commerciales, paiements, commissions ou activation commerciale.
 - Secrets, fournisseurs externes, appels réels, Render, Neon ou production.
 - Fusion dans `main`, déploiement, rollback ou changement de configuration d'hébergement.
-- Réactivation de `compte-unifie.js) ou création de routes orphelines.
+- Réactivation de `compte-unifie.js` ou création de routes orphelines.
 
 Toute extension du périmètre exige une nouvelle décision du propriétaire.
 
