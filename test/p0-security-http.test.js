@@ -595,9 +595,11 @@ test("HTTP : la file unifiée des signalements exige le module complaints et la 
   ];
   for (const [method, path] of reportActions) {
     const denied = await call(h.router, method, path, "adminModeration");
-    assert.equal(denied.error?.status ?? denied.status, 403, "L'action " + path + " exige le module complaints");
+    assert.equal(denied.error?.status ?? denied.status, 403, "L'action " + path + " exige le module complaints pour un ADMIN");
     const allowed = await call(h.router, method, path, "adminComplaints");
     assert.equal(allowed.status, 200, "L'action " + path + " doit être disponible depuis la file unifiée");
+    const moderator = await call(h.router, method, path, "moderator");
+    assert.equal(moderator.status, 200, "Le MODERATOR conserve ses droits via le module moderation");
   }
 });
 
