@@ -63,9 +63,11 @@ Toute extension du périmètre exige une nouvelle décision du propriétaire.
 - `server/services/site-header.js`.
 - `server/services/stats.js`.
 - `server/services/activations.js`.
+- `server/lib/capabilities.js`.
 - `server/routes/index.js`.
 - `test/entete-personnalisable.test.js`.
 - `test/centre-activations.test.js`.
+- `test/staff-routes-guard.test.js`.
 - `test/task-036-canonical-settings.test.js`.
 
 Les autres fichiers ne peuvent être modifiés que pour maintenir la fiche de tâche, le backlog et les relais de suivi.
