@@ -316,7 +316,11 @@ export function createSiteHeader({ db, accounts, onChanged = () => {} }) {
       await accounts.requirePermission(userId, "contenu.gerer");
       if (!input || typeof input !== "object" || Array.isArray(input)) throw badRequest("Configuration du logo invalide.");
       const url = String(input.logoUrl ?? "").trim().slice(0, 500);
-      if (url && !SAFE_LOGO.test(url)) throw badRequest("Logo invalide : indiquez un chemin du site ou une adresse HTTPS.");
+      const current = await logo(), pending = String(await setting("site_header_logo_pending")).trim();
+      const external = url.startsWith("https://") && SAFE_LOGO.test(url);
+      if (url && !(STATIC_LOGO.test(url) || (STORED_LOGO.test(url) && (url === current || url === pending)) || external)) {
+        throw badRequest("Logo invalide : importez une image, choisissez un fichier déjà enregistré ou indiquez une adresse HTTPS.");
+      }
       await put("platform_logo", url);
       await put("site_header_logo_pending", "");
       await accounts.audit(userId, "SITE_LOGO_PUBLISH", null, url.slice(0, 80) || "logo d'origine");
