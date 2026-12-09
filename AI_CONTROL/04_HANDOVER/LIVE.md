@@ -5,7 +5,7 @@
 - Branche active : `feat/task-036-lot1-parametres-canoniques-2026-12-09`.
 - Fiche de tâche : `AI_CONTROL/03_TASKS/TASK-036_LOT1_PARAMETRES_CANONIQUES.md`.
 - Périmètre autorisé : éditeur canonique du logo ; consentement analytique unique dans /profil ; liens Paiement en ligne et Badge Étoile ; valeurs par défaut communes de l'accueil ; distinction nom de marque / titre SEO.
-- Réalisé sur la branche : module commun `public/js/shared/homepage-defaults.js) ; service unique de publication du logo via `site-header` ; route historique du logo redirigée vers ce service ; retrait du second writer `stats.saveLogo` ; éditeur Logo séparé de l'éditeur En-tête ; correction des liens d'activation ; libellés plus explicites ; tests ciblés ajoutés.
+- Réalisé sur la branche : module commun `public/js/shared/homepage-defaults.js` ; service unique de publication du logo via `site-header` ; route historique du logo redirigée vers ce service ; retrait du second writer `stats.saveLogo` ; éditeur Logo séparé de l'éditeur En-tête ; correction des liens d'activation ; libellés plus explicites ; tests ciblés ajoutés.
 - Préservation : le texte public existant « Trouvez le lieu où commence votre histoire. » est conservé comme valeur de repli commune ; les valeurs déjà enregistrées ne sont pas réécrites.
 - Contrôles à faire : revue des diffs ; tests unitaires et suite CI ; vérifier les routes et permissions côté serveur.
 - Exclusions toujours actives : lots 2 à 7 ; SQL/migrations/données ; secrets ; Render/Neon/production ; fournisseurs réels ; fusion et déploiement.
