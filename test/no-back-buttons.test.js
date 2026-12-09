@@ -1,7 +1,8 @@
 // Décision du propriétaire (16/11) : plus de bouton « Retour » à l'écran sur le site public ; la navigation arrière se fait
 // avec le retour du téléphone / du navigateur. Seules restent les sorties d'écrans qui n'ont pas d'historique ou ne changent
 // pas d'adresse (page d'erreur, facture ouverte dans la page « Paiements », lien d'e-mail de réinitialisation).
-// Hors périmètre : la console d'administration (admin.js) et le centre de contrôle (owner/), interfaces séparées.
+// Hors périmètre : la console d'administration (admin.js) et le centre de contrôle (owner/), interfaces séparées,
+// et les dictionnaires de traduction (i18n/dictionaries/) : simples tables de textes, pas des écrans.
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readdirSync, readFileSync, statSync } from "node:fs";
@@ -9,7 +10,7 @@ import { join, relative } from "node:path";
 
 const pub = new URL("../public/", import.meta.url).pathname;
 const walk = (d) => readdirSync(d).flatMap((f) => { const p = join(d, f); return statSync(p).isDirectory() ? walk(p) : [p]; });
-const files = walk(join(pub, "js")).map((p) => relative(join(pub, "js"), p)).filter((f) => f.endsWith(".js") && f !== "admin.js" && !f.startsWith("owner/") && !f.startsWith("vendor/"));
+const files = walk(join(pub, "js")).map((p) => relative(join(pub, "js"), p)).filter((f) => f.endsWith(".js") && f !== "admin.js" && !f.startsWith("owner/") && !f.startsWith("vendor/") && !f.startsWith("i18n/dictionaries/"));
 
 // [fichier, extrait de la ligne autorisée, raison]
 const AUTORISES = [

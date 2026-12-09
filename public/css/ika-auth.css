@@ -255,7 +255,7 @@ body:has(.ika-auth-page) { background: #f4f7f5; }
 @media (min-width: 1024px) {
   .ika-auth-topbar { padding-inline: max(32px, calc((100% - 1280px) / 2 + 32px)); }
   .ika-auth-layout { grid-template-columns: 1fr 1fr; gap: 48px; padding: 44px 32px; }
-  .ika-auth-hero { display: flex; }
+  .ika-auth-hero { display: flex; align-self: start; }
   .ika-auth-mobile-brand { display: none; }
 }
 @media (min-width: 1280px) { .ika-auth-hero h1 { font-size: 42px; } }
