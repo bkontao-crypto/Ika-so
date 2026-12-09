@@ -94,7 +94,7 @@ test("le refus du consentement analytique anonymise les événements historiques
 
 test("les vues et routes du Lot 1 n'exposent qu'un éditeur canonique", async () => {
   const read = async (path) => readFile(new URL(path, import.meta.url), "utf8");
-  const [customize, header, modules, routes, activations, profile, home, ownerModules, legacyHome, serviceWorker] = await Promise.all([
+  const [customize, header, modules, routes, activations, profile, home, ownerModules, legacyHome, serviceWorker, capabilities] = await Promise.all([
     read("../public/js/owner/v-customize.js"),
     read("../public/js/owner/v-header.js"),
     read("../public/js/owner/v-modules.js"),
@@ -105,6 +105,7 @@ test("les vues et routes du Lot 1 n'exposent qu'un éditeur canonique", async ()
     read("../public/js/owner/v-modules.js"),
     read("../public/js/pages/home.js"),
     read("../public/sw.js"),
+    read("../server/lib/capabilities.js"),
   ]);
   assert.doesNotMatch(customize, /api\("\/staff\/owner\/logo"\)/);
   assert.doesNotMatch(header, /\/staff\/site-header\/logo/);
@@ -114,6 +115,8 @@ test("les vues et routes du Lot 1 n'exposent qu'un éditeur canonique", async ()
   assert.doesNotMatch(routes, /stats\.saveLogo/);
   assert.match(activations, /key: "onlinePayment"[^\n]*screen: "#\/payment-settings"/);
   assert.match(activations, /key: "starBadge"[^\n]*screen: "#\/star-settings"/);
+  assert.match(capabilities, /id: "onlinePayment"[\s\S]{0,300}command: "#\/payment-settings",[\s\S]{0,80}screen: "#\/payment-settings"/);
+  assert.match(capabilities, /id: "starBadge"[\s\S]{0,250}command: "#\/star-settings",[\s\S]{0,80}screen: "#\/star-settings"/);
   assert.doesNotMatch(activations, /key: "onlinePayment"[^\n]*screen: "#\/payments"/);
   assert.doesNotMatch(activations, /key: "starBadge"[^\n]*screen: "#\/trust"/);
   assert.equal((profile.match(/method: "PUT", body: \{ accepted: consent\.accepted !== true \}/g) ?? []).length, 1);
