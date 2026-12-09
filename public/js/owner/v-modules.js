@@ -432,7 +432,7 @@ export const requestsView = (ctx) => {
             h("b", null, item.title),
             h("p", { class: "muted small" }, item.detail || "Aucun détail complémentaire."),
             h("p", { class: "muted small" }, `Reçue ${ago(item.createdAt)} · ${dateTime(item.createdAt)}${item.dueAt ? ` · échéance ${dateTime(item.dueAt)}` : ""}`)),
-          h("button", { class: "btn primary sm", type: "button", onClick: () => openRequest(item, d, () => { closeDrawer(); reload(); }) }, "Ouvrir le dossier")));
+          h("button", { class: "btn primary sm", type: "button", onClick: () => openRequest(item, d, ctx, () => { closeDrawer(); reload(); }) }, "Ouvrir le dossier")));
         const pager = h("div", { class: "row request-pager" },
           h("span", { class: "muted small" }, `${pageData.from}–${pageData.to} sur ${pageData.total} dossier(s) · page ${pageData.page}/${pageData.pages}`),
           h("button", { class: "btn sm", type: "button", disabled: pageData.page <= 1, onClick: () => { currentPage--; renderRows(); } }, "Précédent"),
@@ -456,7 +456,7 @@ export const requestsView = (ctx) => {
     },
   });
 };
-async function openRequest(item, data, refresh) {
+async function openRequest(item, data, ctx, refresh) {
   const r = item.raw;
   const enc = encodeURIComponent;
   if (item.key === "advertisers") {
@@ -481,7 +481,7 @@ async function openRequest(item, data, refresh) {
       h("p", { class: "note" }, `${r.transactionType || "—"} · ${r.category || "—"} · ${r.neighborhood || "—"}`),
       h("dl", { class: "kv" }, h("dt", null, "Propriétaire"), h("dd", null, r.ownerName || "—"), h("dt", null, "Prix"), h("dd", null, fcfa(r.price)), h("dt", null, "Surface"), h("dd", null, r.surface ? `${r.surface} m²` : "—"), h("dt", null, "Chambres"), h("dd", null, r.bedrooms ?? "—"), h("dt", null, "Téléphone vérifié"), h("dd", null, r.phoneVerified ? "Oui" : "Non"), h("dt", null, "Document déclaré"), h("dd", null, r.declaredDocument || "Non précisé"), h("dt", null, "Déposée"), h("dd", null, dateTime(r.createdAt ?? r.created_at))),
       h("p", null, r.description || "Aucune description."),
-      h("div", { class: "row" }, tracer(ctx0 ?? {}, "listing", r.id), h("a", { class: "btn sm", href: `/#/annonce/${enc(r.id)}`, target: "_blank", rel: "noopener" }, ico("external"), "Voir l'annonce publique")),
+      h("div", { class: "row" }, tracer(ctx, "listing", r.id), h("a", { class: "btn sm", href: `/#/annonce/${enc(r.id)}`, target: "_blank", rel: "noopener" }, ico("external"), "Voir l'annonce publique")),
       h("div", { class: "row" },
         h("button", { class: "btn primary sm", type: "button", onClick: () => act(() => api(`/staff/listings/${enc(r.id)}/decision`, { method: "POST", body: { action: "APPROVE" } }), "Annonce publiée.", refresh) }, ico("check"), "Approuver"),
         h("button", { class: "btn sm", type: "button", onClick: async () => { const v = await formDialog("Refuser l'annonce", [{ name: "reason", label: "Motif du refus (obligatoire)", type: "textarea", required: true, max: 500 }], { submit: "Refuser" }); if (v) act(() => api(`/staff/listings/${enc(r.id)}/decision`, { method: "POST", body: { action: "REJECT", reason: v.reason } }), "Annonce refusée.", refresh); } }, "Refuser")));
