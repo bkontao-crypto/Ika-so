@@ -1639,7 +1639,7 @@ router.get("/staff/owner/places", async (req, res) => { res.setHeader("Cache-Con
     const out = await trust.revokeBadge(staffId, { listingId, userId, reason });
     res.json(out);
   });
-  router.post("/staff/alerts/:id/close", async (req, res) => res.json(await trust.closeAlert(await requireOwnerGate(req, "moderation"), id(req))));
+  router.post("/staff/alerts/:id/close", async (req, res) => res.json(await trust.closeAlert(await requireTrustAccess(req), id(req))));
   router.post("/staff/profiles/:id/images", async (req, res) => res.json(await advertiserProfiles.setImagesHidden(await requireOwnerGate(req, "moderation"), id(req), req.body?.hidden !== false, clean(req.body?.reason, 300))));
   router.post("/staff/user-reports/:id/dismiss", async (req, res) => res.json(await engagement.dismissUserReports(await requireOwnerModule(req, "complaints"), id(req))));
   router.post("/staff/comments/:id/dismiss-reports", async (req, res) => res.json(await trust.dismissCommentReports(await requireOwnerModule(req, "complaints"), id(req))));
