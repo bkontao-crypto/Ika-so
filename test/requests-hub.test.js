@@ -39,3 +39,14 @@ test("notification de l'équipe : seuls les habilités reçoivent, un échec ne 
   const bad = createRequestsHub({ db: { query: async () => { throw new Error("boom"); } }, ownerDelegations: {}, notify: async () => {} });
   await bad.notifyStaff({ kind: "X", title: "t" });
 });
+
+test("hub : un modérateur ne voit pas les dossiers agences ni Premium", async () => {
+  const hub = createRequestsHub({
+    db: db(),
+    ownerDelegations: { gate: async (_userId, module) => module === "moderation" },
+    notify: null,
+  });
+  const r = await hub.summary("mod");
+  assert.deepEqual(r.sections.map((s) => s.key), ["listings", "featured"]);
+  assert.equal(r.sections.some((s) => s.key === "advertisers" || s.key === "premium"), false);
+});
