@@ -456,4 +456,5 @@ Branche cible : `main`
 - Conditions de sécurité : la file Owner exige le module `complaints` et la permission de service `moderation.review` ; les actions de signalement préservent les MODERATOR via `moderation` et les ADMIN via la délégation `complaints` ; les alertes de confiance restent derrière `requireTrustAccess` et la permission de service ; les lectures privées portent `Cache-Control: no-store` ; chaque action continue d'appeler son service métier et son audit.
 - Branche : `feat/task-038-lot3-signalements-reclamations-2026-12-09`.
 - Expiration : à la fusion ou à la fermeture de la PR TASK-038 ; toute migration, opération de production ou fusion nécessite une autorisation distincte.
-- État au lancement : code et tests poussés sur la branche ; contrôle CI à suivre ; aucune fusion ni mise en production autorisée.
+- PR : #222 ouverte en brouillon sur `feat/task-038-lot3-signalements-reclamations-2026-12-09` ; https://github.com/bkontao-crypto/Ika-so/pull/222.
+- État : CI push #48431772811 et CI PR #48431898986 en cours sur le HEAD `e7e20286926428979afa6adb522e67240fba5631` ; premier échec de la matrice de gardes corrigé ; aucune fusion ni mise en production autorisée.
