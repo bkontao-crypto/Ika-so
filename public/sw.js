@@ -3,7 +3,7 @@
 //  - annonces publiques (lecture) : réseau d'abord, dernière version connue si la connexion tombe ;
 //  - tout le reste de /api (compte, messages, contact, administration) : jamais gardé, jamais servi hors ligne.
 feat/transactions-design
-const VERSION = "ika-so-df49a8f261";
+const VERSION = "ika-so-a31e754b67";
 const VERSION = "ika-so-808fce9ada";
 main
 const SHELL = [
