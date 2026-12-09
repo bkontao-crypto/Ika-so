@@ -39,13 +39,13 @@ export const customizeView = (ctx, initial = "identity") => {
   return page(ctx, {
     eyebrow: "SYSTÈME", title: "Personnalisation du site", desc: "Tout ce qui décrit le site public, au même endroit. Chaque section s’enregistre séparément.",
     load: async () => {
-      const [settings, sec, home, seo, logo, legal, main, consent, header, layout, footer, forms] = await Promise.all([
+      const [settings, sec, home, seo, legal, main, consent, header, layout, footer, forms] = await Promise.all([
         api("/staff/owner/settings"), api("/staff/owner/security-log"), api("/homepage-settings"),
-        api("/staff/owner/seo"), api("/staff/owner/logo"), api("/staff/owner/legal"),
+        api("/staff/owner/seo"), api("/staff/owner/legal"),
         api("/staff/superadmin-settings/main").then((r) => r.value ?? null).catch(() => null),
         api("/staff/superadmin-settings/consent_services").then((r) => r.value ?? null).catch(() => null),
         api("/staff/site-header"), api("/staff/home-layout"), api("/staff/site-footer"), api("/staff/home-forms").catch(() => ({ items: [], newCount: 0 }))]);
-      return { settings, sec, home, seo, logo, legal, main, consent, header, layout: { ...layout, forms }, footer };
+      return { settings, sec, home, seo, legal, main, consent, header, layout: { ...layout, forms }, footer };
     },
     // Barre d'actions : indicateur de modifications, voir le site, enregistrer la section affichée. Créée avant build().
     actions: () => {
@@ -55,12 +55,12 @@ export const customizeView = (ctx, initial = "identity") => {
       ui = { badge, badgeText, save };
       return h("div", { class: "cz-actions" }, badge, h("a", { class: "btn", href: "/", target: "_blank", rel: "noopener" }, ico("external"), "Voir le site"), save);
     },
-    build({ settings, sec, home, seo, logo, legal, main, consent, header, layout, footer }, reload) {
+    build({ settings, sec, home, seo, legal, main, consent, header, layout, footer }, reload) {
       dirty.clear();
       window.removeEventListener("beforeunload", warn);
       ctx.onLeave(() => window.removeEventListener("beforeunload", warn));
       const identitySec = settingsSection({ s: settings, sec }, reload);
-      const seoParts = seoSection({ seo, logo, legal }, reload);
+      const seoParts = seoSection({ seo, header, legal }, reload);
       const parts = {
         identity: identitySec[0], appearance: appearanceSection({ main }, reload), services: consentServicesSection({ consent }, reload),
         homepage: homepageSection(home, reload), header: headerSection(header, reload), layout: layoutSection(layout, reload),
