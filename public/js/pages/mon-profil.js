@@ -378,10 +378,10 @@ export async function profilePage() {
           `Acceptées le ${fmtDateTime(consent.terms.acceptedAt)} (version ${consent.terms.version ?? "—"}).`) : null,
         setting("Cookies et services externes", "Préférences, statistiques, cartes et services externes, marketing : autorisés par défaut à l'inscription. Vous pouvez retirer chaque choix à tout moment.",
           h("button", { class: "mp-btn sm", type: "button", onClick: openConsentPanel }, "Gérer mes choix")),
-        consent ? setting("Collecte de mes données", consent.decidedAt
+        consent ? setting("Consentement analytique", consent.decidedAt
           ? `${consent.accepted === true ? "Acceptée" : "Désactivée"} le ${fmtDateTime(consent.decidedAt)} (texte ${consent.decidedTextVersion ?? "—"}). Vous pouvez la modifier ici à tout moment.`
           : "Aucun choix enregistré. Vous pouvez l'activer ici.",
-          toggle(consent.accepted === true, "Collecte de mes données", () => run(() => api("/me/analytics-consent", { method: "PUT", body: { accepted: consent.accepted !== true } }), "Préférence enregistrée."))) : null)),
+          toggle(consent.accepted === true, "Autoriser l’association de mes actions à mon compte pour les statistiques", () => run(() => api("/me/analytics-consent", { method: "PUT", body: { accepted: consent.accepted !== true } }), "Préférence enregistrée."))) : null)),
     h("div", { class: "mp-col" },
       h("div", { class: "mp-card" },
         h("div", { class: "mp-group" }, h("h4", null, "Vérification"),
