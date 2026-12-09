@@ -419,3 +419,17 @@ Branche cible : `main`
 - Condition : le développement de chaque lot ultérieur exige une autorisation distincte du propriétaire ; la présente autorisation ne couvre que la conception et la documentation.
 - PR : #219 ouverte en brouillon sur `docs/task-035-interfaces-unifiees-2026-12-09` ; CI GitHub Actions en cours sur la dernière révision ; suivre le dernier contrôle dans la PR #219.
 - Expiration : à la fusion ou fermeture de la PR documentaire TASK-035.
+
+
+### TASK-036 — développement du Lot 1 : paramètres canoniques
+- Date : 09/12/2026.
+- Formulation exacte du propriétaire : « Je valide TASK-035 et j'autorise le Lot 1 de développement uniquement, dans les limites définies dans sa fiche. »
+- Référence : TASK-035 validée ; PR #219 fusionnée dans main à 18:39:14 UTC, commit `3faab63a6498f4059dbb956ade9a6a1b8cce95c9`.
+- Niveau : développement applicatif ciblé et réversible, sans migration ni modification de données.
+- Opérations autorisées : branche dédiée issue de main ; modifications de code et tests strictement limités à la fiche `AI_CONTROL/03_TASKS/TASK-036_LOT1_PARAMETRES_CANONIQUES.md) ; documentation de suivi ; ouverture d'une PR en brouillon ; lecture de la CI.
+- Périmètre : éditeur canonique du logo ; consentement analytique unique dans /profil ; renvois des activations Paiement en ligne et Badge Étoile ; valeurs par défaut communes de l'accueil ; libellés distincts nom de marque / titre SEO.
+- Exclusions explicites : lots 2 à 7 de TASK-035 ; toute refonte hors périmètre ; SQL, migrations, schéma, données, secrets, Render, Neon, production, fournisseurs réels, fusion, déploiement et rollback.
+- Condition : aucune modification de `main` directement ; aucune fusion de la PR TASK-036 sans nouvel accord explicite ; aucune modification d'environnement ou donnée réelle.
+- Branche : `feat/task-036-lot1-parametres-canoniques-2026-12-09`.
+- PR : non ouverte au moment de l'inscription.
+- Expiration : à la clôture de la PR TASK-036 ; l'autorisation ne couvre aucun autre lot.
