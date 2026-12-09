@@ -1,15 +1,16 @@
-# Tâche en cours — TASK-035 / architecture détaillée des interfaces unifiées
+# Tâche en cours — TASK-036 / Lot 1 : paramètres canoniques
 
 - Date : 09/12/2026.
-- Statut : **LIVRABLES DOCUMENTAIRES TERMINÉS — PR #219 en brouillon ; CI en cours**.
-- Base : main, commit ff096a01d673b2aab4773f452115dbf9b1a4ddee.
-- Branche : docs/task-035-interfaces-unifiees-2026-12-09.
-- Autorisation : propriétaire, 09/12/2026 ; niveau A, conception et documentation uniquement.
-- Objectif : définir les interfaces canoniques, la navigation cible, les contrats API, les permissions, les sources de données et le phasage de consolidation.
-- Livrables : AI_CONTROL/08_REPORTS/TASK-035_ARCHITECTURE_INTERFACES_UNIFIEES.md ; AI_CONTROL/03_TASKS/TASK-035_ARCHITECTURE_INTERFACES_UNIFIEES.md ; ARCHITECTURE_TECHNIQUE.md ; mise à jour TASK-034, backlog, LIVE, APPROVALS et fiche d'instruction des activations.
-- Exclusions : code applicatif, API, SQL, migrations, données, secrets, Render, Neon, production, fusion et déploiement.
-- Tests applicatifs : non exécutés ; aucun code n'a été modifié.
-- Tâche précédente : ROADMAP-PHASE0, partielle, suspendue sans être déclarée terminée ; sa reprise sera décidée après TASK-035.
-- PR : https://github.com/bkontao-crypto/Ika-so/pull/219.
-- CI : contrôles GitHub Actions en cours sur la dernière révision ; suivre leur état dans la PR #219.
-- Prochaine action : attendre la CI et l'examen du propriétaire ; aucun développement avant autorisation distincte.
+- Statut : **EN COURS — développement ciblé sur branche dédiée ; tests/CI à exécuter**.
+- Référence : TASK-035 validée par le propriétaire ; Lot 1 autorisé explicitement le 09/12/2026.
+- Base : main, commit `3faab63a6498f4059dbb956ade9a6a1b8cce95c9`.
+- Branche : `feat/task-036-lot1-parametres-canoniques-2026-12-09`.
+- Fiche : `AI_CONTROL/03_TASKS/TASK-036_LOT1_PARAMETRES_CANONIQUES.md`.
+- Périmètre : éditeur canonique du logo ; consentement analytique unique dans /profil ; renvois Paiement en ligne et Badge Étoile ; source commune des valeurs par défaut de l'accueil ; distinction nom de marque / titre SEO.
+- Modifications réalisées à ce stade : module partagé `public/js/shared/homepage-defaults.js) ; consolidation du service et des routes de logo ; suppression de l'écriture concurrente stats.saveLogo ; correction des liens d'activation ; libellés profil/identité/SEO ; tests ciblés ajoutés.
+- Exclusions : lots 2 à 7 ; SQL/migrations/données ; secrets ; Render/Neon/production ; fournisseurs ; fusion et déploiement.
+- Tests : non exécutés depuis cette session à ce stade ; CI à lire sur la PR après ouverture.
+- PR : à créer après contrôle du diff et mise à jour de la fiche.
+- Prochaine action : terminer la revue statique, vérifier les tests et ouvrir une PR sans fusion.
+- Tâche précédente : TASK-035, documentation validée et PR #219 fusionnée dans main le 09/12/2026 à 18:39:14 UTC (commit `3faab63a6498f4059dbb956ade9a6a1b8cce95c9`).
+- ROADMAP-PHASE0 : toujours partielle et suspendue ; non clôturée par TASK-035 ou TASK-036.
