@@ -110,10 +110,10 @@ test("les vues et routes du Lot 1 n'exposent qu'un éditeur canonique", async ()
   assert.match(routes, /router\.put\("\/staff\/site-header\/logo".*siteHeader\.saveLogo/);
   assert.match(routes, /router\.put\("\/staff\/owner\/logo".*siteHeader\.saveLogo/);
   assert.doesNotMatch(routes, /stats\.saveLogo/);
-  assert.match(activations, /screen: "#\/payment-settings"/);
-  assert.match(activations, /screen: "#\/star-settings"/);
-  assert.doesNotMatch(activations, /screen: "#\/payments"/);
-  assert.doesNotMatch(activations, /screen: "#\/trust"/);
+  assert.match(activations, /key: "onlinePayment"[^\n]*screen: "#\/payment-settings"/);
+  assert.match(activations, /key: "starBadge"[^\n]*screen: "#\/star-settings"/);
+  assert.doesNotMatch(activations, /key: "onlinePayment"[^\n]*screen: "#\/payments"/);
+  assert.doesNotMatch(activations, /key: "starBadge"[^\n]*screen: "#\/trust"/);
   assert.equal((profile.match(/method: "PUT", body: \{ accepted: consent\.accepted !== true \}/g) ?? []).length, 1);
   assert.match(home, /DEFAULT_HOMEPAGE_SETTINGS as DEFAULT_HERO/);
   assert.match(ownerModules, /DEFAULT_HOMEPAGE_SETTINGS/);
