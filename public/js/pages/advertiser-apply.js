@@ -54,18 +54,18 @@ export async function advertiserApplyPage() {
     ["doc_identity", "PIECE_IDENTITE", "Pièce d'identité"],
     ["doc_other", "AUTRE", type === "AGENCE" ? "Autre justificatif" : "Registre de commerce / justificatif"],
   ];
+  const PROMPT = "Glisser-déposer ou parcourir votre fichier";
   // Zone de dépôt : le nom du fichier choisi remplace l'invite ; le champ reste un <input type="file"> du même nom (lu à l'envoi).
-  const fileField = (name, text, optional = true) => {
-    const main = h("span", { class: "af-upload-main" }, "Cliquer pour joindre un fichier");
+  const fileField = (name, text, hint, glyph = "upload") => {
+    const main = h("span", { class: "af-upload-main" }, PROMPT);
     return h("div", { class: "af-field" },
-      h("span", { class: "af-label" }, text, optional ? h("span", { class: "af-opt" }, "(facultatif)") : null),
+      h("span", { class: "af-label" }, text, h("span", { class: "af-hint" }, hint)),
       h("label", { class: "af-upload" },
-        h("input", { name, type: "file", accept: "image/*,application/pdf", "aria-label": text, onChange: (e) => { main.textContent = e.target.files?.[0]?.name || "Cliquer pour joindre un fichier"; } }),
-        h("span", { class: "af-upload-info" }, main, h("span", { class: "af-upload-sub" }, "Photo ou PDF • 700 Ko au plus")),
-        h("span", { class: "af-upload-tag" }, "Parcourir")));
+        h("input", { name, type: "file", accept: "image/*,application/pdf", "aria-label": text, onChange: (e) => { main.textContent = e.target.files?.[0]?.name || PROMPT; } }),
+        icon(glyph), main, h("span", { class: "af-upload-tag" }, icon("plus"), "Joindre")));
   };
-  const textField = (label, name, attrs = {}, full = false) => h("div", { class: `af-field${full ? " af-full" : ""}` },
-    h("label", { class: "af-label", for: `af-${name}` }, label),
+  const textField = (label, glyph, name, attrs = {}, full = false) => h("div", { class: `af-field${full ? " af-full" : ""}` },
+    h("label", { class: "af-label", for: `af-${name}` }, icon(glyph), label),
     h("input", { class: "af-input", id: `af-${name}`, name, ...attrs }));
 
   const form = h("form", { class: "af-card", onSubmit: async (e) => {
@@ -100,24 +100,27 @@ export async function advertiserApplyPage() {
     } catch (error) { fail(error); }
   } },
     h("div", { class: "af-card-head" },
-      h("h2", null, type === "AGENCE" ? "Demande pour une agence immobilière" : "Devenir annonceur particulier (gratuit)"),
-      h("p", null, "Renseignez vos informations ci-dessous pour publier vos biens sur le site.")),
-    h("div", { class: "af-grid" },
-      textField("Nom complet", "fullName", { required: true, type: "text", placeholder: "Ex. Mamadou Traoré" }, true),
-      textField("Téléphone", "phone", { required: true, type: "tel", placeholder: "+223 70 00 00 00" }),
-      textField("Ville / commune", "city", { type: "text", placeholder: "Ex. Bamako, Commune IV" }),
-      type === "AGENCE" ? textField("Nom de l'agence", "agencyName", { required: true, type: "text" }, true) : null,
-      h("div", { class: "af-field af-full" },
-        h("label", { class: "af-label", for: "af-description" }, "Description de votre activité"),
-        h("textarea", { class: "af-input", id: "af-description", name: "description", rows: 4, placeholder: "Présentez brièvement les types de biens que vous proposez (terrains, maisons, locations...)" })),
-      type === "AGENCE" ? h("div", { class: "af-full" }, fileField("rccm", "Registre de commerce (RCCM) — nécessaire pour valider l’agence", false)) : null,
-      ...optionalDocs.map(([name, , text]) => fileField(name, text))),
-    h("p", { class: "af-note" }, type === "AGENCE"
-      ? "Le RCCM est nécessaire pour valider le compte Agence. Après son acceptation par un administrateur habilité, la demande d’agence pourra être approuvée. Les fonctionnalités professionnelles restent indisponibles jusque-là."
-      : "Aucune pièce n'est obligatoire : vous pouvez en joindre pour accélérer la vérification de votre profil. L'équipe peut en demander d'autres si nécessaire."),
-    h("div", { class: "af-footer" },
-      h("button", { class: "af-submit", type: "submit" }, icon("check"), "Envoyer la demande"),
-      h("span", { class: "af-reassure" }, "Examen rapide par l'équipe")));
+      h("div", { class: "af-card-title" },
+        h("h2", null, type === "AGENCE" ? "Demande pour une agence immobilière" : "Devenir annonceur particulier (gratuit)"),
+        h("span", { class: "af-badge" }, type === "AGENCE" ? "Compte Agence" : "Particulier • Gratuit")),
+      h("span", { class: "af-official" }, icon("info"), "Formulaire officiel")),
+    h("div", { class: "af-body" },
+      h("div", { class: "af-grid" },
+        textField(type === "AGENCE" ? "Nom complet du demandeur" : "Nom complet", "user", "fullName", { required: true, type: "text", placeholder: "Ex. Mamadou Traoré" }),
+        textField("Téléphone", "phone", "phone", { required: true, type: "tel", placeholder: "+223 70 00 00 00" }),
+        textField("Ville / commune", "pin", "city", { type: "text", placeholder: "Ex. Bamako, Commune IV" }, type !== "AGENCE"),
+        type === "AGENCE" ? textField("Nom de l'agence", "building", "agencyName", { required: true, type: "text", placeholder: "Ex. Agence Immobilière du Mali" }) : null,
+        h("div", { class: "af-field af-full" },
+          h("label", { class: "af-label", for: "af-description" }, icon("file"), type === "AGENCE" ? "Description de l'activité de l'agence" : "Description de votre activité"),
+          h("textarea", { class: "af-input", id: "af-description", name: "description", rows: 4, placeholder: type === "AGENCE" ? "Présentez brièvement les activités, spécialités et types de biens gérés par votre agence…" : "Présentez brièvement les types de biens que vous proposez (terrains, maisons, locations...)" })),
+        type === "AGENCE" ? h("div", { class: "af-full" }, fileField("rccm", "Registre de commerce (RCCM)", "Requis pour validation de l'agence • Photo ou PDF, 700 Ko max", "file")) : null,
+        ...optionalDocs.map(([name, , text]) => fileField(name, text, "facultatif • Photo ou PDF, 700 Ko max"))),
+      h("p", { class: "af-note" }, icon("info"), type === "AGENCE"
+        ? "Le RCCM est nécessaire pour valider le compte Agence. Après son acceptation par un administrateur habilité, la demande d’agence pourra être approuvée. Les fonctionnalités professionnelles restent indisponibles jusque-là."
+        : "Aucune pièce n'est obligatoire : vous pouvez en joindre pour accélérer la vérification de votre profil. L'équipe peut en demander d'autres si nécessaire."),
+      h("div", { class: "af-footer" },
+        h("button", { class: "af-submit", type: "submit" }, icon("check"), "Envoyer la demande"),
+        h("span", { class: "af-reassure" }, icon("check"), "Examen rapide par l'équipe"))));
 
   // Pièces conservées après décision : une année, renouvelable par le titulaire.
   const kept = mine.filter((a) => (a.documents_count ?? 0) > 0 && a.documents_expire_at && ["APPROVED", "REJECTED"].includes(a.status));
@@ -128,8 +131,7 @@ export async function advertiserApplyPage() {
     } }, "Conserver une année de plus"));
 
   mount(app,
-    h("div", { class: "af-head" }, h("p", { class: "rx-kicker" }, "Espace annonceur"),
-      h("div", { class: "af-title" }, h("h1", { class: "title" }, "Devenir annonceur"), h("span", { class: "af-badge" }, type === "AGENCE" ? "Agence • RCCM requis" : "Particulier • Gratuit"))),
+    h("div", { class: "af-head" }, h("p", { class: "rx-kicker" }, "Espace professionnel"), h("h1", { class: "title" }, "Devenir annonceur")),
     pending ? openRequest(pending) : verifiedAgency
       ? h("div", { class: "card pad stack" }, h("p", { class: "notice" }, "Agence vérifiée : votre demande est approuvée et le RCCM a été accepté par un administrateur habilité."))
       : form,
