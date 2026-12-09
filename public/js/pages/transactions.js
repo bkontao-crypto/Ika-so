@@ -10,6 +10,9 @@ const STATUS = {
   DISPUTED: ["Contestée", "danger"], CANCELLED: ["Annulée", "neutral"],
 };
 const KIND = { CONTRACT: "Contrat", RECEIPT: "Reçu", IDENTITY: "Identité", OTHER: "Autre" };
+// Dossier « clôturé » = validé ou annulé ; tous les autres statuts sont « en cours » (y compris contesté).
+const CLOSED = ["VALIDATED", "CANCELLED"];
+const FILTERS = [["all", "Tous"], ["open", "En cours"], ["closed", "Clôturés"]];
 const money = (n, currency = "XOF") => `${new Intl.NumberFormat("fr-FR").format(Number(n) || 0)} ${currency}`;
 const dateTime = (v) => v ? new Date(v).toLocaleString("fr-FR", { dateStyle: "medium", timeStyle: "short" }) : "Non renseignée";
 const statusBadge = (value) => { const [label, tone] = STATUS[value] ?? [value || "Inconnu", "neutral"]; return h("span", { class: `tx-badge ${tone}` }, label); };
@@ -25,8 +28,16 @@ export async function transactionsPage() {
     h("p", null, "Pour une agence, cet écran ne montre que les dossiers auxquels le compte connecté participe directement. L'accès global aux dossiers des agents n'est pas ouvert sans rattachement d'équipe et permission dédiés."));
   const list = h("div", { class: "tx-list" });
   const detail = h("section", { class: "tx-detail", hidden: true });
+  // Compteurs de la bannière : calculés à partir des dossiers réellement chargés (0 tant que rien n'est chargé).
+  const kpiActive = h("span", { class: "tx-kpi-val" }, "0");
+  const kpiClosed = h("span", { class: "tx-kpi-val" }, "0");
+  const kpi = (valueNode, label) => h("div", { class: "tx-kpi" }, valueNode, h("span", { class: "tx-kpi-lbl" }, label));
+  // Filtre et cartes : redessinés seuls au changement de filtre (le formulaire de déclaration garde sa saisie).
+  const pillsBox = h("div", { class: "tx-pills", role: "group", "aria-label": "Filtrer les dossiers" });
+  const cardsBox = h("div", { class: "tx-cards" });
   let dossiers = [];
   let listings = [];
+  let filter = "all";
 
   const reload = async () => {
     list.replaceChildren(h("div", { class: "tx-loading" }, "Chargement de vos dossiers…"));
@@ -41,22 +52,50 @@ export async function transactionsPage() {
     }
   };
 
+  function declareCard() {
+    return h("section", { class: "tx-card tx-declare" },
+      h("div", null,
+        h("h2", null, "Déclarer une transaction"),
+        h("p", null, "Vous pourrez ouvrir un dossier depuis une annonce qui vous appartient lorsqu'elle est publiée ou clôturée."),
+        h("p", { class: "tx-status-note" }, "Aucune annonce éligible n'est disponible sur ce compte.")),
+      h("button", { class: "btn", type: "button", disabled: true }, "+ Ouvrir un dossier de transaction"));
+  }
+
+  function emptyState() {
+    const icon = h("span", { class: "tx-empty-icon", "aria-hidden": "true" }, "⌂");
+    if (dossiers.length) {
+      return h("div", { class: "tx-empty" }, icon, h("h2", null, "Aucun dossier dans cette catégorie"),
+        h("p", null, "Changez de filtre pour voir vos autres dossiers."));
+    }
+    return h("div", { class: "tx-empty" }, icon,
+      h("h2", null, "Aucun dossier pour le moment"),
+      h("p", null, "Les dossiers que vous créez ou auxquels vous êtes associé apparaîtront ici."),
+      h("a", { class: "btn btn-primary tx-cta", href: "#/publier" }, "+ Publier une annonce"));
+  }
+
+  function drawCards() {
+    pillsBox.replaceChildren(...FILTERS.map(([key, label]) => h("button", {
+      class: `tx-pill${filter === key ? " active" : ""}`, type: "button", "aria-pressed": String(filter === key),
+      onClick: () => { filter = key; drawCards(); },
+    }, label)));
+    const shown = dossiers.filter((d) => filter === "all" || (filter === "closed") === CLOSED.includes(d.status));
+    cardsBox.replaceChildren(...(shown.length ? shown.map(card) : [emptyState()]));
+  }
+
   function draw() {
     const eligible = listings.filter((l) => ["PUBLISHED", "SOLD", "RENTED", "ARCHIVED"].includes(l.status));
-    const create = eligible.length ? createForm(eligible) : h("section", { class: "tx-card" },
-      h("h2", null, "Déclarer une transaction"),
-      h("p", null, "Vous pourrez ouvrir un dossier depuis une annonce qui vous appartient lorsqu'elle est publiée ou clôturée."),
-      h("p", { class: "tx-muted" }, "Aucune annonce éligible n'est disponible sur ce compte."));
-    const cards = dossiers.length ? dossiers.map(card) : [h("div", { class: "tx-empty" },
-      h("span", { class: "tx-empty-icon", "aria-hidden": "true" }, "⌂"),
-      h("h2", null, "Aucun dossier pour le moment"),
-      h("p", null, "Les dossiers que vous créez ou auxquels vous êtes associé apparaîtront ici."))];
-    list.replaceChildren(create, h("section", { class: "tx-section" },
+    const create = eligible.length ? createForm(eligible) : declareCard();
+    const closed = dossiers.filter((d) => CLOSED.includes(d.status)).length;
+    kpiActive.textContent = String(dossiers.length - closed);
+    kpiClosed.textContent = String(closed);
+    drawCards();
+    list.replaceChildren(h("div", { class: "tx-info-grid" }, notice, create), h("section", { class: "tx-section" },
       h("div", { class: "tx-section-head" }, h("div", null, h("span", { class: "tx-eyebrow" }, "ESPACE IMMOBILIER"),
         h("h2", null, `Mes dossiers (${dossiers.length})`),
         h("p", { class: "tx-muted" }, "Dossiers de vente et de location auxquels votre compte participe.")),
-      h("button", { class: "btn", type: "button", onClick: reload }, "Actualiser")),
-      h("div", { class: "tx-cards" }, cards)));
+      h("div", { class: "tx-controls" }, pillsBox,
+        h("button", { class: "btn", type: "button", onClick: reload }, "↻ Actualiser"))),
+      cardsBox));
   }
 
   function createForm(eligible) {
@@ -196,10 +235,12 @@ export async function transactionsPage() {
       kind, file, button);
   }
 
-  root.append(h("header", { class: "tx-hero" }, h("span", { class: "tx-eyebrow" }, "ESPACE PROPRIÉTAIRE & AGENCE"),
-    h("h1", null, "Mes transactions immobilières"),
-    h("p", null, "Déclarez et suivez les dossiers de vente ou de location liés à vos annonces.")),
-    notice, list, detail);
+  root.append(h("header", { class: "tx-hero" },
+    h("div", { class: "tx-hero-text" }, h("span", { class: "tx-eyebrow" }, "ESPACE PROPRIÉTAIRE & AGENCE"),
+      h("h1", null, "Mes transactions immobilières"),
+      h("p", null, "Déclarez et suivez les dossiers de vente ou de location liés à vos annonces.")),
+    h("div", { class: "tx-kpis" }, kpi(kpiActive, "Dossiers actifs"), kpi(kpiClosed, "Clôturés"))),
+    list, detail);
   mount(app, root);
   await reload();
 }
