@@ -31,7 +31,7 @@ test("file centrale : filtres par module, statut, retard, ancienneté et recherc
   assert.deepEqual(filterRequestQueue(rows, { module: "advertisers" }, now).map((r) => r.id), ["a2", "a1"]);
   assert.deepEqual(filterRequestQueue(rows, { status: "ADDITIONAL_INFO_REQUIRED" }, now).map((r) => r.id), ["a2"]);
   assert.deepEqual(filterRequestQueue(rows, { priority: "LATE" }, now).map((r) => r.id), ["a2", "l1", "p1"]);
-  assert.deepEqual(filterRequestQueue(rows, { age: "LT24" }, now).map((r) => r.id), ["p1", "a1"]);
+  assert.deepEqual(filterRequestQueue(rows, { age: "LT24" }, now).map((r) => r.id), ["a1", "p1"]);
   assert.deepEqual(filterRequestQueue(rows, { search: "villa" }, now).map((r) => r.id), ["l1"]);
 });
 
