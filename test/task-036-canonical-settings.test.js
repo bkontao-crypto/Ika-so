@@ -94,7 +94,7 @@ test("le refus du consentement analytique anonymise les événements historiques
 
 test("les vues et routes du Lot 1 n'exposent qu'un éditeur canonique", async () => {
   const read = async (path) => readFile(new URL(path, import.meta.url), "utf8");
-  const [customize, header, modules, routes, activations, profile, home, ownerModules] = await Promise.all([
+  const [customize, header, modules, routes, activations, profile, home, ownerModules, legacyHome, serviceWorker] = await Promise.all([
     read("../public/js/owner/v-customize.js"),
     read("../public/js/owner/v-header.js"),
     read("../public/js/owner/v-modules.js"),
@@ -103,6 +103,8 @@ test("les vues et routes du Lot 1 n'exposent qu'un éditeur canonique", async ()
     read("../public/js/pages/mon-profil.js"),
     read("../public/js/pages/home-sections.js"),
     read("../public/js/owner/v-modules.js"),
+    read("../public/js/pages/home.js"),
+    read("../public/sw.js"),
   ]);
   assert.doesNotMatch(customize, /api\("\/staff\/owner\/logo"\)/);
   assert.doesNotMatch(header, /\/staff\/site-header\/logo/);
@@ -116,5 +118,7 @@ test("les vues et routes du Lot 1 n'exposent qu'un éditeur canonique", async ()
   assert.doesNotMatch(activations, /key: "starBadge"[^\n]*screen: "#\/trust"/);
   assert.equal((profile.match(/method: "PUT", body: \{ accepted: consent\.accepted !== true \}/g) ?? []).length, 1);
   assert.match(home, /DEFAULT_HOMEPAGE_SETTINGS as DEFAULT_HERO/);
+  assert.match(legacyHome, /DEFAULT_HOMEPAGE_SETTINGS as DEFAULT_HOME_HERO_CONFIG/);
   assert.match(ownerModules, /DEFAULT_HOMEPAGE_SETTINGS/);
+  assert.match(serviceWorker, /"\/js\/shared\/homepage-defaults\.js"/);
 });
