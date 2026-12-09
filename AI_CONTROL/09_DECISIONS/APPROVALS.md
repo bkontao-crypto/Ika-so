@@ -442,5 +442,5 @@ Branche cible : `main`
 - Branche : `feat/task-037-lot2-file-demandes-2026-12-09`.
 - Exclusions explicites : Lots 3 à 7 ; signalements/réclamations et confiance ; endpoint générique de décision ; modification des règles métier ou financières ; SQL, migrations, schéma, données, secrets ; Render, Neon, fournisseurs et production ; fusion, déploiement ou rollback.
 - Condition : chaque service métier conserve ses validations, permissions, contrôles de concurrence et journaux ; les listes sont chargées uniquement si le résumé serveur confirme le module ; les pièces privées restent protégées par le serveur.
-- Expiration : à la livraison de la PR TASK-037 ou à sa fermeture.
-- État : AUTORISATION ACTIVE — Lot 2 uniquement ; aucun autre lot n'est autorisé par cette entrée.
+- Expiration : autorisation d'exécution expirée à la livraison de la PR #221 en brouillon le 09/12/2026 ; toute correction substantielle ou tout nouveau lot exige un accord distinct.
+- État : LOT 2 LIVRÉ SUR PR #221 — aucune fusion ni mise en production autorisée par cette entrée.
