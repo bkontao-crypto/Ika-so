@@ -58,4 +58,26 @@
 .tx-history p{font-size:.82rem;color:var(--muted);margin-top:3px}
 .tx-upload{display:grid;gap:9px}
 .tx-upload input[type=file]{max-width:100%;font-size:.82rem}
+/* Refonte visuelle : bannière à compteurs, bloc d'information + déclaration côte à côte, filtres en pastilles. */
+.tx-hero{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:20px}
+.tx-kpis{display:flex;gap:12px}
+.tx-kpi{min-width:110px;padding:12px 18px;border:1px solid rgba(255,255,255,.14);border-radius:14px;background:rgba(255,255,255,.1)}
+.tx-kpi-val{display:block;font:800 1.35rem var(--display)}
+.tx-kpi-lbl{font-size:.76rem;color:rgba(255,255,255,.82)}
+.tx-info-grid{display:grid;grid-template-columns:1.35fr 1fr;gap:18px}
+.tx-info-grid>*{min-width:0}
+.tx-notice{border-left:4px solid var(--gold)}
+.tx-notice strong{display:block;font:700 1.02rem var(--display)}
+.tx-declare{display:flex;flex-direction:column;justify-content:space-between;gap:16px}
+.tx-declare p{margin-top:8px;font-size:.88rem;line-height:1.55}
+.tx-status-note{display:inline-block;padding:8px 12px;border:1px solid var(--line);border-radius:10px;background:var(--page);color:var(--muted);font-size:.82rem}
+.tx-declare .btn[disabled]{width:100%;opacity:.6;cursor:not-allowed}
+.tx-controls{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.tx-pills{display:inline-flex;padding:3px;border:1px solid var(--line);border-radius:999px;background:var(--card)}
+.tx-pill{border:0;background:transparent;padding:6px 12px;border-radius:999px;font-size:.8rem;font-weight:600;color:var(--muted);cursor:pointer}
+.tx-pill.active{background:var(--green-soft);color:var(--green-text)}
+.tx-pill:focus-visible{outline:2px solid var(--green);outline-offset:1px}
+.tx-cards>.tx-empty{grid-column:1/-1}
+.tx-cta{display:inline-flex;align-items:center;gap:8px;margin-top:6px;text-decoration:none}
+@media(max-width:860px){.tx-info-grid{grid-template-columns:1fr}.tx-kpis{width:100%}.tx-kpi{flex:1}}
 @media(max-width:700px){.tx-page{width:calc(100% - 20px);margin:14px auto 48px;gap:12px}.tx-hero{padding:22px 18px;border-radius:17px}.tx-card,.tx-detail{padding:15px;border-radius:15px}.tx-cards{grid-template-columns:1fr}.tx-form-grid,.tx-detail-grid,.tx-confirm-grid{grid-template-columns:1fr}.tx-section-head{align-items:stretch}.tx-section-head>.btn{width:100%}}
