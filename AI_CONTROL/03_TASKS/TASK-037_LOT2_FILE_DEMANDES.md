@@ -6,7 +6,7 @@
 - Branche : `feat/task-037-lot2-file-demandes-2026-12-09`.
 - Référence fonctionnelle : TASK-035, §4.3, §4.4, §9 (Lot 2), §10 (tests d'acceptation).
 - Autorisation : le propriétaire a explicitement demandé « C'est fait lancer le Lot 2 immédiatement » le 09/12/2026, après fusion du Lot 1. Autorisation limitée au Lot 2.
-- Statut : EN COURS — implémentation et tests sur branche dédiée ; aucune fusion ni mise en production.
+- Statut : CODE LIVRÉ — CI push #48392053629 réussie (1 063/1 063) sur le HEAD `35ea8cf0cd0129b5a99613b7ebdb569b06307d62` ; PR #221 ouverte en brouillon, non fusionnée ; CI PR #48392542422 en cours ; recette navigateur/Android non exécutée.
 
 ## 1. Objectif
 
@@ -41,6 +41,7 @@ Faire de `#/requests` une véritable file de travail commune pour les quatre cat
 
 ## 4. Fichiers concernés (prévision, à ajuster selon le diff réel)
 
+- `public/js/owner/main.js` (libellé de navigation).
 - `public/js/owner/v-modules.js`
 - `public/js/owner/request-queue.js`
 - `public/css/owner.css`
@@ -52,16 +53,16 @@ Faire de `#/requests` une véritable file de travail commune pour les quatre cat
 
 ## 5. Critères de sortie
 
-- [ ] Les quatre catégories s'affichent dans une seule file selon les droits effectifs.
-- [ ] Aucun compte ne reçoit les données d'un module non autorisé.
+- [x] Les quatre catégories s'affichent dans une seule file selon les droits effectifs.
+- [x] Aucun compte ne reçoit les données d'un module non autorisé.
 - [ ] Les filtres et la pagination fonctionnent et restent accessibles sur mobile.
-- [ ] Chaque tiroir affiche uniquement les informations permises.
-- [ ] Chaque action utilise le endpoint propriétaire de la catégorie et traite les conflits/dossiers déjà traités par les erreurs serveur.
-- [ ] Les pièces d'agence ne sont pas listées pour les rôles sans `trust.agency_badge`, et leur endpoint reste protégé.
-- [ ] Les panneaux en double ont été retirés des écrans spécialisés sans supprimer leurs autres fonctions.
-- [ ] Tests ciblés et suite CI complets réussis sur le dernier HEAD.
-- [ ] Diff complet relu ; aucun SQL, migration, modification de données ou secret.
-- [ ] PR livrée au propriétaire, non fusionnée et non déployée.
+- [x] Chaque tiroir affiche uniquement les informations permises.
+- [x] Chaque action utilise le endpoint propriétaire de la catégorie et traite les conflits/dossiers déjà traités par les erreurs serveur.
+- [x] Les pièces d'agence ne sont pas listées pour les rôles sans `trust.agency_badge`, et leur endpoint reste protégé.
+- [x] Les panneaux en double ont été retirés des écrans spécialisés sans supprimer leurs autres fonctions.
+- [x] Tests ciblés et suite CI complets réussis sur le dernier HEAD.
+- [x] Diff complet relu ; aucun SQL, migration, modification de données ou secret.
+- [x] PR livrée au propriétaire, non fusionnée et non déployée.
 
 ## 6. Exclusions
 
@@ -74,4 +75,4 @@ Faire de `#/requests` une véritable file de travail commune pour les quatre cat
 
 ## 7. Protocole
 
-Travail sur cette branche dédiée uniquement. Mettre à jour les documents de suivi à la fin, ouvrir une PR en brouillon, vérifier CI et diff. La fusion et le déploiement nécessitent un accord distinct du propriétaire.
+Travail réalisé sur cette branche dédiée. PR #221 : https://github.com/bkontao-crypto/Ika-so/pull/221 (brouillon, non fusionnée). CI push #48392053629 réussie sur le HEAD code/test : `npm ci`, `npm run stamp-sw:check`, `npm test` ; 1 063 tests réussis, 0 échec, 0 ignoré. La CI PR #48392542422 relance la suite. Les tests automatisés ne remplacent pas la recette navigateur/Android, non effectuée. Aucun SQL, migration, donnée, secret, Render, Neon ou production modifié. La fusion et le déploiement nécessitent un accord distinct du propriétaire.
