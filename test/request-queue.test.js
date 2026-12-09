@@ -10,7 +10,7 @@ test("file centrale : normalise les quatre domaines et conserve les données mé
     advertisers: [{ id: "a1", type: "AGENCE", status: "UNDER_REVIEW", full_name: "Mali Immo", created_at: at(12) }],
     listings: [{ id: "l1", title: "Villa ACI", neighborhood: "ACI 2000", ownerName: "Baba", createdAt: at(80) }],
     featured: [{ id: "f1", title: "Terrain", requesterName: "Awa", status: "PENDING", createdAt: at(30) }],
-    premium: [{ id: "p1", name: "Moussa", status: "PENDING", months: 2, createdAt: at(10), reviewDueAt: at(-2) }],
+    premium: [{ id: "p1", name: "Moussa", status: "PENDING", months: 2, createdAt: at(10), reviewDueAt: at(2) }],
   }, now);
   assert.deepEqual(rows.map((r) => r.key), ["listings", "featured", "advertisers", "premium"]);
   assert.equal(rows.find((r) => r.key === "advertisers").raw.id, "a1");
@@ -26,7 +26,7 @@ test("file centrale : filtres par module, statut, retard, ancienneté et recherc
       { id: "a2", type: "PARTICULIER", status: "ADDITIONAL_INFO_REQUIRED", full_name: "Awa", created_at: at(90) },
     ],
     listings: [{ id: "l1", title: "Villa ACI", createdAt: at(80) }],
-    premium: [{ id: "p1", name: "Moussa", status: "PENDING", createdAt: at(10), reviewDueAt: at(-1) }],
+    premium: [{ id: "p1", name: "Moussa", status: "PENDING", createdAt: at(10), reviewDueAt: at(1) }],
   }, now);
   assert.deepEqual(filterRequestQueue(rows, { module: "advertisers" }, now).map((r) => r.id), ["a2", "a1"]);
   assert.deepEqual(filterRequestQueue(rows, { status: "ADDITIONAL_INFO_REQUIRED" }, now).map((r) => r.id), ["a2"]);
