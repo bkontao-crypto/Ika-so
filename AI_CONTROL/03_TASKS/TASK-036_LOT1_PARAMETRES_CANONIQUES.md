@@ -6,7 +6,7 @@
 - Autorisation exacte : « Je valide TASK-035 et j'autorise le Lot 1 de développement uniquement, dans les limites définies dans sa fiche. »
 - Base : main, commit `3faab63a6498f4059dbb956ade9a6a1b8cce95c9` (fusion documentaire TASK-035).
 - Branche dédiée : `feat/task-036-lot1-parametres-canoniques-2026-12-09`.
-- Statut : EN COURS — PR #220 ouverte en brouillon ; CI à contrôler sur le dernier HEAD.
+- Statut : LOT 1 RÉALISÉ — CI #48381018358 réussie sur le HEAD `4b4161c8b4d5b2c2ff3861078604d767d5d621b7` ; PR #220 en brouillon, en attente de revue propriétaire.
 - Niveau : développement applicatif réversible, sans migration ni modification de données.
 - PR : https://github.com/bkontao-crypto/Ika-so/pull/220 (ouverte en brouillon, non fusionnée).
 
@@ -74,21 +74,21 @@ Les autres fichiers ne peuvent être modifiés que pour maintenir la fiche de t�
 
 ## 5. Critères d'acceptation
 
-- [ ] Un seul écran de l'Owner écrit le logo ; aperçu En-tête non modifiable.
-- [ ] La route historique de logo délègue au même service canonique.
-- [ ] Une publication du logo met à jour le site et l'en-tête, efface l'état en attente et journalise l'action.
-- [ ] Le contrôle analytique actif reste unique dans `/profil` ; le refus conserve l'anonymisation historique.
-- [ ] Les liens Paiement en ligne et Badge Étoile pointent vers les écrans de réglage réels.
-- [ ] Les valeurs par défaut du serveur et du client proviennent de la même constante.
-- [ ] Le nom de marque et le titre SEO sont explicitement distingués.
-- [ ] Tests ciblés et suite CI réussis ; aucun test ignoré non expliqué.
-- [ ] Diff relu ; aucun fichier hors périmètre ni changement de schéma/donnée.
-- [ ] PR livrée sans fusion ni déploiement.
+- [x] Un seul écran de l'Owner écrit le logo ; aperçu En-tête non modifiable.
+- [x] La route historique de logo délègue au même service canonique.
+- [x] Une publication du logo met à jour le site et l'en-tête, efface l'état en attente et journalise l'action.
+- [x] Le contrôle analytique actif reste unique dans `/profil` ; le refus conserve l'anonymisation historique.
+- [x] Les liens Paiement en ligne et Badge Étoile pointent vers les écrans de réglage réels.
+- [x] Les valeurs par défaut du serveur et du client proviennent de la même constante.
+- [x] Le nom de marque et le titre SEO sont explicitement distingués.
+- [x] Tests ciblés et suite CI réussis ; aucun test ignoré non expliqué.
+- [x] Diff relu ; aucun fichier hors périmètre ni changement de schéma/donnée.
+- [x] PR livrée sans fusion ni déploiement.
 
 ## 6. État d'exécution
 
-Les modifications sont en cours sur la branche dédiée. L'empreinte du service worker est actualisée après les changements des fichiers préchargés. Les tests doivent être confirmés sur le dernier HEAD de la PR #220 ; aucun test n'est déclaré réussi avant lecture de la conclusion et des journaux. Aucun fonctionnement en production n'est revendiqué.
+Les modifications du Lot 1 sont terminées sur la branche dédiée. CI #48381018358 réussie sur le HEAD `4b4161c8b4d5b2c2ff3861078604d767d5d621b7` : `npm ci`, `npm run stamp-sw:check` et `npm test` réussis. Les tests automatisés ne constituent pas une recette navigateur ou production ; aucun fonctionnement en production n'est revendiqué.
 
 ## 7. Suite
 
-Terminer les tests CI, examiner le diff complet, actualiser les preuves et remettre la PR #220 non fusionnée au propriétaire. Les lots suivants restent bloqués jusqu'à une nouvelle autorisation explicite.
+Lot 1 livré sur PR #220 en brouillon, non fusionnée et non déployée ; attendre la revue du propriétaire. Les lots 2 à 7 restent bloqués jusqu'à une nouvelle autorisation explicite.
