@@ -36,9 +36,9 @@ test("Lot 3 : la file unique filtre les quatre catégories et les statuts de dos
 });
 
 test("Lot 3 : les endpoints d'action sont gardés par le module correspondant et les services", () => {
-  assert.match(routes, /reviews\.hide\(await requireOwnerModule\(req, "complaints"\)/);
+  assert.match(routes, /reviews\.hide\(await requireComplaintsActionAccess\(req\)/);
   assert.match(routes, /moderation\.dismissReport\(staffId, id\(req\)\)/);
-  assert.match(routes, /const staffId = await requireOwnerModule\(req, "complaints"\);[\s\S]{0,120}moderation\.dismissReport/);
+  assert.match(routes, /const staffId = await requireComplaintsActionAccess\(req\);[\s\S]{0,120}moderation\.dismissReport/);
   assert.match(routes, /trust\.closeAlert\(await requireTrustAccess\(req\)/);
   assert.match(routes, /Cache-Control", "no-store"[\s\S]{0,180}stats\.complaintsOverview/);
 });
