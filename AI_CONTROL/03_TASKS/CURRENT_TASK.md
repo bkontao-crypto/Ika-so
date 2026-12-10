@@ -1,15 +1,14 @@
-# Tâche en cours — TASK-042 / Lot 7 : recette responsive, accessibilité et non-régression
+# Tâche en cours — TASK-043 / Poursuite du Lot 7 après fusion
 
 - Date : 10/12/2026.
-- Statut : PARTIELLEMENT TERMINÉ — PR #226 brouillon ; CI code/test réussie (1 087/1 087) ; recette responsive partielle ; run du HEAD documentaire final en cours.
-- Autorisation propriétaire : « Continuez le lot 7 » ; niveau A. Aucune fusion ni aucun déploiement.
-- Branche : feat/task-042-lot7-responsive-accessibility-regression-2026-12-10.
-- Fiche : AI_CONTROL/03_TASKS/TASK-042_LOT7_RECETTE_RESPONSIVE_ACCESSIBILITE.md.
-- Rapport : AI_CONTROL/08_REPORTS/TASK-042_LOT7_RECETTE_RESPONSIVE_ACCESSIBILITE.md.
-- Référence : TASK-035 §8–§10 ; lots 1 à 6 prérequis.
-- Réalisé : recette publique desktop en lecture seule ; lien d'évitement Owner ; navigation mobile Owner avec ARIA, inert, Échap, boucle de focus et restitution du focus ; tests de qualité et non-régression.
-- Fichiers : public/owner.html, public/css/owner.css, public/js/owner/main.js, test/task-042-responsive-accessibility.test.js.
-- Données publiques : trois annonces avec category=Terrain ont des titres maison/villa ; category=Maison et Appartement renvoient [] sur l'échantillon consulté. Filtre correct ; enregistrements mal classés, aucune donnée modifiée.
-- Limites : largeurs 360/390/768 px non testées ; espaces authentifiés, clavier réel, lecteur d'écran, axe/Lighthouse, cross-browser et performance non exécutés.
-- Exclusions : aucun SQL/migration/donnée/secret/dépendance/workflow/permission métier/endpoint/Render/Neon/production ; aucune fusion, aucun déploiement, aucun rollback.
-- Lot 6 : PR #225 fusionnée ; CI finale #48507541955 réussie (1 081 tests).\n- Lot 7 : PR #226 ouverte en brouillon. CI #48511279388 sur le HEAD code/test réussie : 1 087/1 087 ; run #48511665462 du HEAD documentaire final encore en cours.
+- Statut : EN COURS — PR #226 fusionnée ; CI post-fusion réussie (1 087/1 087) ; tests statiques responsive ajoutés ; CI TASK-043 en cours après correction d'une assertion regex de test trop stricte ; recette mobile réelle non exécutée.
+- Autorisation propriétaire : « Continuez lot 7 fusionnée » ; niveau A pour branche dédiée, tests statiques et suivi documentaire ; aucune modification de données ou production.
+- Branche : feat/task-043-lot7-postmerge-responsive-tests-2026-12-10.
+- Fiche : AI_CONTROL/03_TASKS/TASK-043_LOT7_POSTMERGE_RESPONSIVE.md.
+- Rapport : AI_CONTROL/08_REPORTS/TASK-043_LOT7_POSTMERGE_RESPONSIVE.md.
+- Lot 7 / TASK-042 : PR #226 fusionnée le 10/12/2026 à 10:32:21 UTC ; commit 3d52acc29b7cec0019aadfc87f4b5242a6697f68 ; CI post-fusion #48526048539 = 1 087/1 087.
+- Recette publique : desktop ~1366 px, aucun débordement horizontal observé. L'outil ne permet pas d'émuler les viewports 360/390/768 px ; ils restent non certifiés.
+- Nouveau fichier test : test/task-043-public-responsive-regression.test.js (trois tests statiques sur les règles CSS/HTML mobiles et tablette).
+- Anomalies ouvertes : annonces catégorie Terrain avec titres maison/villa ; catégories Maison/Appartement vides sur l'échantillon API ; une carte répétée signalée par extraction navigateur, ID à confirmer. Aucune donnée modifiée.
+- Exclusions : aucun SQL/migration/donnée/secret/dépendance/workflow/permission métier/endpoint/Render/Neon/production ; aucun déploiement ni rollback.
+- Prochaine validation : CI TASK-043 ; vraie recette 360/390/768 px et clavier/lecteur d'écran sur environnement autorisé ; dossier de qualité/modération des annonces séparé.
