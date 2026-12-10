@@ -79,6 +79,15 @@ export function checkEnvironment(config, env = {}) {
     if (payout.apiBaseUrl !== "https://app.paydunya.com/api/v2/disburse") add("bloquant", "PAYDUNYA_PAYOUT_API", "Endpoint PayDunya PUSH non reconnu : utilisez l'endpoint HTTPS officiel.");
   }
 
+  // WhatsApp Business (facultatif) : un jeton sans numéro d'expédition ne sert à rien, et un
+  // webhook sans secret d'application accepterait n'importe quel appelant.
+  const wa = config.whatsapp ?? {};
+  if (wa.token && !wa.phoneNumberId) add("bloquant", "WHATSAPP_INCOMPLET", "WHATSAPP_TOKEN est posé sans WHATSAPP_PHONE_NUMBER_ID : aucun message ne peut partir.");
+  if (wa.phoneNumberId && !wa.token) add("bloquant", "WHATSAPP_INCOMPLET", "WHATSAPP_PHONE_NUMBER_ID est posé sans WHATSAPP_TOKEN : aucun message ne peut partir.");
+  if (wa.token && !wa.appSecret) add("attention", "WHATSAPP_SIGNATURE", "WHATSAPP_APP_SECRET absent : le webhook entrant répond 503 (aucune signature vérifiable).");
+  if (wa.token && !wa.templatePremium) add("attention", "WHATSAPP_MODELE", "Aucun modèle Premium approuvé (WHATSAPP_TEMPLATE_PREMIUM) : les alertes WhatsApp resteront désactivées.");
+  if (wa.token && !wa.verifyToken) add("attention", "WHATSAPP_VERIF", "WHATSAPP_VERIFY_TOKEN absent : la vérification du webhook par Meta échouera.");
+
   // Fond de carte Mapbox : rien à signaler tant que MAPBOX_TOKEN est vide.
   if (config.mapbox?.rejected) add("bloquant", "MAPBOX_JETON", "MAPBOX_TOKEN n'est pas un jeton public « pk. » valide : il est ignoré (un jeton secret « sk. » ne doit JAMAIS être posé ici).");
   else if (config.mapbox?.token) add("attention", "MAPBOX_RESTRICTION", "Mapbox actif : restreignez le jeton à l'adresse du site dans votre compte Mapbox et confirmez par écrit la licence et les coûts.");
