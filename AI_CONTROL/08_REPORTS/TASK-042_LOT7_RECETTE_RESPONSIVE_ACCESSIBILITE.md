@@ -4,7 +4,7 @@
 - Référence : TASK-035 §8–§10.
 - Autorisation : « Continuez le lot 7 » ; niveau A.
 - Branche : `feat/task-042-lot7-responsive-accessibility-regression-2026-12-10`.
-- Statut : PARTIELLEMENT TERMINÉ — correctifs et tests poussés ; CI du premier HEAD en cours au moment de la rédaction ; recette responsive incomplète.
+- Statut : PARTIELLEMENT TERMINÉ — PR #226 ouverte en brouillon ; CI applicative/test réussie sur le HEAD 6bdd1521bc753cdde650a8e98b72eeb64fb19949 ; recette responsive incomplète.
 
 ## Résultats de la recette publique
 
@@ -23,7 +23,7 @@ Contrôle API en lecture seule :
 ## Changements réalisés
 
 - Lien d'évitement du contenu ajouté au centre Owner.
-- Navigation mobile Owner : contrôles ARIA, masquage de l'arbre de focus lorsqu'elle est fermée, ouverture en dialogue modal, Échap, boucle Tab/Shift+Tab et retour de focus.
+- Navigation mobile Owner : contrôles ARIA, masquage de l'arbre de focus lorsqu'elle est fermée, ouverture en dialogue modal, arrière-plan inert, Échap, boucle Tab/Shift+Tab et retour de focus.
 - Nouveau fichier de tests de qualité couvrant les viewports, skip links, focus, reduced-motion, navigation mobile, libellés de commandes, onglets profil et invariants Lots 1–6.
 
 ## Fichiers modifiés
@@ -36,7 +36,7 @@ Contrôle API en lecture seule :
 ## Vérifications
 
 - Lot 6 : PR #225 fusionnée ; CI finale #48507541955 réussie.
-- Lot 7 : run push #48510779774 lancé sur le premier HEAD ; résultat à confirmer après les commits de suivi.
+- Lot 7 : run push #48511279388 sur le HEAD applicatif/test 6bdd1521bc753cdde650a8e98b72eeb64fb19949 réussi : 1 087 tests, 1 087 réussis, 0 échec, 0 ignoré ; npm ci et npm run stamp-sw:check réussis.\n- HEAD documentaire final de la PR : 9efd2b3919187c8561e7b9aa2aed76b77d1666d7 ; il ne contient que quatre fichiers de suivi/doc par rapport au HEAD testé. Run #48511665462 en cours au dernier contrôle.
 - Recette navigateur : accueil desktop seulement.
 - Recette mobile/tablette, Owner authentifié et clavier réel : non exécutée.
 - Production, Render et Neon : aucune modification ni vérification de données.
