@@ -3,7 +3,7 @@
 Créé le 15 novembre 2026. **Ce dossier ne duplique rien** : les documents de suivi existaient déjà dans `Important/` et `docs/`. Cet index dit où lire quoi, pour tout agent qui intervient sur le projet.
 
 ## Dernier état vérifié
-Le dernier état GitHub réconcilié est `main` au commit `c72b37e18f7ce2fcc5f89a8e49739837e75c4357` (10/12/2026). Le dernier audit de consolidation complet reste `AI_CONTROL/08_REPORTS/2026-12-06_AUDIT_CONSOLIDATION_IKA_SO.md`. La feuille de route `AI_CONTROL/08_REPORTS/2026-12-09_ROADMAP_PHASE0_ETAT_DES_LIEUX.md` est une mise à jour partielle, pas un remplacement de l'audit complet.
+Le dernier état GitHub réconcilié est `main` au commit `1be86871c10f55ae66ff6fe24f6451d1644c5ed4` (10/12/2026). Le dernier audit de consolidation complet reste `AI_CONTROL/08_REPORTS/2026-12-06_AUDIT_CONSOLIDATION_IKA_SO.md`. La feuille de route `AI_CONTROL/08_REPORTS/2026-12-09_ROADMAP_PHASE0_ETAT_DES_LIEUX.md` est une mise à jour partielle, pas un remplacement de l'audit complet.
 
 ## Où se trouve la vérité
 | Besoin | Document |
@@ -46,3 +46,9 @@ Absents (à créer seulement quand utiles, sans doublon avec `SUIVI.md`) : `CATA
 - Chaque intervention effective met à jour `Important/SUIVI.md` (sans effacer l'historique) ; un test non exécuté est écrit « non exécuté ».
 - Une branche par tâche, fusion dans `main` avec un commit de fusion (retour arrière : `git revert -m 1 <commit>`), jamais de push forcé.
 - Décisions de droits, de modèle économique ou de règles de gestion : demandées au propriétaire (voir les DEC-xxx du classeur).
+
+
+## Mise à jour CI — PR documentaire #232 (10/12/2026)
+- Ancien HEAD `de56ce6ac69c9a3c4898b9f5cff9564fb89bc64a` : run PR #4934 en échec à `stamp-sw:check` ; suite npm ignorée.
+- Correction Service Worker intégrée à `main` par PR #235 ; CI push #4949 sur `1be86871c10f55ae66ff6fe24f6451d1644c5ed4` réussie (1 095/1 095).
+- Synchronisation de la branche #232 avec `main` et nouvelle CI de la PR à confirmer ; PR toujours ouverte, non fusionnée.
