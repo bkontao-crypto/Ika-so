@@ -8,7 +8,7 @@
 - Ancienne URL `#/profil-legacy` redirigée vers `#/profil` en conservant la query string et en remplaçant l'entrée d'historique.
 - Liens d'aide des centres Premium et standard corrigés vers la route serveur existante `/guides`.
 - Fichiers applicatifs : `public/js/pages/account.js`, `public/js/pages/centre.js`, `public/js/pages/centre-standard.js`, `public/js/app.js` ; test ajouté `test/task-040-account-security.test.js`.
-- PR #224 ouverte en brouillon. La première CI #48443214102 a signalé une empreinte SW périmée ; correction appliquée dans `public/sw.js`. CI #48443579887 : `npm ci` et `stamp-sw:check` réussis ; un test statique trop strict a été corrigé ; runs #48443937050 (push) et #48443945764 (PR) en cours. Tests ciblés ajoutés, non exécutés localement ; recette visuelle à faire.
+- PR #224 ouverte en brouillon. La première CI #48443214102 a signalé une empreinte SW périmée ; correction appliquée dans `public/sw.js`. CI #48443579887 : `npm ci` et `stamp-sw:check` réussis ; un test statique trop strict a été corrigé ; CI push #48443937050 et PR #48443945764 réussies : 1 072 tests, 0 échec, 0 ignoré. Revalidation du HEAD documentaire en cours. Tests ciblés ajoutés, non exécutés localement ; recette visuelle à faire.
 - Aucun SQL, migration, schéma, donnée, secret, dépendance, workflow, Render, Neon, fournisseur réel ou production modifié.
 
 ---
