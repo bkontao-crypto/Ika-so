@@ -15,7 +15,7 @@ test("le compte possède un seul profil actif et redirige l'ancienne URL", async
   assert.match(app, /path === "\/profil-legacy"/);
   assert.match(app, /history\.replaceState\(history\.state,[\s\S]*#\/profil/);
   assert.match(profile, /accountSettings\(reload, \{ embedded: true \}\)/);
-  assert.equal((profile.match(/api\("\/me\/analytics-consent"/g) ?? []).length, 1);
+  assert.equal((profile.match(/setting\("Consentement analytique"/g) ?? []).length, 1);
   assert.match(account, /const stats = embedded \? null : await api\("\/me\/analytics-consent"\)/);
 });
 
