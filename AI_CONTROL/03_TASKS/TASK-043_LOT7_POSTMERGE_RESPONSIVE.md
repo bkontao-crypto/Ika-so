@@ -5,7 +5,7 @@
 - Déclencheur : PR #226 fusionnée dans main par le propriétaire le 10/12/2026 à 10:32:21 UTC.
 - Commit de fusion TASK-042 : 3d52acc29b7cec0019aadfc87f4b5242a6697f68.
 - Branche de suivi : `feat/task-043-lot7-postmerge-responsive-tests-2026-12-10`.
-- Statut : EN COURS — contrôle desktop public effectué ; garde-fous CSS responsive ajoutés en tests ; CI en cours ; viewport mobile réel non testable par l'outil navigateur utilisé.
+- Statut : EN COURS — contrôle desktop public effectué ; trois garde-fous CSS responsive ajoutés ; première CI a révélé une assertion regex trop stricte (point-virgule CSS), corrigée ; CI du HEAD corrigé #48527421077 en cours ; viewport mobile réel non testable par l'outil utilisé.
 - Autorisation : continuité de la demande « Continuez lot 7 » ; branche dédiée, tests statiques et suivi documentaire. Aucun déploiement, aucune modification de données.
 
 ## 1. Objectifs
@@ -29,7 +29,7 @@
 
 ## 4. Garde-fous statiques ajoutés
 - Nouveau test : `test/task-043-public-responsive-regression.test.js`.
-- Trois tests vérifient les invariants HTML/CSS publics : viewport et navigation mobile, grilles de catégories/annonces/footer, filtres/navigation fixe et reduced-motion.
+- Trois tests vérifient les invariants HTML/CSS publics : viewport et navigation mobile, grilles de catégories/annonces/footer, filtres/navigation fixe et reduced-motion. La première exécution a échoué sur l'assertion `img, video, svg` car le test ne permettait pas le point-virgule de fin de déclaration CSS ; regex corrigée pour accepter le point-virgule facultatif. Aucun défaut de l'application n'a été mis en évidence par cet échec de test.
 - Ces tests vérifient la présence des règles et breakpoints dans le code ; ils ne certifient pas le rendu pixel, le débordement réel ni l'ergonomie tactile.
 
 ## 5. Anomalies de données à traiter séparément
@@ -46,7 +46,7 @@ Aucun SQL, migration, écriture de données, secret, dépendance, workflow, perm
 - [x] CI post-fusion #48526048539 : 1 087/1 087.
 - [x] Recette desktop publique à environ 1366 px.
 - [x] Tests statiques responsive publics ajoutés.
-- [ ] CI du HEAD final de TASK-043 réussie.
+- [ ] CI du HEAD corrigé de TASK-043 réussie (run #48527421077 en cours).
 - [ ] Recette visuelle réelle 360/390/768 px sur navigateur/appareil avec émulation.
 - [ ] Vérification clavier/lecteur d'écran du site public et du menu Owner authentifié.
 - [ ] Anomalies d'annonces confiées à un dossier qualité/modération autorisé.
