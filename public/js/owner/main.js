@@ -25,13 +25,13 @@ const NAV = [
   ["Pilotage", "grid", [
     ["overview", "grid", "Vue générale"], ["observatory", "eye", "Observatoire du site", { tag: "NOUVEAU" }], ["activity", "pulse", "Mouvements du site", { tag: "NOUVEAU" }], ["stats", "pulse", "Statistiques"], ["charts", "pulse", "Graphiques & fréquentation"], ["regions", "pin", "Régions & tendances"], ["reports", "file", "Rapports & exports"]]],
   ["Utilisateurs & comptes", "users", [
-    ["users", "users", "Utilisateurs & comptes"], ["agencies", "building", "Agences & annonceurs"], ["trust", "shield", "Confiance & vérifications", { count: "pendingProofs" }], ["transactions", "file", "Dossiers de transactions", { tag: "NOUVEAU" }], ["permissions", "shield", "Permissions du personnel"], ["delegations", "users", "Délégations de modules"]]],
-  ["Paiements & Premium", "wallet", [
-    ["requests", "list", "File centrale des demandes", { count: "pendingRequests" }], ["payments", "wallet", "Paiements & finances", { count: "pendingPayments" }], ["subscriptions", "clock", "Abonnements & formules"], ["premium-funnel", "funnel", "Entonnoir Premium"], ["payment-settings", "gear", "Réglages paiement"], ["star-requests", "shield", "Demandes Étoile"], ["star-settings", "shield", "Badge Étoile"]]],
-  ["Gestion économique", "wallet", [
-    ["economy", "gear", "Configuration de la monétisation", { tag: "NOUVEAU" }], ["catalog", "list", "Catalogue commercial", { tag: "NOUVEAU" }], ["agency-plans", "users", "Formules agences", { tag: "NOUVEAU" }], ["orders", "wallet", "Commandes", { tag: "NOUVEAU" }], ["referral", "users", "Apporteurs d'affaires", { tag: "NOUVEAU" }], ["journal", "scroll", "Journal financier", { tag: "NOUVEAU" }], ["split", "swap", "Règles de répartition", { tag: "NOUVEAU" }], ["wallets", "wallet", "Portefeuilles", { tag: "NOUVEAU" }], ["notification-billing", "bell", "Facturation des notifications", { tag: "NOUVEAU" }], ["payouts", "wallet", "Retraits", { tag: "NOUVEAU" }]]],
-  ["Annonces & modération", "list", [
-    ["listings", "list", "Annonces & modération", { count: "pendingListings" }], ["expirations", "clock", "Durées & expirations", { tag: "NOUVEAU" }], ["discover", "flag", "Publications Découvrir"], ["alerts", "bell", "Alertes programmées"], ["complaints", "flag", "Signalements & réclamations", { count: "openComplaints" }]]],
+    ["users", "users", "Utilisateurs & comptes"], ["agencies", "building", "Agences & annonceurs"], ["transactions", "file", "Dossiers de transactions", { tag: "NOUVEAU" }], ["permissions", "shield", "Permissions du personnel"], ["delegations", "users", "Délégations de modules"]]],
+  ["Demandes & modération", "list", [
+    ["requests", "list", "File centrale des demandes", { count: "pendingRequests" }], ["listings", "list", "Annonces & modération", { count: "pendingListings" }], ["expirations", "clock", "Durées & expirations", { tag: "NOUVEAU" }], ["discover", "flag", "Publications Découvrir"], ["alerts", "bell", "Alertes programmées"], ["complaints", "flag", "Signalements & réclamations", { count: "openComplaints" }]]],
+  ["Confiance & vérifications", "shield", [
+    ["trust", "shield", "Confiance & vérifications", { count: "pendingProofs" }], ["star-requests", "shield", "Demandes Étoile"], ["star-settings", "shield", "Badge Étoile"]]],
+  ["Commerce & finances", "wallet", [
+    ["economy", "gear", "Configuration de la monétisation", { tag: "NOUVEAU" }], ["catalog", "list", "Catalogue commercial", { tag: "NOUVEAU" }], ["agency-plans", "users", "Formules agences", { tag: "NOUVEAU" }], ["orders", "wallet", "Commandes", { tag: "NOUVEAU" }], ["payments", "wallet", "Paiements", { count: "pendingPayments" }], ["subscriptions", "clock", "Abonnements & formules"], ["premium-funnel", "funnel", "Entonnoir Premium"], ["payment-settings", "gear", "Réglages paiement"], ["referral", "users", "Apporteurs d'affaires", { tag: "NOUVEAU" }], ["journal", "scroll", "Journal financier", { tag: "NOUVEAU" }], ["split", "swap", "Règles de répartition", { tag: "NOUVEAU" }], ["wallets", "wallet", "Portefeuilles", { tag: "NOUVEAU" }], ["payouts", "wallet", "Retraits", { tag: "NOUVEAU" }], ["notification-billing", "bell", "Facturation des notifications", { tag: "NOUVEAU" }]]],
   ["Clients & croissance", "funnel", [
     ["crm", "funnel", "CRM & pipeline"], ["contacts", "mail", "Contacts & visites"], ["marketing", "megaphone", "Marketing & campagnes"], ["newsletters", "news", "Newsletters"], ["whatsapp", "mail", "WhatsApp"]]],
   ["Paramètres du site", "gear", [
@@ -86,7 +86,14 @@ function toggleTheme() {
   try { localStorage.setItem("ika-owner-theme", next); } catch { /* ignoré */ }
 }
 
-const openGroups = (() => { try { return new Set(JSON.parse(localStorage.getItem("ika-owner-nav") || "[]")); } catch { return new Set(); } })();
+const openGroups = (() => {
+  try {
+    const saved = new Set(JSON.parse(localStorage.getItem("ika-owner-nav") || "[]"));
+    if (saved.has("Paiements & Premium") || saved.has("Gestion économique")) saved.add("Commerce & finances");
+    saved.delete("Paiements & Premium"); saved.delete("Gestion économique");
+    return saved;
+  } catch { return new Set(); }
+})();
 const saveGroups = () => { try { localStorage.setItem("ika-owner-nav", JSON.stringify([...openGroups])); } catch { /* ignoré */ } };
 let lastCurrent = null;
 
