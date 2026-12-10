@@ -193,3 +193,29 @@ test("tableau de bord : un bloc illisible n'empêche pas le reste ; alertes tri�
   assert.equal(d.health.items.find((x) => x.key === "backup").tone, "ok");
   assert.equal(d.counts.pendingProofs, null);
 });
+
+
+test("disponibilité des sources : les lectures concurrentes partagent une seule vérification de schéma", async () => {
+  const db = fakeDb();
+  const oc = createOwnerCenter({ db, accounts: fakeAccounts() });
+  await Promise.all([oc.catalog("root"), oc.feed("root"), oc.summary("root")]);
+  assert.equal(db.calls.filter((c) => /to_regclass/.test(c.sql)).length, 1);
+});
+
+test("disponibilité des sources : une erreur de lecture ne bloque pas les tentatives suivantes", async () => {
+  let attempts = 0;
+  const db = {
+    query: async (sql, params = []) => {
+      if (/to_regclass/.test(sql)) {
+        attempts += 1;
+        if (attempts === 1) throw new Error("lecture indisponible");
+        return params[0].map((name) => ({ name, ok: true }));
+      }
+      return [];
+    },
+  };
+  const oc = createOwnerCenter({ db, accounts: fakeAccounts() });
+  await assert.rejects(() => oc.catalog("root"), /lecture indisponible/);
+  await oc.catalog("root");
+  assert.equal(attempts, 2);
+});
