@@ -82,3 +82,15 @@ Aucune conformité visuelle mobile/tablette n'est revendiquée à partir des seu
 2. Vérifier le menu au clavier et, si possible, avec un lecteur d'écran.
 3. Revoir le diff et les résultats de la PR #228.
 4. Le propriétaire décide de la fusion ; le Lot 7 ne doit pas être déclaré intégralement certifié avant la recette réelle.
+
+
+## 7. Addendum post-fusion et nouvelle recette (10/12/2026)
+
+- **État de la PR corrigé :** la PR #228 a été fusionnée dans `main` le 10/12/2026 à 15:13:21 UTC ; commit de fusion `b6282301107b4c21e94d330ee6dc944ff4465aa6`. Les mentions antérieures « brouillon / non fusionnée » décrivent l'état avant cette fusion.
+- **CI post-fusion :** run push #48577540174 réussi. `npm ci`, `npm run stamp-sw:check` et `npm test` réussis ; 1 095 tests réussis, 0 échec, 0 ignoré.
+- **Recette navigateur post-fusion :** TinyFish run `5dde787a-5b03-4d7b-8e94-7ec7f7456eef`, sur `https://ika-so-e1s2.onrender.com`. L'accueil public s'est chargé. Viewport observé environ 982 px et vérification desktop à 1280 px ; aucun débordement horizontal ni chevauchement détecté à ces largeurs.
+- **Viewports non testés :** l'outil ne permet pas de modifier la taille du viewport. 360×800, 390×844 et 768×1024 n'ont pas été appliqués ; aucune conformité mobile/tablette ne peut être conclue.
+- **Navigation observée en desktop :** liens horizontaux visibles ; pas de hamburger ni de barre de navigation basse à la largeur desktop testée. Cela ne permet pas de tester un menu conditionné par les breakpoints mobiles.
+- **Clavier :** Tab a déplacé le focus ; indicateur visible observé sur « Acheter ». Shift+Tab et restitution du focus non testés. Échap n'a pas eu d'effet visible puisqu'aucun dialogue mobile n'était ouvert à cette largeur.
+- **Limites maintenues :** aucun audit axe/Lighthouse, lecteur d'écran réel ou essai tactile sur téléphone. Aucune connexion, soumission de formulaire, message ou donnée modifiée. Aucun accès/changement Render/Neon, aucune migration et aucun déploiement vérifié/revendiqué.
+- **Conclusion :** TASK-044 est fusionnée et ses contrôles CI post-fusion sont verts ; elle reste partiellement certifiée du point de vue de la recette responsive/accessibilité réelle. La clôture complète exige une vérification manuelle des trois viewports, du menu mobile, de Tab/Shift+Tab/Échap et du focus sur un navigateur/appareil approprié.
