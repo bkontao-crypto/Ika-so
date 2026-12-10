@@ -45,7 +45,7 @@ Terminer le Lot 5 de TASK-035 en consolidant l'espace de compte autour de l'uniq
 - [x] L'ancienne URL de profil redirige vers le profil canonique sans entrée d'historique supplémentaire.
 - [x] Les deux centres utilisent la page Guides réelle pour l'aide.
 - [x] Le module de compte historique n'est pas monté.
-- [ ] Suite npm test et CI complète réussies sur le HEAD final (runs #48443937050 et #48443945764 en cours au dernier contrôle).
+- [ ] Suite npm test et CI complète réussies sur le HEAD final (runs #48443937050 et #48443945764 réussis sur le code ; revalidation du HEAD documentaire en cours).
 - [ ] Revue finale du diff et recette visuelle navigateur/Android/desktop.
 
 ## 6. Limites de preuve
