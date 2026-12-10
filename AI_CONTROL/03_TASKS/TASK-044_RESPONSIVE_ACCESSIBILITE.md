@@ -6,7 +6,7 @@
 - Niveau : A — branche dédiée, correctifs frontend réversibles, tests, suivi et PR ; aucune fusion par l'agent.
 - Base : `main` au commit `e5b2cd44388400de32ca7bb9bad067dd44cccc59`.
 - Branche de travail : `feat/task-044-responsive-accessibility-real-tests-2026-12-10`.
-- Statut initial : EN COURS.
+- Statut : PARTIELLEMENT TERMINÉE — corrections et CI vérifiées ; recette multi-viewport réelle non certifiée.
 - Contexte : TASK-043 a confirmé 1 090/1 090 tests sur main ; la recette visuelle aux viewports 360/390/768 px reste non certifiée.
 - Tentative navigateur : l'environnement TinyFish ne permet pas d'ouvrir DevTools ni de redimensionner le viewport. L'observation publique a confirmé le chargement de l'accueil, mais aucune largeur mobile/tablette n'est déclarée testée.
 
@@ -37,17 +37,23 @@
 Aucune fusion dans main ; aucun déploiement, Render, Neon ou production ; aucun SQL, migration, écriture de données, secret, dépendance, workflow, permission métier, endpoint, rollback ou changement de règles commerciales. Aucun login ou action métier dans la recette publique.
 
 ## 5. Critères d'acceptation
-- [ ] Le bouton du menu expose aria-controls et aria-expanded exacts.
-- [ ] Le menu modal reçoit le focus et confine Tab/Shift+Tab.
-- [ ] Le contenu de fond est inert pendant l'ouverture puis restauré à l'identique.
-- [ ] Le scroll du body est bloqué pendant le dialogue puis sa valeur inline initiale est restaurée.
-- [ ] Échap et le bouton fermer ferment le menu et rendent le focus au déclencheur.
-- [ ] Les liens du menu ferment le dialogue sans casser la navigation.
-- [ ] Les zones tactiles et safe-area ont des règles adaptées.
-- [ ] Tests ciblés TASK-044 réussis ; suite npm test complète réussie dans CI sur le HEAD final.
+- [x] Le bouton du menu expose aria-controls et aria-expanded exacts.
+- [x] Le menu modal reçoit le focus et confine Tab/Shift+Tab.
+- [x] Le contenu de fond est inert pendant l'ouverture puis restauré à l'identique.
+- [x] Le scroll du body est bloqué pendant le dialogue puis sa valeur inline initiale est restaurée.
+- [x] Échap et le bouton fermer ferment le menu et rendent le focus au déclencheur.
+- [x] Les liens du menu ferment le dialogue sans casser la navigation (contrôle statique ; clic réel non exécuté).
+- [x] Les zones tactiles et safe-area ont des règles adaptées.
+- [x] Tests ciblés TASK-044 et suite npm test complète réussis dans CI sur le HEAD final : 1 095/1 095, 0 échec, 0 ignoré.
 - [ ] Recette réelle aux viewports 360/390/768 px effectuée si un outil le permet ; sinon la limite reste explicitement non certifiée.
-- [ ] Rapport et relais mis à jour ; PR brouillon ouverte.
-- [ ] Aucun déploiement ni fusion par l'agent.
+- [x] Rapport et relais mis à jour ; PR #228 ouverte en brouillon.
+- [x] Aucun déploiement ni fusion par l'agent.
 
 ## 6. Résultats
-À compléter avec les fichiers réellement modifiés, les anomalies confirmées, les tests et preuves CI, les limites de recette réelle et l'état de la PR.
+
+- PR #228 ouverte en brouillon sur la branche dédiée ; HEAD final `f670a24fa591d50dedba27c1d97f58897688e6b4`.
+- Fichiers modifiés : `public/js/components/chrome.js`, `public/css/refonte.css`, `public/sw.js` (seule empreinte VERSION), `test/task-044-responsive-accessibility.test.js`, ainsi que les documents de suivi.
+- CI push #48534051734 et CI PR #48534035536 réussies : `npm ci`, `npm run stamp-sw:check`, `npm test` ; 1 095 tests réussis, 0 échec, 0 ignoré ; durée du test : 108,4 s.
+- La recette navigateur a chargé l'accueil public, mais l'environnement ne permet pas d'ouvrir DevTools ni de modifier la taille du viewport. Les dimensions 360/390/768 px restent non testées réellement ; axe/Lighthouse et lecteur d'écran réel non exécutés.
+- Aucun changement API, SQL, migration, donnée, dépendance, workflow, permission métier, endpoint, Render, Neon ou production ; aucun déploiement ni fusion.
+- Statut PARTIELLEMENT TERMINÉ : implémentation et CI vérifiées ; recette multi-viewport réelle et validation propriétaire restent ouvertes.
