@@ -28,6 +28,8 @@ test("le menu mobile confine le focus, ferme avec Échap et restaure le focus", 
 
 test("le dialogue rend le fond inerte puis restaure son état ARIA et inert", async () => {
   const chrome = await read("../public/js/components/chrome.js");
+  assert.match(chrome, /document\.body\.style\.overflow = "hidden"/);
+  assert.match(chrome, /document\.body\.style\.overflow = previousBodyOverflow/);
   assert.match(chrome, /node\.inert = true/);
   assert.match(chrome, /node\.setAttribute\("aria-hidden", "true"\)/);
   assert.match(chrome, /node\.inert = inert/);
