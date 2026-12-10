@@ -471,3 +471,15 @@ Branche cible : `main`
 - Branche : `feat/task-039-lot4-commerce-finances-2026-12-10` ; PR #223 ouverte en brouillon : https://github.com/bkontao-crypto/Ika-so/pull/223.
 - État au démarrage : deux groupes économiques concurrents ; correspondance historique déjà fournie par le service mais non affichée dans le catalogue.
 - Expiration : à la livraison/fermeture de la PR TASK-039 ; fusion ou action de production nécessite une autorisation distincte.
+
+
+### TASK-040 : Lot 5 — compte et sécurité (TASK-035)
+- Date : 2026-12-10.
+- Formulation : « Continuez avec le lot 5 ».
+- Niveau : A.
+- Opérations autorisées : branche dédiée, corrections applicatives réversibles dans le périmètre du Lot 5, tests, suivi CI, documentation et PR.
+- Périmètre : profil canonique, prévention du doublon de consentement analytique, maintien des préférences de notifications et MFA personnelle, redirection de l'ancienne URL de profil, correction des liens d'aide vers la page Guides existante.
+- Exclusions : aucune suppression de fichier, migration, SQL, schéma, donnée, secret, dépendance, workflow, Dockerfile, Render, Neon, fournisseur réel, production, fusion, déploiement ou rollback.
+- Branche : `feat/task-040-lot5-compte-securite-2026-12-10`.
+- Base : `main` au commit `fc8928c070635fd213c702db865fdaadfccadbf7` (PR #223 fusionnée).
+- Expiration : à la livraison/fermeture de la PR TASK-040 ; fusion et production nécessitent une autorisation distincte.
