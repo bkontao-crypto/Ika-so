@@ -48,7 +48,52 @@ Sécurité : une notification reçue n'est **jamais crue telle quelle** ; le ser
 `node scripts/retention.mjs` (simulation, ne supprime rien) puis `node scripts/retention.mjs --apply --confirm=PURGER` après sauvegarde. Jamais automatique. Durées : `server/lib/retention.js`.
 
 ## Pas encore codé (volontairement)
-Web Push · WhatsApp Business · messages vocaux et photos dans la messagerie · temps réel par connexion permanente.
+Web Push · messages vocaux et photos dans la messagerie · temps réel par connexion permanente.
+
+## Architecture des adaptateurs (paiement · SMS · WhatsApp)
+
+Chaque fournisseur est un **adaptateur isolé** derrière un contrat stable. Ajouter un fournisseur
+ne touche jamais le reste du code.
+
+| Fichier | Rôle |
+|---|---|
+| `server/lib/http-client.js` | Client HTTP commun : délai maximal **toujours** posé, reprises sur GET/429/5xx uniquement, erreurs typées `ProviderError` |
+| `server/lib/provider-validation.js` | Validations partagées : numéro international, longueur de message, montant FCFA |
+| `server/lib/sms.js` | Twilio, Infobip |
+| `server/services/whatsapp.js` | Meta Cloud API (texte, modèle, signature, webhook) |
+| `server/payments/providers.js` | Registre `PAYMENT_PROVIDERS` + `selectProvider` + `describePaymentProviders` |
+| `server/payments/cinetpay.js`, `paydunya.js` | Agrégateurs mobile money |
+
+### Garanties
+
+- **Aucune requête ne peut pendre** : délai maximal systématique (10 s SMS, 15 s WhatsApp/paiement).
+- **Aucun envoi n'est rejoué** : seules les lectures (GET) et les statuts 429/5xx sont reprises.
+  Rejouer un POST SMS ou un paiement le facturerait deux fois.
+- **Validation avant réseau** : un numéro mal formé ou un message vide est refusé sans consommer
+  de crédit ni appeler le fournisseur.
+- **Messages lisibles** : une panne réseau, un délai dépassé ou une réponse non JSON deviennent
+  « Le service externe ne répond pas… » / « … momentanément injoignable… ». Le détail technique
+  reste dans `error.cause`, jamais dans le texte montré au visiteur, et **jamais une clé**.
+- **Dégradation propre** : un échec WhatsApp n'empêche pas la notification dans l'application.
+
+### Diagnostic sans secret
+
+`GET /api/health` renvoie un bloc `providers` indiquant, pour chaque canal, s'il est configuré et
+quelles variables manquent — **sans jamais exposer une valeur** :
+
+```json
+{ "sms": { "provider": "twilio", "configured": false },
+  "whatsapp": { "configured": false, "template": false },
+  "payments": { "provider": "cinetpay", "active": false,
+                "providers": [{ "provider": "cinetpay", "configured": false,
+                                "missing": ["cinetpay.apiKey", "cinetpay.siteId"] }] } }
+```
+
+### Tester sans identifiant
+
+`node --test test/provider-adapters.test.js` — 26 tests, **aucun accès réseau réel** : un faux
+`fetch` injecté vérifie l'URL, les en-têtes, le corps, les délais, les reprises et les messages
+d'erreur. Les adaptateurs fonctionnent donc dès que les variables officielles sont posées.
 
 
 ## Déboursements PayDunya (retraits sortants)

@@ -1,35 +1,63 @@
 // Service WhatsApp Business Cloud API (Meta) — E07
 // Configuration attendue dans config :
 //   whatsapp: { token, phoneNumberId, verifyToken, appSecret, apiVersion = "v21.0" }
+//
+// Toutes les requêtes passent par le client HTTP commun : délai maximal garanti (avant, une
+// requête bloquée figeait la réponse du serveur), erreurs réseau traduites en message lisible,
+// et validation du destinataire AVANT l'appel (un numéro mal formé ne part jamais chez Meta).
 
 import { createHmac, timingSafeEqual } from "node:crypto";
+import { request, ProviderError, PROVIDER_CODES } from "../lib/http-client.js";
+import { normalizeRecipient, validateMessageBody, WHATSAPP_MAX_LENGTH } from "../lib/provider-validation.js";
 
-export function createWhatsApp({ config, logger = console }) {
+const NOT_CONFIGURED = "WhatsApp Business non configuré (token / phoneNumberId manquants).";
+
+export function createWhatsApp({ config, logger = console, fetchImpl = (...args) => fetch(...args) }) {
   const wa = config?.whatsapp || {};
   const base = `https://graph.facebook.com/${wa.apiVersion || "v21.0"}`;
 
-  async function request(path, options = {}) {
+  async function call(path, { method = "GET", body } = {}) {
     if (!wa.token || !wa.phoneNumberId) {
-      throw new Error("WhatsApp Business non configuré (token / phoneNumberId manquants)");
+      const error = new ProviderError(PROVIDER_CODES.NOT_CONFIGURED, NOT_CONFIGURED, { provider: "whatsapp" });
+      error.status = 503;
+      throw error;
     }
     const url = path.startsWith("http") ? path : `${base}/${path}`;
-    const res = await fetch(url, {
-      ...options,
-      headers: {
-        Authorization: `Bearer ${wa.token}`,
-        "Content-Type": "application/json",
-        ...(options.headers || {}),
-      },
-    });
-    const data = await res.json().catch(() => ({}));
-    if (!res.ok) {
-      logger.error?.("WhatsApp API error", data);
-      const err = new Error(data.error?.message || "Erreur WhatsApp API");
-      err.status = res.status;
-      err.details = data;
-      throw err;
+    try {
+      const { data } = await request(url, {
+        method,
+        headers: { Authorization: `Bearer ${wa.token}`, "Content-Type": "application/json" },
+        body: body === undefined ? undefined : JSON.stringify(body),
+        timeoutMs: 15_000,
+        retries: method === "GET" ? 2 : 0, // un envoi n'est jamais rejoué
+        provider: "whatsapp",
+        fetchImpl,
+      });
+      return data;
+    } catch (error) {
+      // Le message Meta est utile en journal, jamais montré tel quel au visiteur.
+      logger.error?.("whatsapp_api_echec", { code: error?.code ?? "UNKNOWN", status: error?.status ?? null });
+      const wrapped = new ProviderError(
+        error?.code ?? PROVIDER_CODES.NETWORK,
+        error?.code === PROVIDER_CODES.TIMEOUT
+          ? "WhatsApp ne répond pas. Réessayez dans un instant."
+          : "Envoi WhatsApp impossible. Réessayez dans un instant.",
+        { status: error?.status ?? null, provider: "whatsapp", cause: error },
+      );
+      wrapped.status = error?.status ?? 502;
+      throw wrapped;
     }
-    return data;
+  }
+
+  /** Valide le destinataire ; lève une erreur lisible sans appel réseau. */
+  function recipient(to) {
+    const r = normalizeRecipient(to);
+    if (!r.ok) {
+      const error = new ProviderError("WHATSAPP_INVALID_RECIPIENT", r.reason, { provider: "whatsapp" });
+      error.status = 400;
+      throw error;
+    }
+    return r.digits;
   }
 
   return {
@@ -47,35 +75,47 @@ export function createWhatsApp({ config, logger = console }) {
         err.status = 503;
         throw err;
       }
-      return request(`${wa.businessAccountId}/message_templates?fields=name,status,language,category&limit=100`);
+      return call(`${wa.businessAccountId}/message_templates?fields=name,status,language,category&limit=100`);
     },
 
     async sendText(to, text) {
-      // to = numéro international sans + (ex. 2237xxxxxxx)
-      return request(`${wa.phoneNumberId}/messages`, {
+      const digits = recipient(to);
+      const message = validateMessageBody(text, { max: WHATSAPP_MAX_LENGTH, label: "Le message WhatsApp" });
+      if (!message.ok) {
+        const error = new ProviderError("WHATSAPP_INVALID_BODY", message.reason, { provider: "whatsapp" });
+        error.status = 400;
+        throw error;
+      }
+      return call(`${wa.phoneNumberId}/messages`, {
         method: "POST",
-        body: JSON.stringify({
+        body: {
           messaging_product: "whatsapp",
-          to: String(to).replace(/\D/g, ""),
+          to: digits,
           type: "text",
-          text: { body: String(text).slice(0, 4096) },
-        }),
+          text: { body: message.text },
+        },
       });
     },
 
     async sendTemplate(to, templateName, language = "fr", components = []) {
-      return request(`${wa.phoneNumberId}/messages`, {
+      const digits = recipient(to);
+      if (!templateName || !String(templateName).trim()) {
+        const error = new ProviderError("WHATSAPP_TEMPLATE_MISSING", "Aucun modèle WhatsApp approuvé n'est configuré pour ce message.", { provider: "whatsapp" });
+        error.status = 503;
+        throw error;
+      }
+      return call(`${wa.phoneNumberId}/messages`, {
         method: "POST",
-        body: JSON.stringify({
+        body: {
           messaging_product: "whatsapp",
-          to: String(to).replace(/\D/g, ""),
+          to: digits,
           type: "template",
           template: {
-            name: templateName,
-            language: { code: language },
-            components,
+            name: String(templateName),
+            language: { code: String(language || "fr") },
+            components: Array.isArray(components) ? components : [],
           },
-        }),
+        },
       });
     },
 

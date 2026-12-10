@@ -2,7 +2,7 @@
 import { createApp } from "./app.js";
 import { createWebhookSink } from "./lib/error-sink.js";
 import { createLogger } from "./lib/logger.js";
-import { getConfig, smsConfigured } from "./config.js";
+import { getConfig, smsConfigured, whatsappConfigured } from "./config.js";
 import { createDb } from "./db.js";
 import { migrate } from "./migrate.js";
 import { createServices } from "./services/index.js";
@@ -55,13 +55,20 @@ const sendEmail = createEmailSender(config);
 const notificationBilling = createNotificationBilling({ db });
 const notificationQuota = createNotificationQuota({ db });
 // Alertes hors du site : seulement si un canal est configuré ET si la personne les a activées (désactivées par défaut).
-const waReady = Boolean(config.whatsapp?.token && config.whatsapp?.phoneNumberId && config.whatsapp?.templatePremium);
+// WhatsApp exige en plus un modèle approuvé : sans lui, l'envoi est refusé proprement (jamais une erreur brute).
+const waReady = whatsappConfigured(config) && Boolean(config.whatsapp?.templatePremium);
 const notifier = createNotifier({ db, config, billing: notificationBilling, quota: notificationQuota, sendEmail, sendSms: smsConfigured(config) ? sendSms : null, logger,
-  sendWhatsapp: waReady ? (to, kind) => {
+  sendWhatsapp: waReady ? async (to, kind) => {
     // La décision métier du propriétaire limite WhatsApp aux décisions finales Premium.
     const template = config.whatsapp.templatePremium;
-    if (!template) return Promise.resolve({ skipped: "modèle WhatsApp non configuré pour ce type d'alerte" });
-    return services.whatsapp.sendTemplate(to, template, config.whatsapp.templateLanguage);
+    if (!template) return { skipped: "modèle WhatsApp non configuré pour ce type d'alerte" };
+    try {
+      return await services.whatsapp.sendTemplate(to, template, config.whatsapp.templateLanguage);
+    } catch (error) {
+      // Un échec WhatsApp ne doit jamais empêcher la notification dans l'application.
+      logger.warn("alerte_whatsapp_echec", { code: error?.code ?? "UNKNOWN" });
+      return { skipped: "whatsapp indisponible" };
+    }
   } : null,
   whatsappOn: async () => (await services?.ruleExceptions.official().catch(() => null))?.whatsappDecisionEnabled === true });
 const notificationOutbox = createNotificationOutbox({ db, deliver: notifier.deliver, logger });
