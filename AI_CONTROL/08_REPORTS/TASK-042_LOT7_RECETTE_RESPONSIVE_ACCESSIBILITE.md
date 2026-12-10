@@ -4,13 +4,13 @@
 - Référence : TASK-035 §8–§10.
 - Autorisation : « Continuez le lot 7 » ; niveau A.
 - Branche : `feat/task-042-lot7-responsive-accessibility-regression-2026-12-10`.
-- Statut : PARTIELLEMENT TERMINÉ — PR #226 ouverte en brouillon ; CI applicative/test réussie sur le HEAD 6bdd1521bc753cdde650a8e98b72eeb64fb19949 ; recette responsive incomplète.
+- Statut : FUSIONNÉE — PR #226 fusionnée par le propriétaire ; CI post-fusion #48526048539 réussie (1 087/1 087) ; recette mobile/tablette et espaces authentifiés encore ouvertes.
 
 ## Résultats de la recette publique
 
-Le contrôle en lecture seule de `https://ika-so-e1s2.onrender.com` a confirmé le rendu de l'accueil et de ses principales sections sur une fenêtre desktop par défaut estimée à 1280–1440 px. Les formulaires n'ont pas été soumis et aucune donnée n'a été modifiée.
+Le contrôle en lecture seule de `https://ika-so-e1s2.onrender.com` a confirmé le rendu de l'accueil et de ses principales sections sur un viewport desktop estimé à 1366 px. Les formulaires n'ont pas été soumis et aucune donnée n'a été modifiée.
 
-Limites : 360/390/768 px non testés ; navigation clavier complète, axe/Lighthouse, cross-browser et performance non exécutés. Les libellés de thème et de profil existent bien dans `public/js/components/chrome.js` : les alertes correspondantes de la première extraction ne sont pas des défauts confirmés. Les annonces apparaissant dans plusieurs sections sont notées, sans changement de sélection métier.
+Limites : 360/390/768 px non testés réellement car l'outil ne permet pas de régler le viewport ; navigation clavier complète, axe/Lighthouse, cross-browser et performance non exécutés. Les libellés de thème et de profil existent bien dans `public/js/components/chrome.js` : les alertes correspondantes de la première extraction ne sont pas des défauts confirmés. Les annonces apparaissant dans plusieurs sections sont notées, sans changement de sélection métier.
 
 ## Constat complémentaire sur les données publiques
 
@@ -44,3 +44,8 @@ Contrôle API en lecture seule :
 ## Exclusions respectées
 
 Aucun SQL, migration, donnée, secret, dépendance, workflow, permission métier, endpoint, fusion ou déploiement.
+
+
+## Vérification après fusion
+
+La PR #226 a été fusionnée dans `main` par le propriétaire le 10/12/2026 à 10:32:21 UTC (commit `3d52acc29b7cec0019aadfc87f4b5242a6697f68`). La CI post-fusion #48526048539 est verte avec 1 087/1 087 tests. Une recette navigateur complémentaire a observé la page publique sur un viewport desktop estimé à 1366 px sans débordement horizontal. L'outil ne permet pas d'émuler les largeurs 360, 390 et 768 px ; elles restent non certifiées. La suite est suivie dans TASK-043.
