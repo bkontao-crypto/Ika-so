@@ -412,3 +412,5 @@ Lire la CI du HEAD `8569f86`, corriger les derniers écarts, puis effectuer une 
 - Contrôle API précédent : trois annonces category=Terrain avec titres maison/villa ; Maison/Appartement vides sur l'échantillon ; aucune donnée modifiée. Extraction desktop signale une carte répétée ; identifiant à confirmer.
 - TASK-043 : branche feat/task-043-lot7-postmerge-responsive-tests-2026-12-10 ; ajout de test/task-043-public-responsive-regression.test.js (3 tests statiques) ; CI #48526822081 en cours au dernier contrôle.
 - Aucun changement Render, Neon, production, SQL, migration, données, secrets, dépendances, workflows ou permissions.
+
+- TASK-043 : première CI du test statique responsive a échoué sur une assertion regex qui n'acceptait pas le point-virgule final de la déclaration CSS ; le test a été corrigé (point-virgule facultatif), sans modification du CSS applicatif. Run du HEAD corrigé #48527421077 en cours.
