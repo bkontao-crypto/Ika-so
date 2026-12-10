@@ -2,13 +2,17 @@
 
 Créé le 15 novembre 2026. **Ce dossier ne duplique rien** : les documents de suivi existaient déjà dans `Important/` et `docs/`. Cet index dit où lire quoi, pour tout agent qui intervient sur le projet.
 
-## Dernier audit actualisé
-Le diagnostic le plus récent est `AI_CONTROL/08_REPORTS/2026-12-02_AUDIT_INITIAL_ACTUALISE.md` (Phase 0, base GitHub du 02/12/2026). Le document `Important/AUDIT_INITIAL_IKA_SO.md` du 04/11/2026 reste l'historique de l'audit initial et ne doit plus être utilisé seul pour décrire l'état actuel.
+## Dernier état vérifié
+Le dernier état GitHub réconcilié est `main` au commit `c72b37e18f7ce2fcc5f89a8e49739837e75c4357` (10/12/2026). Le dernier audit de consolidation complet reste `AI_CONTROL/08_REPORTS/2026-12-06_AUDIT_CONSOLIDATION_IKA_SO.md`. La feuille de route `AI_CONTROL/08_REPORTS/2026-12-09_ROADMAP_PHASE0_ETAT_DES_LIEUX.md` est une mise à jour partielle, pas un remplacement de l'audit complet.
 
 ## Où se trouve la vérité
 | Besoin | Document |
 |---|---|
-| **Journal de suivi principal** (à réaliser / réalisé / vérifié / à faire / risques), le plus récent en premier | `Important/SUIVI.md` |
+| **Pointeur de tâche courante et autorisation** | `AI_CONTROL/03_TASKS/CURRENT_TASK.md`, `AI_CONTROL/09_DECISIONS/APPROVALS.md` |
+| **Backlog canonique des tâches** | `AI_CONTROL/03_TASKS/TASK_BACKLOG.md` |
+| **Relais opérationnel immédiat** | `AI_CONTROL/04_HANDOVER/LIVE.md` |
+| **Journal de suivi principal** (historique des livraisons) | `Important/SUIVI.md` |
+| Historique chronologique des exécutions | `SUIVI_EXECUTION.md` |
 | Historique des versions | `Important/CHANGELOG.md`, `Important/SUIVI_EVOLUTION_IKA_SO.md` |
 | **Registre des anomalies (BUG-xxx)**, décisions à arbitrer (DEC-xxx), fonctionnalités, tests, journal | `Important/IKA_SO_SUIVI_TRANSFORMATION_ET_RECETTE.xlsx` |
 | Audit initial | `Important/AUDIT_INITIAL_IKA_SO.md` |
@@ -27,6 +31,14 @@ Les instructions permanentes, l'« Ordonnance générale d'exécution » (3 nove
 ## Livrables de l'ordonnance (§ 27) — état au 15 novembre 2026
 Présents : `AUDIT_INITIAL_IKA_SO`, `SPECIFICATION_SUPERADMIN`, `ARCHITECTURE_ANALYTICS`, `MODELE_DONNEES_ANALYTIQUES`, `CHANGELOG`.
 Absents (à créer seulement quand utiles, sans doublon avec `SUIVI.md`) : `CATALOGUE_INDICATEURS`, `REGLES_METIER`, `SECURITE`, `PLAN_DE_TESTS`, `ROADMAP`, `SUIVI_DEVELOPPEMENT`. Pour `SUIVI_DEVELOPPEMENT`, c'est `Important/SUIVI.md` qui joue ce rôle.
+
+## État courant au 10/12/2026
+- TASK-036 à TASK-044 : les PR de code #220 à #228 sont fusionnées ; cela ne clôt pas les recettes non exécutées. PR #229 a déjà corrigé le suivi TASK-044.
+- TASK-025 : toujours ouverte pour la matrice HTTP staff et les tests par rôle ; les PR #147/#148 sont fusionnées.
+- TASK-030 : PR #189 fusionnée ; migration 133 non exécutée sur base réelle.
+- TASK-015 : étapes 1 à 3 intégrées ; recette de l'étape 4 restante ; migration 112 non exécutée.
+- TASK-016 : code fusionné ; recette fonctionnelle et migration 113 en base réelle non exécutées.
+- Les tests visuels/mobile sont différés à la demande du propriétaire.
 
 ## Règles rapides
 - Chaque intervention effective met à jour `Important/SUIVI.md` (sans effacer l'historique) ; un test non exécuté est écrit « non exécuté ».

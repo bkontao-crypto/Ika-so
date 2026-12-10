@@ -1,3 +1,27 @@
+# Réconciliation du suivi — 10 décembre 2026
+
+État de référence : dépôt `bkontao-crypto/Ika-so`, branche `main`, commit `c72b37e18f7ce2fcc5f89a8e49739837e75c4357`. Cette mise à jour corrige les statuts documentaires obsolètes sans effacer les entrées historiques.
+
+## Livraisons confirmées
+- TASK-025 : PR #147 et PR #148 fusionnées ; la correction du verrou newsletter est intégrée. La matrice HTTP exhaustive staff et les tests complets par rôle restent ouverts.
+- TASK-025 portefeuille notifications : la PR #164 a été remplacée par la PR #178, fusionnée le 05/12/2026 à 17:28:41 UTC (commit `c5dfad4879b529e790aab0235bcf47593af9f1f8`) ; CI post-fusion réussie (runs #3899/#3900).
+- TASK-030 : PR #189 fusionnée le 05/12/2026 à 20:04:08 UTC (commit `9fdc92f2d26daa7fd35173ce2b8d6b8804849638`) ; CI post-fusion push #4233 réussie. Migration 133 non appliquée sur base réelle.
+- TASK-037 à TASK-043 : PR #221 à #227 fusionnées ; CI post-fusion consultées et réussies. Les recettes visuelles qui ne sont pas prouvées ne sont pas réputées terminées.
+- TASK-044 : PR #228 fusionnée le 10/12/2026 à 15:13:21 UTC (commit `b6282301107b4c21e94d330ee6dc944ff4465aa6`) ; CI post-fusion #48577540174 réussie, 1 095 tests réussis, 0 échec, 0 ignoré. PR documentaire #229 fusionnée le même jour à 17:47:27 UTC (commit `f425da6df622dae03928f686feaa4fa7a2364b25`).
+
+## Restant / différé
+- TASK-025 : poursuivre la matrice staff route par route, les tests HTTP positifs/négatifs par rôle et la comparaison garde de route → délégation Owner → permission métier → service → effet SQL → audit ; compléter les essais de sauvegarde/restauration sur base jetable.
+- TASK-015 : étapes 1 à 3 intégrées ; étape 4 de recette, permissions et justificatifs encore ouverte ; migration 112 non exécutée.
+- TASK-016 : code fusionné ; recette fonctionnelle restante ; migration 113 non exécutée sur base réelle.
+- TASK-030 : migration 133 non appliquée en base réelle ; aucun fournisseur réel testé ; supervision/rapprochement des états incertains reste à spécifier ou livrer dans un lot distinct.
+- TASK-044 : viewport 360/390/768 px, Shift+Tab/retour focus et lecteur d'écran non certifiés.
+- Les tests visuels/mobile sont reportés à la demande du propriétaire ; ne pas les reprendre maintenant.
+
+## Prochaine priorité
+Reprendre TASK-025 (sécurité des accès staff) avant les tâches de confort visuel, en restant sur une branche dédiée et sans accès ni changement de production. Les opérations de fusion, déploiement, exécution de migration réelle et actions fournisseurs restent soumises aux autorisations spécifiques du propriétaire.
+
+---
+
 # Mise à jour du 10 décembre 2026 — TASK-040 / Lot 5 Compte et sécurité
 
 - Lot 4 / PR #223 fusionné par le propriétaire dans `main` au commit `fc8928c070635fd213c702db865fdaadfccadbf7`. Lot 3 / PR #222 déjà fusionné au commit `9e5ed8ef7e0f3bc9d405899fd569f57acdfc0d64`.

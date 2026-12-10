@@ -1,3 +1,16 @@
+## 10/12/2026 — Réconciliation des suivis après PR #229
+
+- Base vérifiée : `main` au commit `c72b37e18f7ce2fcc5f89a8e49739837e75c4357`.
+- Les PR #220 à #229 ont été vérifiées fermées et fusionnées ; les CI post-fusion #220 à #228 consultées sont réussies.
+- TASK-044 : PR #228 fusionnée ; CI #48577540174 réussie (1 095/1 095). Certification mobile réelle non acquise : 360/390/768 px, Shift+Tab/retour focus et lecteur d'écran restent non testés.
+- TASK-025 : PR #147/#148 fusionnées ; correction newsletter intégrée. La couverture HTTP exhaustive par rôle reste ouverte.
+- TASK-025 portefeuille : PR #164 remplacée par PR #178, fusionnée ; TASK-030 outbox : PR #189 fusionnée. Les migrations 123 et 133 n'ont pas été exécutées sur une base réelle.
+- Prochaine priorité : poursuivre TASK-025, en ciblant les routes staff sensibles, les permissions et les tests HTTP par rôle.
+- Instruction propriétaire : tests visuels reportés. Aucune recette visuelle/mobile à reprendre pour le moment.
+- Aucun changement de code applicatif, de données, de migration réelle, Render, Neon ou production dans cette réconciliation.
+
+---
+
 ## 05/12/2026 — Validation finale TASK-029 après correction WhatsApp Premium-only
 - Règle propriétaire vérifiée dans l'historique métier : WhatsApp ne concerne que la décision finale Premium. Correction dans `server/lib/notifier.js` et `server/index.js` ; `AGENCY_SUBSCRIPTION` n'est plus envoyé par WhatsApp. Test de non-envoi ajouté ; le test d'isolation d'erreur vérifie le SMS Premium sans e-mail.
 - CI PR #188, workflow pull_request #47558824587, job #145795128629, HEAD code `ee6dd671e8836a3cee8b165828012c7688d7f214` : `npm ci` réussi, `stamp-sw:check` réussi, 1005 tests réussis, 0 échec, 0 ignoré.

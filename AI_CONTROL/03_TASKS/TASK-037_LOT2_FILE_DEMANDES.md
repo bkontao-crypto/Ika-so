@@ -6,7 +6,7 @@
 - Branche : `feat/task-037-lot2-file-demandes-2026-12-09`.
 - Référence fonctionnelle : TASK-035, §4.3, §4.4, §9 (Lot 2), §10 (tests d'acceptation).
 - Autorisation : le propriétaire a explicitement demandé « C'est fait lancer le Lot 2 immédiatement » le 09/12/2026, après fusion du Lot 1. Autorisation limitée au Lot 2.
-- Statut : CODE LIVRÉ — CI push #48392053629 réussie (1 063/1 063) sur le HEAD `35ea8cf0cd0129b5a99613b7ebdb569b06307d62` ; CI de contrôle sur le HEAD `e5446395333612f6f9a38ed38e4eaa1984e3413d` en cours ; PR #221 en brouillon, non fusionnée ; recette navigateur/Android non exécutée.
+- Statut actuel au 10/12/2026 : CODE FUSIONNÉ — PR #221 fusionnée le 09/12/2026 à 23:12:12 UTC ; commit `f25b01d65a60e5d70f3917f6bc36f4155de09d47`. CI post-fusion réussie (runs #4667, #4628, #4627). Recette navigateur/Android non exécutée et reportée à la demande du propriétaire.
 - Rapport : `AI_CONTROL/08_REPORTS/TASK-037_LOT2_FILE_DEMANDES.md`.
 
 ## 1. Objectif
@@ -64,7 +64,7 @@ Faire de `#/requests` une véritable file de travail commune pour les quatre cat
 - [x] Les panneaux en double ont été retirés des écrans spécialisés sans supprimer leurs autres fonctions.
 - [x] Tests ciblés et suite CI complets réussis sur le dernier HEAD.
 - [x] Diff complet relu ; aucun SQL, migration, modification de données ou secret.
-- [x] PR livrée au propriétaire, non fusionnée et non déployée.
+- [x] PR #221 fusionnée après validation du propriétaire ; aucun déploiement revendiqué.
 
 ## 6. Exclusions
 
@@ -83,3 +83,12 @@ Travail réalisé sur cette branche dédiée. PR #221 : https://github.com/bkont
 
 - Les endpoints sources ont des plafonds historiques : demandes annonceur 100, demandes de mise à la une 100, Premium 200 ; la modération renvoie toutes les annonces en attente. La file affiche un avertissement lorsque le total serveur dépasse les lignes chargées. Une pagination serveur complète de ces trois domaines pourra être traitée si nécessaire dans une suite autorisée.
 - Les règles CSS mobiles sont présentes, mais la recette visuelle sur Android/téléphone et desktop n'a pas été exécutée.
+
+
+## Addendum de réconciliation — 10/12/2026
+
+- PR #221 confirmée fusionnée dans `main` le 09/12/2026 à 23:12:12 UTC ; commit `f25b01d65a60e5d70f3917f6bc36f4155de09d47`.
+- CI post-fusion sur ce commit : runs #4667, #4628 et #4627 réussis.
+- Les limites des sources restent présentes : plafonds de lecture côté serveur pour les demandes annonceur, mise à la une et Premium ; l'interface avertit lorsque le total serveur dépasse les lignes chargées.
+- Les filtres/pagination et la recette responsive visuelle ne sont pas certifiés par la CI. Les tests visuels/mobile sont reportés à la demande du propriétaire.
+- Aucun SQL, migration, donnée, secret, Render, Neon, production ou déploiement n'a été modifié ou vérifié.

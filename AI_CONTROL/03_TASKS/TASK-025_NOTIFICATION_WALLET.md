@@ -56,3 +56,14 @@ Base : `main`
 - Écarts précédemment signalés confirmés dans le code : rapprochement Superadmin des réservations, contrôle du coût cumulé des canaux activés et libellé dédié des recharges dans l'historique. Les 7 fils de revue correspondants ont été résolus.
 - CI GitHub Actions du HEAD `56b4bce986b4dd690d30fcbfa802caa186729bf9`, run #3680 : `npm ci` OK, `stamp-sw:check` OK, `npm test` : **945 réussis, 0 échec, 0 ignoré**.
 - Aucun paiement ni envoi réel, aucune migration production, aucun accès Render/Neon, aucun merge ni déploiement. Recette navigateur et test PostgreSQL isolé en production restent interdits ; la CI utilise une base jetable.
+
+
+## Addendum de réconciliation — 10/12/2026 : livraison effective du portefeuille
+
+- La PR #164 a été fermée sans fusion et remplacée par la PR #178, qui réunit le portefeuille prépayé et l'isolation des canaux sur une branche propre depuis `main`.
+- PR #178 fusionnée le 05/12/2026 à 17:28:41 UTC ; commit de fusion `c5dfad4879b529e790aab0235bcf47593af9f1f8`.
+- CI post-fusion push : runs #3899 et #3900 réussis.
+- La livraison intégrée couvre le portefeuille XOF, les tarifs EMAIL/SMS/WHATSAPP, réservations et débits après succès fournisseur, libération après échec, rapprochement des réservations incertaines, recharges créditées après webhook signé, et isolation des erreurs entre canaux.
+- La migration additive 123 est présente dans le dépôt mais **n'a pas été appliquée sur une base réelle**. Aucun paiement ni envoi externe réel, aucune modification Render/Neon/production et aucun déploiement ne sont revendiqués.
+- La recette navigateur de l'écran Superadmin reste à effectuer ; elle est reportée avec les autres tests visuels à la demande du propriétaire.
+- La PR #164 ne doit plus être présentée comme la PR active ou la livraison en attente ; la référence de fusion est la PR #178.

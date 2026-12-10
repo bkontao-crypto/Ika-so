@@ -38,3 +38,12 @@ Poursuivre TASK-024 après la fusion de la PR #140 et TASK-025 lot 1 après la f
 
 ## Exclusions
 Aucune migration réelle, aucun déploiement, aucun accès/changement Render ou Neon/production, aucun secret lu, aucun paiement ou SMS réel.
+
+## Addendum de réconciliation — 10/12/2026
+
+- Les PR #147 et #148 sont toutes deux fusionnées dans `main`. PR #148 a été fusionnée le 04/12/2026 à 16:33:47 UTC, commit `da79a7c9addcd86b3a821c6eb8c040768c2bb16c`. La correction de libération de réservation newsletter en cas d'échec de lecture des abonnés est donc intégrée ; ne plus la présenter comme « brouillon » ou « CI à contrôler ».
+- Les lots ultérieurs TASK-027 et TASK-028 ont poursuivi les contrôles sur pièces privées, exports, notifications et sanctions. Ils n'ont pas clos la matrice HTTP exhaustive.
+- Le test actuel `test/staff-routes-guard.test.js` vérifie 119 gardes explicites et 105 blocs de contrôles délégués au service. Cela reste un contrôle statique de présence des gardes, pas une matrice HTTP positive/négative exhaustive par rôle.
+- Statut actuel : **EN COURS**. Restent la comparaison systématique route → gate Owner → permission métier → garde service → effet SQL → audit, les tests HTTP par USER/MODERATOR/ADMIN sans délégation/ADMIN délégué/SUPERADMIN, et les scénarios de compte restreint/banni/MFA.
+- Priorité des lots restants : pièces privées, sanctions, rôles, paiements, exports ; puis sauvegarde/restauration sur base PostgreSQL jetable. Aucune restauration sur production.
+- Aucune fusion automatique, aucun déploiement, aucun accès/changement Render/Neon/production, aucun secret, aucun paiement ni envoi réel.
