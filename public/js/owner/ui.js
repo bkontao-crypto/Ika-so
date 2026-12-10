@@ -2,12 +2,13 @@
 // Tout texte passe par textContent (aucune injection HTML) ; aucun style en ligne (propriétés posées par le DOM, autorisé par la CSP).
 import { h, toast, fail, api as request } from "/js/dom.js";
 import { coalesceRead, invalidateReads } from "./read-coordinator.js";
+export { setReadScope } from "./read-coordinator.js";
 export { h, toast, fail };
 
 export function api(path, options = {}) {
   const method = String(options.method ?? "GET").toUpperCase();
   const normalized = { ...options, method };
-  if (method !== "GET") {
+  if (method !== "GET" || path === "/me") {
     invalidateReads();
     return request(path, normalized);
   }
