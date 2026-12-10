@@ -1,7 +1,7 @@
 # TASK-040 — Lot 5 : compte et sécurité
 
 - Date : 10/12/2026.
-- Référence : TASK-035, §4.10 (profil et préférences), §5 (D.25–D.27), §6 (permissions), §7 (états UI), §8 (responsive) et §9 (Lot 5).
+- Référence source : rapport d'audit `AI_CONTROL/08_REPORTS/2026-12-06_AUDIT_CONSOLIDATION_IKA_SO.md`, constats A.8–A.10 et D.25–D.27 ; principes de parcours canonique de TASK-035. Le regroupement « Lot 5 — Compte et sécurité » est le lot d'exécution demandé ici, pas un numéro de lot explicitement détaillé dans le rapport d'audit.
 - Autorisation exacte : « Continuez avec le lot 5 » ; niveau A.
 - Base : `main`, commit `fc8928c070635fd213c702db865fdaadfccadbf7` (Lot 4 / PR #223 fusionnée).
 - Branche : `feat/task-040-lot5-compte-securite-2026-12-10`.
@@ -45,7 +45,7 @@ Terminer le Lot 5 de TASK-035 en consolidant l'espace de compte autour de l'uniq
 - [x] L'ancienne URL de profil redirige vers le profil canonique sans entrée d'historique supplémentaire.
 - [x] Les deux centres utilisent la page Guides réelle pour l'aide.
 - [x] Le module de compte historique n'est pas monté.
-- [ ] Suite npm test et CI complète réussies sur le HEAD final (run #48443579887 en cours).
+- [ ] Suite npm test et CI complète réussies sur le HEAD final (runs #48443937050 et #48443945764 en cours au dernier contrôle).
 - [ ] Revue finale du diff et recette visuelle navigateur/Android/desktop.
 
 ## 6. Limites de preuve
