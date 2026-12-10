@@ -501,3 +501,16 @@ body.page-loading #app { min-height: 100vh; }
 
 /* Menu mobile : cible tactile minimale et respect des encoches latérales. */
 .site-header .rx-menu-btn { min-width: 44px; min-height: 44px; }
+
+
+/* En-tête très étroit (360–380 px) : éviter le débordement lorsque compte, messages, langue et thème sont affichés. */
+@media (max-width: 380px) {
+  .site-header-inner {
+    gap: 6px;
+    padding-left: calc(12px + env(safe-area-inset-left, 0px));
+    padding-right: calc(12px + env(safe-area-inset-right, 0px));
+  }
+  .header-actions { gap: 4px; }
+  .site-header .icon-btn, .site-header .profile { width: 44px; height: 44px; min-width: 44px; min-height: 44px; }
+  .site-header .ika-auth-language { height: 44px; min-width: 44px; min-height: 44px; padding: 0 8px; }
+}
