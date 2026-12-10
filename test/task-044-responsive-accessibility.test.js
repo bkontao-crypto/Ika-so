@@ -42,6 +42,9 @@ test("le menu mobile et la navigation basse respectent les zones de sécurité e
   assert.match(css, /env\(safe-area-inset-bottom/);
   assert.match(css, /env\(safe-area-inset-left/);
   assert.match(css, /\.site-header \.rx-menu-btn \{ min-width: 44px; min-height: 44px; \}/);
+  assert.match(css, /@media\s*\(max-width:\s*380px\)/);
+  assert.match(css, /\.header-actions \{ gap: 4px; \}/);
+  assert.match(css, /\.site-header \.icon-btn, \.site-header \.profile \{ width: 44px; height: 44px; min-width: 44px; min-height: 44px; \}/);
   assert.match(css, /\.bottom-nav a, \.bottom-nav \.mobile-nav-link \{ min-height: 50px/);
   assert.match(css, /@media\s*\(prefers-reduced-motion:\s*reduce\)/);
 });
