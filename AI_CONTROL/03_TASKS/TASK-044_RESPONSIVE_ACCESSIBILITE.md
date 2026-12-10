@@ -21,6 +21,7 @@
 ## 2. Périmètre autorisé
 - `public/js/components/chrome.js` : tiroir de navigation mobile et gestion clavier/focus/ARIA.
 - `public/css/refonte.css` : corrections responsive ciblées, zones tactiles et safe-area.
+- `public/sw.js` : mise à jour mécanique de l'empreinte VERSION générée par `npm run stamp-sw`, sans changement de stratégie de cache.
 - `test/task-044-responsive-accessibility.test.js` : tests de non-régression ciblés.
 - Fiche TASK-044, rapport, APPROVALS, CURRENT_TASK, LIVE et suivi de réalisation existant.
 - Recette navigateur publique en lecture seule ; aucun formulaire soumis.
