@@ -1,11 +1,12 @@
 # Rapport d'exécution — TASK-040 / Lot 5 Compte et sécurité
 
 - Date : 10/12/2026.
+- Source fonctionnelle : rapport d'audit du 06/12/2026, constats A.8–A.10 et D.25–D.27 ; TASK-035 fournit le principe d'une interface canonique. Le regroupement en Lot 5 est celui de la demande actuelle.
 - Autorisation : « Continuez avec le lot 5 » ; niveau A.
 - Base : `main` `fc8928c070635fd213c702db865fdaadfccadbf7`.
 - Branche : `feat/task-040-lot5-compte-securite-2026-12-10`.
 - PR : https://github.com/bkontao-crypto/Ika-so/pull/224.
-- Statut : PR #224 ouverte en brouillon ; la première CI #48443214102 a échoué sur l'empreinte du service worker ; empreinte corrigée ; CI #48443579887 avec contrôle SW réussi et `npm test` en cours ; recette visuelle à confirmer.
+- Statut : PR #224 ouverte en brouillon ; empreinte SW corrigée ; un test statique a été ajusté après une assertion trop stricte ; CI push #48443937050 et CI PR #48443945764 en cours sur le HEAD corrigé ; recette visuelle à confirmer.
 
 ## Réalisations
 
@@ -30,7 +31,7 @@
 - Existence de la route serveur `GET /guides` : confirmée.
 - Références `#/profil-legacy` : recherche GitHub effectuée ; références trouvées dans le module historique non monté et dans les documents d'audit/historique.
 - Tests ciblés : ajoutés, non exécutés localement.
-- CI : push #48443579887 ; `npm ci` et `stamp-sw:check` réussis ; `npm test` en cours, résultat non présumé.
+- CI : `npm ci` et `stamp-sw:check` réussis sur les exécutions précédentes ; une assertion de test statique a été corrigée ; runs push #48443937050 et PR #48443945764 en cours, résultat non présumé.
 - Recette navigateur/Android/desktop : non exécutée.
 - Production / Render / Neon : non consultés et non modifiés.
 
