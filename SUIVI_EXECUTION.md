@@ -401,3 +401,14 @@ Lire la CI du HEAD `8569f86`, corriger les derniers écarts, puis effectuer une 
 - Recette publique en lecture seule : accueil desktop par défaut (~1280–1440 px). Largeurs 360/390/768 px, clavier réel, lecteur d'écran et espaces authentifiés non testés.
 - Anomalie de données : trois annonces classées Terrain ont des titres maison/villa ; filtres Maison/Appartement vides sur l'échantillon public. Le filtre serveur applique la catégorie enregistrée ; aucune donnée modifiée.
 - Aucune migration, donnée, secret, dépendance, workflow, permission métier, endpoint, Render, Neon ou production modifiés.
+
+
+## 10/12/2026 — Fusion TASK-042 / Lot 7 et poursuite TASK-043
+
+- PR #226 confirmée fusionnée par le propriétaire à 10:32:21 UTC dans main ; commit de fusion 3d52acc29b7cec0019aadfc87f4b5242a6697f68.
+- CI post-fusion #48526048539 : 1 087 tests réussis, 0 échec, 0 ignoré ; npm ci et stamp-sw:check réussis.
+- Recette publique post-fusion sur viewport desktop estimé à 1366 px : navigation, hero, filtres, catégories, annonces, quartiers, annonceurs, confiance, contact et footer observés ; aucun débordement horizontal détecté.
+- Le navigateur automatisé ne permet pas de régler le viewport : 360/390/768 px non testés réellement. Aucune conclusion de conformité mobile ne peut être tirée.
+- Contrôle API précédent : trois annonces category=Terrain avec titres maison/villa ; Maison/Appartement vides sur l'échantillon ; aucune donnée modifiée. Extraction desktop signale une carte répétée ; identifiant à confirmer.
+- TASK-043 : branche feat/task-043-lot7-postmerge-responsive-tests-2026-12-10 ; ajout de test/task-043-public-responsive-regression.test.js (3 tests statiques) ; CI #48526822081 en cours au dernier contrôle.
+- Aucun changement Render, Neon, production, SQL, migration, données, secrets, dépendances, workflows ou permissions.
