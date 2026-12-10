@@ -1,6 +1,6 @@
 # Backlog et tableau de bord
 
-État de réconciliation documentaire au 10/12/2026, sur la base de `main` au commit `c72b37e18f7ce2fcc5f89a8e49739837e75c4357`. Les statuts ci-dessous ont été rapprochés des PR GitHub réellement fusionnées et des exécutions CI post-fusion consultées. Une fusion ou une CI verte ne vaut ni recette visuelle, ni validation fonctionnelle en production, ni exécution d'une migration réelle. Les tests visuels/mobile sont mis en attente à la demande du propriétaire.
+État de réconciliation documentaire au 10/12/2026, sur la base de `main` au commit `1be86871c10f55ae66ff6fe24f6451d1644c5ed4`. Les statuts ci-dessous ont été rapprochés des PR GitHub réellement fusionnées et des exécutions CI post-fusion consultées. Une fusion ou une CI verte ne vaut ni recette visuelle, ni validation fonctionnelle en production, ni exécution d'une migration réelle. Les tests visuels/mobile sont mis en attente à la demande du propriétaire.
 
 ## Tâches
 | ID | Tâche | Statut | Autorisation | Branche / PR | Source et notes |
