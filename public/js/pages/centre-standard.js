@@ -32,7 +32,7 @@ export async function standardCentre(acc) {
     mount(app, h("div", { class: "card pad stack" },
       h("h1", { class: "title" }, "Compte restreint"),
       h("p", null, "Votre compte est actuellement restreint. L'accès à votre espace est temporairement indisponible."),
-      h("a", { class: "btn", href: "#/aide" }, "Voir l'aide")));
+      h("a", { class: "btn", href: "/guides" }, "Voir l'aide")));
     return;
   }
   const host = h("div", { class: "esp-dash std" });
@@ -43,7 +43,7 @@ export async function standardCentre(acc) {
       mount(app, h("div", { class: "card pad stack" },
         h("h1", { class: "title" }, "Compte restreint"),
         h("p", null, "Votre compte est actuellement restreint. L'accès à votre espace est temporairement indisponible."),
-        h("a", { class: "btn", href: "#/aide" }, "Voir l'aide")));
+        h("a", { class: "btn", href: "/guides" }, "Voir l'aide")));
       return;
     }
     if (!error?.stale) fail(error);
