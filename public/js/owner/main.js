@@ -99,7 +99,8 @@ let lastCurrent = null;
 
 function paintNav() {
   if (!navEl) return;
-  const current = location.hash.replace(/^#\/?/, "").split("/")[0].split("?")[0] || "overview";
+  const routeId = location.hash.replace(/^#\/?/, "").split("/")[0].split("?")[0] || "overview";
+  const current = routeId === "audit" ? "activity" : routeId;
   const groups = NAV.map(([title, icon, all]) => [title, icon, all.filter(([id]) => allowed(id))]).filter(([, , items]) => items.length);
   // à l'arrivée sur une page, son groupe s'ouvre ; ensuite chacun reste comme l'utilisateur l'a laissé
   if (current !== lastCurrent) { lastCurrent = current; const g = groups.find(([, , items]) => items.some(([id]) => id === current)); if (g) openGroups.add(g[0]); }
