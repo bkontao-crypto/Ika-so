@@ -28,7 +28,7 @@ export async function centrePage() {
       mount(app, h("div", { class: "card pad stack" },
         h("h1", { class: "title" }, "Compte restreint"),
         h("p", null, "Votre compte est actuellement restreint. Le centre de contrôle n'est pas accessible."),
-        h("a", { class: "btn", href: "#/aide" }, "Voir l'aide")));
+        h("a", { class: "btn", href: "/guides" }, "Voir l'aide")));
       return;
     }
     fail(error);

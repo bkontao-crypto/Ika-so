@@ -181,7 +181,8 @@ export async function accountSettings(refresh = () => {}, { embedded = false } =
   const isAdvertiser = !required || (Array.isArray(apps) && apps.some((a) => a.status === "APPROVED"));
   let premiumBlock = null;
   if (access && !embedded) { const ui = await import("/js/components/espace.js"); ui.loadCss(); premiumBlock = ui.premiumCard(access, "compte"); }
-  const stats = await api("/me/analytics-consent").catch(() => null);
+  // Le profil canonique possède déjà le contrôle de consentement ; ne pas relire ni afficher un doublon en mode intégré.
+  const stats = embedded ? null : await api("/me/analytics-consent").catch(() => null);
   const saveStats = async (accepted) => { try { await api("/me/analytics-consent", { method: "PUT", body: { accepted } }); toast(accepted ? "Statistiques autorisées." : "Statistiques refusées."); refresh(); } catch (error) { fail(error); } };
   const savePrefs = async (body) => { try { await api("/me/notify-prefs", { method: "PUT", body }); toast("Préférences enregistrées."); refresh(); } catch (error) { fail(error); } };
   const status = { ACTIVE: "Actif", RESTRICTED: "Restreint", BANNED: "Bloqué" }[m.accountStatus] ?? m.accountStatus;

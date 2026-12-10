@@ -1,19 +1,15 @@
-# Tâche en cours — TASK-039 / Lot 4 : Commerce & finances
+# Tâche en cours — TASK-040 / Lot 5 : compte et sécurité
 
 - Date : 10/12/2026.
-- Statut : **CI PR #223 VERTE — CONFLITS DE FUSION RÉSOLUS SUR LA BRANCHE — PR NON FUSIONNÉE**.
-- Autorisation : « Continuez avec lot 4 » ; niveau A. Aucune fusion dans main, aucun déploiement.
-- Base actualisée : main au commit `9e5ed8ef7e0f3bc9d405899fd569f57acdfc0d64` (inclut la fusion du Lot 3 / PR #222).
-- Branche : `feat/task-039-lot4-commerce-finances-2026-12-10`.
-- PR : https://github.com/bkontao-crypto/Ika-so/pull/223.
-- Fiche : `AI_CONTROL/03_TASKS/TASK-039_LOT4_COMMERCE_FINANCES.md`.
-- Rapport : `AI_CONTROL/08_REPORTS/TASK-039_LOT4_COMMERCE_FINANCES.md`.
-- Périmètre livré sur la branche : navigation unique Commerce & finances ; file centrale dans Demandes & modération ; Trust/Badge Étoile dans Confiance & vérifications ; compatibilité des anciennes préférences ; affichage de `legacyOfferCode` et des compteurs de correspondance.
-- Fichiers applicatifs : `public/js/owner/main.js`, `public/js/owner/v-economy.js` ; tests `test/owner-commerce-navigation.test.js` et tests de navigation historiques adaptés.
-- CI : la capture du propriétaire indique « All checks have passed ». La résolution des conflits doit déclencher une nouvelle CI sur le HEAD de fusion ; ne pas considérer cette nouvelle exécution comme réussie avant vérification.
-- Conflits : identifiés dans les documents de suivi communs après l'intégration du Lot 3 ; résolution documentaire préparée en conservant les informations de main et TASK-039.
-- Préservation : routes, gardes, permissions, API, services métier, règles de prix, paiements, commandes historiques, journaux, tables et données inchangés.
-- Exclusions : aucun SQL/migration/schéma/donnée, secret, dépendance, workflow, Render, Neon, fournisseur réel ou production ; aucune fusion de PR ni déploiement.
-- Point restant : attendre et contrôler la nouvelle CI du HEAD resynchronisé ; recette visuelle navigateur/Android/desktop non exécutée.
-- Lot 3 : PR #222 fusionnée par le propriétaire dans main le 10/12/2026, commit `9e5ed8ef7e0f3bc9d405899fd569f57acdfc0d64`.
-- Prochaine action : vérifier les nouveaux contrôles CI et relire le diff final ; PR #223 reste non fusionnée et aucun déploiement n'est autorisé.
+- Statut : **CODE ET TESTS CIBLÉS POUSSÉS — PR #224 OUVERTE — CI #48443579887 : CONTRÔLE SW OK, TESTS EN COURS**.
+- Autorisation propriétaire : « Continuez avec le lot 5 » ; niveau A. Aucune fusion ni aucun déploiement.
+- Base : `main` au commit `fc8928c070635fd213c702db865fdaadfccadbf7` (Lot 4 / PR #223 fusionnée).
+- Branche : `feat/task-040-lot5-compte-securite-2026-12-10`.
+- Fiche : `AI_CONTROL/03_TASKS/TASK-040_LOT5_COMPTE_SECURITE.md`.
+- Rapport : `AI_CONTROL/08_REPORTS/TASK-040_LOT5_COMPTE_SECURITE.md`.
+- Périmètre : profil canonique unique ; consentement analytique non relu en mode intégré ; préférences de notifications et MFA personnelle conservées ; redirection de `#/profil-legacy` ; liens d'aide corrigés vers `/guides`.
+- Fichiers applicatifs : `public/js/pages/account.js`, `public/js/pages/centre.js`, `public/js/pages/centre-standard.js`, `public/js/app.js`, `public/sw.js` ; test `test/task-040-account-security.test.js`.
+- Tests ciblés : ajoutés ; `stamp-sw:check` réussi après correction ; une assertion statique trop stricte a été corrigée ; CI push #48443937050 et PR #48443945764 réussies : 1 072 tests, 0 échec, 0 ignoré. Revalidation du HEAD documentaire en cours.
+- Recette visuelle navigateur/Android/desktop : non exécutée.
+- Exclusions : aucun SQL/migration/schéma/donnée/secret/dépendance/workflow/Render/Neon/fournisseur réel/production ; aucune fusion, aucun déploiement, aucun rollback.
+- Lots précédents : PR #222 fusionnée au commit `9e5ed8ef7e0f3bc9d405899fd569f57acdfc0d64` ; PR #223 fusionnée au commit `fc8928c070635fd213c702db865fdaadfccadbf7`.
