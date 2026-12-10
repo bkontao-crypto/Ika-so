@@ -40,6 +40,7 @@ Aucune fusion dans main ; aucun déploiement, Render, Neon ou production ; aucun
 - [ ] Le bouton du menu expose aria-controls et aria-expanded exacts.
 - [ ] Le menu modal reçoit le focus et confine Tab/Shift+Tab.
 - [ ] Le contenu de fond est inert pendant l'ouverture puis restauré à l'identique.
+- [ ] Le scroll du body est bloqué pendant le dialogue puis sa valeur inline initiale est restaurée.
 - [ ] Échap et le bouton fermer ferment le menu et rendent le focus au déclencheur.
 - [ ] Les liens du menu ferment le dialogue sans casser la navigation.
 - [ ] Les zones tactiles et safe-area ont des règles adaptées.
