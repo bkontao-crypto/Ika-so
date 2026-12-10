@@ -2488,3 +2488,20 @@ Branche : `feat/owner-center-unifie` (depuis `main` 9d85141). Non fusionnée. D�
 ### Précision TASK-027 — journal E09 (05/12/2026)
 - Contre-vérification du dépôt `main` : `migrations/132_moderation_audit_append_only.sql`, son rollback et `test/moderation-audit-append-only-pg.test.js` sont présents. Le SQL protège UPDATE, DELETE et TRUNCATE tout en autorisant INSERT.
 - Cela prouve la présence du correctif et de son test dans le dépôt, pas l'application de la migration 132 sur la base de production. Les mutations/audits non atomiques identifiés le 04/12 restent à examiner.
+
+
+## 10 décembre 2026 — TASK-039 / Lot 4 Commerce & finances
+- Autorisation du propriétaire : « Continuez avec lot 4 » ; niveau A, sans fusion ni déploiement.
+- Branche dédiée : `feat/task-039-lot4-commerce-finances-2026-12-10`, créée depuis main au commit `f25b01d65a60e5d70f3917f6bc36f4155de09d47`.
+- Navigation Owner Center : regroupement des deux groupes économiques en « Commerce & finances » ; file des demandes déplacée vers « Demandes & modération » ; Trust et Badge Étoile déplacés vers « Confiance & vérifications » ; anciennes préférences locales migrées.
+- Catalogue : affichage de `legacyOfferCode` et compteurs de correspondance avec `ika_offers`. Le référentiel central `ika_commercial_products`, les prix et l'historique des commandes sont préservés.
+- Fichiers : `public/js/owner/main.js`, `public/js/owner/v-economy.js`, nouveau test `test/owner-commerce-navigation.test.js`.
+- PR #223 ouverte en brouillon, non fusionnée : https://github.com/bkontao-crypto/Ika-so/pull/223.
+- CI du HEAD actuel à contrôler ; consulter les vérifications de la PR #223 ; recette visuelle à faire.
+- Lot 3 PR #222 reste indépendante et non fusionnée ; aucune production consultée ou modifiée.
+
+
+### Correctif CI Lot 4 — 10/12/2026
+- Échec PR #223 : 3 tests historiques de navigation utilisaient encore « Gestion économique » ; le nouveau groupe du Lot 4 s'appelle « Commerce & finances ».
+- Fichiers tests adaptés : `test/journal-ecran.test.js`, `test/payouts-ecran.test.js`, `test/portefeuilles-ecran.test.js`. Les contrôles de branchement des vues et de restrictions Superadmin sont maintenus.
+- CI corrective sur HEAD `5dba183a93682de4449a6fe87ed184b4d4e6ec22` en cours au dernier contrôle ; pas de fusion ni de déploiement.

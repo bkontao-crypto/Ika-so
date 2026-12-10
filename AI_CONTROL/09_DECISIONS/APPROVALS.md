@@ -458,3 +458,16 @@ Branche cible : `main`
 - Expiration : à la fusion ou à la fermeture de la PR TASK-038 ; toute migration, opération de production ou fusion nécessite une autorisation distincte.
 - PR : #222 ouverte en brouillon sur `feat/task-038-lot3-signalements-reclamations-2026-12-09` ; https://github.com/bkontao-crypto/Ika-so/pull/222.
 - État : CI push #48431772811 et CI PR #48431898986 réussies sur le HEAD code/test `e7e20286926428979afa6adb522e67240fba5631` (1 068/1 068). Les commits ultérieurs sont uniquement documentaires ; PR #222 reste en brouillon, non fusionnée ; aucune mise en production autorisée.
+
+
+### TASK-039 — Lot 4 TASK-035 : navigation Commerce & finances et compatibilité des catalogues
+- Date : 10/12/2026.
+- Formulation exacte du propriétaire : « Continuez avec lot 4 ».
+- Référence : TASK-035, §3.1 et §4.7 ; base `main` au commit `f25b01d65a60e5d70f3917f6bc36f4155de09d47`. La PR #222 du Lot 3 reste indépendante, en brouillon et non fusionnée.
+- Niveau : A — développement réversible, branche dédiée, tests, PR brouillon et lecture de CI.
+- Opérations autorisées : fusionner les groupes de menu Paiements & Premium et Gestion économique en Commerce & finances ; ranger la file des demandes dans Demandes & modération et les écrans Trust/Badge Étoile dans Confiance & vérifications ; préserver les routes et préférences locales ; afficher la correspondance `legacyOfferCode` du catalogue et les compteurs de correspondance ; tests ciblés ; mise à jour des suivis.
+- Invariants : aucune modification de `MODULE_OF`, `allowed()`, des gardes serveur, permissions, API, services, règles de prix, paiements, commandes ou journaux métier ; `ika_commercial_products` reste le catalogue central et `ika_offers` reste le référentiel historique ; le champ `legacy_offer_code` demeure préservé.
+- Exclusions explicites : aucun SQL, migration, schéma, donnée, secret, dépendance, workflow, Dockerfile, Render, Neon, fournisseur réel, production, fusion, déploiement ou rollback.
+- Branche : `feat/task-039-lot4-commerce-finances-2026-12-10` ; PR #223 ouverte en brouillon : https://github.com/bkontao-crypto/Ika-so/pull/223.
+- État au démarrage : deux groupes économiques concurrents ; correspondance historique déjà fournie par le service mais non affichée dans le catalogue.
+- Expiration : à la livraison/fermeture de la PR TASK-039 ; fusion ou action de production nécessite une autorisation distincte.

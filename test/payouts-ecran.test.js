@@ -152,11 +152,11 @@ test("aucune injection de HTML ni style en ligne dans les écrans des retraits ;
   assert.doesNotMatch(view + page, /localStorage|sessionStorage/);
 });
 
-test("menu : « Retraits » dans Gestion économique, branché sur payoutsView, réservé au Superadmin", () => {
+test("menu : « Retraits » dans Commerce & finances, branché sur payoutsView, réservé au Superadmin", () => {
   assert.match(main, /import \{ payoutsView \} from "\.\/v-payouts\.js";/);
   assert.match(main, /\["payouts", "wallet", "Retraits"/);
   assert.match(main, /payouts: payoutsView/);
-  const group = main.match(/\["Gestion économique", "wallet", \[[\s\S]*?\]\]\],/)?.[0] ?? "";
+  const group = main.match(/\["Commerce & finances", "wallet", \[[\s\S]*?\]\]\],/)?.[0] ?? "";
   assert.match(group, /"payouts"/);
   assert.match(group, /"wallets"/);
   assert.doesNotMatch(main.match(/const MODULE_OF = \{[^}]*\}/s)?.[0] ?? "", /payouts/);

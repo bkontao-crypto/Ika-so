@@ -83,11 +83,11 @@ test("l'écran signale l'essai, explique la séparation des devises et garde un 
   assert.match(view, /Charger la suite/);
 });
 
-test("menu : « Journal financier » dans Gestion économique, branché sur journalView, réservé au Superadmin", () => {
+test("menu : « Journal financier » dans Commerce & finances, branché sur journalView, réservé au Superadmin", () => {
   assert.match(main, /import \{ journalView \} from "\.\/v-journal\.js";/);
   assert.match(main, /\["journal", "scroll", "Journal financier"/);
   assert.match(main, /journal: journalView/);
-  const group = main.match(/\["Gestion économique", "wallet", \[[\s\S]*?\]\]\],/)?.[0] ?? "";
+  const group = main.match(/\["Commerce & finances", "wallet", \[[\s\S]*?\]\]\],/)?.[0] ?? "";
   assert.match(group, /"journal"/);
   assert.doesNotMatch(main.match(/const MODULE_OF = \{[^}]*\}/s)?.[0] ?? "", /journal/);
 });

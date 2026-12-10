@@ -74,11 +74,11 @@ test("l'écran signale l'essai, garde un état vide honnête et dit que ce n'est
   assert.match(view, /Aucun total ne mélange deux devises/);
 });
 
-test("menu : « Portefeuilles » dans Gestion économique, branché sur walletsView, réservé au Superadmin", () => {
+test("menu : « Portefeuilles » dans Commerce & finances, branché sur walletsView, réservé au Superadmin", () => {
   assert.match(main, /import \{ walletsView \} from "\.\/v-wallets\.js";/);
   assert.match(main, /\["wallets", "wallet", "Portefeuilles"/);
   assert.match(main, /wallets: walletsView/);
-  const group = main.match(/\["Gestion économique", "wallet", \[[\s\S]*?\]\]\],/)?.[0] ?? "";
+  const group = main.match(/\["Commerce & finances", "wallet", \[[\s\S]*?\]\]\],/)?.[0] ?? "";
   assert.match(group, /"wallets"/);
   assert.doesNotMatch(main.match(/const MODULE_OF = \{[^}]*\}/s)?.[0] ?? "", /wallets/);
 });
