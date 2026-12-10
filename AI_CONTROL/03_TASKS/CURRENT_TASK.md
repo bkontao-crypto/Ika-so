@@ -1,15 +1,16 @@
-# Tâche en cours — TASK-044 / Corrections responsive et accessibilité
+# Tâche en cours — suivi après fusion TASK-044
 
 - Date : 10/12/2026.
-- Statut : PARTIELLEMENT TERMINÉE — corrections implémentées, tests automatisés et CI du HEAD final réussis ; certification visuelle réelle 360/390/768 px impossible avec l'outil navigateur disponible.
-- Autorisation propriétaire : correctifs responsive ciblés, tests/accessibilité, suivi et PR ; niveau A.
-- Base : main au commit e5b2cd44388400de32ca7bb9bad067dd44cccc59.
-- Branche : feat/task-044-responsive-accessibility-real-tests-2026-12-10.
-- PR : https://github.com/bkontao-crypto/Ika-so/pull/228 (ouverte en brouillon, non fusionnée).
-- HEAD final contrôlé : f670a24fa591d50dedba27c1d97f58897688e6b4.
-- CI push #48534051734 et CI PR #48534035536 : réussies sur le HEAD final ; npm ci, stamp-sw:check et npm test ; 1 095/1 095 tests, 0 échec, 0 ignoré.
-- Code : menu public modal accessible (ARIA, focus initial et boucle Tab/Shift+Tab, Échap, retour focus, inert/aria-hidden restaurés, scroll body verrouillé/restauré) ; safe-area du tiroir/navigation basse ; cibles tactiles 44 px ; en-tête ajusté pour 360–380 px.
-- Fichiers code : public/js/components/chrome.js, public/css/refonte.css, public/sw.js (empreinte VERSION générée uniquement), test/task-044-responsive-accessibility.test.js.
-- Recette navigateur : accueil public chargé ; DevTools/émulation impossible dans l'environnement. Viewports 360/390/768 px non testés réellement ; aucun audit axe/lecteur d'écran réel exécuté.
-- Invariants : routes et logique métier inchangées ; aucun SQL, donnée, secret, dépendance, workflow, permission, endpoint, Render, Neon, production, fusion ou déploiement.
-- Prochaine action : revue de la PR #228 par le propriétaire et recette sur appareil/navigateur avec émulation de viewport avant validation finale du Lot 7.
+- Dernière tâche exécutée : TASK-044 — corrections responsive ciblées et accessibilité.
+- Statut : CODE FUSIONNÉ ET CI POST-FUSION RÉUSSIE ; RECETTE MOBILE RÉELLE TOUJOURS NON CERTIFIÉE.
+- PR : https://github.com/bkontao-crypto/Ika-so/pull/228 — fusionnée le 10/12/2026 à 15:13:21 UTC.
+- Commit de fusion : `b6282301107b4c21e94d330ee6dc944ff4465aa6`.
+- CI post-fusion push : run #48577540174, succès ; étapes `npm ci`, `npm run stamp-sw:check`, `npm test` toutes réussies.
+- Suite de tests : 1 095 réussis, 0 échec, 0 ignoré.
+- Modifications livrées : dialogue de navigation mobile accessible (ARIA, focus initial, boucle Tab/Shift+Tab, Échap, retour focus, inert/aria-hidden restaurés, scroll verrouillé/restauré), safe-area, cibles tactiles 44 px, ajustement en-tête 360–380 px et empreinte Service Worker régénérée.
+- Recette publique post-fusion : run TinyFish `5dde787a-5b03-4d7b-8e94-7ec7f7456eef`. Viewport observé ~982 px et 1280 px ; aucun débordement horizontal/chevauchement détecté à ces largeurs. Le navigateur ne permet pas de régler les dimensions 360×800, 390×844 et 768×1024 : elles restent non testées.
+- Sur la vue desktop testée, navigation horizontale visible, sans hamburger ni barre de navigation basse ; ce constat ne permet pas de conclure sur son comportement sur téléphone.
+- Tab fonctionne et un focus visible a été vu sur « Acheter » ; Shift+Tab et restitution du focus non vérifiés. Échap sans effet observable puisqu'aucun dialogue mobile n'était ouvert sur cette largeur.
+- Garde-fous : aucune API, SQL, migration, donnée, secret, dépendance, workflow, permission métier, endpoint, Render, Neon ou action de production modifiés par cette tâche. La fusion a été effectuée côté dépôt après PR ; aucun déploiement Render n'est revendiqué.
+- Rapport canonique : `AI_CONTROL/08_REPORTS/TASK-044_RESPONSIVE_ACCESSIBILITE.md`.
+- Prochaine étape : obtenir une recette réelle sur téléphone ou navigateur avec émulation de viewport, vérifier 360/390/768 px, le menu, le clavier (Tab/Shift+Tab/Échap), le focus et si possible un lecteur d'écran. Ensuite seulement, clore la certification responsive/accessibilité et reprendre le prochain élément prioritaire du backlog existant.
