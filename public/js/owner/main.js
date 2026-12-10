@@ -120,11 +120,13 @@ function paintBell() {
   bellBadge.textContent = String(alerts.length); bellBadge.hidden = alerts.length === 0;
 }
 let menuButton = null;
+let mainArea = null;
 let mobileMenuQuery = null;
 const closeMenu = (restoreFocus = false) => {
   const mobile = mobileMenuQuery?.matches === true;
   side?.classList.remove("open");
   scrim?.classList.remove("open");
+  if (mainArea) mainArea.inert = false;
   if (side && mobile) {
     side.inert = true;
     side.setAttribute("aria-hidden", "true");
@@ -147,6 +149,7 @@ const openMenu = () => {
   side.setAttribute("aria-modal", "true");
   side.classList.add("open");
   scrim?.classList.add("open");
+  if (mainArea) mainArea.inert = true;
   menuButton?.setAttribute("aria-expanded", "true");
   side.querySelector("a[href]")?.focus();
 };
@@ -199,7 +202,8 @@ function shell() {
       h("a", { class: "site-back", href: "/", title: "Retour au site " + brand() }, ico("home"), h("span", null, "Retour au site")),
       h("button", { class: "iconbtn", type: "button", title: "Thème clair / sombre", "aria-label": "Changer de thème", onClick: toggleTheme }, ico("sun")), bell, avatarNode()));
   content = h("div", { class: "content", id: "content", tabindex: "-1" });
-  root.className = ""; root.replaceChildren(h("div", { class: "shell" }, side, h("main", null, top, content)), scrim);
+  mainArea = h("main", null, top, content);
+  root.className = ""; root.replaceChildren(h("div", { class: "shell" }, side, mainArea), scrim);
   mobileMenuQuery = window.matchMedia("(max-width: 900px)");
   mobileMenuQuery.addEventListener?.("change", () => closeMenu());
   closeMenu();
