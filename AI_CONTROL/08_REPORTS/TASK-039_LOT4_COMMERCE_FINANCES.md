@@ -5,7 +5,7 @@
 - Base : `main` `f25b01d65a60e5d70f3917f6bc36f4155de09d47`.
 - Branche : `feat/task-039-lot4-commerce-finances-2026-12-10`.
 - PR : https://github.com/bkontao-crypto/Ika-so/pull/223 (brouillon, non fusionnée).
-- Statut : code et test ciblé poussés ; CI push #48438919301 en cours et CI PR #48438993225 en attente au premier contrôle.
+- Statut : code et test ciblé poussés ; CI du HEAD actuel à contrôler via la PR #223.
 
 ## Réalisations
 
