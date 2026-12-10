@@ -444,3 +444,16 @@ Branche cible : `main`
 - Condition : chaque service métier conserve ses validations, permissions, contrôles de concurrence et journaux ; les listes sont chargées uniquement si le résumé serveur confirme le module ; les pièces privées restent protégées par le serveur.
 - Expiration : autorisation d'exécution expirée à la livraison de la PR #221 en brouillon le 09/12/2026 ; toute correction substantielle ou tout nouveau lot exige un accord distinct.
 - État : LOT 2 LIVRÉ SUR PR #221 — aucune fusion ni mise en production autorisée par cette entrée.
+
+
+### TASK-039 — Lot 4 TASK-035 : navigation Commerce & finances et compatibilité des catalogues
+- Date : 10/12/2026.
+- Formulation exacte du propriétaire : « Continuez avec lot 4 ».
+- Référence : TASK-035, §3.1 et §4.7 ; base `main` au commit `f25b01d65a60e5d70f3917f6bc36f4155de09d47`. La PR #222 du Lot 3 reste indépendante, en brouillon et non fusionnée.
+- Niveau : A — développement réversible, branche dédiée, tests, PR brouillon et lecture de CI.
+- Opérations autorisées : fusionner les groupes de menu Paiements & Premium et Gestion économique en Commerce & finances ; ranger la file des demandes dans Demandes & modération et les écrans Trust/Badge Étoile dans Confiance & vérifications ; préserver les routes et préférences locales ; afficher la correspondance `legacyOfferCode` du catalogue et les compteurs de correspondance ; tests ciblés ; mise à jour des suivis.
+- Invariants : aucune modification de `MODULE_OF`, `allowed()`, des gardes serveur, permissions, API, services, règles de prix, paiements, commandes ou journaux métier ; `ika_commercial_products` reste le catalogue central et `ika_offers` reste le référentiel historique ; le champ `legacy_offer_code` demeure préservé.
+- Exclusions explicites : aucun SQL, migration, schéma, donnée, secret, dépendance, workflow, Dockerfile, Render, Neon, fournisseur réel, production, fusion, déploiement ou rollback.
+- Branche : `feat/task-039-lot4-commerce-finances-2026-12-10`.
+- État au démarrage : deux groupes économiques concurrents ; correspondance historique déjà fournie par le service mais non affichée dans le catalogue.
+- Expiration : à la livraison/fermeture de la PR TASK-039 ; fusion ou action de production nécessite une autorisation distincte.
