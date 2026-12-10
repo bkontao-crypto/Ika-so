@@ -204,12 +204,12 @@ export function notFoundPage({ base, path }) {
     body: '<h1 class="title">Page introuvable</h1><p>Cette annonce ou cette page n\'est plus en ligne. <a href="/">Voir les annonces</a> · <a href="/quartiers">Quartiers</a></p>' });
 }
 
-export function sitemapXml({ base, entries, guides = guides() }) {
+export function sitemapXml({ base, entries, guides: guideList = guides() }) {
   const url = (path, at) => `<url><loc>${esc(base + path)}</loc>${at ? `<lastmod>${new Date(at).toISOString().slice(0, 10)}</lastmod>` : ""}</url>`;
   return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${[
     url("/"), url("/quartiers"), url("/guides"), url("/agences"),
     ...entries.zones.map((z) => url(`/quartier/${zoneSlug({ name: z })}`)),
-    ...guides.map((g) => url(`/guides/${g.slug}`)),
+    ...guideList.map((g) => url(`/guides/${g.slug}`)),
     ...entries.agencies.map((id) => url(`/agence/${encodeURIComponent(id)}`)),
     ...entries.listings.map((l) => url(listingPath(l), l.at)),
   ].join("\n")}\n</urlset>\n`;
