@@ -31,6 +31,7 @@ function parseDate(value, name) {
 
 export function createOwnerCenter({ db, accounts, logger = null, clock = () => new Date() }) {
   let availCache = null;
+  let availPending = null;
   let secCache = null;
 
   const guard = (userId) => accounts.requireStaff(userId, "SUPERADMIN");
@@ -44,15 +45,22 @@ export function createOwnerCenter({ db, accounts, logger = null, clock = () => n
   async function availability() {
     const now = clock().getTime();
     if (availCache && now - availCache.at < 60_000) return availCache.value;
-    const rows = await db.query("select n as name, to_regclass(n) is not null as ok from unnest($1::text[]) as n", [TABLES]);
-    const ok = new Set(rows.filter((r) => r.ok).map((r) => r.name));
-    const usable = []; const unavailable = [];
-    for (const s of SOURCES) {
-      const missing = [...new Set(s.from.match(/\bika_[a-z_]+/g))].filter((t) => !ok.has(t));
-      if (missing.length) unavailable.push({ key: s.key, label: s.label, missing }); else usable.push(s.key);
-    }
-    availCache = { at: now, value: { usable: new Set(usable), unavailable } };
-    return availCache.value;
+    if (availPending) return availPending;
+    const pending = (async () => {
+      const rows = await db.query("select n as name, to_regclass(n) is not null as ok from unnest($1::text[]) as n", [TABLES]);
+      const ok = new Set(rows.filter((r) => r.ok).map((r) => r.name));
+      const usable = []; const unavailable = [];
+      for (const s of SOURCES) {
+        const missing = [...new Set(s.from.match(/\bika_[a-z_]+/g))].filter((t) => !ok.has(t));
+        if (missing.length) unavailable.push({ key: s.key, label: s.label, missing }); else usable.push(s.key);
+      }
+      const value = { usable: new Set(usable), unavailable };
+      availCache = { at: clock().getTime(), value };
+      return value;
+    })();
+    availPending = pending;
+    try { return await pending; }
+    finally { if (availPending === pending) availPending = null; }
   }
 
   /** Fond commun du journal : une requête par source, fusion exacte, pagination par curseur à la microseconde. */
