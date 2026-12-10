@@ -12,3 +12,10 @@
 - Exclusions : SQL/migrations/données, secrets/dépendances/workflows, Render/Neon/fournisseurs/production, fusion, déploiement et rollback.
 - Lot 3 : PR #222 reste séparée, en brouillon et non fusionnée.
 - Prochaine action : lire la CI du HEAD final et corriger les éventuels échecs ; aucune fusion ni mise en production.
+
+
+## Diagnostic CI TASK-039 — 10/12/2026
+- Échec initial identifié : trois tests historiques (`journal-ecran`, `payouts-ecran`, `portefeuilles-ecran`) recherchaient le groupe renommé « Gestion économique » et échouaient sur chaîne vide.
+- Assertions mises à jour pour « Commerce & finances » ; vérifications de vue et de permission conservées.
+- Commits : `65e43e0`, `1ecbe55`, `5dba183`.
+- Nouvelle CI HEAD `5dba183a93682de4449a6fe87ed184b4d4e6ec22`, push #48439929893 en cours au dernier contrôle. Aucun résultat vert revendiqué.
