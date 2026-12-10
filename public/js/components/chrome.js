@@ -135,6 +135,7 @@ function openMenu(opener) {
   const menuId = "site-mobile-navigation";
   let closed = false;
   let background = [];
+  const previousBodyOverflow = document.body.style.overflow;
   const { path, params } = currentRoute();
   const backdrop = h("div", { class: "rx-drawer-backdrop", onClick: () => close() });
   const focusable = () => [...panel.querySelectorAll('a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])')]
@@ -145,6 +146,7 @@ function openMenu(opener) {
     backdrop.remove();
     panel.remove();
     document.removeEventListener("keydown", onKey);
+    document.body.style.overflow = previousBodyOverflow;
     background.forEach(({ node, inert, ariaHidden }) => {
       node.inert = inert;
       if (ariaHidden === null) node.removeAttribute("aria-hidden");
@@ -190,6 +192,7 @@ function openMenu(opener) {
   background = [...document.body.children]
     .filter((node) => node !== backdrop && node !== panel)
     .map((node) => ({ node, inert: node.inert, ariaHidden: node.getAttribute("aria-hidden") }));
+  document.body.style.overflow = "hidden";
   background.forEach(({ node }) => {
     node.inert = true;
     node.setAttribute("aria-hidden", "true");
