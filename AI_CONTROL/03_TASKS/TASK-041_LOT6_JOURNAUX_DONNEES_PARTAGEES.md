@@ -5,7 +5,7 @@
 - Autorisation : formulation exacte du propriétaire : « Continuez le lot 6 ».
 - Niveau : A — changements réversibles, sans migration ni modification de données.
 - Branche : `feat/task-041-lot6-journaux-donnees-partagees-2026-12-10`.
-- Statut : EN COURS — PR #225 ouverte en brouillon ; CI push #48506096371 et PR #48506119469 en cours ; aucun merge ni déploiement.
+- Statut : EN COURS — PR #225 ouverte en brouillon ; CI push #48506990788 réussi : 1 081/1 081 tests, 0 échec/ignoré ; CI PR #48507002832 encore en cours ; aucun merge ni déploiement.
 
 ## Objectifs et invariants
 
