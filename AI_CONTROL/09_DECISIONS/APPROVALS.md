@@ -518,3 +518,16 @@ Branche cible : `main`
 - Exclusions : aucun changement de code applicatif/CSS, aucune donnée, aucun SQL/migration, secret, dépendance, workflow, permission métier, endpoint, Render, Neon, production, déploiement ou rollback. Les corrections des enregistrements d'annonces nécessitent une tâche et une autorisation séparées.
 - Branche : feat/task-043-lot7-postmerge-responsive-tests-2026-12-10.
 - Expiration : à la fusion ou fermeture de la PR TASK-043.
+
+
+### TASK-044 — Corrections responsive ciblées et recette d'accessibilité réelle
+- Date : 10/12/2026.
+- Formulation exacte du propriétaire : « J'autorise TASK-044 : poursuivez les corrections responsive ciblées, les tests réels, les vérifications d'accessibilité et les documents de suivi, conformément aux garde-fous du dépôt. »
+- Référence : TASK-035 §8–§10, TASK-042 et TASK-043 ; main au commit e5b2cd44388400de32ca7bb9bad067dd44cccc59 ; aucune PR ouverte au démarrage.
+- Niveau : A — correctifs frontend réversibles, tests, documentation, branche dédiée et PR brouillon.
+- Opérations autorisées : corriger le tiroir mobile public (ARIA, focus, inertie du fond, Échap, retour de focus), ajuster les zones tactiles et safe-area, ajouter des tests ciblés, tenter une recette navigateur publique en lecture seule, actualiser les documents de suivi, ouvrir une PR et suivre la CI.
+- Fichiers applicatifs autorisés : public/js/components/chrome.js et public/css/refonte.css ; tests dans test/task-044-responsive-accessibility.test.js.
+- Exclusions : aucune fusion, aucun déploiement, aucun accès/changement Render, Neon ou production ; aucun SQL, migration, donnée, secret, dépendance, workflow, Dockerfile, permission métier, endpoint, paiement, publication ou changement commercial.
+- Condition : ne pas déclarer les viewports 360/390/768 px testés sans changement réel et preuve de dimensions ; la tentative TinyFish a échoué à ouvrir DevTools/redimensionner la fenêtre, donc une recette appareil reste à confirmer.
+- Branche : feat/task-044-responsive-accessibility-real-tests-2026-12-10.
+- Expiration : à la fusion ou fermeture de la PR TASK-044 ; toute fusion ou opération de production exige une autorisation distincte.
