@@ -8,7 +8,7 @@
 - Ancienne URL `#/profil-legacy` redirigée vers `#/profil` en conservant la query string et en remplaçant l'entrée d'historique.
 - Liens d'aide des centres Premium et standard corrigés vers la route serveur existante `/guides`.
 - Fichiers applicatifs : `public/js/pages/account.js`, `public/js/pages/centre.js`, `public/js/pages/centre-standard.js`, `public/js/app.js` ; test ajouté `test/task-040-account-security.test.js`.
-- Tests ciblés ajoutés, non exécutés localement ; CI et recette visuelle à confirmer via la PR.
+- PR #224 ouverte en brouillon ; CI push #48443214102 en cours, résultat non présumé. Tests ciblés ajoutés, non exécutés localement ; recette visuelle à faire.
 - Aucun SQL, migration, schéma, donnée, secret, dépendance, workflow, Render, Neon, fournisseur réel ou production modifié.
 
 ---
