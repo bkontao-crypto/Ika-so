@@ -69,6 +69,12 @@ if ("scrollRestoration" in history) history.scrollRestoration = "manual";
 
 async function render() {
   const { path } = currentRoute();
+  // Ancienne URL de compte : redirection sans entrée d’historique vers le profil canonique.
+  if (path === "/profil-legacy") {
+    const suffix = location.hash.slice("#/profil-legacy".length);
+    history.replaceState(history.state, "", `${location.pathname}${location.search}#/profil${suffix}`);
+    return render();
+  }
   renderChrome();
   trackPageView(path, (pagePath) => api("/e", { method: "POST", body: { pagePath } })); // seulement avec l'accord « Statistiques »
   document.body.classList.remove("in-chat", "in-listing");
