@@ -1,5 +1,7 @@
 # TASK-030 — Fiabilisation des notifications externes : outbox, reprises et quotas
 
+> **État actuel au 10/12/2026 : PR #189 fusionnée dans `main` ; CI post-fusion réussie.** Voir l'addendum final. La migration 133 n'a pas été appliquée sur une base réelle.
+
 Date : 05 décembre 2026  
 Branche : `feature/task-030-notification-outbox-quotas-2026-12-05`  
 Base : `main` au commit `0a466c4a537f3f500950694b9c4bcd63505cf977`  
@@ -54,3 +56,12 @@ CI PR #189 : run #47562045638, job #145805309980, HEAD `0fe760f7f4e8eb17fd11c509
 - `test/notification-outbox.test.js`
 - `test/notification-outbox-atomic.test.js`
 - `test/notification-quota.test.js`\n- `test/notification-outbox-pg.test.js` (PostgreSQL jetable : migration, atomicité, worker et quotas concurrents)
+
+
+## Addendum de réconciliation — 10/12/2026
+
+- Correction du statut documentaire : la PR #189 a été fusionnée dans `main` le 05/12/2026 à 20:04:08 UTC ; commit `9fdc92f2d26daa7fd35173ce2b8d6b8804849638`.
+- CI post-fusion push #47563199071 (run #4233) : succès.
+- Les modifications de code et la migration additive 133 préparée sont donc intégrées au dépôt. Cela ne signifie pas que la migration a été appliquée sur Render/Neon ou une autre base réelle : **aucune exécution réelle n'est constatée**.
+- Aucun fournisseur réel, paiement ou notification externe réelle n'a été testé ; aucun déploiement ni changement de production n'est revendiqué.
+- La livraison au moins une fois conserve le risque documenté de doublon en cas de coupure après acceptation fournisseur et avant marquage SENT. L'écran de supervision et la procédure de rapprochement des états incertains restent à traiter dans un lot distinct.

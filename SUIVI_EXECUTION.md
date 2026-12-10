@@ -1,3 +1,39 @@
+## 10/12/2026 — actualisation du diagnostic CI de la PR documentaire #232
+
+- PR #232 : https://github.com/bkontao-crypto/Ika-so/pull/232 ; ouverte, non fusionnée.
+- Ancien HEAD `de56ce6ac69c9a3c4898b9f5cff9564fb89bc64a`, run PR #4934 : échec à `npm run stamp-sw:check`, puis `npm test` ignoré.
+- La correction Service Worker est intégrée à `main` par PR #235. CI push #4949 sur `1be86871c10f55ae66ff6fe24f6451d1644c5ed4` : succès, 1 095/1 095 tests, 0 échec, 0 ignoré.
+- Le diagnostic historique sur `main` au commit de départ `c72b37e18f7ce2fcc5f89a8e49739837e75c4357` reste conservé ci-dessous comme historique ; il ne décrit plus l'état actuel de `main`.
+- La branche #232 doit intégrer `main` sans réécriture destructive ; relancer ensuite la CI complète de la PR. Aucun succès de la CI `main` ne vaut certification de la PR.
+- Aucun merge, déploiement ou changement de production.
+
+---
+
+## 10/12/2026 — CI de la PR documentaire #232
+
+- PR #232 : https://github.com/bkontao-crypto/Ika-so/pull/232 ; ouverte, non fusionnée.
+- CI push #4931 et CI pull_request #4932 : échec à `npm run stamp-sw:check`.
+- Message exact : version dans `public/sw.js` = `ika-so-7b4806cef0`, version attendue = `ika-so-62680582d5`.
+- Contrôle indépendant sur `main` au commit de départ `c72b37e18f7ce2fcc5f89a8e49739837e75c4357` : runs #4921/#4922 échouent au même contrôle et avec la même empreinte.
+- Conclusion : anomalie préexistante sur la base, non causée par les changements documentaires. Aucun fichier applicatif ou Service Worker modifié pour préserver le périmètre de la PR.
+- Action séparée nécessaire : corriger l'empreinte Service Worker dans une tâche applicative autorisée, puis relancer CI ; ne pas mélanger cette correction à la PR documentaire.
+- La PR #232 reste ouverte ; aucun merge, déploiement ou changement de production.
+
+---
+
+## 10/12/2026 — Réconciliation des suivis après PR #229
+
+- Base vérifiée : `main` au commit `c72b37e18f7ce2fcc5f89a8e49739837e75c4357`.
+- Les PR #220 à #229 ont été vérifiées fermées et fusionnées ; les CI post-fusion #220 à #228 consultées sont réussies.
+- TASK-044 : PR #228 fusionnée ; CI #48577540174 réussie (1 095/1 095). Certification mobile réelle non acquise : 360/390/768 px, Shift+Tab/retour focus et lecteur d'écran restent non testés.
+- TASK-025 : PR #147/#148 fusionnées ; correction newsletter intégrée. La couverture HTTP exhaustive par rôle reste ouverte.
+- TASK-025 portefeuille : PR #164 remplacée par PR #178, fusionnée ; TASK-030 outbox : PR #189 fusionnée. Les migrations 123 et 133 n'ont pas été exécutées sur une base réelle.
+- Prochaine priorité : poursuivre TASK-025, en ciblant les routes staff sensibles, les permissions et les tests HTTP par rôle.
+- Instruction propriétaire : tests visuels reportés. Aucune recette visuelle/mobile à reprendre pour le moment.
+- Aucun changement de code applicatif, de données, de migration réelle, Render, Neon ou production dans cette réconciliation.
+
+---
+
 ## 05/12/2026 — Validation finale TASK-029 après correction WhatsApp Premium-only
 - Règle propriétaire vérifiée dans l'historique métier : WhatsApp ne concerne que la décision finale Premium. Correction dans `server/lib/notifier.js` et `server/index.js` ; `AGENCY_SUBSCRIPTION` n'est plus envoyé par WhatsApp. Test de non-envoi ajouté ; le test d'isolation d'erreur vérifie le SMS Premium sans e-mail.
 - CI PR #188, workflow pull_request #47558824587, job #145795128629, HEAD code `ee6dd671e8836a3cee8b165828012c7688d7f214` : `npm ci` réussi, `stamp-sw:check` réussi, 1005 tests réussis, 0 échec, 0 ignoré.
@@ -424,3 +460,14 @@ Lire la CI du HEAD `8569f86`, corriger les derniers écarts, puis effectuer une 
 - Recette navigateur publique : accueil chargé ; impossible d'ouvrir DevTools ou de régler le viewport. 360/390/768 px non testés réellement ; aucun audit axe/Lighthouse ou lecteur d'écran réel.
 - Aucun SQL, migration, donnée, secret, dépendance, workflow, permission métier, endpoint, Render, Neon, production, déploiement ou rollback.
 - Statut : PARTIELLEMENT TERMINÉE ; recette réelle multi-viewport et validation propriétaire encore ouvertes.
+
+
+## Addendum du 10/12/2026 — état après fusion et recette publique post-fusion
+
+- Correction de l'état documentaire antérieur : la PR #228 n'est plus en brouillon. Elle a été fusionnée dans `main` le 10/12/2026 à 15:13:21 UTC ; commit de fusion `b6282301107b4c21e94d330ee6dc944ff4465aa6`.
+- CI post-fusion push #48577540174 : succès sur les étapes `npm ci`, `npm run stamp-sw:check` et `npm test`. Résultat : 1 095 tests réussis, 0 échec, 0 ignoré.
+- Recette navigateur post-fusion : run `5dde787a-5b03-4d7b-8e94-7ec7f7456eef`. Page publique chargée ; largeurs observées environ 982 px et 1280 px, sans débordement horizontal ni chevauchement détecté à ces largeurs.
+- L'outil ne permet pas de régler le viewport : 360×800, 390×844 et 768×1024 ne sont pas testés. Sur la vue desktop, la navigation horizontale est affichée et aucun hamburger ni navigation basse n'est visible ; ce constat desktop ne certifie pas le comportement mobile.
+- Tab a permis de parcourir les contrôles et un focus visible a été observé sur « Acheter ». Shift+Tab et restitution du focus non testés. Échap n'a produit aucun effet visible, aucun dialogue mobile n'étant ouvert dans cette vue.
+- Pas de connexion, formulaire soumis, message envoyé ou donnée modifiée. Aucun changement de configuration Render/Neon, aucune migration ni aucun déploiement vérifié/revendiqué.
+- Statut ajusté : code fusionné et CI post-fusion réussie ; validation responsive/accessibilité réelle reste partielle jusqu'à recette manuelle sur appareils/viewports appropriés.

@@ -5,8 +5,8 @@
 - Autorisation exacte : « Continuez avec le lot 5 » ; niveau A.
 - Base : `main`, commit `fc8928c070635fd213c702db865fdaadfccadbf7` (Lot 4 / PR #223 fusionnée).
 - Branche : `feat/task-040-lot5-compte-securite-2026-12-10`.
-- PR : https://github.com/bkontao-crypto/Ika-so/pull/224.
-- Statut : PR #224 ouverte en brouillon ; première CI #48443214102 échouée sur l'empreinte SW, corrigée ; CI #48443579887 : contrôle SW réussi, suite npm test en cours. Aucune fusion ni aucun déploiement.
+- PR : https://github.com/bkontao-crypto/Ika-so/pull/224 (fusionnée le 10/12/2026 à 08:29:49 UTC).
+- Statut actuel au 10/12/2026 : PR #224 fusionnée dans `main` ; CI post-fusion réussie (runs #4758/#4759). Recette visuelle non exécutée et reportée ; aucun déploiement.
 
 ## 1. Objectif
 
@@ -45,9 +45,17 @@ Terminer le Lot 5 de TASK-035 en consolidant l'espace de compte autour de l'uniq
 - [x] L'ancienne URL de profil redirige vers le profil canonique sans entrée d'historique supplémentaire.
 - [x] Les deux centres utilisent la page Guides réelle pour l'aide.
 - [x] Le module de compte historique n'est pas monté.
-- [ ] Suite npm test et CI complète réussies sur le HEAD final (runs #48443937050 et #48443945764 réussis sur le code ; revalidation du HEAD documentaire en cours).
-- [ ] Revue finale du diff et recette visuelle navigateur/Android/desktop.
+- [x] Suite npm test et CI post-fusion réussies (runs #4758/#4759).
+- [x] PR #224 fusionnée par le propriétaire ; recette visuelle navigateur/Android/desktop différée.
 
 ## 6. Limites de preuve
 
-Les changements sont enregistrés sur la branche dédiée. Les tests automatisés ne sont pas encore exécutés dans cette session ; leur résultat sera confirmé par la CI de la PR. Aucune recette visuelle, vérification de production ou validation propriétaire du rendu n'est revendiquée.
+Les changements sont intégrés dans `main` par PR #224. La CI post-fusion est réussie. Aucune recette visuelle, vérification de production ou validation propriétaire du rendu n'est revendiquée.
+
+
+## Addendum de réconciliation — 10/12/2026
+
+- PR #224 fusionnée dans `main` le 10/12/2026 à 08:29:49 UTC ; commit `02d1d6d01c8e55a26f919eee118034fc85fdfaaf`.
+- CI post-fusion push : runs #4758 et #4759 réussis. Le code du Lot 5 est intégré.
+- La recette visuelle de profil, notifications et MFA sur navigateur/Android/desktop reste non exécutée et est reportée à la demande du propriétaire.
+- Aucun changement de production, déploiement, migration ou donnée réelle n'est revendiqué.

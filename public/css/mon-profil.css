@@ -148,3 +148,23 @@
 .mp-sheet .mp-btn.block { margin-top: 0; width: 100%; }
 @media (min-width: 700px) { .mp-sheet-back { place-items: center; } }
 .mp > .pc-card { margin: 16px 0; }
+
+/* « Autres réglages du compte » : style de cartes de la maquette (cartes arrondies, titres, boutons, pastilles).
+   Limité à .mp-more : l'en-tête, les onglets du haut et la barre du bas ne sont pas concernés. Couleurs via les variables du thème (clair/sombre). */
+.mp-more > h3 { font: 800 1.25rem var(--display); letter-spacing: -.02em; margin: 4px 0 2px; }
+.mp-more .card { border-radius: 18px; border: 1px solid var(--line); background: var(--card); box-shadow: 0 3px 14px color-mix(in srgb, var(--ink) 5%, transparent); padding: 18px; }
+.mp-more .card h2 { font: 700 1rem var(--display); margin: 0 0 2px; display: flex; align-items: center; gap: 8px; }
+.mp-more .card > p.small.muted:first-child { font-size: .68rem; font-weight: 700; text-transform: uppercase; letter-spacing: .08em; margin-bottom: 0; }
+.mp-more .card h2 + p.small.muted { font-size: .82rem; line-height: 1.5; }
+.mp-more .card .card { border-radius: 14px; background: color-mix(in srgb, var(--leaf) 7%, var(--card)); border-color: color-mix(in srgb, var(--leaf) 18%, var(--line)); box-shadow: none; padding: 14px; }
+.mp-more .card .card .title { font-size: 1.35rem; font-weight: 800; margin: 0; }
+.mp-more .btn { border-radius: 12px; min-height: 42px; padding: 10px 14px; font-size: .84rem; font-weight: 700; }
+.mp-more .btn-small { border-radius: 12px; }
+.mp-more .btn-dark { background: var(--forest); border-color: var(--forest); color: #fff; }
+.mp-more summary.btn { list-style: none; cursor: pointer; background: color-mix(in srgb, var(--danger) 8%, var(--card)); color: var(--danger); border-color: color-mix(in srgb, var(--danger) 30%, var(--line)); }
+.mp-more summary.btn::-webkit-details-marker { display: none; }
+.mp-more .pill { display: inline-flex; align-items: center; width: fit-content; border-radius: 999px; padding: 4px 10px; font-size: .76rem; font-weight: 700; }
+.mp-more input[type=checkbox] { width: 18px; height: 18px; accent-color: var(--leaf); flex-shrink: 0; }
+.mp-more label.row { font-size: .84rem; cursor: pointer; }
+.mp-more .input, .mp-more input[type=number] { border-radius: 12px; border: 1.5px solid var(--line); background: var(--card); padding: 9px 12px; font-size: .85rem; }
+.mp-more .input:focus, .mp-more input[type=number]:focus { outline: none; border-color: var(--leaf); }
