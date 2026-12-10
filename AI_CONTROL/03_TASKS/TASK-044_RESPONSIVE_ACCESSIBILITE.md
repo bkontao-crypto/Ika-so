@@ -57,3 +57,14 @@ Aucune fusion dans main ; aucun déploiement, Render, Neon ou production ; aucun
 - La recette navigateur a chargé l'accueil public, mais l'environnement ne permet pas d'ouvrir DevTools ni de modifier la taille du viewport. Les dimensions 360/390/768 px restent non testées réellement ; axe/Lighthouse et lecteur d'écran réel non exécutés.
 - Aucun changement API, SQL, migration, donnée, dépendance, workflow, permission métier, endpoint, Render, Neon ou production ; aucun déploiement ni fusion.
 - Statut PARTIELLEMENT TERMINÉ : implémentation et CI vérifiées ; recette multi-viewport réelle et validation propriétaire restent ouvertes.
+
+
+## Addendum du 10/12/2026 — état après fusion et recette publique post-fusion
+
+- Correction de l'état documentaire antérieur : la PR #228 n'est plus en brouillon. Elle a été fusionnée dans `main` le 10/12/2026 à 15:13:21 UTC ; commit de fusion `b6282301107b4c21e94d330ee6dc944ff4465aa6`.
+- CI post-fusion push #48577540174 : succès sur les étapes `npm ci`, `npm run stamp-sw:check` et `npm test`. Résultat : 1 095 tests réussis, 0 échec, 0 ignoré.
+- Recette navigateur post-fusion : run `5dde787a-5b03-4d7b-8e94-7ec7f7456eef`. Page publique chargée ; largeurs observées environ 982 px et 1280 px, sans débordement horizontal ni chevauchement détecté à ces largeurs.
+- L'outil ne permet pas de régler le viewport : 360×800, 390×844 et 768×1024 ne sont pas testés. Sur la vue desktop, la navigation horizontale est affichée et aucun hamburger ni navigation basse n'est visible ; ce constat desktop ne certifie pas le comportement mobile.
+- Tab a permis de parcourir les contrôles et un focus visible a été observé sur « Acheter ». Shift+Tab et restitution du focus non testés. Échap n'a produit aucun effet visible, aucun dialogue mobile n'étant ouvert dans cette vue.
+- Pas de connexion, formulaire soumis, message envoyé ou donnée modifiée. Aucun changement de configuration Render/Neon, aucune migration ni aucun déploiement vérifié/revendiqué.
+- Statut ajusté : code fusionné et CI post-fusion réussie ; validation responsive/accessibilité réelle reste partielle jusqu'à recette manuelle sur appareils/viewports appropriés.
