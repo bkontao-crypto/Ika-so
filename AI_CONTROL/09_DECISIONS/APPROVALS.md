@@ -442,8 +442,22 @@ Branche cible : `main`
 - Branche : `feat/task-037-lot2-file-demandes-2026-12-09`.
 - Exclusions explicites : Lots 3 à 7 ; signalements/réclamations et confiance ; endpoint générique de décision ; modification des règles métier ou financières ; SQL, migrations, schéma, données, secrets ; Render, Neon, fournisseurs et production ; fusion, déploiement ou rollback.
 - Condition : chaque service métier conserve ses validations, permissions, contrôles de concurrence et journaux ; les listes sont chargées uniquement si le résumé serveur confirme le module ; les pièces privées restent protégées par le serveur.
-- Expiration : autorisation d'exécution expirée à la livraison de la PR #221 en brouillon le 09/12/2026 ; toute correction substantielle ou tout nouveau lot exige un accord distinct.
-- État : LOT 2 LIVRÉ SUR PR #221 — aucune fusion ni mise en production autorisée par cette entrée.
+- Expiration : autorisation d'exécution expirée à la fusion de la PR #221 le 09/12/2026 à 23:12:12 UTC.
+- État : LOT 2 FUSIONNÉ PAR LE PROPRIÉTAIRE ; commit `f25b01d65a60e5d70f3917f6bc36f4155de09d47` ; aucune mise en production revendiquée.
+
+
+### TASK-038 — Lot 3 TASK-035 : signalements/réclamations et séparation Confiance/Alertes
+- Date : 09/12/2026.
+- Formulation exacte du propriétaire : « Continuez avec Lot 3 ».
+- Contexte vérifié : TASK-035, §4.5 et §4.6 ; Lot 2 fusionné par le propriétaire via PR #221 le 09/12/2026 à 23:12:12 UTC, commit `f25b01d65a60e5d70f3917f6bc36f4155de09d47`.
+- Niveau : A — développement réversible sans migration, dépendance nouvelle, modification de workflow ou action de production.
+- Opérations autorisées : créer une branche dédiée issue de `main` ; centraliser dans `#/complaints` les réclamations d'annonces et signalements de personnes, commentaires et avis ; ajouter filtres de catégorie et de statut ; conserver le workflow d'affectation, commentaires internes/visibles, résolution et clôture ; retirer les panneaux concurrents des vues Annonces et Confiance ; conserver dans `#/trust` les justificatifs, badges, blacklist et alertes de confiance ; aligner les gardes de routes sur les modules concernés tout en conservant les permissions métier des services ; ajouter les tests HTTP/UI nécessaires ; mettre à jour les fiches de suivi ; ouvrir une PR et suivre la CI.
+- Exclusions explicites : aucune fusion par l'agent ; aucun déploiement, Render, Neon ou production ; aucun SQL, migration, schéma ou donnée ; aucun secret ; aucune dépendance ; aucun changement des règles métier de sanction ou de décision.
+- Conditions de sécurité : la file Owner exige le module `complaints` et la permission de service `moderation.review` ; les actions de signalement préservent les MODERATOR via `moderation` et les ADMIN via la délégation `complaints` ; les alertes de confiance restent derrière `requireTrustAccess` et la permission de service ; les lectures privées portent `Cache-Control: no-store` ; chaque action continue d'appeler son service métier et son audit.
+- Branche : `feat/task-038-lot3-signalements-reclamations-2026-12-09`.
+- Expiration : à la fusion ou à la fermeture de la PR TASK-038 ; toute migration, opération de production ou fusion nécessite une autorisation distincte.
+- PR : #222 ouverte en brouillon sur `feat/task-038-lot3-signalements-reclamations-2026-12-09` ; https://github.com/bkontao-crypto/Ika-so/pull/222.
+- État : CI push #48431772811 et CI PR #48431898986 réussies sur le HEAD code/test `e7e20286926428979afa6adb522e67240fba5631` (1 068/1 068). Les commits ultérieurs sont uniquement documentaires ; PR #222 reste en brouillon, non fusionnée ; aucune mise en production autorisée.
 
 
 ### TASK-039 — Lot 4 TASK-035 : navigation Commerce & finances et compatibilité des catalogues
