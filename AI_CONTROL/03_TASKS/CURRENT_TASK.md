@@ -1,7 +1,7 @@
 # Tâche en cours — TASK-041 / Lot 6 : journaux et données partagées
 
 - Date : 10/12/2026.
-- Statut : **MODIFICATIONS SUR BRANCHE DÉDIÉE — TESTS AJOUTÉS — CI À CONTRÔLER — PR À OUVRIR**.
+- Statut : **PR #225 OUVERTE EN BROUILLON — CI PUSH #48506096371 ET PR #48506119469 EN COURS**.
 - Autorisation propriétaire : « Continuez le lot 6 » ; niveau A. Aucune fusion ni aucun déploiement.
 - Branche : `feat/task-041-lot6-journaux-donnees-partagees-2026-12-10`.
 - Fiche : `AI_CONTROL/03_TASKS/TASK-041_LOT6_JOURNAUX_DONNEES_PARTAGEES.md`.
@@ -9,7 +9,7 @@
 - Référence : TASK-035, lot 6 — journaux et données partagées.
 - Travail : entrée canonique « Activité & audit » ; alias `#/audit` préservé ; mutualisation des vérifications concurrentes de disponibilité des sources ; cache UI du catalogue limité à 60 secondes ; en-têtes `private, no-store` sur les lectures privées ciblées.
 - Fichiers : `public/js/owner/main.js`, `public/js/owner/v-activity.js`, `server/services/owner-center.js`, `server/routes/index.js`, `test/owner-center.test.js`, `test/owner-activity-navigation.test.js`.
-- Tests ajoutés : concurrence du cache de disponibilité, reprise après erreur, invalidation du cache de sécurité, alias et en-têtes privés. Résultats CI : à confirmer.
+- Tests ajoutés : concurrence du cache de disponibilité, reprise après erreur, invalidation du cache de sécurité, alias et en-têtes privés. `npm ci` et `npm run stamp-sw:check` réussis sur le run push #48506096371 ; `npm test` en cours. Run PR #48506119469 en cours.
 - Invariants : aucun cache de données personnelles ou d'événements métier ; journal de connexions distinct de l'audit ; permissions serveur conservées.
 - Recette visuelle navigateur/Android/desktop : non exécutée.
 - Exclusions : aucun SQL/migration/schéma/donnée/secret/dépendance/workflow/Render/Neon/fournisseur réel/production ; aucune fusion, aucun déploiement, aucun rollback.
