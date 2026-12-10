@@ -414,3 +414,13 @@ Lire la CI du HEAD `8569f86`, corriger les derniers écarts, puis effectuer une 
 - Aucun changement Render, Neon, production, SQL, migration, données, secrets, dépendances, workflows ou permissions.
 
 - TASK-043 : première CI du test statique responsive a échoué sur une assertion regex qui n'acceptait pas le point-virgule final de la déclaration CSS ; le test a été corrigé (point-virgule facultatif), sans modification du CSS applicatif. Run du HEAD corrigé #48527421077 en cours.
+
+
+## 10/12/2026 — TASK-044 : corrections responsive et accessibilité
+- PR #228 ouverte en brouillon sur `feat/task-044-responsive-accessibility-real-tests-2026-12-10`, HEAD `f670a24fa591d50dedba27c1d97f58897688e6b4` ; aucune fusion ni mise en production.
+- Menu mobile public rendu modal accessible : ARIA, focus initial, confinement Tab/Shift+Tab, Échap, restitution du focus, arrière-plan inert/aria-hidden restauré et scroll body verrouillé/restauré.
+- CSS : safe-area du tiroir et de la barre basse, cible menu 44 px, ajustement de l'en-tête entre 360 et 380 px. Service Worker : seule l'empreinte VERSION régénérée.
+- Cinq tests TASK-044 ajoutés. CI push #48534051734 et PR #48534035536 réussies sur le HEAD final : npm ci, stamp-sw:check, npm test ; 1 095/1 095, 0 échec, 0 ignoré.
+- Recette navigateur publique : accueil chargé ; impossible d'ouvrir DevTools ou de régler le viewport. 360/390/768 px non testés réellement ; aucun audit axe/Lighthouse ou lecteur d'écran réel.
+- Aucun SQL, migration, donnée, secret, dépendance, workflow, permission métier, endpoint, Render, Neon, production, déploiement ou rollback.
+- Statut : PARTIELLEMENT TERMINÉE ; recette réelle multi-viewport et validation propriétaire encore ouvertes.

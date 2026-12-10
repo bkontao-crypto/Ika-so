@@ -132,14 +132,56 @@ function applyTheme(theme) {
 }
 
 function openMenu(opener) {
-  const close = () => { backdrop.remove(); panel.remove(); document.removeEventListener("keydown", onKey); opener.focus(); };
-  const onKey = (e) => { if (e.key === "Escape") close(); };
+  const menuId = "site-mobile-navigation";
+  let closed = false;
+  let background = [];
+  const previousBodyOverflow = document.body.style.overflow;
   const { path, params } = currentRoute();
-  const backdrop = h("div", { class: "rx-drawer-backdrop", onClick: close });
+  const backdrop = h("div", { class: "rx-drawer-backdrop", onClick: () => close() });
+  const focusable = () => [...panel.querySelectorAll('a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])')]
+    .filter((element) => !element.hidden && element.getAttribute("aria-hidden") !== "true" && element.getClientRects().length > 0);
+  const close = () => {
+    if (closed) return;
+    closed = true;
+    backdrop.remove();
+    panel.remove();
+    document.removeEventListener("keydown", onKey);
+    document.body.style.overflow = previousBodyOverflow;
+    background.forEach(({ node, inert, ariaHidden }) => {
+      node.inert = inert;
+      if (ariaHidden === null) node.removeAttribute("aria-hidden");
+      else node.setAttribute("aria-hidden", ariaHidden);
+    });
+    opener.setAttribute("aria-expanded", "false");
+    if (opener.isConnected) opener.focus();
+  };
+  const onKey = (event) => {
+    if (event.key === "Escape") {
+      event.preventDefault();
+      close();
+      return;
+    }
+    if (event.key !== "Tab") return;
+    const items = focusable();
+    if (!items.length) {
+      event.preventDefault();
+      panel.focus();
+      return;
+    }
+    const first = items[0];
+    const last = items[items.length - 1];
+    if (event.shiftKey && (document.activeElement === first || !panel.contains(document.activeElement))) {
+      event.preventDefault();
+      last.focus();
+    } else if (!event.shiftKey && (document.activeElement === last || !panel.contains(document.activeElement))) {
+      event.preventDefault();
+      first.focus();
+    }
+  };
   const nav = navItems();
   const items = [...nav.slice(0, 1), { href: "#/annonces", label: "Toutes les annonces", icon: "list", match: (p, q) => onListings(p) && !q?.get("t") && !q?.get("category") }, ...nav.slice(1), { href: "#/favoris", label: "Mes favoris", icon: "heart", match: (p) => p === "/favoris" }, { href: "#/boite", label: "Messages", icon: "message", match: (p) => p.startsWith("/boite") }, { href: "#/confiance", label: "Centre de confiance", icon: "shield-check", match: (p) => p === "/confiance" }];
-  const panel = h("aside", { class: "rx-drawer stack", role: "dialog", "aria-modal": "true", "aria-label": "Menu", tabindex: "-1" },
-    h("div", { class: "row-between" }, h("strong", { class: "title" }, "Menu"), h("button", { class: "btn btn-small btn-quiet", type: "button", onClick: close, "aria-label": "Fermer le menu" }, icon("x"))),
+  const panel = h("aside", { id: menuId, class: "rx-drawer stack", role: "dialog", "aria-modal": "true", "aria-labelledby": "site-mobile-navigation-title", tabindex: "-1" },
+    h("div", { class: "row-between" }, h("strong", { id: "site-mobile-navigation-title", class: "title" }, "Menu"), h("button", { class: "btn btn-small btn-quiet", type: "button", onClick: close, "aria-label": "Fermer le menu" }, icon("x"))),
     h("nav", { class: "rx-menu-list", "aria-label": "Menu principal" }, items.map((it) => h("a", { href: it.href, class: it.match(path, params) ? "active" : "", "aria-current": it.match(path, params) ? "page" : null, onClick: close }, icon(it.icon), it.label))),
     h("a", { class: "btn btn-gold btn-block", href: "#/publier", onClick: close }, icon("plus"), "Publier une annonce"),
     S.user ? h("button", { class: "btn btn-block", type: "button", onClick: async () => {
@@ -147,8 +189,17 @@ function openMenu(opener) {
       clearSession(); close(); toast("Déconnecté."); go("/");
     } }, "Se déconnecter") : null);
   document.body.append(backdrop, panel);
+  background = [...document.body.children]
+    .filter((node) => node !== backdrop && node !== panel)
+    .map((node) => ({ node, inert: node.inert, ariaHidden: node.getAttribute("aria-hidden") }));
+  document.body.style.overflow = "hidden";
+  background.forEach(({ node }) => {
+    node.inert = true;
+    node.setAttribute("aria-hidden", "true");
+  });
+  opener.setAttribute("aria-expanded", "true");
   document.addEventListener("keydown", onKey);
-  panel.focus();
+  (focusable()[0] || panel).focus();
 }
 
 // Android : certains navigateurs / PWA laissent la barre système (gestes, boutons) recouvrir le bas de la page.
@@ -219,7 +270,7 @@ export function renderChrome() {
           } }, "Se déconnecter")))
     : h("a", { href: "#/connexion", class: "btn btn-small", id: "loginLink" }, "Connexion");
   // Menu complet sur mobile et tablette : toutes les entrées de navigation dans un tiroir latéral.
-  const menuBtn = h("button", { class: "icon-btn rx-menu-btn", type: "button", "aria-label": "Ouvrir le menu", "aria-haspopup": "dialog", onClick: (e) => openMenu(e.currentTarget) }, icon("list"));
+  const menuBtn = h("button", { class: "icon-btn rx-menu-btn", type: "button", "aria-label": "Ouvrir le menu", "aria-haspopup": "dialog", "aria-controls": "site-mobile-navigation", "aria-expanded": "false", onClick: (e) => openMenu(e.currentTarget) }, icon("list"));
   mount(actions, publish, HEADER?.themeToggle === false ? null : themeBtn, languageSwitcher(), inbox, account, menuBtn);
   applyHeaderStyle();
   applyFooter();

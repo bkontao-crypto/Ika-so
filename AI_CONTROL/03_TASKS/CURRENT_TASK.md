@@ -1,14 +1,15 @@
-# Tâche en cours — TASK-043 / Poursuite du Lot 7 après fusion
+# Tâche en cours — TASK-044 / Corrections responsive et accessibilité
 
 - Date : 10/12/2026.
-- Statut : EN COURS — PR #226 fusionnée ; CI post-fusion réussie (1 087/1 087) ; tests statiques responsive ajoutés ; CI TASK-043 en cours après correction d'une assertion regex de test trop stricte ; recette mobile réelle non exécutée.
-- Autorisation propriétaire : « Continuez lot 7 fusionnée » ; niveau A pour branche dédiée, tests statiques et suivi documentaire ; aucune modification de données ou production.
-- Branche : feat/task-043-lot7-postmerge-responsive-tests-2026-12-10.
-- Fiche : AI_CONTROL/03_TASKS/TASK-043_LOT7_POSTMERGE_RESPONSIVE.md.
-- Rapport : AI_CONTROL/08_REPORTS/TASK-043_LOT7_POSTMERGE_RESPONSIVE.md.
-- Lot 7 / TASK-042 : PR #226 fusionnée le 10/12/2026 à 10:32:21 UTC ; commit 3d52acc29b7cec0019aadfc87f4b5242a6697f68 ; CI post-fusion #48526048539 = 1 087/1 087.
-- Recette publique : desktop ~1366 px, aucun débordement horizontal observé. L'outil ne permet pas d'émuler les viewports 360/390/768 px ; ils restent non certifiés.
-- Nouveau fichier test : test/task-043-public-responsive-regression.test.js (trois tests statiques sur les règles CSS/HTML mobiles et tablette).
-- Anomalies ouvertes : annonces catégorie Terrain avec titres maison/villa ; catégories Maison/Appartement vides sur l'échantillon API ; une carte répétée signalée par extraction navigateur, ID à confirmer. Aucune donnée modifiée.
-- Exclusions : aucun SQL/migration/donnée/secret/dépendance/workflow/permission métier/endpoint/Render/Neon/production ; aucun déploiement ni rollback.
-- Prochaine validation : CI TASK-043 ; vraie recette 360/390/768 px et clavier/lecteur d'écran sur environnement autorisé ; dossier de qualité/modération des annonces séparé.
+- Statut : PARTIELLEMENT TERMINÉE — corrections implémentées, tests automatisés et CI du HEAD final réussis ; certification visuelle réelle 360/390/768 px impossible avec l'outil navigateur disponible.
+- Autorisation propriétaire : correctifs responsive ciblés, tests/accessibilité, suivi et PR ; niveau A.
+- Base : main au commit e5b2cd44388400de32ca7bb9bad067dd44cccc59.
+- Branche : feat/task-044-responsive-accessibility-real-tests-2026-12-10.
+- PR : https://github.com/bkontao-crypto/Ika-so/pull/228 (ouverte en brouillon, non fusionnée).
+- HEAD final contrôlé : f670a24fa591d50dedba27c1d97f58897688e6b4.
+- CI push #48534051734 et CI PR #48534035536 : réussies sur le HEAD final ; npm ci, stamp-sw:check et npm test ; 1 095/1 095 tests, 0 échec, 0 ignoré.
+- Code : menu public modal accessible (ARIA, focus initial et boucle Tab/Shift+Tab, Échap, retour focus, inert/aria-hidden restaurés, scroll body verrouillé/restauré) ; safe-area du tiroir/navigation basse ; cibles tactiles 44 px ; en-tête ajusté pour 360–380 px.
+- Fichiers code : public/js/components/chrome.js, public/css/refonte.css, public/sw.js (empreinte VERSION générée uniquement), test/task-044-responsive-accessibility.test.js.
+- Recette navigateur : accueil public chargé ; DevTools/émulation impossible dans l'environnement. Viewports 360/390/768 px non testés réellement ; aucun audit axe/lecteur d'écran réel exécuté.
+- Invariants : routes et logique métier inchangées ; aucun SQL, donnée, secret, dépendance, workflow, permission, endpoint, Render, Neon, production, fusion ou déploiement.
+- Prochaine action : revue de la PR #228 par le propriétaire et recette sur appareil/navigateur avec émulation de viewport avant validation finale du Lot 7.

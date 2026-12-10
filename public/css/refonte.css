@@ -339,7 +339,7 @@ body.is-home main { padding: 0; }
   .search-card form.filters { grid-template-columns: 1fr 1fr; }
 }
 .rx-drawer-backdrop { position: fixed; inset: 0; z-index: 70; background: rgba(3, 10, 6, .6); backdrop-filter: blur(3px); animation: rx-fade .2s both; }
-.rx-drawer { position: fixed; z-index: 71; top: 0; bottom: 0; right: 0; width: min(420px, 100vw); background: var(--card); border-left: 1px solid var(--line); box-shadow: var(--shadow-lg); padding: 20px; overflow-y: auto; animation: rx-slide .28s var(--ease) both; }
+.rx-drawer { position: fixed; z-index: 71; top: 0; bottom: 0; right: 0; width: min(420px, 100vw); background: var(--card); border-left: 1px solid var(--line); box-shadow: var(--shadow-lg); padding: calc(20px + env(safe-area-inset-top, 0px)) calc(20px + env(safe-area-inset-right, 0px)) calc(20px + env(safe-area-inset-bottom, 0px)) calc(20px + env(safe-area-inset-left, 0px)); overflow-y: auto; overscroll-behavior: contain; animation: rx-slide .28s var(--ease) both; }
 @keyframes rx-fade { from { opacity: 0; } }
 @keyframes rx-slide { from { transform: translateX(100%); } }
 
@@ -437,7 +437,7 @@ img, video, svg { max-width: 100%; }
     position: fixed; left: 0; right: 0; bottom: 0; top: auto;
     box-sizing: border-box; align-items: stretch;
     min-height: calc(62px + var(--bn-safe) + var(--bn-extra));
-    padding: 6px 6px calc(10px + var(--bn-safe) + var(--bn-extra));
+    padding: 6px calc(6px + env(safe-area-inset-right, 0px)) calc(10px + var(--bn-safe) + var(--bn-extra)) calc(6px + env(safe-area-inset-left, 0px));
     transform: translateZ(0);               /* évite les décalages de barre fixe pendant le défilement sur Android */
     overflow: visible;
   }
@@ -497,3 +497,20 @@ body.page-loading #app { min-height: 100vh; }
 .header-actions .ika-auth-lang-anchor .ika-auth-popover button { display: block; width: 100%; padding: 9px 12px; border: 0; border-radius: 10px; background: transparent; color: inherit; font: 600 13px/1.2 inherit; text-align: left; cursor: pointer; }
 .header-actions .ika-auth-lang-anchor .ika-auth-popover button:hover { background: rgba(11,107,58,.08); }
 .header-actions .ika-auth-lang-anchor .ika-auth-popover button.is-current { color: var(--green, #0b6b3a); }
+
+
+/* Menu mobile : cible tactile minimale et respect des encoches latérales. */
+.site-header .rx-menu-btn { min-width: 44px; min-height: 44px; }
+
+
+/* En-tête très étroit (360–380 px) : éviter le débordement lorsque compte, messages, langue et thème sont affichés. */
+@media (max-width: 380px) {
+  .site-header-inner {
+    gap: 6px;
+    padding-left: calc(12px + env(safe-area-inset-left, 0px));
+    padding-right: calc(12px + env(safe-area-inset-right, 0px));
+  }
+  .header-actions { gap: 4px; }
+  .site-header .icon-btn, .site-header .profile { width: 44px; height: 44px; min-width: 44px; min-height: 44px; }
+  .site-header .ika-auth-language { height: 44px; min-width: 44px; min-height: 44px; padding: 0 8px; }
+}
