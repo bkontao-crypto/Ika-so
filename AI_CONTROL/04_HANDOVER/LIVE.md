@@ -5,7 +5,7 @@
 - Branche : `feat/task-040-lot5-compte-securite-2026-12-10`.
 - Fiche et rapport : `AI_CONTROL/03_TASKS/TASK-040_LOT5_COMPTE_SECURITE.md` et `AI_CONTROL/08_REPORTS/TASK-040_LOT5_COMPTE_SECURITE.md`.
 - Lot 5 : profil canonique unique ; consentement analytique non relu par les paramètres intégrés ; notifications et MFA personnelle préservées ; redirection de l'ancienne URL de profil ; liens d'aide vers la page Guides réelle.
-- Fichiers applicatifs : `public/js/pages/account.js`, `public/js/pages/centre.js`, `public/js/pages/centre-standard.js`, `public/js/app.js` ; test `test/task-040-account-security.test.js`.
-- PR #224 ouverte en brouillon : https://github.com/bkontao-crypto/Ika-so/pull/224. CI push #48443214102 en cours ; résultat non présumé. Tests ciblés ajoutés, non exécutés localement.
+- Fichiers applicatifs : `public/js/pages/account.js`, `public/js/pages/centre.js`, `public/js/pages/centre-standard.js`, `public/js/app.js`, `public/sw.js` ; test `test/task-040-account-security.test.js`.
+- PR #224 ouverte en brouillon : https://github.com/bkontao-crypto/Ika-so/pull/224. CI #48443579887 : `npm ci` et `stamp-sw:check` réussis ; `npm test` en cours. Tests ciblés ajoutés, non exécutés localement.
 - Recette visuelle navigateur/Android/desktop : non exécutée.
 - Aucun SQL, migration, donnée, secret, dépendance, workflow, Render, Neon, fournisseur réel ou production ; aucune fusion ni aucun déploiement.
