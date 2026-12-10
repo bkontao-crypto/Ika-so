@@ -10,3 +10,6 @@
 - État réel TASK-044 : code et CI intégrés ; la recette réelle 360/390/768 px et certains contrôles clavier/lecteur d'écran ne sont pas certifiés.
 - Le propriétaire a demandé de reporter les tests visuels : aucune recette mobile/visuelle ne doit être poursuivie pour l'instant.
 - Prochaine priorité après la PR documentaire : reprendre TASK-025 (matrice HTTP staff, tests positifs/négatifs par rôle, accès aux pièces privées, sanctions, paiements et exports) dans le périmètre EXEC-001 ; aucun changement de production.
+- CI PR #232 : runs #4931 (push) et #4932 (pull_request) échouent sur `npm run stamp-sw:check` : version Service Worker trouvée `ika-so-7b4806cef0`, version attendue `ika-so-62680582d5`.
+- Le contrôle de `main` au commit de départ reproduit le même échec (runs #4921/#4922). La PR documentaire ne modifie volontairement ni `public/sw.js` ni le code ; traiter cette anomalie dans une tâche de correction applicative distincte.
+- PR #232 reste ouverte et non fusionnée ; aucun déploiement ni changement de production.

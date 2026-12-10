@@ -1,3 +1,15 @@
+## 10/12/2026 — CI de la PR documentaire #232
+
+- PR #232 : https://github.com/bkontao-crypto/Ika-so/pull/232 ; ouverte, non fusionnée.
+- CI push #4931 et CI pull_request #4932 : échec à `npm run stamp-sw:check`.
+- Message exact : version dans `public/sw.js` = `ika-so-7b4806cef0`, version attendue = `ika-so-62680582d5`.
+- Contrôle indépendant sur `main` au commit de départ `c72b37e18f7ce2fcc5f89a8e49739837e75c4357` : runs #4921/#4922 échouent au même contrôle et avec la même empreinte.
+- Conclusion : anomalie préexistante sur la base, non causée par les changements documentaires. Aucun fichier applicatif ou Service Worker modifié pour préserver le périmètre de la PR.
+- Action séparée nécessaire : corriger l'empreinte Service Worker dans une tâche applicative autorisée, puis relancer CI ; ne pas mélanger cette correction à la PR documentaire.
+- La PR #232 reste ouverte ; aucun merge, déploiement ou changement de production.
+
+---
+
 ## 10/12/2026 — Réconciliation des suivis après PR #229
 
 - Base vérifiée : `main` au commit `c72b37e18f7ce2fcc5f89a8e49739837e75c4357`.

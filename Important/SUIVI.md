@@ -16,6 +16,7 @@
 - TASK-030 : migration 133 non appliquée en base réelle ; aucun fournisseur réel testé ; supervision/rapprochement des états incertains reste à spécifier ou livrer dans un lot distinct.
 - TASK-044 : viewport 360/390/768 px, Shift+Tab/retour focus et lecteur d'écran non certifiés.
 - Les tests visuels/mobile sont reportés à la demande du propriétaire ; ne pas les reprendre maintenant.
+- PR documentaire #232 ouverte, 14 fichiers existants modifiés, aucun code applicatif touché. CI #4931/#4932 bloquée par `stamp-sw:check` : `public/sw.js` porte `ika-so-7b4806cef0` au lieu de `ika-so-62680582d5`. Le même échec est observé sur `main` au commit de départ (runs #4921/#4922) ; le correctif Service Worker est hors périmètre de cette PR documentaire.
 
 ## Prochaine priorité
 Reprendre TASK-025 (sécurité des accès staff) avant les tâches de confort visuel, en restant sur une branche dédiée et sans accès ni changement de production. Les opérations de fusion, déploiement, exécution de migration réelle et actions fournisseurs restent soumises aux autorisations spécifiques du propriétaire.
