@@ -4,7 +4,7 @@
 - Base fonctionnelle : TASK-035, architecture des interfaces unifiées.
 - Autorisation du propriétaire : « Continuez le lot 6 ».
 - Branche : `feat/task-041-lot6-journaux-donnees-partagees-2026-12-10`.
-- Statut : EN COURS — PR #225 ouverte en brouillon ; CI push #48506096371 et PR #48506119469 lancées sur un HEAD antérieur ; le dernier HEAD doit être vérifié sur ses propres runs.
+- Statut : EN COURS — PR #225 ouverte en brouillon ; CI sur le dernier HEAD à vérifier ; les runs précédents #48506096371 et #48506119469 concernent un HEAD antérieur.
 
 ## Diagnostic confirmé
 
@@ -26,6 +26,9 @@
 
 - `public/js/owner/main.js`
 - `public/js/owner/v-activity.js`
+- `public/js/owner/ui.js`
+- `public/js/owner/read-coordinator.js`
+- `test/owner-read-coordinator.test.js`
 - `server/services/owner-center.js`
 - `server/routes/index.js`
 - `test/owner-center.test.js`
