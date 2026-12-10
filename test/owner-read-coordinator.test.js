@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { coalesceRead, invalidateReads } from "../public/js/owner/read-coordinator.js";
+import { coalesceRead, invalidateReads, setReadScope } from "../public/js/owner/read-coordinator.js";
 
 test("les GET simultanés de même clé partagent une seule requête", async () => {
   let calls = 0;
@@ -36,4 +36,19 @@ test("une lecture échouée est retirée et peut être retentée", async () => {
   await assert.rejects(() => coalesceRead("x", async () => { calls += 1; throw new Error("offline"); }), /offline/);
   assert.equal(await coalesceRead("x", async () => { calls += 1; return "ok"; }), "ok");
   assert.equal(calls, 2);
+});
+
+
+test("les lectures privées ne sont jamais mutualisées entre comptes ou délégations", async () => {
+  let calls = 0;
+  setReadScope("user-a:ADMIN:activity");
+  const first = coalesceRead("same-page:/private", async () => { calls += 1; return "user-a"; });
+  assert.equal(await first, "user-a");
+  setReadScope("user-b:ADMIN:activity");
+  const second = coalesceRead("same-page:/private", async () => { calls += 1; return "user-b"; });
+  assert.equal(await second, "user-b");
+  setReadScope("user-b:SUPERADMIN:*");
+  const third = coalesceRead("same-page:/private", async () => { calls += 1; return "superadmin"; });
+  assert.equal(await third, "superadmin");
+  assert.equal(calls, 3);
 });
