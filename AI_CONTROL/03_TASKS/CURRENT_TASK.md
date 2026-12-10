@@ -1,7 +1,7 @@
 # Tâche en cours — TASK-043 / Poursuite du Lot 7 après fusion
 
 - Date : 10/12/2026.
-- Statut : EN COURS — PR #226 fusionnée ; CI post-fusion réussie (1 087/1 087) ; tests statiques responsive ajoutés ; CI TASK-043 en cours ; recette mobile réelle non exécutée.
+- Statut : EN COURS — PR #226 fusionnée ; CI post-fusion réussie (1 087/1 087) ; tests statiques responsive ajoutés ; CI TASK-043 en cours après correction d'une assertion regex de test trop stricte ; recette mobile réelle non exécutée.
 - Autorisation propriétaire : « Continuez lot 7 fusionnée » ; niveau A pour branche dédiée, tests statiques et suivi documentaire ; aucune modification de données ou production.
 - Branche : feat/task-043-lot7-postmerge-responsive-tests-2026-12-10.
 - Fiche : AI_CONTROL/03_TASKS/TASK-043_LOT7_POSTMERGE_RESPONSIVE.md.
