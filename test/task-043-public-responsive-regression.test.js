@@ -23,7 +23,7 @@ test("les grilles publiques restent fluides sur mobile et tablette", async () =>
   assert.match(css, /\.listing-grid\s*\{[^}]*repeat\(auto-fill,\s*minmax\(min\(100%,\s*300px\),\s*1fr\)\)/);
   assert.match(css, /\.foot-grid\s*\{[^}]*grid-template-columns:\s*1fr/);
   assert.match(css, /@media\s*\(min-width:\s*760px\)\s*\{\s*\.foot-grid\s*\{\s*grid-template-columns:\s*1\.5fr repeat\(3,\s*1fr\)/);
-  assert.match(css, /img, video, svg\s*\{\s*max-width:\s*100%\s*\}/);
+  assert.match(css, /img, video, svg\\s*\\{\\s*max-width:\\s*100%\\s*;?\\s*\\}/);
 });
 
 test("les filtres, la navigation mobile et les préférences de mouvement sont protégés", async () => {
