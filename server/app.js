@@ -28,8 +28,28 @@ import { createVisitPlanning } from "./services/visit-planning.js";
 import { createEmailSender } from "./lib/email.js";
 import { readFile } from "node:fs/promises";
 import { brand, brandLogoHtml, brandUpper } from "./lib/brand.js";
+import { emailConfigured, smsConfigured, whatsappConfigured } from "./config.js";
+import { describePaymentProviders } from "./payments/providers.js";
 
 const PUBLIC_DIR = join(dirname(fileURLToPath(import.meta.url)), "..", "public");
+
+/**
+ * État des canaux sortants, pour la supervision. Ne contient AUCUNE valeur de clé :
+ * seulement « configuré ou non » et, le cas échéant, le nom des variables manquantes.
+ */
+function providerStatus(config) {
+  const payments = describePaymentProviders(config);
+  return {
+    sms: { provider: config.sms?.provider || null, configured: smsConfigured(config) },
+    whatsapp: { configured: whatsappConfigured(config), template: Boolean(config.whatsapp?.templatePremium) },
+    email: { provider: config.email?.provider || null, configured: emailConfigured(config) },
+    payments: {
+      provider: config.payments?.provider || null,
+      active: payments.some((p) => p.provider === config.payments?.provider && p.configured),
+      providers: payments,
+    },
+  };
+}
 
 // `mfa` : { service, sessions } (voir server/index.js). Absent = aucune MFA (comportement d'avant, inchangé).
 // `whatsappInbox` : historique WhatsApp (server/services/whatsapp-inbox.js). Absent = aucune boîte WhatsApp (comportement d'avant, inchangé).
@@ -102,7 +122,7 @@ export function createApp({ services, config, logger = createLogger({ level: "er
   app.get("/api/health", async (req, res) => {
     try {
       await health();
-      res.json({ ok: true, ...counters });
+      res.json({ ok: true, ...counters, providers: providerStatus(config) });
     } catch (error) {
       logger.error("sante_base_indisponible", { id: req.id, error: String(error?.message ?? error) });
       res.status(503).json({ ok: false });

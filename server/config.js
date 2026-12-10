@@ -126,6 +126,15 @@ export function smsConfigured(config) {
   return false;
 }
 
+/**
+ * Vrai quand l'envoi WhatsApp est entièrement configuré (jeton + numéro d'expédition).
+ * Le modèle approuvé est vérifié séparément : sans lui, seul le texte libre est possible.
+ */
+export function whatsappConfigured(config) {
+  const w = config?.whatsapp ?? {};
+  return Boolean(w.token && w.phoneNumberId);
+}
+
 /** Vrai quand un fournisseur d'e-mail est entièrement configuré. */
 export function emailConfigured(config) {
   const e = config.email;
