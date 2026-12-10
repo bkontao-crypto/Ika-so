@@ -454,6 +454,6 @@ Branche cible : `main`
 - Opérations autorisées : fusionner les groupes de menu Paiements & Premium et Gestion économique en Commerce & finances ; ranger la file des demandes dans Demandes & modération et les écrans Trust/Badge Étoile dans Confiance & vérifications ; préserver les routes et préférences locales ; afficher la correspondance `legacyOfferCode` du catalogue et les compteurs de correspondance ; tests ciblés ; mise à jour des suivis.
 - Invariants : aucune modification de `MODULE_OF`, `allowed()`, des gardes serveur, permissions, API, services, règles de prix, paiements, commandes ou journaux métier ; `ika_commercial_products` reste le catalogue central et `ika_offers` reste le référentiel historique ; le champ `legacy_offer_code` demeure préservé.
 - Exclusions explicites : aucun SQL, migration, schéma, donnée, secret, dépendance, workflow, Dockerfile, Render, Neon, fournisseur réel, production, fusion, déploiement ou rollback.
-- Branche : `feat/task-039-lot4-commerce-finances-2026-12-10`.
+- Branche : `feat/task-039-lot4-commerce-finances-2026-12-10` ; PR #223 ouverte en brouillon : https://github.com/bkontao-crypto/Ika-so/pull/223.
 - État au démarrage : deux groupes économiques concurrents ; correspondance historique déjà fournie par le service mais non affichée dans le catalogue.
 - Expiration : à la livraison/fermeture de la PR TASK-039 ; fusion ou action de production nécessite une autorisation distincte.
