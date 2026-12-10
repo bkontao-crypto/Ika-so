@@ -184,7 +184,7 @@ function avatarNode() {
 
 function shell() {
   navEl = h("div", { class: "navwrap" });
-  side = h("aside", { class: "side", id: "owner-navigation", "aria-label": "Navigation Owner" },
+  side = h("aside", { class: "side", id: "owner-navigation", "aria-label": "Navigation Owner", tabindex: "-1" },
     h("div", { class: "brand" }, h("img", { src: "/media/logo-ika-so.webp", alt: brandUpper() }), h("div", null, h("b", null, brandUpper()), h("small", null, "OWNER CONTROL CENTER"))),
     h("div", { class: "role" }, h("span", { class: "live" }), h("div", null, h("small", null, "SESSION SÉCURISÉE"), h("strong", null, access.all ? "SUPERADMIN · Contrôle total" : "ADMIN · Modules délégués"))),
     navEl,
