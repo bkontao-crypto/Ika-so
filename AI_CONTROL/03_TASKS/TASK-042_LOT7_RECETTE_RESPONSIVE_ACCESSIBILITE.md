@@ -29,6 +29,7 @@ Exécuter le Lot 7 de TASK-035 : vérifier la cohérence responsive, l'accessibi
 - Navigation clavier complète, audit axe/Lighthouse, cross-browser et performance : non exécutés.
 - Les remarques initiales sur les libellés du thème et du profil ne sont pas confirmées par le code : les commandes possèdent déjà leurs `aria-label`.
 - Les annonces répétées entre sections de la page d'accueil sont consignées comme observation éditoriale ; aucune règle de sélection des annonces n'est modifiée dans ce lot.
+- Contrôle API en lecture seule : /api/listings?category=Terrain&limit=3 renvoie trois annonces dont le champ category vaut Terrain, mais dont les titres sont « Maison salon et cusine », « Villa 3 chambres salon » et « Maison à louer ». Les filtres Maison et Appartement renvoient [] sur l'échantillon public consulté. Le filtre API fonctionne ; les catégories enregistrées et les contenus semblent incohérents. Aucune donnée n'est modifiée dans ce lot.
 
 ## 4. Correctifs réalisés sur la branche
 
