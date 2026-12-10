@@ -21,7 +21,7 @@
 
 - `public/js/owner/main.js` : libellé canonique « Activité & audit », retrait du doublon de menu Audit, alias `audit` rattaché au module `activity`, titre cohérent sur l'alias.
 - `public/js/owner/v-activity.js` : cache de métadonnées du catalogue limité à 60 secondes, déduplication des lectures concurrentes et reprise après erreur.
-- `public/js/owner/ui.js` et `read-coordinator.js` : couche commune de coalescence des GET simultanés dans Owner Center, explicitement scindée par identifiant de compte et modules/rôle effectifs ; aucun résultat n'est conservé après résolution ; toute requête non-GET ou renouvellement de session invalide les lectures partageables.
+- `public/js/owner/ui.js` et `read-coordinator.js` : couche commune de coalescence des GET simultanés dans Owner Center, explicitement scindée par identifiant de compte et modules/rôle effectifs ; aucun résultat n'est conservé après résolution ; toute requête non-GET ou renouvellement de session invalide les lectures partageables ; les réponses en attente devenues obsolètes sont rejetées et ne sont pas livrées à l'interface.
 - `test/owner-read-coordinator.test.js` : tests du partage des GET, de l'absence de cache persistant, de l'invalidation après écriture/renouvellement de session, de l'isolation entre comptes et délégations, et de la reprise après erreur.
 - `server/services/owner-center.js` : déduplication des contrôles concurrents `to_regclass` ; le cache de disponibilité est renouvelé après 60 secondes et une erreur libère l'appel en attente pour permettre une nouvelle tentative.
 - `server/routes/index.js` : `Cache-Control: private, no-store` sur les lectures catalogue, résumé, traçage et journal de connexions ; les autres endpoints de journal disposaient déjà d'un `no-store`.
