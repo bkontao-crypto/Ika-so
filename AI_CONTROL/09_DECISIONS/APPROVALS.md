@@ -496,3 +496,14 @@ Branche cible : `main`
 - Branche : `feat/task-041-lot6-journaux-donnees-partagees-2026-12-10`.
 - Expiration : à la livraison ou fermeture de la PR TASK-041 ; fusion et opérations de production nécessitent une autorisation distincte.
 - État initial : changements de code et tests préparés ; CI à contrôler ; recette visuelle non exécutée.
+
+
+### TASK-042 — Lot 7 : recette responsive, accessibilité et non-régression
+- Date : 2026-12-10.
+- Formulation exacte : « Continuez le lot 7 ».
+- Niveau : A.
+- Opérations autorisées : branche dédiée ; audit responsive/accessibilité ; correctifs réversibles frontend ; tests automatisés ; mise à jour des suivis ; PR brouillon ; contrôle CI.
+- Référence : TASK-035 §8–§10 ; lots 1 à 6 comme dépendances.
+- Exclusions : aucune fusion ; aucun déploiement ; aucune modification Render/Neon/production ; aucun SQL/migration/donnée/secret/dépendance/workflow ; aucune modification des règles métier ou permissions.
+- Branche : feat/task-042-lot7-responsive-accessibility-regression-2026-12-10.
+- Expiration : à la fusion ou à la fermeture de la PR TASK-042.

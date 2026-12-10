@@ -389,3 +389,15 @@ Lire la CI du HEAD `8569f86`, corriger les derniers écarts, puis effectuer une 
 
 ## 08/12/2026 — PWA : retour de la connexion Google
 - **RÉALISÉ, NON VÉRIFIÉ SUR TÉLÉPHONE** : session revérifiée au retour au premier plan. `npm test` 975 réussis / 0 échec / 61 ignorés ; contrôle Chromium avec API simulée.
+
+
+## 10/12/2026 — TASK-042 / Lot 7 : recette responsive, accessibilité et non-régression
+
+- PR #226 ouverte en brouillon ; aucune fusion ni aucun déploiement.
+- Owner Control Center : lien d'évitement du contenu principal ; menu mobile avec aria-controls/aria-expanded, inert/aria-hidden à la fermeture, dialogue modal, arrière-plan inert, fermeture Échap, boucle Tab/Shift+Tab et restitution du focus.
+- Tests ajoutés : test/task-042-responsive-accessibility.test.js.
+- CI #48511279388 sur le HEAD applicatif/test 6bdd1521bc753cdde650a8e98b72eeb64fb19949 : npm ci et stamp-sw:check réussis ; npm test = 1 087 réussis, 0 échec, 0 ignoré.
+- Le HEAD documentaire final 9efd2b3919187c8561e7b9aa2aed76b77d1666d7 ne diffère du HEAD testé que sur quatre fichiers de suivi ; CI #48511665462 encore en cours au dernier contrôle.
+- Recette publique en lecture seule : accueil desktop par défaut (~1280–1440 px). Largeurs 360/390/768 px, clavier réel, lecteur d'écran et espaces authentifiés non testés.
+- Anomalie de données : trois annonces classées Terrain ont des titres maison/villa ; filtres Maison/Appartement vides sur l'échantillon public. Le filtre serveur applique la catégorie enregistrée ; aucune donnée modifiée.
+- Aucune migration, donnée, secret, dépendance, workflow, permission métier, endpoint, Render, Neon ou production modifiés.
