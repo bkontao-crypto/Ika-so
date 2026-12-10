@@ -25,8 +25,10 @@ Le dernier état GitHub réconcilié est `main` au commit `c72b37e18f7ce2fcc5f89
 | Matrice des 138 routes staff à garde déléguée (02/12) | `docs/etape-0/MATRICE_ROUTES_STAFF_DELEGUEES_2026-12-02.md` |
 | Matrice des 77 routes staff à garde explicite (02/12) | `docs/etape-0/MATRICE_ROUTES_STAFF_GARDES_EXPLICITES_2026-12-02.md` |
 
-## Documents directeurs (hors dépôt)
-Les instructions permanentes, l'« Ordonnance générale d'exécution » (3 novembre 2026) et le protocole opérationnel sont dans le projet Claude « Depot IKA SO » (documents `Memoire`). Ils font foi pour la vision et les règles de travail.
+## Documents directeurs fournis dans le projet (hors dépôt Git)
+- `IKA_SO_Ordonnances_Consolidees_Version_1.pdf` — version 1.0 du 03/11/2026 : référentiel fonctionnel et métier, audit initial, sécurité, phasage, critères d'acceptation et documentation des livraisons. Il prescrit de réutiliser l'existant, de préserver les données et de ne pas engager de changement structurel avant diagnostic et autorisation.
+- `directive_imperiale_agent_ia.md` — protocole d'exécution autonome : consulter les suivis existants, éviter les doublons, vérifier réellement les changements et signaler précisément les limites.
+Ces deux documents complètent les suivis Git sans créer de registre concurrent.
 
 ## Livrables de l'ordonnance (§ 27) — état au 15 novembre 2026
 Présents : `AUDIT_INITIAL_IKA_SO`, `SPECIFICATION_SUPERADMIN`, `ARCHITECTURE_ANALYTICS`, `MODELE_DONNEES_ANALYTIQUES`, `CHANGELOG`.
