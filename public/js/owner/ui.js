@@ -6,12 +6,13 @@ export { h, toast, fail };
 
 export function api(path, options = {}) {
   const method = String(options.method ?? "GET").toUpperCase();
+  const normalized = { ...options, method };
   if (method !== "GET") {
     invalidateReads();
-    return request(path, options);
+    return request(path, normalized);
   }
   // Le hash complet isole les appels de pages/paramètres différents ; seule une requête identique encore en cours est partagée.
-  return coalesceRead(`${location.hash}:${path}`, () => request(path, options));
+  return coalesceRead(`${location.hash}:${path}`, () => request(path, normalized));
 }
 
 const NS = "http://www.w3.org/2000/svg";
