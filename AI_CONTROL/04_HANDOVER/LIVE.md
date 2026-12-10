@@ -1,12 +1,12 @@
-# Relais — 10/12/2026 — TASK-044 / Corrections responsive et accessibilité
+# Relais — 10/12/2026 — après fusion TASK-044
 
-- TASK-044 PARTIELLEMENT TERMINÉE : code et tests automatisés vérifiés ; recette réelle multi-viewport non certifiée.
-- Branche : feat/task-044-responsive-accessibility-real-tests-2026-12-10.
-- PR #228 : ouverte en brouillon, HEAD f670a24fa591d50dedba27c1d97f58897688e6b4 ; aucune fusion.
-- CI push #48534051734 et CI PR #48534035536 réussies : npm ci, stamp-sw:check, npm test ; 1 095/1 095, 0 échec, 0 ignoré.
-- Menu public : dialogue ARIA, focus initial, Tab/Shift+Tab confiné, Échap, retour focus, arrière-plan inert/aria-hidden restauré, scroll verrouillé/restauré.
-- CSS : safe-area tiroir et navigation basse ; cible menu 44 px ; ajustement header 360–380 px.
-- Service Worker : seule l'empreinte VERSION a été régénérée ; aucune stratégie de cache modifiée.
-- Recette TinyFish run 6198c3b2-532d-4458-ae16-2c1203b9b9a2 : accueil public chargé ; l'environnement ne donne pas accès à DevTools/Device Toolbar et ne permet pas le redimensionnement. 360/390/768 px non testés réellement ; pas d'audit axe/lecteur d'écran réel.
-- Aucun compte authentifié, aucune soumission, aucune donnée, production, Render ou Neon modifiés ; aucun déploiement.
-- Prochaine action exacte : propriétaire relit la PR #228 et fait exécuter/valider la recette sur appareil ou navigateur avec émulation réelle avant fusion. L'agent n'a pas fusionné.
+- TASK-044 : corrections code fusionnées dans `main` par PR #228 à 15:13:21 UTC.
+- Commit de fusion : `b6282301107b4c21e94d330ee6dc944ff4465aa6`.
+- CI post-fusion push #48577540174 : succès ; `npm ci`, `npm run stamp-sw:check`, `npm test` réussis ; 1 095 tests, 0 échec, 0 ignoré.
+- Code livré : dialogue mobile ARIA, focus initial, confinement Tab/Shift+Tab, Échap, retour focus, inert/aria-hidden et scroll restaurés ; safe-area, cibles tactiles 44 px, ajustements en-tête étroit, empreinte Service Worker.
+- Recette post-fusion : TinyFish run `5dde787a-5b03-4d7b-8e94-7ec7f7456eef`. Largeur navigateur ~982 px (et contrôle desktop à 1280 px), sans débordement horizontal ni chevauchement détecté. Viewports 360×800, 390×844 et 768×1024 non applicables avec l'outil.
+- Vue desktop : liens de navigation horizontaux ; pas de hamburger ni bottom-nav visibles à cette largeur. Ne pas interpréter cela comme un test mobile.
+- Clavier : Tab et un indicateur de focus ont été observés ; Shift+Tab et retour focus non testés. Échap n'a pas d'effet visible sans dialogue mobile ouvert.
+- Aucune connexion, soumission, donnée ou action métier. Aucun changement Render/Neon et aucun déploiement vérifié/revendiqué.
+- Statut : implémentation et CI vérifiées ; certification multi-viewport/accessibilité réelle reste ouverte.
+- Action suivante : recette manuelle sur un téléphone ou navigateur permettant d'émuler les trois viewports et tester le menu au clavier ; consigner les résultats avant de marquer TASK-044 terminée.
