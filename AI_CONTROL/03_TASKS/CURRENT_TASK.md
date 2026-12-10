@@ -9,6 +9,7 @@
 - Référence : TASK-035 §8–§10 ; lots 1 à 6 prérequis.
 - Réalisé : recette publique desktop en lecture seule ; lien d'évitement Owner ; navigation mobile Owner avec ARIA, inert, Échap, boucle de focus et restitution du focus ; tests de qualité et non-régression.
 - Fichiers : public/owner.html, public/css/owner.css, public/js/owner/main.js, test/task-042-responsive-accessibility.test.js.
+- Données publiques : trois annonces avec category=Terrain ont des titres maison/villa ; category=Maison et Appartement renvoient [] sur l'échantillon consulté. Filtre correct ; enregistrements mal classés, aucune donnée modifiée.
 - Limites : largeurs 360/390/768 px non testées ; espaces authentifiés, clavier réel, lecteur d'écran, axe/Lighthouse, cross-browser et performance non exécutés.
 - Exclusions : aucun SQL/migration/donnée/secret/dépendance/workflow/permission métier/endpoint/Render/Neon/production ; aucune fusion, aucun déploiement, aucun rollback.
 - Lot 6 : PR #225 fusionnée ; CI finale #48507541955 réussie (1 081 tests).
