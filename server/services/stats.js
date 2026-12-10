@@ -909,9 +909,9 @@ export function createStats({ db, accounts, analytics = null, clock = () => new 
       return { sent, target, title: t };
     },
 
-    /** Pipeline CRM complet (7 étapes). */
+    /** Pipeline CRM complet (7 étapes). Lecture alignée sur l'écriture (P1) : contenu.gerer. */
     async crmPipeline(userId) {
-      await accounts.requirePermission(userId, "analytics.read");
+      await accounts.requirePermission(userId, "contenu.gerer");
       const rows = await db.query(
         `select p.id, p.listing_id, p.contact_name, p.contact_phone, p.stage, p.note, p.updated_at, l.title
          from ika_crm_pipeline p
@@ -1210,9 +1210,9 @@ export function createStats({ db, accounts, analytics = null, clock = () => new 
       await accounts.audit(userId, "COMPLAINT_RESOLVE", null, reportId);
       return rows[0];
     },
-    /** Alertes d'incident. */
+    /** Alertes d'incident. Lecture alignée sur l'écriture (P1) : même permission que createIncident/resolveIncident. */
     async listIncidents(userId) {
-      await accounts.requirePermission(userId, "analytics.read");
+      await accounts.requirePermission(userId, "moderation.review");
       const rows = await db.query(
         "select id, kind, severity, message, resolved, created_at from ika_incidents order by created_at desc limit 30"
       ).catch(() => []);
@@ -1238,9 +1238,9 @@ export function createStats({ db, accounts, analytics = null, clock = () => new 
       await accounts.audit(userId, "INCIDENT_RESOLVE", null, incidentId);
       return { id: incidentId, resolved: true };
     },
-    /** Vue des réclamations / signalements. */
+    /** Vue des réclamations / signalements. Lecture alignée sur l'écriture (P1). */
     async complaintsOverview(userId) {
-      await accounts.requirePermission(userId, "analytics.read");
+      await accounts.requirePermission(userId, "moderation.review");
       const reports = await db.query(
         `select r.id, r.listing_id, r.reason, r.status, r.created_at, l.title
          from ika_reports r left join ika_listings l on l.id = r.listing_id

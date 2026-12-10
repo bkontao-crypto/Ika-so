@@ -1,15 +1,18 @@
-/** Erreur prévue : son message est montré à l'utilisateur, son statut devient le code HTTP. */
+/** Erreur prévue : son message est montré à l'utilisateur, son statut devient le code HTTP.
+ *  `code` est un identifiant machine stable (ex. MODULE_NOT_DELEGATED, PERMISSION_REQUIRED)
+ *  que le client peut traduire en message distinct sans dépendre du texte français. */
 export class AppError extends Error {
-  constructor(status, message) {
+  constructor(status, message, code = null) {
     super(message);
     this.name = "AppError";
     this.status = status;
+    this.code = code;
   }
 }
 
-export const badRequest = (message) => new AppError(400, message);
-export const unauthorized = (message = "Connectez-vous pour continuer.") => new AppError(401, message);
-export const forbidden = (message = "Action non autorisée.") => new AppError(403, message);
+export const badRequest = (message, code = null) => new AppError(400, message, code);
+export const unauthorized = (message = "Connectez-vous pour continuer.", code = null) => new AppError(401, message, code);
+export const forbidden = (message = "Action non autorisée.", code = null) => new AppError(403, message, code);
 export const notFound = (message = "Introuvable.") => new AppError(404, message);
 export const conflict = (message) => new AppError(409, message);
 export const tooMany = (message = "Trop de demandes. Réessayez dans quelques minutes.") =>

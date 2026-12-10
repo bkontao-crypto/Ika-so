@@ -156,6 +156,8 @@ export function createServices({ db, config, sendSms, paymentProvider, notifiers
   agencySubscriptions = createAgencySubscriptions({ db, accounts, monetization, orders, moderationAudit, notify: (userId, note) => engagement.notify(userId, note) });
   registerEconomyActivators({ orders, payments, agencySubscriptions });
   const ownerDelegations = createOwnerDelegations({ db, accounts });
+  // P0-1 : branche le résolveur de permissions déléguées sur le service de comptes.
+  accounts.setDelegatedPermissionsResolver((userId) => ownerDelegations.delegatedPermissions(userId));
   const requestsHub = createRequestsHub({ db, ownerDelegations, notify: (userId, note) => engagement.notify(userId, note) });
   const social = createSocial({ db, accounts, notify: engagement.notify });
   const alerts = createAlerts({ db, accounts, rules: ruleExceptions, moderationAudit, engagement });

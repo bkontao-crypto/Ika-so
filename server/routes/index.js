@@ -21,14 +21,14 @@ export function buildRoutes({ services, config, limiter, logger, counters, requi
   // Garde par module : SUPERADMIN global, ADMIN sur délégation explicite, MODERATOR limité au module moderation.
   async function requireOwnerGate(req, module) {
     const userId = requireUser(req);
-    if (!(await services.ownerDelegations.gate(userId, module))) throw forbidden("Accès refusé à ce module.");
+    if (!(await services.ownerDelegations.gate(userId, module))) throw forbidden("Accès refusé à ce module.", "MODULE_NOT_DELEGATED");
     return userId;
   }
   // Contrôle d'accès Owner Center avec délégation (DEC-003)
   async function requireOwnerModule(req, module) {
     const userId = requireUser(req);
     const ok = await services.ownerDelegations.canAccess(userId, module);
-    if (!ok) throw forbidden("Accès refusé à ce module.");
+    if (!ok) throw forbidden("Accès refusé à ce module.", "MODULE_NOT_DELEGATED");
     return userId;
   }
   // Les modérateurs traitent les pièces personnelles via moderation ; les dossiers Agence relèvent du module trust délégué.
@@ -1215,7 +1215,10 @@ router.get("/listings/:id", async (req, res) => {
   // ---------- Délégations Owner Center (DEC-003) ----------
   router.get("/staff/owner/access", async (req, res) => {
     res.setHeader("Cache-Control", "no-store");
-    res.json(await services.ownerDelegations.accessFor(requireUser(req)));
+    const userId = requireUser(req);
+    const access = await services.ownerDelegations.accessFor(userId);
+    // P1 : le serveur déclare aussi les écrans autorisés ; le menu ne décide plus rien.
+    res.json({ ...access, screens: await services.ownerDelegations.screensFor(userId) });
   });
   router.get("/staff/owner/delegations", async (req, res) => {
     res.json(await services.ownerDelegations.list(requireUser(req)));

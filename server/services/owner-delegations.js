@@ -10,6 +10,20 @@ export const DELEGABLE_MODULES = new Set([
   "reviews", "trust", "users", "payments", "rules",
 ]);
 
+// Écran du menu Owner -> module déléguable qui le commande (P1).
+// Un écran absent de cette table est réservé au SUPERADMIN (économie, sauvegardes, MFA, etc.).
+// Le serveur est l'unique source de vérité : le frontend n'affiche que ce qu'il déclare.
+export const SCREEN_MODULE = Object.freeze({
+  overview: "overview", activity: "activity", audit: "activity",
+  stats: "report", charts: "charts", regions: "regions", reports: "report",
+  users: "users", agencies: "agencies", transactions: "trust",
+  requests: "moderation", listings: "moderation", discover: "moderation", alerts: "alerts",
+  complaints: "complaints", trust: "trust", "star-requests": "trust", "star-settings": "trust",
+  payments: "payments", subscriptions: "subscriptions", "premium-funnel": "premium-funnel",
+  crm: "crm", contacts: "crm", marketing: "marketing",
+  rules: "rules", monitoring: "monitoring", health: "health",
+});
+
 export function createOwnerDelegations({ db, accounts }) {
   async function requireSuper(userId) {
     const profile = await accounts.requireStaff(userId, "SUPERADMIN");
@@ -53,12 +67,29 @@ export function createOwnerDelegations({ db, accounts }) {
     },
 
     // Modules accessibles à l'utilisateur connecté (affichage du menu). Le serveur reste la barrière réelle à chaque appel.
+    // `screens` : identifiants d'écran autorisés, dérivés côté serveur (P1 — le menu ne décide plus rien).
     async accessFor(userId) {
       const profile = await accounts.requireStaff(userId, "ADMIN");
       if (profile.staff_role === "SUPERADMIN") return { role: "SUPERADMIN", all: true, modules: [...DELEGABLE_MODULES] };
       if (profile.staff_role !== "ADMIN") return { role: profile.staff_role, all: false, modules: [] };
       const rows = await db.query("select module from ika_owner_delegations where user_id = $1", [userId]);
       return { role: "ADMIN", all: false, modules: rows.map((r) => r.module) };
+    },
+
+    // Écrans autorisés, dérivés côté serveur des modules délégués (P1).
+    // Séparé de accessFor pour ne pas changer son contrat (tests + clients existants).
+    async screensFor(userId) {
+      const access = await this.accessFor(userId);
+      if (access.all) return Object.keys(SCREEN_MODULE);
+      const granted = new Set(access.modules);
+      return Object.keys(SCREEN_MODULE).filter((s) => granted.has(SCREEN_MODULE[s]));
+    },
+
+    // Permissions conférées par les délégations actives d'un utilisateur (P0-1).
+    // Utilisé par requirePermission pour ne pas empiler un second contrôle indépendant.
+    async delegatedPermissions(userId) {
+      const rows = await db.query("select module from ika_owner_delegations where user_id = $1", [userId]);
+      return permissionsForModules(rows.map((r) => r.module));
     },
 
     async canAccess(userId, module) {
