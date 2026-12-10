@@ -219,3 +219,28 @@ test("disponibilité des sources : une erreur de lecture ne bloque pas les tenta
   await oc.catalog("root");
   assert.equal(attempts, 2);
 });
+
+
+test("journal de sécurité : le changement de réglage invalide immédiatement le cache de lecture", async () => {
+  let enabled = true;
+  let reads = 0;
+  const inserts = [];
+  const db = {
+    query: async (sql, params = []) => {
+      if (/select value from ika_settings/.test(sql)) { reads += 1; return [{ value: enabled ? "true" : "false" }]; }
+      if (/insert into ika_settings/.test(sql)) { enabled = params[0] === "true"; return []; }
+      if (/insert into ika_security_log/.test(sql)) { inserts.push(params); return []; }
+      return [];
+    },
+    transaction: async (fn) => fn({ query: async (sql, params = []) => {
+      if (/insert into ika_settings/.test(sql)) { enabled = params[0] === "true"; return []; }
+      return [];
+    } }),
+  };
+  const oc = createOwnerCenter({ db, accounts: fakeAccounts() });
+  await oc.recordSecurity("LOGIN", { userId: "u1" });
+  await oc.setSecurityLog("root", false);
+  await oc.recordSecurity("LOGIN", { userId: "u1" });
+  assert.equal(inserts.length, 1);
+  assert.equal(reads, 2);
+});
