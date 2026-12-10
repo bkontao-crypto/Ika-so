@@ -6,7 +6,7 @@
 - Base : `main` `fc8928c070635fd213c702db865fdaadfccadbf7`.
 - Branche : `feat/task-040-lot5-compte-securite-2026-12-10`.
 - PR : https://github.com/bkontao-crypto/Ika-so/pull/224.
-- Statut : PR #224 ouverte en brouillon ; empreinte SW corrigée ; un test statique a été ajusté après une assertion trop stricte ; CI push #48443937050 et CI PR #48443945764 en cours sur le HEAD corrigé ; recette visuelle à confirmer.
+- Statut : PR #224 ouverte en brouillon ; empreinte SW corrigée ; assertion de test corrigée ; CI push #48443937050 et CI PR #48443945764 réussies sur le commit code/test `102cd489a6c54c4b56a9c19cc090b420573028d6` (1 072 tests, 0 échec, 0 ignoré). Les commits suivants sont documentaires uniquement ; CI de revalidation du HEAD documentaire en cours ; recette visuelle à confirmer.
 
 ## Réalisations
 
@@ -31,7 +31,7 @@
 - Existence de la route serveur `GET /guides` : confirmée.
 - Références `#/profil-legacy` : recherche GitHub effectuée ; références trouvées dans le module historique non monté et dans les documents d'audit/historique.
 - Tests ciblés : ajoutés, non exécutés localement.
-- CI : `npm ci` et `stamp-sw:check` réussis sur les exécutions précédentes ; une assertion de test statique a été corrigée ; runs push #48443937050 et PR #48443945764 en cours, résultat non présumé.
+- CI : `npm ci` et `stamp-sw:check` réussis ; `npm test` : 1 072 pass, 0 fail, 0 skipped sur le commit code/test `102cd489a6c54c4b56a9c19cc090b420573028d6`. Une revalidation du HEAD documentaire est en cours ; les fichiers applicatifs n'ont pas changé après ce commit.
 - Recette navigateur/Android/desktop : non exécutée.
 - Production / Render / Neon : non consultés et non modifiés.
 
