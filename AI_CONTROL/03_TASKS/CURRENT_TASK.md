@@ -7,8 +7,8 @@
 - Fiche : `AI_CONTROL/03_TASKS/TASK-041_LOT6_JOURNAUX_DONNEES_PARTAGEES.md`.
 - Rapport : `AI_CONTROL/08_REPORTS/TASK-041_LOT6_JOURNAUX_DONNEES_PARTAGEES.md`.
 - Référence : TASK-035, lot 6 — journaux et données partagées.
-- Travail : entrée canonique « Activité & audit » ; alias `#/audit` préservé ; mutualisation des vérifications concurrentes de disponibilité des sources ; cache UI du catalogue limité à 60 secondes ; en-têtes `private, no-store` sur les lectures privées ciblées.
-- Fichiers : `public/js/owner/main.js`, `public/js/owner/v-activity.js`, `server/services/owner-center.js`, `server/routes/index.js`, `test/owner-center.test.js`, `test/owner-activity-navigation.test.js`.
+- Travail : entrée canonique « Activité & audit » ; alias `#/audit` préservé ; mutualisation des vérifications concurrentes de disponibilité des sources ; cache UI du catalogue limité à 60 secondes ; couche commune Owner de coalescence des GET en cours avec invalidation après écriture ; en-têtes `private, no-store` sur les lectures privées ciblées.
+- Fichiers : `public/js/owner/main.js`, `public/js/owner/v-activity.js`, `server/services/owner-center.js`, `server/routes/index.js`, `public/js/owner/ui.js`, `public/js/owner/read-coordinator.js`, `test/owner-center.test.js`, `test/owner-activity-navigation.test.js`, `test/owner-read-coordinator.test.js`.
 - Tests ajoutés : concurrence du cache de disponibilité, reprise après erreur, invalidation du cache de sécurité, alias et en-têtes privés. `npm ci` et `npm run stamp-sw:check` réussis sur le run push #48506096371 ; `npm test` en cours. Run PR #48506119469 en cours.
 - Invariants : aucun cache de données personnelles ou d'événements métier ; journal de connexions distinct de l'audit ; permissions serveur conservées.
 - Recette visuelle navigateur/Android/desktop : non exécutée.
