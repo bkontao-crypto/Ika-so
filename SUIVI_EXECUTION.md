@@ -1,3 +1,14 @@
+## 10/12/2026 — actualisation du diagnostic CI de la PR documentaire #232
+
+- PR #232 : https://github.com/bkontao-crypto/Ika-so/pull/232 ; ouverte, non fusionnée.
+- Ancien HEAD `de56ce6ac69c9a3c4898b9f5cff9564fb89bc64a`, run PR #4934 : échec à `npm run stamp-sw:check`, puis `npm test` ignoré.
+- La correction Service Worker est intégrée à `main` par PR #235. CI push #4949 sur `1be86871c10f55ae66ff6fe24f6451d1644c5ed4` : succès, 1 095/1 095 tests, 0 échec, 0 ignoré.
+- Le diagnostic historique sur `main` au commit de départ `c72b37e18f7ce2fcc5f89a8e49739837e75c4357` reste conservé ci-dessous comme historique ; il ne décrit plus l'état actuel de `main`.
+- La branche #232 doit intégrer `main` sans réécriture destructive ; relancer ensuite la CI complète de la PR. Aucun succès de la CI `main` ne vaut certification de la PR.
+- Aucun merge, déploiement ou changement de production.
+
+---
+
 ## 10/12/2026 — CI de la PR documentaire #232
 
 - PR #232 : https://github.com/bkontao-crypto/Ika-so/pull/232 ; ouverte, non fusionnée.
