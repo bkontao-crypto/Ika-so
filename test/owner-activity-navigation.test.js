@@ -11,6 +11,7 @@ test("Activité et Audit partagent une entrée canonique, les anciennes routes r
   assert.doesNotMatch(nav, /\["audit",/);
   assert.match(main, /audit: \(c\) => activityView\(c, \{ preset: "audit" \}\)/);
   assert.match(main, /audit: "activity"/);
+  assert.match(main, /routeId === "audit" \? "activity" : routeId/);
 });
 
 test("les lectures de journaux et les réglages du journal de connexions sont privés et non stockés", () => {
