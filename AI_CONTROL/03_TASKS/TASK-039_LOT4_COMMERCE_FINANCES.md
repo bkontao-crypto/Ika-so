@@ -56,3 +56,12 @@ Aucun SQL, migration, schéma, donnée, secret, dépendance, workflow, Dockerfil
 - CI : push #48438919301 en cours et PR #48438993225 en attente au premier contrôle.
 - Recette visuelle navigateur/Android/desktop : non exécutée.
 - Production : non consultée et non modifiée.
+
+
+## Diagnostic CI — échec initial PR #223
+- Les workflows push #48439283804 et PR #48439287191 échouaient pendant `npm test`, pas pendant `npm ci` ni `stamp-sw:check`.
+- Trois tests historiques étaient encore liés à l'ancien libellé de groupe « Gestion économique » : `test/journal-ecran.test.js`, `test/payouts-ecran.test.js`, `test/portefeuilles-ecran.test.js`.
+- Le Lot 4 ayant déplacé ces entrées dans « Commerce & finances », les assertions cherchaient un groupe qui n'existait plus et recevaient une chaîne vide.
+- Correction appliquée : libellés de tests et sélecteurs de groupe mis à jour vers « Commerce & finances ». Les assertions de branchement des vues et de restrictions Superadmin sont conservées.
+- Commits correctifs : `65e43e00e2c24f266bb0a1b3aecf96afe2113651`, `1ecbe55323e38839b3691e6e284d4fef2ee34710`, `5dba183a93682de4449a6fe87ed184b4d4e6ec22`.
+- Nouvelle CI sur le HEAD `5dba183a93682de4449a6fe87ed184b4d4e6ec22` : push #48439929893 en cours au dernier contrôle ; les runs push associés aux deux autres commits correctifs sont également en cours. Aucune réussite n'est encore revendiquée.
