@@ -28,7 +28,7 @@ test("une écriture invalide les GET en attente pour les lectures suivantes", as
   assert.equal(await freshRead, "fresh");
   assert.equal(calls, 2);
   resolveOld("old");
-  assert.equal(await oldRead, "old");
+  await assert.rejects(() => oldRead, (error) => error.stale === true);
 });
 
 test("une lecture échouée est retirée et peut être retentée", async () => {
