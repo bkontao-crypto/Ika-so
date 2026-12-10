@@ -52,6 +52,7 @@ Aucun SQL, migration, schéma, donnée, secret, dépendance, workflow, Dockerfil
 
 - Modifications applicatives réalisées sur la branche dédiée : `public/js/owner/main.js`, `public/js/owner/v-economy.js`.
 - Test ciblé ajouté : `test/owner-commerce-navigation.test.js`.
-- CI : à contrôler après ouverture de la PR.
+- PR : https://github.com/bkontao-crypto/Ika-so/pull/223 (brouillon, non fusionnée).
+- CI : push #48438919301 en cours et PR #48438993225 en attente au premier contrôle.
 - Recette visuelle navigateur/Android/desktop : non exécutée.
 - Production : non consultée et non modifiée.
