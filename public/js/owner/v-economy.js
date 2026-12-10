@@ -90,11 +90,11 @@ export const catalogView = (ctx) => page(ctx, {
     const label = Object.fromEntries(cfg.modules.map((m) => [m.code, m.label]));
     const add = h("button", { class: "btn primary", type: "button", onClick: () => editProduct(cfg.modules, countries, null, reload) }, "Nouveau produit");
     return h("div", { class: "stack" },
-      minis(mini("Produits", String(products.length)), mini("Activés", String(products.filter((p) => p.active).length)), mini("Pays actifs", String(countries.length))),
-      panel("Produits", "Aucun tarif n’est inscrit dans le code : tout se règle ici.",
+      minis(mini("Produits", String(products.length)), mini("Activés", String(products.filter((p) => p.active).length)), mini("Correspondances historiques", `${products.filter((p) => p.legacyOfferCode).length} / ${products.length}`, `${products.filter((p) => !p.legacyOfferCode).length} sans code historique`), mini("Pays actifs", String(countries.length))),
+      panel("Produits", "ika_commercial_products est le catalogue de référence. Le code historique ika_offers est affiché lorsqu’un produit possède une correspondance ; les anciennes commandes et leur historique restent inchangés.",
         table([
           { label: "Code", render: (p) => h("code", null, p.code) }, { label: "Nom", key: "name" }, { label: "Module", render: (p) => label[p.module] ?? p.module },
-          { label: "Pays", key: "country" }, { label: "Tarif", render: price },
+          { label: "Pays", key: "country" }, { label: "Code historique (ika_offers)", render: (p) => p.legacyOfferCode ? h("code", null, p.legacyOfferCode) : h("span", { class: "muted small" }, "Non associé") }, { label: "Tarif", render: price },
           { label: "État", render: (p) => (p.active ? pill("ok", "Activé") : pill("neutral", "Désactivé")) },
           { label: "", render: (p) => h("div", { class: "row" },
             h("button", { class: "btn sm", type: "button", onClick: () => editProduct(cfg.modules, countries, p, reload) }, "Modifier"),
