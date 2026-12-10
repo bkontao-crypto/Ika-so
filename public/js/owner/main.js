@@ -35,7 +35,7 @@ const NAV = [
   ["Clients & croissance", "funnel", [
     ["crm", "funnel", "CRM & pipeline"], ["contacts", "mail", "Contacts & visites"], ["marketing", "megaphone", "Marketing & campagnes"], ["newsletters", "news", "Newsletters"], ["whatsapp", "mail", "WhatsApp"]]],
   ["Paramètres du site", "gear", [
-    ["activations", "gear", "Centre des activations", { tag: "NOUVEAU" }], ["rules", "gear", "Conditions & exceptions"], ["customize", "gear", "Personnalisation du site"], ["places", "pin", "Quartiers & pays"], ["i18n", "swap", "Langues, catégories & redirections"], ["ai", "sparkles", "Assistance IA"]]],
+    ["activations", "gear", "Centre des activations", { tag: "NOUVEAU" }], ["rules", "gear", "Conditions & exceptions"], ["customize", "gear", "Personnalisation du site"], ["places", "pin", "Quartiers & pays"], ["i18n", "swap", "Langues, catégories & redirections"], ["ai", "sparkles", "Règles automatiques"]]],
   ["Système & sécurité", "database", [
     ["monitoring", "flag", "Surveillance & incidents", { count: "openIncidents" }], ["health", "database", "Santé du système"], ["mfa", "lock", "Double authentification"], ["backups", "database", "Sauvegardes & restaurations"]]],
 ];
@@ -55,11 +55,13 @@ const root = document.getElementById("root");
 const leaveHooks = [];
 let badges = {}; let alerts = []; let me = null;
 // Accès : le serveur renvoie les modules attribués (SUPERADMIN : tous ; ADMIN : délégués par le propriétaire, DEC-003).
-let access = { all: false, modules: [] };
-// Correspondance entre une entrée du menu et le module délégable. Sans correspondance : réservé au SUPERADMIN.
+let access = { all: false, modules: [], screens: [] };
+// Repli local si un serveur ancien ne renvoie pas `screens` : correspondance écran -> module déléguable.
+// Sans correspondance : réservé au SUPERADMIN.
 const MODULE_OF = { overview: "overview", activity: "activity", audit: "activity", listings: "moderation", discover: "moderation", alerts: "alerts", rules: "rules", agencies: "agencies", trust: "trust", complaints: "complaints",
-  subscriptions: "subscriptions", crm: "crm", marketing: "marketing", regions: "regions", reports: "report", monitoring: "monitoring", charts: "charts", health: "health", "premium-funnel": "premium-funnel", stats: "report", users: "users", payments: "payments", "star-settings": "trust", "star-requests": "trust", transactions: "trust" };
-const allowed = (id) => id === "requests" || access.all || (MODULE_OF[id] !== undefined && access.modules.includes(MODULE_OF[id]));
+  subscriptions: "subscriptions", crm: "crm", contacts: "crm", marketing: "marketing", regions: "regions", reports: "report", monitoring: "monitoring", charts: "charts", health: "health", "premium-funnel": "premium-funnel", stats: "report", users: "users", payments: "payments", "star-settings": "trust", "star-requests": "trust", transactions: "trust", requests: "moderation" };
+// Un écran est autorisé si le serveur le déclare dans `screens` (source de vérité), sinon repli sur les modules.
+const allowed = (id) => access.all || (Array.isArray(access.screens) && access.screens.length ? access.screens.includes(id) : (MODULE_OF[id] !== undefined && access.modules.includes(MODULE_OF[id])));
 const firstAllowed = () => FLAT.find((m) => allowed(m.id))?.id ?? "overview";
 let content; let side; let scrim; let navEl; let crumb; let bell; let bellBadge;
 
@@ -201,7 +203,7 @@ function shell() {
     h("div", { class: "topright" }, h("button", { class: "search", type: "button", onClick: openPalette }, ico("search"), h("span", null, "Rechercher un module, un compte…"), h("kbd", null, "Ctrl K")),
       h("a", { class: "site-back", href: "/", title: "Retour au site " + brand() }, ico("home"), h("span", null, "Retour au site")),
       h("button", { class: "iconbtn", type: "button", title: "Thème clair / sombre", "aria-label": "Changer de thème", onClick: toggleTheme }, ico("sun")), bell, avatarNode()));
-  content = h("div", { class: "content", id: "content", tabindex: "-1" });
+  content = h("div", { class: "content", id: "content", tabindex: "-1", "aria-live": "polite", "aria-busy": "false" });
   mainArea = h("main", null, top, content);
   root.className = ""; root.replaceChildren(h("div", { class: "shell" }, side, mainArea), scrim);
   mobileMenuQuery = window.matchMedia("(max-width: 900px)");
@@ -260,6 +262,7 @@ function route() {
   else { node = h("div", { class: "view" }, empty("Module introuvable.", "search")); title = "Introuvable"; }
   crumb.textContent = title ?? "Owner Control";
   document.title = `${title ?? "Owner Control"} · ${brand()} Owner Control`;
+  content.setAttribute("aria-busy", "false");
   content.replaceChildren(node);
   window.scrollTo({ top: 0 });
 }

@@ -128,3 +128,13 @@ label.field{font-size:13px;color:var(--ink);font-weight:700}
   .av-row>.row{width:100%;flex-wrap:wrap}
   .av-row>.row>.btn,.av-row>.row>a{flex:1 1 auto}
 }
+
+/* ---------- Accessibilité (P3) : focus clavier et mouvement réduit ---------- */
+:focus-visible{outline:2px solid var(--green);outline-offset:2px}
+:root[data-theme="dark"] :focus-visible{outline-color:var(--lime)}
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation-duration:.001ms!important;animation-iteration-count:1!important;transition-duration:.001ms!important;scroll-behavior:auto!important}
+}
+/* Bandeau d'avertissement quand une source de données est dégradée (P2). */
+.degraded-banner{display:flex;gap:10px;align-items:flex-start;margin:0 0 16px;padding:12px 14px;border:1px solid var(--amber);border-radius:12px;background:var(--amber-soft);color:var(--amber-ink);font-size:13px}
+.degraded-banner b{font-weight:700}
