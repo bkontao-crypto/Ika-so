@@ -1,8 +1,18 @@
 // Composants du Owner Control Center : icônes SVG, graphiques sans bibliothèque, tiroir, dialogues, formats.
 // Tout texte passe par textContent (aucune injection HTML) ; aucun style en ligne (propriétés posées par le DOM, autorisé par la CSP).
-import { h, toast, fail } from "/js/dom.js";
+import { h, toast, fail, api as request } from "/js/dom.js";
+import { coalesceRead, invalidateReads } from "./read-coordinator.js";
 export { h, toast, fail };
-export { api } from "/js/dom.js";
+
+export function api(path, options = {}) {
+  const method = String(options.method ?? "GET").toUpperCase();
+  if (method !== "GET") {
+    invalidateReads();
+    return request(path, options);
+  }
+  // Le hash complet isole les appels de pages/paramètres différents ; seule une requête identique encore en cours est partagée.
+  return coalesceRead(`${location.hash}:${path}`, () => request(path, options));
+}
 
 const NS = "http://www.w3.org/2000/svg";
 export const s = (tag, attrs = {}, ...kids) => {
