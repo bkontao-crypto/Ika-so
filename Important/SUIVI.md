@@ -2499,3 +2499,9 @@ Branche : `feat/owner-center-unifie` (depuis `main` 9d85141). Non fusionnée. D�
 - PR #223 ouverte en brouillon, non fusionnée : https://github.com/bkontao-crypto/Ika-so/pull/223.
 - CI du HEAD actuel à contrôler ; consulter les vérifications de la PR #223 ; recette visuelle à faire.
 - Lot 3 PR #222 reste indépendante et non fusionnée ; aucune production consultée ou modifiée.
+
+
+### Correctif CI Lot 4 — 10/12/2026
+- Échec PR #223 : 3 tests historiques de navigation utilisaient encore « Gestion économique » ; le nouveau groupe du Lot 4 s'appelle « Commerce & finances ».
+- Fichiers tests adaptés : `test/journal-ecran.test.js`, `test/payouts-ecran.test.js`, `test/portefeuilles-ecran.test.js`. Les contrôles de branchement des vues et de restrictions Superadmin sont maintenus.
+- CI corrective sur HEAD `5dba183a93682de4449a6fe87ed184b4d4e6ec22` en cours au dernier contrôle ; pas de fusion ni de déploiement.
