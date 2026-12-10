@@ -6,7 +6,7 @@
 - Base : `main`, commit `fc8928c070635fd213c702db865fdaadfccadbf7` (Lot 4 / PR #223 fusionnée).
 - Branche : `feat/task-040-lot5-compte-securite-2026-12-10`.
 - PR : https://github.com/bkontao-crypto/Ika-so/pull/224.
-- Statut : PR #224 ouverte en brouillon ; CI push #48443214102 en cours. Aucune fusion ni aucun déploiement.
+- Statut : PR #224 ouverte en brouillon ; première CI #48443214102 échouée sur l'empreinte SW, corrigée ; CI #48443579887 : contrôle SW réussi, suite npm test en cours. Aucune fusion ni aucun déploiement.
 
 ## 1. Objectif
 
@@ -45,7 +45,7 @@ Terminer le Lot 5 de TASK-035 en consolidant l'espace de compte autour de l'uniq
 - [x] L'ancienne URL de profil redirige vers le profil canonique sans entrée d'historique supplémentaire.
 - [x] Les deux centres utilisent la page Guides réelle pour l'aide.
 - [x] Le module de compte historique n'est pas monté.
-- [ ] Tests ciblés et CI complète réussis sur le HEAD final (run #48443214102 en cours).
+- [ ] Suite npm test et CI complète réussies sur le HEAD final (run #48443579887 en cours).
 - [ ] Revue finale du diff et recette visuelle navigateur/Android/desktop.
 
 ## 6. Limites de preuve
