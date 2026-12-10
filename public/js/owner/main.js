@@ -23,7 +23,7 @@ import { brand, brandUpper } from "../core/brand.js";
 // Menu rangé par fonction : chaque groupe se replie (celui de la page en cours reste ouvert). Les adresses « #/… » ne changent pas.
 const NAV = [
   ["Pilotage", "grid", [
-    ["overview", "grid", "Vue générale"], ["observatory", "eye", "Observatoire du site", { tag: "NOUVEAU" }], ["activity", "pulse", "Mouvements du site", { tag: "NOUVEAU" }], ["stats", "pulse", "Statistiques"], ["charts", "pulse", "Graphiques & fréquentation"], ["regions", "pin", "Régions & tendances"], ["reports", "file", "Rapports & exports"]]],
+    ["overview", "grid", "Vue générale"], ["observatory", "eye", "Observatoire du site", { tag: "NOUVEAU" }], ["activity", "pulse", "Activité & audit", { tag: "NOUVEAU" }], ["stats", "pulse", "Statistiques"], ["charts", "pulse", "Graphiques & fréquentation"], ["regions", "pin", "Régions & tendances"], ["reports", "file", "Rapports & exports"]]],
   ["Utilisateurs & comptes", "users", [
     ["users", "users", "Utilisateurs & comptes"], ["agencies", "building", "Agences & annonceurs"], ["transactions", "file", "Dossiers de transactions", { tag: "NOUVEAU" }], ["permissions", "shield", "Permissions du personnel"], ["delegations", "users", "Délégations de modules"]]],
   ["Demandes & modération", "list", [
@@ -37,7 +37,7 @@ const NAV = [
   ["Paramètres du site", "gear", [
     ["activations", "gear", "Centre des activations", { tag: "NOUVEAU" }], ["rules", "gear", "Conditions & exceptions"], ["customize", "gear", "Personnalisation du site"], ["places", "pin", "Quartiers & pays"], ["i18n", "swap", "Langues, catégories & redirections"], ["ai", "sparkles", "Assistance IA"]]],
   ["Système & sécurité", "database", [
-    ["monitoring", "flag", "Surveillance & incidents", { count: "openIncidents" }], ["health", "database", "Santé du système"], ["mfa", "lock", "Double authentification"], ["backups", "database", "Sauvegardes & restaurations"], ["audit", "scroll", "Journal d'audit"]]],
+    ["monitoring", "flag", "Surveillance & incidents", { count: "openIncidents" }], ["health", "database", "Santé du système"], ["mfa", "lock", "Double authentification"], ["backups", "database", "Sauvegardes & restaurations"]]],
 ];
 const FLAT = NAV.flatMap(([, , items]) => items).map(([id, icon, label]) => ({ id, icon, label }));
 const CAT_LABELS = { admin: "Administration", account: "Comptes", security: "Connexions", listing: "Annonces", engagement: "Interactions", safety: "Confiance", finance: "Paiements", growth: "Marketing", system: "Système", traffic: "Fréquentation" };
@@ -57,7 +57,7 @@ let badges = {}; let alerts = []; let me = null;
 // Accès : le serveur renvoie les modules attribués (SUPERADMIN : tous ; ADMIN : délégués par le propriétaire, DEC-003).
 let access = { all: false, modules: [] };
 // Correspondance entre une entrée du menu et le module délégable. Sans correspondance : réservé au SUPERADMIN.
-const MODULE_OF = { overview: "overview", activity: "activity", listings: "moderation", discover: "moderation", alerts: "alerts", rules: "rules", agencies: "agencies", trust: "trust", complaints: "complaints",
+const MODULE_OF = { overview: "overview", activity: "activity", audit: "activity", listings: "moderation", discover: "moderation", alerts: "alerts", rules: "rules", agencies: "agencies", trust: "trust", complaints: "complaints",
   subscriptions: "subscriptions", crm: "crm", marketing: "marketing", regions: "regions", reports: "report", monitoring: "monitoring", charts: "charts", health: "health", "premium-funnel": "premium-funnel", stats: "report", users: "users", payments: "payments", "star-settings": "trust", "star-requests": "trust", transactions: "trust" };
 const allowed = (id) => id === "requests" || access.all || (MODULE_OF[id] !== undefined && access.modules.includes(MODULE_OF[id]));
 const firstAllowed = () => FLAT.find((m) => allowed(m.id))?.id ?? "overview";
@@ -194,7 +194,7 @@ function route() {
   if (id === "trace" && ["listing", "user"].includes(parts[1]) && parts[2]) { node = traceView(ctx, parts[1], decodeURIComponent(parts[2])); title = "Dossier de traçage"; }
   else if (id === "users" && parts[1] && allowed("users")) { node = userCenterView(ctx, decodeURIComponent(parts[1])); title = "Centre d'analyse du compte"; }
   else if (VIEWS[id] && !allowed(id)) { node = h("div", { class: "view" }, empty("Ce module ne vous est pas attribué. Demandez l'accès au propriétaire.", "shield")); title = "Accès réservé"; }
-  else if (VIEWS[id]) { node = VIEWS[id](ctx); title = FLAT.find((m) => m.id === id)?.label; }
+  else if (VIEWS[id]) { node = VIEWS[id](ctx); title = FLAT.find((m) => m.id === id)?.label ?? (id === "audit" ? "Activité & audit" : undefined); }
   else { node = h("div", { class: "view" }, empty("Module introuvable.", "search")); title = "Introuvable"; }
   crumb.textContent = title ?? "Owner Control";
   document.title = `${title ?? "Owner Control"} · ${brand()} Owner Control`;
