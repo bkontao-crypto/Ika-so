@@ -4,7 +4,7 @@
 - Base fonctionnelle : TASK-035, architecture des interfaces unifiées.
 - Autorisation du propriétaire : « Continuez le lot 6 ».
 - Branche : `feat/task-041-lot6-journaux-donnees-partagees-2026-12-10`.
-- Statut : EN COURS — PR #225 ouverte en brouillon ; CI push #48506096371 et PR #48506119469 en cours.
+- Statut : EN COURS — PR #225 ouverte en brouillon ; CI push #48506096371 et PR #48506119469 lancées sur un HEAD antérieur ; le dernier HEAD doit être vérifié sur ses propres runs.
 
 ## Diagnostic confirmé
 
