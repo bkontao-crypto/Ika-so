@@ -1,7 +1,7 @@
 # Tâche en cours — TASK-040 / Lot 5 : compte et sécurité
 
 - Date : 10/12/2026.
-- Statut : **CODE ET TESTS CIBLÉS POUSSÉS — CI À CONFIRMER — PR À OUVRIR**.
+- Statut : **CODE ET TESTS CIBLÉS POUSSÉS — PR #224 OUVERTE — CI PUSH #48443214102 EN COURS**.
 - Autorisation propriétaire : « Continuez avec le lot 5 » ; niveau A. Aucune fusion ni aucun déploiement.
 - Base : `main` au commit `fc8928c070635fd213c702db865fdaadfccadbf7` (Lot 4 / PR #223 fusionnée).
 - Branche : `feat/task-040-lot5-compte-securite-2026-12-10`.
@@ -9,7 +9,7 @@
 - Rapport : `AI_CONTROL/08_REPORTS/TASK-040_LOT5_COMPTE_SECURITE.md`.
 - Périmètre : profil canonique unique ; consentement analytique non relu en mode intégré ; préférences de notifications et MFA personnelle conservées ; redirection de `#/profil-legacy` ; liens d'aide corrigés vers `/guides`.
 - Fichiers applicatifs : `public/js/pages/account.js`, `public/js/pages/centre.js`, `public/js/pages/centre-standard.js`, `public/js/app.js` ; test `test/task-040-account-security.test.js`.
-- Tests ciblés : ajoutés, non exécutés localement. CI à contrôler après ouverture de la PR.
+- Tests ciblés : ajoutés, CI push #48443214102 en cours ; résultat non présumé.
 - Recette visuelle navigateur/Android/desktop : non exécutée.
 - Exclusions : aucun SQL/migration/schéma/donnée/secret/dépendance/workflow/Render/Neon/fournisseur réel/production ; aucune fusion, aucun déploiement, aucun rollback.
 - Lots précédents : PR #222 fusionnée au commit `9e5ed8ef7e0f3bc9d405899fd569f57acdfc0d64` ; PR #223 fusionnée au commit `fc8928c070635fd213c702db865fdaadfccadbf7`.
