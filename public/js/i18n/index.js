@@ -8,6 +8,7 @@ import fr from "./dictionaries/fr.js";
 import en from "./dictionaries/en.js";
 import generated from "./dictionaries/en.generated.js";
 import login from "./dictionaries/en.login.js";
+import publication from "./dictionaries/en.publication.js";
 import { brand } from "../core/brand.js";
 
 export const STORAGE_KEY = "ika_lang";
@@ -20,7 +21,7 @@ export const LOCALES = [
 
 // Dictionnaire anglais complet : les traductions relues à la main (en.js) priment sur celles
 // produites automatiquement (en.generated.js) pour une même clé française.
-export const DICTIONARIES = { fr, en: { ...generated, ...login, ...en } };
+export const DICTIONARIES = { fr, en: { ...generated, ...login, ...publication, ...en } };
 
 // Attributs dont la valeur est un texte visible (ou lu par un lecteur d'écran) et doit être traduite.
 export const TRANSLATED_ATTRIBUTES = ["placeholder", "title", "aria-label", "alt"];
