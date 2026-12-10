@@ -66,8 +66,9 @@ const MAX_PHOTOS = 5;
  * Formulaire d'annonce (publication et modification) : une seule page en 4 sections
  * (type de bien, détails, localisation, photos et documents), avec brouillon automatique à la publication.
  * Les valeurs envoyées au serveur sont inchangées (Vente/Location, documents, etc.).
+ * `extra` : bloc facultatif (ex. « Durée de publication », fourni par publish.js) affiché sous les 4 sections, avant les boutons d'action.
  */
-export function listingForm({ f, title, submitLabel, onSubmit, withPhone, saveDraft }) {
+export function listingForm({ f, title, submitLabel, onSubmit, withPhone, saveDraft, extra }) {
   let phoneDone = !withPhone;
   const root = h("div", { class: "pub" });
 
@@ -227,6 +228,7 @@ export function listingForm({ f, title, submitLabel, onSubmit, withPhone, saveDr
         saveDraft ? h("span", { class: "pub-draft" }, h("i", { "aria-hidden": "true" }), "Brouillon enregistré automatiquement") : null),
       h("nav", { class: "pub-steps", "aria-label": "Étapes" }, pills),
       sections,
+      extra ?? null,
       h("div", { class: "pub-actions" },
         h("button", { class: "btn-cancel", type: "button", onClick: () => go("/mes-annonces") }, "Annuler"),
         publish));
