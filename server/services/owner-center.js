@@ -39,7 +39,9 @@ export function createOwnerCenter({ db, accounts, logger = null, clock = () => n
     try { await accounts.requirePermission(userId, permission); return true; }
     catch (error) { if (error?.status === 403) return false; throw error; }
   };
-  const safe = async (promise, fallback = null) => { try { return await promise; } catch (error) { logger?.warn?.("owner_center_lecture", { message: String(error?.message ?? error).slice(0, 200) }); return fallback; } };
+  const safe = async (promise, fallback = null, label = null) => { try { return await promise; } catch (error) { logger?.warn?.("owner_center_lecture", { message: String(error?.message ?? error).slice(0, 200) }); if (label && degradedSink) degradedSink.add(label); return fallback; } };
+  // P2 : sources en échec pendant le calcul courant. Rempli par safe(), vidé au début de chaque agrégat.
+  let degradedSink = null;
 
   /** Sources dont toutes les tables existent (migration appliquée). Mémorisé 60 s. */
   async function availability() {
@@ -287,6 +289,8 @@ export function createOwnerCenter({ db, accounts, logger = null, clock = () => n
       const keys = dayList(n);
       const fromDay = `${keys[0]}T00:00:00Z`;
       const t0 = Date.now();
+      const degraded = new Set();
+      degradedSink = degraded;
       const main = await safe(db.query(
         `select
           (select count(*)::int from ika_listings where status = 'PUBLISHED') as listings_published,
@@ -304,18 +308,18 @@ export function createOwnerCenter({ db, accounts, logger = null, clock = () => n
           (select count(*)::int from ika_payments where status = 'PENDING') as pay_pending,
           (select count(*)::int from ika_payments where status = 'PENDING' and created_at < now() - interval '24 hours') as pay_stale,
           (select count(*)::int from ika_reports where status in ('OPEN', 'IN_PROGRESS')) as complaints_open,
-          (select count(*)::int from ika_reports where status in ('OPEN', 'IN_PROGRESS') and created_at < now() - interval '72 hours') as complaints_priority`, [n]), null);
+          (select count(*)::int from ika_reports where status in ('OPEN', 'IN_PROGRESS') and created_at < now() - interval '72 hours') as complaints_priority`, [n]), null, "kpis");
       const dbMs = Date.now() - t0;
       const m = main?.[0] ?? null;
-      const byDay = (table, col) => safe(db.query(`select to_char(${col} at time zone 'UTC', 'YYYY-MM-DD') as d, count(*)::int as n from ${table} where ${col} >= $1::timestamptz group by 1`, [fromDay]), []);
+      const byDay = (table, col) => safe(db.query(`select to_char(${col} at time zone 'UTC', 'YYYY-MM-DD') as d, count(*)::int as n from ${table} where ${col} >= $1::timestamptz group by 1`, [fromDay]), [], `series:${table}`);
       const auditAllowed = await hasPermission(userId, "audit.read");
       const [sListings, sContacts, sSignups, sVisits, proofs, alerts, incidents, backup, operations] = await Promise.all([
         byDay("ika_listings", "created_at"), byDay("ika_contact_events", "created_at"), byDay("ika_profiles", "created_at"), byDay("ika_visit_requests", "created_at"),
-        safe(db.query("select count(*)::int as n from ika_proofs where status = 'PENDING'"), null),
-        safe(db.query("select count(*)::int as n from ika_alerts where status = 'OPEN'"), null),
-        safe(db.query("select count(*)::int as n, count(*) filter (where severity = 'CRITICAL')::int as critical from ika_incidents where resolved = false"), null),
-        safe(db.query("select status, created_at, verified_at, error, (select max(created_at) from ika_backup_log where status = 'OK') as last_ok from ika_backup_log order by created_at desc limit 1"), null),
-        auditAllowed ? safe(readFeed({ categories: ["admin", "system", "growth", "finance"], limit: 8 }), { events: [] }) : { events: [] },
+        safe(db.query("select count(*)::int as n from ika_proofs where status = 'PENDING'"), null, "proofs"),
+        safe(db.query("select count(*)::int as n from ika_alerts where status = 'OPEN'"), null, "alerts"),
+        safe(db.query("select count(*)::int as n, count(*) filter (where severity = 'CRITICAL')::int as critical from ika_incidents where resolved = false"), null, "incidents"),
+        safe(db.query("select status, created_at, verified_at, error, (select max(created_at) from ika_backup_log where status = 'OK') as last_ok from ika_backup_log order by created_at desc limit 1"), null, "backup"),
+        auditAllowed ? safe(readFeed({ categories: ["admin", "system", "growth", "finance"], limit: 8 }), { events: [] }, "operations") : { events: [] },
       ]);
       const mem = process.memoryUsage();
       const health = [];
@@ -348,6 +352,7 @@ export function createOwnerCenter({ db, accounts, logger = null, clock = () => n
 
       return {
         generatedAt: clock().toISOString(), days: n,
+        degraded: [...degraded],
         kpis: m && {
           listingsPublished: { value: m.listings_published, added: m.listings_new, previous: m.listings_prev, change: pct(m.listings_new, m.listings_prev) },
           usersActive: { value: m.users_active, added: m.users_new, previous: m.users_prev, change: pct(m.users_new, m.users_prev) },

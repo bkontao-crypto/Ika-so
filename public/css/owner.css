@@ -2,7 +2,7 @@
    Aucun style en ligne : la politique de sécurité du site (style-src 'self') les refuserait. */
 :root{
   --forest:#073d2b;--forest-2:#052e21;--green:#087448;--lime:#b7d65b;--sand:#e9dfc8;
-  --bg:#f4f7f5;--card:#fff;--ink:#17271f;--muted:#5f6f66;--line:#e4ebe6;--soft:#edf6ef;--soft-ink:#075c38;
+  --bg:#f4f7f5;--card:#fff;--ink:#17271f;--muted:#4a5a51;--line:#e4ebe6;--soft:#edf6ef;--soft-ink:#075c38;
   --red:#c94f4f;--red-soft:#fdecec;--red-ink:#b33d3d;--amber:#b77b1c;--amber-soft:#fff4dc;--amber-ink:#94630d;--blue:#477eaa;--blue-soft:#e8f1f8;--blue-ink:#2f6288;
   --shadow:0 12px 32px rgba(10,54,34,.06);--shadow-lg:0 24px 60px rgba(10,54,34,.18);--ring:0 0 0 3px rgba(8,116,72,.28);
   --radius:14px;--side:258px;color-scheme:light;
@@ -148,13 +148,19 @@ label.field{display:block;font-size:11px;font-weight:700;color:var(--muted)}labe
 .pill.green,.pill.ok{background:var(--soft);color:var(--soft-ink)}
 .pill.info,.status.info{background:var(--blue-soft);color:var(--blue-ink)}
 .pill.neutral,.status.neutral{background:var(--bg);color:var(--muted);border:1px solid var(--line)}
-.tablewrap{overflow:auto;border-radius:10px}
+.tablewrap{overflow:auto;border-radius:10px;-webkit-overflow-scrolling:touch}
 table{width:100%;border-collapse:collapse;white-space:nowrap}
+/* P3 : dans un panneau étroit, les cellules passent à la ligne pour que toutes les colonnes restent visibles. */
+@media (max-width:1100px){table{white-space:normal}th,td{white-space:normal;overflow-wrap:anywhere}}
+/* P3 : sur petit écran, le tableau ne doit pas être coupé sans indication de défilement. */
+.tablewrap:focus-visible{outline:2px solid var(--green);outline-offset:2px}
 th{text-align:left;color:var(--muted);font-size:9.5px;text-transform:uppercase;letter-spacing:.7px;padding:9px;border-bottom:1px solid var(--line);position:sticky;top:0;background:var(--card)}
 td{font-size:11.5px;padding:11px 9px;border-bottom:1px solid var(--line);vertical-align:middle}
 tr:last-child td{border:0}
 tbody tr{transition:background .12s}tbody tr:hover{background:color-mix(in srgb,var(--soft) 55%,transparent)}
 .item b{display:block;font-size:11.5px}.item small{color:var(--muted);font-size:10px}
+/* P3 : la colonne « Opération » ne doit pas écraser les autres ; le texte long passe à la ligne. */
+.item{max-width:230px}.item b,.item small{overflow-wrap:anywhere}
 .num{font-variant-numeric:tabular-nums;text-align:right}
 .link{background:none;border:0;padding:0;color:var(--green);font-weight:700;text-decoration:underline;text-underline-offset:2px;cursor:pointer;font-size:inherit}
 :root[data-theme="dark"] .link{color:var(--lime)}
@@ -172,7 +178,7 @@ button.event:hover{background:var(--bg)}
 .moduleico{width:34px;height:34px;display:grid;place-items:center;background:var(--soft);color:var(--green);border-radius:10px;flex:none}
 :root[data-theme="dark"] .moduleico{color:var(--lime)}
 .module b{display:block;font-size:11px}.module small{font-size:10px;color:var(--muted)}
-.foot{text-align:center;color:var(--muted);font-size:10px;margin-top:20px;opacity:.8}
+.foot{text-align:center;color:var(--muted);font-size:10px;margin-top:20px;opacity:.8;overflow-wrap:anywhere;line-height:1.5}
 .note{border:1px solid var(--line);background:var(--bg);border-radius:10px;padding:10px 12px;font-size:11.5px;color:var(--muted)}
 .note.warn{background:var(--amber-soft);border-color:transparent;color:var(--amber-ink)}.note.bad{background:var(--red-soft);border-color:transparent;color:var(--red-ink)}
 .empty{text-align:center;padding:34px 16px;color:var(--muted)}.empty .ic{font-size:30px;opacity:.5;margin-bottom:6px}

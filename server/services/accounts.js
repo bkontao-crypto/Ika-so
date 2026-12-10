@@ -25,7 +25,7 @@ import { assertNotBlacklisted } from "../lib/blacklist.js";
 import { iso } from "./cards.js";
 import { LEGAL_VERSION } from "../lib/legal.js";
 import { CONSENT_TEXT_VERSION } from "./analytics.js";
-import { ROLE_PERMISSIONS, ALL_PERMISSIONS, can } from "../lib/permissions.js";
+import { ROLE_PERMISSIONS, ALL_PERMISSIONS, NON_DELEGABLE, can } from "../lib/permissions.js";
 import { brand } from "../lib/brand.js";
 import { ACCOUNT_KINDS, MARKETPLACE_ROLES, normalizeAccountIdentity } from "../lib/account-kind.js";
 
@@ -36,6 +36,10 @@ const EMAIL = /^[^\s@]{1,64}@[^\s@]{1,190}\.[^\s@]{2,}$/;
 
 export function createAccounts(ctx) {
   const { db, config, logger } = ctx;
+  // Résolveur de permissions déléguées (P0-1) : injecté après création des délégations.
+  // Renvoie un Set de permissions conférées par les modules Owner délégués à cet utilisateur.
+  let delegatedPermissionsResolver = null;
+  function setDelegatedPermissionsResolver(fn) { delegatedPermissionsResolver = fn; }
 
   async function ensureProfile(userId) {
     const existing = await db.query("select * from ika_profiles where user_id = $1", [userId]);
@@ -181,8 +185,17 @@ export function createAccounts(ctx) {
     if (profile.account_status === "RESTRICTED") throw forbidden("Compte restreint : droits de modération suspendus.");
     let allowed = can(profile.staff_role, permission);
     if (!allowed && profile.staff_role !== "USER") allowed = can(profile.staff_role, permission, await activeGrants(userId));
+    // P0-1 : une délégation de module Owner confère les permissions de son domaine.
+    // On ne consulte la table que si le rôle n'a pas déjà accordé la permission, et jamais
+    // pour une permission non délégable (financière/sensible) : la délégation ne les ouvre pas.
+    if (!allowed && profile.staff_role === "ADMIN" && delegatedPermissionsResolver && !NON_DELEGABLE.includes(permission)) {
+      try {
+        const delegated = await delegatedPermissionsResolver(userId);
+        if (delegated && delegated.has(permission)) allowed = true;
+      } catch { /* table absente ou illisible : on reste sur le refus par défaut */ }
+    }
     if (!allowed) {
-      throw forbidden(ROLE_PERMISSIONS.MODERATOR.includes(permission) ? "Réservé à la modération." : "Réservé aux administrateurs.");
+      throw forbidden(ROLE_PERMISSIONS.MODERATOR.includes(permission) ? "Réservé à la modération." : "Réservé aux administrateurs.", "PERMISSION_REQUIRED");
     }
     assertSuperadminSlot(profile);
     await staffGate(profile);
@@ -247,6 +260,7 @@ export function createAccounts(ctx) {
     requireActive,
     requireStaff,
     setStaffGate(fn) { staffGate = fn; },
+    setDelegatedPermissionsResolver,
     requirePermission,
     audit,
 

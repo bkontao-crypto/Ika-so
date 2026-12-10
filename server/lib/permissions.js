@@ -19,6 +19,51 @@ export const ROLE_PERMISSIONS = Object.freeze({
 export const NON_DELEGABLE = Object.freeze(["premium.decide", "payments.manage", "staff.role_change", "superadmin.slot_manage", "permissions.grant", "offres.tarifs", "owner.stats", ...ECONOMY_PERMISSIONS]);
 export const ALL_PERMISSIONS = ROLE_PERMISSIONS.SUPERADMIN;
 
+/**
+ * Table de correspondance module Owner Center -> permissions qu'il confère (P0-1).
+ * Une délégation de module accorde ces permissions à un ADMIN, sans empiler un second
+ * contrôle indépendant. Seules des permissions DÉLÉGABLES y figurent : les permissions
+ * financières et sensibles (NON_DELEGABLE) ne sont jamais conférées par une délégation.
+ */
+export const MODULE_PERMISSIONS = Object.freeze({
+  overview: ["analytics.read"],
+  dashboard: ["analytics.read"],
+  activity: ["audit.read"],
+  charts: ["analytics.read"],
+  trends: ["analytics.read"],
+  regions: ["analytics.read"],
+  report: ["analytics.read"],
+  "report.pdf": ["analytics.read"],
+  "premium-funnel": ["analytics.read"],
+  subscriptions: ["analytics.read"],
+  monitoring: ["analytics.read"],
+  health: ["analytics.read"],
+  agencies: ["analytics.read", "trust.agency_badge"],
+  crm: ["analytics.read"],
+  pipeline: ["analytics.read", "contenu.gerer"],
+  visits: ["analytics.read"],
+  complaints: ["moderation.review"],
+  incidents: ["moderation.review"],
+  marketing: ["analytics.read", "contenu.gerer"],
+  campaigns: ["contenu.gerer"],
+  partners: ["contenu.gerer"],
+  moderation: ["moderation.review"],
+  reviews: ["moderation.review"],
+  trust: ["trust.proof_review", "trust.agency_badge", "trust.badge_remove", "trust.blacklist"],
+  transactions: ["trust.proof_review"],
+  users: [],
+  payments: [],
+  rules: [],
+  alerts: [],
+});
+
+/** Permissions conférées par un ensemble de modules délégués (jamais une permission non délégable). */
+export function permissionsForModules(modules = []) {
+  const out = new Set();
+  for (const m of modules) for (const p of MODULE_PERMISSIONS[m] ?? []) if (!NON_DELEGABLE.includes(p)) out.add(p);
+  return out;
+}
+
 /** `grants` : codes accordés individuellement et non expirés. Permission inconnue ou rôle inconnu : refus. */
 export function can(role, permission, grants = []) {
   if (!ALL_PERMISSIONS.includes(permission)) return false;

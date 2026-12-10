@@ -51,9 +51,10 @@ export function replaceTextIn(root, from, to) {
 }
 
 export class ApiError extends Error {
-  constructor(status, message) {
+  constructor(status, message, code = null) {
     super(message);
     this.status = status;
+    this.code = code;
   }
 }
 
@@ -84,7 +85,7 @@ export async function api(path, { method = "GET", body } = {}) {
   }
   // Lecture lancée depuis une page que l'utilisateur a déjà quittée : on abandonne (les écritures vont toujours à leur terme).
   if (method === "GET" && path !== "/me" && path !== "/me/unread" && location.hash.split("?")[0] !== startedOn.split("?")[0]) throw new StaleError();
-  if (!response.ok) throw new ApiError(response.status, data?.error ?? "Une erreur est survenue.");
+  if (!response.ok) throw new ApiError(response.status, data?.error ?? "Une erreur est survenue.", data?.code ?? null);
   return data;
 }
 

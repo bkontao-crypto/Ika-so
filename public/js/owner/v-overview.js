@@ -5,7 +5,7 @@ import { brand, brandUpper } from "../core/brand.js";
 
 const QUICK = [
   ["crm", "funnel", "Pipeline CRM", "7 étapes commerciales"], ["marketing", "megaphone", "Marketing & campagnes", "Campagnes et mise en avant"],
-  ["agencies", "building", "Agences vérifiées", "Profils et annonceurs"], ["ai", "sparkles", "Assistance IA", "Détection et rédaction"],
+  ["agencies", "building", "Agences vérifiées", "Profils et annonceurs"], ["ai", "sparkles", "Règles automatiques", "Doublons et rédaction"],
   ["backups", "database", "Sauvegardes", "Création et vérification"], ["monitoring", "flag", "Incidents", "Alertes et résolution"],
   ["newsletters", "news", "Newsletter", "Abonnés et campagnes e-mail"], ["settings", "gear", "Paramètres plateforme", "Identité et configuration"],
 ];
@@ -42,8 +42,8 @@ export function overviewView(ctx) {
       stat("Annonces publiées", "list", nf(k.listingsPublished.value), pctText(k.listingsPublished.change, k.listingsPublished.added, `${d.days} jours`), last(sr.listings)),
       stat("Utilisateurs actifs", "users", nf(k.usersActive.value), pctText(k.usersActive.change, k.usersActive.added, `inscrits · ${d.days} j`), last(sr.signups), "#477eaa"),
       stat("Contacts · 7 jours", "mail", nf(k.contacts7d.value), pctText(k.contacts7d.change, 0, "période précédente"), last(sr.contacts), "#c6a35c"),
-      stat("Paiements à vérifier", "wallet", pad2(k.paymentsPending.value), delta(k.paymentsPending.value ? (k.paymentsPending.stale ? `${k.paymentsPending.stale} depuis plus de 24 h` : "À traiter") : "Rien en attente", k.paymentsPending.value ? "warn" : ""), null),
-      stat("Réclamations ouvertes", "flag", pad2(k.complaintsOpen.value), delta(k.complaintsOpen.priority ? `${k.complaintsOpen.priority} prioritaire${k.complaintsOpen.priority > 1 ? "s" : ""} (> 72 h)` : "Aucune prioritaire", k.complaintsOpen.priority ? "bad" : ""), null),
+      stat("Paiements à vérifier", "wallet", nf(k.paymentsPending.value), delta(k.paymentsPending.value ? (k.paymentsPending.stale ? `${k.paymentsPending.stale} depuis plus de 24 h` : "À traiter") : "Rien en attente", k.paymentsPending.value ? "warn" : ""), null),
+      stat("Réclamations ouvertes", "flag", nf(k.complaintsOpen.value), delta(k.complaintsOpen.priority ? `${k.complaintsOpen.priority} prioritaire${k.complaintsOpen.priority > 1 ? "s" : ""} (> 72 h)` : "Aucune prioritaire", k.complaintsOpen.priority ? "bad" : ""), null),
     ] : [h("p", { class: "note bad wide" }, "Indicateurs indisponibles : la base n'a pas répondu.")];
     const sel = h("select", { class: "select", "aria-label": "Période" }, [[7, "7 derniers jours"], [30, "30 derniers jours"], [90, "90 derniers jours"]].map(([v, l]) => h("option", { value: v, selected: v === days }, l)));
     sel.addEventListener("change", () => { days = Number(sel.value); load(); });
@@ -67,10 +67,16 @@ export function overviewView(ctx) {
     const alerts = d.alerts.length ? h("div", { class: "activity" }, d.alerts.map((a) => h("button", { class: "event", type: "button", onClick: () => ctx.go(`#/${a.module}`) },
       h("span", { class: `eventico ${a.tone}` }, ico(a.icon)), h("div", null, h("p", null, h("b", null, a.title), " ", a.text), h("small", null, `${a.where} · à traiter`))))) : empty("Rien à signaler. Tout est sous contrôle.", "check");
     const quick = QUICK.map(([id, icon, t, sub]) => h("a", { class: "module", href: `#/${id}` }, h("span", { class: "moduleico" }, ico(icon)), h("span", null, h("b", null, t), h("small", null, sub))));
+    // P2 : bandeau d'avertissement si une source de données a échoué (au lieu d'un « 0 » trompeur).
+    // Tableau vide (jamais null) : replaceChildren(null) écrirait le texte « null » dans la page.
+    const degraded = Array.isArray(d.degraded) && d.degraded.length
+      ? [h("div", { class: "degraded-banner", role: "status" }, ico("flag"), h("div", null, h("b", null, "Données partiellement indisponibles. "), `Certaines sources n'ont pas répondu (${d.degraded.join(", ")}). Les chiffres concernés peuvent être incomplets.`))]
+      : [];
     root.replaceChildren(
       h("div", { class: "welcome" }, h("div", null, h("div", { class: "eyebrow" }, "CENTRE DE COMMANDEMENT · " + brandUpper()), h("h1", null, "Owner Control Center"), h("p", null, "Vue stratégique de la plateforme, de ses opérations et de sa santé technique.")),
         h("div", { class: "actions" }, h("button", { class: "btn", type: "button", onClick: () => { load(); toast("Données actualisées."); } }, ico("refresh"), "Actualiser les données"),
           h("a", { class: "btn", href: "/api/staff/owner/export.csv", download: "owner-overview.csv" }, ico("download"), "Exporter CSV"), h("a", { class: "btn primary", href: "/api/staff/owner/report.pdf", download: "owner-report.pdf" }, ico("file"), "Rapport complet PDF"))),
+      ...degraded,
       h("section", { class: "grid stats" }, stats),
       h("section", { class: "grid middle" }, panel("Activité de la plateforme", "Évolution des annonces, des contacts et des inscriptions · survolez pour le détail", chart, sel),
         panel("Santé technique", "État des services essentiels", health, h("span", { class: `status ${hl.status === "ok" ? "" : hl.status}` }, hl.status === "ok" ? "SYSTÈME OPÉRATIONNEL" : hl.status === "warn" ? "À SURVEILLER" : "INCIDENT"))),

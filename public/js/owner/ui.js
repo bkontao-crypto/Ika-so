@@ -168,7 +168,7 @@ export function areaChart({ labels, series, height = 210, format = nf }) {
       svg.append(s("path", { d: `${line}L${X(labels.length - 1)} ${Y(0)}L${X(0)} ${Y(0)}Z`, fill: `url(#${id}${x.key})` }), s("path", { d: line, fill: "none", stroke: x.color, "stroke-width": 2.6, "stroke-linecap": "round", "stroke-linejoin": "round" }));
     });
     const cur = s("line", { class: "cursor", y1: T, y2: H - B, opacity: 0 });
-    const dots = act.map((x) => s("circle", { r: 4.5, fill: x.color, stroke: "#fff", "stroke-width": 2, opacity: 0 }));
+    const dots = act.map((x) => s("circle", { r: 4.5, fill: x.color, stroke: "var(--card)", "stroke-width": 2, opacity: 0 }));
     const hit = s("rect", { x: L, y: 0, width: W - L - Rr, height: H, fill: "transparent" });
     svg.append(cur, ...dots, hit);
     const move = (ev) => {

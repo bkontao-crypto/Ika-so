@@ -194,7 +194,7 @@ export function createApp({ services, config, logger = createLogger({ level: "er
 
   // eslint-disable-next-line no-unused-vars
   app.use((error, req, res, next) => {
-    if (error instanceof AppError) return res.status(error.status).json({ error: error.message });
+    if (error instanceof AppError) return res.status(error.status).json(error.code ? { error: error.message, code: error.code } : { error: error.message });
     if (error?.type === "entity.too.large") return res.status(413).json({ error: "Envoi trop volumineux." });
     if (error?.type === "entity.parse.failed") return res.status(400).json({ error: "Requête illisible." });
     logger.error("erreur_serveur", { id: req.id, method: req.method, path: req.originalUrl.split("?")[0], error: String(error?.message ?? error), stack: String(error?.stack ?? "").split("\n").slice(0, 6).join(" | ") });

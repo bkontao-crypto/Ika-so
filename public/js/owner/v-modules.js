@@ -8,12 +8,22 @@ import { DEFAULT_HOMEPAGE_SETTINGS } from "../shared/homepage-defaults.js";
 import { filterRequestQueue, normalizeRequestQueue, paginateRequestQueue } from "./request-queue.js";
 
 /** Gabarit : en-tête + chargement asynchrone + reprise sur erreur. build(data, reload) → nœuds. */
+// Message d'erreur distinct selon la cause d'un 403 (P2) : le serveur renvoie un code machine.
+// MODULE_NOT_DELEGATED = délégation absente ; PERMISSION_REQUIRED = permission absente.
+function accessMessage(e) {
+  if (e?.status === 403) {
+    if (e.code === "PERMISSION_REQUIRED") return "Votre rôle ne dispose pas de la permission requise pour cette action. Demandez au propriétaire de vous l'accorder.";
+    if (e.code === "MODULE_NOT_DELEGATED") return "Ce module ne vous est pas attribué. Demandez au propriétaire de vous déléguer ce module.";
+    return e.message || "Accès refusé.";
+  }
+  return e?.message || "Chargement impossible.";
+}
 export function page(ctx, { eyebrow, title, desc, load, build, actions }) {
   const root = h("div", { class: "view" });
   const head = (extra) => h("div", { class: "welcome" }, h("div", null, h("div", { class: "eyebrow" }, eyebrow), h("h1", null, title), desc ? h("p", null, desc) : null), h("div", { class: "actions" }, extra ?? null));
   async function reload() {
     root.replaceChildren(head(), skeletons(2, 120));
-    try { const data = await load(); root.replaceChildren(head(actions?.(data, reload)), ...[].concat(build(data, reload)).filter((n) => n != null && n !== false)); } catch (e) { if (!e.stale) root.replaceChildren(head(), errorBox(e.message || "Chargement impossible.", reload)); }
+    try { const data = await load(); root.replaceChildren(head(actions?.(data, reload)), ...[].concat(build(data, reload)).filter((n) => n != null && n !== false)); } catch (e) { if (!e.stale) root.replaceChildren(head(), errorBox(accessMessage(e), reload)); }
   }
   reload();
   return root;
@@ -850,7 +860,7 @@ export const regionsView = (ctx) => page(ctx, {
 });
 
 export const aiView = (ctx) => page(ctx, {
-  eyebrow: "SYSTÈME", title: "Assistance IA", desc: "Détection de doublons, prix atypiques et rafales ; aide à la rédaction. Règles automatiques : elles suggèrent, vous décidez.", load: () => api("/staff/owner/ai"),
+  eyebrow: "SYSTÈME", title: "Règles automatiques", desc: "Détection de doublons, prix atypiques et rafales ; aide à la rédaction par gabarits. Ces règles suggèrent, vous décidez — aucun modèle d'IA externe n'est appelé.", load: () => api("/staff/owner/ai"),
   actions: () => h("button", { class: "btn primary", type: "button", onClick: async () => { const v = await formDialog("Aide à la rédaction", [{ name: "category", label: "Catégorie", type: "select", options: ["Maison", "Appartement", "Terrain", "Studio"] }, { name: "transaction", label: "Transaction", type: "select", options: ["Vente", "Location"] }, { name: "neighborhood", label: "Quartier" }, { name: "price", label: "Prix", type: "number" }, { name: "surface", label: "Surface m²", type: "number" }, { name: "rooms", label: "Pièces", type: "number" }]); if (!v) return; try { const o = await api("/staff/owner/ai/write", { method: "POST", body: v }); openDrawer("Suggestions de rédaction", ...o.suggestedTitles.map((t) => h("p", { class: "note" }, t)), h("p", { class: "note" }, o.suggestedDescription), h("ul", null, ...o.tips.map((x) => h("li", null, x)))); } catch (e) { fail(e); } } }, ico("sparkles"), "Aide à la rédaction"),
   build: (a) => [minis(mini("Doublons possibles", nf(a.potentialDuplicates.length)), mini("Prix atypiques", nf(a.priceOutliers.length)), mini("Rafales (24 h)", nf(a.bursts.length))),
     h("div", { class: "cols2" }, panel("Doublons potentiels", "Même quartier, même type, prix à 5 %", table([{ label: "Annonce A", render: (r) => h("button", { class: "link", type: "button", onClick: () => ctx.go(`#/trace/listing/${encodeURIComponent(r.id1)}`) }, r.title1) }, { label: "Annonce B", render: (r) => h("button", { class: "link", type: "button", onClick: () => ctx.go(`#/trace/listing/${encodeURIComponent(r.id2)}`) }, r.title2) }, { label: "Quartier", key: "neighborhood" }], a.potentialDuplicates, { emptyText: "Aucun doublon détecté." })),
@@ -1158,7 +1168,7 @@ export function consentServicesSection({ consent }, reload) {
 }
 
 export const i18nView = (ctx) => page(ctx, {
-  eyebrow: "SYSTÈME", title: "Langues, catégories & redirections", desc: "Les langues et catégories ne sont pas encore lues par le site public ; les redirections (internes) sont appliquées en 301.",
+  eyebrow: "SYSTÈME", title: "Langues, catégories & redirections", desc: "Les redirections internes sont appliquées en 301 par le site public. Les langues et catégories sont enregistrées mais pas encore lues par le site public.",
   load: async () => { const [l, c, r] = await Promise.all([api("/staff/owner/languages"), api("/staff/owner/categories"), api("/staff/owner/redirects")]); return { l, c, r }; },
   actions: (_, reload) => h("button", { class: "btn primary", type: "button", onClick: async () => { const v = await formDialog("Nouvelle redirection", [{ name: "from", label: "Adresse source (/ancienne-page)", required: true }, { name: "to", label: "Adresse cible (/nouvelle-page)", required: true }]); if (v) act(() => api("/staff/owner/redirects", { method: "POST", body: v }), "Redirection créée.", reload); } }, ico("plus"), "Nouvelle redirection"),
   build({ l, c, r }, reload) {

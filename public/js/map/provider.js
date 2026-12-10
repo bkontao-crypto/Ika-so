@@ -16,7 +16,11 @@ const mapboxToken = () => {
     .then((r) => (r.ok ? r.json() : null)).then((c) => c?.mapbox?.token || null).catch(() => null));
 };
 
+// Hors navigateur (tests, rendu serveur) `navigator` n'existe pas : on ne suppose jamais le réseau disponible.
+const isOffline = () => typeof navigator !== "undefined" && navigator.onLine === false;
+
 function loadLibrary() {
+  if (typeof window === "undefined" || typeof document === "undefined") return Promise.resolve(false);
   if (window.mapboxgl) return Promise.resolve(true);
   return (libraryPromise ??= new Promise((resolve) => {
     const css = document.createElement("link");
@@ -38,7 +42,7 @@ async function createLocal(container, options) {
 }
 
 export async function createMap(container, options) {
-  const token = navigator.onLine === false ? null : await mapboxToken();
+  const token = isOffline() ? null : await mapboxToken();
   if (token && await loadLibrary()) {
     try {
       const { createMapboxMap } = await import("/js/map/mapbox.js");
@@ -52,7 +56,7 @@ export async function createMap(container, options) {
 
 /** Carte d'accueil des annonces. Renvoie l'objet carte, ou null (pas de jeton, hors connexion, erreur) : l'appelant garde alors ses repères simples. */
 export async function createListingsMap(container, pins, onOpen) {
-  const token = navigator.onLine === false ? null : await mapboxToken();
+  const token = isOffline() ? null : await mapboxToken();
   if (!token || !(await loadLibrary())) return null;
   try {
     const { createListingsMapbox } = await import("/js/map/mapbox.js");
