@@ -6,9 +6,19 @@ import { brandSlug } from "../core/brand.js";
 const PERIODS = [["1", "24 h"], ["7", "7 jours"], ["30", "30 jours"], ["90", "90 jours"], ["all", "Tout"]];
 const DEVICE_COLORS = ["#087448", "#477eaa", "#c6a35c", "#7b5ea7", "#c94f4f", "#4b5563"];
 let catalogCache = null;
+let catalogPending = null;
+let catalogCacheAt = 0;
 const state = { period: "7", cats: null, q: "", actor: null };
 
-const catalog = async () => (catalogCache ??= await api("/staff/owner/activity/catalog"));
+const catalog = async () => {
+  if (catalogCache && Date.now() - catalogCacheAt < 60_000) return catalogCache;
+  if (!catalogPending) {
+    catalogPending = api("/staff/owner/activity/catalog")
+      .then((value) => { catalogCache = value; catalogCacheAt = Date.now(); return value; })
+      .finally(() => { catalogPending = null; });
+  }
+  return catalogPending;
+};
 const fromOf = (p) => (p === "all" ? "" : new Date(Date.now() - Number(p) * 86_400_000).toISOString());
 function queryOf(extra = {}) {
   const p = new URLSearchParams();
