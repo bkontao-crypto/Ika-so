@@ -12,6 +12,14 @@ Le contrôle en lecture seule de `https://ika-so-e1s2.onrender.com` a confirmé 
 
 Limites : 360/390/768 px non testés ; navigation clavier complète, axe/Lighthouse, cross-browser et performance non exécutés. Les libellés de thème et de profil existent bien dans `public/js/components/chrome.js` : les alertes correspondantes de la première extraction ne sont pas des défauts confirmés. Les annonces apparaissant dans plusieurs sections sont notées, sans changement de sélection métier.
 
+## Constat complémentaire sur les données publiques
+
+Contrôle API en lecture seule :
+- /api/listings?category=Terrain&limit=3 renvoie trois annonces avec category=Terrain, mais les titres sont « Maison salon et cusine », « Villa 3 chambres salon » et « Maison à louer ».
+- /api/listings?category=Maison&limit=3 et /api/listings?category=Appartement&limit=3 renvoient [] sur les données publiques consultées.
+- Le filtre serveur applique bien la catégorie enregistrée. Le défaut concerne la classification et la cohérence des enregistrements (catégorie Terrain pour des contenus décrits comme maison/villa). Cela explique le recoupement des annonces entre « Dernières annonces » et « Terrains ».
+- Aucune donnée n'a été modifiée. La correction relève de la modération/qualité des annonces et devra être exécutée dans une tâche autorisée sur les enregistrements.
+
 ## Changements réalisés
 
 - Lien d'évitement du contenu ajouté au centre Owner.
