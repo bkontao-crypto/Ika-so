@@ -19,8 +19,9 @@
 - Une seule entrée de navigation « Activité & audit » ; l'alias `#/audit` reste disponible et conserve le filtre d'audit.
 - Mutualisation des appels concurrents de disponibilité des sources, avec cache de métadonnées court et reprise après erreur.
 - Cache du catalogue UI borné à 60 secondes et appels simultanés dédupliqués.
+- Couche commune Owner : coalescence des GET identiques en cours, isolée par compte et modules/rôle effectifs ; aucun résultat conservé après résolution ; toute écriture ou renouvellement de session invalide les lectures ; les réponses devenues obsolètes sont rejetées.
 - En-têtes `Cache-Control: private, no-store` ajoutés aux routes de lecture privées ciblées.
-- Tests ciblés ajoutés pour l'alias, les en-têtes, la mutualisation, la reprise après erreur et l'invalidation du cache de sécurité.
+- Tests ciblés ajoutés pour l'alias, les en-têtes, la mutualisation, la reprise après erreur, l'invalidation et l'isolation inter-comptes/rôles, et le rejet des réponses obsolètes.
 
 ## Fichiers modifiés
 
