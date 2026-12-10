@@ -5,7 +5,7 @@
 - Autorisation : formulation exacte du propriétaire : « Continuez le lot 6 ».
 - Niveau : A — changements réversibles, sans migration ni modification de données.
 - Branche : `feat/task-041-lot6-journaux-donnees-partagees-2026-12-10`.
-- Statut : EN COURS — PR #225 ouverte en brouillon ; CI push #48506990788 réussi : 1 081/1 081 tests, 0 échec/ignoré ; CI PR du HEAD documentaire #48507416406 en cours ; aucun merge ni déploiement.
+- Statut actuel au 10/12/2026 : CODE FUSIONNÉ — PR #225 fusionnée le 10/12/2026 à 08:57:50 UTC ; commit `01cbb8a7d2db4f9e1e931989d3d38756ef35f2c5` ; CI post-fusion réussie (runs #4825/#4826). Recette visuelle différée ; aucun déploiement.
 
 ## Objectifs et invariants
 
@@ -34,7 +34,7 @@ Aucun SQL, migration, schéma, donnée, secret, dépendance, workflow, Dockerfil
 
 ## Vérifications
 
-- Tests ajoutés, mais résultats CI non encore disponibles à la rédaction.
+- Tests et CI post-fusion vérifiés : runs #4825/#4826 réussis.
 - Recette visuelle navigateur/Android/desktop non exécutée.
 - Aucune vérification Render/Neon/production revendiquée.
 
@@ -42,5 +42,13 @@ Aucun SQL, migration, schéma, donnée, secret, dépendance, workflow, Dockerfil
 
 - CI verte sur le HEAD final, tests complets sans régression.
 - Revue du diff et des permissions.
-- PR brouillon, sans fusion ni déploiement.
+- PR #225 fusionnée ; aucun déploiement.
 - Mise à jour du suivi avec les résultats réels de CI.
+
+
+## Addendum de réconciliation — 10/12/2026
+
+- PR #225 fusionnée dans `main` le 10/12/2026 à 08:57:50 UTC ; commit `01cbb8a7d2db4f9e1e931989d3d38756ef35f2c5`.
+- CI post-fusion push : runs #4825 et #4826 réussis. Le Lot 6 est intégré.
+- Les garanties de séparation des journaux et d'isolation des lectures restent celles décrites dans la fiche ; aucune donnée personnelle ou pièce privée n'est mise en cache.
+- Recette visuelle et vérification des espaces authentifiés non réalisées ; reportées à la demande du propriétaire. Aucun déploiement ou contrôle de production n'est revendiqué.

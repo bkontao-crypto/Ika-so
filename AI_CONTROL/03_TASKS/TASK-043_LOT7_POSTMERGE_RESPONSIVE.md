@@ -5,7 +5,7 @@
 - Déclencheur : PR #226 fusionnée dans main par le propriétaire le 10/12/2026 à 10:32:21 UTC.
 - Commit de fusion TASK-042 : 3d52acc29b7cec0019aadfc87f4b5242a6697f68.
 - Branche de suivi : `feat/task-043-lot7-postmerge-responsive-tests-2026-12-10`.
-- Statut : EN COURS — contrôle desktop public effectué ; trois garde-fous CSS responsive ajoutés ; première CI a révélé une assertion regex trop stricte (point-virgule CSS), corrigée ; CI du HEAD corrigé #48527421077 en cours ; viewport mobile réel non testable par l'outil utilisé.
+- Statut actuel au 10/12/2026 : CODE ET TESTS FUSIONNÉS — PR #227 fusionnée le 10/12/2026 à 10:57:44 UTC ; commit `e5b2cd44388400de32ca7bb9bad067dd44cccc59` ; CI post-fusion réussie (runs #4876/#4877). La recette multi-viewport reste non certifiée et est reportée.
 - Autorisation : continuité de la demande « Continuez lot 7 » ; branche dédiée, tests statiques et suivi documentaire. Aucun déploiement, aucune modification de données.
 
 ## 1. Objectifs
@@ -46,10 +46,19 @@ Aucun SQL, migration, écriture de données, secret, dépendance, workflow, perm
 - [x] CI post-fusion #48526048539 : 1 087/1 087.
 - [x] Recette desktop publique à environ 1366 px.
 - [x] Tests statiques responsive publics ajoutés.
-- [ ] CI du HEAD corrigé de TASK-043 réussie (run #48527421077 en cours).
+- [x] CI post-fusion du commit TASK-043 réussie (runs #4876/#4877).
 - [ ] Recette visuelle réelle 360/390/768 px sur navigateur/appareil avec émulation.
 - [ ] Vérification clavier/lecteur d'écran du site public et du menu Owner authentifié.
 - [ ] Anomalies d'annonces confiées à un dossier qualité/modération autorisé.
 - [ ] Validation finale du propriétaire.
 
-La fusion de TASK-042 est confirmée, mais le Lot 7 ne doit pas être déclaré intégralement certifié tant que les contrôles réels mobile/tablette et authentifiés restent ouverts.
+La fusion de TASK-042 et de TASK-043 est confirmée. Le Lot 7 ne doit pas être déclaré intégralement certifié tant que les contrôles réels mobile/tablette et authentifiés restent ouverts. Le propriétaire a demandé de différer ces tests visuels.
+
+
+## Addendum de réconciliation — 10/12/2026
+
+- PR #227 fusionnée dans `main` le 10/12/2026 à 10:57:44 UTC ; commit `e5b2cd44388400de32ca7bb9bad067dd44cccc59`.
+- CI post-fusion push : runs #4876 et #4877 réussis.
+- Les trois tests statiques responsive ajoutés sont intégrés ; ils ne certifient pas le rendu réel sur appareil.
+- Les viewports 360/390/768 px, le clavier complet et le lecteur d'écran restent non testés. Ces contrôles visuels sont reportés à la demande du propriétaire.
+- Les anomalies de classification/doublon d'annonces restent à instruire dans un processus qualité/modération autorisé ; aucune donnée d'annonce n'a été modifiée.

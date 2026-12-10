@@ -1,12 +1,13 @@
-# Relais — 10/12/2026 — après fusion TASK-044
+# Relais — 10/12/2026 — réconciliation documentaire IKA SÔ
 
-- TASK-044 : corrections code fusionnées dans `main` par PR #228 à 15:13:21 UTC.
-- Commit de fusion : `b6282301107b4c21e94d330ee6dc944ff4465aa6`.
-- CI post-fusion push #48577540174 : succès ; `npm ci`, `npm run stamp-sw:check`, `npm test` réussis ; 1 095 tests, 0 échec, 0 ignoré.
-- Code livré : dialogue mobile ARIA, focus initial, confinement Tab/Shift+Tab, Échap, retour focus, inert/aria-hidden et scroll restaurés ; safe-area, cibles tactiles 44 px, ajustements en-tête étroit, empreinte Service Worker.
-- Recette post-fusion : TinyFish run `5dde787a-5b03-4d7b-8e94-7ec7f7456eef`. Largeur navigateur ~982 px (et contrôle desktop à 1280 px), sans débordement horizontal ni chevauchement détecté. Viewports 360×800, 390×844 et 768×1024 non applicables avec l'outil.
-- Vue desktop : liens de navigation horizontaux ; pas de hamburger ni bottom-nav visibles à cette largeur. Ne pas interpréter cela comme un test mobile.
-- Clavier : Tab et un indicateur de focus ont été observés ; Shift+Tab et retour focus non testés. Échap n'a pas d'effet visible sans dialogue mobile ouvert.
-- Aucune connexion, soumission, donnée ou action métier. Aucun changement Render/Neon et aucun déploiement vérifié/revendiqué.
-- Statut : implémentation et CI vérifiées ; certification multi-viewport/accessibilité réelle reste ouverte.
-- Action suivante : recette manuelle sur un téléphone ou navigateur permettant d'émuler les trois viewports et tester le menu au clavier ; consigner les résultats avant de marquer TASK-044 terminée.
+- Mission : aligner les suivis existants sur l'état réel de `main`, sans doublons ni changement applicatif.
+- Base à intégrer : `main` au commit `1be86871c10f55ae66ff6fe24f6451d1644c5ed4`.
+- Branche : `docs/reconcile-project-followups-2026-12-10`.
+- PR documentaire : [#232](https://github.com/bkontao-crypto/Ika-so/pull/232) — ouverte, non fusionnée.
+- Fichiers réconciliés : 14 fichiers existants ; aucun nouveau dossier ni registre parallèle.
+- Ancienne CI de la PR #232 (HEAD `de56ce6ac69c9a3c4898b9f5cff9564fb89bc64a`, run #4934) : `stamp-sw:check` échoue, `npm test` ignoré.
+- Correction Service Worker intégrée à `main` par la PR #235 ; CI push #4949 sur `1be86871c10f55ae66ff6fe24f6451d1644c5ed4` : succès, 1 095 tests réussis, 0 échec, 0 ignoré.
+- La branche #232 doit être synchronisée avec `main` sans écraser son historique. La nouvelle CI de la PR reste à contrôler ; aucune autorisation de fusion n'est présumée.
+- État TASK-044 : code et CI intégrés ; recette réelle 360/390/768 px et certains contrôles clavier/lecteur d'écran non certifiés.
+- Tests visuels/mobile reportés à la demande du propriétaire.
+- Prochaine priorité après la PR documentaire : reprendre TASK-025 (matrice HTTP staff, tests positifs/négatifs par rôle, accès aux pièces privées, sanctions, paiements et exports) dans le périmètre autorisé ; aucun changement de production.
