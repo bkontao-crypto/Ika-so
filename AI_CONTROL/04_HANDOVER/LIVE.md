@@ -9,5 +9,5 @@
 - Recette publique : accueil accessible sur desktop par défaut (~1280–1440 px) ; pas de formulaire soumis ni de données modifiées.
 - Données publiques : trois annonces category=Terrain ont des titres maison/villa ; les filtres Maison/Appartement sont vides. Filtre API correct, classification incohérente ; aucune donnée modifiée.
 - Limites : 360/390/768 px non testés ; clavier/lecteur d'écran et espaces authentifiés non testés ; pas d'axe/Lighthouse, cross-browser ou performance.
-- CI Lot 7 : run push #48510779774 lancé sur le premier HEAD ; revalidation nécessaire après les commits documentaires.
+- PR Lot 7 : #226 ouverte en brouillon ; aucune fusion ni déploiement.\n- CI code/test #48511279388 réussie sur le HEAD 6bdd1521bc753cdde650a8e98b72eeb64fb19949 : 1 087/1 087, 0 échec, 0 ignoré ; npm ci et stamp-sw:check réussis.\n- HEAD documentaire final 9efd2b3919187c8561e7b9aa2aed76b77d1666d7 ; run #48511665462 en cours au dernier contrôle.
 - Aucune fusion, aucun déploiement, aucun SQL/migration/donnée/secret/dépendance/workflow/Render/Neon/production.
