@@ -1,6 +1,6 @@
 # Réconciliation du suivi — 10 décembre 2026
 
-État de référence : dépôt `bkontao-crypto/Ika-so`, branche `main`, commit `c72b37e18f7ce2fcc5f89a8e49739837e75c4357`. Cette mise à jour corrige les statuts documentaires obsolètes sans effacer les entrées historiques.
+État de référence initial de cette entrée : dépôt `bkontao-crypto/Ika-so`, branche `main`, commit `c72b37e18f7ce2fcc5f89a8e49739837e75c4357`. Mise à jour de référence au 10/12/2026 : `main` au commit `1be86871c10f55ae66ff6fe24f6451d1644c5ed4`. Cette mise à jour corrige les statuts documentaires obsolètes sans effacer les entrées historiques.
 
 ## Livraisons confirmées
 - TASK-025 : PR #147 et PR #148 fusionnées ; la correction du verrou newsletter est intégrée. La matrice HTTP exhaustive staff et les tests complets par rôle restent ouverts.
@@ -2545,3 +2545,10 @@ Branche : `feat/owner-center-unifie` (depuis `main` 9d85141). Non fusionnée. D�
 - Échec PR #223 : 3 tests historiques de navigation utilisaient encore « Gestion économique » ; le nouveau groupe du Lot 4 s'appelle « Commerce & finances ».
 - Fichiers tests adaptés : `test/journal-ecran.test.js`, `test/payouts-ecran.test.js`, `test/portefeuilles-ecran.test.js`. Les contrôles de branchement des vues et de restrictions Superadmin sont maintenus.
 - CI corrective sur HEAD `5dba183a93682de4449a6fe87ed184b4d4e6ec22` en cours au dernier contrôle ; pas de fusion ni de déploiement.
+
+
+## 10/12/2026 — mise à jour CI de la PR documentaire #232
+- Ancienne tête `de56ce6ac69c9a3c4898b9f5cff9564fb89bc64a`, run PR #4934 : échec à `npm run stamp-sw:check` ; `npm test` ignoré.
+- Correction du Service Worker intégrée à `main` par la PR #235. CI push #4949 sur `1be86871c10f55ae66ff6fe24f6451d1644c5ed4` réussie : `npm ci`, `stamp-sw:check`, `npm test` ; 1 095 tests réussis, 0 échec, 0 ignoré.
+- La CI de la nouvelle tête de #232 reste à exécuter et vérifier. Le succès de `main` ne certifie pas la PR documentaire.
+- PR #232 reste ouverte et non fusionnée ; aucun déploiement ni changement de production.
