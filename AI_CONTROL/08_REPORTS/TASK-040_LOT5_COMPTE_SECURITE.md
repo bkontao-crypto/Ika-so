@@ -4,7 +4,8 @@
 - Autorisation : « Continuez avec le lot 5 » ; niveau A.
 - Base : `main` `fc8928c070635fd213c702db865fdaadfccadbf7`.
 - Branche : `feat/task-040-lot5-compte-securite-2026-12-10`.
-- Statut : modifications et tests ajoutés ; CI et recette visuelle à confirmer.
+- PR : https://github.com/bkontao-crypto/Ika-so/pull/224.
+- Statut : PR #224 ouverte en brouillon ; CI push #48443214102 en cours ; recette visuelle à confirmer.
 
 ## Réalisations
 
@@ -28,7 +29,7 @@
 - Existence de la route serveur `GET /guides` : confirmée.
 - Références `#/profil-legacy` : recherche GitHub effectuée ; références trouvées dans le module historique non monté et dans les documents d'audit/historique.
 - Tests ciblés : ajoutés, non exécutés localement.
-- CI : en attente de la PR.
+- CI : push #48443214102 en cours ; résultat non présumé.
 - Recette navigateur/Android/desktop : non exécutée.
 - Production / Render / Neon : non consultés et non modifiés.
 
