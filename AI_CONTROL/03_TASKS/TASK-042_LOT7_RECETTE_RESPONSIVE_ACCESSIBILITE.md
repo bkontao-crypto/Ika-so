@@ -4,9 +4,9 @@
 - Référence : TASK-035, §8 à §10 ; dépendances Lots 1 à 6.
 - Autorisation exacte du propriétaire : « Continuez le lot 7 » ; niveau A.
 - Branche dédiée : `feat/task-042-lot7-responsive-accessibility-regression-2026-12-10`.
-- PR : à ouvrir en brouillon après contrôle du HEAD.
+- PR : #226 ouverte en brouillon ; aucune fusion autorisée.
 - Base : `main` après fusion du Lot 6 / PR #225.
-- Statut : EN COURS — contrôles CI du code ajoutés ; recette navigateur publique partielle ; aucune fusion ni aucun déploiement.
+- Statut : PARTIELLEMENT TERMINÉ — CI applicative/test réussie (1 087/1 087) ; recette navigateur publique partielle ; CI du HEAD documentaire final en cours ; aucune fusion ni aucun déploiement.
 
 ## 1. Objectif
 
@@ -53,7 +53,7 @@ Exécuter le Lot 7 de TASK-035 : vérifier la cohérence responsive, l'accessibi
 - [x] Correctif du lien d'évitement Owner.
 - [x] Correctif de navigation mobile Owner : état accessible, Échap et focus clavier.
 - [x] Tests automatisés Lot 7 ajoutés.
-- [ ] CI complète réussie sur le HEAD final de la PR.
+- [x] CI complète réussie sur le HEAD applicatif/test 6bdd1521bc753cdde650a8e98b72eeb64fb19949 : 1 087/1 087, 0 échec, 0 ignoré ; npm ci et stamp-sw:check réussis.\n- [ ] CI terminée sur le HEAD documentaire final 9efd2b3919187c8561e7b9aa2aed76b77d1666d7 (run #48511665462 encore en cours au dernier contrôle).
 - [ ] Revue finale du diff et des tests.
 - [ ] Recette réelle aux largeurs 360 px, 390 px et 768 px.
 - [ ] Recette clavier et lecteur d'écran sur les espaces authentifiés, avec compte de test autorisé.
