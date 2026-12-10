@@ -4,9 +4,9 @@
 - Référence : TASK-035, §8 à §10 ; dépendances Lots 1 à 6.
 - Autorisation exacte du propriétaire : « Continuez le lot 7 » ; niveau A.
 - Branche dédiée : `feat/task-042-lot7-responsive-accessibility-regression-2026-12-10`.
-- PR : #226 ouverte en brouillon ; aucune fusion autorisée.
+- PR : #226 fusionnée par le propriétaire le 10/12/2026 à 10:32:21 UTC ; commit de fusion `3d52acc29b7cec0019aadfc87f4b5242a6697f68`.
 - Base : `main` après fusion du Lot 6 / PR #225.
-- Statut : PARTIELLEMENT TERMINÉ — CI applicative/test réussie (1 087/1 087) ; recette navigateur publique partielle ; CI du HEAD documentaire final en cours ; aucune fusion ni aucun déploiement.
+- Statut : FUSIONNÉE — CI post-fusion réussie (1 087/1 087) ; recette desktop publique réussie à ~1366 px ; recette mobile/tablette et espaces authentifiés restent à faire ; aucun déploiement revendiqué.
 
 ## 1. Objectif
 
@@ -24,8 +24,8 @@ Exécuter le Lot 7 de TASK-035 : vérifier la cohérence responsive, l'accessibi
 
 - URL publique contrôlée : `https://ika-so-e1s2.onrender.com`.
 - Page d'accueil rendue et accessible sans authentification ; sections principales, recherche, catégories, annonces, quartiers, annonceurs, guides, confiance, contact et pied de page visibles.
-- Dimensions réellement observées : fenêtre desktop par défaut estimée à 1280–1440 px.
-- 360 px, 390 px et 768 px : NON TESTÉS, l'outil de navigateur utilisé n'exposait pas de contrôle de redimensionnement.
+- Dimensions réellement observées : fenêtre desktop estimée à 1366 px après fusion.
+- 360 px, 390 px et 768 px : NON TESTÉS réellement ; le navigateur utilisé n'expose pas de contrôle de redimensionnement ou d'émulation.
 - Navigation clavier complète, audit axe/Lighthouse, cross-browser et performance : non exécutés.
 - Les remarques initiales sur les libellés du thème et du profil ne sont pas confirmées par le code : les commandes possèdent déjà leurs `aria-label`.
 - Les annonces répétées entre sections de la page d'accueil sont consignées comme observation éditoriale ; aucune règle de sélection des annonces n'est modifiée dans ce lot.
@@ -44,7 +44,7 @@ Exécuter le Lot 7 de TASK-035 : vérifier la cohérence responsive, l'accessibi
 - Aucun changement de règle métier, permission serveur, endpoint ou source de données.
 - Aucun compte connecté ni action de publication, paiement ou administration durant la recette navigateur.
 - Aucun accès ou changement Render, Neon, fournisseur externe ou production.
-- Aucune fusion, aucun déploiement, aucun rollback.
+- PR #226 fusionnée par le propriétaire ; aucun déploiement ni rollback effectué.
 
 ## 6. Critères d'acceptation
 
@@ -54,7 +54,7 @@ Exécuter le Lot 7 de TASK-035 : vérifier la cohérence responsive, l'accessibi
 - [x] Correctif de navigation mobile Owner : état accessible, Échap et focus clavier.
 - [x] Tests automatisés Lot 7 ajoutés.
 - [x] CI complète réussie sur le HEAD applicatif/test 6bdd1521bc753cdde650a8e98b72eeb64fb19949 : 1 087/1 087, 0 échec, 0 ignoré ; npm ci et stamp-sw:check réussis.\n- [ ] CI terminée sur le HEAD documentaire final 9efd2b3919187c8561e7b9aa2aed76b77d1666d7 (run #48511665462 encore en cours au dernier contrôle).
-- [ ] Revue finale du diff et des tests.
+- [x] Revue du diff et des tests avant fusion ; aucune revue GitHub externe n'était attachée.
 - [ ] Recette réelle aux largeurs 360 px, 390 px et 768 px.
 - [ ] Recette clavier et lecteur d'écran sur les espaces authentifiés, avec compte de test autorisé.
 - [ ] Validation propriétaire du rendu final.
@@ -62,3 +62,11 @@ Exécuter le Lot 7 de TASK-035 : vérifier la cohérence responsive, l'accessibi
 ## 7. Suite et limites
 
 Le Lot 7 ne peut être déclaré intégralement validé tant que les dimensions mobiles réelles et les espaces authentifiés ne sont pas testés. Les tests statiques et la CI ne remplacent pas une recette visuelle sur appareils. Aucune réussite de production n'est revendiquée.
+
+
+## 8. Vérification post-fusion (10/12/2026)
+
+- PR #226 fermée et fusionnée dans main par le propriétaire à 10:32:21 UTC ; commit de fusion `3d52acc29b7cec0019aadfc87f4b5242a6697f68`.
+- CI push post-fusion #48526048539 terminée avec succès : 1 087 tests, 1 087 réussis, 0 échec, 0 ignoré ; `npm ci`, `npm run stamp-sw:check` et `npm test` réussis.
+- Recette visuelle post-fusion du site public : viewport desktop estimé à 1366 px, aucune anomalie de débordement horizontal observée. Le navigateur ne permet pas l'émulation 360/390/768 px ; aucune validation mobile réelle n'est revendiquée.
+- Les constats de classification des annonces restent ouverts et non modifiés. La poursuite est suivie dans TASK-043.
