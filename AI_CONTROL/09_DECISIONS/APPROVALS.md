@@ -507,3 +507,14 @@ Branche cible : `main`
 - Exclusions : aucune fusion ; aucun déploiement ; aucune modification Render/Neon/production ; aucun SQL/migration/donnée/secret/dépendance/workflow ; aucune modification des règles métier ou permissions.
 - Branche : feat/task-042-lot7-responsive-accessibility-regression-2026-12-10.
 - Expiration : à la fusion ou à la fermeture de la PR TASK-042.
+
+
+### TASK-043 — Poursuite du Lot 7 après fusion de TASK-042
+- Date : 2026-12-10.
+- Formulation exacte du propriétaire : « Continuez lot 7 fusionnée ».
+- Contexte : PR #226 / TASK-042 fusionnée par le propriétaire à 10:32:21 UTC ; commit de fusion 3d52acc29b7cec0019aadfc87f4b5242a6697f68 ; CI post-fusion #48526048539 réussie (1 087/1 087).
+- Niveau : A — branche dédiée, tests statiques de non-régression responsive et documentation.
+- Opérations autorisées : ajouter des tests automatisés statiques sur les règles responsive publiques ; actualiser fiches, rapports, backlog et relais ; ouvrir une PR et contrôler la CI.
+- Exclusions : aucun changement de code applicatif/CSS, aucune donnée, aucun SQL/migration, secret, dépendance, workflow, permission métier, endpoint, Render, Neon, production, déploiement ou rollback. Les corrections des enregistrements d'annonces nécessitent une tâche et une autorisation séparées.
+- Branche : feat/task-043-lot7-postmerge-responsive-tests-2026-12-10.
+- Expiration : à la fusion ou fermeture de la PR TASK-043.
