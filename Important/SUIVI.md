@@ -2496,5 +2496,6 @@ Branche : `feat/owner-center-unifie` (depuis `main` 9d85141). Non fusionnée. D�
 - Navigation Owner Center : regroupement des deux groupes économiques en « Commerce & finances » ; file des demandes déplacée vers « Demandes & modération » ; Trust et Badge Étoile déplacés vers « Confiance & vérifications » ; anciennes préférences locales migrées.
 - Catalogue : affichage de `legacyOfferCode` et compteurs de correspondance avec `ika_offers`. Le référentiel central `ika_commercial_products`, les prix et l'historique des commandes sont préservés.
 - Fichiers : `public/js/owner/main.js`, `public/js/owner/v-economy.js`, nouveau test `test/owner-commerce-navigation.test.js`.
-- CI et recette visuelle : à contrôler ; aucune production consultée ou modifiée.
-- Lot 3 PR #222 reste indépendante et non fusionnée.
+- PR #223 ouverte en brouillon, non fusionnée : https://github.com/bkontao-crypto/Ika-so/pull/223.
+- CI push #48438919301 en cours et CI PR #48438993225 en attente au premier contrôle ; recette visuelle à faire.
+- Lot 3 PR #222 reste indépendante et non fusionnée ; aucune production consultée ou modifiée.
