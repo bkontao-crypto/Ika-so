@@ -483,3 +483,16 @@ Branche cible : `main`
 - Branche : `feat/task-040-lot5-compte-securite-2026-12-10`.
 - Base : `main` au commit `fc8928c070635fd213c702db865fdaadfccadbf7` (PR #223 fusionnée).
 - Expiration : à la livraison/fermeture de la PR TASK-040 ; fusion et production nécessitent une autorisation distincte.
+
+
+### TASK-041 — Lot 6 TASK-035 : journaux et données partagées
+- Date : 10/12/2026.
+- Formulation exacte du propriétaire : « Continuez le lot 6 ».
+- Référence : TASK-035, §4.1 (Pilotage et journaux), §5.1 (lectures répétées), §6 (autorisations), §7 (contrats UI/API), §9 (Lot 6) et §10 (tests d'acceptation). Le Lot 5 TASK-040 a été fusionné par le propriétaire via PR #224 le 10/12/2026 à 08:29:49 UTC.
+- Niveau : A — développement réversible, sans migration, dépendance nouvelle ni changement de données.
+- Opérations autorisées : branche dédiée ; unifier l'entrée de navigation Activité/Audit tout en conservant les alias ; préserver le journal des connexions distinct de l'audit ; mutualiser les lectures concurrentes de métadonnées de disponibilité ; borner le cache du catalogue de sources ; ajouter les en-têtes privés/no-store aux lectures de journaux ; tests ciblés ; mise à jour du suivi ; ouvrir une PR brouillon et lire la CI.
+- Invariants : permissions et services métier serveur conservés ; aucun cache partagé des événements, traces de comptes, données personnelles ou pièces privées ; les lectures sensibles restent soumises à autorisation à chaque requête ; journal de connexions distinct du journal d'audit.
+- Exclusions explicites : aucun SQL, migration, schéma, donnée, secret, dépendance, workflow, Dockerfile, Render, Neon, fournisseur réel, production, fusion, déploiement ou rollback.
+- Branche : `feat/task-041-lot6-journaux-donnees-partagees-2026-12-10`.
+- Expiration : à la livraison ou fermeture de la PR TASK-041 ; fusion et opérations de production nécessitent une autorisation distincte.
+- État initial : changements de code et tests préparés ; CI à contrôler ; recette visuelle non exécutée.

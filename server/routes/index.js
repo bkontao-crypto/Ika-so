@@ -1318,8 +1318,8 @@ router.get("/staff/owner/places", async (req, res) => { res.setHeader("Cache-Con
     if (value?.whatsappDecisionEnabled === true && !whatsappState().ready) throw new AppError(409, "WhatsApp ne peut pas être activé : jeton, identifiant du numéro et modèle de message ne sont pas tous installés sur le serveur.");
     res.json(await services.ruleExceptions.saveOfficial(requireUser(req), value));
   });
-  router.get("/staff/owner/activity/catalog", async (req, res) => res.json(await ownerCenter.catalog(await requireOwnerModule(req, "activity"))));
-  router.get("/staff/owner/activity/summary", async (req, res) => res.json(await ownerCenter.summary(await requireOwnerModule(req, "activity"), { days: Number(req.query.days) || 7 })));
+  router.get("/staff/owner/activity/catalog", async (req, res) => { res.setHeader("Cache-Control", "private, no-store"); res.json(await ownerCenter.catalog(await requireOwnerModule(req, "activity"))); });
+  router.get("/staff/owner/activity/summary", async (req, res) => { res.setHeader("Cache-Control", "private, no-store"); res.json(await ownerCenter.summary(await requireOwnerModule(req, "activity"), { days: Number(req.query.days) || 7 })); });
   router.get("/staff/owner/activity/connections", async (req, res) => { res.setHeader("Cache-Control", "no-store"); res.json(await ownerCenter.connections(await requireOwnerModule(req, "activity"), { days: Number(req.query.days) || 30 })); });
   for (const format of ["csv", "pdf"]) {
     router.get(`/staff/owner/activity/connections.${format}`, async (req, res) => {
@@ -1332,7 +1332,7 @@ router.get("/staff/owner/places", async (req, res) => { res.setHeader("Cache-Con
       res.send(file.body);
     });
   }
-  router.get("/staff/owner/activity/trace", async (req, res) => res.json(await ownerCenter.trace(await requireOwnerModule(req, "activity"), { type: clean(req.query.type, 10), id: clean(req.query.id, 80), before: clean(req.query.before, 40), limit: req.query.limit })));
+  router.get("/staff/owner/activity/trace", async (req, res) => { res.setHeader("Cache-Control", "private, no-store"); res.json(await ownerCenter.trace(await requireOwnerModule(req, "activity"), { type: clean(req.query.type, 10), id: clean(req.query.id, 80), before: clean(req.query.before, 40), limit: req.query.limit })); });
   router.get("/staff/owner/activity/export.pdf", async (req, res) => {
     const userId = await requireOwnerModule(req, "activity");
     limiter.hit(`activity-export:${userId}`, 10, 60 * 60_000);
@@ -1352,8 +1352,8 @@ router.get("/staff/owner/places", async (req, res) => { res.setHeader("Cache-Con
     res.send(csv);
   });
   router.get("/staff/owner/activity", async (req, res) => { res.setHeader("Cache-Control", "no-store"); res.json(await ownerCenter.feed(await requireOwnerModule(req, "activity"), feedQuery(req.query ?? {}))); });
-  router.get("/staff/owner/security-log", async (req, res) => res.json(await ownerCenter.securityLogStatus(requireUser(req))));
-  router.put("/staff/owner/security-log", async (req, res) => res.json(await ownerCenter.setSecurityLog(requireUser(req), req.body?.enabled === true)));
+  router.get("/staff/owner/security-log", async (req, res) => { res.setHeader("Cache-Control", "private, no-store"); res.json(await ownerCenter.securityLogStatus(requireUser(req))); });
+  router.put("/staff/owner/security-log", async (req, res) => { res.setHeader("Cache-Control", "private, no-store"); res.json(await ownerCenter.setSecurityLog(requireUser(req), req.body?.enabled === true)); });
   // Gestion économique (cahier du 28/11/2026) : Monetization Manager et catalogue. Permissions « economie.* » contrôlées dans le service.
   const economyBody = (req) => ({ enabled: req.body?.enabled, confirm: req.body?.confirm === true });
   router.get("/staff/economy/monetization", async (req, res) => { res.setHeader("Cache-Control", "no-store"); res.json(await services.monetization.overview(requireUser(req))); });
