@@ -45,6 +45,8 @@ test("le menu Owner mobile est annoncé, masqué quand fermé et utilisable au c
   assert.match(main, /side\.setAttribute\("aria-hidden", "true"\)/);
   assert.match(main, /side\.setAttribute\("role", "dialog"\)/);
   assert.match(main, /side\.setAttribute\("aria-modal", "true"\)/);
+  assert.match(main, /mainArea\.inert = true/);
+  assert.match(main, /mainArea\.inert = false/);
   assert.match(main, /event\.key === "Escape"/);
   assert.match(main, /event\.key !== "Tab"/);
   assert.match(main, /first\.focus\(\)/);
