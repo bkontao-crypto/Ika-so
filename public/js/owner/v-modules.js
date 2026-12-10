@@ -24,16 +24,16 @@ export const tracer = (ctx, type, id, label = "Retracer") => h("button", { class
 
 // ---------- Pilotage ----------
 export const listingsView = (ctx) => page(ctx, {
-  eyebrow: "PILOTAGE", title: "Annonces & modération", desc: "File de modération, signalements et annonces en ligne.",
+  eyebrow: "PILOTAGE", title: "Annonces & modération", desc: "Inventaire des annonces publiées et outils de modération.",
   load: () => api("/staff/queue"),
   build(d, reload) {
     const s = d.stats;
-    const reports = d.reports.length ? table([{ label: "Annonce", render: (r) => h("div", { class: "item" }, h("b", null, r.title ?? r.listingId), h("small", null, r.details || "Sans précision")) }, { label: "Motif", key: "reason" },
-      { label: "", render: (r) => h("div", { class: "row" }, tracer(ctx, "listing", r.listingId), h("button", { class: "btn sm", type: "button", onClick: () => act(() => api(`/staff/reports/${encodeURIComponent(r.id)}/dismiss`, { method: "POST", body: {} }), "Signalement ignoré.", reload) }, "Ignorer")) }], d.reports) : empty("Aucun signalement ouvert.", "check");
     const online = table([{ label: "Annonce", render: (r) => h("div", { class: "item" }, h("b", null, r.title), h("small", null, r.neighborhood)) }, { label: "À la une", render: (r) => (r.featured ? pill("ok", "Oui") : pill("neutral", "Non")) },
       { label: "", render: (r) => h("div", { class: "row" }, tracer(ctx, "listing", r.id), h("button", { class: "btn sm", type: "button", onClick: () => act(() => api(`/staff/listings/${encodeURIComponent(r.id)}/feature`, { method: "POST", body: { on: !r.featured } }), r.featured ? "Retirée de la une." : "Mise à la une (7 jours).", reload) }, r.featured ? "Retirer de la une" : "Mettre à la une")) }], d.online, { emptyText: "Aucune annonce en ligne." });
     return [minis(mini("Publiées", nf(s.published)), mini("En attente", nf(s.pending)), mini("Signalements ouverts", nf(s.openReports)), mini("Nouvelles · 7 jours", nf(s.newListings7d))),
-      h("div", { class: "cols2" }, panel("Signalements ouverts", null, reports), panel("En ligne (20 dernières)", null, online))];
+      h("div", { class: "cols2" },
+        panel("Signalements", "Tous les signalements sont désormais traités dans une file unique afin d'éviter les décisions en double.", h("a", { class: "btn primary sm", href: "#/complaints" }, "Ouvrir Signalements & réclamations")),
+        panel("En ligne (20 dernières)", null, online))];
   },
 });
 
@@ -200,48 +200,129 @@ async function revokeBadgeDialog(reload, preset = {}) {
   act(() => post("/staff/badges/revoke", { reason: v.reason, ...(v.kind === "user" ? { userId: v.id.trim() } : { listingId: v.id.trim() }) }), "Badge retiré.", reload);
 }
 export const trustView = (ctx) => page(ctx, {
-  eyebrow: "PILOTAGE", title: "Confiance & vérifications", desc: "Pièces justificatives à contrôler, alertes, signalements de commentaires, de personnes et d'avis, et liste noire.",
+  eyebrow: "PILOTAGE", title: "Confiance & vérifications", desc: "Pièces justificatives, alertes de confiance, badges et liste noire. Les signalements sont traités dans leur file dédiée.",
   load: () => api("/staff/trust"),
   actions: (_t, reload) => h("button", { class: "btn sm", type: "button", onClick: () => revokeBadgeDialog(reload) }, ico("shield"), "Retirer un badge"),
   build(t, reload) {
     const n = (a) => (a ?? []).length;
-    const btn = (label, onClick, cls = "btn sm") => h("button", { class: cls, type: "button", onClick }, label);
     const sec = (title, desc, rows, cols) => panel(`${title} (${n(rows)})`, desc, table(cols, rows ?? [], { emptyText: "Rien à traiter." }));
-    const hideAsk = (title, text, url, done, afterUrl) => async () => { if (await confirmDialog(title, text, "Masquer")) act(async () => { const out = await post(url); if (afterUrl) await post(afterUrl); return out; }, done, reload); };
-    const dismissAsk = (url) => async () => { if (await confirmDialog("Ignorer les signalements", "Le contenu reste visible ; les signalements sont classés sans suite.", "Ignorer")) act(() => post(url), "Signalements classés.", reload); };
-    const quote = (text) => h("small", null, String(text ?? "").slice(0, 220));
-    return [minis(mini("Pièces à contrôler", nf(n(t.proofs))), mini("Alertes ouvertes", nf(n(t.alerts))), mini("Commentaires signalés", nf(n(t.commentReports))), mini("Personnes signalées", nf(n(t.userReports))), mini("Avis signalés", nf(n(t.reviewReports)))),
+    return [minis(mini("Pièces à contrôler", nf(n(t.proofs))), mini("Alertes de confiance", nf(n(t.alerts)))),
       proofsPanel(t.proofs ?? [], reload),
       proofHistoryPanel(t.proofs ?? []),
       h("div", { class: "cols2" },
-        sec("Alertes", null, t.alerts, [{ label: "Alerte", render: (r) => h("div", { class: "item" }, h("b", null, r.kind ?? "Alerte"), h("small", null, r.detail ?? "")) }, { label: "Date", render: (r) => dateOnly(r.createdAt ?? r.created_at) },
-          { label: "", render: (r) => btn("Clore", () => act(() => post(`/staff/alerts/${enc(r.id)}/close`), "Alerte close.", reload)) }]),
+        sec("Alertes de confiance", "Événements de sécurité à examiner ; distincts des alertes programmées des membres.", t.alerts, [{ label: "Alerte", render: (r) => h("div", { class: "item" }, h("b", null, r.kind ?? "Alerte"), h("small", null, r.detail ?? "")) }, { label: "Date", render: (r) => dateOnly(r.createdAt ?? r.created_at) },
+          { label: "", render: (r) => h("button", { class: "btn sm", type: "button", onClick: () => act(() => post(`/staff/alerts/${enc(r.id)}/close`), "Alerte close.", reload) }, "Clore") }]),
         blacklistPanel(reload)),
-      sec("Commentaires signalés", "« Masquer » retire le commentaire du site ; « Ignorer » le laisse visible.", t.commentReports, [
-        { label: "Commentaire", render: (r) => h("div", { class: "item" }, h("b", null, r.authorName ?? "—"), quote(r.body)) },
-        { label: "Signalements", render: (r) => h("div", { class: "item" }, h("b", null, nf(r.reports)), h("small", null, r.lastReason ?? "")) },
-        { label: "", render: (r) => h("div", { class: "row" }, r.hidden ? pill("neutral", "Déjà masqué") : btn("Masquer", hideAsk("Masquer ce commentaire", "Il disparaît du site. L'action est journalisée.", `/staff/comments/${enc(r.commentId)}/hide`, "Commentaire masqué.", `/staff/comments/${enc(r.commentId)}/dismiss-reports`)), btn("Ignorer", dismissAsk(`/staff/comments/${enc(r.commentId)}/dismiss-reports`)), r.listingId ? tracer(ctx, "listing", r.listingId) : null) }]),
-      sec("Avis signalés", "« Masquer » retire l'avis ; « Ignorer » le laisse visible.", t.reviewReports, [
-        { label: "Avis", render: (r) => h("div", { class: "item" }, h("b", null, `${r.authorName ?? "—"} · ${r.rating ?? "?"}/5`), quote(r.body)) },
-        { label: "Signalements", render: (r) => h("div", { class: "item" }, h("b", null, nf(r.reports)), h("small", null, r.lastReason ?? "")) },
-        { label: "", render: (r) => h("div", { class: "row" }, btn("Masquer", hideAsk("Masquer cet avis", "Il disparaît de la fiche de l'annonceur et ses signalements sont classés.", `/staff/reviews/${enc(r.reviewId)}/hide`, "Avis masqué.")), btn("Ignorer", dismissAsk(`/staff/reviews/${enc(r.reviewId)}/dismiss-reports`))) }]),
-      sec("Personnes signalées", "« Ignorer » classe les signalements sans suite ; pour une sanction, ouvrez le compte.", t.userReports, [
-        { label: "Personne", render: (r) => h("div", { class: "item" }, h("b", null, r.name ?? r.userId), quote(r.lastDetails)) },
-        { label: "Signalements", render: (r) => h("div", { class: "item" }, h("b", null, nf(r.reports)), h("small", null, r.lastReason ?? "")) },
-        { label: "", render: (r) => h("div", { class: "row" }, btn("Ouvrir le compte", () => ctx.go(`#/users/${enc(r.userId)}`), "btn primary sm"), btn("Ignorer", dismissAsk(`/staff/user-reports/${enc(r.userId)}/dismiss`))) }])];
+      panel("Signalements & réclamations", "Les signalements d'annonces, de personnes, de commentaires et d'avis sont centralisés.", h("a", { class: "btn primary sm", href: "#/complaints" }, "Ouvrir la file de traitement"))];
   },
 });
 
 export const complaintsView = (ctx) => page(ctx, {
-  eyebrow: "PILOTAGE", title: "Signalements & réclamations", desc: "Statuts : ouverte → en cours → résolue → close. Prioritaire = ouverte depuis plus de 72 h.",
+  eyebrow: "PILOTAGE", title: "Signalements & réclamations",
+  desc: "File unique des signalements d'annonces, de personnes, de commentaires et d'avis, avec suivi des réclamations.",
   load: () => api("/staff/owner/complaints"),
   build(c, reload) {
+    const listingReports = c.listingReports ?? [];
+    const userReports = c.userReports ?? [];
+    const commentReports = c.commentReports ?? [];
+    const reviewReports = c.reviewReports ?? [];
     const old = (r) => Date.now() - new Date(r.created_at).getTime() > 72 * 3_600_000;
     const open = (id) => openComplaint(ctx, id, reload);
-    return [minis(mini("Annonces signalées", nf(c.listingReports.length)), mini("Prioritaires (> 72 h)", nf(c.listingReports.filter(old).length)), mini("Personnes signalées", nf(c.userReports.length))),
-      panel("Réclamations sur annonces", "Cliquez « Traiter » pour affecter, commenter, résoudre ou clore", table([{ label: "Dossier", render: (r) => h("div", { class: "item" }, h("b", null, r.title ?? r.listing_id), h("small", null, `#${r.id.slice(0, 10)}`)) }, { label: "Motif", key: "reason" }, { label: "Statut", render: (r) => statusPill(r.status) },
-        { label: "Âge", render: (r) => (old(r) ? pill("red", ago(r.created_at)) : ago(r.created_at)) }, { label: "", render: (r) => h("div", { class: "row" }, h("button", { class: "btn primary sm", type: "button", onClick: () => open(r.id) }, "Traiter"), tracer(ctx, "listing", r.listing_id)) }], c.listingReports, { emptyText: "Aucune réclamation ouverte." })),
-      panel("Signalements de personnes", "Traitement dans le centre de contrôle classique (extraits de conversation)", table([{ label: "Signalé", render: (r) => tracer(ctx, "user", r.reported_id, "Retracer le compte") }, { label: "Motif", key: "reason" }, { label: "Date", render: (r) => ago(r.created_at) }], c.userReports, { emptyText: "Aucun signalement de personne." }))];
+    const hideAsk = (title, text, url, done, afterUrl) => async () => {
+      if (await confirmDialog(title, text, "Masquer")) act(async () => { const out = await post(url); if (afterUrl) await post(afterUrl); return out; }, done, reload);
+    };
+    const dismissAsk = (url, title = "Ignorer les signalements") => async () => {
+      if (await confirmDialog(title, "Le contenu reste visible ; seuls les signalements sont classés sans suite.", "Classer sans suite")) act(() => post(url), "Signalements classés sans suite.", reload);
+    };
+
+    const categories = [
+      { id: "ALL", label: "Tout", count: listingReports.length + userReports.length + commentReports.length + reviewReports.length },
+      { id: "LISTINGS", label: "Annonces", count: listingReports.length },
+      { id: "PEOPLE", label: "Personnes", count: userReports.length },
+      { id: "COMMENTS", label: "Commentaires", count: commentReports.length },
+      { id: "REVIEWS", label: "Avis", count: reviewReports.length },
+    ];
+    let selected = "ALL";
+    let status = "ALL";
+    const panels = h("div", { class: "stack" });
+    const statusSelect = h("select", { class: "input", "aria-label": "Filtrer les dossiers d'annonces par statut" },
+      h("option", { value: "ALL" }, "Tous les statuts"),
+      h("option", { value: "OPEN" }, "Ouverts"),
+      h("option", { value: "IN_PROGRESS" }, "En cours"));
+    statusSelect.addEventListener("change", () => { status = statusSelect.value; render(); });
+    const filterButtons = categories.map((item) => {
+      const button = h("button", { class: "btn sm", type: "button", "aria-pressed": "false" }, `${item.label} · ${item.count}`);
+      button.addEventListener("click", () => { selected = item.id; render(); });
+      return button;
+    });
+
+    function render() {
+      const sections = [];
+      if (selected === "ALL" || selected === "LISTINGS") {
+        const rows = listingReports.filter((r) => status === "ALL" || r.status === status);
+        sections.push(panel("Annonces & réclamations", "Ouvrez un dossier pour l'affecter, ajouter une note interne ou visible, le résoudre ou le clore.",
+          table([
+            { label: "Dossier", render: (r) => h("div", { class: "item" }, h("b", null, r.title ?? r.listing_id ?? "Annonce"), h("small", null, `#${String(r.id).slice(0, 10)}`)) },
+            { label: "Motif", key: "reason" },
+            { label: "Statut", render: (r) => statusPill(r.status) },
+            { label: "Âge", render: (r) => old(r) ? pill("red", ago(r.created_at)) : ago(r.created_at) },
+            { label: "", render: (r) => h("div", { class: "row" },
+              h("button", { class: "btn primary sm", type: "button", onClick: () => open(r.id) }, "Traiter"),
+              h("button", { class: "btn sm", type: "button", onClick: dismissAsk(`/staff/reports/${enc(r.id)}/dismiss`, "Classer cette réclamation sans suite") }, "Classer sans suite"),
+              r.listing_id ? tracer(ctx, "listing", r.listing_id) : null) },
+          ], rows, { emptyText: "Aucun dossier d'annonce pour ce filtre." })));
+      }
+      if (selected === "ALL" || selected === "PEOPLE") {
+        sections.push(panel("Personnes signalées", "Examinez le compte et classez tous ses signalements ouverts sans supprimer son compte.",
+          table([
+            { label: "Personne", render: (r) => h("div", { class: "item" }, h("b", null, r.name ?? r.userId), h("small", null, r.userId)) },
+            { label: "Signalements", render: (r) => h("div", { class: "item" }, h("b", null, nf(r.reports)), h("small", null, r.lastReason ?? "")) },
+            { label: "Détails", render: (r) => h("small", null, String(r.lastDetails ?? "").slice(0, 180)) },
+            { label: "", render: (r) => h("div", { class: "row" },
+              h("button", { class: "btn primary sm", type: "button", onClick: () => ctx.go(`#/users/${enc(r.userId)}`) }, "Ouvrir le compte"),
+              h("button", { class: "btn sm", type: "button", onClick: dismissAsk(`/staff/user-reports/${enc(r.userId)}/dismiss`) }, "Ignorer")) },
+          ], userReports, { emptyText: "Aucun signalement de personne." })));
+      }
+      if (selected === "ALL" || selected === "COMMENTS") {
+        sections.push(panel("Commentaires signalés", "Masquer retire le commentaire du site ; ignorer laisse le contenu visible.",
+          table([
+            { label: "Commentaire", render: (r) => h("div", { class: "item" }, h("b", null, r.authorName ?? "—"), h("small", null, String(r.body ?? "").slice(0, 220))) },
+            { label: "Signalements", render: (r) => h("div", { class: "item" }, h("b", null, nf(r.reports)), h("small", null, r.lastReason ?? "")) },
+            { label: "État", render: (r) => r.hidden ? pill("neutral", "Déjà masqué") : pill("warn", "Visible") },
+            { label: "", render: (r) => h("div", { class: "row" },
+              r.hidden ? null : h("button", { class: "btn sm", type: "button", onClick: hideAsk("Masquer ce commentaire", "Le commentaire disparaîtra du site et l'action sera journalisée.", `/staff/comments/${enc(r.commentId)}/hide`, "Commentaire masqué.", `/staff/comments/${enc(r.commentId)}/dismiss-reports`) }, "Masquer"),
+              h("button", { class: "btn sm", type: "button", onClick: dismissAsk(`/staff/comments/${enc(r.commentId)}/dismiss-reports`) }, "Ignorer"),
+              r.listingId ? tracer(ctx, "listing", r.listingId) : null) },
+          ], commentReports, { emptyText: "Aucun commentaire signalé." })));
+      }
+      if (selected === "ALL" || selected === "REVIEWS") {
+        sections.push(panel("Avis signalés", "Masquer retire l'avis de la fiche publique ; ignorer classe les signalements sans suite.",
+          table([
+            { label: "Avis", render: (r) => h("div", { class: "item" }, h("b", null, `${r.authorName ?? "—"} · ${r.rating ?? "?"}/5`), h("small", null, String(r.body ?? "").slice(0, 220))) },
+            { label: "Signalements", render: (r) => h("div", { class: "item" }, h("b", null, nf(r.reports)), h("small", null, r.lastReason ?? "")) },
+            { label: "", render: (r) => h("div", { class: "row" },
+              h("button", { class: "btn sm", type: "button", onClick: hideAsk("Masquer cet avis", "L'avis disparaîtra de la fiche publique et les signalements seront classés.", `/staff/reviews/${enc(r.reviewId)}/hide`, "Avis masqué.") }, "Masquer"),
+              h("button", { class: "btn sm", type: "button", onClick: dismissAsk(`/staff/reviews/${enc(r.reviewId)}/dismiss-reports`) }, "Ignorer")) },
+          ], reviewReports, { emptyText: "Aucun avis signalé." })));
+      }
+      panels.replaceChildren(...sections);
+      filterButtons.forEach((button, index) => {
+        const active = categories[index].id === selected;
+        button.className = active ? "btn primary sm" : "btn sm";
+        button.setAttribute("aria-pressed", String(active));
+      });
+    }
+    render();
+    return [minis(
+      mini("Dossiers annonces", nf(listingReports.length)),
+      mini("Prioritaires (> 72 h)", nf(listingReports.filter(old).length)),
+      mini("Personnes", nf(userReports.length)),
+      mini("Commentaires", nf(commentReports.length)),
+      mini("Avis", nf(reviewReports.length)),
+    ), h("div", { class: "stack" },
+      h("div", { class: "row", style: "flex-wrap:wrap;align-items:center" }, ...filterButtons,
+        h("label", { class: "row small", style: "gap:6px;align-items:center" }, "Statut des annonces", statusSelect)),
+      panels)];
   },
 });
 async function openComplaint(ctx, id, reload) {
@@ -250,7 +331,7 @@ async function openComplaint(ctx, id, reload) {
     const refresh = () => { closeDrawer(); reload(); };
     openDrawer(`Dossier #${id.slice(0, 10)}`, h("div", { class: "row" }, statusPill(r.status), pill("neutral", r.reason)), h("p", { class: "note" }, r.details || "Sans précision."), r.title ? h("p", { class: "small" }, `Annonce : ${r.title}`) : null,
       h("dl", { class: "kv" }, h("dt", null, "Déposé"), h("dd", null, dateTime(r.created_at)), h("dt", null, "Affecté à"), h("dd", null, r.assigned_to ?? "Personne"), h("dt", null, "Résolution"), h("dd", null, r.resolution ?? "—")),
-      h("h3", { class: "tiny muted" }, "HISTORIQUE"), ...(r.comments.length ? r.comments.map((c) => h("div", { class: "note" }, h("b", null, c.visible_to_complainant ? "Visible du plaignant" : "Note interne"), h("p", null, c.content), h("small", null, dateTime(c.created_at)))) : [h("p", { class: "muted small" }, "Aucun commentaire.")]),
+      h("h3", { class: "tiny muted" }, "HISTORIQUE"), ...((r.comments ?? []).length ? r.comments.map((c) => h("div", { class: "note" }, h("b", null, c.visible_to_complainant ? "Visible du plaignant" : "Note interne"), h("p", null, c.content), h("small", null, dateTime(c.created_at)))) : [h("p", { class: "muted small" }, "Aucun commentaire.")]),
       h("div", { class: "row" }, h("button", { class: "btn sm", type: "button", onClick: () => act(() => api(`/staff/owner/complaints/${encodeURIComponent(id)}/assign`, { method: "POST", body: { assigneeId: ctx.userId } }), "Dossier affecté à vous.", refresh) }, "M'affecter"),
         h("button", { class: "btn sm", type: "button", onClick: async () => { const v = await formDialog("Commentaire", [{ name: "content", label: "Message", type: "textarea", required: true, max: 500 }, { name: "visible", label: "Visible du plaignant ?", type: "select", options: [{ value: "no", label: "Non (note interne)" }, { value: "yes", label: "Oui" }] }]); if (v) act(() => api(`/staff/owner/complaints/${encodeURIComponent(id)}/comment`, { method: "POST", body: { content: v.content, visible: v.visible === "yes" } }), "Commentaire ajouté.", refresh); } }, "Commenter"),
         h("button", { class: "btn primary sm", type: "button", onClick: async () => { const v = await formDialog("Résoudre", [{ name: "resolution", label: "Résolution", type: "textarea", required: true, max: 500 }]); if (v) act(() => api(`/staff/owner/complaints/${encodeURIComponent(id)}/resolve`, { method: "POST", body: v }), "Dossier résolu.", refresh); } }, "Résoudre"),

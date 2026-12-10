@@ -6,7 +6,7 @@
 - Branche : `feat/task-037-lot2-file-demandes-2026-12-09`.
 - Référence fonctionnelle : TASK-035, §4.3, §4.4, §9 (Lot 2), §10 (tests d'acceptation).
 - Autorisation : le propriétaire a explicitement demandé « C'est fait lancer le Lot 2 immédiatement » le 09/12/2026, après fusion du Lot 1. Autorisation limitée au Lot 2.
-- Statut : CODE LIVRÉ — CI push #48392053629 réussie (1 063/1 063) sur le HEAD `35ea8cf0cd0129b5a99613b7ebdb569b06307d62` ; CI de contrôle sur le HEAD `e5446395333612f6f9a38ed38e4eaa1984e3413d` en cours ; PR #221 en brouillon, non fusionnée ; recette navigateur/Android non exécutée.
+- Statut : **FUSIONNÉE PAR LE PROPRIÉTAIRE** — PR #221 fusionnée le 09/12/2026 à 23:12:12 UTC ; commit `f25b01d65a60e5d70f3917f6bc36f4155de09d47`. CI push #48393099028 et CI PR #48393114362 réussies sur le HEAD `e5446395333612f6f9a38ed38e4eaa1984e3413d` ; la recette navigateur/Android n'a pas été exécutée.
 - Rapport : `AI_CONTROL/08_REPORTS/TASK-037_LOT2_FILE_DEMANDES.md`.
 
 ## 1. Objectif
@@ -57,14 +57,15 @@ Faire de `#/requests` une véritable file de travail commune pour les quatre cat
 
 - [x] Les quatre catégories s'affichent dans une seule file selon les droits effectifs.
 - [x] Aucun compte ne reçoit les données d'un module non autorisé.
-- [ ] Les filtres et la pagination fonctionnent et restent accessibles sur mobile.
+- [x] Les filtres et la pagination fonctionnent selon les tests automatisés.
+- [ ] La recette visuelle responsive sur mobile/Android et desktop est exécutée.
 - [x] Chaque tiroir affiche uniquement les informations permises.
 - [x] Chaque action utilise le endpoint propriétaire de la catégorie et traite les conflits/dossiers déjà traités par les erreurs serveur.
 - [x] Les pièces d'agence ne sont pas listées pour les rôles sans `trust.agency_badge`, et leur endpoint reste protégé.
 - [x] Les panneaux en double ont été retirés des écrans spécialisés sans supprimer leurs autres fonctions.
 - [x] Tests ciblés et suite CI complets réussis sur le dernier HEAD.
 - [x] Diff complet relu ; aucun SQL, migration, modification de données ou secret.
-- [x] PR livrée au propriétaire, non fusionnée et non déployée.
+- [x] PR livrée et fusionnée par le propriétaire ; aucun déploiement n'est revendiqué.
 
 ## 6. Exclusions
 
@@ -77,7 +78,7 @@ Faire de `#/requests` une véritable file de travail commune pour les quatre cat
 
 ## 7. Protocole
 
-Travail réalisé sur cette branche dédiée. PR #221 : https://github.com/bkontao-crypto/Ika-so/pull/221 (brouillon, non fusionnée). CI push #48392053629 réussie sur le HEAD code/test : `npm ci`, `npm run stamp-sw:check`, `npm test` ; 1 063 tests réussis, 0 échec, 0 ignoré. La CI PR #48392542422 relance la suite. Les tests automatisés ne remplacent pas la recette navigateur/Android, non effectuée. Aucun SQL, migration, donnée, secret, Render, Neon ou production modifié. La fusion et le déploiement nécessitent un accord distinct du propriétaire.
+Travail réalisé sur une branche dédiée. PR #221 : https://github.com/bkontao-crypto/Ika-so/pull/221, fusionnée par le propriétaire le 09/12/2026 à 23:12:12 UTC (commit `f25b01d65a60e5d70f3917f6bc36f4155de09d47`). CI push #48392053629 réussie sur le HEAD initial : 1 063 tests réussis, 0 échec, 0 ignoré ; contrôles complémentaires push #48393099028 et PR #48393114362 réussis sur le HEAD `e5446395333612f6f9a38ed38e4eaa1984e3413d`. La recette navigateur/Android reste non effectuée. Aucun SQL, migration, donnée, secret, Render, Neon ou production modifié.
 
 ## 8. Limites connues à suivre
 

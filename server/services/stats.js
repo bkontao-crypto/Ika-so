@@ -1240,19 +1240,15 @@ export function createStats({ db, accounts, analytics = null, clock = () => new 
     },
     /** Vue des réclamations / signalements. */
     async complaintsOverview(userId) {
-      await accounts.requirePermission(userId, "analytics.read");
+      // La file relève de la permission métier moderation.review ; la route ajoute aussi le module Owner « complaints ».
+      await accounts.requirePermission(userId, "moderation.review");
       const reports = await db.query(
         `select r.id, r.listing_id, r.reason, r.status, r.created_at, l.title
          from ika_reports r left join ika_listings l on l.id = r.listing_id
          where r.status in ('OPEN', 'IN_PROGRESS') order by r.created_at desc limit 50`
       );
-      const userReports = await db.query(
-        `select id, reporter_id, reported_id, reason, status, created_at
-         from ika_user_reports where status = 'OPEN' order by created_at desc limit 50`
-      );
       return {
         listingReports: reports.map(r => ({ ...r, created_at: r.created_at?.toISOString?.() })),
-        userReports: userReports.map(r => ({ ...r, created_at: r.created_at?.toISOString?.() })),
       };
     },
 

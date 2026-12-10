@@ -130,7 +130,11 @@ function harness({ roles, delegations = {}, permissions = {} }) {
       async thread() { return { messages: [] }; }, async visits() { return []; }, async listSearches() { return []; },
       async getAlertPrefs() { return { mode: "INSTANT" }; },
     },
-    reviews: { async reportsOpen(userId) { await accounts.requirePermission(userId, "moderation.review"); reached.push("review-reports:" + userId); return []; } },
+    reviews: {
+      async reportsOpen(userId) { await accounts.requirePermission(userId, "moderation.review"); reached.push("review-reports:" + userId); return []; },
+      async hide(userId) { await accounts.requirePermission(userId, "moderation.review"); reached.push("review-hide:" + userId); return {}; },
+      async dismissReports(userId) { await accounts.requirePermission(userId, "moderation.review"); reached.push("review-reports-dismiss:" + userId); return {}; },
+    },
     advertiserProfiles: { async setImagesHidden(userId) { await accounts.requirePermission(userId, "moderation.review"); reached.push("profile-images:" + userId); return {}; } },
     advertiserApplications: {
       async listForStaff(userId) { await accounts.requirePermission(userId, "moderation.review"); reached.push("applications-list:" + userId); return []; },
@@ -175,6 +179,7 @@ function harness({ roles, delegations = {}, permissions = {} }) {
       async createCampaign(userId) { await accounts.requirePermission(userId, "contenu.gerer"); reached.push("campaign-create:" + userId); return {}; },
       async updateCampaign(userId) { await accounts.requirePermission(userId, "contenu.gerer"); reached.push("campaign-update:" + userId); return {}; },
       async setCampaignStatus(userId) { await accounts.requirePermission(userId, "contenu.gerer"); reached.push("campaign-status:" + userId); return {}; },
+      async complaintsOverview(userId) { await accounts.requirePermission(userId, "moderation.review"); reached.push("complaints-overview:" + userId); return { listingReports: [] }; },
       async getComplaint(userId) { await accounts.requirePermission(userId, "moderation.review"); reached.push("complaint-read:" + userId); return {}; },
       async assignComplaint(userId) { await accounts.requirePermission(userId, "moderation.review"); reached.push("complaint-assign:" + userId); return {}; },
       async addComplaintComment(userId) { await accounts.requirePermission(userId, "moderation.review"); reached.push("complaint-comment:" + userId); return {}; },
@@ -522,6 +527,7 @@ test("HTTP P0 : les routes de modération et de confiance exigent le bon module 
     ["GET", "/staff/proofs/history"],
     ["GET", "/staff/proofs/proof-1/file"],
     ["POST", "/staff/proofs/proof-1/decision"],
+    ["POST", "/staff/alerts/alert-1/close"],
   ];
   for (const [method, path] of trustRoutes) {
     for (const userId of ["admin", "adminModeration"]) {
@@ -533,12 +539,10 @@ test("HTTP P0 : les routes de modération et de confiance exigent le bon module 
       assert.equal(out.error?.status ?? out.status, 200, userId + " doit accéder à son périmètre de preuve");
     }
   }
+  assert.equal(h.reached.some((entry) => ["comment-reports:moderator", "user-reports:moderator", "review-reports:moderator", "comment-reports:adminTrust", "user-reports:adminTrust", "review-reports:adminTrust"].includes(entry)), false,
+    "Les signalements ne doivent plus être chargés dans l'écran Confiance.");
   const moderationRoutes = [
-    ["POST", "/staff/comments/comment-1/hide"],
-    ["POST", "/staff/alerts/alert-1/close"],
     ["POST", "/staff/profiles/profile-1/images"],
-    ["POST", "/staff/user-reports/user-1/dismiss"],
-    ["POST", "/staff/comments/comment-1/dismiss-reports"],
   ];
   for (const [method, path] of moderationRoutes) {
     for (const userId of ["admin", "adminTrust"]) {
@@ -562,6 +566,42 @@ test("HTTP P0 : les routes de modération et de confiance exigent le bon module 
   assert.equal(blacklist.error?.status ?? blacklist.status, 200);
 });
 
+
+test("HTTP : la file unifiée des signalements exige le module complaints et la permission moderation.review", async () => {
+  const h = harness({
+    roles: { user: "USER", moderator: "MODERATOR", adminNoModule: "ADMIN", adminComplaints: "ADMIN", adminModeration: "ADMIN", super: "SUPERADMIN" },
+    delegations: { moderator: ["moderation"], adminComplaints: ["complaints"], adminModeration: ["moderation"] },
+  });
+  for (const userId of ["user", "moderator", "adminNoModule", "adminModeration"]) {
+    const out = await call(h.router, "GET", "/staff/owner/complaints", userId);
+    assert.equal(out.error?.status ?? out.status, 403, userId + " ne doit pas ouvrir la file sans le module complaints");
+  }
+  const listed = await call(h.router, "GET", "/staff/owner/complaints", "adminComplaints");
+  assert.equal(listed.status, 200);
+  assert.equal(listed.headers["cache-control"], "no-store");
+  for (const expected of ["complaints-overview:adminComplaints", "user-reports:adminComplaints", "comment-reports:adminComplaints", "review-reports:adminComplaints"]) {
+    assert.ok(h.reached.includes(expected), "La file doit agréger la source " + expected);
+  }
+  const superList = await call(h.router, "GET", "/staff/owner/complaints", "super");
+  assert.equal(superList.status, 200);
+
+  const reportActions = [
+    ["POST", "/staff/reports/report-1/dismiss"],
+    ["POST", "/staff/user-reports/user-1/dismiss"],
+    ["POST", "/staff/comments/comment-1/hide"],
+    ["POST", "/staff/comments/comment-1/dismiss-reports"],
+    ["POST", "/staff/reviews/review-1/hide"],
+    ["POST", "/staff/reviews/review-1/dismiss-reports"],
+  ];
+  for (const [method, path] of reportActions) {
+    const denied = await call(h.router, method, path, "adminModeration");
+    assert.equal(denied.error?.status ?? denied.status, 403, "L'action " + path + " exige le module complaints pour un ADMIN");
+    const allowed = await call(h.router, method, path, "adminComplaints");
+    assert.equal(allowed.status, 200, "L'action " + path + " doit être disponible depuis la file unifiée");
+    const moderator = await call(h.router, method, path, "moderator");
+    assert.equal(moderator.status, 200, "Le MODERATOR conserve ses droits via le module moderation");
+  }
+});
 
 test("HTTP P0 : les modules Owner Center exigent délégation et permission explicite", async () => {
   const h = harness({

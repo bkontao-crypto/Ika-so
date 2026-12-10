@@ -39,7 +39,7 @@ test("sans connexion, aucune route /staff/* n'atteint un service : toutes répon
 });
 
 // --- 2. Statique ----------------------------------------------------------------------------
-const GUARD = /\b(requireStaff|requirePermission|requireSuperadmin|requireTrustAccess|requireOwner\w*|requireSuper\w*|assertStaff|requireRole|requireAdmin|requireModerator|guard|canAccess)\s*\(/;
+const GUARD = /\b(requireStaff|requirePermission|requireSuperadmin|requireTrustAccess|requireComplaintsActionAccess|requireOwner\w*|requireSuper\w*|assertStaff|requireRole|requireAdmin|requireModerator|guard|canAccess)\s*\(/;
 const routesText = readFileSync(new URL("../server/routes/index.js", import.meta.url), "utf8").split("\n");
 const starts = []; routesText.forEach((l, i) => { if (/^\s*router\.(get|post|put|patch|delete)\(\s*["'`]/.test(l)) starts.push(i); });
 const staffBlocks = [];
@@ -88,8 +88,8 @@ function serviceFunctionHasGuard(serviceVar, fn) {
 test("chaque route /staff/* a une garde de rôle (dans la route ou dans le service appelé)", () => {
   assert.equal(staffBlocks.length, 224, `blocs /staff/* trouvés : ${staffBlocks.length}`);
   const explicitCount = staffBlocks.filter((b) => GUARD.test(b.text)).length;
-  assert.equal(explicitCount, 119, "la matrice explicite doit rester synchronisée");
-  assert.equal(staffBlocks.length - explicitCount, 105, "la matrice des gardes service doit rester synchronisée");
+  assert.equal(explicitCount, 121, "la matrice explicite doit rester synchronisée");
+  assert.equal(staffBlocks.length - explicitCount, 103, "la matrice des gardes service doit rester synchronisée");
   const unguarded = [];
   for (const b of staffBlocks) {
     if (GUARD.test(b.text)) continue;
