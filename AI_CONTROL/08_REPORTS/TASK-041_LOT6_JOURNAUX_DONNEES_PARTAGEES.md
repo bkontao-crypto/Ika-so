@@ -4,7 +4,7 @@
 - Base fonctionnelle : TASK-035, architecture des interfaces unifiées.
 - Autorisation du propriétaire : « Continuez le lot 6 ».
 - Branche : `feat/task-041-lot6-journaux-donnees-partagees-2026-12-10`.
-- Statut : EN COURS — PR #225 ouverte en brouillon ; CI push #48506990788 : `npm ci` réussi, `npm run stamp-sw:check` réussi et `npm test` réussi : 1 081/1 081, 0 échec, 0 ignoré. CI PR #48507002832 encore en cours ; résultat à confirmer.
+- Statut : EN COURS — PR #225 ouverte en brouillon ; CI push #48506990788 : `npm ci` réussi, `npm run stamp-sw:check` réussi et `npm test` réussi : 1 081/1 081, 0 échec, 0 ignoré. CI PR du HEAD final #48507416406 en cours ; résultat à confirmer.
 
 ## Diagnostic confirmé
 
