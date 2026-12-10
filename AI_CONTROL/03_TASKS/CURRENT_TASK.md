@@ -1,15 +1,16 @@
-# Tâche en cours — TASK-040 / Lot 5 : compte et sécurité
+# Tâche en cours — TASK-041 / Lot 6 : journaux et données partagées
 
 - Date : 10/12/2026.
-- Statut : **CODE ET TESTS CIBLÉS POUSSÉS — PR #224 OUVERTE — CI #48443579887 : CONTRÔLE SW OK, TESTS EN COURS**.
-- Autorisation propriétaire : « Continuez avec le lot 5 » ; niveau A. Aucune fusion ni aucun déploiement.
-- Base : `main` au commit `fc8928c070635fd213c702db865fdaadfccadbf7` (Lot 4 / PR #223 fusionnée).
-- Branche : `feat/task-040-lot5-compte-securite-2026-12-10`.
-- Fiche : `AI_CONTROL/03_TASKS/TASK-040_LOT5_COMPTE_SECURITE.md`.
-- Rapport : `AI_CONTROL/08_REPORTS/TASK-040_LOT5_COMPTE_SECURITE.md`.
-- Périmètre : profil canonique unique ; consentement analytique non relu en mode intégré ; préférences de notifications et MFA personnelle conservées ; redirection de `#/profil-legacy` ; liens d'aide corrigés vers `/guides`.
-- Fichiers applicatifs : `public/js/pages/account.js`, `public/js/pages/centre.js`, `public/js/pages/centre-standard.js`, `public/js/app.js`, `public/sw.js` ; test `test/task-040-account-security.test.js`.
-- Tests ciblés : ajoutés ; `stamp-sw:check` réussi après correction ; une assertion statique trop stricte a été corrigée ; CI push #48443937050 et PR #48443945764 réussies : 1 072 tests, 0 échec, 0 ignoré. Revalidation du HEAD documentaire en cours.
+- Statut : **MODIFICATIONS SUR BRANCHE DÉDIÉE — TESTS AJOUTÉS — CI À CONTRÔLER — PR À OUVRIR**.
+- Autorisation propriétaire : « Continuez le lot 6 » ; niveau A. Aucune fusion ni aucun déploiement.
+- Branche : `feat/task-041-lot6-journaux-donnees-partagees-2026-12-10`.
+- Fiche : `AI_CONTROL/03_TASKS/TASK-041_LOT6_JOURNAUX_DONNEES_PARTAGEES.md`.
+- Rapport : `AI_CONTROL/08_REPORTS/TASK-041_LOT6_JOURNAUX_DONNEES_PARTAGEES.md`.
+- Référence : TASK-035, lot 6 — journaux et données partagées.
+- Travail : entrée canonique « Activité & audit » ; alias `#/audit` préservé ; mutualisation des vérifications concurrentes de disponibilité des sources ; cache UI du catalogue limité à 60 secondes ; en-têtes `private, no-store` sur les lectures privées ciblées.
+- Fichiers : `public/js/owner/main.js`, `public/js/owner/v-activity.js`, `server/services/owner-center.js`, `server/routes/index.js`, `test/owner-center.test.js`, `test/owner-activity-navigation.test.js`.
+- Tests ajoutés : concurrence du cache de disponibilité, reprise après erreur, invalidation du cache de sécurité, alias et en-têtes privés. Résultats CI : à confirmer.
+- Invariants : aucun cache de données personnelles ou d'événements métier ; journal de connexions distinct de l'audit ; permissions serveur conservées.
 - Recette visuelle navigateur/Android/desktop : non exécutée.
 - Exclusions : aucun SQL/migration/schéma/donnée/secret/dépendance/workflow/Render/Neon/fournisseur réel/production ; aucune fusion, aucun déploiement, aucun rollback.
-- Lots précédents : PR #222 fusionnée au commit `9e5ed8ef7e0f3bc9d405899fd569f57acdfc0d64` ; PR #223 fusionnée au commit `fc8928c070635fd213c702db865fdaadfccadbf7`.
+- Lot 5 TASK-040 : PR #224 fusionnée par le propriétaire le 10/12/2026 à 08:29:49 UTC ; CI 1 072/1 072 réussie ; recette visuelle restante.
