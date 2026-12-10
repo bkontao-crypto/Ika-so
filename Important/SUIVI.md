@@ -1,3 +1,18 @@
+# Mise à jour du 10 décembre 2026 — TASK-040 / Lot 5 Compte et sécurité
+
+- Lot 4 / PR #223 fusionné par le propriétaire dans `main` au commit `fc8928c070635fd213c702db865fdaadfccadbf7`. Lot 3 / PR #222 déjà fusionné au commit `9e5ed8ef7e0f3bc9d405899fd569f57acdfc0d64`.
+- Autorisation du propriétaire : « Continuez avec le lot 5 » ; niveau A ; aucune fusion ni aucun déploiement.
+- Branche dédiée : `feat/task-040-lot5-compte-securite-2026-12-10`.
+- Profil : `#/profil` reste l'unique page montée ; `compte-unifie.js` reste non monté et non supprimé.
+- Consentement : les paramètres intégrés ne relisent plus `/me/analytics-consent`, déjà géré par le profil canonique.
+- Ancienne URL `#/profil-legacy` redirigée vers `#/profil` en conservant la query string et en remplaçant l'entrée d'historique.
+- Liens d'aide des centres Premium et standard corrigés vers la route serveur existante `/guides`.
+- Fichiers applicatifs : `public/js/pages/account.js`, `public/js/pages/centre.js`, `public/js/pages/centre-standard.js`, `public/js/app.js` ; test ajouté `test/task-040-account-security.test.js`.
+- Tests ciblés ajoutés, non exécutés localement ; CI et recette visuelle à confirmer via la PR.
+- Aucun SQL, migration, schéma, donnée, secret, dépendance, workflow, Render, Neon, fournisseur réel ou production modifié.
+
+---
+
 # Mise à jour du 5 décembre 2026 — TASK-030 / outbox et quotas de notifications externes
 
 - TASK-029 PR #188 a été fusionnée par le propriétaire dans main au commit `0a466c4a537f3f500950694b9c4bcd63505cf977`.
