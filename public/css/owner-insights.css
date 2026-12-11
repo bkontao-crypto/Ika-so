@@ -4,6 +4,8 @@
 .mini small:first-child{font-weight:600;font-size:12px}
 .mini strong{font-size:26px;margin-top:6px}
 .mini-stats{gap:14px;grid-template-columns:repeat(auto-fit,minmax(170px,1fr))!important}
+/* Téléphone : une carte par ligne (owner-responsive.css reprend ce palier en dernier). */
+@media(max-width:640px){.mini-stats,.mini-stats[style]{grid-template-columns:minmax(0,1fr)!important}}
 .ins{grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:14px;margin-bottom:14px}
 .ins .donut{grid-template-columns:1fr;justify-items:center;gap:18px}
 .ins .dn-legend{width:100%}

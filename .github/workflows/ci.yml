@@ -14,19 +14,22 @@ jobs:
 
   test:
     runs-on: ubuntu-latest
-    services:
-      postgres:
-        image: postgres:16
-        env: { POSTGRES_PASSWORD: test, POSTGRES_DB: ika_test }
-        ports: ["5432:5432"]
-        options: >-
-          --health-cmd "pg_isready -U postgres" --health-interval 5s --health-timeout 5s --health-retries 10
+    # PostgreSQL est déjà installé sur l'image du runner : on l'utilise au lieu
+    # d'un conteneur de service. Un `services: postgres` dépendait d'un pull
+    # docker.io au démarrage du job ; quand Docker Hub répondait 5xx, le job
+    # échouait à « Initialize containers » sans qu'aucun test n'ait tourné.
     env:
       DATABASE_URL_TEST: postgresql://postgres:test@localhost:5432/ika_test
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with: { node-version: 22, cache: npm }
+      - name: Démarrer PostgreSQL et créer la base de test
+        run: |
+          sudo systemctl start postgresql.service
+          sudo -u postgres psql -c "ALTER USER postgres PASSWORD 'test';"
+          sudo -u postgres createdb ika_test
+          pg_isready -h localhost -p 5432
       - run: npm ci
       - name: Tests unitaires et intégration PostgreSQL
         run: npm test
