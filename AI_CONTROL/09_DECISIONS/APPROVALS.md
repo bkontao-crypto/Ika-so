@@ -531,3 +531,14 @@ Branche cible : `main`
 - Condition : ne pas déclarer les viewports 360/390/768 px testés sans changement réel et preuve de dimensions ; la tentative TinyFish a échoué à ouvrir DevTools/redimensionner la fenêtre, donc une recette appareil reste à confirmer.
 - Branche : feat/task-044-responsive-accessibility-real-tests-2026-12-10.
 - Expiration : à la fusion ou fermeture de la PR TASK-044 ; toute fusion ou opération de production exige une autorisation distincte.
+
+
+### TASK-045 — Présentation professionnelle de l'accès Owner et du résumé de compte
+- Date : 11/12/2026.
+- Formulation du propriétaire : « Ressemblez le Owner Center à un bouton comme les autres... Et le Actif en couleur verte... Équipe : Superadmin ; Compte : Premium actif... rendre professionnel cette partie ».
+- Niveau : A — modification frontend réversible, tests, documentation, branche dédiée et PR.
+- Opérations autorisées : transformer l'accès Owner Control Center en bouton principal cohérent avec les autres actions ; séparer visuellement l'état du compte, le rôle d'équipe et la formule/typologie du compte ; appliquer une couleur d'état cohérente ; ajouter des tests de non-régression et actualiser les suivis.
+- Fichiers applicatifs prévus : `public/js/pages/account.js`, `public/css/profil-onglets.css`, tests ciblés.
+- Exclusions : aucune modification d'API, de permissions, de rôles ou d'abonnements métier ; aucun SQL, migration, donnée, secret, dépendance, workflow, Dockerfile, Render, Neon, production, fusion ou déploiement.
+- Branche : `feat/account-owner-center-summary-2026-12-11`, issue du commit `84cdd817bd16f55e3b217ce288576f126dcba865`.
+- État : code et test statique préparés ; CI à exécuter/contrôler. PR à créer en brouillon ; aucune fusion par l'agent.
