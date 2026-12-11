@@ -1,10 +1,9 @@
-# Relais — 11/12/2026 — TASK-025 lot 3
+# Relais — 11/12/2026 — TASK-025 lot 4
 
-- PR #245 fusionnée dans `main` : `f3245cf3195aa865a0fba2ead3496882ca28bca7`.
-- PR #246 brouillon : `audit/task-025-batch-3-2026-12-11`.
-- Test : `test/owner-backups-access-http.test.js`, vrai routeur/service/règles permission ; DB et exécuteur backup simulés.
-- Scénario ADMIN réussi : quatre refus, aucun SQL/fichier/audit.
-- CI #5032 : échec du scénario SUPERADMIN sur le nombre attendu de requêtes SQL : 5 réelles contre 4 attendues. Les quatre routes déclenchent cinq requêtes, la liste en déclenchant deux. Pas d'échec d'autorisation observé.
-- Correction du test poussée : attente de 5 requêtes avec commentaire, commit `cfe1322daedaf87722d131acf59e0ea1a698b879`.
-- Nouvelle CI à contrôler sur ce HEAD. Le build Docker ne s'exécute qu'après succès de `npm test`.
-- Aucun merge, déploiement Render, accès Neon, migration, donnée réelle ni restauration production.
+- Lot 3 : PR #246 fusionnée dans `main`, commit de merge `6604af71a0fff9baf1d8e71b8fc3f432a7ac829c` ; CI #5036 et #5037 réussies.
+- Branche active : `audit/task-025-batch-4-staff-roles-2026-12-11`.
+- Nouveau test : `test/staff-role-access-http.test.js` ; vrai routeur + vrai service `createModeration`.
+- Couverture visée : refus ADMIN/MODERATOR avant transaction ; action SUPERADMIN et audit ; refus d'auto-modification ; refus d'un troisième emplacement.
+- Dernier commit de test : `89384e793fb36d30cd661d0ad95f34d84fac565e`.
+- CI et revue finale du diff à faire ; aucun test local revendiqué.
+- Aucune fusion par l'agent, aucun déploiement, accès Render/Neon/production, migration ou donnée réelle.
