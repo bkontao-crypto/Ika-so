@@ -1,8 +1,8 @@
 // Installe le hook pre-commit du dépôt (core.hooksPath = .githooks).
 //
-// Appelé automatiquement par « npm install » et « npm ci » via le script
-// « prepare ». Ne fait rien hors d'un dépôt git (archive, image Docker, CI
-// sans .git) : la CI n'a pas besoin du hook, elle lance stamp-sw:check.
+// Installation volontaire du hook local via « npm run hooks:install ».
+// Le cycle npm install/npm ci et les images Docker restent indépendants de Git.
+// Ne fait rien hors d'un dépôt git (archive, image Docker, CI sans .git).
 import { spawnSync } from "node:child_process";
 import { chmodSync, existsSync } from "node:fs";
 import { dirname, join } from "node:path";

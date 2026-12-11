@@ -1,8 +1,11 @@
-# Relais — 11/12/2026 — TASK-025 lot 4
+# Relais — 11/12/2026 — TASK-046
 
-- PR #247 ouverte en brouillon ; branche `audit/task-025-batch-4-staff-roles-2026-12-11`.
-- HEAD précédent `eec7e85` : CI #5047 en échec uniquement sur le nouveau scénario de refus d'un troisième slot (200 au lieu de 403). `npm ci` et `stamp-sw:check` réussis ; Docker ignoré après l'échec des tests.
-- Analyse effectuée avant correction : relecture des règles de dépôt, du test complet, de la route POST `/staff/accounts/:id/role` et de `createModeration.setStaffRole`.
-- Cause : la fixture de test utilisait `occupiedSlots: 1` par défaut malgré son commentaire indiquant deux slots occupés.
-- Correction ciblée commitée : `a5b4331b1fdd405545984730ba1076b90d876afd` ; la fixture passe explicitement `occupiedSlots: 2`.
-- Prochaine action : vérifier le nouveau HEAD et la CI complète. Aucun merge, déploiement ou accès aux comptes réels.
+- PR #249 ouverte en brouillon : https://github.com/bkontao-crypto/Ika-so/pull/249 ; branche `fix/sw-stamp-hook-ci-decoupling-2026-12-11`.
+- PR #248 / TASK-045 reste ouverte en brouillon, séparée et non modifiée ; sa CI #48811638508/#48811633205 échoue sur son test de présentation du compte.
+- Base de TASK-046 : `main` au commit `84cdd817bd16f55e3b217ce288576f126dcba865`.
+- HEAD code `b81399d8f292ac15d030092cd91b4ac8f21a1359` : run push #48818569034 réussi ; 1 134/1 134 tests, job empreinte Service Worker et job Docker réussis.
+- HEAD documentaire `68f38f0694834a698d1e508e725b41c0b5f3ae0d` : run push #48819208128 et run pull_request #48819222057 réussis ; 1 134/1 134 tests, empreinte et Docker réussis.
+- Modifications : `prepare` retiré ; hook manuel ; empreinte depuis l'index Git (y compris fichiers binaires) ; modifications non indexées préservées ; CI en trois jobs indépendants ; Docker sans installateur Git ; README mis à jour.
+- `package-lock.json` et dépendances inchangés.
+- Niveau C : le propriétaire conserve la fusion par son clic. Aucun merge, déploiement, Render, Neon ou production.
+- Prochaine action : décision du propriétaire sur la PR #249.

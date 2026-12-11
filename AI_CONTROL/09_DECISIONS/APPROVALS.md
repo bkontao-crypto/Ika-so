@@ -531,3 +531,15 @@ Branche cible : `main`
 - Condition : ne pas déclarer les viewports 360/390/768 px testés sans changement réel et preuve de dimensions ; la tentative TinyFish a échoué à ouvrir DevTools/redimensionner la fenêtre, donc une recette appareil reste à confirmer.
 - Branche : feat/task-044-responsive-accessibility-real-tests-2026-12-10.
 - Expiration : à la fusion ou fermeture de la PR TASK-044 ; toute fusion ou opération de production exige une autorisation distincte.
+
+
+### TASK-046 — Découplage du hook Git, empreinte Service Worker et CI indépendante
+- Date : 2026-12-11.
+- Formulation du propriétaire : « Oui », en réponse à la recommandation de lancer le correctif global de la chaîne de livraison sur une branche dédiée, séparée de la PR #248.
+- Niveau : C, car le périmètre modifie `package.json`, `.github/workflows/ci.yml` et `Dockerfile`. Le propriétaire conserve la fusion par son clic.
+- Opérations autorisées : créer une branche dédiée ; retirer l'installation automatique du hook du cycle `prepare` ; conserver l'installation manuelle ; corriger le calcul d'empreinte pour travailler sur l'index Git et préserver les changements non indexés ; renforcer les tests du hook ; séparer les jobs CI d'intégrité Service Worker, tests PostgreSQL et build Docker ; simplifier le Dockerfile et .dockerignore ; actualiser README et AI_CONTROL ; ouvrir une PR brouillon et suivre les contrôles.
+- Exclusions : aucune fusion par l'agent ; aucun déploiement, accès ou changement Render/Neon/production ; aucune migration, donnée, secret, suppression de fichier, nouvelle dépendance ou modification de version de dépendance.
+- Branche : `fix/sw-stamp-hook-ci-decoupling-2026-12-11`, créée depuis `main` au commit `84cdd817bd16f55e3b217ce288576f126dcba865`.
+- PR #248 / TASK-045 reste séparée et inchangée.
+- PR #249 ouverte en brouillon ; runs push #48819208128 et pull_request #48819222057 réussis sur le HEAD documentaire `68f38f0694834a698d1e508e725b41c0b5f3ae0d` : 1 134/1 134 tests, empreinte et build Docker réussis.
+- Expiration : à la fusion ou fermeture de la PR TASK-046.
