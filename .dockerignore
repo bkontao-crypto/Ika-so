@@ -3,5 +3,7 @@ node_modules
 .git
 docs
 test
-scripts
+# Ne conserver que le script prepare nécessaire au npm ci dans l'image.
+scripts/*
+!scripts/install-hooks.mjs
 backups
