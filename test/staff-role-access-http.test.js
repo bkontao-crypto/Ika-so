@@ -6,7 +6,7 @@ register("./helpers/express-resolver.mjs", import.meta.url);
 const { buildRoutes } = await import("../server/routes/index.js");
 const { createModeration } = await import("../server/services/moderation.js");
 
-function harness({ actorRole = "SUPERADMIN", actorSlot = "PRINCIPAL", targetRole = "USER", targetSlot = null, activeSlots = 1 } = {}) {
+function harness({ actorRole = "SUPERADMIN", actorSlot = "PRINCIPAL", targetRole = "USER", targetSlot = null, activeSlots = 1, occupiedSlots = 1 } = {}) {
   const calls = { queries: [], transactions: 0, audits: [], moderationAudits: [] };
   const actor = { staff_role: actorRole, account_status: "ACTIVE", superadmin_slot: actorSlot };
   const target = { staff_role: targetRole, superadmin_slot: targetSlot };
@@ -17,7 +17,7 @@ function harness({ actorRole = "SUPERADMIN", actorSlot = "PRINCIPAL", targetRole
       if (sql.includes("select staff_role, superadmin_slot from ika_profiles where user_id = $1")) return [target];
       if (sql.includes("select count(*)::int as n from ika_profiles where staff_role = 'SUPERADMIN'")) return [{ n: activeSlots }];
       if (sql.includes("select user_id, superadmin_slot from ika_profiles where staff_role = 'SUPERADMIN'")) {
-        return [{ user_id: "actor-1", superadmin_slot: "PRINCIPAL" }, ...(targetRole === "SUPERADMIN" ? [{ user_id: "target-1", superadmin_slot: targetSlot }] : [])];
+        return [{ user_id: "actor-1", superadmin_slot: "PRINCIPAL" }, ...(occupiedSlots > 1 ? [{ user_id: "other-super", superadmin_slot: "SECONDARY" }] : [])];
       }
       if (sql.startsWith("update ika_profiles set staff_role")) return [{ user_id: "target-1" }];
       return [];
