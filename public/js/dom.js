@@ -173,6 +173,21 @@ export async function loadPlaces() {
 }
 /** Quartiers d'un pays (tous si aucun pays donné). */
 export const zonesOf = (country) => ZONES.filter((z) => !country || z.country === country);
+/**
+ * Langues et catégories actives réglées dans l'Owner Control (P1-f).
+ * Les catégories sont filtrées sur la liste canonique : une valeur inconnue de la contrainte
+ * `ika_listings_category_check` ne doit jamais arriver dans un formulaire d'annonce.
+ * En cas d'échec, les valeurs par défaut restent en place : le site ne casse pas.
+ */
+export async function loadTaxonomy() {
+  try {
+    const data = await api("/config/taxonomy");
+    const labels = (data?.categories ?? []).map((c) => c.label).filter((l) => CATEGORIES.includes(l));
+    if (labels.length) CATEGORIES.splice(0, CATEGORIES.length, ...labels);
+    const codes = (data?.languages ?? []).map((l) => l.code).filter(Boolean);
+    if (codes.length) ACTIVE_LANGUAGES.splice(0, ACTIVE_LANGUAGES.length, ...codes);
+  } catch { /* valeurs d'origine */ }
+}
 export const PHOTO_PRESETS = [
   { label: "Terrain viabilisé", url: "/media/terrain-aci.jpg" },
   { label: "Villa", url: "/media/villa-badala.jpg" },
@@ -180,6 +195,12 @@ export const PHOTO_PRESETS = [
   { label: "Parcelle de quartier", url: "/media/terrain-yiri.jpg" },
 ];
 export const CATEGORIES = ["Terrain", "Maison", "Appartement", "Studio", "Local commercial", "Bureau"];
+// Langues que le moteur bilingue sait réellement afficher (voir /js/i18n/index.js).
+// Une langue activée dans l'Owner Control mais absente d'ici est enregistrée sans effet visible :
+// l'écran d'administration le signale au lieu de laisser croire qu'elle est servie.
+export const SUPPORTED_LANGUAGES = ["fr", "en"];
+/** Langues actives réglées dans l'Owner Control (remplies par loadTaxonomy). */
+export const ACTIVE_LANGUAGES = [];
 export const isLand = (c) => c === "Terrain";
 export const isDwelling = (c) => ["Maison", "Appartement", "Studio"].includes(c);
 export const isProfessional = (c) => c === "Local commercial" || c === "Bureau";

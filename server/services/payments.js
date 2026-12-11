@@ -256,6 +256,34 @@ export function createPayments(ctx, accounts, provider, onPaid = null, getPolicy
       return rows.map((r) => ({ code: r.code, label: r.label, days: r.days, priceXof: r.price_xof, active: r.active, kind: r.kind }));
     },
 
+    /** Création d'une formule. Même permission que la fixation du prix : `offres.tarifs` (Superadmin). */
+    async createOffer(userId, input = {}) {
+      await accounts.requirePermission(userId, "offres.tarifs");
+      const code = String(input.code || "").trim().toUpperCase().slice(0, 20);
+      const label = String(input.label || "").trim().slice(0, 80);
+      const days = Math.max(1, Number(input.days) || 7);
+      const price = Math.max(0, Number(input.price ?? input.priceXof) || 0);
+      const kind = input.kind === "PREMIUM" ? "PREMIUM" : "BOOST";
+      if (!code || !label) throw badRequest("Code et libellé obligatoires.");
+      if (price > MAX_PRICE_XOF) throw badRequest("Prix invalide (entier en FCFA).");
+      await db.query(
+        "insert into ika_offers (code, label, days, price_xof, kind) values ($1, $2, $3, $4, $5) on conflict (code) do nothing",
+        [code, label, days, price, kind],
+      );
+      await accounts.audit(userId, "OFFER_CREATE", null, code);
+      return { code, label, days, priceXof: price, kind };
+    },
+
+    /** Activation / désactivation d'une formule. */
+    async toggleOffer(userId, code) {
+      await accounts.requirePermission(userId, "offres.tarifs");
+      const target = String(code || "").slice(0, 40);
+      const rows = await db.query("update ika_offers set active = not active, updated_at = now() where code = $1 returning code, active", [target]);
+      if (!rows[0]) throw notFound("Offre introuvable.");
+      await accounts.audit(userId, "OFFER_TOGGLE", null, target);
+      return { code: rows[0].code, active: rows[0].active };
+    },
+
     async setOffer(userId, code, { priceXof, active }) {
       await accounts.requirePermission(userId, "offres.tarifs");
       const price = Number(priceXof);
