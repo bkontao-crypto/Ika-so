@@ -1,9 +1,8 @@
 # Relais — 11/12/2026 — TASK-025 lot 4
 
-- Lot 3 : PR #246 fusionnée dans `main`, commit de merge `6604af71a0fff9baf1d8e71b8fc3f432a7ac829c` ; CI #5036 et #5037 réussies.
-- Branche active : `audit/task-025-batch-4-staff-roles-2026-12-11`.
-- Nouveau test : `test/staff-role-access-http.test.js` ; vrai routeur + vrai service `createModeration`.
-- Couverture visée : refus ADMIN/MODERATOR avant transaction ; action SUPERADMIN et audit ; refus d'auto-modification ; refus d'un troisième emplacement.
-- Dernier commit de test : `89384e793fb36d30cd661d0ad95f34d84fac565e`.
-- CI et revue finale du diff à faire ; aucun test local revendiqué.
-- Aucune fusion par l'agent, aucun déploiement, accès Render/Neon/production, migration ou donnée réelle.
+- PR #247 ouverte en brouillon ; branche `audit/task-025-batch-4-staff-roles-2026-12-11`.
+- HEAD précédent `eec7e85` : CI #5047 en échec uniquement sur le nouveau scénario de refus d'un troisième slot (200 au lieu de 403). `npm ci` et `stamp-sw:check` réussis ; Docker ignoré après l'échec des tests.
+- Analyse effectuée avant correction : relecture des règles de dépôt, du test complet, de la route POST `/staff/accounts/:id/role` et de `createModeration.setStaffRole`.
+- Cause : la fixture de test utilisait `occupiedSlots: 1` par défaut malgré son commentaire indiquant deux slots occupés.
+- Correction ciblée commitée : `a5b4331b1fdd405545984730ba1076b90d876afd` ; la fixture passe explicitement `occupiedSlots: 2`.
+- Prochaine action : vérifier le nouveau HEAD et la CI complète. Aucun merge, déploiement ou accès aux comptes réels.
