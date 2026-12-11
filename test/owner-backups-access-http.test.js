@@ -84,5 +84,5 @@ test("SUPERADMIN peut consulter, journaliser, vérifier et déclencher une sauve
   assert.equal(calls.backup, 1, "la sauvegarde réelle simulée doit être appelée une fois");
   assert.equal(calls.verify, 1, "la vérification simulée doit être appelée une fois");
   assert.equal(calls.audit.length, 3, "les actions manuelles doivent être journalisées");
-  assert.equal(calls.db.length, 4, "les quatre parcours doivent atteindre le stockage");
+  assert.equal(calls.db.length, 5, "les quatre parcours atteignent le stockage ; la liste exécute deux requêtes SQL");
 });
