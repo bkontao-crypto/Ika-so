@@ -13,9 +13,26 @@ const PANEL_ICONS = [
 ];
 const TAB_ICONS = { identity: "users", appearance: "grid", services: "shield", homepage: "home", header: "menu", layout: "list", footer: "file", seo: "search", logo: "sparkles", legal: "scroll", security: "lock" };
 
-// Décor du bandeau : une petite maison, discrète, dans le coin (ne recouvre ni les boutons ni les menus).
+// Décor du bandeau : une petite maison dessinée (toit, cheminée, porte, deux fenêtres), discrète, dans le coin.
+// Elle ne recouvre ni les boutons ni les menus (place réservée par owner-hero.css) et ne reprend plus l'icône « maison »
+// du bouton « Retour au site ». Les couleurs viennent des classes h-* (thème clair et sombre dans owner-hero.css).
+const SVG_NS = "http://www.w3.org/2000/svg";
+function svg(tag, attrs, ...kids) {
+  const el = document.createElementNS(SVG_NS, tag);
+  for (const [k, v] of Object.entries(attrs ?? {})) el.setAttribute(k, String(v));
+  el.append(...kids);
+  return el;
+}
 function heroArt() {
-  return h("div", { class: "hero-art", "aria-hidden": "true" }, ico("home"));
+  const picture = svg("svg", { viewBox: "0 0 64 64", focusable: "false", "aria-hidden": "true" },
+    svg("rect", { class: "h-chim", x: 43, y: 13, width: 7, height: 13, rx: 1.6 }),
+    svg("path", { class: "h-wall", d: "M14 31h36v21a4 4 0 0 1-4 4H18a4 4 0 0 1-4-4z" }),
+    svg("path", { class: "h-roof", d: "M7 33 32 10l25 23z" }),
+    svg("path", { class: "h-door", d: "M27 56V45a5 5 0 0 1 10 0v11z" }),
+    svg("circle", { class: "h-knob", cx: 34.6, cy: 48.5, r: 1 }),
+    svg("rect", { class: "h-win", x: 17.5, y: 38, width: 6.5, height: 6.5, rx: 1.6 }),
+    svg("rect", { class: "h-win", x: 40, y: 38, width: 6.5, height: 6.5, rx: 1.6 }));
+  return h("div", { class: "hero-art", "aria-hidden": "true" }, picture);
 }
 
 const currentRoute = () => location.hash.replace(/^#\/?/, "").split("?")[0];
@@ -35,7 +52,8 @@ function decorate(scope) {
   scope.querySelectorAll(".welcome:not([data-m])").forEach((w) => {
     w.dataset.m = "1";
     // Les Mouvements du site garde un en-tête compact, sans illustration décorative.
-    if (currentRoute() !== "activity") w.append(heroArt());
+    // Jamais deux maisons dans un même bandeau (le décor n'est ajouté que s'il n'y en a pas déjà un).
+    if (currentRoute() !== "activity" && !w.querySelector(".hero-art")) w.append(heroArt());
     // Page Utilisateurs : anneaux de synthèse juste sous les indicateurs.
     if (currentRoute() === "users" && w.querySelector("h1")?.textContent === "Utilisateurs & comptes") {
       const slot = w.nextElementSibling;
