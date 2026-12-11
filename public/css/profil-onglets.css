@@ -62,3 +62,23 @@ a.mp-tab { display: inline-flex; align-items: center; text-decoration: none; }
 .acc-chip { display: inline-flex; align-items: center; min-height: 32px; padding: 4px 12px; border: 1px solid var(--line-strong); border-radius: 999px; background: var(--surface-2); color: var(--ink); font: 600 .85rem var(--font); }
 .acc-chip-gold { background: var(--is-gold-soft); border-color: var(--gold); color: var(--is-gold-text); }
 .acc-chip-off { color: var(--muted); }
+
+/* Compte & permissions : trois lignes étiquetées (État / Équipe ou Rôle / Compte) */
+.acc-rows { display: grid; margin: 0; }
+.acc-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 0; border-top: 1px solid var(--line); }
+.acc-row:first-child { border-top: 0; }
+.acc-row dt { margin: 0; color: var(--muted); font: 700 .8rem var(--font); letter-spacing: .06em; text-transform: uppercase; }
+.acc-row dd { margin: 0; min-width: 0; text-align: right; }
+.acc-state { display: inline-flex; align-items: center; gap: 8px; min-height: 32px; padding: 4px 14px; border: 1px solid color-mix(in srgb, var(--ok) 45%, transparent); border-radius: 999px; background: color-mix(in srgb, var(--ok) 14%, transparent); color: color-mix(in srgb, var(--ok) 55%, var(--ink)); font: 800 .9rem var(--font); }
+.acc-state-restricted { border-color: color-mix(in srgb, var(--warn) 45%, transparent); background: color-mix(in srgb, var(--warn) 14%, transparent); color: color-mix(in srgb, var(--warn) 55%, var(--ink)); }
+.acc-state-banned { border-color: color-mix(in srgb, var(--danger) 45%, transparent); background: color-mix(in srgb, var(--danger) 12%, transparent); color: color-mix(in srgb, var(--danger) 70%, var(--ink)); }
+.acc-chip-team { border-color: var(--ink); background: var(--ink); color: var(--card); }
+
+/* Accès du compte : boutons identiques (Owner Control Center, Centre Premium…) */
+.acc-access { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 10px; }
+.acc-btn { display: flex; align-items: center; gap: 10px; min-height: 52px; padding: 12px 16px; border: 1px solid var(--line-strong); border-radius: 14px; background: var(--card); color: var(--ink); font: 700 .95rem var(--font); text-decoration: none; }
+.acc-btn:hover { border-color: var(--gold); background: var(--surface-2); }
+.acc-btn:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
+.acc-btn-label { flex: 1 1 auto; min-width: 0; }
+.acc-btn-arrow { flex: none; color: var(--muted); font-size: 1.3rem; line-height: 1; }
+.acc-badge { flex: none; min-width: 22px; padding: 2px 7px; border-radius: 999px; background: var(--danger); color: #fff; font: 800 .75rem/1.3 var(--font); text-align: center; }
