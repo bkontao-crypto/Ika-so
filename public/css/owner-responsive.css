@@ -1,0 +1,233 @@
+/* ============================================================================
+   Owner Center — correctif responsive (mobile et petits écrans)
+   ----------------------------------------------------------------------------
+   DOIT RESTER LE DERNIER FICHIER CSS CHARGÉ (voir public/owner.html).
+
+   Cause du bug corrigé ici :
+   dans owner.css, les blocs @media 1280 / 1100 de .split, .sidecol, .mini-stats,
+   .cols2, .cols3, .modules, .middle et .bottom sont écrits AVANT les règles de
+   base de ces mêmes classes (même spécificité). La règle de base gagnait donc et
+   les colonnes ne s'empilaient jamais : carte écrasée à gauche, titres cassés
+   lettre par lettre, tableaux déformés.
+   De plus owner-insights.css (.mini-stats) et owner-observatory.css (.ob-grid)
+   imposent 2 cartes par ligne sur téléphone.
+
+   Ce fichier ré-énonce les paliers APRÈS toutes les règles de base, avec la
+   spécificité nécessaire (!important là où une feuille précédente l'utilise).
+   Paliers : 1280 / 1100 / 900 / 720 / 640 / 520 / 400.
+   Aucun style en ligne (CSP style-src 'self').
+   ========================================================================== */
+
+/* ---------- 1. Anti-débordement : un bloc large ne doit jamais élargir la page ---------- */
+/* owner.css pose .shell{grid-template-columns:1fr} sous 900 px : « 1fr » vaut
+   minmax(auto,1fr), donc la piste ne descend jamais sous la largeur du contenu
+   et toute la page devient plus large que l'écran (textes éparpillés, colonnes
+   d'une lettre). minmax(0,1fr) autorise la piste à rétrécir. */
+.shell { grid-template-columns: minmax(0, 1fr); }
+
+/* owner.css pose .content{max-width:1600px;margin:auto}. Dans une grille, des
+   marges automatiques annulent l'étirement : l'élément prend la largeur de son
+   contenu (max-content) et dépasse l'écran. width:100% rétablit la largeur de
+   la piste, la marge automatique ne sert plus qu'à centrer sur grand écran. */
+.content { width: 100%; }
+
+.view,
+.content,
+main { min-width: 0; }
+
+.view > *,
+.stack > *,
+.grid > *,
+.cols2 > *,
+.cols3 > *,
+.middle > *,
+.bottom > *,
+.split > *,
+.modules > *,
+.mini-stats > *,
+.form > *,
+.sidecol > *,
+.cz-split > *,
+.filtergrid > *,
+.request-filters > *,
+.ob-grid > *,
+.ins > *,
+.stats > * { min-width: 0; }
+
+.content { overflow-x: clip; }
+pre { max-width: 100%; overflow-x: auto; }
+
+/* ---------- 2. Empilement des colonnes (cascade corrigée) ---------- */
+@media (max-width: 1280px) {
+  .split { grid-template-columns: minmax(0, 1fr); }
+  .sidecol { position: static; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+@media (max-width: 1100px) {
+  .middle,
+  .bottom,
+  .cols2,
+  .cols3 { grid-template-columns: minmax(0, 1fr); }
+  .modules { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+
+@media (max-width: 900px) {
+  .sidecol { grid-template-columns: minmax(0, 1fr); }
+}
+
+@media (max-width: 720px) {
+  .modules { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .form.two,
+  .filtergrid,
+  .request-filters { grid-template-columns: minmax(0, 1fr); }
+}
+
+/* ---------- 3. Cartes d'indicateurs : UNE SEULE par ligne sur téléphone ---------- */
+/* .stats passe en flex à 1280 px (2 par ligne) ; .mini-stats et .ob-grid sont
+   forcés à 2 colonnes par owner-insights.css / owner-observatory.css. */
+@media (max-width: 640px) {
+  .stats,
+  .mini-stats,
+  .mini-stats[style],
+  .ob-grid,
+  .ins,
+  .pstep-grid {
+    display: grid !important;
+    grid-template-columns: minmax(0, 1fr) !important;
+  }
+  .stats > .stat {
+    flex: none !important;
+    width: 100% !important;
+  }
+  .stats > .wide { grid-column: auto !important; }
+  /* Sous-compteurs d'une fiche : deux par ligne, assez compacts. */
+  .counters { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
+}
+
+@media (max-width: 400px) {
+  .counters { grid-template-columns: minmax(0, 1fr) !important; }
+}
+
+/* ---------- 4. Textes : plus de noms déformés ni de colonnes d'une lettre ---------- */
+@media (max-width: 720px) {
+  /* En-tête de carte : le titre et les commandes passent sur deux lignes. */
+  .panelhead {
+    flex-wrap: wrap !important;
+    row-gap: 10px;
+  }
+  .panelhead > :last-child:not(.ph-ico):not(:nth-child(2)) {
+    margin-left: 0 !important;
+    padding-left: 0 !important;
+    flex: 1 1 100%;
+  }
+  .panelhead > select.select {
+    width: 100% !important;
+    margin-left: 0 !important;
+  }
+
+  /* Légendes d'anneaux : le libellé passe à la ligne au lieu d'être tronqué. */
+  .dn-legend li { grid-template-columns: 10px minmax(0, 1fr) auto auto; }
+  .dn-legend span {
+    white-space: normal;
+    overflow: visible;
+    text-overflow: clip;
+    overflow-wrap: anywhere;
+  }
+
+  /* Noms de pages / gestes / sous-titres de journal : retour à la ligne. */
+  .ob-name,
+  .tl-sub {
+    white-space: normal;
+    overflow: visible;
+    text-overflow: clip;
+    overflow-wrap: anywhere;
+  }
+
+  /* Barres horizontales : libellé au-dessus, barre pleine largeur, valeur à droite. */
+  .barrow {
+    grid-template-columns: minmax(0, 1fr) auto;
+    row-gap: 5px;
+  }
+  .barrow .track { grid-column: 1 / -1; order: 3; }
+
+  /* Paires libellé / valeur : une colonne. */
+  .kv { grid-template-columns: minmax(0, 1fr); }
+
+  /* Chiffres et titres : jamais coupés au milieu d'un mot. */
+  .stat strong,
+  .mini strong,
+  .ob-kpi strong,
+  .panel h2,
+  .desc,
+  .item b,
+  .item small,
+  .actor-row b,
+  .actor-row small { overflow-wrap: anywhere; }
+
+  .welcome h1 { font-size: 22px; }
+  .welcome p { font-size: 13.5px; }
+
+  /* Ligne d'acteur : le nom et le compteur ne se chevauchent plus. */
+  .actor-row { gap: 8px; }
+  .actor-row > span:first-child { min-width: 0; overflow-wrap: anywhere; }
+  .actor-row > strong { flex: none; white-space: nowrap; }
+}
+
+/* ---------- 5. Barre du haut : titre lisible, boutons qui ne débordent pas ---------- */
+@media (max-width: 520px) {
+  .top { gap: 8px; padding: 0 10px; }
+  .crumb { font-size: 0; min-width: 0; overflow: hidden; }
+  .crumb b {
+    display: block;
+    font-size: 15px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .topright { gap: 5px; }
+  .top .iconbtn,
+  .topright .site-back,
+  .topright .search {
+    width: 38px;
+    height: 38px;
+    padding: 0;
+    justify-content: center;
+    border-radius: 12px;
+  }
+  .topright .search span,
+  .topright .search kbd { display: none; }
+}
+
+/* ---------- 6. Tableaux : utilisables sur petit écran ---------- */
+.tablewrap { max-width: 100%; }
+
+@media (max-width: 720px) {
+  /* Tableau sans en-tête exploitable (pas de .rt) : défilement horizontal borné.
+     Le conteneur doit pouvoir rétrécir (min-width:0) et le tableau large doit
+     rester DANS le conteneur défilant, sinon il élargit toute la page. */
+  .tablewrap:not(.rt-wrap) {
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    min-width: 0;
+    max-width: 100%;
+  }
+  .tablewrap table:not(.rt) { min-width: 560px; }
+}
+
+/* ---------- 7. Anneaux et graphiques : jamais plus larges que l'écran ---------- */
+@media (max-width: 520px) {
+  .dn-ring { width: min(176px, 62vw); height: min(176px, 62vw); }
+  .chart { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+  .chart svg { min-width: 520px; }
+}
+
+/* ---------- 8. Bandeau de page : le texte ne passe plus sous la maison ---------- */
+@media (max-width: 900px) {
+  .welcome { padding-right: calc(var(--hero, 46px) + var(--hero-r, 14px) + var(--hero-gap, 12px)); }
+}
+
+/* ---------- 9. Impression ---------- */
+@media print {
+  .tablewrap { overflow: visible; }
+  .tablewrap table { min-width: 0; }
+}

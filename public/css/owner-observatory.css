@@ -29,4 +29,5 @@ button.ob-kpi:hover{border-color:var(--green)}
 .ob-hm{overflow-x:auto;display:grid;gap:3px}
 .ob-hm-row{display:grid;grid-template-columns:34px repeat(24,minmax(11px,1fr));gap:3px;min-width:420px;align-items:center;font-size:10px;color:var(--muted)}
 .ob-hm-row i{display:block;height:19px;border-radius:4px;background:var(--bg);border:1px solid var(--line)}
-@media(max-width:640px){.ob-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.ob-kpi strong{font-size:19px}.ob-kpi .ob-row{flex-wrap:wrap;justify-content:flex-start}}
+/* Une seule carte par ligne sur téléphone (owner-responsive.css reprend ce palier en dernier). */
+@media(max-width:640px){.ob-grid{grid-template-columns:minmax(0,1fr)}.ob-kpi strong{font-size:19px}.ob-kpi .ob-row{flex-wrap:wrap;justify-content:flex-start}}
