@@ -9,4 +9,4 @@
 - Scénarios couverts : ADMIN/MODERATOR refusés avant transaction ; SUPERADMIN titulaire peut modifier un autre compte avec audit ; auto-modification refusée ; troisième emplacement Superadmin refusé.
 - Commits de test : `c496d3f96b3363eaf89c08eeecc217059b9657d9` puis correction de fixture `89384e793fb36d30cd661d0ad95f34d84fac565e`.
 - Tests locaux : non exécutés. CI requise ; résultat non encore connu.
-- Prochaine étape : ouvrir/contrôler la PR et la CI, corriger uniquement sur preuve. Aucun merge sans approbation distinta do proprietário.
+- Prochaine étape : ouvrir/contrôler la PR et la CI, corriger uniquement sur preuve. Aucun merge sans approbation distincte du propriétaire.
