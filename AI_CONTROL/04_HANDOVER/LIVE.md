@@ -1,10 +1,8 @@
-# Relais — 11/12/2026 — TASK-025 lot 3
+# Relais — 11/12/2026 — TASK-025 lot 4
 
-- PR #245 fusionnée dans `main` : `f3245cf3195aa865a0fba2ead3496882ca28bca7`.
-- PR #246 brouillon : `audit/task-025-batch-3-2026-12-11`.
-- Test : `test/owner-backups-access-http.test.js`, vrai routeur/service/règles permission ; DB et exécuteur backup simulés.
-- Scénario ADMIN réussi : quatre refus, aucun SQL/fichier/audit.
-- CI #5032 : échec du scénario SUPERADMIN sur le nombre attendu de requêtes SQL : 5 réelles contre 4 attendues. Les quatre routes déclenchent cinq requêtes, la liste en déclenchant deux. Pas d'échec d'autorisation observé.
-- Correction du test poussée : attente de 5 requêtes avec commentaire, commit `cfe1322daedaf87722d131acf59e0ea1a698b879`.
-- Nouvelle CI à contrôler sur ce HEAD. Le build Docker ne s'exécute qu'après succès de `npm test`.
-- Aucun merge, déploiement Render, accès Neon, migration, donnée réelle ni restauration production.
+- PR #247 ouverte en brouillon ; branche `audit/task-025-batch-4-staff-roles-2026-12-11`.
+- HEAD précédent `eec7e85` : CI #5047 en échec uniquement sur le nouveau scénario de refus d'un troisième slot (200 au lieu de 403). `npm ci` et `stamp-sw:check` réussis ; Docker ignoré après l'échec des tests.
+- Analyse effectuée avant correction : relecture des règles de dépôt, du test complet, de la route POST `/staff/accounts/:id/role` et de `createModeration.setStaffRole`.
+- Cause : la fixture de test utilisait `occupiedSlots: 1` par défaut malgré son commentaire indiquant deux slots occupés.
+- Correction ciblée commitée : `a5b4331b1fdd405545984730ba1076b90d876afd` ; la fixture passe explicitement `occupiedSlots: 2`.
+- Prochaine action : vérifier le nouveau HEAD et la CI complète. Aucun merge, déploiement ou accès aux comptes réels.
