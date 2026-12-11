@@ -1,13 +1,14 @@
-# Tâche courante — correction du build Docker Render
+# Tâche courante — TASK-025, lot 3 : contrôles HTTP des sauvegardes
 
 - Date : 11/12/2026.
-- Dépôt : `bkontao-crypto/Ika-so`.
-- Base : `main` au commit `9fb43587d79216460255041c81c4a30715cd6131`.
-- Incident : déploiement Render du commit `8c9b9ede96d9c98ad8ab28208d9c0cbc6daec101` échoue pendant `npm ci --omit=dev` ; le script `prepare` appelle `scripts/install-hooks.mjs` avant que ce fichier existe dans l'image Docker.
-- Autorisation : le propriétaire a explicitement autorisé la correction technique. Niveau C : Dockerfile, .dockerignore et workflow CI modifiés ; aucune fusion ni action Render/production effectuée.
-- Branche : `fix/render-docker-install-hooks-2026-12-11`.
-- PR : [#245](https://github.com/bkontao-crypto/Ika-so/pull/245), ouverte.
-- Changements : copie ciblée de `scripts/install-hooks.mjs` avant `npm ci` ; ajustement de `.dockerignore` pour inclure uniquement ce script ; ajout à la CI d'un vrai `docker build`.
-- Vérifications attendues : CI complète (npm ci, stamp-sw:check, npm test) et construction de l'image Docker. Run #5016 a démarré sur le premier HEAD ; le HEAD a ensuite été complété pour corriger l'exclusion `scripts` par .dockerignore, donc attendre le contrôle du dernier HEAD.
-- Limites : aucune migration, donnée, secret, variable Render/Neon, déploiement ou changement de configuration de production.
-- Après CI réussie : fusion et déploiement Render restent soumis à l'approbation distincte requise pour ce changement de niveau C ; le propriétaire effectue le déploiement Render.
+- Base : `main` au commit `f3245cf3195aa865a0fba2ead3496882ca28bca7` (PR #245 fusionnée).
+- Autorisation : EXEC-001 ACTIVE ; corrections réversibles, tests et documentation sur branche dédiée. Aucun merge, déploiement, accès Render/Neon/production, secret, paiement réel ni restauration de production.
+- Branche : `audit/task-025-batch-3-2026-12-11`. PR #246 brouillon.
+- Test ajouté : `test/owner-backups-access-http.test.js`, vrai routeur/service/règles de permission ; DB et exécuteur de sauvegarde simulés.
+- Cas ADMIN : refus des quatre routes sans SQL, opération de fichier ni audit de réussite.
+- Cas SUPERADMIN : quatre parcours acceptés ; CI #5032 a révélé que les parcours produisent 5 requêtes SQL, et non 4. Il s'agit du compteur du test (la liste exécute deux requêtes), pas d'un défaut applicatif identifié.
+- Correctif courant : assertion portée à 5 avec explication ; commit `cfe1322daedaf87722d131acf59e0ea1a698b879`.
+- Résultats CI précédents : `npm ci` et `stamp-sw:check` réussis ; `npm test` échoue uniquement sur cette assertion du nouveau test (1129/1130). Construction Docker ignorée car les tests échouent.
+- Prochaine étape : contrôler la nouvelle CI sur le HEAD `cfe1322`. Ne pas déclarer validé avant succès complet tests + Docker.
+- Limites : aucun test local ; DB et exécuteur backup simulés ; aucune restauration PostgreSQL réelle. Aucun accès Render/Neon/production, migration ou donnée réelle.
+- Aucun merge automatique.

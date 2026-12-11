@@ -1,10 +1,10 @@
-# Relais — 11/12/2026 — correction du build Docker Render
+# Relais — 11/12/2026 — TASK-025 lot 3
 
-- Incident : `npm ci --omit=dev` lance `prepare`, mais `scripts/install-hooks.mjs` n'était pas dans l'image.
-- Cause secondaire repérée pendant le correctif : `.dockerignore` excluait entièrement `scripts`. La règle a été ajustée pour ne conserver que `scripts/install-hooks.mjs` dans le contexte Docker.
-- Base : `main` `9fb43587d79216460255041c81c4a30715cd6131`.
-- Branche : `fix/render-docker-install-hooks-2026-12-11`.
-- PR : [#245](https://github.com/bkontao-crypto/Ika-so/pull/245), ouverte.
-- Modifications : Dockerfile, .dockerignore, CI (construction réelle de l'image) et présents fichiers de relais.
-- Prochaine action : contrôler la CI du dernier HEAD de la PR, en particulier `Build production Docker image`.
-- Aucun merge, déploiement Render, changement Neon, migration ou donnée de production.
+- PR #245 fusionnée dans `main` : `f3245cf3195aa865a0fba2ead3496882ca28bca7`.
+- PR #246 brouillon : `audit/task-025-batch-3-2026-12-11`.
+- Test : `test/owner-backups-access-http.test.js`, vrai routeur/service/règles permission ; DB et exécuteur backup simulés.
+- Scénario ADMIN réussi : quatre refus, aucun SQL/fichier/audit.
+- CI #5032 : échec du scénario SUPERADMIN sur le nombre attendu de requêtes SQL : 5 réelles contre 4 attendues. Les quatre routes déclenchent cinq requêtes, la liste en déclenchant deux. Pas d'échec d'autorisation observé.
+- Correction du test poussée : attente de 5 requêtes avec commentaire, commit `cfe1322daedaf87722d131acf59e0ea1a698b879`.
+- Nouvelle CI à contrôler sur ce HEAD. Le build Docker ne s'exécute qu'après succès de `npm test`.
+- Aucun merge, déploiement Render, accès Neon, migration, donnée réelle ni restauration production.
