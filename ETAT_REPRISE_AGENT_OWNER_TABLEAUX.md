@@ -1,34 +1,34 @@
-# ÉTAT DE REPRISE — Owner Center : petit écran (tableaux, débordements, maison des bandeaux) — fiche dédiée
+# ÉTAT DE REPRISE — Owner Center : petit écran (tableaux, débordements, maison, doublons, en-têtes) — fiche dédiée
 
 - Dernière mise à jour : 2026-12-11
-- Branche : `fix/owner-maison-entetes` (depuis `main` `3dcfdc3`), PR à ouvrir en brouillon
+- Branche : `fix/doublon-plus-et-espacement-entetes` (depuis `main` `f5bcf1c`), PR à ouvrir en brouillon
 - Statut général : prêt à valider (recette navigateur Android à faire)
 
 ## 1. Dernière tâche
-Remplacement de la petite maison des bandeaux de page (`.welcome`) : ancien carré à bordure avec l'icône « maison » (la même que le bouton « Retour au site » et l'onglet Accueil) → vraie petite maison dessinée en SVG, sans cadre, sans doublon d'icône. Placement réglé par paliers d'écran.
-Précédents déjà dans `main` : tableaux en cartes sous 720 px ; anti-débordement des grilles, barre du haut, graphiques, indicateurs.
+(a) Double « + » sur le bouton Publier de l'en-tête du site : `chrome.js` ajoute déjà une icône « + » ; un texte du bouton commençant par « + » (réglable dans Owner Center > Personnalisation > En-tête) donnait deux « + ». Cause déduite du code : non reproduite à l'écran.
+(b) En-têtes trop collées au contenu et éléments collants qui passaient sous la barre du haut (`.dayhead` à 68 px pour une barre de 72 px).
+Déjà dans `main` : tableaux en cartes, anti-débordement, barre du haut, graphiques, nouvelle maison.
 
 ## 2. Fichiers modifiés
-- `public/js/owner/modern-shell.js` — `heroArt()` construit un SVG (toit, cheminée, porte, deux fenêtres) ; un seul décor par bandeau.
-- `public/css/owner-hero.css` — NOUVEAU : taille / marge / place réservée au texte par 3 variables (`--hero`, `--hero-r`, `--hero-gap`) : ≥1400 px 72 px, jusqu'à 1100 px 56 px, jusqu'à 900 px 46 px dans le coin haut, jusqu'à 480 px 38 px, jusqu'à 360 px 32 px ; thème sombre ; masqué à l'impression.
-- `public/owner.html` — ajout du lien `owner-hero.css`.
+- `public/js/components/chrome.js` — `publishText()` retire les « + » ou espaces en tête du texte du bouton Publier ; l'icône reste.
+- `public/css/owner-hero.css` — variable `--topbar-h` (72 / 64 px) pour `.dayhead`, `.sidecol`, `.cz-sticky`, `scroll-padding-top` ; marges sous `.welcome`, `.panelhead` et titres de carte.
 
 ## 3. Vérifications
-- Non exécuté : `npm test`, navigateur, Android réel.
-- `stamp-sw` : fichiers hors de la liste `SHELL` de `public/sw.js` ; `stamp-sw:check` à lancer par précaution.
+- Non exécuté : `npm test`, navigateur, Android réel. `design-smoke` (`scripts/verification/design-smoke/run.py`) compte `.header-publish` : à relancer.
+- `stamp-sw` : `chrome.js` est peut-être dans la liste `SHELL` de `public/sw.js` : lancer `npm run stamp-sw:check` et, si besoin, `stamp-sw` avant fusion.
 
 ## 4. Points ouverts / blocages
-- La place réservée à droite du bandeau s'applique à tout le bandeau (texte et boutons) : sur 360 px elle prend environ 54 px.
-- Le titre de page apparaît deux fois sur téléphone : fil d'Ariane (barre du haut) et titre du bandeau. Non supprimé (le titre de la barre sert de repère au défilement).
-- Doublons de CSS sans effet visible : bloc `:root[data-theme="dark"]` répété dans `owner.css`, `.avatar` défini deux fois. Non touchés.
-- Points ouverts de la fiche précédente (infobulle des graphiques décalée, `.cz-colhead` sous 360 px, listes en `div`, styles en ligne de `v-header.js`, `v-expirations.js`, `v-proof-history.js`) toujours valables.
+- Autre cause possible du double « + » non trouvée dans le code (aucun `::before` « + » repéré) : demander la page et une capture si le problème persiste.
+- Le champ « Texte du bouton principal » de `v-header.js` accepte encore un « + » : il est retiré à l'affichage, pas à l'enregistrement.
+- Les « en-têtes trop près du texte » : aucun écran précis identifié ; correctif général. Capture demandée.
+- Points ouverts des fiches précédentes toujours valables (infobulle des graphiques, `.cz-colhead` sous 360 px, listes en `div`, styles en ligne de `v-header.js`, `v-expirations.js`, `v-proof-history.js`).
 - Pas de lecture de `AI_CONTROL/` ni de `CURRENT_TASK.md` : vérifier l'absence de verrou avant fusion.
 
 ## 5. Prochaine tâche exacte
-Recette à 320, 360, 412, 768 et 1280 px, clair et sombre : la maison ne doit recouvrir ni titre, ni bouton, ni menu. Joindre une capture de chaque écran encore fautif.
+Recette à 360 / 412 / 768 / 1280 px : bouton Publier de l'en-tête du site (un seul « + »), et espacement des en-têtes de l'Owner Center. Joindre une capture de chaque écran encore fautif.
 
 ## 6. Fichiers à consulter
-1. `public/css/owner-hero.css` ; 2. `public/js/owner/modern-shell.js` ; 3. `public/css/owner-modern.css` (`.welcome`) ; 4. `public/css/owner-tables.css`.
+1. `public/js/components/chrome.js` ; 2. `public/css/owner-hero.css` ; 3. `public/js/owner/v-header.js` (champ du texte du bouton) ; 4. `public/sw.js` (liste `SHELL`).
 
 ## 7. Instructions au prochain agent
 Ne pas fusionner dans `main` sans accord du propriétaire. Ne pas toucher à la production. Ne pas annoncer « corrigé » sans capture ou test navigateur.
