@@ -3,6 +3,7 @@
 État de réconciliation documentaire au 10/12/2026, sur la base de `main` au commit `1be86871c10f55ae66ff6fe24f6451d1644c5ed4`. Les statuts ci-dessous ont été rapprochés des PR GitHub réellement fusionnées et des exécutions CI post-fusion consultées. Une fusion ou une CI verte ne vaut ni recette visuelle, ni validation fonctionnelle en production, ni exécution d'une migration réelle. Les tests visuels/mobile sont mis en attente à la demande du propriétaire.
 
 ## Tâches
+| TASK-046 | Découplage du hook Git, empreinte Service Worker et CI indépendante | EN COURS — correctif préparé, CI à contrôler | Niveau C — accord explicite du propriétaire après audit | Branche `fix/sw-stamp-hook-ci-decoupling-2026-12-11` ; PR à ouvrir | Hook manuel/index Git ; npm indépendant de Git ; jobs CI séparés empreinte/tests/Docker ; aucune dépendance modifiée. |
 | ID | Tâche | Statut | Autorisation | Branche / PR | Source et notes |
 |---|---|---|---|---|---|
 | TASK-034 | Consolidation complète IKA SÔ — Phase 0 : audit actualisé et architecture cible | VALIDÉE PAR LE PROPRIÉTAIRE le 09/12/2026 ; PR #201 fusionnée le 08/12/2026 | Niveau A : audit/documentation uniquement ; validation du rapport confirmée | PR #201 fusionnée dans main | Rapport `AI_CONTROL/08_REPORTS/2026-12-06_AUDIT_CONSOLIDATION_IKA_SO.md` ; fiche `AI_CONTROL/03_TASKS/TASK-034_CONSOLIDATION_PHASE0.md`. Aucun code ni changement de production dans TASK-034. |

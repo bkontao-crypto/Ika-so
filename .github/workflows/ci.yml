@@ -1,6 +1,17 @@
 name: tests
 on: [push, pull_request]
+permissions:
+  contents: read
 jobs:
+  service-worker:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - name: Vérifier l'empreinte du cache hors connexion
+        run: node scripts/stamp-sw.mjs --check
+
   test:
     runs-on: ubuntu-latest
     services:
@@ -17,10 +28,12 @@ jobs:
       - uses: actions/setup-node@v4
         with: { node-version: 22, cache: npm }
       - run: npm ci
-      # Cache hors connexion : la version du service worker doit correspondre aux fichiers livrés (corrigez avec « npm run stamp-sw »).
-      - run: npm run stamp-sw:check
-      # Inclut test/integration-pg.test.js : migrations et HTTP sur le PostgreSQL du service ci-dessus (DATABASE_URL_TEST).
-      - run: npm test
-      # Vérifie aussi le chemin de construction réellement utilisé par Render.
+      - name: Tests unitaires et intégration PostgreSQL
+        run: npm test
+
+  docker:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
       - name: Build production Docker image
         run: docker build --tag ika-so:ci .

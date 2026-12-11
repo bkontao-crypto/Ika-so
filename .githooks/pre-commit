@@ -1,41 +1,18 @@
 #!/bin/sh
-# Régénère l'empreinte du service worker avant chaque commit.
-#
-# Pourquoi : la CI lance « npm run stamp-sw:check » avant les tests. Dès qu'un
-# fichier de public/ listé dans SHELL change sans que public/sw.js soit
-# régénéré, la CI s'arrête là et « npm test » ne tourne jamais.
-#
-# Installation : « npm install » / « npm ci » lance le script prepare, qui pose
-# core.hooksPath = .githooks. Le hook est donc actif pour tous les développeurs
-# du dépôt, pas seulement sur la machine où il a été écrit.
-#
-# Contournement ponctuel (déconseillé) : git commit --no-verify
-
+# Met à jour uniquement l'entrée indexée de public/sw.js, depuis les blobs indexés.
+# Les modifications non indexées du développeur restent intactes.
 set -e
 
 root=$(git rev-parse --show-toplevel 2>/dev/null) || exit 0
 cd "$root" || exit 0
 
-# Dépôt partiel, sous-module ou export sans le service worker : rien à faire.
 [ -f public/sw.js ] || exit 0
 [ -f scripts/stamp-sw.mjs ] || exit 0
 
 if ! command -v node >/dev/null 2>&1; then
-  echo "[pre-commit] node introuvable : impossible de régénérer l'empreinte du service worker." >&2
-  echo "[pre-commit] Installez Node.js 22, puis relancez « npm run stamp-sw »." >&2
+  echo "[pre-commit] node introuvable : impossible de vérifier l'empreinte du service worker." >&2
   exit 1
 fi
 
-before=$(git hash-object public/sw.js 2>/dev/null || true)
-node scripts/stamp-sw.mjs
-after=$(git hash-object public/sw.js 2>/dev/null || true)
-
-# stamp-sw a réécrit la version : la nouvelle empreinte doit entrer dans CE commit,
-# sinon le commit part avec l'ancienne et la CI échoue quand même.
-if [ "$before" != "$after" ]; then
-  git add -- public/sw.js
-  echo "[pre-commit] public/sw.js réajouté au commit (empreinte du cache hors connexion)."
-fi
-
-# Dernier filet : on refuse un commit dont l'empreinte ne correspond pas aux fichiers.
-node scripts/stamp-sw.mjs --check
+node scripts/stamp-sw.mjs --staged
+node scripts/stamp-sw.mjs --staged --check

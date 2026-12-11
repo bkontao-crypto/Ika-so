@@ -33,14 +33,26 @@ Variables : voir `.env.example`. Points obligatoires :
 
 ## Hook pre-commit (service worker)
 
-`npm install` et `npm ci` installent automatiquement un hook `pre-commit`
-(`core.hooksPath = .githooks`) qui lance `npm run stamp-sw` avant chaque commit
-et réajoute `public/sw.js` s'il a changé. La CI ne peut donc plus s'arrêter à
-`stamp-sw:check` parce qu'un fichier de `public/` a été modifié sans régénérer
-l'empreinte du cache hors connexion.
+L'installation des dépendances (`npm install` / `npm ci`) n'installe ni ne configure
+de hook Git. Pour activer volontairement le hook dans un clone de développement :
 
 ```bash
-npm run hooks:install   # réinstalle le hook (déjà fait par npm install)
+npm run hooks:install
+```
+
+Le hook calcule l'empreinte depuis les seuls fichiers indexés dans Git et met à jour
+l'entrée indexée de `public/sw.js`, sans écraser les modifications non indexées du
+répertoire de travail. Il vérifie ensuite l'empreinte indexée avant le commit.
+
+La CI contrôle séparément l'empreinte, les tests PostgreSQL et la construction Docker :
+un échec de l'un ne masque plus les résultats des deux autres. Les modifications
+réalisées via l'API GitHub ne déclenchent pas les hooks locaux : toute modification
+d'un fichier préchargé de `public/` doit donc inclure dans le même commit la mise à
+jour de `public/sw.js` (calculée avec `npm run stamp-sw` sur le contenu exact de la branche).
+
+```bash
+npm run stamp-sw        # régénérer après une modification de public/
+npm run stamp-sw:check  # vérifier le répertoire de travail
 git commit --no-verify  # contournement ponctuel, déconseillé
 ```
 

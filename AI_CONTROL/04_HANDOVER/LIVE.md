@@ -1,8 +1,10 @@
-# Relais — 11/12/2026 — TASK-025 lot 4
+# Relais — 11/12/2026 — TASK-046
 
-- PR #247 ouverte en brouillon ; branche `audit/task-025-batch-4-staff-roles-2026-12-11`.
-- HEAD précédent `eec7e85` : CI #5047 en échec uniquement sur le nouveau scénario de refus d'un troisième slot (200 au lieu de 403). `npm ci` et `stamp-sw:check` réussis ; Docker ignoré après l'échec des tests.
-- Analyse effectuée avant correction : relecture des règles de dépôt, du test complet, de la route POST `/staff/accounts/:id/role` et de `createModeration.setStaffRole`.
-- Cause : la fixture de test utilisait `occupiedSlots: 1` par défaut malgré son commentaire indiquant deux slots occupés.
-- Correction ciblée commitée : `a5b4331b1fdd405545984730ba1076b90d876afd` ; la fixture passe explicitement `occupiedSlots: 2`.
-- Prochaine action : vérifier le nouveau HEAD et la CI complète. Aucun merge, déploiement ou accès aux comptes réels.
+- Audit PR #243 / #245 / #248 terminé ; PR #248 / TASK-045 reste ouverte et n'est pas modifiée.
+- Branche dédiée créée depuis `main` au commit `84cdd817bd16f55e3b217ce288576f126dcba865` : `fix/sw-stamp-hook-ci-decoupling-2026-12-11`.
+- Autorisation propriétaire : « Oui » pour le correctif global ; niveau C selon AUTONOMY_LEVELS car le lot touche `package.json`, `.github/workflows/ci.yml` et `Dockerfile`. Aucune fusion par l'agent.
+- Correctif préparé : hook Git manuel, empreinte calculée depuis l'index (non depuis les fichiers non indexés), tests de préservation du worktree, jobs CI indépendants pour empreinte/tests/Docker, retrait du script hook du build Docker, README actualisé.
+- `package-lock.json` et dépendances inchangés.
+- Tests locaux non exécutés ; CI attendue après ouverture de PR.
+- Prochaine action : vérifier le diff complet sur la branche, ouvrir PR brouillon, contrôler chaque job.
+- Aucun merge, déploiement, Render, Neon ou production.
