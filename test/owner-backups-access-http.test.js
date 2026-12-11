@@ -1,0 +1,88 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { register } from "node:module";
+
+register("./helpers/express-resolver.mjs", import.meta.url);
+const { buildRoutes } = await import("../server/routes/index.js");
+const { createStats } = await import("../server/services/stats.js");
+const { can, NON_DELEGABLE } = await import("../server/lib/permissions.js");
+
+function makeHarness(role) {
+  const calls = { db: [], backup: 0, verify: 0, audit: [] };
+  const accounts = {
+    async requirePermission(userId, permission) {
+      assert.equal(userId, "staff-1");
+      if (!can(role, permission)) throw Object.assign(new Error("Permission refusée."), { status: 403 });
+      return true;
+    },
+    async audit(...args) { calls.audit.push(args); },
+  };
+  const db = {
+    async query(sql, params = []) {
+      calls.db.push({ sql, params });
+      if (/select id, file_name from ika_backup_log/.test(sql)) return [{ id: "backup-1", file_name: "backup.dump" }];
+      return [];
+    },
+  };
+  const backup = {
+    async backup() { calls.backup += 1; return { fileName: "backup.dump", sizeBytes: 123, sha256: "a".repeat(64) }; },
+    async verify() { calls.verify += 1; return { ok: true, reason: null }; },
+  };
+  const stats = createStats({ db, accounts, backup });
+  const fallbackService = new Proxy({}, {
+    get: (_, key) => key === "then" ? undefined : async () => ({}),
+  });
+  const services = new Proxy({
+    accounts,
+    stats,
+    modules: { async assertOpen() {} },
+    ownerDelegations: { async gate() { return false; }, async canAccess() { return false; } },
+  }, {
+    get(target, key) { return key in target ? target[key] : fallbackService; },
+  });
+  const requireUser = (req) => {
+    if (!req.user?.id) throw Object.assign(new Error("Connexion requise."), { status: 401 });
+    return req.user.id;
+  };
+  const router = buildRoutes({
+    services, config: {}, limiter: { hit() {}, check() {}, record() {}, forget() {} },
+    logger: { info() {}, warn() {}, error() {} }, counters: { clientErrors: 0 },
+    requireUser, setSession() {}, clearSession() {},
+  });
+  return { router, calls };
+}
+
+const backupRoutes = [
+  ["POST", "/staff/owner/backup/auto"],
+  ["GET", "/staff/owner/backups"],
+  ["POST", "/staff/owner/backups/backup-1/verify"],
+  ["POST", "/staff/owner/backups"],
+];
+
+test("owner.stats reste non délégable : ADMIN ne peut appeler aucune route de sauvegarde", async () => {
+  assert.ok(NON_DELEGABLE.includes("owner.stats"));
+  assert.equal(can("ADMIN", "owner.stats", ["owner.stats"]), false);
+  const { router, calls } = makeHarness("ADMIN");
+  for (const [method, path] of backupRoutes) {
+    const out = await router.call(method, path, { user: { id: "staff-1", staff_role: "ADMIN" }, body: { note: "test" }, query: {} });
+    assert.equal(out.error?.status ?? out.status, 403, `${method} ${path} doit être refusé à ADMIN`);
+  }
+  assert.equal(calls.db.length, 0, "aucune requête SQL ne doit partir après le refus");
+  assert.equal(calls.backup, 0, "aucune sauvegarde ne doit démarrer après le refus");
+  assert.equal(calls.verify, 0, "aucune vérification de fichier ne doit démarrer après le refus");
+  assert.equal(calls.audit.length, 0, "aucun audit de réussite ne doit être écrit après le refus");
+});
+
+test("SUPERADMIN peut consulter, journaliser, vérifier et déclencher une sauvegarde", async () => {
+  assert.equal(can("SUPERADMIN", "owner.stats"), true);
+  const { router, calls } = makeHarness("SUPERADMIN");
+  for (const [method, path] of backupRoutes) {
+    const out = await router.call(method, path, { user: { id: "staff-1", staff_role: "SUPERADMIN" }, body: { note: "sauvegarde de test" }, query: {} });
+    assert.equal(out.error, undefined, `${method} ${path} doit réussir pour SUPERADMIN`);
+    assert.ok((out.status ?? 200) < 400, `${method} ${path} doit retourner un succès`);
+  }
+  assert.equal(calls.backup, 1, "la sauvegarde réelle simulée doit être appelée une fois");
+  assert.equal(calls.verify, 1, "la vérification simulée doit être appelée une fois");
+  assert.equal(calls.audit.length, 3, "les actions manuelles doivent être journalisées");
+  assert.equal(calls.db.length, 4, "les quatre parcours doivent atteindre le stockage");
+});
