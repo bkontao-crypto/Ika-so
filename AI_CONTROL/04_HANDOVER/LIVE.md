@@ -1,8 +1,11 @@
-# Relais — 11/12/2026 — TASK-025 lot 4
+# Relais — 11/12/2026 — TASK-045
 
-- PR #247 ouverte en brouillon ; branche `audit/task-025-batch-4-staff-roles-2026-12-11`.
-- HEAD précédent `eec7e85` : CI #5047 en échec uniquement sur le nouveau scénario de refus d'un troisième slot (200 au lieu de 403). `npm ci` et `stamp-sw:check` réussis ; Docker ignoré après l'échec des tests.
-- Analyse effectuée avant correction : relecture des règles de dépôt, du test complet, de la route POST `/staff/accounts/:id/role` et de `createModeration.setStaffRole`.
-- Cause : la fixture de test utilisait `occupiedSlots: 1` par défaut malgré son commentaire indiquant deux slots occupés.
-- Correction ciblée commitée : `a5b4331b1fdd405545984730ba1076b90d876afd` ; la fixture passe explicitement `occupiedSlots: 2`.
-- Prochaine action : vérifier le nouveau HEAD et la CI complète. Aucun merge, déploiement ou accès aux comptes réels.
+- PR #247 est fusionnée dans `main` au commit `84cdd817bd16f55e3b217ce288576f126dcba865` ; TASK-025 lot 4 n'est plus la tâche courante.
+- Nouvelle demande propriétaire : professionnaliser la zone « Autres réglages du compte ».
+- Branche active : `feat/account-owner-center-summary-2026-12-11`.
+- Code modifié : `public/js/pages/account.js` (accès Owner principal et résumé État/Équipe/Compte) ; `public/css/profil-onglets.css` (bouton, badge d'état et responsive).
+- Test ajouté dans `test/task-040-account-security.test.js`.
+- Lecture préalable effectuée sur la version actuelle de chaque fichier ; aucune API, permission, donnée ou règle d'abonnement modifiée.
+- Diff contrôlé : 3 fichiers applicatifs/tests, 3 commits de code/test ; base à jour avec `main`.
+- Suivis et autorisation TASK-045 consignés.
+- Prochaine action : revue finale du diff, PR brouillon, contrôle CI ; aucun merge ni déploiement.
