@@ -4,7 +4,7 @@
 - Base : `main` au commit `b1a3da1d23a396880422fb1f96610c469bb13009` (PR #249 fusionnée par le propriétaire).
 - Autorisation : niveau A ; accord explicite du propriétaire pour le frontend, les tests et la documentation. Aucun merge par l'agent, aucun déploiement, Render, Neon ou production.
 - Branche active : `fix/task-045-reconcile-main-2026-12-11`.
-- PR #251 ouverte en brouillon ; PR #248 supersédée et à clôturer, car sa branche était en divergence et ses fichiers de suivi entraient en conflit avec TASK-046.
+- PR #251 ouverte en brouillon ; PR #248 fermée sans fusion, car supersédée par #251, car sa branche était en divergence et ses fichiers de suivi entraient en conflit avec TASK-046.
 - Périmètre : bouton Owner Control Center ; résumé État / Équipe / Compte ; état Actif en vert ; conservation des données et permissions réelles.
 - Fichiers applicatifs : `public/js/pages/account.js`, `public/css/profil-onglets.css`, `public/sw.js`, `test/task-040-account-security.test.js`.
 - Correctif du test : les assertions tolèrent l'espace entre l'objet d'attributs et la virgule.
