@@ -10,4 +10,4 @@
 - Correctif du test : les assertions tolèrent l'espace entre l'objet d'attributs et la virgule.
 - Documents de suivi repris depuis le dernier `main` et réconciliés ; aucune modification d'API, permission, règle métier ou abonnement.
 - CI de cette branche : à contrôler ; tests locaux non exécutés.
-- Prochaine étape : ouvrir/contrôler la PR #250 et sa CI. Aucun merge ni déploiement.
+- Prochaine étape : contrôler la PR #251 et sa CI. Aucun merge ni déploiement.
