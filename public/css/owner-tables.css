@@ -30,6 +30,15 @@
 .seg::-webkit-scrollbar{display:none}
 .seg button{white-space:nowrap}
 
+/* ---------- Anti-débordement : un bloc large ne doit jamais élargir la page ---------- */
+/* Dans une grille, un enfant garde par défaut la largeur de son contenu : un tableau ou un texte long poussait toute la page hors de l'écran. */
+.view,main,.content{min-width:0}
+.view>*,.stack>*,.grid>*,.cols2>*,.cols3>*,.middle>*,.bottom>*,.split>*,.modules>*,.mini-stats>*,.form>*,.sidecol>*,.cz-split>*,.filtergrid>*,.request-filters>*{min-width:0}
+.stack{grid-auto-columns:minmax(0,1fr)}
+.content{overflow-x:clip}
+pre{max-width:100%;overflow-x:auto}
+.barrow>span:first-child{min-width:0;overflow-wrap:anywhere}
+
 /* ---------- Téléphones et petites tablettes : chaque ligne devient une carte ---------- */
 @media (max-width:720px){
   .tablewrap.rt-wrap{border:0;border-radius:0;background:none;box-shadow:none;overflow:visible}
@@ -60,6 +69,14 @@
   .toolrow>.select,.toolrow>.input,.toolrow>select{flex:1 1 140px;min-width:0}
   .stat strong{overflow-wrap:anywhere}
   .panel h2,.desc{overflow-wrap:anywhere}
+
+  /* Graphiques : les chiffres des axes restent lisibles ; le graphique défile s'il est plus large que l'écran. */
+  .chart{overflow-x:auto;-webkit-overflow-scrolling:touch}
+  .chart svg{min-width:520px}
+  .chart .axis{font-size:13px}
+  /* Mini-courbe des indicateurs : plus petite et plus pâle pour ne pas passer sous les chiffres. */
+  .stat .spark{width:38%;height:26px;opacity:.35}
+  .site-back{width:42px;padding:0;justify-content:center}
 }
 
 /* Écrans étroits (téléphones Android courants, 360 à 480 px) : le titre passe au-dessus de la valeur. */
@@ -68,4 +85,16 @@
   .tablewrap table.rt td::before{top:11px;width:100%;padding-right:0}
   .tablewrap table.rt td.rt-nolabel,.tablewrap table.rt td[colspan]{padding-top:11px}
   .tablewrap table.rt tr{padding:2px 14px}
+  .stat .spark{display:none}
+  .barrow{grid-template-columns:minmax(0,1fr) auto;row-gap:5px}
+  .barrow .track{grid-column:1/-1;order:3}
+}
+
+/* Barre du haut sur 360 px : le fil d'Ariane ne passe plus sous les boutons. On garde seulement le titre de la page. */
+@media (max-width:520px){
+  .top{gap:8px;padding:0 10px}
+  .crumb{font-size:0;min-width:0;overflow:hidden}
+  .crumb b{font-size:15px}
+  .topright{gap:5px}
+  .top .iconbtn,.topright .site-back,.topright .search{width:38px;height:38px;padding:0;justify-content:center;border-radius:12px}
 }
