@@ -91,11 +91,9 @@ test("HTTP rôle staff : auto-modification interdite avant transaction et aucun 
   assert.equal(selfOut.error?.status ?? selfOut.status, 403);
   assert.equal(self.calls.transactions, 0);
 
-  const full = harness({ targetRole: "USER" });
-  // Deux emplacements occupés : PRINCIPAL et SECONDARY.
-  full.calls.queries.push({ fixture: "deux emplacements occupés" });
-  const tx = full.router;
-  const out = await call(tx, "actor-1", "target-1", "SUPERADMIN");
+  const full = harness({ targetRole: "USER", occupiedSlots: 2 });
+  // La fixture SQL retourne les deux emplacements déjà occupés : PRINCIPAL et SECONDARY.
+  const out = await call(full.router, "actor-1", "target-1", "SUPERADMIN");
   // La fixture retourne déjà le titulaire actuel et l'acteur ; le service doit refuser un troisième slot.
   assert.equal(out.error?.status ?? out.status, 403);
   assert.equal(full.calls.audits.length, 0);
