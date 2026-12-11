@@ -31,6 +31,19 @@ Variables : voir `.env.example`. Points obligatoires :
 - `server/lib/file-storage.js` : stockage durable des fichiers dans PostgreSQL/Neon.
 - `public/` : interface (mobile d'abord) et centre de contrôle `/admin.html`.
 
+## Hook pre-commit (service worker)
+
+`npm install` et `npm ci` installent automatiquement un hook `pre-commit`
+(`core.hooksPath = .githooks`) qui lance `npm run stamp-sw` avant chaque commit
+et réajoute `public/sw.js` s'il a changé. La CI ne peut donc plus s'arrêter à
+`stamp-sw:check` parce qu'un fichier de `public/` a été modifié sans régénérer
+l'empreinte du cache hors connexion.
+
+```bash
+npm run hooks:install   # réinstalle le hook (déjà fait par npm install)
+git commit --no-verify  # contournement ponctuel, déconseillé
+```
+
 ## Tests
 
 ```bash

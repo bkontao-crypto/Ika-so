@@ -14,6 +14,8 @@
     "check-env": "node scripts/check-env.mjs",
     "stamp-sw": "node scripts/stamp-sw.mjs",
     "stamp-sw:check": "node scripts/stamp-sw.mjs --check",
+    "hooks:install": "node scripts/install-hooks.mjs",
+    "prepare": "node scripts/install-hooks.mjs",
     "files:orphans": "node scripts/cleanup-orphan-files.mjs",
     "retention": "node scripts/retention.mjs",
     "test": "node --test --test-concurrency=1 test/*.test.js",
