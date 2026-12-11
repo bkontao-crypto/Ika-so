@@ -42,3 +42,23 @@ a.mp-tab { display: inline-flex; align-items: center; text-decoration: none; }
   .mpt-dots-btn { min-width: 32px; height: 30px; padding: 0 6px; font-size: .72rem; }
   .mpt-pop { max-width: calc(100vw - 16px); }
 }
+
+/* Accès du compte : tous les boutons restent visibles (plus de menu « ••• » qui les cache) */
+.mpt-wrap { flex-wrap: wrap; align-items: stretch; gap: 8px; padding: 10px; border-top: 0; }
+.mpt-wrap .mpt-list { flex-wrap: wrap; overflow: visible; gap: 8px; flex: 1 1 100%; }
+.mpt-wrap .mpt-tab { flex: 1 1 auto; justify-content: center; text-align: center; min-height: 44px; padding: 10px 16px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface-2); color: var(--ink); white-space: normal; }
+.mpt-wrap .mpt-tab:hover { border-color: var(--gold); }
+.mpt-wrap .mpt-tab.mpt-danger { color: var(--danger); }
+
+/* En-tête « Compte & permissions » */
+.acc-head { gap: 10px; }
+.acc-eyebrow { margin: 0; color: var(--muted); font: 700 .72rem/1 var(--font); letter-spacing: .12em; text-transform: uppercase; }
+.acc-status { display: flex; align-items: center; gap: 10px; }
+.acc-status h2 { margin: 0; }
+.acc-dot { width: 12px; height: 12px; border-radius: 50%; background: var(--ok); box-shadow: 0 0 0 4px var(--is-green-soft); flex: none; }
+.acc-dot-restricted { background: var(--warn); box-shadow: none; }
+.acc-dot-banned { background: var(--danger); box-shadow: none; }
+.acc-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.acc-chip { display: inline-flex; align-items: center; min-height: 32px; padding: 4px 12px; border: 1px solid var(--line-strong); border-radius: 999px; background: var(--surface-2); color: var(--ink); font: 600 .85rem var(--font); }
+.acc-chip-gold { background: var(--is-gold-soft); border-color: var(--gold); color: var(--is-gold-text); }
+.acc-chip-off { color: var(--muted); }

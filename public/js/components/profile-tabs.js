@@ -162,9 +162,10 @@ function watchLinkBar(wrap, layout) {
 /**
  * Barre de raccourcis (liens) au MÊME design que les onglets du profil : carte, texte, trait doré au survol, jamais de défilement ;
  * les liens qui ne tiennent pas passent dans le menu « ••• ». Aucun onglet « actif » : ce sont des liens, pas des sections.
- * @param {{ label?: string, items: ({ label: string, href?: string, onClick?: () => void, danger?: boolean } | null)[] }} options
+ * Option `wrap` : tous les liens restent visibles et passent à la ligne (aucun menu « ••• »).
+ * @param {{ label?: string, wrap?: boolean, items: ({ label: string, href?: string, onClick?: () => void, danger?: boolean } | null)[] }} options
  */
-export function linkBar({ label = "Raccourcis du compte", items }) {
+export function linkBar({ label = "Raccourcis du compte", items, wrap: wrapAll = false }) {
   loadCss();
   const list = items.filter(Boolean);
   const cls = (x, base) => `${base}${x.danger ? " mpt-danger" : ""}`;
@@ -180,9 +181,10 @@ export function linkBar({ label = "Raccourcis du compte", items }) {
   const pop = h("div", { class: "mpt-pop mpt-pop-right", role: "menu", "aria-label": "Autres raccourcis" });
   const dots = h("div", { class: "mpt-dots" }, dotsBtn, pop);
   dropdown(dotsBtn, pop);
-  const wrap = h("nav", { class: "mpt mpt-card", "aria-label": label }, row, dots);
+  const wrap = h("nav", { class: `mpt mpt-card${wrapAll ? " mpt-wrap" : ""}`, "aria-label": label }, row, dots);
 
   function layout() {
+    if (wrapAll) { dots.hidden = true; return; } // tout reste affiché, sur plusieurs lignes si besoin
     if (!wrap.isConnected || !wrap.clientWidth) return;
     buttons.forEach((el) => { el.hidden = false; });
     dots.hidden = false;
@@ -207,7 +209,8 @@ export function linkBar({ label = "Raccourcis du compte", items }) {
     dots.hidden = count >= list.length;
   }
 
-  watchLinkBar(wrap, layout);
+  if (wrapAll) dots.hidden = true;
+  else watchLinkBar(wrap, layout);
   document.fonts?.ready?.then(layout).catch(() => undefined);
   return { node: wrap, layout };
 }

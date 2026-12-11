@@ -32,3 +32,10 @@ test("les raccourcis du compte (bas de page) utilisent la barre au design des on
   assert.ok(!/class: "btn btn-gold", href: "\/owner"/.test(acc), "plus de boutons de couleurs différentes");
   assert.match(css("profil-onglets.css"), /\.mpt-card \{[^}]*border-radius: 16px/);
 });
+
+test("les accès du compte restent tous visibles (option wrap, pas de menu ••• qui les masque)", () => {
+  const acc = readFileSync(new URL("../public/js/pages/account.js", import.meta.url), "utf8");
+  assert.match(acc, /label: "Accès du compte", items: accessLinks, wrap: true/);
+  assert.match(js, /wrap: wrapAll = false/);
+  assert.match(css("profil-onglets.css"), /\.mpt-wrap \{ flex-wrap: wrap;/);
+});
