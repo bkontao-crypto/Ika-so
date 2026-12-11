@@ -1,10 +1,10 @@
-# Relais — 11/12/2026 — correction du build Docker Render
+# Relais — 11/12/2026 — TASK-025 lot 3
 
-- Incident : `npm ci --omit=dev` lance `prepare`, mais `scripts/install-hooks.mjs` n'était pas dans l'image.
-- Cause secondaire repérée pendant le correctif : `.dockerignore` excluait entièrement `scripts`. La règle a été ajustée pour ne conserver que `scripts/install-hooks.mjs` dans le contexte Docker.
-- Base : `main` `9fb43587d79216460255041c81c4a30715cd6131`.
-- Branche : `fix/render-docker-install-hooks-2026-12-11`.
-- PR : [#245](https://github.com/bkontao-crypto/Ika-so/pull/245), ouverte.
-- Modifications : Dockerfile, .dockerignore, CI (construction réelle de l'image) et présents fichiers de relais.
-- Prochaine action : contrôler la CI du dernier HEAD de la PR, en particulier `Build production Docker image`.
-- Aucun merge, déploiement Render, changement Neon, migration ou donnée de production.
+- PR #245 fusionnée dans `main` : commit `f3245cf3195aa865a0fba2ead3496882ca28bca7`. L'ancien état Docker de ce relais est clos.
+- Aucun autre PR ouvert lors de la reprise.
+- Tâche active : TASK-025, lot 3 — couverture HTTP des commandes de sauvegarde Owner.
+- Branche dédiée : `audit/task-025-batch-3-2026-12-11`, créée depuis le `main` fusionné.
+- Ajout : `test/owner-backups-access-http.test.js`. Il teste les quatre routes backup via `createStats` réel et `can/NON_DELEGABLE` réels ; DB et exécuteur backup sont simulés.
+- Résultats attendus CI : refus ADMIN sans effet SQL/fichier/audit ; succès SUPERADMIN sur consultation, journalisation, vérification et sauvegarde.
+- Aucune exécution locale, restauration PostgreSQL réelle, migration, donnée, secret, Render, Neon ou production.
+- Prochaine action : ouvrir PR brouillon et vérifier la CI sur le HEAD final ; corriger toute défaillance avant le lot suivant.
