@@ -7,4 +7,4 @@
 - Cause de l'échec CI #48865119749 : assertion statique trop stricte, qui ne tolérait pas l'espace réel dans `{ class: "acc-detail-label" },`.
 - Correction du test poussée sur l'ancienne branche : commit `8bd429342ec18968858a011295abac16abfa87ac` ; la branche réconciliée reprend cette correction.
 - Documents CURRENT_TASK, LIVE, backlog et APPROVALS réconciliés depuis `main`, sans écraser les changements TASK-046 ; doublon TASK-045 du backlog supprimé.
-- CI sur la nouvelle branche : à contrôler ; aucun test local, merge ou déploiement revendiqué.
+- CI push #48869818770 en attente de démarrage ; résultat à contrôler ; aucun test local, merge ou déploiement revendiqué.
