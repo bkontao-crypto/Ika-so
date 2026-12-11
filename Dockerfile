@@ -4,6 +4,9 @@ ENV NODE_ENV=production
 # pg_dump / pg_restore pour les sauvegardes automatiques (Owner Control). Leur version doit être ≥ celle du serveur PostgreSQL (sinon pg_dump refuse).
 RUN apk add --no-cache postgresql-client
 COPY package.json package-lock.json ./
+# Le script prepare est exécuté par npm ci ; le copier avant l'installation évite MODULE_NOT_FOUND.
+# En image Docker, sans .git, install-hooks.mjs sort sans installer de hook.
+COPY scripts/install-hooks.mjs ./scripts/install-hooks.mjs
 # Construction reproductible : npm ci refuse de continuer si le verrou et package.json divergent.
 # Si le fichier package-lock.json manque, la construction échoue ici (lancez « npm install » puis versionnez-le).
 RUN npm ci --omit=dev

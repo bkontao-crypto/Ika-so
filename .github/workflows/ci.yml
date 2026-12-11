@@ -21,3 +21,6 @@ jobs:
       - run: npm run stamp-sw:check
       # Inclut test/integration-pg.test.js : migrations et HTTP sur le PostgreSQL du service ci-dessus (DATABASE_URL_TEST).
       - run: npm test
+      # Vérifie aussi le chemin de construction réellement utilisé par Render.
+      - name: Build production Docker image
+        run: docker build --tag ika-so:ci .
