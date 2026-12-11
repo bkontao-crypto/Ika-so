@@ -6,8 +6,8 @@ export const DELEGABLE_MODULES = new Set([
   "dashboard", "overview", "activity", "charts", "trends", "regions",
   "report", "report.pdf", "premium-funnel", "subscriptions", "monitoring",
   "health", "agencies", "crm", "pipeline", "visits", "complaints", "incidents",
-  "marketing", "campaigns", "partners", "imports", "duplicates", "moderation", "alerts",
-  "reviews", "trust", "users", "payments", "rules",
+  "marketing", "campaigns", "partners", "moderation", "alerts",
+  "reviews", "trust", "transactions", "users", "payments", "rules",
 ]);
 
 // Écran du menu Owner -> module déléguable qui le commande (P1).
@@ -16,8 +16,9 @@ export const DELEGABLE_MODULES = new Set([
 export const SCREEN_MODULE = Object.freeze({
   overview: "overview", activity: "activity", audit: "activity",
   stats: "report", charts: "charts", regions: "regions", reports: "report",
-  users: "users", agencies: "agencies", transactions: "trust",
+  users: "users", agencies: "agencies", transactions: "transactions",
   requests: "moderation", listings: "moderation", discover: "moderation", alerts: "alerts",
+  reviews: "reviews",
   complaints: "complaints", trust: "trust", "star-requests": "trust", "star-settings": "trust",
   payments: "payments", subscriptions: "subscriptions", "premium-funnel": "premium-funnel",
   crm: "crm", contacts: "crm", marketing: "marketing",

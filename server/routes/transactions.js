@@ -1,5 +1,6 @@
 // TASK-015 — API des dossiers de transactions. Les justificatifs restent privés ; aucune écriture financière.
 import { Router } from "express";
+import { forbidden } from "../lib/errors.js";
 
 export function buildTransactionRoutes({ transactions, requireUser, limiter }) {
   const router = Router();
@@ -43,16 +44,26 @@ export function buildTransactionRoutes({ transactions, requireUser, limiter }) {
   return router;
 }
 
-export function buildStaffTransactionRoutes({ transactions, requireUser, limiter }) {
+export function buildStaffTransactionRoutes({ transactions, requireUser, limiter, ownerDelegations = null }) {
   const router = Router();
-  router.get("/", async (req, res) => {
+  // P1-c : les dossiers de transactions ont leur propre module. Sans cette garde, la seule barrière
+  // était `trust.proof_review`, que la délégation du module `trust` conférait — déléguer « Confiance »
+  // ouvrait donc les dossiers financiers. Le module `transactions` est désormais exigé en plus.
+  const gate = async (req) => {
     const userId = requireUser(req);
+    if (ownerDelegations && !(await ownerDelegations.canAccess(userId, "transactions"))) {
+      throw forbidden("Accès refusé à ce module.", "MODULE_NOT_DELEGATED");
+    }
+    return userId;
+  };
+  router.get("/", async (req, res) => {
+    const userId = await gate(req);
     limiter.hit(`transactions-staff:${userId}`, 60, 60_000);
     res.setHeader("Cache-Control", "no-store");
     res.json(await transactions.listForStaff(userId, String(req.query.status ?? "")));
   });
   router.post("/:id/status", async (req, res) => {
-    const userId = requireUser(req);
+    const userId = await gate(req);
     limiter.hit(`transactions-staff:${userId}`, 20, 60_000);
     res.json(await transactions.transition(userId, req.params.id, req.body ?? {}));
   });

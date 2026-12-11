@@ -183,7 +183,7 @@ export function createApp({ services, config, logger = createLogger({ level: "er
   // TASK-015 : dossiers LOCATION / VENTE et justificatifs privés ; aucune commission ni écriture financière.
   if (services.transactions) {
     app.use("/api/me/transactions", buildTransactionRoutes({ transactions: services.transactions, requireUser, limiter }));
-    app.use("/api/staff/transactions", buildStaffTransactionRoutes({ transactions: services.transactions, requireUser, limiter }));
+    app.use("/api/staff/transactions", buildStaffTransactionRoutes({ transactions: services.transactions, requireUser, limiter, ownerDelegations: services.ownerDelegations }));
   }
   // Planning des visites (Boîte > Visites) : liste complète + reporter, répondre au report, archiver. Les autres routes de visite restent celles de routes/index.js.
   if (services.db && services.accounts && services.engagement?.notify) {

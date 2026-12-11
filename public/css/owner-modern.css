@@ -94,7 +94,7 @@ label.field{font-size:13px;color:var(--ink);font-weight:700}
 .dn-legend b{font-variant-numeric:tabular-nums}
 .dn-legend small{text-align:right;color:var(--muted);font-size:11.5px}
 .dn-empty{color:var(--muted);font-size:13px;padding:30px 0;text-align:center}
-@media (max-width:560px){.donut{grid-template-columns:1fr;justify-items:center}.dn-legend{width:100%}}
+@media (max-width:520px){.donut{grid-template-columns:1fr;justify-items:center}.dn-legend{width:100%}}
 
 /* ---------- Mobile ---------- */
 @media (max-width:900px){.content{padding:18px 12px 44px}.welcome{padding:22px 64px 22px 24px}.welcome h1{font-size:25px}.hero-art{right:14px;width:38px;height:38px;border-radius:12px}.hero-art .ic{font-size:20px}.search{width:auto}.top{height:64px}}
@@ -114,9 +114,9 @@ label.field{font-size:13px;color:var(--ink);font-weight:700}
 .ec-lines{list-style:none;margin:0;padding:0;display:grid;gap:8px}
 .ec-lines li{padding:8px 0;border-top:1px solid var(--line);overflow-wrap:anywhere}
 .ec-chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
-@media (max-width:640px){.ec-row{flex-direction:column;align-items:stretch}}
+@media (max-width:720px){.ec-row{flex-direction:column;align-items:stretch}}
 .av-row>.btn{flex:0 0 112px;justify-content:center}
-@media(max-width:620px){.av-row{flex-direction:column;align-items:stretch}.av-row>.btn{flex:0 0 auto}}
+@media(max-width:720px){.av-row{flex-direction:column;align-items:stretch}.av-row>.btn{flex:0 0 auto}}
 .ec-pre { white-space: pre-wrap; }
 /* Fiche module et assistant guidé (Centre de contrôle) */
 .av-row .row{gap:8px}
@@ -124,7 +124,7 @@ label.field{font-size:13px;color:var(--ink);font-weight:700}
 .ec-lines li{display:flex;flex-direction:column;gap:2px}
 .ec-lines li>a{margin-top:6px;align-self:flex-start}
 .drawer .stack>.ec-lines{margin-top:2px}
-@media(max-width:620px){
+@media(max-width:720px){
   .av-row>.row{width:100%;flex-wrap:wrap}
   .av-row>.row>.btn,.av-row>.row>a{flex:1 1 auto}
 }

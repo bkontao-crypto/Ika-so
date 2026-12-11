@@ -6,6 +6,9 @@ import { proofHistoryPanel } from "./v-proof-history.js";
 import { brandSlug } from "../core/brand.js";
 import { DEFAULT_HOMEPAGE_SETTINGS } from "../shared/homepage-defaults.js";
 import { filterRequestQueue, normalizeRequestQueue, paginateRequestQueue } from "./request-queue.js";
+// Langues que le moteur bilingue du site public sait réellement afficher (voir /js/i18n/index.js).
+// Dupliqué volontairement : l'Owner Control ne dépend pas du bundle du site public.
+const SUPPORTED_LANGUAGES = ["fr", "en"];
 
 /** Gabarit : en-tête + chargement asynchrone + reprise sur erreur. build(data, reload) → nœuds. */
 // Message d'erreur distinct selon la cause d'un 403 (P2) : le serveur renvoie un code machine.
@@ -92,7 +95,7 @@ const DELEG_GROUPS = [
   ["Pilotage", [["dashboard", "Tableau de bord"], ["overview", "Vue générale"], ["activity", "Mouvements du site"], ["charts", "Graphiques"], ["trends", "Tendances"], ["regions", "Régions"], ["report", "Rapports"], ["report.pdf", "Rapport complet PDF"], ["premium-funnel", "Entonnoir Premium"], ["subscriptions", "Abonnements"]]],
   ["Surveillance", [["monitoring", "Surveillance"], ["health", "État du système"], ["incidents", "Incidents"]]],
   ["Clients et croissance", [["agencies", "Agences et annonceurs"], ["crm", "CRM"], ["pipeline", "Pipeline"], ["visits", "Visites"], ["marketing", "Marketing"], ["campaigns", "Campagnes"], ["partners", "Partenaires"]]],
-  ["Contenu et confiance", [["moderation", "Annonces et modération"], ["alerts", "Alertes programmées"], ["reviews", "Avis"], ["trust", "Confiance et vérifications"], ["complaints", "Réclamations"], ["imports", "Imports"], ["duplicates", "Doublons"]]],
+  ["Contenu et confiance", [["moderation", "Annonces et modération"], ["alerts", "Alertes programmées"], ["reviews", "Avis"], ["trust", "Confiance et vérifications"], ["complaints", "Réclamations"]]],
   ["Gouvernance", [["rules", "Conditions officielles"]]],
   ["Comptes et finances", [["users", "Utilisateurs et comptes"], ["payments", "Paiements"]]],
 ];
@@ -713,6 +716,25 @@ export const alertsView = (ctx) => page(ctx, {
   },
 });
 
+// Avis signalés : le module `reviews` était délégable sans aucun écran pour le traiter (P2-g).
+// La liste vient de /staff/reviews/reported (permission moderation.review, gate module `reviews`).
+export const reviewsView = (ctx) => page(ctx, {
+  eyebrow: "MODÉRATION", title: "Avis signalés",
+  desc: "Avis signalés par les membres. « Masquer » retire l'avis de la fiche de l'annonceur et classe ses signalements ; « Ignorer » le laisse visible.",
+  load: () => api("/staff/reviews/reported"),
+  build(rows, reload) {
+    const list = Array.isArray(rows) ? rows : [];
+    if (!list.length) return [empty("Aucun avis signalé.", "check")];
+    const hide = (r) => async () => { if (await confirmDialog("Masquer cet avis", "Il disparaît de la fiche de l'annonceur et ses signalements sont classés.", "Masquer")) act(() => api(`/staff/reviews/${encodeURIComponent(r.reviewId)}/hide`, { method: "POST" }), "Avis masqué.", reload); };
+    const dismiss = (r) => async () => { if (await confirmDialog("Ignorer les signalements", "L'avis reste visible ; les signalements sont classés sans suite.", "Ignorer")) act(() => api(`/staff/reviews/${encodeURIComponent(r.reviewId)}/dismiss-reports`, { method: "POST" }), "Signalements classés.", reload); };
+    return [panel(`Avis signalés (${list.length})`, null, table([
+      { label: "Avis", render: (r) => h("div", { class: "item" }, h("b", null, `${r.authorName ?? "—"} · ${r.rating ?? "?"}/5`), h("small", null, String(r.body ?? "").slice(0, 220))) },
+      { label: "Signalements", render: (r) => h("div", { class: "item" }, h("b", null, nf(r.reports)), h("small", null, r.lastReason ?? "")) },
+      { label: "", render: (r) => h("div", { class: "row" }, h("button", { class: "btn sm", type: "button", onClick: hide(r) }, "Masquer"), h("button", { class: "btn sm", type: "button", onClick: dismiss(r) }, "Ignorer")) },
+    ], list, { emptyText: "Aucun avis signalé." }))];
+  },
+});
+
 export const discoverView = (ctx) => page(ctx, {
   eyebrow: "MODÉRATION", title: "Publications Découvrir",
   desc: "Publications de la communauté signalées par les membres ou masquées. Masquer retire la publication du fil sans la supprimer ; le motif et votre nom sont conservés dans l'historique.",
@@ -1168,12 +1190,15 @@ export function consentServicesSection({ consent }, reload) {
 }
 
 export const i18nView = (ctx) => page(ctx, {
-  eyebrow: "SYSTÈME", title: "Langues, catégories & redirections", desc: "Les redirections internes sont appliquées en 301 par le site public. Les langues et catégories sont enregistrées mais pas encore lues par le site public.",
+  eyebrow: "SYSTÈME", title: "Langues, catégories & redirections", desc: "Les redirections internes sont appliquées en 301 par le site public. Les langues et catégories actives sont lues par le site public (sélecteur de langue, filtres et formulaire d'annonce) ; une langue que le moteur bilingue ne sait pas encore afficher est signalée ci-dessous.",
   load: async () => { const [l, c, r] = await Promise.all([api("/staff/owner/languages"), api("/staff/owner/categories"), api("/staff/owner/redirects")]); return { l, c, r }; },
   actions: (_, reload) => h("button", { class: "btn primary", type: "button", onClick: async () => { const v = await formDialog("Nouvelle redirection", [{ name: "from", label: "Adresse source (/ancienne-page)", required: true }, { name: "to", label: "Adresse cible (/nouvelle-page)", required: true }]); if (v) act(() => api("/staff/owner/redirects", { method: "POST", body: v }), "Redirection créée.", reload); } }, ico("plus"), "Nouvelle redirection"),
   build({ l, c, r }, reload) {
     const toggles = (rows, url) => table([{ label: "Libellé", key: "label" }, { label: "Code", key: "code" }, { label: "Actif", render: (x) => (x.active ? pill("ok", "Oui") : pill("neutral", "Non")) }, { label: "", render: (x) => h("button", { class: "btn sm", type: "button", onClick: () => act(() => api(url, { method: "POST", body: { code: x.code } }), "Mis à jour.", reload) }, x.active ? "Désactiver" : "Activer") }], rows, { emptyText: "Aucun élément (migration non appliquée ?)." });
-    return [h("div", { class: "cols2" }, panel("Langues", null, toggles(l, "/staff/owner/languages/toggle")), panel("Catégories", null, toggles(c, "/staff/owner/categories/toggle"))),
+    // Une langue active que le moteur bilingue ne sert pas encore : on le dit, au lieu de laisser croire qu'elle est affichée.
+    const unsupported = (l ?? []).filter((x) => x.active && !SUPPORTED_LANGUAGES.includes(x.code));
+    return [h("div", { class: "cols2" }, panel("Langues", "Les langues actives sont proposées dans le sélecteur du site public.", toggles(l, "/staff/owner/languages/toggle")), panel("Catégories", "Les catégories actives alimentent les filtres et le formulaire d'annonce du site public.", toggles(c, "/staff/owner/categories/toggle"))),
+      unsupported.length ? panel("Langues actives sans traduction", "Ces langues sont enregistrées et proposées, mais le moteur bilingue n'a pas encore de dictionnaire pour elles : les textes restent en français.", h("p", { class: "note warn" }, unsupported.map((x) => `${x.label} (${x.code})`).join(", "))) : null,
       panel("Redirections", null, table([{ label: "De", key: "from_path" }, { label: "Vers", key: "to_path" }, { label: "Active", render: (x) => (x.active ? pill("ok", "Oui") : pill("neutral", "Non")) }], r, { emptyText: "Aucune redirection." }))];
   },
 });

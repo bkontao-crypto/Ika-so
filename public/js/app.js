@@ -1,5 +1,5 @@
 // Point d'entrée : routeur à chargement différé (chaque page n'est téléchargée qu'à sa première visite).
-import { api, h, loadPlaces, mount, replaceTextIn } from "/js/dom.js";
+import { api, h, loadPlaces, loadTaxonomy, mount, replaceTextIn } from "/js/dom.js";
 import { S, app, onSession, refreshSession, refreshUnread } from "/js/core/state.js";
 import { currentRoute } from "/js/core/router.js";
 import { renderChrome, loadHeader, loadFooter } from "/js/components/chrome.js";
@@ -177,6 +177,7 @@ document.addEventListener("visibilitychange", () => {
   if (away <= MEMORY_MS) return;
   if (currentRoute().path !== "/") location.hash = "#/"; else window.scrollTo(0, 0);
 });
-// Les listes de quartiers et de pays sont lues avant le premier affichage (les formulaires et filtres en dépendent).
-Promise.all([loadPlaces(), refreshSession().then(refreshUnread).catch(() => undefined), loadConsentServices()]).finally(render)
+// Les listes de quartiers, de pays, de langues et de catégories sont lues avant le premier affichage
+// (les formulaires et filtres en dépendent).
+Promise.all([loadPlaces(), loadTaxonomy(), refreshSession().then(refreshUnread).catch(() => undefined), loadConsentServices()]).finally(render)
   .then(() => showExpiryAlert()).catch(() => undefined);

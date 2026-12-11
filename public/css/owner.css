@@ -85,7 +85,7 @@ main{min-width:0}
 :root[data-theme="dark"] .eyebrow{color:var(--lime)}
 .welcome h1{font-size:25px;letter-spacing:-.7px;margin:5px 0}
 .welcome p{color:var(--muted);font-size:12px;max-width:62ch}
-.actions{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.actions{display:flex;gap:12px;flex-wrap:wrap;align-items:center}
 .btn{border:1px solid var(--line);border-radius:9px;padding:9px 12px;background:var(--card);font-size:11.5px;font-weight:700;color:#31453a;display:inline-flex;align-items:center;gap:7px;text-decoration:none;transition:background .15s,border-color .15s,transform .1s;min-height:36px}
 .btn:hover{border-color:#a9cdb7;background:var(--soft)}.btn:active{transform:scale(.98)}
 .btn.primary{background:var(--green);border-color:var(--green);color:#fff}.btn.primary:hover{background:#066239}
@@ -151,7 +151,19 @@ label.field{display:block;font-size:11px;font-weight:700;color:var(--muted)}labe
 .tablewrap{overflow:auto;border-radius:10px;-webkit-overflow-scrolling:touch}
 table{width:100%;border-collapse:collapse;white-space:nowrap}
 /* P3 : dans un panneau étroit, les cellules passent à la ligne pour que toutes les colonnes restent visibles. */
-@media (max-width:1100px){table{white-space:normal}th,td{white-space:normal;overflow-wrap:anywhere}}
+/* ---------- Réactif ----------
+   Échelle unique de points de rupture : 1280 / 1100 / 900 / 720 / 520.
+   Toute nouvelle règle doit utiliser l'un de ces cinq paliers (P3). */
+@media(max-width:1280px){
+  /* KPI : plus de grille à colonnes fixes. En flex, la dernière rangée s'étire pour occuper
+     toute la largeur : 5 cartes donnent 3 + 2 pleines, jamais une carte orpheline (P3). */
+  .stats{display:flex;flex-wrap:wrap}
+  .stats>.stat{flex:1 1 300px}
+  .stats>.wide{flex-basis:100%}
+  .split{grid-template-columns:1fr}.sidecol{position:static;grid-template-columns:1fr 1fr}.mini-stats{grid-template-columns:repeat(2,1fr)}
+}
+@media(max-width:1100px){table{white-space:normal}th,td{white-space:normal;overflow-wrap:anywhere}
+  .middle,.bottom,.cols2{grid-template-columns:1fr}.modules{grid-template-columns:repeat(3,1fr)}.cols3{grid-template-columns:1fr}}
 /* P3 : sur petit écran, le tableau ne doit pas être coupé sans indication de défilement. */
 .tablewrap:focus-visible{outline:2px solid var(--green);outline-offset:2px}
 th{text-align:left;color:var(--muted);font-size:9.5px;text-transform:uppercase;letter-spacing:.7px;padding:9px;border-bottom:1px solid var(--line);position:sticky;top:0;background:var(--card)}
@@ -257,8 +269,6 @@ dialog::backdrop{background:rgba(5,30,20,.55)}dialog .pad{padding:20px;display:g
 .cols3{display:grid;grid-template-columns:repeat(3,1fr);gap:13px}
 
 /* ---------- Réactif ---------- */
-@media(max-width:1250px){.stats{grid-template-columns:repeat(3,1fr)}.split{grid-template-columns:1fr}.sidecol{position:static;grid-template-columns:1fr 1fr}.mini-stats{grid-template-columns:repeat(2,1fr)}}
-@media(max-width:1150px){.middle,.bottom,.cols2{grid-template-columns:1fr}.modules{grid-template-columns:repeat(3,1fr)}.cols3{grid-template-columns:1fr}}
 @media(max-width:900px){
   .shell{grid-template-columns:1fr}
   .side{position:fixed;inset:0 auto 0 0;width:min(300px,86vw);transform:translateX(-102%);transition:transform .25s ease;z-index:45;box-shadow:var(--shadow-lg)}
@@ -268,8 +278,11 @@ dialog::backdrop{background:rgba(5,30,20,.55)}dialog .pad{padding:20px;display:g
   .top{padding:0 14px}.content{padding:18px 12px 40px}
 }
 @media(max-width:720px){
-  .stats{grid-template-columns:repeat(2,1fr);gap:9px}.stat{padding:12px}.stat strong{font-size:21px}.modules{grid-template-columns:repeat(2,1fr)}
+  .stats>.stat{flex:1 1 45%}.stat{padding:12px}.stat strong{font-size:21px}.modules{grid-template-columns:repeat(2,1fr)}
   .welcome h1{font-size:22px}.panel{padding:13px}.sidecol{grid-template-columns:1fr}.form.two{grid-template-columns:1fr}.kv{grid-template-columns:1fr}.tl{grid-template-columns:30px minmax(0,1fr)}.tl-meta{grid-column:2;text-align:left}
+  /* Retour au site : l'icône reste collée au bloc d'actions (même pas de 8 px que les autres boutons). */
+  .topright{gap:8px}
+  .site-back{flex:none;margin:0}
 }
 @media print{.side,.top,.actions,.toolbar,.iconbtn{display:none!important}.shell{display:block}.card{box-shadow:none}}
 .tipname{font-style:normal;display:inline-flex;align-items:center}
@@ -295,7 +308,7 @@ dialog::backdrop{background:rgba(5,30,20,.55)}dialog .pad{padding:20px;display:g
 .site-back svg{width:16px;height:16px}
 .avatar{overflow:hidden}
 .avatar img{width:100%;height:100%;object-fit:cover;display:block}
-@media (max-width:640px){.site-back span{display:none}.site-back{width:36px;padding:0;justify-content:center}}
+@media (max-width:720px){.site-back span{display:none}.site-back{width:36px;padding:0;justify-content:center}}
 
 /* Mobile : la barre du haut reste sur une ligne ; le tiroir fermé ne projette pas d'ombre sur l'écran */
 .top .row{flex-wrap:nowrap;min-width:0;flex:1 1 auto}
@@ -354,7 +367,7 @@ input::placeholder,textarea::placeholder{color:var(--muted);opacity:1}
 .request-card>.btn{flex:0 0 auto;align-self:center}
 .request-pager{justify-content:flex-end;flex-wrap:wrap;align-items:center}
 .request-pager>span{margin-right:auto}
-@media(max-width:640px){
+@media(max-width:720px){
   .request-card{flex-direction:column;align-items:stretch}
   .request-card>.btn{width:100%;justify-content:center}
   .request-pager{justify-content:space-between}

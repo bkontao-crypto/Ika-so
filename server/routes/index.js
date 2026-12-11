@@ -885,6 +885,8 @@ router.get("/listings/:id", async (req, res) => {
   });
   router.post("/staff/reviews/:id/hide", async (req, res) => res.json(await reviews.hide(requireUser(req), id(req))));
   router.post("/staff/reviews/:id/dismiss-reports", async (req, res) => res.json(await reviews.dismissReports(requireUser(req), id(req))));
+  // Liste des avis signalés : sans elle, le module `reviews` était délégable sans aucun écran pour le traiter.
+  router.get("/staff/reviews/reported", async (req, res) => { res.setHeader("Cache-Control", "no-store"); res.json(await reviews.reportsOpen(await requireOwnerGate(req, "reviews"))); });
 
   // ---------- Alertes hors du site (désactivées par défaut ; choix de la personne) ----------
   router.get("/me/notification-wallet", async (req, res) => { res.setHeader("Cache-Control", "no-store"); res.json(await notificationBilling.wallet(requireUser(req))); });
@@ -1205,6 +1207,11 @@ router.get("/listings/:id", async (req, res) => {
   router.put("/staff/site-header/logo", async (req, res) => res.json(await siteHeader.saveLogo(requireUser(req), req.body ?? {})));
   router.get("/homepage-settings", async (_req, res) => res.json(await homepageSettings.get()));
   router.get("/platform-settings", async (_req, res) => res.json(await stats.publicPlatform()));
+  // Langues et catégories actives : lues par le site public (sélecteur de langue, filtres et formulaire d'annonce).
+  router.get("/config/taxonomy", async (_req, res) => {
+    res.setHeader("Cache-Control", "public, max-age=60");
+    res.json(await stats.publicTaxonomy());
+  });
   router.put("/staff/homepage-settings", async (req, res) => res.json(await homepageSettings.save(requireUser(req), req.body ?? {})));
   router.post("/staff/homepage-image", async (req, res) => res.status(201).json(await homepageSettings.uploadImage(requireUser(req), req.body?.dataUrl)));
 
@@ -1452,9 +1459,12 @@ router.get("/staff/owner/places", async (req, res) => { res.setHeader("Cache-Con
   });
   router.get("/staff/owner/premium-funnel", async (req, res) => res.json(await stats.premiumFunnel(await requireOwnerModule(req, "premium-funnel"), req.query.days)));
   router.get("/staff/owner/regions", async (req, res) => res.json(await stats.regionsOverview(await requireOwnerModule(req, "regions"))));
-  router.get("/staff/owner/offers", async (req, res) => res.json(await stats.manageOffers(requireUser(req), "list")));
-  router.post("/staff/owner/offers", async (req, res) => res.status(201).json(await stats.manageOffers(requireUser(req), "create", req.body ?? {})));
-  router.post("/staff/owner/offers/toggle", async (req, res) => res.json(await stats.manageOffers(requireUser(req), "toggle", req.body ?? {})));
+  // Offres : une seule implémentation, celle de `payments` (permission `offres.tarifs` pour l'écriture,
+  // `payments.manage` pour la lecture). L'ancienne implémentation `stats.manageOffers` a été retirée :
+  // deux gates différents sur le même objet laissaient un ADMIN lire les tarifs par une porte et pas par l'autre.
+  router.get("/staff/owner/offers", async (req, res) => res.json(await payments.adminOffers(await requireOwnerGate(req, "payments"))));
+  router.post("/staff/owner/offers", async (req, res) => res.status(201).json(await payments.createOffer(requireUser(req), req.body ?? {})));
+  router.post("/staff/owner/offers/toggle", async (req, res) => res.json(await payments.toggleOffer(requireUser(req), req.body?.code)));
   router.get("/staff/owner/restores", async (req, res) => res.json(await stats.listRestores(requireUser(req))));
   router.post("/staff/owner/restores", async (req, res) => res.status(201).json(await stats.logRestore(requireUser(req), req.body?.backupId, req.body?.note)));
   router.get("/staff/owner/subscriptions", async (req, res) => res.json(await stats.subscriptionsOverview(await requireOwnerModule(req, "subscriptions"))));
@@ -1514,8 +1524,10 @@ router.get("/staff/owner/places", async (req, res) => { res.setHeader("Cache-Con
   router.get("/staff/owner/backups", async (req, res) => res.json(await stats.listBackups(requireUser(req))));
   router.post("/staff/owner/backups/:id/verify", async (req, res) => res.json(await stats.verifyBackup(requireUser(req), id(req))));
   router.post("/staff/owner/backups", async (req, res) => res.status(201).json(await stats.logBackup(requireUser(req), req.body?.note)));
-  router.get("/staff/owner/settings", async (req, res) => res.json(await stats.getSettings(requireUser(req))));
-  router.put("/staff/owner/settings", async (req, res) => res.json(await stats.saveSettings(requireUser(req), req.body ?? {})));
+  // Paramètres généraux de la plateforme : implémentation unique (`stats.getSettings`/`saveSettings`),
+  // gardée par le même gate que `/staff/superadmin-settings` (SUPERADMIN seulement, non délégable).
+  router.get("/staff/owner/settings", async (req, res) => res.json(await stats.getSettings(await requireOwnerGate(req, "settings"))));
+  router.put("/staff/owner/settings", async (req, res) => res.json(await stats.saveSettings(await requireOwnerGate(req, "settings"), req.body ?? {})));
   router.put("/staff/owner/campaigns/:id", async (req, res) => res.json(await stats.updateCampaign(await requireOwnerModule(req, "campaigns"), id(req), req.body ?? {})));
   router.post("/staff/owner/campaigns/:id/status", async (req, res) => res.json(await stats.setCampaignStatus(await requireOwnerModule(req, "campaigns"), id(req), clean(req.body?.status, 12))));
   router.get("/staff/owner/marketing", async (req, res) => res.json(await stats.marketingOverview(await requireOwnerModule(req, "marketing"))));

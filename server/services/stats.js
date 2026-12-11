@@ -394,35 +394,6 @@ export function createStats({ db, accounts, analytics = null, clock = () => new 
       }));
     },
 
-    /** Gestion autonome des formules. */
-    async manageOffers(userId, action, input = {}) {
-      await accounts.requirePermission(userId, "owner.stats");
-      if (action === "list") {
-        const rows = await db.query("select code, label, days, price_xof, active, kind from ika_offers order by kind, days");
-        return rows;
-      }
-      if (action === "create") {
-        const code = String(input.code || "").trim().toUpperCase().slice(0, 20);
-        const label = String(input.label || "").trim().slice(0, 80);
-        const days = Math.max(1, Number(input.days) || 7);
-        const price = Math.max(0, Number(input.price) || 0);
-        const kind = input.kind === "PREMIUM" ? "PREMIUM" : "BOOST";
-        if (!code || !label) throw badRequest("Code et libellé obligatoires.");
-        await db.query(
-          "insert into ika_offers (code, label, days, price_xof, kind) values ($1, $2, $3, $4, $5) on conflict (code) do nothing",
-          [code, label, days, price, kind]
-        );
-        await accounts.audit(userId, "OFFER_CREATE", null, code);
-        return { code, label, days, price };
-      }
-      if (action === "toggle") {
-        const code = String(input.code || "");
-        await db.query("update ika_offers set active = not active where code = $1", [code]);
-        await accounts.audit(userId, "OFFER_TOGGLE", null, code);
-        return { code, toggled: true };
-      }
-      throw badRequest("Action inconnue.");
-    },
     /** Journal des restaurations. */
     async logRestore(userId, backupId, note = "Restauration manuelle") {
       await accounts.requirePermission(userId, "owner.stats");
@@ -1660,6 +1631,22 @@ export function createStats({ db, accounts, analytics = null, clock = () => new 
       const rows = await db.query("select key, value from ika_settings where key = any($1)", [["platform_name", "contact_email", "contact_phone"]]);
       const map = Object.fromEntries(rows.map((r) => [r.key, r.value]));
       return { platformName: map.platform_name || DEFAULT_BRAND, contactEmail: map.contact_email || "", contactPhone: map.contact_phone || "" };
+    },
+    /**
+     * PUBLIC : langues et catégories actives, telles que réglées dans l'Owner Control.
+     * Sans ce point de lecture, les deux écrans enregistraient des valeurs que le site public
+     * n'utilisait jamais (P1-f). Une table absente ou illisible ne casse pas le site : liste vide,
+     * et le frontend garde ses valeurs par défaut.
+     */
+    async publicTaxonomy() {
+      const [languages, categories] = await Promise.all([
+        db.query("select code, label from ika_languages where active order by label").catch(() => []),
+        db.query("select code, label from ika_categories where active order by label").catch(() => []),
+      ]);
+      return {
+        languages: languages.map((r) => ({ code: r.code, label: r.label })),
+        categories: categories.map((r) => ({ code: r.code, label: r.label })),
+      };
     },
     /** PUBLIC : publicités latérales actives pour un placement (home | annonces | both). */
     async publicSidebar(placement = "home") {
