@@ -25,11 +25,13 @@ function git(cwd, args) {
 function makeRepo() {
   const root = mkdtempSync(join(tmpdir(), "ika-hook-test-"));
   mkdirSync(join(root, "public", "css"), { recursive: true });
+  mkdirSync(join(root, "public", "media"), { recursive: true });
   mkdirSync(join(root, "scripts"), { recursive: true });
   mkdirSync(join(root, ".githooks"), { recursive: true });
   writeFileSync(join(root, "public", "index.html"), "<!doctype html><title>t</title>\n");
   writeFileSync(join(root, "public", "css", "a.css"), "body{color:#000}\n");
-  writeFileSync(join(root, "public", "sw.js"), 'const VERSION = "ika-so-0000000000";\nconst SHELL = ["/", "/css/a.css"];\n');
+  writeFileSync(join(root, "public", "media", "a.png"), Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x00, 0xff]));
+  writeFileSync(join(root, "public", "sw.js"), 'const VERSION = "ika-so-0000000000";\nconst SHELL = ["/", "/css/a.css", "/media/a.png"];\n');
   cpSync(stampSource, join(root, "scripts", "stamp-sw.mjs"));
   cpSync(installerSource, join(root, "scripts", "install-hooks.mjs"));
   cpSync(hookSource, join(root, ".githooks", "pre-commit"));
@@ -51,7 +53,7 @@ test("npm install/ci ne déclenche plus l'installation automatique du hook", () 
   assert.equal(packageJson.scripts["hooks:install"], "node scripts/install-hooks.mjs");
 });
 
-test("le hook calcule depuis l'index et préserve les modifications non indexées", { skip: !hasGit }, () => {
+test("le hook calcule depuis les blobs indexés et préserve les modifications non indexées", { skip: !hasGit }, () => {
   const root = makeRepo();
   try {
     installHook(root);
@@ -61,21 +63,29 @@ test("le hook calcule depuis l'index et préserve les modifications non indexée
     const baseVersion = /const VERSION = "([^"]*)"/.exec(git(root, ["show", "HEAD:public/sw.js"]))[1];
 
     writeFileSync(join(root, "public", "css", "a.css"), "body{color:#111}\n");
-    git(root, ["add", "public/css/a.css"]);
-    writeFileSync(join(root, "public", "css", "a.css"), "body{color:#222}\n");
-    writeFileSync(join(root, "public", "sw.js"), 'const VERSION = "unstaged-edit";\nconst SHELL = ["/", "/css/a.css"];\n');
+    const stagedImage = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x01, 0x02]);
+    writeFileSync(join(root, "public", "media", "a.png"), stagedImage);
+    git(root, ["add", "public/css/a.css", "public/media/a.png"]);
 
-    const commit = spawnSync("git", ["commit", "-m", "staged css"], { cwd: root, encoding: "utf8" });
+    writeFileSync(join(root, "public", "css", "a.css"), "body{color:#222}\n");
+    writeFileSync(join(root, "public", "media", "a.png"), Buffer.from([0x00, 0xfe, 0x80, 0x01]));
+    writeFileSync(join(root, "public", "sw.js"), 'const VERSION = "unstaged-edit";\nconst SHELL = ["/", "/css/a.css", "/media/a.png"];\n');
+
+    const commit = spawnSync("git", ["commit", "-m", "staged assets"], { cwd: root, encoding: "utf8" });
     assert.equal(commit.status, 0, `${commit.stdout}\n${commit.stderr}`);
 
     const committedCss = git(root, ["show", "HEAD:public/css/a.css"]);
+    const committedImage = spawnSync("git", ["show", "HEAD:public/media/a.png"], { cwd: root }).stdout;
     const committedSw = git(root, ["show", "HEAD:public/sw.js"]);
     const version = /const VERSION = "([^"]*)"/.exec(committedSw)[1];
     assert.equal(committedCss, "body{color:#111}\n");
+    assert.deepEqual(committedImage, stagedImage);
     assert.notEqual(version, baseVersion);
     assert.equal(readFileSync(join(root, "public", "css", "a.css"), "utf8"), "body{color:#222}\n");
+    assert.deepEqual(readFileSync(join(root, "public", "media", "a.png")), Buffer.from([0x00, 0xfe, 0x80, 0x01]));
     assert.match(readFileSync(join(root, "public", "sw.js"), "utf8"), /unstaged-edit/);
     assert.match(git(root, ["status", "--porcelain"]), /public\/css\/a\.css/);
+    assert.match(git(root, ["status", "--porcelain"]), /public\/media\/a\.png/);
     assert.match(git(root, ["status", "--porcelain"]), /public\/sw\.js/);
 
     const check = spawnSync(process.execPath, [join(root, "scripts", "stamp-sw.mjs"), "--staged", "--check"], { cwd: root, encoding: "utf8" });

@@ -51,10 +51,10 @@ export function currentVersion(publicDir = PUBLIC) {
   return m ? m[1] : null;
 }
 
-function git(args, input = null) {
+function git(args, input = null, bufferOutput = false) {
   const result = spawnSync("git", args, {
     cwd: ROOT,
-    encoding: input === null ? "utf8" : null,
+    encoding: input !== null || bufferOutput ? null : "utf8",
     input,
   });
   if (result.status !== 0) {
@@ -65,7 +65,7 @@ function git(args, input = null) {
 }
 
 function readIndexFile(path) {
-  return git(["show", `:${path}`]);
+  return git(["show", `:${path}`], null, true);
 }
 
 function stagedVersion({ check }) {
