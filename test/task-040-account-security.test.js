@@ -49,3 +49,20 @@ test("le module de compte historique reste orphelin et n'est pas monté par le r
   assert.doesNotMatch(app, /compte-unifie/);
   assert.match(app, /path === "\/profil-legacy"/);
 });
+
+
+test("le résumé du compte sépare état, équipe et formule et met Owner Center en bouton principal", async () => {
+  const [account, styles] = await Promise.all([
+    source("../public/js/pages/account.js"),
+    source("../public/css/profil-onglets.css"),
+  ]);
+  assert.match(account, /class: "btn btn-primary acc-owner-cta", href: "\/owner"/);
+  assert.match(account, /class: "acc-detail-label"\s*\}, "État"/);
+  assert.match(account, /class: "acc-detail-label"\s*\}, "Équipe"/);
+  assert.match(account, /class: "acc-detail-label"\s*\}, "Compte"/);
+  assert.match(account, /SUPERADMIN: "Superadmin"/);
+  assert.match(account, /Premium actif/);
+  assert.doesNotMatch(account, /Équipe : \\?\$\\?\{m\.staffRole\}/);
+  assert.match(styles, /\.acc-state-active[^{]*\{/);
+  assert.match(styles, /\.acc-owner-cta[^{]*\{/);
+});

@@ -1,11 +1,10 @@
-# Relais — 11/12/2026 — TASK-046
+# Relais — 11/12/2026 — TASK-045 réconciliée
 
-- PR #249 ouverte en brouillon : https://github.com/bkontao-crypto/Ika-so/pull/249 ; branche `fix/sw-stamp-hook-ci-decoupling-2026-12-11`.
-- PR #248 / TASK-045 reste ouverte en brouillon, séparée et non modifiée ; sa CI #48811638508/#48811633205 échoue sur son test de présentation du compte.
-- Base de TASK-046 : `main` au commit `84cdd817bd16f55e3b217ce288576f126dcba865`.
-- HEAD code `b81399d8f292ac15d030092cd91b4ac8f21a1359` : run push #48818569034 réussi ; 1 134/1 134 tests, job empreinte Service Worker et job Docker réussis.
-- HEAD documentaire `68f38f0694834a698d1e508e725b41c0b5f3ae0d` : run push #48819208128 et run pull_request #48819222057 réussis ; 1 134/1 134 tests, empreinte et Docker réussis.
-- Modifications : `prepare` retiré ; hook manuel ; empreinte depuis l'index Git (y compris fichiers binaires) ; modifications non indexées préservées ; CI en trois jobs indépendants ; Docker sans installateur Git ; README mis à jour.
-- `package-lock.json` et dépendances inchangés.
-- Niveau C : le propriétaire conserve la fusion par son clic. Aucun merge, déploiement, Render, Neon ou production.
-- Prochaine action : décision du propriétaire sur la PR #249.
+- PR #249 / TASK-046 fusionnée par le propriétaire dans `main` au commit `b1a3da1d23a396880422fb1f96610c469bb13009`.
+- Ancienne PR #248 : branche divergente de `main` (15 commits en avance, 7 en retard) et conflits sur les fichiers de suivi partagés ; elle est supersédée par la branche réconciliée.
+- Nouvelle branche TASK-045 : `fix/task-045-reconcile-main-2026-12-11`, créée depuis le dernier `main`.
+- Code repris après relecture : `public/js/pages/account.js`, `public/css/profil-onglets.css`, `public/sw.js` et test ciblé.
+- Cause de l'échec CI #48865119749 : assertion statique trop stricte, qui ne tolérait pas l'espace réel dans `{ class: "acc-detail-label" },`.
+- Correction du test poussée sur l'ancienne branche : commit `8bd429342ec18968858a011295abac16abfa87ac` ; la branche réconciliée reprend cette correction.
+- Documents CURRENT_TASK, LIVE, backlog et APPROVALS réconciliés depuis `main`, sans écraser les changements TASK-046 ; doublon TASK-045 du backlog supprimé.
+- CI push #48869818770 : job Service Worker réussi, job Docker réussi ; job tests PostgreSQL encore en cours sur la première révision de la PR. Contrôler une exécution sur le HEAD documentaire final. ; aucun test local, merge ou déploiement revendiqué.
