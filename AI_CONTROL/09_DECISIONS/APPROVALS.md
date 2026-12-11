@@ -543,3 +543,13 @@ Branche cible : `main`
 - PR #248 / TASK-045 reste séparée et inchangée.
 - PR #249 ouverte en brouillon ; runs push #48819208128 et pull_request #48819222057 réussis sur le HEAD documentaire `68f38f0694834a698d1e508e725b41c0b5f3ae0d` : 1 134/1 134 tests, empreinte et build Docker réussis.
 - Expiration : à la fusion ou fermeture de la PR TASK-046.
+
+
+### TASK-045 — Présentation professionnelle de l'accès Owner et du résumé de compte
+- Date : 11/12/2026.
+- Formulation du propriétaire : « Oui vous avez toutes les autorisations, réglez le problème », dans le cadre de la correction de TASK-045 et de sa CI.
+- Niveau : A — frontend réversible, tests ciblés, suivi documentaire, branche dédiée et PR brouillon.
+- Opérations autorisées : présenter Owner Control Center comme bouton principal ; séparer visuellement État, Équipe et Compte ; mettre l'état Actif en vert ; corriger les tests statiques et réconcilier les documents de suivi.
+- Exclusions : aucune modification API, permissions, rôles, règles métier, abonnement, SQL, migration, donnée, secret, Render, Neon, production, fusion ou déploiement.
+- Ancienne PR #248 supersédée à cause de sa divergence avec main et des conflits documentaires ; nouvelle branche créée depuis le main à jour.
+- État : CI de la branche réconciliée à contrôler ; aucune validation finale revendiquée.
