@@ -1,12 +1,11 @@
-# Tâche courante — TASK-025, lot 4 : changements de rôles staff
+# Tâche courante — TASK-045 : présentation professionnelle de l'accès Owner et du résumé de compte
 
 - Date : 11/12/2026.
-- Base : `main` au commit `6604af71a0fff9baf1d8e71b8fc3f432a7ac829c` (PR #246 fusionnée).
-- Autorisation : EXEC-001 ACTIVE ; corrections réversibles, tests et documentation sur branche dédiée. Aucun merge par l'agent, déploiement, accès Render/Neon/production, secret, paiement réel ni restauration de production.
-- Lot 3 clôturé : PR #246 fusionnée ; CI #5036 et #5037 réussies. Le test de sauvegarde utilise une DB et un exécuteur simulés ; aucune restauration PostgreSQL réelle.
-- Branche active : `audit/task-025-batch-4-staff-roles-2026-12-11`.
-- Test ajouté : `test/staff-role-access-http.test.js`, vrai routeur `buildRoutes` et vrai service `createModeration`.
-- Scénarios couverts : ADMIN/MODERATOR refusés avant transaction ; SUPERADMIN titulaire peut modifier un autre compte avec audit ; auto-modification refusée ; troisième emplacement Superadmin refusé.
-- Commits de test : `c496d3f96b3363eaf89c08eeecc217059b9657d9` puis correction de fixture `89384e793fb36d30cd661d0ad95f34d84fac565e`.
-- Tests locaux : non exécutés. CI requise ; résultat non encore connu.
-- Prochaine étape : ouvrir/contrôler la PR et la CI, corriger uniquement sur preuve. Aucun merge sans approbation distincte du propriétaire.
+- Base : `main` au commit `84cdd817bd16f55e3b217ce288576f126dcba865` (PR #247 fusionnée).
+- Autorisation : niveau A, accord explicite du propriétaire pour le périmètre frontend, tests et documentation. Aucun merge par l'agent, déploiement, Render, Neon ou production.
+- Branche active : `feat/account-owner-center-summary-2026-12-11`.
+- Périmètre : bouton principal Owner Control Center ; présentation séparée État / Équipe / Compte ; état Actif en vert ; conservation des données et permissions réelles.
+- Fichiers applicatifs : `public/js/pages/account.js`, `public/css/profil-onglets.css`, `test/task-040-account-security.test.js`.
+- Modifications préparées : accès Owner en bouton principal unique pour SUPERADMIN ; suppression du lien staff redondant vers le même écran ; résumé structuré et styles responsive clair/sombre.
+- Tests : test statique ajouté ; exécution locale non disponible dans cette session ; CI GitHub à contrôler.
+- Prochaine étape : relire le diff, ouvrir une PR brouillon, vérifier CI complète. Aucun merge ni déploiement.
