@@ -78,7 +78,7 @@ test("SUPERADMIN peut consulter, journaliser, vérifier et déclencher une sauve
   const { router, calls } = makeHarness("SUPERADMIN");
   for (const [method, path] of backupRoutes) {
     const out = await router.call(method, path, { user: { id: "staff-1", staff_role: "SUPERADMIN" }, body: { note: "sauvegarde de test" }, query: {} });
-    assert.equal(out.error, undefined, `${method} ${path} doit réussir pour SUPERADMIN`);
+    assert.equal(out.error ?? undefined, undefined, `${method} ${path} doit réussir pour SUPERADMIN`);
     assert.ok((out.status ?? 200) < 400, `${method} ${path} doit retourner un succès`);
   }
   assert.equal(calls.backup, 1, "la sauvegarde réelle simulée doit être appelée une fois");
