@@ -57,9 +57,9 @@ test("le résumé du compte sépare état, équipe et formule et met Owner Cente
     source("../public/css/profil-onglets.css"),
   ]);
   assert.match(account, /class: "btn btn-primary acc-owner-cta", href: "\/owner"/);
-  assert.match(account, /class: "acc-detail-label"\}, "État"/);
-  assert.match(account, /class: "acc-detail-label"\}, "Équipe"/);
-  assert.match(account, /class: "acc-detail-label"\}, "Compte"/);
+  assert.match(account, /class: "acc-detail-label"\s*\}, "État"/);
+  assert.match(account, /class: "acc-detail-label"\s*\}, "Équipe"/);
+  assert.match(account, /class: "acc-detail-label"\s*\}, "Compte"/);
   assert.match(account, /SUPERADMIN: "Superadmin"/);
   assert.match(account, /Premium actif/);
   assert.doesNotMatch(account, /Équipe : \\?\$\\?\{m\.staffRole\}/);
