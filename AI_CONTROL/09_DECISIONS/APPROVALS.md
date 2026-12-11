@@ -541,5 +541,5 @@ Branche cible : `main`
 - Exclusions : aucune fusion par l'agent ; aucun déploiement, accès ou changement Render/Neon/production ; aucune migration, donnée, secret, suppression de fichier, nouvelle dépendance ou modification de version de dépendance.
 - Branche : `fix/sw-stamp-hook-ci-decoupling-2026-12-11`, créée depuis `main` au commit `84cdd817bd16f55e3b217ce288576f126dcba865`.
 - PR #248 / TASK-045 reste séparée et inchangée.
-- PR #249 ouverte en brouillon ; run push #48818569034 réussi : 1 134/1 134 tests, empreinte et build Docker réussis ; run pull_request #48818645682 en cours lors de la dernière vérification.
+- PR #249 ouverte en brouillon ; runs push #48819208128 et pull_request #48819222057 réussis sur le HEAD documentaire `68f38f0694834a698d1e508e725b41c0b5f3ae0d` : 1 134/1 134 tests, empreinte et build Docker réussis.
 - Expiration : à la fusion ou fermeture de la PR TASK-046.
