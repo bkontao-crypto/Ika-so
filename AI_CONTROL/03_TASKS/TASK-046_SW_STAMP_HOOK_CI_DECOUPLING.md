@@ -22,7 +22,7 @@ Supprimer le couplage entre l'installation des dépendances npm et la configurat
 ## État de livraison
 - PR #249 ouverte en brouillon : https://github.com/bkontao-crypto/Ika-so/pull/249.
 - HEAD code testé : `b81399d8f292ac15d030092cd91b4ac8f21a1359` ; run push #48818569034 réussi : 1 134/1 134 tests, empreinte et Docker réussis.
-- Le run pull_request #48818645682 était encore en cours lors de la dernière lecture.
+- Sur le HEAD documentaire `68f38f0694834a698d1e508e725b41c0b5f3ae0d`, runs push #48819208128 et pull_request #48819222057 réussis : 1 134/1 134 tests, empreinte et Docker verts.
 
 ## Critères d'acceptation
 - `npm ci` n'appelle plus `scripts/install-hooks.mjs` et ne configure pas `core.hooksPath`.
