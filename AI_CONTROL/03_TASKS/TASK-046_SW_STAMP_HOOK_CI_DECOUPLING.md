@@ -19,6 +19,11 @@ Supprimer le couplage entre l'installation des dépendances npm et la configurat
 6. Documenter explicitement que l'API GitHub ne déclenche pas les hooks : le changement de `public/sw.js` doit accompagner le changement de ressource préchargée.
 7. Conserver les dépendances et `package-lock.json` inchangés.
 
+## État de livraison
+- PR #249 ouverte en brouillon : https://github.com/bkontao-crypto/Ika-so/pull/249.
+- HEAD code testé : `b81399d8f292ac15d030092cd91b4ac8f21a1359` ; run push #48818569034 réussi : 1 134/1 134 tests, empreinte et Docker réussis.
+- Le run pull_request #48818645682 était encore en cours lors de la dernière lecture.
+
 ## Critères d'acceptation
 - `npm ci` n'appelle plus `scripts/install-hooks.mjs` et ne configure pas `core.hooksPath`.
 - `npm run hooks:install` configure le hook volontairement.
