@@ -1,0 +1,43 @@
+/* Petite maison des bandeaux de page (Owner Center) : dessin sans cadre, taille et place réglées par écran.
+   Chargé après owner-tables.css. Aucun style en ligne (CSP style-src 'self').
+   Le dessin est construit par js/owner/modern-shell.js (classes h-*). */
+
+/* Taille, marge à droite et espace laissé au texte : trois variables, changées à chaque palier d'écran. */
+.welcome{--hero:64px;--hero-r:28px;--hero-gap:22px;padding-right:calc(var(--hero) + var(--hero-r) + var(--hero-gap))}
+.hero-art{position:absolute;right:var(--hero-r);top:50%;transform:translateY(-50%);width:var(--hero);height:var(--hero);display:block;padding:0;border:0;border-radius:0;background:none;box-shadow:none;pointer-events:none;z-index:0}
+.hero-art svg{display:block;width:100%;height:100%;overflow:visible;filter:drop-shadow(0 6px 10px rgba(8,116,72,.22))}
+
+/* Couleurs : clair */
+.hero-art .h-chim{fill:var(--green)}
+.hero-art .h-wall{fill:var(--card);stroke:var(--green);stroke-width:2.4;stroke-linejoin:round}
+.hero-art .h-roof{fill:var(--green);stroke:var(--green);stroke-width:3;stroke-linejoin:round}
+.hero-art .h-door{fill:var(--lime)}
+.hero-art .h-knob{fill:var(--forest)}
+.hero-art .h-win{fill:var(--soft);stroke:var(--green);stroke-width:1.6}
+/* Couleurs : sombre */
+:root[data-theme="dark"] .hero-art .h-chim,:root[data-theme="dark"] .hero-art .h-roof{fill:var(--lime);stroke:var(--lime)}
+:root[data-theme="dark"] .hero-art .h-wall,:root[data-theme="dark"] .hero-art .h-win{stroke:var(--lime)}
+:root[data-theme="dark"] .hero-art .h-door{fill:var(--green)}
+:root[data-theme="dark"] .hero-art svg{filter:drop-shadow(0 6px 10px rgba(0,0,0,.45))}
+
+/* Grands écrans : maison un peu plus grande, centrée dans la hauteur du bandeau. */
+@media (min-width:1400px){.welcome{--hero:72px;--hero-r:34px}}
+/* Tablette large. */
+@media (max-width:1100px){.welcome{--hero:56px;--hero-r:22px;--hero-gap:18px}}
+/* Tablette et téléphone : la maison monte dans le coin, alignée sur le titre ; la place du texte est réservée à droite. */
+@media (max-width:900px){
+  .welcome{--hero:46px;--hero-r:14px;--hero-gap:12px}
+  .hero-art{top:16px;transform:none}
+}
+/* Téléphone. */
+@media (max-width:480px){
+  .welcome{--hero:38px;--hero-r:12px;--hero-gap:8px}
+  .hero-art{top:14px}
+}
+/* Très petit écran (320 à 360 px). */
+@media (max-width:360px){
+  .welcome{--hero:32px;--hero-r:10px;--hero-gap:6px}
+  .hero-art{top:12px}
+}
+/* Impression : décor masqué. */
+@media print{.hero-art{display:none}}
