@@ -67,3 +67,32 @@ html{scroll-padding-top:calc(var(--topbar-h) + 14px)}
   .welcome{margin-bottom:16px}
   .panelhead{margin-bottom:14px}
 }
+
+/* ---------- Correctif responsive (12/2026) : DOIT RESTER EN FIN DE DERNIER FICHIER CHARGÉ ----------
+   Cause : dans owner.css, les règles @media 1280/1100 de .split, .sidecol, .mini-stats, .cols2, .cols3 et .modules
+   sont écrites AVANT les règles de base de ces mêmes classes (même spécificité) : la base gagnait et les colonnes
+   ne s'empilaient jamais (carte écrasée à gauche, titres lettre par lettre, tableaux déformés).
+   Ici, les paliers sont ré-énoncés après toutes les règles de base. Paliers : 1280 / 1100 / 900 / 720 / 520. */
+@media (max-width:1280px){
+  .split{grid-template-columns:minmax(0,1fr)}
+  .sidecol{position:static;grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media (max-width:1100px){
+  .middle,.bottom,.cols2,.cols3{grid-template-columns:minmax(0,1fr)}
+  .modules{grid-template-columns:repeat(3,minmax(0,1fr))}
+}
+@media (max-width:900px){
+  .sidecol{grid-template-columns:minmax(0,1fr)}
+}
+@media (max-width:720px){
+  .modules{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .form.two,.filtergrid,.request-filters{grid-template-columns:minmax(0,1fr)}
+}
+/* Téléphone : les cartes d'indicateurs restent seules sur leur ligne. */
+@media (max-width:520px){
+  .stats,.mini-stats,.mini-stats[style],.ob-grid,.counters{display:grid;grid-template-columns:minmax(0,1fr)!important}
+  .stats>.stat{flex:none;width:100%}
+  .modules{grid-template-columns:minmax(0,1fr)}
+  .ins{grid-template-columns:minmax(0,1fr)}
+  .pstep-grid{grid-template-columns:minmax(0,1fr)}
+}
