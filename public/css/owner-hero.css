@@ -41,3 +41,29 @@
 }
 /* Impression : décor masqué. */
 @media print{.hero-art{display:none}}
+
+/* ---------- En-têtes : hauteur de la barre du haut et air sous les titres ---------- */
+/* Une seule valeur pour la barre du haut (72 px, 64 px sous 900 px) : les éléments collants s'arrêtent juste dessous au lieu de passer en partie sous elle. */
+:root{--topbar-h:72px}
+@media (max-width:900px){:root{--topbar-h:64px}}
+html{scroll-padding-top:calc(var(--topbar-h) + 14px)}
+.dayhead{top:var(--topbar-h)}
+.sidecol,.cz-sticky{top:calc(var(--topbar-h) + 14px)}
+
+/* Bandeau de page : titre, texte et boutons ne se touchent plus. */
+.welcome{margin-bottom:22px}
+.welcome h1{margin:6px 0 10px;line-height:1.18}
+.welcome p{line-height:1.55}
+.welcome>.actions{margin-top:4px}
+
+/* Titre de carte : de l'air avant le contenu qui suit. */
+.panelhead{margin-bottom:18px}
+.panelhead h2{line-height:1.25}
+.panelhead .desc{margin-top:5px;line-height:1.45}
+.panel:not(.stack)>h2,.panel:not(.stack)>h3,.card:not(.stack):not(.panel)>h2,.card:not(.stack):not(.panel)>h3{margin-bottom:12px}
+.ec-section h3{margin:18px 0 8px}
+.cz-detail h3{margin-bottom:6px}
+@media (max-width:720px){
+  .welcome{margin-bottom:16px}
+  .panelhead{margin-bottom:14px}
+}

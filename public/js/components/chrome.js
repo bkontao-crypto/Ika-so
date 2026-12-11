@@ -47,6 +47,8 @@ const navMobileItems = () => {
 let HEADER = null;
 try { HEADER = JSON.parse(localStorage.getItem("ika_header") || "null"); } catch { HEADER = null; }
 const DEFAULT_LOGO = "/media/logo-ika-so.webp";
+// Le bouton Publier porte déjà son icône « + » : un « + » saisi au début du texte par le superadmin ferait deux « + ».
+const publishText = () => String(HEADER?.publishLabel ?? "").replace(/^[\s+＋➕]+/u, "").trim() || "Publier";
 const SYSTEM_MATCH = Object.fromEntries(NAV.map((n, i) => [["home", "buy", "rent", "land", "map", "discover", "advertisers", "partners"][i], n]));
 /** Onglets affichés : ceux du superadmin (ordre, noms, visibilité), à défaut les onglets d'origine. */
 function navItems() {
@@ -246,7 +248,7 @@ export function renderChrome() {
     },
   }, themeIcon(saved === "dark" ? "sun" : "moon"));
 
-  const publish = HEADER?.publishVisible === false ? null : h("a", { href: "#/publier", class: "btn btn-small header-publish" }, icon("plus"), HEADER?.publishLabel || "Publier");
+  const publish = HEADER?.publishVisible === false ? null : h("a", { href: "#/publier", class: "btn btn-small header-publish" }, icon("plus"), publishText());
   const inbox = S.user
     ? h("a", { href: "#/boite", class: "icon-btn", "aria-label": S.unread ? `Messages, ${S.unread} non lu${S.unread > 1 ? "s" : ""}` : "Messages", title: "Messages" },
         icon("message"), S.unread ? h("span", { class: "badge-count", style: { position: "absolute", top: "-4px", right: "-4px", margin: "0" } }, String(S.unread)) : null)
