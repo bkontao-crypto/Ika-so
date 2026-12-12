@@ -53,7 +53,7 @@ function spark(values, stroke) {
     svg.append(el);
     return el;
   };
-  [0, mid, max].forEach((value) => {
+  [...new Set([0, mid, max])].forEach((value) => {
     const yy = y(value);
     add("line", { x1: L, x2: W - R, y1: yy, y2: yy, class: "ob-axis-grid" });
     add("text", { x: L - 5, y: yy + 3, "text-anchor": "end", class: "ob-axis-label" }, nf(value));
