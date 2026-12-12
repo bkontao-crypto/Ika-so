@@ -6,6 +6,6 @@
 - Branche active : `fix/task-047-observatory-mobile-axes`.
 - Périmètre : garder l'icône de retour au site visible à l'extrémité droite de l'en-tête sur petits écrans ; ajouter des axes interprétables aux mini-courbes KPI de l'Observatoire. Les graphiques principaux utilisent déjà les axes partagés ajoutés par PR #252.
 - Fichiers applicatifs : `public/js/owner/v-observatory.js`, `public/css/owner-observatory.css`, `public/css/owner-responsive.css`.
-- Tests : `test/owner-observatory-mobile.test.js` ; exécution locale non disponible dans cette session, CI GitHub à contrôler après ouverture de PR.
+- Tests : `test/owner-observatory-mobile.test.js` ; exécution locale non disponible dans cette session, CI push #48921972846 en cours : service-worker réussi ; tests et Docker en cours.
 - Aucune modification d'API, permission, règle métier, donnée, migration ou configuration externe.
 - Prochaine étape : vérifier le diff complet, ouvrir une PR en brouillon, puis contrôler CI. Aucun merge ni déploiement.
