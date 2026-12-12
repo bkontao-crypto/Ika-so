@@ -275,3 +275,27 @@ pre { max-width: 100%; overflow-x: auto; }
   .topright .avatar { width: 30px; height: 30px; flex-basis: 30px; }
   .crumb { max-width: 42px; }
 }
+
+
+/* TASK-048 — la petite maison décorative de chaque bandeau de page.
+   Cible .hero-art (modern-shell.js), jamais le bouton global .site-back.
+   owner-responsive.css étant chargé en dernier, ces positions priment sur les styles
+   généraux et garantissent un ancrage dans le coin supérieur droit du bandeau. */
+@media (max-width: 900px) {
+  .welcome { position: relative !important; }
+  .welcome > .hero-art {
+    position: absolute !important;
+    top: 12px !important;
+    right: 12px !important;
+    bottom: auto !important;
+    left: auto !important;
+    transform: none !important;
+    z-index: 2;
+  }
+}
+@media (max-width: 360px) {
+  .welcome > .hero-art {
+    top: 10px !important;
+    right: 10px !important;
+  }
+}
