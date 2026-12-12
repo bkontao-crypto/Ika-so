@@ -23,7 +23,9 @@
    minmax(auto,1fr), donc la piste ne descend jamais sous la largeur du contenu
    et toute la page devient plus large que l'écran (textes éparpillés, colonnes
    d'une lettre). minmax(0,1fr) autorise la piste à rétrécir. */
-.shell { grid-template-columns: minmax(0, 1fr); }
+@media (max-width: 900px) {
+  .shell { grid-template-columns: minmax(0, 1fr); }
+}
 
 /* owner.css pose .content{max-width:1600px;margin:auto}. Dans une grille, des
    marges automatiques annulent l'étirement : l'élément prend la largeur de son
