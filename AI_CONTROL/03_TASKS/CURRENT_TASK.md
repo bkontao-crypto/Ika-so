@@ -1,11 +1,11 @@
-# Tâche courante — TASK-047 : Observatoire mobile et lisibilité des mini-graphiques
+# Tâche courante — TASK-048 : petite maison verte dans les bandeaux des interfaces
 
 - Date : 12/12/2026.
-- Base : dernier `main` vérifié, commit `fab02ab1788dfd00d1ffe805ad2237c19ecdecf8` (PR #253 fusionnée ; PR #252 sur les axes déjà intégrée).
-- Autorisation : niveau A ; demande explicite du propriétaire pour corriger l'en-tête mobile et les graphiques de l'Observatoire, avec tests et documentation. Aucune fusion par l'agent, aucun déploiement, Render, Neon ou production.
-- Branche active : `fix/task-047-observatory-mobile-axes`.
-- Périmètre : garder l'icône de retour au site visible à l'extrémité droite de l'en-tête sur petits écrans ; ajouter des axes interprétables aux mini-courbes KPI de l'Observatoire. Les graphiques principaux utilisent déjà les axes partagés ajoutés par PR #252.
-- Fichiers applicatifs : `public/js/owner/v-observatory.js`, `public/css/owner-observatory.css`, `public/css/owner-responsive.css`.
-- Tests : `test/owner-observatory-mobile.test.js` ; exécution locale non disponible dans cette session, CI push #48921972846 en cours : service-worker réussi ; tests et Docker en cours.
-- Aucune modification d'API, permission, règle métier, donnée, migration ou configuration externe.
-- Prochaine étape : vérifier le diff complet, ouvrir une PR en brouillon, puis contrôler CI. Aucun merge ni déploiement.
+- Base : branche créée depuis le dernier `main` ; PR #254 déjà fusionnée dans `main` (commit `ed543101052176b2537a8367172897012882cc97`).
+- Autorisation : niveau A, demande initiale du propriétaire confirmée : corriger la petite maison verte décorative dans les bandeaux de chaque interface, et non le bouton Maison global de la barre supérieure. Aucun merge ni déploiement par l'agent.
+- Branche active : `fix/hero-house-top-right-mobile`.
+- Périmètre : ancrer `.welcome > .hero-art` en haut à droite des bandeaux sur les écrans jusqu'à 900 px, avec un palier compact à 360 px. Ne pas toucher à `.site-back`.
+- Fichiers applicatifs : `public/css/owner-responsive.css`. Test : `test/owner-observatory-mobile.test.js`, complété pour vérifier l'ancrage et l'injection de la maison par `modern-shell.js`.
+- Modifications poussées : CSS commit `aaa48dfdefa91d2553338e1d3ea7e383a851d2c3` ; test commit `c05bda5bb06c2d222790bdef6e0329195404a3ce`.
+- Tests locaux non exécutés dans cette session ; CI à lancer après ouverture de PR. Aucun changement API, permission, donnée, migration, SW, Render, Neon ou production.
+- Prochaine étape : vérifier le diff, ouvrir une PR brouillon, suivre la CI. Pas de fusion/déploiement.
