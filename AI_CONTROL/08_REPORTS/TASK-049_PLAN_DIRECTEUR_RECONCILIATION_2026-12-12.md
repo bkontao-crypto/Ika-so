@@ -69,7 +69,7 @@ Chaque constat doit être reproduit sur un jeu de test ou une préproduction iso
 
 ## 4. Priorités sans doublons
 
-1. **Sécurité et intégrité** — finir TASK-025 et les suites TASK-027/028 : matrice HTTP exhaustive, permissions effectives, pièces privées, exports, sanctions, MFA, journaux et isolation inter-comptes.
+1. **Sécurité et intégrité** — révoquer le jeton GitHub précédemment exposé en clair et le remplacer par un jeton finement limité ; finir TASK-025 et les suites TASK-027/028 : matrice HTTP exhaustive, permissions effectives, pièces privées, exports, sanctions, MFA, journaux et isolation inter-comptes.
 2. **Sauvegardes et restauration** — prouver une restauration sur PostgreSQL jetable distincte de la production, avec contrôle des volumes et de l'intégrité. Ne pas confondre existence d'un script ou d'un dump avec restauration réussie.
 3. **Socle économique** — certifier commande → paiement → vérification serveur → activation → journal financier → répartition → remboursement, y compris idempotence, double webhook, échec réseau et reprise. Les tests de TASK-031/032 sont simulés ; ils ne prouvent pas une intégration réseau fournisseur.
 4. **Transactions immobilières** — terminer la recette TASK-015 et ses contrôles de droits/justificatifs ; garder les commissions bloquées par le verrou juridique.
