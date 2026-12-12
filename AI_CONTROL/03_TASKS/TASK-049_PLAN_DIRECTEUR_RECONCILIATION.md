@@ -63,7 +63,7 @@ Reprendre l'état réel du dépôt et les suivis déjà disponibles, consolider 
 - [x] TASK-048 réconciliée avec la fusion de PR #255.
 - [x] Ordre de priorité consolidé dans le rapport associé.
 - [x] Documents de suivi mis à jour sur cette branche.
-- [ ] PR documentaire ouverte et CI vérifiée.
+- [x] PR documentaire #256 ouverte en brouillon ; CI déclenchée, résultat en attente.
 
 ## Limites
 

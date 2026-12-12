@@ -5,7 +5,7 @@
 - HEAD de référence : `8544db02feecdad188d2370f2195457c8c4f8fb9`.
 - Branche documentaire : `docs/task-049-plan-directeur-reconciliation-2026-12-12`.
 - Décisions du propriétaire : programme complet progressif ; préproduction ; livraison GitHub.
-- Statut : réconciliation des sources et priorités effectuée ; PR documentaire et CI à finaliser.
+- Statut : réconciliation des sources et priorités effectuée ; PR #256 ouverte en brouillon ; CI déclenchée, résultat en attente.
 
 ## 1. Référentiel métier
 
@@ -104,3 +104,10 @@ Aucun code applicatif, API, permission, SQL, migration, donnée, secret, configu
 ## 8. Prochaine étape
 
 Commencer par le périmètre autorisé encore ouvert de TASK-025 (matrice staff, contrôles par rôle, pièces privées, exports et restauration jetable), sans toucher à la production. Les lots économiques et les migrations restent soumis à leurs autorisations spécifiques.
+
+
+## 9. Livraison GitHub
+- PR documentaire : [#256](https://github.com/bkontao-crypto/Ika-so/pull/256), ouverte en brouillon vers `main`.
+- HEAD initial de PR : `a9207f813dc8bbd1dfc1fcc96d3c225fe582dfc0`.
+- CI push et pull_request déclenchées ; conclusions à vérifier avant toute demande de fusion.
+- La fusion reste réservée au propriétaire.

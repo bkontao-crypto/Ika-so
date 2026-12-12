@@ -5,8 +5,8 @@
 - Autorisation : accord du propriétaire le 12/12/2026 — programme complet progressif, préproduction, livraison GitHub.
 - Niveau : A — documentation, audit des suivis et priorisation ; aucune fusion par l'agent.
 - Branche : `docs/task-049-plan-directeur-reconciliation-2026-12-12`.
-- PR : à ouvrir après mise à jour des sources canoniques.
-- Statut : EN COURS — documents réconciliés sur branche dédiée ; CI à vérifier.
+- PR : #256 ouverte en brouillon vers `main` — https://github.com/bkontao-crypto/Ika-so/pull/256.
+- Statut : EN COURS — documents réconciliés ; PR #256 en brouillon ; CI en cours.
 - Référence : rapport `AI_CONTROL/08_REPORTS/TASK-049_PLAN_DIRECTEUR_RECONCILIATION_2026-12-12.md`.
 
 ## Périmètre

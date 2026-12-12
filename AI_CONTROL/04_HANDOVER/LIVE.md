@@ -9,4 +9,4 @@
 - Branche documentaire : `docs/task-049-plan-directeur-reconciliation-2026-12-12`. Pas de code, migration, donnée, production, Render ou Neon modifiés.
 - Ordre recommandé : (1) sécurité staff / confidentialité / sauvegarde-restauration via TASK-025 ; (2) certification économique isolée et recettes TASK-015/016/030/031/032 ; (3) anomalies publiques signalées le 12/12 ; (4) responsive réel et Android ; (5) clôture documentaire/technique A-01 à A-07.
 - Important : les tests 1 156/1 156 et les métriques 126 migrations / 144 tables / 527 routes sont repris du rapport du propriétaire ; ne pas les présenter comme exécutés dans cette tâche.
-- CI de la PR documentaire : à vérifier après ouverture. Aucune fusion par l'agent.
+- PR #256 ouverte en brouillon vers `main` : https://github.com/bkontao-crypto/Ika-so/pull/256. HEAD initial `a9207f813dc8bbd1dfc1fcc96d3c225fe582dfc0`; CI push/PR déclenchée, résultats en attente. Aucune fusion par l'agent.
