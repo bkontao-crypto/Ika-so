@@ -1,0 +1,26 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+
+const read = (path) => readFile(new URL(path, import.meta.url), "utf8");
+
+test("les mini-courbes de l'Observatoire affichent une échelle verticale et un axe temporel", async () => {
+  const source = await read("../public/js/owner/v-observatory.js");
+  const start = source.indexOf("function spark(values, stroke)");
+  const end = source.indexOf("\nfunction delta(", start);
+  assert.ok(start >= 0 && end > start, "fonction spark introuvable");
+  const spark = source.slice(start, end);
+  assert.match(spark, /class: "ob-axis-grid"/);
+  assert.match(spark, /class: "ob-axis-line"/);
+  assert.match(spark, /class: "ob-axis-label"/);
+  assert.match(spark, /"Début"/);
+  assert.match(spark, /"Fin"/);
+  assert.match(spark, /aria-label/);
+});
+
+test("le bouton de retour au site ne peut pas disparaître dans l'en-tête mobile", async () => {
+  const css = await read("../public/css/owner.css");
+  assert.match(css, /@media\s*\(max-width:\s*520px\)[\s\S]*?\.topright\s*\{\s*flex:\s*0\s+0\s+auto/);
+  assert.match(css, /\.topright\s*\.site-back\s*\{\s*order:\s*2;\s*position:\s*relative;\s*z-index:\s*16/);
+  assert.match(css, /@media\s*\(max-width:\s*360px\)[\s\S]*?\.topright\s*\.site-back\s*\{\s*width:\s*32px;\s*min-width:\s*32px;\s*height:\s*32px/);
+});
