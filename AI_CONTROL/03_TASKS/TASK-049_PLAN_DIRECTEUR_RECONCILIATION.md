@@ -19,7 +19,7 @@ Reprendre l'état réel du dépôt et les suivis déjà disponibles, consolider 
 - Dépôt : `AGENTS.md`, `AI_CONTROL/00_START_HERE.md`, `LIVE.md`, `CURRENT_TASK.md`, `TASK_BACKLOG.md`, `APPROVALS.md`, niveaux A/B/C, règles GitHub et protection des données.
 - `Dossier_Suivi/00_INDEX.md`, `ETAT_REPRISE_AGENT.md`, `Important/SUIVI.md`, `SUIVI_EXECUTION.md`, feuilles de route et rapports Phase 0.
 - Fiches TASK-015, TASK-016, TASK-025, TASK-027 à TASK-032 et TASK-034 à TASK-048.
-- Cahier d'ordonnance économique, `AUDIT_SYSTEME_ECONOMIQUE.md` et note juridique Mali.
+- Cahier d'ordonnance économique, `docs/suivi/AUDIT_SYSTEME_ECONOMIQUE.md` et note juridique Mali.
 
 ## État de référence vérifié
 

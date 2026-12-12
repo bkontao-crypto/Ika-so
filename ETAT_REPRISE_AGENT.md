@@ -70,7 +70,7 @@ Cette fiche ne garde que l'état durable. Le détail historique est dans Git : l
 - Registre `APPROVALS.md` : pas d'entrée pour TASK-012 étapes 1, 3 et 4 (seules la fiche et l'étape 2 y figurent) ; formulations d'accord à confirmer par le propriétaire avant d'être consignées.
 - Antérieurs : écran des contacts centralisés absent ; `retention.js` contre « aucune suppression définitive » ; `docs/EXPIRATIONS_ANNONCES.md` §6.
 - Anciennes branches à supprimer par le propriétaire (existence non revérifiée) : `feature/publication-payante`, `feature/abonnement-ouvre-publication`, `feature/economie-phase-2`.
-- Fiche distincte `ETAT_REPRISE_AGENT (Correction des ecarts des annonces expired).md` : suivi propre aux annonces expirées, en-tête périmé (PR du lot 2 fusionnée, n°43). Conservée telle quelle ; sort à décider (garder, renvoi, archivage).
+- Fiche distincte `docs/suivi/ETAT_REPRISE_AGENT_correction_annonces_expired.md` (déplacée de la racine, F-3 de l'audit) : suivi propre aux annonces expirées, en-tête périmé (PR du lot 2 fusionnée, n°43). Conservée telle quelle ; sort à décider (garder, renvoi, archivage).
 - Réglages GitHub et choix d'autonomie des agents : `AI_CONTROL/02_RULES/AUTONOMY_LEVELS.md` et `AI_CONTROL/06_GITHUB/GITHUB_WORKFLOW.md`.
 
 ## 4. Prochaine tâche

@@ -1,10 +1,15 @@
 // Routes MFA : /api/mfa/*. Montées dans server/app.js avant les autres routes.
 // /pending, /login et /cancel fonctionnent avec une session « en attente » (req.mfaPendingUserId) ; les autres exigent une session vérifiée.
+// F-2 (audit) : la session est exigée sur la ligne de route (`auth`) partout où le handler appelle
+// `requireUser` sans condition. /pending, /login, /cancel et /send-code en sont exclus : ils doivent
+// fonctionner avec une session en attente de vérification, donc avant que `req.user` n'existe.
 import { Router } from "express";
 import { badRequest } from "../lib/errors.js";
+import { requireAuth } from "./guards.js";
 
 export function buildMfaRoutes({ mfa, accounts, requireUser, limiter, clearSession }) {
   const router = Router();
+  const auth = requireAuth(requireUser);
   const code = (req) => String(req.body?.code ?? "").slice(0, 40);
 
   router.use((req, res, next) => {
@@ -36,11 +41,11 @@ export function buildMfaRoutes({ mfa, accounts, requireUser, limiter, clearSessi
   });
 
   // Réglage « MFA obligatoire » : Superadmin seulement (Superadmin dès l'activation ; Admin et Modérateurs après 14 jours).
-  router.get("/required", async (req, res) => {
+  router.get("/required", auth, async (req, res) => {
     await accounts.requireStaff(requireUser(req), "SUPERADMIN");
     res.json(await mfa.service.requirement());
   });
-  router.put("/required", async (req, res) => {
+  router.put("/required", auth, async (req, res) => {
     const userId = requireUser(req);
     await accounts.requireStaff(userId, "SUPERADMIN");
     if (typeof req.body?.required !== "boolean") throw badRequest("Indiquez required : true ou false.");
@@ -48,24 +53,24 @@ export function buildMfaRoutes({ mfa, accounts, requireUser, limiter, clearSessi
   });
 
   // Emplacements Superadmin (principal, secondaire) : lecture seule, Superadmin seulement.
-  router.get("/superadmins", async (req, res) => {
+  router.get("/superadmins", auth, async (req, res) => {
     await accounts.requireStaff(requireUser(req), "SUPERADMIN");
     res.json(await mfa.service.superadminSlots());
   });
 
-  router.get("/status", async (req, res) => res.json(await mfa.service.status(requireUser(req))));
+  router.get("/status", auth, async (req, res) => res.json(await mfa.service.status(requireUser(req))));
 
-  router.post("/begin", async (req, res) => res.json(await mfa.service.begin(requireUser(req), String(req.body?.method ?? "APP").toUpperCase())));
+  router.post("/begin", auth, async (req, res) => res.json(await mfa.service.begin(requireUser(req), String(req.body?.method ?? "APP").toUpperCase())));
 
-  router.post("/confirm", async (req, res) => {
+  router.post("/confirm", auth, async (req, res) => {
     const result = await mfa.service.confirm(requireUser(req), code(req));
     await mfa.sessions.markVerified(req.sessionToken); // la session qui active la MFA n'a pas à ressaisir un code
     res.json(result);
   });
 
-  router.post("/backup-codes", async (req, res) => res.json(await mfa.service.regenerateBackupCodes(requireUser(req), code(req))));
+  router.post("/backup-codes", auth, async (req, res) => res.json(await mfa.service.regenerateBackupCodes(requireUser(req), code(req))));
 
-  router.post("/disable", async (req, res) => res.json(await mfa.service.disable(requireUser(req), code(req))));
+  router.post("/disable", auth, async (req, res) => res.json(await mfa.service.disable(requireUser(req), code(req))));
 
   return router;
 }
