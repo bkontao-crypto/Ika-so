@@ -17,9 +17,9 @@ test("les mini-courbes de l'Observatoire affichent une échelle verticale et un 
   assert.match(spark, /"Fin"/);
   assert.match(spark, /aria-label/);
   const css = await read("../public/css/owner-observatory.css");
-  assert.match(css, /\.ob-axis-grid\\s*\\{/);
-  assert.match(css, /\.ob-axis-line\\s*\\{/);
-  assert.match(css, /\.ob-axis-label\\s*\\{/);
+  assert.match(css, /\.ob-axis-grid\s*\{/);
+  assert.match(css, /\.ob-axis-line\s*\{/);
+  assert.match(css, /\.ob-axis-label\s*\{/);
 });
 
 test("le bouton de retour au site ne peut pas disparaître dans l'en-tête mobile", async () => {
