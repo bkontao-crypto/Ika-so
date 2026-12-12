@@ -392,26 +392,3 @@ input::placeholder,textarea::placeholder{color:var(--muted);opacity:1}
   .request-pager{justify-content:space-between}
   .request-pager>span{flex-basis:100%;margin:0 0 6px}
 }
-
-/* TASK-047 — le retour au site reste visible et non rétrécissable dans l'en-tête mobile. */
-@media (max-width: 520px) {
-  .top { gap: 4px; padding-inline: 8px; }
-  .top .row { flex: 1 1 0; min-width: 0; }
-  .topright { flex: 0 0 auto; min-width: max-content; gap: 4px; }
-  .topright > * { flex: 0 0 auto; }
-  .topright .search,
-  .topright .site-back,
-  .topright .iconbtn { width: 34px; min-width: 34px; height: 34px; padding: 0; justify-content: center; }
-  .topright .site-back { order: 2; position: relative; z-index: 16; }
-  .topright .avatar { width: 32px; height: 32px; flex: 0 0 32px; }
-  .crumb { max-width: clamp(42px, 24vw, 130px); }
-}
-@media (max-width: 360px) {
-  .top { padding-inline: 6px; gap: 3px; }
-  .topright { gap: 3px; }
-  .topright .search,
-  .topright .site-back,
-  .topright .iconbtn { width: 32px; min-width: 32px; height: 32px; }
-  .topright .avatar { width: 30px; height: 30px; flex-basis: 30px; }
-  .crumb { max-width: 42px; }
-}
