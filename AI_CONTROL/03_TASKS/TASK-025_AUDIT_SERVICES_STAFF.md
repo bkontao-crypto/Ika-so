@@ -47,3 +47,36 @@ Aucune migration réelle, aucun déploiement, aucun accès/changement Render ou 
 - Statut actuel : **EN COURS**. Restent la comparaison systématique route → gate Owner → permission métier → garde service → effet SQL → audit, les tests HTTP par USER/MODERATOR/ADMIN sans délégation/ADMIN délégué/SUPERADMIN, et les scénarios de compte restreint/banni/MFA.
 - Priorité des lots restants : pièces privées, sanctions, rôles, paiements, exports ; puis sauvegarde/restauration sur base PostgreSQL jetable. Aucune restauration sur production.
 - Aucune fusion automatique, aucun déploiement, aucun accès/changement Render/Neon/production, aucun secret, aucun paiement ni envoi réel.
+
+
+## Addendum — reprise sur main après TASK-049 (12/12/2026)
+
+### État de référence
+- HEAD main : 87b726fbfdbcd1329a42e9112a0e01fb71dd944f.
+- PR #256 / TASK-049 fusionnée par le propriétaire ; CI post-fusion #48962221363 réussie sur les trois jobs : tests PostgreSQL, Docker et Service Worker.
+- Aucune PR ouverte au moment de la reprise.
+- EXEC-001 est toujours ACTIVE : corrections réversibles, tests et documentation sur branche dédiée ; fusion et déploiement restent exclus.
+
+### Recalage des compteurs
+Les chiffres historiques de cette fiche et des matrices du 02/12 (216 endpoints runtime / 215 déclarations ; 119 gardes explicites / 96 contrôles service) sont dépassés. Le test actuel test/staff-routes-guard.test.js, relu sur le HEAD ci-dessus, affirme :
+- 226 routes staff runtime ;
+- 225 blocs de déclarations statiques ;
+- 123 gardes explicites ;
+- 102 blocs dont la protection est recherchée au niveau service.
+
+Le même test exécute les 226 routes sans session et vérifie qu'elles renvoient 401 sans atteindre un service. Son analyse statique utilise une heuristique de détection et de résolution des méthodes de service : elle ne démontre pas que chaque rôle est correctement autorisé/refusé, que les permissions métier sont exactes, ni que les effets SQL et journaux sont atomiques. Les compteurs sont ceux attendus par le test actuel, pas une nouvelle certification indépendante de chaque route.
+
+### Réutilisation des travaux antérieurs
+- La branche historique audit/task-025-services-batch-5-reprise-2026-12-05 est divergente de main : 3 commits en avance et 903 en retard au moment du contrôle.
+- Son fichier docs/etape-0/MATRICE_ROUTES_STAFF_DELEGUEES_2026-12-02.md a le même blob SHA que celui de main : aucune modification unique à reprendre dans cette matrice.
+- Ses deux changements CURRENT_TASK.md et LIVE.md décrivent des états de décembre déjà dépassés ; ils ne sont pas cherry-pickés.
+- La reprise s'effectue sur une branche fraîche issue du main actuel : audit/task-025-matrix-reconciliation-2026-12-12.
+
+### Couverture déjà présente à réutiliser
+test/p0-security-http.test.js contient déjà des scénarios HTTP ciblés, notamment pièces privées et cache no-store, documents personnels/Agence avec permissions distinctes, exports réservés aux modules de rapport, diffusions/newsletters réservées au SUPERADMIN et changement de rôle staff. Ces scénarios doivent être réutilisés et complétés, pas dupliqués.
+
+### Prochain lot
+Établir une matrice route par route depuis les 225 déclarations actuelles, relier chaque entrée à ses gardes de route, délégations, permissions, service, effet SQL et audit, puis compléter les tests HTTP positifs/négatifs pour USER, MODERATOR, ADMIN sans délégation, ADMIN délégué et SUPERADMIN. Priorité : documents privés, rôles, sanctions, exports, paiements et MFA. La restauration sera testée uniquement sur une base jetable identifiée.
+
+### Limites et exclusions
+Aucun test local n'a été exécuté pendant ce recalage documentaire. La CI post-fusion #48962221363 est vérifiée, mais elle ne clôt pas la matrice exhaustive. Aucune fusion par l'agent, aucun déploiement, aucune migration réelle, aucun accès/changement Render/Neon/production, aucun secret, aucun paiement réel et aucune restauration en production.
