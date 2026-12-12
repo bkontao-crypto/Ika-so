@@ -62,7 +62,7 @@ Reprendre l'état réel du dépôt et les suivis déjà disponibles, consolider 
 - [x] Sources de vérité existantes identifiées ; aucun nouveau registre concurrent créé.
 - [x] TASK-048 réconciliée avec la fusion de PR #255.
 - [x] Ordre de priorité consolidé dans le rapport associé.
-- [ ] Documents de suivi mis à jour sur cette branche.
+- [x] Documents de suivi mis à jour sur cette branche.
 - [ ] PR documentaire ouverte et CI vérifiée.
 
 ## Limites
