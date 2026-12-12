@@ -1628,9 +1628,11 @@ export function createStats({ db, accounts, analytics = null, clock = () => new 
     },
     /** PUBLIC : nom de la plateforme et coordonnées de contact (trois réglages, rien d'autre). */
     async publicPlatform() {
-      const rows = await db.query("select key, value from ika_settings where key = any($1)", [["platform_name", "contact_email", "contact_phone"]]);
+      const rows = await db.query("select key, value from ika_settings where key = any($1)", [["platform_name", "contact_email", "contact_phone", "legal_mentions"]]);
       const map = Object.fromEntries(rows.map((r) => [r.key, r.value]));
-      return { platformName: map.platform_name || DEFAULT_BRAND, contactEmail: map.contact_email || "", contactPhone: map.contact_phone || "" };
+      // hasMentions : le pied de page serveur masque déjà le lien quand le texte n'est pas publié
+      // (la route /mentions-legales répond alors 404). Le client doit appliquer la même règle.
+      return { platformName: map.platform_name || DEFAULT_BRAND, contactEmail: map.contact_email || "", contactPhone: map.contact_phone || "", hasMentions: Boolean(String(map.legal_mentions ?? "").trim()) };
     },
     /**
      * PUBLIC : langues et catégories actives, telles que réglées dans l'Owner Control.

@@ -41,6 +41,16 @@ const HEADERS = {
 export const CSV_COLUMNS = ["titre", "description", "type", "transaction", "quartier", "prix", "superficie", "superficie m2", "acces routier", "chambres", "salles de bain", "meuble", "document"];
 
 const pick = (list, value) => list.find((x) => normalizeText(x) === normalizeText(value)) ?? "";
+// Synonymes de type de bien acceptés à l'import : « Villa » et « Commerce » ne sont pas des
+// catégories du modèle, mais les laisser échouer (ou retomber sur un défaut) classait des
+// maisons en Terrains (constat DATA-01). On les ramène explicitement à la bonne catégorie.
+const CATEGORY_ALIASES = {
+  villa: "Maison", villas: "Maison", maison: "Maison", maisons: "Maison",
+  appartement: "Appartement", appartements: "Appartement", studio: "Studio", studios: "Studio",
+  terrain: "Terrain", terrains: "Terrain",
+  "local commercial": "Local commercial", commerce: "Local commercial", commerces: "Local commercial", boutique: "Local commercial",
+  bureau: "Bureau", bureaux: "Bureau",
+};
 const intOrNull = (v) => (String(v ?? "").trim() === "" ? null : Number(String(v).replace(/[\s. ]/g, "")));
 
 /** Transforme le CSV en annonces prêtes à valider. Renvoie { items: [{ line, input }], problems: [{ line, message }] }. */
@@ -65,7 +75,7 @@ export function rowsToListings(allRows, { fullName = "Annonceur", ownerRole = "A
   numbered.slice(1).forEach(({ cells, line }) => {
     const raw = {};
     map.forEach((key, i) => { if (key) raw[key] = (cells[i] ?? "").trim(); });
-    const category = pick(CATEGORIES, raw.category);
+    const category = pick(CATEGORIES, CATEGORY_ALIASES[normalizeText(raw.category)] ?? raw.category);
     const land = category === "Terrain";
     const dwelling = isDwelling(category);
     const zone = ZONES.find((z) => normalizeText(z.name) === normalizeText(raw.neighborhood));

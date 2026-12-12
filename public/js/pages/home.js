@@ -9,15 +9,6 @@ import { brand, brandUpper } from "../core/brand.js";
 import { DEFAULT_HOMEPAGE_SETTINGS as DEFAULT_HOME_HERO_CONFIG } from "/js/shared/homepage-defaults.js";
 
 const BLANK = { transaction: "", category: "", zone: "", minPrice: "", maxPrice: "", q: "", sort: "", minSurface: "", bedrooms: "" };
-const KINDS = [
-  { category: "Maison", title: "Maisons & villas", text: "Un espace pour vivre", icon: "home" },
-  { category: "Appartement", title: "Appartements", text: "La ville à portée de main", icon: "building" },
-  { category: "Terrain", title: "Terrains", text: "Construisez votre avenir", icon: "ruler" },
-  { category: "Studio", title: "Studios", text: "Pratique, au cœur de la ville", icon: "sofa" },
-  { category: "Local commercial", title: "Locaux commerciaux", text: "Boutiques, magasins, entrepôts", icon: "store" },
-  { category: "Bureau", title: "Bureaux", text: "Des espaces pour travailler", icon: "briefcase" },
-];
-
 export const homePage = async () => (await import("/js/pages/home-sections.js")).renderHome();
 export const annoncesPage = () => listingsPage("annonces");
 
@@ -67,6 +58,9 @@ async function listingsPage(mode) {
   const count = h("p", { class: "results-count", "aria-live": "polite" });
   const savedHost = h("div", { class: "saved-searches", hidden: true });
   const activeHost = h("div", { class: "active-filters", hidden: true });
+  // Titre de la liste : il suit le filtre de catégorie (constat « filtre Terrains non synchronisé
+  // avec le titre/URL »). Sans filtre, le titre générique reste affiché.
+  const pageTitle = h("h1", { class: "section-title" }, "Toutes les annonces");
 
   const FILTER_LABELS = {
     transaction: (v) => v,
@@ -142,6 +136,11 @@ async function listingsPage(mode) {
     if (!isHome) {
       favButton.setAttribute("aria-pressed", String(onlyFav));
       favButton.classList.toggle("btn-primary", onlyFav);
+      // Le titre et l'adresse reflètent le filtre actif : un lien partagé rouvre la même sélection.
+      pageTitle.textContent = f.category ? `${f.category}${f.transaction === "Location" ? " à louer" : f.transaction === "Vente" ? " à vendre" : ""}` : "Toutes les annonces";
+      const qs = new URLSearchParams(Object.entries(f).filter(([, v]) => v));
+      const suffix = qs.toString();
+      history.replaceState(history.state, "", `${location.pathname}${location.search}#/annonces${suffix ? `?${suffix}` : ""}`);
     }
   }
   async function load() {
@@ -345,7 +344,7 @@ async function listingsPage(mode) {
       return b;
     }));
   mount(app, h("section", { class: "section container", id: "annonces" },
-    h("div", { class: "section-head" }, h("div", null, h("span", { class: "section-kicker" }, "Sélection " + brand()), h("h1", { class: "section-title" }, "Toutes les annonces"),
+    h("div", { class: "section-head" }, h("div", null, h("span", { class: "section-kicker" }, "Sélection " + brand()), pageTitle,
       h("p", { class: "section-desc" }, "Consultez, filtrez et enregistrez vos recherches."))),
     searchCard,
     h("div", { class: "toolbar" },

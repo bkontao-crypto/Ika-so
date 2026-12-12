@@ -119,6 +119,10 @@ export async function loginPage() {
   let resendAt = 0;
   let resendTimer = 0;
   const root = h("div", { class: "ika-auth-page" });
+  // Le pied de page rendu par le serveur masque « Mentions légales » quand le texte n'est pas
+  // publié (la route répond 404). On applique la même règle ici pour ne pas offrir un lien mort.
+  let hasMentions = false;
+  try { hasMentions = (await api("/platform-settings"))?.hasMentions === true; } catch { hasMentions = false; }
 
   const goNext = () => go(next);
   const themeToggle = () => {
@@ -216,7 +220,7 @@ export async function loginPage() {
     h("div", { class: "ika-auth-brand-text" }, h("strong", null, ...brandWords()), h("small", null, "L'IMMOBILIER SIMPLEMENT")));
   const cardFoot = () => h("div", { class: "ika-auth-card-foot" },
     h("span", null, icon("shield-check"), "Connexion chiffrée SSL"),
-    h("a", { href: "/mentions-legales" }, "Mentions légales"));
+    hasMentions ? h("a", { href: "/mentions-legales" }, "Mentions légales") : null);
   const tab = (value, label, iconName) => h("button", { type: "button", class: `ika-auth-tab${mode === value ? " active" : ""}`, role: "tab", "aria-selected": String(mode === value), onClick: () => { mode = value; draw(); } }, icon(iconName), h("span", null, label));
 
   function draw() {

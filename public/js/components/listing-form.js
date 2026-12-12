@@ -5,7 +5,9 @@ import { field, select } from "/js/components/ui.js";
 import { brand } from "../core/brand.js";
 
 export function emptyForm() {
-  return { title: "", transaction: "Vente", category: "Terrain", country: COUNTRIES[0]?.code ?? "ML", zone: ZONES[0]?.name ?? "", price: "", surface: "", surfaceM2: "", road: ROAD_ACCESS[0], bedrooms: "", bathrooms: "", furnished: "non", declaredDocument: DOCUMENTS[0], description: "", photos: [PHOTO_PRESETS[0].url] };
+  // Aucun type de bien n'est présélectionné : un formulaire laissé tel quel ne doit pas
+  // publier une maison ou une villa sous l'étiquette « Terrain » (constat DATA-01 de l'audit).
+  return { title: "", transaction: "Vente", category: "", country: COUNTRIES[0]?.code ?? "ML", zone: ZONES[0]?.name ?? "", price: "", surface: "", surfaceM2: "", road: ROAD_ACCESS[0], bedrooms: "", bathrooms: "", furnished: "non", declaredDocument: DOCUMENTS[0], description: "", photos: [PHOTO_PRESETS[0].url] };
 }
 
 export function formToBody(f, role, fullName) {
@@ -97,7 +99,7 @@ export function listingForm({ f, title, submitLabel, onSubmit, withPhone, saveDr
     const s1 = section(1, "Type de bien et transaction",
       h("div", { class: "pub-grid" },
         field("Je souhaite", transactionSelect),
-        field("Type de bien", pick("category", CATEGORIES, drawDyn))));
+        field("Type de bien", select(CATEGORIES, f.category, (v) => { f.category = v; drawDyn(); save(); }, { blank: "Choisir le type de bien" }))));
 
     // ---- Section 2 : détails du bien
     const surfaceInput = h("input", { class: "input", inputmode: "numeric", placeholder: "Ex : 320", value: f.surfaceM2, onInput: (e) => {

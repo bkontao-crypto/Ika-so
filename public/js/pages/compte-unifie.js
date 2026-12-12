@@ -269,13 +269,13 @@ export async function compteUnifiePage() {
       consent ? h("div", { class: "card" },
         h("h3", null, "Statistiques"),
         h("p", { class: "small" }, consent.accepted ? "Autorisées" : "Refusées"),
-        h("a", { class: "btn btn-outline btn-small", href: "#/profil-legacy?tab=parametres", style: "margin-top:8px" }, "Gérer le consentement")
+        h("a", { class: "btn btn-outline btn-small", href: "#/profil?tab=parametres", style: "margin-top:8px" }, "Gérer le consentement")
       ) : null,
       h("div", { class: "card" },
         h("h3", null, "Mes données"),
         h("div", { class: "row wrap gap-sm" },
           h("a", { class: "btn", href: "/api/me/export", download: `mes-donnees-${brandSlug()}.json` }, "Télécharger mes données"),
-          h("a", { class: "btn btn-outline", href: "#/profil-legacy?tab=parametres" }, "Supprimer mon compte")
+          h("a", { class: "btn btn-outline", href: "#/profil?tab=parametres" }, "Supprimer mon compte")
         )
       )
     );
