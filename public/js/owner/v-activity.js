@@ -1,5 +1,5 @@
 // Mouvements du site : journal unifié, volumes, filtres, direct, export, dossier d'un compte ou d'une annonce.
-import { api, h, ico, panel, empty, skeletons, errorBox, openDrawer, closeDrawer, pill, nf, dayLabel, timeOf, dateTime, ago, initials, shortDay, stackChart, CAT_COLORS, CAT_ICONS, fail, toast, statusPill, fcfa } from "./ui.js";
+import { api, h, ico, panel, empty, skeletons, errorBox, openDrawer, closeDrawer, pill, nf, dayLabel, timeOf, dateTime, ago, initials, shortDay, stackChart, hourBars, CAT_COLORS, CAT_ICONS, fail, toast, statusPill, fcfa } from "./ui.js";
 import { donut } from "./charts-modern.js";
 import { brandSlug } from "../core/brand.js";
 
@@ -158,8 +158,7 @@ export function activityView(ctx, { preset } = {}) {
     const mini = (l, v, sub) => h("div", { class: "card mini" }, h("small", null, l), h("strong", null, v), sub ? h("small", null, sub) : null);
     const val = (v) => (v == null ? "—" : nf(v));
     const peak = c.peakHour;
-    const max = Math.max(1, ...c.byHour);
-    const hours = h("div", { class: "hourbars", role: "img", "aria-label": "Connexions par heure de la journée (UTC, identique à l'heure du Mali)" }, c.byHour.map((v, i) => { const b = h("i", { class: i === peak ? "peak" : v ? "on" : "", title: `${String(i).padStart(2, "0")} h : ${v}` }); b.style.height = `${Math.max(4, (v / max) * 100)}%`; return b; }));
+    const hours = hourBars(c.byHour, { peak, label: "Connexions par heure de la journée (UTC, identique à l'heure du Mali)" });
     const buckets = h("div", null, c.buckets.map((b) => h("div", { class: "actor-row" }, h("span", null, b.label), h("strong", null, `${nf(b.count)}${b.sharePct == null ? "" : ` · ${String(b.sharePct).replace(".", ",")} %`}`))));
     const w = c.week;
     const avg = (v) => (v == null ? "—" : String(v).replace(".", ","));
@@ -177,7 +176,7 @@ export function activityView(ctx, { preset } = {}) {
         mini("Sans connexion depuis 30 j", val(c.inactive.since30d), `${val(c.inactive.since60d)} depuis 60 j · ${val(c.inactive.since90d)} depuis 90 j`),
         mini("Sans connexion enregistrée", val(c.neverLoggedIn), c.accounts == null ? null : `sur ${nf(c.accounts)} comptes`)),
       h("div", { class: "split" },
-        panel("Habitudes de connexion", `Rythme de la journée · heure de pointe : ${peak == null ? "—" : `${String(peak).padStart(2, "0")} h`}`, h("div", null, hours, h("div", { class: "hourlabels" }, h("span", null, "0 h"), h("span", null, "12 h"), h("span", null, "23 h")), buckets)),
+        panel("Habitudes de connexion", `Rythme de la journée · heure de pointe : ${peak == null ? "—" : `${String(peak).padStart(2, "0")} h`}`, h("div", null, hours, buckets)),
         h("div", { class: "sidecol" }, panel("Semaine et week-end", "Connexions réussies", week), panel("Appareils", "Connexions par type d'appareil", devices))),
       h("div", { class: "actions" },
         h("a", { class: "btn", href: `/api/staff/owner/activity/connections.csv?days=${c.days}`, download: `habitudes-connexion-${brandSlug()}.csv` }, ico("download"), "Exporter CSV"),
@@ -192,8 +191,7 @@ export function activityView(ctx, { preset } = {}) {
     const busiest = sm.perDay.reduce((a, d) => (sel(d) > sel(a) ? d : a), sm.perDay[0]);
     const mini = (l, v, sub) => h("div", { class: "card mini" }, h("small", null, l), h("strong", null, v), sub ? h("small", null, sub) : null);
     const peak = sm.peakHour;
-    const max = Math.max(1, ...sm.byHour);
-    const hours = h("div", { class: "hourbars", role: "img", "aria-label": "Mouvements par heure de la journée (UTC, identique à l'heure du Mali)" }, sm.byHour.map((v, i) => { const b = h("i", { class: i === peak ? "peak" : v ? "on" : "", title: `${String(i).padStart(2, "0")} h : ${v}` }); b.style.height = `${Math.max(4, (v / max) * 100)}%`; return b; }));
+    const hours = hourBars(sm.byHour, { peak, label: "Mouvements par heure de la journée (UTC, identique à l'heure du Mali)" });
     const actors = sm.topActors.length ? sm.topActors.map((a) => h("button", { class: "actor-row", type: "button", onClick: () => ctx.go(`#/trace/user/${encodeURIComponent(a.id)}`) }, h("span", { class: "avatar" }, initials(a.name)), h("span", { class: "grow" }, h("b", null, a.name ?? a.id.slice(0, 10)), h("small", null, `${nf(a.count)} mouvement(s)`)), ico("chevron"))) : [empty("Aucun acteur identifié sur la période.")];
     const byCat = donut({ caption: "mouvements", items: cats.map((c) => ({ label: c.label, value: sm.byCategory?.[c.key] ?? 0, color: CAT_COLORS[c.key] ?? "#9fb3a8" })) });
     sumBox.replaceChildren(
@@ -201,7 +199,7 @@ export function activityView(ctx, { preset } = {}) {
       h("div", { class: "split" },
         panel("Volume par jour", "Empilé par catégorie (selon les filtres)", sm.perDay.length ? stackChart({ labels: sm.perDay.map((d) => shortDay(d.day)), stacks: cats.map((c) => ({ key: c.key, name: c.label, color: CAT_COLORS[c.key], values: sm.perDay.map((d) => d.byCategory[c.key] ?? 0) })) }) : empty("Aucune donnée.")),
         h("div", { class: "sidecol" }, panel("Répartition par catégorie", "Part de chaque catégorie affichée", byCat),
-          panel("Rythme de la journée", "Mouvements par heure", h("div", null, hours, h("div", { class: "hourlabels" }, h("span", null, "0 h"), h("span", null, "12 h"), h("span", null, "23 h")))),
+          panel("Rythme de la journée", "Mouvements par heure", h("div", null, hours)),
           panel("Comptes les plus actifs", "Hors connexions et fréquentation", h("div", null, actors)))));
   }
 

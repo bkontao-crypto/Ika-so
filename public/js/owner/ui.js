@@ -134,46 +134,102 @@ export function bars(rows, { color = "#087448", fmt = nf } = {}) {
 
 // ---------- Graphiques ----------
 let gid = 0;
-function niceMax(v) { if (v <= 4) return 4; const p = 10 ** Math.floor(Math.log10(v)); const m = v / p; return (m <= 1 ? 1 : m <= 2 ? 2 : m <= 5 ? 5 : 10) * p; }
+export function niceMax(v) { if (v <= 4) return 4; const p = 10 ** Math.floor(Math.log10(v)); const m = v / p; return (m <= 1 ? 1 : m <= 2 ? 2 : m <= 5 ? 5 : 10) * p; }
 function smooth(pts) {
   if (!pts.length) return "";
   let d = `M${pts[0][0]} ${pts[0][1]}`;
   for (let i = 1; i < pts.length; i++) { const [x0, y0] = pts[i - 1]; const [x1, y1] = pts[i]; const mx = (x0 + x1) / 2; d += `C${mx} ${y0} ${mx} ${y1} ${x1} ${y1}`; }
   return d;
 }
-/** Courbes en aires avec infobulle, curseur et légende cliquable. series : [{ key, name, color, values }] */
-export function areaChart({ labels, series, height = 210, format = nf }) {
-  const W = 720; const H = height; const L = 34; const Rr = 12; const T = 12; const B = 24;
+
+/** Cadre adaptatif : le SVG est dessiné à la largeur RÉELLE du conteneur (attributs
+ *  width/height égaux au viewBox), donc les libellés d'axes ne sont jamais réduits par
+ *  la mise à l'échelle. Redessiné quand la largeur change (rotation, sidebar, zoom). */
+function chartFrame(height, draw) {
+  const box = h("div", { class: "chart" });
+  let last = 0;
+  const render = () => {
+    const width = Math.round(box.clientWidth || 0);
+    if (!width || width === last) return;
+    last = width;
+    box.replaceChildren(draw(width, height));
+  };
+  if (typeof ResizeObserver === "function") {
+    const ro = new ResizeObserver(() => render());
+    queueMicrotask(() => { ro.observe(box); render(); });
+  } else {
+    queueMicrotask(render);
+    window.addEventListener("resize", render);
+  }
+  return { box, render };
+}
+
+/** Axes communs : graduations Y (valeurs), graduations X (dates), grille et titres.
+ *  Les libellés X sont espacés selon la largeur disponible pour ne jamais se chevaucher. */
+function drawAxes({ W, H, L, R, T, B, max, labels, format, xStep }) {
+  const g = s("g", { class: "axes" });
+  const Y = (v) => T + (H - T - B) * (1 - v / max);
+  const X = (i) => L + (labels.length < 2 ? 0 : (i * (W - L - R)) / (labels.length - 1));
+  for (let k = 0; k <= 4; k++) {
+    const v = (max * k) / 4;
+    const y = Y(v);
+    g.append(s("line", { class: "grid-line", x1: L, x2: W - R, y1: y, y2: y }));
+    g.append(s("text", { class: "axis y", x: L - 8, y: y + 4, "text-anchor": "end" }, format(Math.round(v))));
+  }
+  g.append(s("line", { class: "axis-line", x1: L, x2: W - R, y1: H - B, y2: H - B }));
+  g.append(s("line", { class: "axis-line", x1: L, x2: L, y1: T, y2: H - B }));
+  const room = Math.max(2, Math.floor((W - L - R) / 56));
+  const step = xStep ?? Math.max(1, Math.ceil(labels.length / room));
+  let lastX = -Infinity;
+  labels.forEach((lb, i) => {
+    const isLast = i === labels.length - 1;
+    if (i % step !== 0 && !isLast) return;
+    const x = X(i);
+    // Le dernier libellé est omis s'il touche le précédent : deux dates collées sont pires qu'une date en moins.
+    if (isLast && i !== 0 && x - lastX < 46) return;
+    lastX = x;
+    g.append(s("line", { class: "tick", x1: x, x2: x, y1: H - B, y2: H - B + 4 }));
+    g.append(s("text", { class: "axis x", x, y: H - B + 18, "text-anchor": i === 0 ? "start" : isLast ? "end" : "middle" }, lb));
+  });
+  return { g, X, Y };
+}
+
+/** Courbes en aires avec axes, infobulle, curseur et légende cliquable.
+ *  series : [{ key, name, color, values }] ; labels : dates (ex. « 01/12 »). */
+export function areaChart({ labels, series, height = 220, format = nf, xTitle, yTitle }) {
   const wrap = h("div", { class: "chartbox" });
-  const chart = h("div", { class: "chart" });
   const tip = h("div", { class: "tip" });
   const legend = h("div", { class: "legend" });
   const hidden = new Set();
   const id = `g${++gid}`;
-  function draw() {
+  let geo = null;
+
+  function draw(W, H) {
     const act = series.filter((x) => !hidden.has(x.key));
     const max = niceMax(Math.max(1, ...act.flatMap((x) => x.values)));
-    const X = (i) => L + (labels.length < 2 ? 0 : (i * (W - L - Rr)) / (labels.length - 1));
-    const Y = (v) => T + (H - T - B) * (1 - v / max);
-    const svg = s("svg", { viewBox: `0 0 ${W} ${H}`, role: "img", "aria-label": series.map((x) => `${x.name} : ${x.values.reduce((a, b) => a + b, 0)}`).join(" ; ") });
+    const L = 48; const R = 16; const T = 16; const B = 38;
+    const svg = s("svg", { width: W, height: H, viewBox: `0 0 ${W} ${H}`, role: "img", "aria-label": series.map((x) => `${x.name} : ${x.values.reduce((a, b) => a + b, 0)}`).join(" ; ") });
     const defs = s("defs");
     series.forEach((x) => defs.append(s("linearGradient", { id: `${id}${x.key}`, x1: 0, x2: 0, y1: 0, y2: 1 }, s("stop", { "stop-color": x.color, "stop-opacity": 0.28 }), s("stop", { offset: 1, "stop-color": x.color, "stop-opacity": 0 }))));
     svg.append(defs);
-    for (let k = 0; k <= 4; k++) { const v = (max * k) / 4; svg.append(s("line", { class: "grid-line", x1: L, x2: W - Rr, y1: Y(v), y2: Y(v) }), s("text", { class: "axis", x: L - 6, y: Y(v) + 3, "text-anchor": "end" }, nf(Math.round(v)))); }
-    const step = Math.ceil(labels.length / 8);
-    labels.forEach((lb, i) => { if (i % step === 0 || i === labels.length - 1) svg.append(s("text", { class: "axis", x: X(i), y: H - 6, "text-anchor": "middle" }, lb)); });
+    const { g, X, Y } = drawAxes({ W, H, L, R, T, B, max, labels, format });
+    svg.append(g);
+    if (yTitle) svg.append(s("text", { class: "axis-title", x: L, y: T - 4, "text-anchor": "start" }, yTitle));
+    if (xTitle) svg.append(s("text", { class: "axis-title", x: W - R, y: H - 4, "text-anchor": "end" }, xTitle));
     act.forEach((x) => {
       const pts = x.values.map((v, i) => [X(i), Y(v)]);
       const line = smooth(pts);
-      svg.append(s("path", { d: `${line}L${X(labels.length - 1)} ${Y(0)}L${X(0)} ${Y(0)}Z`, fill: `url(#${id}${x.key})` }), s("path", { d: line, fill: "none", stroke: x.color, "stroke-width": 2.6, "stroke-linecap": "round", "stroke-linejoin": "round" }));
+      svg.append(s("path", { d: `${line}L${X(labels.length - 1)} ${Y(0)}L${X(0)} ${Y(0)}Z`, fill: `url(#${id}${x.key})` }), s("path", { d: line, fill: "none", stroke: x.color, "stroke-width": 2.4, "stroke-linecap": "round", "stroke-linejoin": "round" }));
     });
     const cur = s("line", { class: "cursor", y1: T, y2: H - B, opacity: 0 });
     const dots = act.map((x) => s("circle", { r: 4.5, fill: x.color, stroke: "var(--card)", "stroke-width": 2, opacity: 0 }));
-    const hit = s("rect", { x: L, y: 0, width: W - L - Rr, height: H, fill: "transparent" });
+    const hit = s("rect", { x: L, y: T, width: Math.max(1, W - L - R), height: Math.max(1, H - T - B), fill: "transparent" });
     svg.append(cur, ...dots, hit);
+    geo = { X, Y, W, L, R, act };
     const move = (ev) => {
-      const r = svg.getBoundingClientRect(); const px = ((ev.clientX - r.left) / r.width) * W;
-      const i = Math.max(0, Math.min(labels.length - 1, Math.round(((px - L) / (W - L - Rr)) * (labels.length - 1))));
+      const r = svg.getBoundingClientRect();
+      const px = ((ev.clientX - r.left) / r.width) * W;
+      const i = Math.max(0, Math.min(labels.length - 1, Math.round(((px - L) / Math.max(1, W - L - R)) * (labels.length - 1))));
       cur.setAttribute("x1", X(i)); cur.setAttribute("x2", X(i)); cur.setAttribute("opacity", 1);
       act.forEach((x, k) => { dots[k].setAttribute("cx", X(i)); dots[k].setAttribute("cy", Y(x.values[i])); dots[k].setAttribute("opacity", 1); });
       tip.replaceChildren(h("b", null, labels[i]), ...act.map((x) => h("span", null, h("em", { class: "tipname" }, h("i", { class: "tipdot" }), x.name), format(x.values[i]))));
@@ -184,49 +240,68 @@ export function areaChart({ labels, series, height = 210, format = nf }) {
     };
     hit.addEventListener("pointermove", move);
     hit.addEventListener("pointerleave", () => { cur.setAttribute("opacity", 0); dots.forEach((d) => d.setAttribute("opacity", 0)); tip.classList.remove("on"); });
-    chart.replaceChildren(svg);
+    return svg;
   }
+
+  const frame = chartFrame(height, draw);
   series.forEach((x) => {
-    const b = h("button", { type: "button", "aria-pressed": "true", onClick: () => { hidden.has(x.key) ? hidden.delete(x.key) : hidden.add(x.key); b.setAttribute("aria-pressed", String(!hidden.has(x.key))); draw(); } }, h("i", { class: "dot" }), x.name);
+    const b = h("button", { type: "button", "aria-pressed": "true", onClick: () => { hidden.has(x.key) ? hidden.delete(x.key) : hidden.add(x.key); b.setAttribute("aria-pressed", String(!hidden.has(x.key))); frame.render(); } }, h("i", { class: "dot" }), x.name);
     b.querySelector(".dot").style.setProperty("background", x.color);
     legend.append(b);
   });
-  draw();
-  wrap.append(chart, tip, legend);
+  wrap.append(frame.box, tip, legend);
   return wrap;
 }
 
-/** Barres empilées par jour. stacks : [{ key, name, color, values }] */
-export function stackChart({ labels, stacks, height = 190 }) {
-  const W = 720; const H = height; const L = 34; const T = 10; const B = 22;
+/** Barres empilées par jour, avec axes. stacks : [{ key, name, color, values }] */
+export function stackChart({ labels, stacks, height = 200, format = nf }) {
   const totals = labels.map((_, i) => stacks.reduce((a, x) => a + (x.values[i] || 0), 0));
   const max = niceMax(Math.max(1, ...totals));
-  const bw = (W - L - 8) / labels.length;
-  const svg = s("svg", { viewBox: `0 0 ${W} ${H}`, role: "img", "aria-label": `Mouvements par jour, total ${totals.reduce((a, b) => a + b, 0)}` });
-  for (let k = 0; k <= 4; k++) { const y = T + (H - T - B) * (1 - k / 4); svg.append(s("line", { class: "grid-line", x1: L, x2: W - 8, y1: y, y2: y }), s("text", { class: "axis", x: L - 6, y: y + 3, "text-anchor": "end" }, nf(Math.round((max * k) / 4)))); }
-  const step = Math.ceil(labels.length / 10);
-  labels.forEach((lb, i) => {
-    let y = H - B;
-    const g = s("g");
-    stacks.forEach((x) => {
-      const v = x.values[i] || 0; if (!v) return;
-      const hh = ((H - T - B) * v) / max; y -= hh;
-      g.append(s("rect", { x: L + i * bw + bw * 0.14, y, width: Math.max(2, bw * 0.72), height: hh, rx: 2, fill: x.color }, s("title", {}, `${lb} · ${x.name} : ${v}`)));
-    });
+  const frame = chartFrame(height, (W, H) => {
+    const L = 48; const R = 16; const T = 16; const B = 38;
+    const bw = (W - L - R) / Math.max(1, labels.length);
+    const svg = s("svg", { width: W, height: H, viewBox: `0 0 ${W} ${H}`, role: "img", "aria-label": `Mouvements par jour, total ${totals.reduce((a, b) => a + b, 0)}` });
+    const { g } = drawAxes({ W, H, L, R, T, B, max, labels, format });
     svg.append(g);
-    if (i % step === 0) svg.append(s("text", { class: "axis", x: L + i * bw + bw / 2, y: H - 6, "text-anchor": "middle" }, lb));
+    labels.forEach((lb, i) => {
+      let y = H - B;
+      const grp = s("g");
+      stacks.forEach((x) => {
+        const v = x.values[i] || 0; if (!v) return;
+        const hh = ((H - T - B) * v) / max; y -= hh;
+        grp.append(s("rect", { x: L + i * bw + bw * 0.14, y, width: Math.max(2, bw * 0.72), height: hh, rx: 2, fill: x.color }, s("title", {}, `${lb} · ${x.name} : ${v}`)));
+      });
+      svg.append(grp);
+    });
+    return svg;
   });
-  return h("div", { class: "chart" }, svg);
+  return frame.box;
 }
 
-export function sparkline(values, color = "#087448") {
-  const W = 120; const H = 42; const max = Math.max(1, ...values);
+/** Mini-courbe d'un indicateur, avec la période et la valeur maximale en légende. */
+export function sparkline(values, color = "#087448", { from, to, label } = {}) {
+  const W = 120; const H = 40; const max = Math.max(1, ...values);
   const pts = values.map((v, i) => [(i * W) / Math.max(1, values.length - 1), H - 4 - ((H - 10) * v) / max]);
   const line = smooth(pts); const g = `sp${++gid}`;
-  const svg = s("svg", { class: "spark", viewBox: `0 0 ${W} ${H}`, preserveAspectRatio: "none", "aria-hidden": "true" },
+  const svg = s("svg", { class: "spark", viewBox: `0 0 ${W} ${H}`, preserveAspectRatio: "none", role: "img", "aria-label": `Évolution sur la période, maximum ${max}` },
     s("defs", {}, s("linearGradient", { id: g, x1: 0, x2: 0, y1: 0, y2: 1 }, s("stop", { "stop-color": color, "stop-opacity": 0.3 }), s("stop", { offset: 1, "stop-color": color, "stop-opacity": 0 }))),
+    s("line", { class: "spark-base", x1: 0, x2: W, y1: H - 2, y2: H - 2 }),
     s("path", { d: `${line}L${W} ${H}L0 ${H}Z`, fill: `url(#${g})` }), s("path", { d: line, fill: "none", stroke: color, "stroke-width": 2, "stroke-linecap": "round" }));
-  return svg;
+  const cap = [from, to].filter(Boolean).join(" → ");
+  if (!cap && !label) return svg;
+  return h("div", { class: "sparkbox" }, svg, h("small", { class: "sparkcap" }, label ?? "", cap ? h("span", null, cap) : null));
+}
+
+/** Barres horaires (0–23 h) avec axe des heures et valeur maximale indiquée.
+ *  values : 24 nombres ; peak : heure de pointe (mise en avant). */
+export function hourBars(values, { peak = null, label = "par heure" } = {}) {
+  const max = Math.max(1, ...values);
+  const bars = h("div", { class: "hourbars", role: "img", "aria-label": `${label} : maximum ${max} à ${peak == null ? "—" : `${String(peak).padStart(2, "0")} h`}` },
+    values.map((v, i) => { const b = h("i", { class: i === peak ? "peak" : v ? "on" : "", title: `${String(i).padStart(2, "0")} h : ${v}` }); b.style.height = `${Math.max(4, (v / max) * 100)}%`; return b; }));
+  const ticks = h("div", { class: "hourticks" }, Array.from({ length: 24 }, (_, i) => h("span", null, i % 3 === 0 ? String(i) : "")));
+  return h("div", { class: "hourchart" },
+    h("div", { class: "houry" }, h("span", null, nf(max)), h("span", null, "0")),
+    h("div", { class: "hourplot" }, bars, ticks, h("small", { class: "hourcap" }, `Heures de la journée (0–23 h) · maximum ${nf(max)}`)));
 }
 
 // ---------- Tiroir, dialogue, confirmation ----------

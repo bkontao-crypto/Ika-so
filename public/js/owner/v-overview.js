@@ -33,7 +33,9 @@ export function overviewView(ctx) {
     return delta(`${c >= 0 ? "↗ +" : "↘ "}${String(c).replace(".", ",")} % · ${label}`, c < 0 ? "bad" : "");
   }
   function stat(label, icon, value, deltaNode, spark, color) {
-    return h("div", { class: "card stat" }, h("div", { class: "stathead" }, label, h("span", { class: "staticon" }, ico(icon))), h("strong", null, value), deltaNode, spark ? sparkline(spark, color) : null);
+    // La mini-courbe porte sa période : sans elle, la courbe n'a aucun repère temporel.
+    const sparkNode = spark ? sparkline(spark, color, { from: `J-${spark.length - 1}`, to: "auj." }) : null;
+    return h("div", { class: "card stat" }, h("div", { class: "stathead" }, label, h("span", { class: "staticon" }, ico(icon))), h("strong", null, value), deltaNode, sparkNode);
   }
   function draw(d) {
     const k = d.kpis; const sr = d.series;
@@ -47,7 +49,7 @@ export function overviewView(ctx) {
     ] : [h("p", { class: "note bad wide" }, "Indicateurs indisponibles : la base n'a pas répondu.")];
     const sel = h("select", { class: "select", "aria-label": "Période" }, [[7, "7 derniers jours"], [30, "30 derniers jours"], [90, "90 derniers jours"]].map(([v, l]) => h("option", { value: v, selected: v === days }, l)));
     sel.addEventListener("change", () => { days = Number(sel.value); load(); });
-    const chart = areaChart({ labels: sr.days.map(shortDay), series: [
+    const chart = areaChart({ labels: sr.days.map(shortDay), xTitle: `Dates (${d.days} derniers jours)`, yTitle: "Volume par jour", series: [
       { key: "l", name: "Annonces déposées", color: "#087448", values: sr.listings }, { key: "c", name: "Contacts entrants", color: "#c6a35c", values: sr.contacts },
       { key: "s", name: "Inscriptions", color: "#477eaa", values: sr.signups }] });
     const hl = d.health;

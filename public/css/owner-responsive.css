@@ -153,6 +153,10 @@ pre { max-width: 100%; overflow-x: auto; }
   /* Paires libellé / valeur : une colonne. */
   .kv { grid-template-columns: minmax(0, 1fr); }
 
+  /* Champs de personnalisation : deux colonnes de 144 px sont trop étroites
+     pour saisir une valeur au doigt ; une seule colonne sous 480 px. */
+  .fp-cols { grid-template-columns: minmax(0, 1fr) !important; }
+
   /* Chiffres et titres : jamais coupés au milieu d'un mot. */
   .stat strong,
   .mini strong,
@@ -211,14 +215,30 @@ pre { max-width: 100%; overflow-x: auto; }
     min-width: 0;
     max-width: 100%;
   }
-  .tablewrap table:not(.rt) { min-width: 560px; }
+  /* Plus de largeur minimale forcée : le tableau se répartit dans l'écran et
+     défile seulement s'il reste plus large que son cadre. */
+  .tablewrap table:not(.rt) { min-width: 0; width: 100%; }
 }
 
-/* ---------- 7. Anneaux et graphiques : jamais plus larges que l'écran ---------- */
+/* ---------- 7. Graphiques : largeur du conteneur, axes lisibles ---------- */
+/* Le SVG est désormais dessiné à la largeur réelle du conteneur (js/owner/ui.js,
+   chartFrame + ResizeObserver) : plus de min-width forcée, donc plus de courbe
+   étirée ni de défilement horizontal. On ne fait que garantir la lisibilité. */
+.chart { width: 100%; min-width: 0; overflow: hidden; }
+.chart svg { max-width: 100%; height: auto; }
+.chart .axis { font-size: 11px; }
+.chart .axis.y { font-size: 10.5px; }
+
 @media (max-width: 520px) {
   .dn-ring { width: min(176px, 62vw); height: min(176px, 62vw); }
-  .chart { overflow-x: auto; -webkit-overflow-scrolling: touch; }
-  .chart svg { min-width: 520px; }
+  /* Sur téléphone, les libellés d'axes restent lisibles : on garde 10 px minimum
+     et on laisse le dessin se rétrécir (il est recalculé à la bonne largeur). */
+  .chart .axis { font-size: 10px; }
+  .chart .axis.y { font-size: 9.5px; }
+  .chart .axis-title { display: none; }
+  /* Mini-courbe : la légende de période passe sous le graphique, sans chevaucher. */
+  .sparkbox { width: 52%; }
+  .sparkcap { font-size: 9px; }
 }
 
 /* ---------- 8. Bandeau de page : le texte ne passe plus sous la maison ---------- */
