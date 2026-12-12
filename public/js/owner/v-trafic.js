@@ -26,7 +26,7 @@ export const chartsView = (ctx) => page(ctx, {
     const dayLabels = (rows) => rows.map((r) => shortDay(String(r.day).slice(0, 10)));
     // Une courbe n'a pas de sens avec moins de 3 jours : on montre alors des barres.
     const trend = (rows, name, color) => (rows.length >= 3
-      ? areaChart({ labels: dayLabels(rows), series: [{ key: "n", name, color, values: rows.map((r) => r.n) }] })
+      ? areaChart({ labels: dayLabels(rows), xTitle: "Dates", yTitle: "Par jour", series: [{ key: "n", name, color, values: rows.map((r) => r.n) }] })
       : bars(rows.map((r) => ({ label: shortDay(String(r.day).slice(0, 10)), value: r.n })), { color }));
     out.push(h("div", { class: "cols2" },
       panel("Annonces créées par jour", null, c.listings.length ? trend(c.listings, "Annonces", "#087448") : empty("Aucune annonce créée sur la période.", "list")),
@@ -34,7 +34,7 @@ export const chartsView = (ctx) => page(ctx, {
     if (t.daily.length) {
       const series = [{ key: "a", name: "Actions", color: "#087448", values: t.daily.map((r) => r.actions) }, { key: "u", name: "Comptes connectés actifs", color: "#c6a35c", values: t.daily.map((r) => r.activeUsers) }];
       if (t.uniqueVisitorsAvailable) series.push({ key: "v", name: "Visiteurs uniques", color: "#477eaa", values: t.daily.map((r) => r.uniqueVisitors) });
-      out.push(panel("Activité du site par jour", "Source : agrégats journaliers (jamais les événements bruts).", areaChart({ labels: dayLabels(t.daily), series })));
+      out.push(panel("Activité du site par jour", "Source : agrégats journaliers (jamais les événements bruts).", areaChart({ labels: dayLabels(t.daily), xTitle: "Dates", yTitle: "Actions par jour", series })));
       if (!t.uniqueVisitorsAvailable) out.push(h("p", { class: "note" }, "Visiteurs uniques : non disponibles. L'identifiant anonyme de visiteur n'est pas encore collecté (avis juridique en attente) ; aucun chiffre n'est estimé. « Comptes connectés actifs » ne compte que les comptes ayant accepté la mesure."));
     }
     const peak = [...t.byHour].sort((a, b) => b.actions - a.actions).filter((r) => r.actions > 0).slice(0, 3).map((r) => r.hour);

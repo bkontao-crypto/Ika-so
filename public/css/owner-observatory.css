@@ -17,6 +17,9 @@ button.ob-kpi:hover{border-color:var(--green)}
 .ob-kpi strong{font-size:23px;letter-spacing:-.5px;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
 .ob-row{display:flex;justify-content:space-between;gap:8px;align-items:center}
 .ob-spark{width:100%;height:30px;display:block}
+/* Mini-courbe + sa période : la courbe seule n'a aucun repère temporel. */
+.ob-sparkbox{display:grid;gap:2px;margin-top:2px}
+.ob-sparkcap{font-size:9.5px;line-height:1.2;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-variant-numeric:tabular-nums}
 .ob-delta{font-size:11px;font-weight:800;border-radius:999px;padding:2px 8px;white-space:nowrap}
 .ob-delta.good{background:var(--soft);color:var(--soft-ink)}.ob-delta.bad{background:var(--red-soft);color:var(--red-ink)}.ob-delta.flat{background:var(--bg);color:var(--muted)}
 .ob-facts{list-style:none;margin:0;padding:0;display:grid;gap:7px;font-size:12.5px}

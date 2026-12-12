@@ -5,6 +5,8 @@
 /* ---------- Habillage commun : tous écrans ---------- */
 .tablewrap{
   position:relative;border:1px solid var(--line);border-radius:16px;background-color:var(--card);box-shadow:var(--shadow);
+  /* Le tableau ne doit JAMAIS élargir la page : il défile dans son cadre. */
+  max-width:100%;min-width:0;overflow-x:auto;-webkit-overflow-scrolling:touch;
   overscroll-behavior-x:contain;scrollbar-width:thin;scrollbar-color:color-mix(in srgb,var(--green) 45%,var(--line)) transparent;
   /* Ombres de bord : elles n'apparaissent que s'il reste du contenu à faire défiler. */
   background-image:linear-gradient(to right,var(--card),var(--card)),linear-gradient(to right,var(--card),var(--card)),linear-gradient(to right,rgba(10,54,34,.16),transparent),linear-gradient(to left,rgba(10,54,34,.16),transparent);
@@ -26,7 +28,7 @@
 .tablewrap td .row{flex-wrap:wrap}
 
 /* Boutons de filtre : défilement horizontal plutôt que débordement. */
-.seg{max-width:100%;overflow-x:auto;scrollbar-width:none}
+.seg{display:flex;max-width:100%;overflow-x:auto;scrollbar-width:none}
 .seg::-webkit-scrollbar{display:none}
 .seg button{white-space:nowrap}
 
@@ -39,12 +41,14 @@
 pre{max-width:100%;overflow-x:auto}
 .barrow>span:first-child{min-width:0;overflow-wrap:anywhere}
 
-/* ---------- Téléphones et petites tablettes : chaque ligne devient une carte ---------- */
-@media (max-width:720px){
+/* ---------- Téléphones et tablettes : chaque ligne devient une carte ---------- */
+/* Palier porté à 900 px : en dessous, un tableau à 5 colonnes ne tient pas dans
+   l'écran même en défilant ; la carte « libellé : valeur » reste lisible. */
+@media (max-width:900px){
   .tablewrap.rt-wrap{border:0;border-radius:0;background:none;box-shadow:none;overflow:visible}
   .tablewrap table.rt{display:block;width:100%;min-width:0;white-space:normal}
   /* L'en-tête reste lu par les lecteurs d'écran mais n'occupe plus de place. */
-  .tablewrap table.rt thead{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+  .tablewrap table.rt thead{position:absolute;left:0;top:0;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
   .tablewrap table.rt tbody{display:grid;gap:12px}
   .tablewrap table.rt tr{display:block;padding:4px 16px;border:1px solid var(--line);border-radius:16px;background:var(--card);box-shadow:var(--shadow);overflow:hidden}
   .tablewrap table.rt tbody tr:nth-child(even),.tablewrap table.rt tbody tr:hover{background:var(--card)}
@@ -70,10 +74,11 @@ pre{max-width:100%;overflow-x:auto}
   .stat strong{overflow-wrap:anywhere}
   .panel h2,.desc{overflow-wrap:anywhere}
 
-  /* Graphiques : les chiffres des axes restent lisibles ; le graphique défile s'il est plus large que l'écran. */
-  .chart{overflow-x:auto;-webkit-overflow-scrolling:touch}
-  .chart svg{min-width:520px}
-  .chart .axis{font-size:13px}
+  /* Graphiques : le SVG est dessiné à la largeur réelle du cadre (ui.js + ResizeObserver),
+     il n'a donc plus de largeur minimale : il ne défile plus et ne déborde plus. */
+  .chart{overflow-x:visible}
+  .chart svg{width:100%;max-width:100%;height:auto}
+  .chart .axis{font-size:10px}
   /* Mini-courbe des indicateurs : plus petite et plus pâle pour ne pas passer sous les chiffres. */
   .stat .spark{width:38%;height:26px;opacity:.35}
   .site-back{width:42px;padding:0;justify-content:center}

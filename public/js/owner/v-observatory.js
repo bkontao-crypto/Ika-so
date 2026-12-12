@@ -47,8 +47,9 @@ function delta(m) {
   return h("span", { class: `ob-delta ${good ? "good" : "bad"}` }, `${up ? "▲" : "▼"} ${text}`);
 }
 const fmtOf = (m) => (m.key === "revenue" ? fcfa : nf);
-const kpi = (m, i, onClick) => h(onClick ? "button" : "div", { class: "card ob-kpi", ...(onClick ? { type: "button", onClick, title: "Voir le détail" } : {}) },
-  h("small", null, m.label), h("strong", null, fmtOf(m)(m.total)), h("span", { class: "ob-row" }, delta(m), h("small", null, `avant : ${fmtOf(m)(m.previous)}`)), spark(m.values, color(i)));
+const kpi = (m, i, onClick, period) => h(onClick ? "button" : "div", { class: "card ob-kpi", ...(onClick ? { type: "button", onClick, title: "Voir le détail" } : {}) },
+  h("small", null, m.label), h("strong", null, fmtOf(m)(m.total)), h("span", { class: "ob-row" }, delta(m), h("small", null, `avant : ${fmtOf(m)(m.previous)}`)),
+  h("div", { class: "ob-sparkbox" }, spark(m.values, color(i)), period ? h("small", { class: "ob-sparkcap" }, period) : null));
 
 function trend(d, metrics, { title, desc, kind } = {}) {
   const labels = d.buckets.map((b) => bucketLabel(b, d.range.granularity));
@@ -57,7 +58,7 @@ function trend(d, metrics, { title, desc, kind } = {}) {
   if (!series.length) body = empty("Choisissez au moins une courbe.", "pulse");
   else if (!series.some((x) => x.values.some((v) => v > 0))) body = empty("Aucune donnée sur la période.", "pulse");
   else if (labels.length < 3 || kind === "columns") body = h("div", { class: "stack" }, series.map((x) => h("div", null, h("small", { class: "muted" }, x.name), columnChart({ items: x.values.map((v, i) => ({ label: labels[i], value: v })), color: x.color, hot: x.color, height: 150 }))));
-  else body = areaChart({ labels, series, height: 250 });
+  else body = areaChart({ labels, series, height: 250, xTitle: `Dates (${GRAIN[d.range.granularity]})`, yTitle: "Volume" });
   return panel(title, desc ?? `Totaux ${GRAIN[d.range.granularity]}`, body);
 }
 const ring = (title, desc, rows, labels = {}, caption = "") => panel(title, desc, donut({ caption, items: rows.map((r, i) => ({ label: labels[r.label] ?? r.label ?? "—", value: r.n, color: color(i) })) }));
@@ -127,7 +128,7 @@ function overviewTab(d, open) {
   drawCompare();
   const v = (k) => byKey(d, k).total;
   return [
-    h("div", { class: "ob-grid" }, HEADLINES.map((k, i) => kpi(byKey(d, k), i, () => open(byKey(d, k).group)))),
+    h("div", { class: "ob-grid" }, HEADLINES.map((k, i) => kpi(byKey(d, k), i, () => open(byKey(d, k).group), `${frDay(d.range.from)} → ${frDay(d.range.to)}`))),
     panel("Faits marquants", "Variations d'au moins 20 % et pics inhabituels, face à la période précédente", facts.length ? h("ul", { class: "ob-facts" }, facts.map((f) => h("li", { class: f.tone }, f.text))) : empty("Rien d'inhabituel sur la période.", "check")),
     chips, box,
     h("div", { class: "cols2" },
@@ -138,7 +139,7 @@ function overviewTab(d, open) {
 
 function groupTab(d, g) {
   const list = ofGroup(d, g); const b = d.breakdowns; const v = (k) => byKey(d, k).total;
-  const out = [h("div", { class: "ob-grid" }, list.map((m, i) => kpi(m, i)))];
+  const out = [h("div", { class: "ob-grid" }, list.map((m, i) => kpi(m, i, null, `${frDay(d.range.from)} → ${frDay(d.range.to)}`)))];
   if (g === "revenue") out.push(trend(d, [byKey(d, "revenue")], { title: "Montant encaissé", kind: "columns" }), trend(d, [byKey(d, "paymentsStarted"), byKey(d, "paymentsPaid")], { title: "Paiements lancés et encaissés" }));
   else out.push(trend(d, list, { title: "Évolution" }));
   if (g === "audience") out.push(
@@ -154,7 +155,7 @@ function groupTab(d, g) {
   if (g === "contacts") out.push(h("div", { class: "cols2" }, ring("Canaux de contact", "Contacts sur les annonces", b.contactKinds, {}, "contacts"), ring("Demandes de visite", "État des demandes créées sur la période", b.visitStatus, {}, "visites")));
   if (g === "growth") {
     const labels = d.buckets.map((x) => bucketLabel(x, d.range.granularity));
-    const cum = (title, values, name, c) => panel(title, "Total cumulé à la fin de chaque tranche", labels.length < 3 ? columnChart({ items: values.map((n, i) => ({ label: labels[i], value: n })), color: c, hot: c }) : areaChart({ labels, series: [{ key: name, name, color: c, values }] }));
+    const cum = (title, values, name, c) => panel(title, "Total cumulé à la fin de chaque tranche", labels.length < 3 ? columnChart({ items: values.map((n, i) => ({ label: labels[i], value: n })), color: c, hot: c }) : areaChart({ labels, xTitle: "Dates", yTitle: "Total cumulé", series: [{ key: name, name, color: c, values }] }));
     out.push(h("div", { class: "cols2" }, cum("Comptes", d.cumulative.users, "Comptes", "#087448"), cum("Annonces déposées", d.cumulative.listings, "Annonces", "#477eaa")),
       h("div", { class: "cols2" }, ring("Catégories des nouvelles annonces", null, b.categories, {}, "annonces"), ring("Type de transaction", null, b.transactions, {}, "annonces")),
       h("div", { class: "cols2" }, ranking("Quartiers les plus actifs", "Nouvelles annonces", b.places), ring("État des nouvelles annonces", "Statut actuel", b.listingStatus, {}, "annonces")),

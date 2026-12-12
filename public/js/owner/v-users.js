@@ -148,8 +148,8 @@ export function userCenterView(ctx, userId) {
       grid(6, mini("Appels passés", nf(a.contactsMade.calls)), mini("WhatsApp lancés", nf(a.contactsMade.whatsapp)), mini("Clics profil (appel / WhatsApp)", `${nf(c.profileCalls)} / ${nf(c.profileWhatsapp)}`), mini("Favoris", nf(e.favorites)), mini("Conversations", nf(e.threads)), mini("Paiements", nf(e.payments), fcfa(e.paidXof)))];
 
     const labels = a.logins.days.map((d) => shortDay(d.day));
-    const loginChart = panel("Connexions · 30 jours", `${nf(a.logins.last30)} connexion(s)`, areaChart({ labels, series: [{ key: "n", name: "Connexions", color: "#087448", values: a.logins.days.map((d) => d.n) }], height: 170 }));
-    const contactChart = panel("Appels et WhatsApp reçus · 30 jours", "Clics sur ses annonces", areaChart({ labels, series: [{ key: "c", name: "Appels", color: "#477eaa", values: c.days.map((d) => d.calls) }, { key: "w", name: "WhatsApp", color: "#087448", values: c.days.map((d) => d.whatsapp) }], height: 170 }));
+    const loginChart = panel("Connexions · 30 jours", `${nf(a.logins.last30)} connexion(s)`, areaChart({ labels, xTitle: "Dates", yTitle: "Connexions", series: [{ key: "n", name: "Connexions", color: "#087448", values: a.logins.days.map((d) => d.n) }], height: 190 }));
+    const contactChart = panel("Appels et WhatsApp reçus · 30 jours", "Clics sur ses annonces", areaChart({ labels, xTitle: "Dates", yTitle: "Contacts", series: [{ key: "c", name: "Appels", color: "#477eaa", values: c.days.map((d) => d.calls) }, { key: "w", name: "WhatsApp", color: "#087448", values: c.days.map((d) => d.whatsapp) }], height: 190 }));
 
     const recent = panel("Dernières connexions", a.logins.methods.map((m) => `${METHOD[m.method] ?? m.method} : ${m.n}`).join(" · ") || "Aucune connexion dans l'historique détaillé",
       table([{ label: "Quand", render: (r) => dateTime(r.at) }, { label: "Méthode", render: (r) => METHOD[r.method] ?? r.method }], a.logins.recent, { emptyText: "Aucune connexion enregistrée." }));
