@@ -7,4 +7,6 @@
 - Test ciblé ajouté : `test/owner-observatory-mobile.test.js` (structure des axes, styles, règles responsive).
 - Vérification de cascade : `owner-responsive.css` est chargé en dernier ; le correctif maison est donc placé dans cette feuille, pas dans `owner.css`.
 - Tests locaux : non exécutés (pas d'environnement de dépôt local dans cette session). Empreinte Service Worker : les fichiers Owner concernés ne figurent pas dans la liste SHELL du SW ; aucun changement de `public/sw.js` prévu.
-- Prochaine action : relire le diff de branche, ouvrir la PR en brouillon et contrôler les jobs CI. Aucun merge, déploiement, accès production ou modification Neon/Render.
+- Diff contrôlé contre le dernier main : 8 fichiers, 14 commits de suivi/code, aucun retard de branche ; PR #254 ouverte en brouillon : https://github.com/bkontao-crypto/Ika-so/pull/254.
+- CI push #48921972846 : job service-worker réussi ; job tests PostgreSQL et job Docker encore en cours. Tests locaux non exécutés ; aucun résultat final revendiqué.
+- Prochaine action : attendre la conclusion des jobs CI, corriger toute erreur et mettre à jour ce relais. Aucun merge, déploiement, accès production ou modification Neon/Render.
