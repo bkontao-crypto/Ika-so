@@ -563,3 +563,13 @@ Branche cible : `main`
 - Exclusions explicites : aucune fusion par l'agent ; aucun déploiement ; aucune modification Render, Neon, production, données, migration, API, permissions ou règle métier.
 - Condition : vérifier les branches/PR et le code exact avant toute modification ; préserver les axes des graphiques principaux déjà livrés par PR #252 et ne corriger que les mini-courbes KPI encore sans repères.
 - Expiration : à la fusion ou à la fermeture de la PR TASK-047.
+
+
+### TASK-048 — position de la petite maison décorative dans les bandeaux Owner
+- Date : 2026-12-12.
+- Formulation confirmée par le propriétaire : l'icône concernée est la petite maison verte intégrée au bandeau coloré de chaque interface, et non le bouton Maison/Retour au site de la barre supérieure.
+- Niveau : A — correction frontend réversible, tests ciblés, suivi documentaire et PR brouillon.
+- Opérations autorisées : branche dédiée ; ajuster uniquement le positionnement responsive de `.welcome > .hero-art` ; ajouter un test ; actualiser CURRENT_TASK, LIVE, backlog et ce registre ; ouvrir une PR brouillon.
+- Exclusions : ne pas modifier le bouton global `.site-back`, les routes, les vues, les API, les permissions, les données, les règles métier, le Service Worker, Render, Neon ou la production. Aucune fusion ni aucun déploiement par l'agent.
+- Cause à traiter : les règles existantes de positionnement de `.hero-art` sont dispersées entre `owner-modern.css` et `owner-hero.css` ; la feuille responsive finale doit imposer explicitement l'ancrage en haut à droite du bandeau sur mobile.
+- Expiration : à la fusion ou à la fermeture de la PR TASK-048.
