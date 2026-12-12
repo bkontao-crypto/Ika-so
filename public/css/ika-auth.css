@@ -35,25 +35,25 @@ body:has(.ika-auth-page) { background: #f4f7f5; }
 
 /* ===== Barre supérieure ===== */
 .ika-auth-topbar { position: sticky; top: 0; z-index: 40; display: flex; align-items: center; justify-content: space-between; gap: 12px; height: 64px; padding: 0 max(16px, calc((100% - 1280px) / 2 + 16px)); background: var(--a-head); border-bottom: 1px solid var(--a-line); backdrop-filter: blur(12px); }
-.ika-auth-top-left { display: flex; align-items: center; gap: 16px; min-width: 0; }
-.ika-auth-brand { display: flex; align-items: center; gap: 10px; color: inherit; text-decoration: none; }
+.ika-auth-top-left { display: flex; align-items: center; gap: 16px; min-width: 0; flex: 1 1 auto; overflow: hidden; }
+.ika-auth-brand { display: flex; align-items: center; gap: 10px; color: inherit; text-decoration: none; min-width: 0; }
 .ika-auth-logo-tile { display: grid; place-items: center; min-width: 40px; width: auto; height: 40px; padding: 0 5px; border: 1px solid var(--a-tile-line); border-radius: 12px; background: var(--a-tile); box-shadow: 0 1px 2px rgba(0,0,0,.06); transition: transform .2s; }
 .ika-auth-brand:hover .ika-auth-logo-tile { transform: scale(1.05); }
 .ika-auth-logo { height: 30px; width: auto; max-width: 140px; object-fit: contain; }
 .ika-auth-card-brand { display: flex; align-items: center; gap: 10px; margin-bottom: 18px; }
 .ika-auth-password-wrap { position: relative; display: block; }
 .ika-auth-field > span:not([class]) { display: block; margin-bottom: 6px; font-size: 13px; font-weight: 600; }
-.ika-auth-brand-text { display: flex; flex-direction: column; line-height: 1; }
-.ika-auth-brand-text strong { color: #0c3b24; font: 800 18px "Plus Jakarta Sans", Inter, sans-serif; letter-spacing: -.02em; }
+.ika-auth-brand-text { display: flex; flex-direction: column; line-height: 1; min-width: 0; overflow: hidden; }
+.ika-auth-brand-text strong { color: #0c3b24; font: 800 18px "Plus Jakarta Sans", Inter, sans-serif; letter-spacing: -.02em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .ika-auth-brand-text strong span { color: var(--a-gold); }
-.ika-auth-brand-text small { margin-top: 4px; color: #1d8350; font-size: 9px; font-weight: 700; letter-spacing: .16em; text-transform: uppercase; }
+.ika-auth-brand-text small { margin-top: 4px; color: #1d8350; font-size: 9px; font-weight: 700; letter-spacing: .16em; text-transform: uppercase; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 :root[data-theme="dark"] .ika-auth-brand-text strong { color: #fff; }
 :root[data-theme="dark"] .ika-auth-brand-text small { color: #8eb5a2; }
 .ika-auth-top-sep { display: none; width: 1px; height: 20px; background: var(--a-line); }
 .ika-auth-home-link { display: none; align-items: center; gap: 6px; color: var(--a-text); font-size: 13.5px; font-weight: 500; text-decoration: none; transition: color .15s; }
 .ika-auth-home-link:hover { color: var(--a-link); }
 .ika-auth-home-link .ic { width: 16px; height: 16px; }
-.ika-auth-top-actions { display: flex; align-items: center; gap: 8px; }
+.ika-auth-top-actions { display: flex; align-items: center; gap: 8px; flex: 0 0 auto; }
 .ika-auth-icon-btn, .ika-auth-login-link, .ika-auth-language { display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 36px; border: 1px solid var(--a-line); border-radius: 12px; background: var(--a-surface); color: var(--a-ink); font: 600 12px Inter, system-ui, sans-serif; text-decoration: none; cursor: pointer; transition: border-color .15s; }
 :root:not([data-theme="dark"]) .ika-auth-page .ika-auth-icon-btn, :root:not([data-theme="dark"]) .ika-auth-page .ika-auth-login-link, :root:not([data-theme="dark"]) .ika-auth-page .ika-auth-language { background: #f4f7f5; color: #0c3b24; }
 .ika-auth-icon-btn:hover, .ika-auth-login-link:hover, .ika-auth-language:hover { border-color: var(--a-green); }
@@ -73,6 +73,31 @@ body:has(.ika-auth-page) { background: #f4f7f5; }
 .ika-auth-popover button:hover, .ika-auth-popover a:hover, .ika-auth-popover .is-current { background: var(--a-soft); color: var(--a-link); }
 .ika-auth-popover .ic { width: 17px; height: 17px; }
 .ika-auth-popover-note { margin: 2px 8px 6px; color: var(--a-muted); font-size: 10px; line-height: 1.5; }
+/* Menu principal : liste longue (10 entrées) — jamais plus haute que l'écran, toujours défilable. */
+.ika-auth-main-menu { max-height: min(70vh, 520px); overflow-y: auto; overscroll-behavior: contain; min-width: 232px; }
+
+/* Petits écrans : la marque garde la priorité, les actions secondaires se resserrent.
+   Sous 420 px le texte de marque passe à la ligne suivante plutôt que de chevaucher les boutons. */
+@media (max-width: 520px) {
+  .ika-auth-topbar { gap: 8px; padding-inline: max(12px, calc((100% - 1280px) / 2 + 12px)); }
+  .ika-auth-top-left { gap: 10px; }
+  .ika-auth-brand { gap: 8px; }
+  .ika-auth-logo-tile { min-width: 36px; height: 36px; border-radius: 10px; }
+  .ika-auth-logo { height: 26px; max-width: 110px; }
+  .ika-auth-brand-text strong { font-size: 15px; }
+  .ika-auth-brand-text small { font-size: 8px; letter-spacing: .12em; }
+  .ika-auth-top-actions { gap: 6px; }
+  .ika-auth-icon-btn, .ika-auth-language { height: 36px; }
+  .ika-auth-icon-btn { width: 36px; }
+  .ika-auth-language { padding: 0 9px; }
+  .ika-auth-popover { min-width: 0; width: min(260px, calc(100vw - 24px)); }
+}
+@media (max-width: 400px) {
+  /* Le slogan ne tient plus : on garde le nom seul, lisible, sans troncature. */
+  .ika-auth-brand-text small { display: none; }
+  .ika-auth-brand-text strong { font-size: 14px; }
+  .ika-auth-logo { max-width: 92px; }
+}
 
 /* ===== Mise en page ===== */
 .ika-auth-layout { flex: 1; display: grid; grid-template-columns: 1fr; gap: 32px; align-items: center; width: 100%; max-width: 1280px; margin: 0 auto; padding: 24px 16px 112px; }

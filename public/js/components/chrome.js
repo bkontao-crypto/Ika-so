@@ -19,6 +19,13 @@ const NAV = [
   { href: "#/annonceurs", label: "Annonceurs", icon: "users", match: (p) => p === "/annonceurs" || p.startsWith("/annonceur/") },
   { href: "#/partenaires", label: "Partenaires", icon: "building", match: (p) => p === "/partenaires" },
 ];
+// Onglets secondaires : ils ne tiennent pas dans la barre sur un écran moyen et sont
+// moins consultés. Ils restent dans le menu à 3 barres (et dans le tiroir mobile),
+// ce qui laisse la place aux onglets de recherche dans l'en-tête.
+// Repérés par leur route (et non par leur libellé) : un onglet renommé par le
+// superadmin reste correctement classé.
+const SECONDARY_HREFS = new Set(["#/decouvrir", "#/annonceurs", "#/partenaires"]);
+const isSecondary = (item) => SECONDARY_HREFS.has(item.href);
 // Barre du bas (mobile, accessible au pouce) : 3 à 5 accès choisis par le superadmin (Accueil, Découvrir, Publier au centre, Carte, Compte par défaut).
 const MOBILE_CATALOG = {
   home: { href: "#/", label: "Accueil", icon: "home", match: (p) => p === "/" },
@@ -230,7 +237,10 @@ export function renderChrome() {
       item.publish ? h("span", { class: "nav-icon" }, icon(item.icon)) : icon(item.icon), h("span", null, item.label),
       item.count && S.unread ? h("span", { class: badgeCls }, String(S.unread)) : null);
   };
-  mount(document.getElementById("nav-desktop"), navItems().map((item) => link(item, "nav-link", "notification")));
+  // Barre d'en-tête : onglets principaux seulement. Les onglets secondaires (Découvrir,
+  // Annonceurs, Partenaires) vivent dans le menu à 3 barres, sinon l'en-tête déborde.
+  const primaryNav = navItems().filter((item) => !isSecondary(item));
+  mount(document.getElementById("nav-desktop"), primaryNav.map((item) => link(item, "nav-link", "notification")));
   mount(document.getElementById("nav-bottom"), navMobileItems().map((item) => link(item, "mobile-nav-link", "badge-count")));
 
   // Thème appliqué avant le dessin du bouton, pour que l'icône reflète le thème réel.

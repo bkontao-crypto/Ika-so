@@ -175,11 +175,8 @@ export async function loginPage() {
     h("div", { class: "ika-auth-top-actions" },
       h("button", { class: "ika-auth-icon-btn ika-auth-theme", type: "button", title: "Changer de thème (sombre / clair)", "aria-label": "Basculer entre le thème sombre et le thème clair", onClick: themeToggle },
         icon("sun", "ika-auth-sun"), icon("moon", "ika-auth-moon")),
-      h("a", { class: "ika-auth-login-link", href: "#/connexion", onClick: (event) => {
-        event.preventDefault();
-        if (step === "auth" && mode !== "login") { mode = "login"; draw(); }
-        root.querySelector("input[name=identifier]")?.focus();
-      } }, icon("lock"), "Connexion"),
+      // Pas de bouton « Connexion » ici : on est déjà sur l'écran de connexion.
+      // Le passage connexion / inscription se fait par les onglets de la carte.
       h("div", { class: "ika-auth-menu-anchor ika-auth-lang-anchor" },
         languageButton({ className: "ika-auth-language", onClick: () => togglePanel("language") }),
         languageMenu({ className: "ika-auth-popover", onPick: () => closePanels() })),
@@ -187,9 +184,15 @@ export async function loginPage() {
         h("button", { class: "ika-auth-icon-btn", type: "button", title: "Ouvrir le menu", "aria-label": "Ouvrir le menu", "data-trigger": "menu", "aria-expanded": "false", onClick: () => togglePanel("menu") }, icon("list")),
         h("nav", { class: "ika-auth-popover ika-auth-main-menu", "aria-label": "Menu", "data-panel": "menu", hidden: true },
           h("a", { href: "#/" }, icon("home"), "Accueil"),
-          h("a", { href: "#/annonces" }, icon("search"), "Rechercher un bien"),
+          h("a", { href: "#/annonces" }, icon("search"), "Toutes les annonces"),
+          h("a", { href: "#/annonces?t=Vente" }, icon("tag"), "Acheter"),
+          h("a", { href: "#/annonces?t=Location" }, icon("key"), "Louer"),
+          h("a", { href: "#/annonces?category=Terrain" }, icon("ruler"), "Terrains"),
+          h("a", { href: "#/carte" }, icon("pin"), "Carte"),
+          h("a", { href: "#/decouvrir" }, icon("sparkles"), "Découvrir"),
           h("a", { href: "#/annonceurs" }, icon("building"), "Annonceurs"),
-          h("a", { href: "#/connexion" }, icon("user"), "Connexion / Inscription")))));
+          h("a", { href: "#/partenaires" }, icon("building"), "Partenaires"),
+          h("a", { href: "#/confiance" }, icon("shield-check"), "Centre de confiance")))));
 
   const hero = () => h("section", { class: "ika-auth-hero" },
     h("div", { class: "ika-auth-trust-pill" }, h("i"), "Plateforme immobilière au Mali"),
