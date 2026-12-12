@@ -26,5 +26,6 @@ test("le bouton de retour au site ne peut pas disparaître dans l'en-tête mobil
   const css = await read("../public/css/owner-responsive.css");
   assert.match(css, /@media\s*\(max-width:\s*520px\)[\s\S]*?\.topright\s*\{\s*flex:\s*0\s+0\s+auto/);
   assert.match(css, /\.topright\s*\.site-back\s*\{\s*order:\s*2;\s*position:\s*relative;\s*z-index:\s*16/);
-  assert.match(css, /@media\s*\(max-width:\s*360px\)[\s\S]*?\.topright\s*\.site-back\s*\{\s*width:\s*32px;\s*min-width:\s*32px;\s*height:\s*32px/);
+  const compact = css.split("@media (max-width: 360px)")[1] || "";
+  assert.match(compact, /\.topright \.search,\s*\.topright \.site-back,\s*\.topright \.iconbtn\s*\{\s*width: 32px;\s*min-width: 32px;\s*height: 32px;/);
 });
