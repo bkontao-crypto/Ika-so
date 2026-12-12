@@ -8,4 +8,4 @@
 - Fichiers applicatifs : `public/css/owner-responsive.css`. Test : `test/owner-observatory-mobile.test.js`, complété pour vérifier l'ancrage et l'injection de la maison par `modern-shell.js`.
 - Modifications poussées : CSS commit `aaa48dfdefa91d2553338e1d3ea7e383a851d2c3` ; test commit `c05bda5bb06c2d222790bdef6e0329195404a3ce`.
 - Tests locaux non exécutés dans cette session ; CI à lancer après ouverture de PR. Aucun changement API, permission, donnée, migration, SW, Render, Neon ou production.
-- Prochaine étape : vérifier le diff, ouvrir une PR brouillon, suivre la CI. Pas de fusion/déploiement.
+- PR #255 ouverte en brouillon : https://github.com/bkontao-crypto/Ika-so/pull/255. CI push #48924614551 en cours ; aucun résultat final encore disponible. Pas de fusion/déploiement.
