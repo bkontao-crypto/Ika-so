@@ -561,7 +561,11 @@ export function createAccounts(ctx) {
       if (!viaSms && !config.allowDemoOtp && config.production) {
         throw new AppError(503, "La vérification par SMS n'est pas encore disponible. Réessayez plus tard.");
       }
-      const role = OWNER_ROLES.includes(displayRole) ? displayRole : profile.display_role;
+      // Le rôle « Agence immobilière » ne s'auto-attribue pas depuis le parcours OTP : il exige une
+      // demande approuvée et un justificatif accepté (voir isAgencyVerified). Les autres rôles
+      // déclarés restent modifiables par le membre.
+      const requestedRole = OWNER_ROLES.includes(displayRole) ? displayRole : null;
+      const role = requestedRole && requestedRole !== "Agence immobilière" ? requestedRole : profile.display_role;
       // Un compte = un numéro vérifié.
       const taken = await db.query(
         `select user_id from ika_profiles
