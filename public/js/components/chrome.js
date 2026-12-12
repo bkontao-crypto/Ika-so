@@ -19,13 +19,48 @@ const NAV = [
   { href: "#/annonceurs", label: "Annonceurs", icon: "users", match: (p) => p === "/annonceurs" || p.startsWith("/annonceur/") },
   { href: "#/partenaires", label: "Partenaires", icon: "building", match: (p) => p === "/partenaires" },
 ];
-// Onglets secondaires : ils ne tiennent pas dans la barre sur un écran moyen et sont
-// moins consultés. Ils restent dans le menu à 3 barres (et dans le tiroir mobile),
-// ce qui laisse la place aux onglets de recherche dans l'en-tête.
+// Onglets adaptatifs : Découvrir, Annonceurs et Partenaires restent dans l'en-tête tant qu'il
+// y a de la place. Quand l'écran se rétrécit, ils partent un à un (le dernier d'abord) dans le
+// menu à 3 barres. Un onglet n'est jamais affiché aux deux endroits à la fois.
 // Repérés par leur route (et non par leur libellé) : un onglet renommé par le
 // superadmin reste correctement classé.
 const SECONDARY_HREFS = new Set(["#/decouvrir", "#/annonceurs", "#/partenaires"]);
 const isSecondary = (item) => SECONDARY_HREFS.has(item.href);
+// Onglets actuellement hors de l'en-tête (donc à afficher dans le menu). Au départ : tous, par sécurité.
+let overflowHrefs = new Set(SECONDARY_HREFS);
+let navObserver = null;
+let navFitFrame = 0;
+
+// Mesure la place réelle de la barre : d'abord on masque les icônes, puis on retire les onglets adaptatifs qui ne tiennent pas.
+// Barre masquée (écran ≤ 1100 px) : largeur nulle, donc tous les onglets vont dans le menu.
+function fitHeaderNav() {
+  const nav = document.getElementById("nav-desktop");
+  if (!nav) return;
+  const links = [...nav.querySelectorAll("a")];
+  const adaptive = links.filter((a) => SECONDARY_HREFS.has(a.getAttribute("href")));
+  adaptive.forEach((a) => a.classList.remove("is-overflow"));
+  nav.classList.remove("is-compact");
+  const available = nav.clientWidth;
+  const gap = parseFloat(getComputedStyle(nav).columnGap) || 0;
+  const needed = () => {
+    const shown = links.filter((a) => !a.classList.contains("is-overflow"));
+    return shown.reduce((sum, a) => sum + a.getBoundingClientRect().width, 0) + gap * Math.max(0, shown.length - 1);
+  };
+  // Étape 1 : si tout ne tient pas avec les icônes, on les masque (onglets plus étroits).
+  if (available > 0 && needed() > available + 0.5) nav.classList.add("is-compact");
+  // Étape 2 : si cela ne suffit pas, les onglets adaptatifs partent dans le menu, le dernier d'abord.
+  const hidden = new Set();
+  for (const a of [...adaptive].reverse()) {
+    if (available > 0 && needed() <= available + 0.5) break;
+    a.classList.add("is-overflow");
+    hidden.add(a.getAttribute("href"));
+  }
+  overflowHrefs = hidden;
+}
+function scheduleNavFit() {
+  if (navFitFrame) return;
+  navFitFrame = requestAnimationFrame(() => { navFitFrame = 0; fitHeaderNav(); });
+}
 // Barre du bas (mobile, accessible au pouce) : 3 à 5 accès choisis par le superadmin (Accueil, Découvrir, Publier au centre, Carte, Compte par défaut).
 const MOBILE_CATALOG = {
   home: { href: "#/", label: "Accueil", icon: "home", match: (p) => p === "/" },
@@ -187,7 +222,8 @@ function openMenu(opener) {
       first.focus();
     }
   };
-  const nav = navItems();
+  // Un onglet adaptatif encore visible dans l'en-tête n'est pas répété ici.
+  const nav = navItems().filter((item) => !isSecondary(item) || overflowHrefs.has(item.href));
   const items = [...nav.slice(0, 1), { href: "#/annonces", label: "Toutes les annonces", icon: "list", match: (p, q) => onListings(p) && !q?.get("t") && !q?.get("category") }, ...nav.slice(1), { href: "#/favoris", label: "Mes favoris", icon: "heart", match: (p) => p === "/favoris" }, { href: "#/boite", label: "Messages", icon: "message", match: (p) => p.startsWith("/boite") }, { href: "#/confiance", label: "Centre de confiance", icon: "shield-check", match: (p) => p === "/confiance" }];
   const panel = h("aside", { id: menuId, class: "rx-drawer stack", role: "dialog", "aria-modal": "true", "aria-labelledby": "site-mobile-navigation-title", tabindex: "-1" },
     h("div", { class: "row-between" }, h("strong", { id: "site-mobile-navigation-title", class: "title" }, "Menu"), h("button", { class: "btn btn-small btn-quiet", type: "button", onClick: close, "aria-label": "Fermer le menu" }, icon("x"))),
@@ -237,10 +273,8 @@ export function renderChrome() {
       item.publish ? h("span", { class: "nav-icon" }, icon(item.icon)) : icon(item.icon), h("span", null, item.label),
       item.count && S.unread ? h("span", { class: badgeCls }, String(S.unread)) : null);
   };
-  // Barre d'en-tête : onglets principaux seulement. Les onglets secondaires (Découvrir,
-  // Annonceurs, Partenaires) vivent dans le menu à 3 barres, sinon l'en-tête déborde.
-  const primaryNav = navItems().filter((item) => !isSecondary(item));
-  mount(document.getElementById("nav-desktop"), primaryNav.map((item) => link(item, "nav-link", "notification")));
+  // Barre d'en-tête : tous les onglets ; fitHeaderNav() retire ceux qui ne tiennent pas (ils passent dans le menu).
+  mount(document.getElementById("nav-desktop"), navItems().map((item) => link(item, "nav-link", "notification")));
   mount(document.getElementById("nav-bottom"), navMobileItems().map((item) => link(item, "mobile-nav-link", "badge-count")));
 
   // Thème appliqué avant le dessin du bouton, pour que l'icône reflète le thème réel.
@@ -286,4 +320,11 @@ export function renderChrome() {
   mount(actions, publish, HEADER?.themeToggle === false ? null : themeBtn, languageSwitcher(), inbox, account, menuBtn);
   applyHeaderStyle();
   applyFooter();
+  fitHeaderNav();
+  const navEl = document.getElementById("nav-desktop");
+  if (navEl && !navObserver && typeof ResizeObserver === "function") {
+    navObserver = new ResizeObserver(scheduleNavFit);
+    navObserver.observe(navEl);
+  }
+  if (document.fonts?.ready) document.fonts.ready.then(scheduleNavFit);
 }
