@@ -1,13 +1,11 @@
-# Tâche courante — TASK-045 : présentation professionnelle de l'accès Owner et du résumé de compte
+# Tâche courante — TASK-047 : Observatoire mobile et lisibilité des mini-graphiques
 
-- Date : 11/12/2026.
-- Base : `main` au commit `b1a3da1d23a396880422fb1f96610c469bb13009` (PR #249 fusionnée par le propriétaire).
-- Autorisation : niveau A ; accord explicite du propriétaire pour le frontend, les tests et la documentation. Aucun merge par l'agent, aucun déploiement, Render, Neon ou production.
-- Branche active : `fix/task-045-reconcile-main-2026-12-11`.
-- PR #251 ouverte en brouillon ; PR #248 fermée sans fusion, car supersédée par #251, car sa branche était en divergence et ses fichiers de suivi entraient en conflit avec TASK-046.
-- Périmètre : bouton Owner Control Center ; résumé État / Équipe / Compte ; état Actif en vert ; conservation des données et permissions réelles.
-- Fichiers applicatifs : `public/js/pages/account.js`, `public/css/profil-onglets.css`, `public/sw.js`, `test/task-040-account-security.test.js`.
-- Correctif du test : les assertions tolèrent l'espace entre l'objet d'attributs et la virgule.
-- Documents de suivi repris depuis le dernier `main` et réconciliés ; aucune modification d'API, permission, règle métier ou abonnement.
-- CI de cette branche : à contrôler ; tests locaux non exécutés.
-- Prochaine étape : contrôler la PR #251 et sa CI. Aucun merge ni déploiement.
+- Date : 12/12/2026.
+- Base : dernier `main` vérifié, commit `fab02ab1788dfd00d1ffe805ad2237c19ecdecf8` (PR #253 fusionnée ; PR #252 sur les axes déjà intégrée).
+- Autorisation : niveau A ; demande explicite du propriétaire pour corriger l'en-tête mobile et les graphiques de l'Observatoire, avec tests et documentation. Aucune fusion par l'agent, aucun déploiement, Render, Neon ou production.
+- Branche active : `fix/task-047-observatory-mobile-axes`.
+- Périmètre : garder l'icône de retour au site visible à l'extrémité droite de l'en-tête sur petits écrans ; ajouter des axes interprétables aux mini-courbes KPI de l'Observatoire. Les graphiques principaux utilisent déjà les axes partagés ajoutés par PR #252.
+- Fichiers applicatifs : `public/js/owner/v-observatory.js`, `public/css/owner-observatory.css`, `public/css/owner-responsive.css`.
+- Tests : `test/owner-observatory-mobile.test.js` ; exécution locale non disponible dans cette session, CI push #48921972846 en cours : service-worker réussi ; tests et Docker en cours.
+- Aucune modification d'API, permission, règle métier, donnée, migration ou configuration externe.
+- Prochaine étape : vérifier le diff complet, ouvrir une PR en brouillon, puis contrôler CI. Aucun merge ni déploiement.
