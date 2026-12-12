@@ -119,3 +119,11 @@ Aucune nouvelle tâche de code n'est autorisée par cette clôture documentaire.
 - PR #138 reste non fusionnée ; aucune migration réelle, aucun déploiement, aucun changement Neon/Render ; recette navigateur/Android et SMS réel restent à faire.
 
 - Dépendance de séquencement : PR #134 porte migration 117 ; PR #138 porte 118 et 119. Préserver l'ordre 117 → 118 → 119 et rebaser #138 sur `main` après intégration de #134 ; aucune fusion/migration réelle n'a été faite.
+
+
+## Mise à jour durable — 12/12/2026 — TASK-049
+- Le propriétaire a validé le programme complet progressif, la préproduction et la livraison via GitHub, avec interdiction des opérations destructives et de la production sans autorisation explicite.
+- Le HEAD de référence est `8544db02feecdad188d2370f2195457c8c4f8fb9`. TASK-048 / PR #255 est fusionnée ; CI #48924883192 réussie.
+- La Phase 0 est déjà couverte par TASK-034 et les rapports du 06/12 et 09/12 ; ne pas la refaire. Le rapport TASK-049 consolide les priorités.
+- Prochaine priorité recommandée : reprendre TASK-025 dans le périmètre EXEC-001 encore valide, après relecture de son autorisation ; terminer matrice HTTP staff, tests par rôle et restauration sur PostgreSQL jetable. Ensuite certifier le socle économique isolé et les recettes restantes.
+- Aucune migration réelle, opération Render/Neon, production, fusion ou activation commerciale n'est autorisée par la présente mise à jour.
