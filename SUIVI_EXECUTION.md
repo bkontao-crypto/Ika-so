@@ -471,3 +471,10 @@ Lire la CI du HEAD `8569f86`, corriger les derniers écarts, puis effectuer une 
 - Tab a permis de parcourir les contrôles et un focus visible a été observé sur « Acheter ». Shift+Tab et restitution du focus non testés. Échap n'a produit aucun effet visible, aucun dialogue mobile n'étant ouvert dans cette vue.
 - Pas de connexion, formulaire soumis, message envoyé ou donnée modifiée. Aucun changement de configuration Render/Neon, aucune migration ni aucun déploiement vérifié/revendiqué.
 - Statut ajusté : code fusionné et CI post-fusion réussie ; validation responsive/accessibilité réelle reste partielle jusqu'à recette manuelle sur appareils/viewports appropriés.
+
+
+## 12/12/2026 — TASK-049 : réconciliation documentaire du plan directeur
+- Référence main : `8544db02feecdad188d2370f2195457c8c4f8fb9` ; PR #255/TASK-048 fusionnée ; CI #48924883192 réussie sur les jobs tests, Docker et Service Worker.
+- Fiche et rapport TASK-049 créés sur la branche documentaire `docs/task-049-plan-directeur-reconciliation-2026-12-12` ; voir `AI_CONTROL/08_REPORTS/TASK-049_PLAN_DIRECTEUR_RECONCILIATION_2026-12-12.md`.
+- Sources canoniques mises à jour sans créer de nouveau registre. Aucun changement applicatif, SQL, migration, données ou production.
+- Tests locaux : non exécutés ; CI du HEAD de référence : réussie ; CI de la PR documentaire : à vérifier.
