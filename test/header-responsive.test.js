@@ -28,14 +28,26 @@ test("le menu de l'écran de connexion ne renvoie plus vers la page où l'on est
   }
 });
 
-test("les onglets secondaires quittent la barre pour le menu à 3 barres", async () => {
+test("les onglets adaptatifs restent dans la barre tant qu'ils tiennent, puis passent dans le menu", async () => {
   const js = await read("../public/js/components/chrome.js");
   assert.match(js, /SECONDARY_HREFS\s*=\s*new Set\(\[[^\]]*"#\/decouvrir"[^\]]*"#\/annonceurs"[^\]]*"#\/partenaires"/);
-  // La barre ne monte que les onglets principaux…
-  assert.match(js, /primaryNav\s*=\s*navItems\(\)\.filter\(\(item\) => !isSecondary\(item\)\)/);
-  assert.match(js, /getElementById\("nav-desktop"\),\s*primaryNav\.map/);
-  // …et le tiroir garde la liste complète.
-  assert.match(js, /const nav = navItems\(\);/);
+  // La barre monte TOUS les onglets, puis fitHeaderNav() retire ceux qui ne tiennent pas.
+  assert.match(js, /getElementById\("nav-desktop"\),\s*navItems\(\)\.map/);
+  assert.doesNotMatch(js, /primaryNav/);
+  assert.match(js, /function fitHeaderNav\(\)/);
+  assert.match(js, /classList\.add\("is-overflow"\)/);
+  // Le dernier onglet part le premier.
+  assert.match(js, /\[\.\.\.adaptive\]\.reverse\(\)/);
+  // Le tiroir ne répète pas un onglet encore visible dans la barre.
+  assert.match(js, /const nav = navItems\(\)\.filter\(\(item\) => !isSecondary\(item\) \|\| overflowHrefs\.has\(item\.href\)\);/);
+  // Recalcul à chaque changement de largeur.
+  assert.match(js, /new ResizeObserver\(scheduleNavFit\)/);
+  const css = await read("../public/css/header-responsive.css");
+  assert.match(css, /\.nav-link\.is-overflow\s*\{\s*display:\s*none\s*!important/);
+  assert.match(css, /\.site-header \.main-nav \.nav-link\s*\{[^}]*flex:\s*none/);
+  // Avant de retirer un onglet, on essaie la version compacte (sans icônes).
+  assert.match(js, /classList\.add\("is-compact"\)/);
+  assert.match(css, /\.main-nav\.is-compact \.nav-link svg\.ic\s*\{\s*display:\s*none/);
 });
 
 test("le menu à 3 barres reste accessible sur grand écran", async () => {

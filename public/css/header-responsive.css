@@ -6,9 +6,9 @@
       téléphone il occupait plus de la moitié de la barre et poussait les actions
       (thème, langue, compte, menu) hors de l'écran, d'où le chevauchement du slogan
       sur le bouton « Connexion ».
-   2. Les onglets secondaires (Découvrir, Annonceurs, Partenaires) restaient dans la
-      barre : à 8 onglets + recherche + 4 actions, l'en-tête n'avait plus de place.
-      Ils sont désormais dans le menu à 3 barres (voir chrome.js). */
+   2. Les onglets adaptatifs (Découvrir, Annonceurs, Partenaires) restent dans la barre
+      tant qu'il y a de la place, puis passent un à un dans le menu à 3 barres quand
+      l'écran se rétrécit (voir fitHeaderNav dans chrome.js). */
 
 /* --- Base : la marque ne prend que la place nécessaire, les actions jamais rognées --- */
 .site-header-inner {
@@ -39,6 +39,17 @@
   flex: 0 0 auto;
   min-width: 0;
 }
+/* Onglets de la barre : largeur naturelle, jamais écrasés ni coupés sur deux lignes ;
+   chrome.js mesure cette largeur pour décider quels onglets partent dans le menu. */
+.site-header .main-nav .nav-link {
+  flex: none;
+  white-space: nowrap;
+}
+/* Barre trop étroite avec les icônes : onglets compacts (mêmes réglages que 1101–1360 px). */
+.site-header .main-nav.is-compact .nav-link { padding: 10px 9px; font-size: .8rem; gap: 5px; }
+.site-header .main-nav.is-compact .nav-link svg.ic { display: none; }
+/* Onglet adaptatif qui ne tient plus : il est dans le menu à 3 barres, pas dans la barre. */
+.site-header .main-nav .nav-link.is-overflow { display: none !important; }
 
 /* --- Grand écran : la barre respire, la recherche garde sa place --- */
 @media (min-width: 1101px) {
