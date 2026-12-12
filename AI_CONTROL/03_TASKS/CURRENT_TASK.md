@@ -6,7 +6,7 @@
 - Niveau : A — documentation, audit des suivis et priorisation ; aucune fusion par l'agent.
 - Branche : `docs/task-049-plan-directeur-reconciliation-2026-12-12`.
 - PR : #256 ouverte en brouillon vers `main` — https://github.com/bkontao-crypto/Ika-so/pull/256.
-- Statut : EN COURS — documents réconciliés ; PR #256 en brouillon ; CI en cours.
+- Statut : EN COURS — documents réconciliés ; PR #256 en brouillon ; CI #48960846657 réussie sur le HEAD `cad821cdc0b6c90817b6d5a046b22b26650bf639` (tests, Docker, Service Worker).
 - Référence : rapport `AI_CONTROL/08_REPORTS/TASK-049_PLAN_DIRECTEUR_RECONCILIATION_2026-12-12.md`.
 
 ## Périmètre

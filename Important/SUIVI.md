@@ -2560,3 +2560,6 @@ Branche : `feat/owner-center-unifie` (depuis `main` 9d85141). Non fusionnée. D�
 - Rapport de priorisation : `AI_CONTROL/08_REPORTS/TASK-049_PLAN_DIRECTEUR_RECONCILIATION_2026-12-12.md`. Fiche : `AI_CONTROL/03_TASKS/TASK-049_PLAN_DIRECTEUR_RECONCILIATION.md`.
 - Priorité proposée : poursuivre TASK-025 (sécurité staff, accès aux pièces, matrice HTTP et restauration jetable), puis certifier le socle économique isolé, les anomalies publiques du rapport 12/12 et la recette responsive/Android.
 - Aucun code, migration, donnée, secret, fournisseur, Render, Neon ou production modifiés. CI du HEAD de référence seulement ; tests locaux non exécutés.
+
+
+- Mise à jour TASK-049 : PR documentaire #256 ouverte en brouillon ; CI #48960846657 réussie sur le HEAD `cad821cdc0b6c90817b6d5a046b22b26650bf639`. La fusion reste réservée au propriétaire. Le rapport TASK-049 signale également le décalage des compteurs de la matrice staff (225 statiques / 226 runtime dans le test actuel) et la branche TASK-025 de reprise divergente.

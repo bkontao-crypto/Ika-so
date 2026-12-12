@@ -59,5 +59,5 @@ Absents (à créer seulement quand utiles, sans doublon avec `SUIVI.md`) : `CATA
 - TASK-048 / PR #255 et TASK-047 / PR #254 : fusionnées ; CI post-fusion #48924883192 réussie (tests, Docker, Service Worker).
 - PR #232 : fusionnée le 10/12/2026 ; elle n'est plus ouverte.
 - Le rapport TASK-049 consolide les priorités et les anomalies du rapport propriétaire du 12/12. La Phase 0 déjà réalisée par TASK-034 n'est pas à recommencer.
-- Tâche documentaire active : `docs/task-049-plan-directeur-reconciliation-2026-12-12`, fiche TASK-049 et rapport `AI_CONTROL/08_REPORTS/TASK-049_PLAN_DIRECTEUR_RECONCILIATION_2026-12-12.md`.
+- Tâche documentaire active : `docs/task-049-plan-directeur-reconciliation-2026-12-12`, fiche TASK-049 et rapport `AI_CONTROL/08_REPORTS/TASK-049_PLAN_DIRECTEUR_RECONCILIATION_2026-12-12.md`. PR #256 ouverte en brouillon ; CI #48960846657 réussie sur le HEAD antérieur.
 - Prochaine priorité proposée : poursuivre TASK-025 dans son périmètre autorisé ; aucune migration, fusion ou production n'est autorisée par cette recommandation.

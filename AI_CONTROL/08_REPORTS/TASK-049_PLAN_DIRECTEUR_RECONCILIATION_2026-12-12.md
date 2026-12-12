@@ -111,3 +111,16 @@ Commencer par le périmètre autorisé encore ouvert de TASK-025 (matrice staff,
 - HEAD initial de PR : `a9207f813dc8bbd1dfc1fcc96d3c225fe582dfc0`.
 - CI push et pull_request déclenchées ; conclusions à vérifier avant toute demande de fusion.
 - La fusion reste réservée au propriétaire.
+
+
+## 10. Réconciliation supplémentaire de TASK-025
+
+- La fiche TASK-025 et ses rapports de décembre indiquent encore 216 endpoints runtime / 215 déclarations statiques et 119 gardes explicites / 105 contrôles délégués.
+- Le test actuel `test/staff-routes-guard.test.js` sur `main` affirme 226 routes runtime, 225 blocs statiques, 123 gardes explicites et 102 blocs protégés au niveau service. Une lecture du routeur confirme 225 déclarations statiques `/staff/*`. Les matrices datées du 02/12 et les compteurs de TASK-025 sont donc périmés ; ils doivent être régénérés à partir du HEAD actuel, sans présenter le contrôle statique comme une recette HTTP exhaustive.
+- L'ancienne branche `audit/task-025-services-batch-5-reprise-2026-12-05` est divergente par rapport à `main` : 3 commits en avance et 887 en retard. Elle ne doit pas être reprise ou fusionnée telle quelle. Préserver ses trois changements après revue, puis créer une branche neuve depuis le main à jour.
+- EXEC-001 est encore marqué ACTIVE dans `APPROVALS.md` pour les corrections réversibles, tests et documentation sur branches dédiées. Les exclusions restent : pas de fusion par l'agent, pas de déploiement, pas d'exécution de migration sur base réelle, pas d'accès/changement Render/Neon/production, pas de secret, pas de paiement/SMS réel, pas de restauration en production.
+
+## 11. CI de la PR documentaire
+- PR #256 : https://github.com/bkontao-crypto/Ika-so/pull/256 (brouillon, non fusionnée).
+- Run #48960846657 : succès sur le HEAD `cad821cdc0b6c90817b6d5a046b22b26650bf639` ; jobs `test`, `docker` et `service-worker` réussis.
+- Les mises à jour de synchronisation du présent commit sont documentaires uniquement ; la CI du HEAD final doit être contrôlée avant fusion.
