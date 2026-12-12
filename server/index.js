@@ -17,6 +17,7 @@ import { parseKey } from "./lib/totp.js";
 import { createMfa } from "./services/mfa.js";
 import { createMfaSessions } from "./services/mfa-session.js";
 import { createWhatsAppInbox } from "./services/whatsapp-inbox.js";
+import { loadRolePermissions, startRolePermissionsLoader } from "./services/permission-matrix.js";
 
 const config = getConfig();
 if (!config.databaseUrl) {
@@ -48,8 +49,12 @@ if (process.env.MFA_ENCRYPTION_KEY && process.env.MFA_ENCRYPTION_KEY.trim()) {
 
 const db = createDb(config.databaseUrl);
 await migrate(db); // idempotent ; sous verrou si plusieurs instances démarrent ensemble
+// M-1 : la matrice rôle → permissions est lue depuis ika_role_permissions (repli sur le code si illisible).
+await loadRolePermissions(db);
 
 const logger = createLogger({ level: process.env.LOG_LEVEL ?? "info", sinks: [createWebhookSink(process.env.ERROR_WEBHOOK_URL)].filter(Boolean) });
+// M-1 : relecture périodique de la matrice (un changement en base s'applique sans redéploiement).
+startRolePermissionsLoader(db, { logger });
 const sendSms = createSmsSender(config);
 const sendEmail = createEmailSender(config);
 const notificationBilling = createNotificationBilling({ db });

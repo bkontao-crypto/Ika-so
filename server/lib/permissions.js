@@ -20,6 +20,31 @@ export const NON_DELEGABLE = Object.freeze(["premium.decide", "payments.manage",
 export const ALL_PERMISSIONS = ROLE_PERMISSIONS.SUPERADMIN;
 
 /**
+ * M-1 : matrice rôle → permissions effectivement appliquée.
+ * Par défaut (aucune lecture en base, ou lecture impossible) c'est la matrice du code ci-dessus.
+ * `server/services/permission-matrix.js` la remplace par le contenu de `ika_role_permissions`
+ * au démarrage puis périodiquement. Le repli est volontairement la matrice du code : une base
+ * illisible ne doit jamais élargir les droits (refus par défaut conservé).
+ */
+let roleMatrixOverride = null;
+
+/** Remplace la matrice appliquée (appelé par le chargeur de `ika_role_permissions`). */
+export function setRolePermissions(matrix) {
+  roleMatrixOverride = matrix;
+}
+
+/** Revient à la matrice du code (démarrage, erreur de lecture, tests). */
+export function resetRolePermissions() {
+  roleMatrixOverride = null;
+}
+
+/** Permissions d'un rôle, telles qu'appliquées à cet instant. */
+export function effectiveRolePermissions(role) {
+  const matrix = roleMatrixOverride ?? ROLE_PERMISSIONS;
+  return matrix[role] ?? [];
+}
+
+/**
  * Table de correspondance module Owner Center -> permissions qu'il confère (P0-1).
  * Une délégation de module accorde ces permissions à un ADMIN, sans empiler un second
  * contrôle indépendant. Seules des permissions DÉLÉGABLES y figurent : les permissions
@@ -67,8 +92,9 @@ export function permissionsForModules(modules = []) {
 /** `grants` : codes accordés individuellement et non expirés. Permission inconnue ou rôle inconnu : refus. */
 export function can(role, permission, grants = []) {
   if (!ALL_PERMISSIONS.includes(permission)) return false;
-  if (!Object.hasOwn(ROLE_PERMISSIONS, role)) return false;
-  if (ROLE_PERMISSIONS[role].includes(permission)) return true;
+  const matrix = roleMatrixOverride ?? ROLE_PERMISSIONS;
+  if (!Object.hasOwn(matrix, role)) return false;
+  if (effectiveRolePermissions(role).includes(permission)) return true;
   return grants.includes(permission) && !NON_DELEGABLE.includes(permission);
 }
 
