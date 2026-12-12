@@ -32,12 +32,38 @@ const state = { preset: "30", from: null, to: null, tab: "overview", compare: ["
 
 // ---------- Briques ----------
 function spark(values, stroke) {
-  const NS = "http://www.w3.org/2000/svg"; const W = 120; const H = 30;
-  const svg = document.createElementNS(NS, "svg"); svg.setAttribute("viewBox", `0 0 ${W} ${H}`); svg.setAttribute("preserveAspectRatio", "none"); svg.setAttribute("aria-hidden", "true"); svg.setAttribute("class", "ob-spark");
-  const max = Math.max(1, ...values); const n = values.length;
-  const pts = (n < 2 ? [values[0] ?? 0, values[0] ?? 0] : values).map((v, i, a) => `${(i * W) / (a.length - 1)},${H - 2 - (v / max) * (H - 4)}`).join(" ");
-  const line = document.createElementNS(NS, "polyline"); line.setAttribute("points", pts); line.setAttribute("fill", "none"); line.setAttribute("stroke", stroke); line.setAttribute("stroke-width", "2");
-  svg.append(line);
+  // Mini-graphique KPI : même si sa taille est réduite, ses axes indiquent
+  // explicitement l'échelle des volumes et le sens de lecture de la période.
+  const NS = "http://www.w3.org/2000/svg"; const W = 220; const H = 76;
+  const L = 30; const R = 5; const T = 6; const B = 20;
+  const max = Math.max(1, ...values); const mid = Math.round(max / 2);
+  const source = values.length < 2 ? [values[0] ?? 0, values[0] ?? 0] : values;
+  const x = (i) => L + (i * (W - L - R)) / Math.max(1, source.length - 1);
+  const y = (v) => T + (H - T - B) * (1 - v / max);
+  const svg = document.createElementNS(NS, "svg");
+  svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
+  svg.setAttribute("preserveAspectRatio", "xMidYMid meet");
+  svg.setAttribute("role", "img");
+  svg.setAttribute("class", "ob-spark");
+  svg.setAttribute("aria-label", `Évolution du volume : de 0 à ${nf(max)} ; période lue du début à la fin`);
+  const add = (tag, attrs, content) => {
+    const el = document.createElementNS(NS, tag);
+    Object.entries(attrs).forEach(([key, value]) => el.setAttribute(key, String(value)));
+    if (content != null) el.textContent = content;
+    svg.append(el);
+    return el;
+  };
+  [0, mid, max].forEach((value) => {
+    const yy = y(value);
+    add("line", { x1: L, x2: W - R, y1: yy, y2: yy, class: "ob-axis-grid" });
+    add("text", { x: L - 5, y: yy + 3, "text-anchor": "end", class: "ob-axis-label" }, nf(value));
+  });
+  add("line", { x1: L, x2: L, y1: T, y2: H - B, class: "ob-axis-line" });
+  add("line", { x1: L, x2: W - R, y1: H - B, y2: H - B, class: "ob-axis-line" });
+  add("text", { x: L, y: H - 5, "text-anchor": "start", class: "ob-axis-label" }, "Début");
+  add("text", { x: W - R, y: H - 5, "text-anchor": "end", class: "ob-axis-label" }, "Fin");
+  const points = source.map((value, i) => `${x(i)},${y(value)}`).join(" ");
+  add("polyline", { points, fill: "none", stroke, "stroke-width": 2.4, "stroke-linecap": "round", "stroke-linejoin": "round" });
   return svg;
 }
 function delta(m) {
