@@ -573,3 +573,13 @@ Branche cible : `main`
 - Exclusions : ne pas modifier le bouton global `.site-back`, les routes, les vues, les API, les permissions, les données, les règles métier, le Service Worker, Render, Neon ou la production. Aucune fusion ni aucun déploiement par l'agent.
 - Cause à traiter : les règles existantes de positionnement de `.hero-art` sont dispersées entre `owner-modern.css` et `owner-hero.css` ; la feuille responsive finale doit imposer explicitement l'ancrage en haut à droite du bandeau sur mobile.
 - Expiration : à la fusion ou à la fermeture de la PR TASK-048.
+
+
+### TASK-049 — réconciliation du plan directeur et des suivis existants
+- Date : 12/12/2026.
+- Formulation du propriétaire : « Je valide le plan directeur IKA SÔ avec ces décisions : programme = complete_progressif ; environnement = preproduction ; livraison = github. Commencez par examiner le dépôt et tous les documents de suivi existants, consolidez les priorités sans doublons, puis exécutez les travaux autorisés avec tests et rapports de livraison. Aucune opération destructive ou production sans autorisation explicite. »
+- Niveau : A pour l'audit documentaire, la réconciliation des statuts, la priorisation, les mises à jour de suivi et la PR documentaire. Aucune fusion par l'agent.
+- Opérations autorisées dans TASK-049 : créer une branche documentaire dédiée ; lire les documents existants ; mettre à jour les sources canoniques de suivi ; créer la fiche et le rapport de TASK-049 ; ouvrir une PR brouillon ; vérifier la CI.
+- Exclusions : aucun code applicatif, API, permission, SQL, migration, donnée, secret, fournisseur, Render, Neon, production, fusion, déploiement, suppression de fichier ou d'historique. Les autres tâches gardent leur niveau et leur autorisation propres.
+- Branche : `docs/task-049-plan-directeur-reconciliation-2026-12-12`, créée depuis `main` au commit `8544db02feecdad188d2370f2195457c8c4f8fb9`.
+- Expiration : à la fusion ou fermeture de la PR TASK-049.

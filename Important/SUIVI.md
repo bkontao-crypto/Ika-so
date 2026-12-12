@@ -2552,3 +2552,14 @@ Branche : `feat/owner-center-unifie` (depuis `main` 9d85141). Non fusionnée. D�
 - Correction du Service Worker intégrée à `main` par la PR #235. CI push #4949 sur `1be86871c10f55ae66ff6fe24f6451d1644c5ed4` réussie : `npm ci`, `stamp-sw:check`, `npm test` ; 1 095 tests réussis, 0 échec, 0 ignoré.
 - La CI de la nouvelle tête de #232 reste à exécuter et vérifier. Le succès de `main` ne certifie pas la PR documentaire.
 - PR #232 reste ouverte et non fusionnée ; aucun déploiement ni changement de production.
+
+
+## 12 décembre 2026 — TASK-049 : réconciliation du plan directeur
+- Référentiel relu : ordonnance consolidée v1.0, cahier économique, directive agent, règles AI_CONTROL et suivis canoniques.
+- Dépôt `main` au commit `8544db02feecdad188d2370f2195457c8c4f8fb9` ; TASK-048 / PR #255 fusionnée ; CI #48924883192 réussie (tests, Docker, Service Worker).
+- Rapport de priorisation : `AI_CONTROL/08_REPORTS/TASK-049_PLAN_DIRECTEUR_RECONCILIATION_2026-12-12.md`. Fiche : `AI_CONTROL/03_TASKS/TASK-049_PLAN_DIRECTEUR_RECONCILIATION.md`.
+- Priorité proposée : poursuivre TASK-025 (sécurité staff, accès aux pièces, matrice HTTP et restauration jetable), puis certifier le socle économique isolé, les anomalies publiques du rapport 12/12 et la recette responsive/Android.
+- Aucun code, migration, donnée, secret, fournisseur, Render, Neon ou production modifiés. CI du HEAD de référence seulement ; tests locaux non exécutés.
+
+
+- Mise à jour TASK-049 : PR documentaire #256 ouverte en brouillon ; CI #48960846657 réussie sur le HEAD `cad821cdc0b6c90817b6d5a046b22b26650bf639`. La fusion reste réservée au propriétaire. Le rapport TASK-049 signale également le décalage des compteurs de la matrice staff (225 statiques / 226 runtime dans le test actuel) et la branche TASK-025 de reprise divergente.
