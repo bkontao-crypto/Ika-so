@@ -51,7 +51,7 @@ Absents (à créer seulement quand utiles, sans doublon avec `SUIVI.md`) : `CATA
 ## Mise à jour CI — PR documentaire #232 (10/12/2026)
 - Ancien HEAD `de56ce6ac69c9a3c4898b9f5cff9564fb89bc64a` : run PR #4934 en échec à `stamp-sw:check` ; suite npm ignorée.
 - Correction Service Worker intégrée à `main` par PR #235 ; CI push #4949 sur `1be86871c10f55ae66ff6fe24f6451d1644c5ed4` réussie (1 095/1 095).
-- Synchronisation de la branche #232 avec `main` et nouvelle CI de la PR à confirmer ; PR toujours ouverte, non fusionnée.
+- PR #232 fusionnée le 10/12/2026 à 21:50:48 UTC (commit `19fbb86261b628ffe84c06b3640fa1746f154b04`) ; l'ancien état « PR ouverte » est historique.
 
 
 ## Réconciliation du 12/12/2026 — TASK-049
