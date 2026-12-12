@@ -1,11 +1,22 @@
-# Tâche courante — TASK-048 : petite maison verte dans les bandeaux des interfaces
+# Tâche courante — TASK-049 : réconciliation du plan directeur IKA SÔ
 
 - Date : 12/12/2026.
-- Base : branche créée depuis le dernier `main` ; PR #254 déjà fusionnée dans `main` (commit `ed543101052176b2537a8367172897012882cc97`).
-- Autorisation : niveau A, demande initiale du propriétaire confirmée : corriger la petite maison verte décorative dans les bandeaux de chaque interface, et non le bouton Maison global de la barre supérieure. Aucun merge ni déploiement par l'agent.
-- Branche active : `fix/hero-house-top-right-mobile`.
-- Périmètre : ancrer `.welcome > .hero-art` en haut à droite des bandeaux sur les écrans jusqu'à 900 px, avec un palier compact à 360 px. Ne pas toucher à `.site-back`.
-- Fichiers applicatifs : `public/css/owner-responsive.css`. Test : `test/owner-observatory-mobile.test.js`, complété pour vérifier l'ancrage et l'injection de la maison par `modern-shell.js`.
-- Modifications poussées : CSS commit `aaa48dfdefa91d2553338e1d3ea7e383a851d2c3` ; test commit `c05bda5bb06c2d222790bdef6e0329195404a3ce`.
-- Tests locaux non exécutés dans cette session ; CI à lancer après ouverture de PR. Aucun changement API, permission, donnée, migration, SW, Render, Neon ou production.
-- PR #255 ouverte en brouillon : https://github.com/bkontao-crypto/Ika-so/pull/255. CI push #48924614551 en cours ; aucun résultat final encore disponible. Pas de fusion/déploiement.
+- Base : `main` au commit `8544db02feecdad188d2370f2195457c8c4f8fb9`.
+- Autorisation : accord du propriétaire le 12/12/2026 — programme complet progressif, préproduction, livraison GitHub.
+- Niveau : A — documentation, audit des suivis et priorisation ; aucune fusion par l'agent.
+- Branche : `docs/task-049-plan-directeur-reconciliation-2026-12-12`.
+- PR : à ouvrir après mise à jour des sources canoniques.
+- Statut : EN COURS — documents réconciliés sur branche dédiée ; CI à vérifier.
+- Référence : rapport `AI_CONTROL/08_REPORTS/TASK-049_PLAN_DIRECTEUR_RECONCILIATION_2026-12-12.md`.
+
+## Périmètre
+
+Réconcilier les documents existants, corriger les statuts périmés TASK-048/PR #255, enregistrer les décisions du propriétaire et présenter un ordre de priorité consolidé sans créer de registre concurrent.
+
+## Exclusions
+
+Aucun code applicatif, API, permission, SQL, migration, donnée, secret, fournisseur, Render, Neon, production, fusion ou déploiement. Les tâches métier et les migrations conservent leurs autorisations propres.
+
+## Prochaine action exacte
+
+Ouvrir la PR documentaire TASK-049, contrôler la CI du HEAD final, puis reprendre le prochain lot déjà autorisé (TASK-025) sur une branche distincte.
