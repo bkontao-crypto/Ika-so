@@ -481,3 +481,14 @@ Lire la CI du HEAD `8569f86`, corriger les derniers écarts, puis effectuer une 
 
 
 - TASK-049 / PR #256 : CI #48960846657 réussie sur `cad821cdc0b6c90817b6d5a046b22b26650bf639` (tests, Docker, Service Worker). Le commit de synchronisation suivant est documentaire ; son CI doit être vérifié avant fusion. Aucune fusion par l'agent.
+
+
+## 12/12/2026 — reprise TASK-025 / recalage de la matrice staff
+
+- Référence : main au commit 87b726fbfdbcd1329a42e9112a0e01fb71dd944f.
+- TASK-049 / PR #256 fusionnée par le propriétaire ; CI post-fusion #48962221363 : tests PostgreSQL, Docker et Service Worker réussis.
+- Nouvelle branche dédiée : audit/task-025-matrix-reconciliation-2026-12-12.
+- Compteurs actuels attendus par test/staff-routes-guard.test.js : 226 routes runtime, 225 déclarations statiques, 123 gardes explicites et 102 protections au niveau service. Les anciens compteurs 216/215 et 119/96 sont périmés.
+- Le test d'accès dynamique confirme 401 sans session ; le contrôle statique n'est pas une recette exhaustive des permissions par rôle. Les tests HTTP ciblés de test/p0-security-http.test.js doivent être réutilisés.
+- Ancienne branche de reprise : 3 commits en avance, 903 en retard ; matrice identique à main, relais historique non repris.
+- Aucun code, SQL, migration, donnée, secret, environnement Render/Neon/production ou déploiement modifié. Tests locaux non exécutés dans ce lot documentaire.
