@@ -29,3 +29,14 @@ test("le bouton de retour au site ne peut pas disparaître dans l'en-tête mobil
   const compact = css.split("@media (max-width: 360px)")[1] || "";
   assert.match(compact, /\.topright \.search,\s*\.topright \.site-back,\s*\.topright \.iconbtn\s*\{\s*width: 32px;\s*min-width: 32px;\s*height: 32px;/);
 });
+
+
+test("la petite maison décorative reste ancrée en haut à droite de chaque bandeau mobile", async () => {
+  const css = await read("../public/css/owner-responsive.css");
+  const block = css.split("TASK-048 — la petite maison décorative")[1] || "";
+  assert.match(block, /@media \(max-width: 900px\)[\s\S]*?\.welcome > \.hero-art\s*\{[\s\S]*?position: absolute !important;[\s\S]*?top: 12px !important;[\s\S]*?right: 12px !important;[\s\S]*?transform: none !important;/);
+  assert.match(block, /@media \(max-width: 360px\)[\s\S]*?\.welcome > \.hero-art\s*\{[\s\S]*?top: 10px !important;[\s\S]*?right: 10px !important;/);
+  const shell = await read("../public/js/owner/modern-shell.js");
+  assert.match(shell, /class: "hero-art"/);
+  assert.match(shell, /w\.append\(heroArt\(\)\)/);
+});
