@@ -553,3 +553,13 @@ Branche cible : `main`
 - Exclusions : aucune modification API, permissions, rôles, règles métier, abonnement, SQL, migration, donnée, secret, Render, Neon, production, fusion ou déploiement.
 - Ancienne PR #248 supersédée à cause de sa divergence avec main et des conflits documentaires ; nouvelle branche créée depuis le main à jour.
 - État : CI de la branche réconciliée à contrôler ; aucune validation finale revendiquée.
+
+
+### TASK-047 — correction de l'Observatoire sur mobile
+- Date : 2026-12-12.
+- Formulation : demande explicite du propriétaire en deux points : garder l'icône maison visible à l'extrémité droite de l'en-tête sur petits écrans ; rendre interprétables les diagrammes de l'Observatoire en ajoutant leurs axes.
+- Niveau : A.
+- Opérations autorisées : branche dédiée, corrections frontend limitées à l'en-tête mobile et aux graphiques de l'Observatoire, tests ciblés, mise à jour des fichiers de suivi et ouverture d'une PR en brouillon.
+- Exclusions explicites : aucune fusion par l'agent ; aucun déploiement ; aucune modification Render, Neon, production, données, migration, API, permissions ou règle métier.
+- Condition : vérifier les branches/PR et le code exact avant toute modification ; préserver les axes des graphiques principaux déjà livrés par PR #252 et ne corriger que les mini-courbes KPI encore sans repères.
+- Expiration : à la fusion ou à la fermeture de la PR TASK-047.
