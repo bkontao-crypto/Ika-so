@@ -3,7 +3,7 @@
 Créé le 15 novembre 2026. **Ce dossier ne duplique rien** : les documents de suivi existaient déjà dans `Important/` et `docs/`. Cet index dit où lire quoi, pour tout agent qui intervient sur le projet.
 
 ## Dernier état vérifié
-Le dernier état GitHub réconcilié est `main` au commit `1be86871c10f55ae66ff6fe24f6451d1644c5ed4` (10/12/2026). Le dernier audit de consolidation complet reste `AI_CONTROL/08_REPORTS/2026-12-06_AUDIT_CONSOLIDATION_IKA_SO.md`. La feuille de route `AI_CONTROL/08_REPORTS/2026-12-09_ROADMAP_PHASE0_ETAT_DES_LIEUX.md` est une mise à jour partielle, pas un remplacement de l'audit complet.
+Le dernier état GitHub réconcilié est `main` au commit `8544db02feecdad188d2370f2195457c8c4f8fb9` (12/12/2026). Le dernier audit de consolidation complet reste `AI_CONTROL/08_REPORTS/2026-12-06_AUDIT_CONSOLIDATION_IKA_SO.md`. La feuille de route `AI_CONTROL/08_REPORTS/2026-12-09_ROADMAP_PHASE0_ETAT_DES_LIEUX.md` est une mise à jour partielle, pas un remplacement de l'audit complet.
 
 ## Où se trouve la vérité
 | Besoin | Document |
@@ -52,3 +52,12 @@ Absents (à créer seulement quand utiles, sans doublon avec `SUIVI.md`) : `CATA
 - Ancien HEAD `de56ce6ac69c9a3c4898b9f5cff9564fb89bc64a` : run PR #4934 en échec à `stamp-sw:check` ; suite npm ignorée.
 - Correction Service Worker intégrée à `main` par PR #235 ; CI push #4949 sur `1be86871c10f55ae66ff6fe24f6451d1644c5ed4` réussie (1 095/1 095).
 - Synchronisation de la branche #232 avec `main` et nouvelle CI de la PR à confirmer ; PR toujours ouverte, non fusionnée.
+
+
+## Réconciliation du 12/12/2026 — TASK-049
+- HEAD `main` : `8544db02feecdad188d2370f2195457c8c4f8fb9`.
+- TASK-048 / PR #255 et TASK-047 / PR #254 : fusionnées ; CI post-fusion #48924883192 réussie (tests, Docker, Service Worker).
+- PR #232 : fusionnée le 10/12/2026 ; elle n'est plus ouverte.
+- Le rapport TASK-049 consolide les priorités et les anomalies du rapport propriétaire du 12/12. La Phase 0 déjà réalisée par TASK-034 n'est pas à recommencer.
+- Tâche documentaire active : `docs/task-049-plan-directeur-reconciliation-2026-12-12`, fiche TASK-049 et rapport `AI_CONTROL/08_REPORTS/TASK-049_PLAN_DIRECTEUR_RECONCILIATION_2026-12-12.md`.
+- Prochaine priorité proposée : poursuivre TASK-025 dans son périmètre autorisé ; aucune migration, fusion ou production n'est autorisée par cette recommandation.
