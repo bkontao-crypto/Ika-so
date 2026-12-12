@@ -1,12 +1,24 @@
-# Relais — 12/12/2026 — TASK-049 : réconciliation du plan directeur
+# Relais IKA SÔ — 12/12/2026 — reprise TASK-025
 
-- Base de travail : `main` au commit `8544db02feecdad188d2370f2195457c8c4f8fb9`.
-- Décisions du propriétaire : programme complet progressif ; préproduction ; livraison GitHub.
-- TASK-048 / PR #255 : fusionnée le 12/12/2026 ; CI post-fusion #48924883192 réussie sur le HEAD actuel.
-- TASK-047 / PR #254 : fusionnée ; PR #232 également fusionnée le 10/12. Aucune PR ouverte au contrôle initial.
-- Ordonnance v1.0, directive impériale, règles AI_CONTROL, index Dossier_Suivi, backlog, suivis principaux, audits Phase 0, tâches économiques et sécurité consultés.
-- Rapport de consolidation : `AI_CONTROL/08_REPORTS/TASK-049_PLAN_DIRECTEUR_RECONCILIATION_2026-12-12.md`.
-- Branche documentaire : `docs/task-049-plan-directeur-reconciliation-2026-12-12`. Pas de code, migration, donnée, production, Render ou Neon modifiés.
-- Ordre recommandé : (1) sécurité staff / confidentialité / sauvegarde-restauration via TASK-025 ; (2) certification économique isolée et recettes TASK-015/016/030/031/032 ; (3) anomalies publiques signalées le 12/12 ; (4) responsive réel et Android ; (5) clôture documentaire/technique A-01 à A-07.
-- Important : les tests 1 156/1 156 et les métriques 126 migrations / 144 tables / 527 routes sont repris du rapport du propriétaire ; ne pas les présenter comme exécutés dans cette tâche.
-- PR #256 ouverte en brouillon vers `main` : https://github.com/bkontao-crypto/Ika-so/pull/256. CI push #48960846657 réussie sur `cad821cdc0b6c90817b6d5a046b22b26650bf639` (tests, Docker, Service Worker). PR #256 reste en brouillon ; aucune fusion par l'agent. Aucune fusion par l'agent.
+- Dépôt : bkontao-crypto/Ika-so.
+- main vérifié : 87b726fbfdbcd1329a42e9112a0e01fb71dd944f.
+- PR #256 / TASK-049 : fusionnée par le propriétaire ; CI post-fusion #48962221363 réussie (tests PostgreSQL, Docker, Service Worker).
+- PR ouvertes au moment de la reprise : aucune.
+- Autorisation : EXEC-001 ACTIVE pour corrections réversibles, tests et documentation sur branches dédiées.
+- Branche de reprise : audit/task-025-matrix-reconciliation-2026-12-12.
+- Aucun changement applicatif, SQL, migration, donnée, secret, Render, Neon ou production dans ce lot de recalage.
+
+## État TASK-025
+Le test test/staff-routes-guard.test.js du HEAD actuel attend 226 routes runtime, 225 déclarations statiques, 123 gardes explicites et 102 protections classées au niveau service. Les anciens chiffres 216/215 et 119/96 sont historiques et ne doivent plus être présentés comme actuels.
+
+Le contrôle dynamique vérifie le refus des requêtes sans session (401) ; la partie statique détecte des gardes selon une heuristique. Il ne prouve pas les droits de chaque rôle, les effets SQL ni la confidentialité de toutes les réponses. test/p0-security-http.test.js contient déjà des tests HTTP ciblés à réutiliser avant d'ajouter des doublons.
+
+## Suite opérationnelle
+1. Cartographier les 225 déclarations depuis server/routes/index.js et identifier les tests HTTP déjà existants.
+2. Prioriser pièces privées, rôles/délégations, sanctions, exports, paiements et MFA.
+3. Ajouter des tests HTTP positifs/négatifs USER, MODERATOR, ADMIN sans délégation, ADMIN avec délégation et SUPERADMIN, selon les permissions réellement prévues.
+4. Vérifier les effets et journaux au niveau service/SQL avec PostgreSQL isolé ; les mocks seuls ne suffisent pas.
+5. Étudier la restauration uniquement sur une base PostgreSQL jetable distincte.
+
+## Garde-fous
+Aucune fusion par l'agent, aucun déploiement, aucune migration réelle, aucun accès/changement Render/Neon/production, aucun secret, aucun envoi/paiement réel et aucune restauration en production. Les fonctions commerciales restent désactivées par défaut. Les recettes navigateur/Android et les validations juridiques/APDP ne sont pas réputées faites par la CI.

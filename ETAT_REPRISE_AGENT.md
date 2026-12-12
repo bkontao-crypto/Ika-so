@@ -127,3 +127,16 @@ Aucune nouvelle tâche de code n'est autorisée par cette clôture documentaire.
 - La Phase 0 est déjà couverte par TASK-034 et les rapports du 06/12 et 09/12 ; ne pas la refaire. Le rapport TASK-049 consolide les priorités.
 - Prochaine priorité recommandée : reprendre TASK-025 dans le périmètre EXEC-001 encore valide, après relecture de son autorisation ; terminer matrice HTTP staff, tests par rôle et restauration sur PostgreSQL jetable. Ensuite certifier le socle économique isolé et les recettes restantes.
 - Aucune migration réelle, opération Render/Neon, production, fusion ou activation commerciale n'est autorisée par la présente mise à jour.
+
+
+---
+
+## Reprise vérifiée — 12/12/2026
+
+- main : 87b726fbfdbcd1329a42e9112a0e01fb71dd944f.
+- TASK-049 / PR #256 fusionnée par le propriétaire ; CI post-fusion #48962221363 réussie.
+- Tâche active : TASK-025, branche audit/task-025-matrix-reconciliation-2026-12-12.
+- Compteurs du test courant : 226 routes runtime / 225 déclarations statiques / 123 gardes explicites / 102 contrôles service.
+- Les anciennes matrices 216/215 et 119/96 sont historiques ; ne pas les recopier comme état courant.
+- Priorité : matrice HTTP par rôle et comparaison route → délégation → permission → service → effet SQL → audit.
+- EXEC-001 ACTIVE ; pas de fusion, déploiement, migration réelle, production, secret, paiement/message réel ou restauration en production.

@@ -1,22 +1,27 @@
-# Tâche courante — TASK-049 : réconciliation du plan directeur IKA SÔ
+# Tâche courante — TASK-025 : audit des contrôles staff et matrice HTTP
 
-- Date : 12/12/2026.
-- Base : `main` au commit `8544db02feecdad188d2370f2195457c8c4f8fb9`.
-- Autorisation : accord du propriétaire le 12/12/2026 — programme complet progressif, préproduction, livraison GitHub.
-- Niveau : A — documentation, audit des suivis et priorisation ; aucune fusion par l'agent.
-- Branche : `docs/task-049-plan-directeur-reconciliation-2026-12-12`.
-- PR : #256 ouverte en brouillon vers `main` — https://github.com/bkontao-crypto/Ika-so/pull/256.
-- Statut : EN COURS — documents réconciliés ; PR #256 en brouillon ; CI #48960846657 réussie sur le HEAD `cad821cdc0b6c90817b6d5a046b22b26650bf639` (tests, Docker, Service Worker).
-- Référence : rapport `AI_CONTROL/08_REPORTS/TASK-049_PLAN_DIRECTEUR_RECONCILIATION_2026-12-12.md`.
+- Date de reprise : 12/12/2026.
+- Base : main au commit 87b726fbfdbcd1329a42e9112a0e01fb71dd944f.
+- Autorisation : EXEC-001 ACTIVE ; programme complet progressif, préproduction isolée, livraison GitHub.
+- Niveau : A pour audit, tests réversibles et documentation sur branche dédiée ; fusion réservée au propriétaire.
+- Branche : audit/task-025-matrix-reconciliation-2026-12-12.
+- Statut : EN COURS — CI post-fusion #256 vérifiée ; compteurs recalés ; matrice HTTP exhaustive encore à réaliser.
+- Référence : AI_CONTROL/03_TASKS/TASK-025_AUDIT_SERVICES_STAFF.md.
 
-## Périmètre
+## Périmètre actif
+Comparer route staff → garde de route → délégation Owner → permission métier → garde du service → effet SQL → audit. Étendre les tests HTTP positifs/négatifs par rôle. Priorité : pièces privées, exports, sanctions, rôles, paiements, MFA, comptes restreints/bannis, journaux et isolation des données.
 
-Réconcilier les documents existants, corriger les statuts périmés TASK-048/PR #255, enregistrer les décisions du propriétaire et présenter un ordre de priorité consolidé sans créer de registre concurrent.
+## Base technique vérifiée
+Le test test/staff-routes-guard.test.js sur le HEAD de référence affirme :
+- 226 routes staff runtime ;
+- 225 blocs de déclaration statiques ;
+- 123 gardes explicites ;
+- 102 blocs classés comme protégés au niveau service.
+
+Le test vérifie aussi le refus sans connexion (401) pour les routes runtime. Son contrôle statique et ses services simulés ne constituent pas une certification HTTP exhaustive des rôles ni des effets SQL.
 
 ## Exclusions
-
-Aucun code applicatif, API, permission, SQL, migration, donnée, secret, fournisseur, Render, Neon, production, fusion ou déploiement. Les tâches métier et les migrations conservent leurs autorisations propres.
+Aucune fusion par l'agent, aucun déploiement, aucune migration exécutée sur une base réelle, aucun accès ou changement Render/Neon/production, aucun secret lu ou affiché, aucun paiement/e-mail/SMS/message réel, aucune restauration en production. Les essais de sauvegarde/restauration restent limités à une base jetable identifiée.
 
 ## Prochaine action exacte
-
-Ouvrir la PR documentaire TASK-049, contrôler la CI du HEAD final, puis reprendre le prochain lot déjà autorisé (TASK-025) sur une branche distincte.
+Construire la matrice de couverture HTTP à partir des 225 déclarations actuelles, rapprocher les tests existants, puis ajouter les scénarios manquants par lots sensibles. Ouvrir une PR brouillon et vérifier sa CI ; le propriétaire garde la fusion.

@@ -2563,3 +2563,18 @@ Branche : `feat/owner-center-unifie` (depuis `main` 9d85141). Non fusionnée. D�
 
 
 - Mise à jour TASK-049 : PR documentaire #256 ouverte en brouillon ; CI #48960846657 réussie sur le HEAD `cad821cdc0b6c90817b6d5a046b22b26650bf639`. La fusion reste réservée au propriétaire. Le rapport TASK-049 signale également le décalage des compteurs de la matrice staff (225 statiques / 226 runtime dans le test actuel) et la branche TASK-025 de reprise divergente.
+
+
+---
+
+## 12/12/2026 — Reprise TASK-025 après fusion TASK-049
+
+- HEAD main : 87b726fbfdbcd1329a42e9112a0e01fb71dd944f.
+- PR #256 / TASK-049 fusionnée par le propriétaire ; CI post-fusion #48962221363 réussie (tests PostgreSQL, Docker, Service Worker).
+- TASK-025 reprend sur branche dédiée audit/task-025-matrix-reconciliation-2026-12-12, issue du main actuel ; aucune PR ouverte au démarrage.
+- Recalage : test/staff-routes-guard.test.js attend 226 routes runtime, 225 déclarations statiques, 123 gardes explicites et 102 contrôles classés au niveau service. Les anciens compteurs 216/215 et 119/96 sont historiques.
+- Le contrôle dynamique prouve le refus sans session (401), et le contrôle statique détecte la présence de gardes selon une heuristique ; aucun des deux ne certifie à lui seul la matrice complète des rôles, les effets SQL ou l'isolation des données.
+- Tests HTTP ciblés déjà présents dans test/p0-security-http.test.js : pièces privées, exports, diffusion/newsletter, changement de rôle ; les réutiliser et couvrir les scénarios manquants sans doublons.
+- L'ancienne branche audit/task-025-services-batch-5-reprise-2026-12-05 est divergente (3 commits en avance, 903 en retard) ; son fichier de matrice est identique à main, ses autres mises à jour de relais sont historiques et ne sont pas reprises.
+- Tests locaux de cette reprise : non exécutés. CI post-fusion main : réussie ; elle ne clôt pas TASK-025.
+- Aucun code applicatif, SQL, migration, donnée, secret, Render, Neon ou production modifiés.

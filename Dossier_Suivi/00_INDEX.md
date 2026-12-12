@@ -3,7 +3,7 @@
 Créé le 15 novembre 2026. **Ce dossier ne duplique rien** : les documents de suivi existaient déjà dans `Important/` et `docs/`. Cet index dit où lire quoi, pour tout agent qui intervient sur le projet.
 
 ## Dernier état vérifié
-Le dernier état GitHub réconcilié est `main` au commit `8544db02feecdad188d2370f2195457c8c4f8fb9` (12/12/2026). Le dernier audit de consolidation complet reste `AI_CONTROL/08_REPORTS/2026-12-06_AUDIT_CONSOLIDATION_IKA_SO.md`. La feuille de route `AI_CONTROL/08_REPORTS/2026-12-09_ROADMAP_PHASE0_ETAT_DES_LIEUX.md` est une mise à jour partielle, pas un remplacement de l'audit complet.
+Le dernier état GitHub réconcilié est `main` au commit `87b726fbfdbcd1329a42e9112a0e01fb71dd944f` (12/12/2026). Le dernier audit de consolidation complet reste `AI_CONTROL/08_REPORTS/2026-12-06_AUDIT_CONSOLIDATION_IKA_SO.md`. La feuille de route `AI_CONTROL/08_REPORTS/2026-12-09_ROADMAP_PHASE0_ETAT_DES_LIEUX.md` est une mise à jour partielle, pas un remplacement de l'audit complet.
 
 ## Où se trouve la vérité
 | Besoin | Document |
@@ -55,9 +55,16 @@ Absents (à créer seulement quand utiles, sans doublon avec `SUIVI.md`) : `CATA
 
 
 ## Réconciliation du 12/12/2026 — TASK-049
-- HEAD `main` : `8544db02feecdad188d2370f2195457c8c4f8fb9`.
+- HEAD `main` après fusion PR #256 : `87b726fbfdbcd1329a42e9112a0e01fb71dd944f`.
 - TASK-048 / PR #255 et TASK-047 / PR #254 : fusionnées ; CI post-fusion #48924883192 réussie (tests, Docker, Service Worker).
 - PR #232 : fusionnée le 10/12/2026 ; elle n'est plus ouverte.
 - Le rapport TASK-049 consolide les priorités et les anomalies du rapport propriétaire du 12/12. La Phase 0 déjà réalisée par TASK-034 n'est pas à recommencer.
-- Tâche documentaire active : `docs/task-049-plan-directeur-reconciliation-2026-12-12`, fiche TASK-049 et rapport `AI_CONTROL/08_REPORTS/TASK-049_PLAN_DIRECTEUR_RECONCILIATION_2026-12-12.md`. PR #256 ouverte en brouillon ; CI #48960846657 réussie sur le HEAD antérieur.
+- TASK-049 / PR #256 : fusionnée par le propriétaire ; CI post-fusion #48962221363 réussie sur main (tests PostgreSQL, Docker, Service Worker). La reprise active est TASK-025 sur une branche dédiée.
 - Prochaine priorité proposée : poursuivre TASK-025 dans son périmètre autorisé ; aucune migration, fusion ou production n'est autorisée par cette recommandation.
+
+
+## Reprise TASK-025 — 12/12/2026
+- HEAD de référence : `87b726fbfdbcd1329a42e9112a0e01fb71dd944f` ; CI post-fusion #48962221363 réussie.
+- Compteurs attendus par le test actuel : 226 routes runtime, 225 déclarations statiques, 123 gardes explicites, 102 contrôles service. Les matrices du 02/12 sont historiques et doivent être recalées sans effacer leur historique.
+- Branche active : `audit/task-025-matrix-reconciliation-2026-12-12` ; fiche canonique : `AI_CONTROL/03_TASKS/TASK-025_AUDIT_SERVICES_STAFF.md`.
+- Aucun test local ni contrôle exhaustif par rôle exécuté lors du recalage documentaire.
