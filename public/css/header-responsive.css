@@ -1,0 +1,98 @@
+/* IKA SÔ — en-tête du site : tenue sur toutes les largeurs.
+   Chargé en DERNIER (après components.css) pour que ces règles gagnent la cascade.
+
+   Deux défauts corrigés ici :
+   1. Le logo (.brand-logo) était figé à 210×94 px et le bloc marque à 220 px : sur un
+      téléphone il occupait plus de la moitié de la barre et poussait les actions
+      (thème, langue, compte, menu) hors de l'écran, d'où le chevauchement du slogan
+      sur le bouton « Connexion ».
+   2. Les onglets secondaires (Découvrir, Annonceurs, Partenaires) restaient dans la
+      barre : à 8 onglets + recherche + 4 actions, l'en-tête n'avait plus de place.
+      Ils sont désormais dans le menu à 3 barres (voir chrome.js). */
+
+/* --- Base : la marque ne prend que la place nécessaire, les actions jamais rognées --- */
+.site-header-inner {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+.site-header .brand {
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: 100%;
+}
+.site-header .brand-logo {
+  display: block;
+  width: auto;
+  height: 44px;
+  max-width: 100%;
+  object-fit: contain;
+  object-position: left center;
+}
+.site-header .main-nav {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+}
+.site-header .header-actions {
+  flex: 0 0 auto;
+  min-width: 0;
+}
+
+/* --- Grand écran : la barre respire, la recherche garde sa place --- */
+@media (min-width: 1101px) {
+  .site-header .brand-logo { height: 46px; }
+  .site-header .header-search { flex: 1 1 160px; min-width: 120px; max-width: 300px; }
+}
+
+/* --- Écrans moyens : on resserre avant de casser --- */
+@media (max-width: 1100px) {
+  .site-header .brand-logo { height: 40px; }
+  .site-header .header-search { display: none; }
+}
+
+/* --- Téléphone : marque compacte, actions alignées, rien ne se chevauche --- */
+@media (max-width: 720px) {
+  .site-header-inner {
+    gap: 8px;
+    padding-left: calc(12px + env(safe-area-inset-left, 0px));
+    padding-right: calc(12px + env(safe-area-inset-right, 0px));
+  }
+  .site-header .brand-logo { height: 34px; }
+  .site-header .header-actions { gap: 6px; }
+  .site-header .icon-btn,
+  .site-header .profile {
+    width: 40px;
+    height: 40px;
+    min-width: 40px;
+    min-height: 40px;
+  }
+  .site-header .ika-auth-language { height: 40px; padding: 0 9px; }
+  .site-header .header-publish { display: none; }
+}
+
+/* --- Très petit écran (≤ 400 px) : le strict nécessaire, tout reste atteignable --- */
+@media (max-width: 400px) {
+  .site-header-inner { gap: 6px; }
+  .site-header .brand-logo { height: 30px; }
+  .site-header .header-actions { gap: 4px; }
+  .site-header .icon-btn,
+  .site-header .profile {
+    width: 38px;
+    height: 38px;
+    min-width: 38px;
+    min-height: 38px;
+  }
+  .site-header .ika-auth-language { height: 38px; min-width: 38px; padding: 0 7px; }
+  /* Le sélecteur de langue reste dans le menu à 3 barres sur ces largeurs. */
+  .site-header .header-actions > .ika-auth-lang-anchor { display: none; }
+}
+
+/* --- Le tiroir du menu : liste longue, toujours défilable et jamais hors écran --- */
+.rx-drawer { max-width: 100vw; }
+.rx-menu-list { max-height: none; }
+@media (max-height: 620px) {
+  .rx-drawer { padding-top: 12px; padding-bottom: 12px; }
+  .rx-menu-list a { min-height: 44px; }
+}

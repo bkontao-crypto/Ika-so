@@ -421,6 +421,10 @@ img, video, svg { max-width: 100%; }
 /* Menu mobile (tiroir) */
 .rx-menu-btn { display: none; }
 @media (max-width: 1100px) { .rx-menu-btn { display: grid; } }
+/* Le menu à 3 barres reste accessible à TOUTES les largeurs : il porte les onglets
+   secondaires (Découvrir, Annonceurs, Partenaires) retirés de la barre pour lui laisser
+   de la place. Sans cela, ces pages n'auraient plus aucun lien sur grand écran. */
+.site-header .rx-menu-btn { display: grid; }
 .rx-menu-list { display: grid; gap: 4px; margin-top: 6px; }
 .rx-menu-list a { display: flex; align-items: center; gap: 12px; min-height: 52px; padding: 0 16px; border-radius: 14px; font-weight: 700; text-decoration: none; color: var(--ink); }
 .rx-menu-list a:hover, .rx-menu-list a.active { background: var(--green-soft); color: var(--green-ink); }
