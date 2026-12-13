@@ -182,6 +182,10 @@ test("TASK-050 : migration 135, cycle de revue, recours à 48 h, journal append-
     );
     assert.equal(appealRow.status, "APPEALED");
     assert.equal(new Date(appealRow.appeal_due_at).getTime() - new Date(appealRow.appeal_submitted_at).getTime(), 48 * 60 * 60 * 1000);
+    await db.query("update ika_campaign_moderation_cases set appeal_due_at = now() - interval '1 minute' where id = $1", [submission.caseId]);
+    assert.equal(await service.escalateOverdueAppeals(), 1);
+    const [escalated] = await db.query("select status from ika_campaign_moderation_cases where id = $1", [submission.caseId]);
+    assert.equal(escalated.status, "ESCALATED");
     await assert.rejects(service.startReview("moderator-a", submission.caseId, "APPEAL"), /différent/);
     await service.startReview("moderator-b", submission.caseId, "APPEAL");
     await service.decideAppeal("moderator-b", submission.caseId, { action: "ACCEPTED", reason: "Le recours est fondé." });
