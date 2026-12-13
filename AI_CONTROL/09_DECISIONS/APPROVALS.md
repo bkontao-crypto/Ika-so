@@ -621,3 +621,13 @@ Branche cible : `main`
 - Exclusions : aucune migration SQL, aucun nouveau fournisseur de stockage, aucun tarif/budget/paiement, aucune activation/diffusion commerciale, aucune opération Render/Neon/production, aucun déploiement, aucune fusion vers main ni fusion de PR par l'agent. PR cible exclusivement Nouvelle/Conception_de_sponsoring ; PR #266 vers main hors intervention.
 - Base : commit 250e4b79525de3551a716bbea92acd582382a089 de la branche de test ; branche de travail dédiée fix/task-050-upload-image-formulaire-simple-2026-12-13.
 - État : autorisation niveau A accordée pour ce seul correctif.
+
+
+### TASK-050 — correctif du lien de validation des campagnes publicitaires
+- Date : 13/12/2026.
+- Formulation exacte du propriétaire : « corrigez ».
+- Niveau : A — correction applicative réversible, tests, documentation et PR ; fusion réservée au propriétaire.
+- Opérations autorisées : créer une branche dédiée depuis Nouvelle/Conception_de_sponsoring ; corriger les liens des notifications de soumission, recours et escalade vers Owner Control Center > Campagnes publicitaires ; faire traiter les anciennes notifications par la destination canonique ; ajouter les tests ; mettre à jour CURRENT_TASK et LIVE ; ouvrir une PR vers la branche de test et vérifier la CI.
+- Exclusions : aucune fusion par l'agent, aucun déploiement, aucune opération Render/Neon/production, aucune migration, aucune modification tarifaire ou paiement réel.
+- Branche : fix/campaign-moderation-notification-route-2026-12-13 ; base : Nouvelle/Conception_de_sponsoring au commit 5d1992c5331484a70273d85fb1126706ef68c5a7.
+- État : autorisation niveau A accordée ; PR #270 ouverte vers la branche de test ; CI du dernier commit en attente.

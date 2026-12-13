@@ -1,19 +1,17 @@
-# Tâche courante — TASK-050 : amélioration du formulaire annonceur
+# Tâche courante — TASK-050 : correctif des notifications de modération publicitaire
 
-- Date de mise à jour : 13/12/2026.
-- Branche de référence et d'intégration : Nouvelle/Conception_de_sponsoring.
-- Base de travail vérifiée : 250e4b79525de3551a716bbea92acd582382a089.
-- Branche de travail : fix/task-050-upload-image-formulaire-simple-2026-12-13.
-- Niveau : A ; autorisation propriétaire consignée dans AI_CONTROL/09_DECISIONS/APPROVALS.md.
+- Date : 13/12/2026.
+- Branche d'intégration : Nouvelle/Conception_de_sponsoring (base vérifiée : 5d1992c5331484a70273d85fb1126706ef68c5a7).
+- Branche de travail : fix/campaign-moderation-notification-route-2026-12-13.
+- Niveau : A ; demande explicite du propriétaire « corrigez » consignée dans AI_CONTROL/09_DECISIONS/APPROVALS.md.
 - PR #266 vers main reste ouverte et hors intervention.
-- Périmètre : téléversement d'image JPEG/PNG/WebP (2 Mo maximum) depuis appareil, stockage PostgreSQL existant, aperçu privé annonceur/modération, formulaire simplifié avec options avancées repliées, tests et documentation.
-- Exclusions : aucune migration, aucun tarif/paiement/activation commerciale, aucune opération Render/Neon/production, aucun déploiement, aucune fusion vers main, aucune fusion de PR par l'agent.
-- Un seul agent écrivain sur ce sous-lot ; aucune autre PR ouverte hormis la PR #266 de promotion.
+- Périmètre : faire ouvrir les notifications de soumission, recours et escalade directement dans Owner Control Center > Campagnes publicitaires ; corriger aussi les notifications déjà enregistrées avec l'ancien lien ; ajouter les tests ciblés.
+- Exclusions : aucune fusion, aucun déploiement, aucune opération Render/Neon/production, aucune migration, aucun changement tarifaire ou paiement réel.
+- Un seul agent écrivain sur ce correctif.
 
 ## Étapes
-- [x] Implémenter le téléversement JPEG/PNG/WebP via le stockage PostgreSQL existant, avec limite de 2 Mo et contrôle du format réel côté serveur.
-- [x] Simplifier le formulaire : cinq champs principaux, options avancées repliées, aperçu de l'image et sélecteur de fichier ; correction/resoumission accepte un nouveau visuel.
-- [x] Protéger la lecture du média : annonceur propriétaire et personnel pendant la modération ; public uniquement après activation réelle.
-- [x] Ajouter les tests unitaires et les assertions UI.
-- [ ] CI distante et revue finale du diff en attente.
-- [ ] Ouvrir une PR vers la branche de test et vérifier le CI ; aucune fusion par l'agent.
+- [x] Vérifier les liens de notification et la route réelle #/campaigns.
+- [x] Corriger les destinations serveur et la navigation des notifications existantes.
+- [x] Ajouter les tests unitaires de destination et de soumission.
+- [x] Relire le diff et ouvrir la PR #270 vers Nouvelle/Conception_de_sponsoring.
+- [ ] Vérifier la CI distante sur le dernier commit ; fusion réservée au propriétaire.

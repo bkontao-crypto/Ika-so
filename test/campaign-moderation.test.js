@@ -63,6 +63,23 @@ test("soumission : crée une campagne DRAFT, un dossier SUBMITTED et un événem
   assert.equal(notifications.length, 1, "l'annonceur reçoit un accusé de réception");
 });
 
+test("la notification de soumission dirige le Super Admin vers la file des campagnes", async () => {
+  const db = fakeDb([
+    [/insert into ika_campaign_moderation_cases/, (_sql, params) => [{ id: "case-notify", revision: params[1], status: "SUBMITTED" }]],
+    [/select user_id from ika_profiles where staff_role/, () => [{ user_id: "superadmin-1" }]],
+  ]);
+  const notifications = [];
+  const service = createCampaignModeration({
+    db, accounts: activeAccounts(), notify: async (...args) => notifications.push(args),
+  });
+
+  await service.submit("user-1", campaignInput());
+
+  const staffNotification = notifications.find(([userId, note]) => userId === "superadmin-1" && note.kind === "CAMPAIGN_REVIEW");
+  assert.ok(staffNotification, "le personnel actif reçoit la notification de modération");
+  assert.equal(staffNotification[1].link, "/owner#/campaigns");
+});
+
 test("la soumission téléverse une image vérifiée dans le stockage existant et la rattache à la campagne", async () => {
   const db = fakeDb([
     [/insert into ika_campaign_moderation_cases/, (_sql, params) => [{ id: "case-upload", revision: params[1], status: "SUBMITTED" }]],

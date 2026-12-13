@@ -5,6 +5,7 @@ import { storeDataUrl } from "../lib/file-storage.js";
 const FORMATS = new Set(["IMAGE", "BANNER", "VIDEO", "CAROUSEL", "SPONSORED_POST"]);
 const PLACEMENTS = new Set(["HOMEPAGE", "CITY", "NEIGHBORHOOD", "CATEGORY", "RECOMMENDATIONS"]);
 const QUEUE_STATUSES = new Set(["SUBMITTED", "IN_REVIEW", "APPEALED", "ESCALATED"]);
+const STAFF_CAMPAIGN_MODERATION_LINK = "/owner#/campaigns";
 const IMAGE_REF = /^(\/media\/[\w.-]+\.(jpe?g|png|webp)|\/api\/media\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$/i;
 const LINK_REF = /^(#\/[\w\-./%?=&]{0,200}|https:\/\/[^\s"'<>]{3,280})$/i;
 const SENSITIVE_AUDIENCE_KEYS = /religion|ethnic|race|sex|gender|sexual|orientation|health|medical|politic|criminal|union|disab/i;
@@ -200,7 +201,7 @@ export function createCampaignModeration({ db, accounts, notify = null }) {
         return { campaignId, caseId: moderationCase.id, revision: moderationCase.revision, status: moderationCase.status, campaignStatus: "DRAFT" };
       });
       await notifyUser(userId, { kind: "CAMPAIGN_SUBMITTED", title: "Campagne reçue", body: "Votre campagne publicitaire a été transmise à la modération.", link: "#/" });
-      await notifyStaff(userId, { kind: "CAMPAIGN_REVIEW", title: "Campagne publicitaire à examiner", body: fields.name, link: "/owner#/requests" });
+      await notifyStaff(userId, { kind: "CAMPAIGN_REVIEW", title: "Campagne publicitaire à examiner", body: fields.name, link: STAFF_CAMPAIGN_MODERATION_LINK });
       return result;
     },
 
@@ -317,7 +318,7 @@ export function createCampaignModeration({ db, accounts, notify = null }) {
         return { campaignId: campaign.id, caseId: next.id, revision: next.revision, status: next.status, campaignStatus: "DRAFT" };
       });
       await notifyUser(userId, { kind: "CAMPAIGN_RESUBMITTED", title: "Campagne resoumise", body: "Votre nouvelle version a été transmise à la modération.", link: "#/" });
-      await notifyStaff(userId, { kind: "CAMPAIGN_REVIEW", title: "Nouvelle version de campagne à examiner", body: str(input?.name, 80), link: "/owner#/requests" });
+      await notifyStaff(userId, { kind: "CAMPAIGN_REVIEW", title: "Nouvelle version de campagne à examiner", body: str(input?.name, 80), link: STAFF_CAMPAIGN_MODERATION_LINK });
       return result;
     },
 
@@ -343,7 +344,7 @@ export function createCampaignModeration({ db, accounts, notify = null }) {
         await event(tx, row.id, userId, "APPEALED", why);
         return { caseId: row.id, status: "APPEALED" };
       });
-      await notifyStaff(userId, { kind: "CAMPAIGN_APPEAL", title: "Recours publicitaire à examiner", body: why.slice(0, 180), link: "/owner#/requests" });
+      await notifyStaff(userId, { kind: "CAMPAIGN_APPEAL", title: "Recours publicitaire à examiner", body: why.slice(0, 180), link: STAFF_CAMPAIGN_MODERATION_LINK });
       return result;
     },
 
@@ -490,7 +491,7 @@ export function createCampaignModeration({ db, accounts, notify = null }) {
           kind: "CAMPAIGN_APPEAL_ESCALATED",
           title: "Recours publicitaire en retard",
           body: `${result.length} recours dépassent le délai cible de 48 heures.`,
-          link: "/owner#/requests",
+          link: STAFF_CAMPAIGN_MODERATION_LINK,
         }).catch(() => undefined)));
       }
       return result.length;
