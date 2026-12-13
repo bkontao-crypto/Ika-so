@@ -3,45 +3,37 @@
 - Dépôt : bkontao-crypto/Ika-so.
 - Branche de référence : `Nouvelle/Conception_de_sponsoring`.
 - Branche de travail : `task/task-050-publicite-soumission-moderation-2026-12-13`.
-- PR #265 : brouillon, ouverte vers `Nouvelle/Conception_de_sponsoring` exclusivement.
+- PR #265 : brouillon, ouverte vers `Nouvelle/Conception_de_sponsoring` exclusivement ; aucune fusion.
 - PR #264 : fusionnée dans la branche de test, documentation de tâche uniquement.
-- PR #263 : fermée sans fusion car elle ciblait `main`. Aucune intégration TASK-050 vers `main`.
+- PR #263 : fermée sans fusion car elle ciblait `main`.
 - TASK-025 : arrêtée par instruction explicite du propriétaire ; ne pas reprendre.
-- Autorisation C TASK-050 : accord explicite reçu le 13/12/2026 pour migration additive et tests PostgreSQL isolés sur la branche de test seulement.
+- Autorisation C TASK-050 : migration additive 135 et tests PostgreSQL isolés exclusivement sur la branche de test.
 
-## Socle SQL 135 — terminé et validé par CI
+## Sous-lot SQL terminé
 
-Fichiers :
-- `migrations/135_campaign_moderation_workflow.sql`
-- `scripts/rollback/135_campaign_moderation_workflow_down.sql`
-- `test/campaign-moderation-pg.test.js`
-- `scripts/rollback/LISEZ-MOI.md` (refus du rollback 135 documenté)
-- `AI_CONTROL/09_DECISIONS/APPROVALS.md` (autorisation C consignée)
+- Migration : `migrations/135_campaign_moderation_workflow.sql`.
+- Rollback protégé : `scripts/rollback/135_campaign_moderation_workflow_down.sql`.
+- Test : `test/campaign-moderation-pg.test.js`.
+- Documentation rollback : `scripts/rollback/LISEZ-MOI.md`.
+- Autorisation : `AI_CONTROL/09_DECISIONS/APPROVALS.md`.
 
-Fonctions du schéma :
-- Dossiers versionnés de modération pour campagnes SPONSORED.
-- États de soumission, revue, décision, correction et recours.
-- Échéance de recours calculée à 48 heures par trigger SQL.
-- Modérateur de recours distinct du premier modérateur.
-- Un seul dossier actif par campagne.
-- Historique append-only, protégé contre UPDATE/DELETE/TRUNCATE.
-- Rollback transactionnel refusé si un dossier ou événement existe.
+Le schéma ajoute les dossiers versionnés de modération des campagnes SPONSORED, les états de revue/décision/recours, l'échéance de recours à 48 heures, le contrôle d'un second modérateur, un index d'unicité des dossiers actifs et un journal append-only. Le rollback refuse toute suppression si l'historique existe.
 
-## Preuve CI
+## Preuve de tests
 
-- Workflow GitHub Actions #5249.
-- Commit de code testé : `40c911b6de234b83d201c664ecd25d52e2585703`.
+- GitHub Actions #5249.
+- SHA de code testé : `40c911b6de234b83d201c664ecd25d52e2585703`.
 - `npm test` : **1171/1171 réussis, 0 échec, 0 ignoré**.
 - Test TASK-050 : réussi (n°115).
 - Jobs `service-worker`, `test` PostgreSQL et `docker` : réussis.
-- Les commits suivants de la tête PR sont uniquement documentaires (`CURRENT_TASK.md`, `LIVE.md`).
+- Les commits postérieurs sur la tête PR sont documentaires uniquement.
 
-Le premier run #5247 avait révélé un défaut de fixture de test (champ `submitted_by` absent dans deux insertions négatives). Correctif au commit `40c911b6`, validé par le run #5249. Aucun échec résiduel.
+## Exclusions respectées
 
-## Limites
+Aucune migration exécutée sur Neon/production ; aucune donnée existante modifiée ; aucun produit activé ; aucune commande/paiement modifié ; aucun déploiement ; aucune fusion. Aucune modification sur `main`.
 
-Aucune migration exécutée sur Neon/production ; aucun changement de données/configuration de production ; aucun produit activé ; aucune commande ni paiement modifié. Aucune fusion, aucun déploiement. Le parcours applicatif complet n'est pas encore livré.
+## État actuel et suite
 
-## Prochaine action
+Le sous-lot SQL et ses tests sont terminés. Aucun service, route ou écran n'a été modifié dans cette étape.
 
-Intégrer le cycle de revue au service de campagne et aux routes : soumission explicite, consultation des dossiers/historiques, actions de modération protégées par permissions, refus motivés, correction/nouvelle soumission, recours avec modérateur différent et journalisation. Le paiement et la programmation ne pourront intervenir qu'après approbation et confirmation serveur.
+La prochaine étape proposée est l'intégration service/API de la soumission et de la modération, puis l'interface annonceur et la file Super Admin. Cette étape applicative reste en attente d'une instruction explicite du propriétaire.
