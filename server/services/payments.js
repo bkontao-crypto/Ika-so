@@ -318,7 +318,7 @@ export function createPayments(ctx, accounts, provider, onPaid = null, getPolicy
         if (open) return { open };
         const id = newId("pay");
         await tx.query(
-          "insert into ika_payments (id,user_id,listing_id,offer_code,days,amount_xof,provider,kind,notification_credit_xof,currency) values ($1,$2,null,null,0,$3,$4,'NOTIFICATION_CREDIT',$3,'XOF')",
+          "insert into ika_payments (id,user_id,listing_id,offer_code,days,amount_xof,provider,kind,notification_credit_xof,currency) values ($1,$2,null,null,0,$3::int,$4,'NOTIFICATION_CREDIT',$3::bigint,'XOF')",
           [id, userId, amount, provider.name],
         );
         return { id };

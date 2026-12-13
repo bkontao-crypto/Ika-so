@@ -8,6 +8,7 @@ import { createHmac } from "node:crypto";
 register("./helpers/express-resolver.mjs", import.meta.url);
 const { buildRoutes } = await import("../server/routes/index.js");
 const { createWhatsApp } = await import("../server/services/whatsapp.js");
+const { createCrmWhatsApp } = await import("../server/services/crm-whatsapp.js");
 const { createSuperadminSettings } = await import("../server/services/superadmin-settings.js");
 const { forbidden, unauthorized } = await import("../server/lib/errors.js");
 
@@ -22,7 +23,7 @@ function setup({ appSecret = SECRET, permissions = {} } = {}) {
     { key: "autre", value: { token: "NE_DOIT_PAS_SORTIR" } },
   ];
   const db = {
-    query: async (sql, params) => { calls.dbQueries.push({ sql, params }); return /ika_superadmin_settings/.test(sql) ? (/insert/.test(sql) ? [{ key: params[0] }] : settingsRows) : [{ id: "lead-1", advertiser_id: "adv-1", notes: "" }]; },
+    query: async (sql, params) => { calls.dbQueries.push({ sql, params }); return /ika_superadmin_settings/.test(sql) ? (/insert/.test(sql) ? [{ key: params[0] }] : settingsRows) : /select distinct sent_by/.test(sql) ? [{ sent_by: "adv-1" }] : [{ id: "lead-1", advertiser_id: "adv-1", notes: "", status: "NEW" }]; },
     transaction: async (fn) => fn({ query: async (sql, params) => { calls.dbQueries.push({ sql, params, transaction: true }); return /ika_superadmin_settings/.test(sql) ? [{ key: params[0] }] : []; } }),
   };
   const moderationAudit = { list: async () => [{ id: "a1" }], log: async (_actor, _payload, tx) => { assert.ok(tx, "l'audit E09 doit partager la transaction"); calls.settingsWrites.push("audit"); } };
@@ -41,6 +42,7 @@ function setup({ appSecret = SECRET, permissions = {} } = {}) {
     },
     listings: { similarPublic: async (listingId) => [{ id: "s1", of: listingId }] },
   };
+  services.crmWhatsapp = createCrmWhatsApp({ db, accounts: services.accounts, whatsapp: services.whatsapp, crm: services.crm });
   const requireUser = (req) => { if (!req.user?.id) throw unauthorized("Connexion requise."); return req.user.id; };
   const router = buildRoutes({ services, config: {}, limiter: () => {}, logger: { info() {}, error() {} }, counters: {}, requireUser, setSession() {}, clearSession() {} });
   return { router, calls };

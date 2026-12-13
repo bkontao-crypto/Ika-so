@@ -137,16 +137,19 @@ export function createListings(ctx, accounts, trust, listingCap = async () => 0,
       await trust.assertNotBlacklisted("PHONE", profile.phone);
       const cap = profile.staff_role === "USER" ? await listingCap(userId) : 0;
       const capReached = () => `Plafond atteint : ${cap} annonce${cap > 1 ? "s" : ""} active${cap > 1 ? "s" : ""} au maximum pour votre type de compte. Retirez ou clôturez une annonce, ou contactez l'équipe.`;
-      let paid = false; // vrai : cette annonce dépasse le quota gratuit et consommera un crédit de publication
-      if (cap > 0) {
-        const used = Number((await db.query("select count(*)::int as n from ika_listings where owner_id = $1 and status in ('PENDING', 'PUBLISHED')", [userId]))[0]?.n ?? 0);
-        const bonus = credits && used >= cap ? await credits.usedActive(db, userId) : 0;
-        if (needsCredit({ cap, used, bonus })) {
-          if (!credits || !(await credits.open(userId))) throw forbidden(capReached());
-          if (!(await credits.hasFree(db, userId))) throw forbidden(`${capReached()} Vous pouvez aussi acheter un crédit de publication (page « Formules »).`);
-          paid = true;
-        }
-      }
+      const creditsOpen = cap > 0 && credits ? await credits.open(userId) : false;
+      // Quota : « q » est la base (refus rapide, avant tout travail) puis la transaction verrouillée (décision définitive).
+      // Rend vrai si cette annonce dépasse le quota gratuit et doit consommer un crédit de publication.
+      const overCap = async (q) => {
+        if (!(cap > 0)) return false;
+        const used = Number((await q.query("select count(*)::int as n from ika_listings where owner_id = $1 and status in ('PENDING', 'PUBLISHED')", [userId]))[0]?.n ?? 0);
+        const bonus = credits && used >= cap ? await credits.usedActive(q, userId) : 0;
+        if (!needsCredit({ cap, used, bonus })) return false;
+        if (!creditsOpen) throw forbidden(capReached());
+        if (!(await credits.hasFree(q, userId))) throw forbidden(`${capReached()} Vous pouvez aussi acheter un crédit de publication (page « Formules »).`);
+        return true;
+      };
+      await overCap(db);
       // Vérifier les règles métier avant de créer le moindre binaire : pas de fichier orphelin
       // si l'annonce est refusée pour doublon ou si la recherche de similarité échoue.
       if (await sameOwnerTitle(db, userId, input.title)) throw conflict("Vous avez déjà une annonce avec ce titre. Modifiez-la plutôt que d'en créer une seconde.");
@@ -158,6 +161,10 @@ export function createListings(ctx, accounts, trust, listingCap = async () => 0,
       const name = input.fullName.trim() || profile.full_name || "Annonceur";
       // Fichiers + annonce + galerie sont validés ensemble : rollback complet si une requête échoue.
       await db.transaction(async (tx) => {
+        // Un seul dépôt à la fois par compte : quota et titre en double sont revérifiés sous verrou (envois simultanés).
+        await tx.query("select pg_advisory_xact_lock(hashtext($1))", [`listing:${userId}`]);
+        if (await sameOwnerTitle(tx, userId, input.title)) throw conflict("Vous avez déjà une annonce avec ce titre. Modifiez-la plutôt que d'en créer une seconde.");
+        const paid = await overCap(tx);
         const durablePhotos = [];
         for (const photo of photos) durablePhotos.push(await storePublicImage(tx, photo));
         if (input.fullName.trim()) {

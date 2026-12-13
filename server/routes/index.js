@@ -51,6 +51,7 @@ export function buildRoutes({ services, config, limiter, logger, counters, requi
   const id = (req) => clean(req.params.id, 80);
 
   // Coupures de modules (CRM, Premium) : contrôle côté serveur, pour tous les comptes, Super Administrateur compris.
+  const crmWhatsapp = services.crmWhatsapp;
   const moduleGate = (key) => async (_req, _res, next) => { await services.modules.assertOpen(key); next(); };
   router.use(["/me/crm", "/me/whatsapp"], moduleGate("crm"));
   const premiumGate = moduleGate("premium"); // placé sur chaque route concernée
@@ -494,20 +495,7 @@ router.get("/listings/:id", async (req, res) => {
       for (const msg of messages) {
         logger?.info?.("WhatsApp incoming", { from: msg.from, type: msg.type });
         if (!msg.from || !msg.text) continue;
-        // Association automatique : chercher un lead avec ce numéro
-        const phone = msg.from.replace(/\D/g, "");
-        const rows = await services.db.query(
-          `select id, advertiser_id, notes from ika_crm_leads
-           where regexp_replace(contact_phone, '\\D', '', 'g') = $1
-           order by updated_at desc limit 1`,
-          [phone]
-        ).catch(() => []);
-        if (rows[0]) {
-          const lead = rows[0];
-          const note = (lead.notes ? lead.notes + "\n" : "") +
-            `[WhatsApp reçu] ${msg.text.slice(0, 300)}`;
-          await crm.update(lead.advertiser_id, lead.id, { notes: note, status: "CONTACTED" }).catch(() => {});
-        }
+        await crmWhatsapp.receive(msg.from, msg.text);
       }
     } catch (e) {
       logger?.error?.("WhatsApp webhook error", e);
@@ -521,23 +509,18 @@ router.get("/listings/:id", async (req, res) => {
     if (!lead.contact_phone) return res.status(400).json({ error: "Pas de téléphone sur ce lead" });
     if (!whatsapp.isConfigured()) return res.status(503).json({ error: "WhatsApp Business non configuré" });
     const text = clean(req.body?.text, 1000) || "Bonjour, suite à votre intérêt sur " + brand() + ".";
-    const out = await whatsapp.sendText(lead.contact_phone, text);
+    const messageId = await crmWhatsapp.sendText(userId, lead, text);
     // Journaliser dans les notes du lead
     await crm.update(userId, id(req), {
       notes: (lead.notes ? lead.notes + "\n" : "") + `[WhatsApp envoyé] ${text.slice(0, 200)}`,
     }).catch(() => {});
-    res.json({ ok: true, messageId: out.messages?.[0]?.id });
+    res.json({ ok: true, messageId });
   });
 
   router.get("/me/whatsapp/templates", async (req, res) => {
-    requireUser(req);
+    const userId = requireUser(req);
     if (!whatsapp.isConfigured()) return res.status(503).json({ error: "WhatsApp non configuré" });
-    try {
-      const data = await whatsapp.listTemplates();
-      res.json(data.data || data);
-    } catch (e) {
-      res.status(e.status || 500).json({ error: e.message });
-    }
+    res.json(await crmWhatsapp.listTemplates(userId));
   });
 
   router.post("/me/crm/leads/:id/whatsapp-template", async (req, res) => {
@@ -548,11 +531,11 @@ router.get("/listings/:id", async (req, res) => {
     if (!whatsapp.isConfigured()) return res.status(503).json({ error: "WhatsApp non configuré" });
     const name = clean(req.body?.template, 80);
     if (!name) return res.status(400).json({ error: "Nom de template requis" });
-    const out = await whatsapp.sendTemplate(lead.contact_phone, name, clean(req.body?.language, 10) || "fr", req.body?.components || []);
+    const messageId = await crmWhatsapp.sendTemplate(userId, lead, name, clean(req.body?.language, 10) || "fr", req.body?.components || []);
     await crm.update(userId, id(req), {
       notes: (lead.notes ? lead.notes + "\n" : "") + `[Template WhatsApp] ${name}`,
     }).catch(() => {});
-    res.json({ ok: true, messageId: out.messages?.[0]?.id });
+    res.json({ ok: true, messageId });
   });
 
   // ---------- Biens (DEC-004) ----------
