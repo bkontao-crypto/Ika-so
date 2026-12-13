@@ -132,6 +132,68 @@ test("TASK-050 : migration 135, cycle de revue, recours à 48 h, journal append-
       /append-only/,
     );
 
+    // Intégration réelle du service : création de campagne, revue, recours et garde avant commande.
+    await db.query(
+      "insert into ika_users (id, email, name, password_hash) values ('task050_owner', 'task050_owner@example.test', 'Annonceur test', 'hash-test')",
+    );
+    await db.query(
+      "insert into ika_profiles (user_id, full_name, staff_role, account_status) values ('task050_owner', 'Annonceur test', 'USER', 'ACTIVE')",
+    );
+    const { createCampaignModeration } = await import("../server/services/campaign-moderation.js");
+    const service = createCampaignModeration({
+      db,
+      accounts: {
+        ensureProfile: async () => ({ account_status: "ACTIVE", staff_role: "USER" }),
+        requirePermission: async () => ({ staff_role: "MODERATOR" }),
+      },
+      notify: async () => undefined,
+    });
+    const submission = await service.submit("task050_owner", {
+      name: "Campagne intégration",
+      objective: "Présenter un service",
+      format: "BANNER",
+      content: "Message publicitaire de test",
+      imageUrl: "/media/task050-test.jpg",
+      destination: { type: "EXTERNAL", value: "https://example.test/offre" },
+      placement: "HOMEPAGE",
+    });
+    assert.equal(submission.status, "SUBMITTED");
+    assert.equal(submission.campaignStatus, "DRAFT");
+
+    const { registerEconomyActivators } = await import("../server/services/economy-activators.js");
+    const activators = new Map();
+    registerEconomyActivators({
+      orders: { registerActivator: (module, hooks) => activators.set(module, hooks) },
+      payments: { featuredCap: async () => 5 },
+    });
+    const sponsored = activators.get("SPONSORED");
+    const product = { code: "SPONSOR_CAMPAIGN_3D", durationDays: 3 };
+    await assert.rejects(
+      sponsored.validate(db, "task050_owner", { type: "campaign", id: submission.campaignId }, product),
+      /approuvée/,
+    );
+
+    await service.startReview("moderator-a", submission.caseId);
+    await service.decide("moderator-a", submission.caseId, { action: "REJECTED", reason: "Motif de refus de test." });
+    await service.appeal("task050_owner", submission.caseId, "Je conteste cette décision.");
+    const [appealRow] = await db.query(
+      "select status, appeal_submitted_at, appeal_due_at from ika_campaign_moderation_cases where id = $1",
+      [submission.caseId],
+    );
+    assert.equal(appealRow.status, "APPEALED");
+    assert.equal(new Date(appealRow.appeal_due_at).getTime() - new Date(appealRow.appeal_submitted_at).getTime(), 48 * 60 * 60 * 1000);
+    await assert.rejects(service.startReview("moderator-a", submission.caseId, "APPEAL"), /différent/);
+    await service.startReview("moderator-b", submission.caseId, "APPEAL");
+    await service.decideAppeal("moderator-b", submission.caseId, { action: "ACCEPTED", reason: "Le recours est fondé." });
+    const [appealAccepted] = await db.query(
+      "select status, decision, appeal_decision from ika_campaign_moderation_cases where id = $1",
+      [submission.caseId],
+    );
+    assert.equal(appealAccepted.status, "APPEAL_ACCEPTED");
+    assert.equal(appealAccepted.decision, "REJECTED", "la décision initiale reste historisée");
+    assert.equal(appealAccepted.appeal_decision, "ACCEPTED");
+    await sponsored.validate(db, "task050_owner", { type: "campaign", id: submission.campaignId }, product);
+
     // Le rollback doit refuser toute suppression dès qu'un historique métier existe.
     await assert.rejects(
       db.query(rollback),
