@@ -908,6 +908,8 @@ export const campaignsView = (ctx) => {
         const mine = assigned != null && String(assigned) === String(ctx.userId);
         const sameReviewer = row.reviewer_id != null && String(row.reviewer_id) === String(ctx.userId);
         const destination = details.destination ? details.destination.type + " · " + details.destination.value : (row.link_url || "Non renseignée");
+        const assets = Array.isArray(details.creativeAssets) ? details.creativeAssets : [];
+        const audienceSummary = details.audience && Object.keys(details.audience).length ? JSON.stringify(details.audience) : "Aucun ciblage additionnel";
         const controls = [];
         if (row.status === "SUBMITTED") controls.push(h("button", { class: "btn primary", type: "button", onClick: () => take(row, "INITIAL", reload) }, "Prendre en revue"));
         else if (row.status === "IN_REVIEW" && mine) controls.push(h("button", { class: "btn primary", type: "button", onClick: () => decision(row, "INITIAL", reload) }, "Rendre une décision"));
@@ -931,8 +933,12 @@ export const campaignsView = (ctx) => {
               h("p", { class: "small muted" }, "Format : " + (details.format || "—")),
               h("p", { class: "small muted" }, "Destination : " + destination),
               h("p", { class: "small muted" }, "Emplacement : " + (row.sponsored_placement || "—")),
-              h("p", { class: "small muted" }, "Annonce liée : " + (row.listing_id || "Aucune"))),
-            row.image_url ? h("img", { src: row.image_url, alt: "Visuel de la campagne", loading: "lazy", style: "width:100%;max-height:210px;object-fit:contain;border-radius:10px;background:var(--surface-2)" }) : h("p", { class: "muted small" }, "Aucun visuel distinct.")),
+              h("p", { class: "small muted" }, "Annonce liée : " + (row.listing_id || "Aucune")),
+              h("p", { class: "small muted" }, "Ciblage : " + audienceSummary),
+              h("p", { class: "small muted" }, "Visuels complémentaires : " + assets.length)),
+            h("div", { class: "stack" },
+              row.image_url ? h("img", { src: row.image_url, alt: "Visuel principal de la campagne", loading: "lazy", style: "width:100%;max-height:210px;object-fit:contain;border-radius:10px;background:var(--surface-2)" }) : h("p", { class: "muted small" }, "Aucun visuel principal distinct."),
+              assets.length ? h("div", { class: "grid cols2" }, ...assets.map((src) => h("img", { src: src, alt: "Visuel complémentaire", loading: "lazy", style: "width:100%;max-height:150px;object-fit:contain;border-radius:8px;background:var(--surface-2)" }))) : null)),
           row.appeal_reason ? panel("Motif du recours", row.appeal_reason) : null,
           row.appeal_due_at ? h("p", { class: "small muted" }, "Échéance cible du recours : " + dateTime(row.appeal_due_at)) : null,
           row.decision_reason ? h("p", { class: "small" }, "Décision initiale : " + row.decision_reason) : null,
