@@ -4,7 +4,7 @@
 - Référence d'intégration : `Nouvelle/Conception_de_sponsoring`.
 - Branche de travail : `task/task-050-publicite-soumission-moderation-2026-12-13`.
 - PR cible : exclusivement `Nouvelle/Conception_de_sponsoring`.
-- Niveau : A — audit ciblé, développement réversible, tests et PR brouillon ; fusion réservée au propriétaire.
+- Niveau : C pour la migration SQL et les tests PostgreSQL isolés ; niveau A pour les modifications applicatives réversibles ultérieures. Fusion réservée au propriétaire.
 - Autorisation : demande explicite du propriétaire de poursuivre à l'étape opérationnelle après arrêt de TASK-025.
 - Source métier principale : `IKA_SO_Cahier_des_charges_Publicite_Sponsoring_Version_travail.md`, version du 12/12/2026, décisions 1 à 40.
 - Question 41 (prolongation des campagnes) : non décidée, hors blocage de ce lot.
@@ -50,7 +50,7 @@ Ne pas inventer de tarifs, taxes, modèles comptables, prestataire de paiement, 
 - Aucun paiement, remboursement, e-mail, SMS ou message réel.
 - Produits et fonctions commerciales restent désactivés par défaut.
 - Aucune activation commerciale.
-- Ne pas modifier le schéma SQL dans ce lot sans arrêt et demande d'autorisation distincte : une migration relève du niveau C.
+- Migration additive 135 autorisée explicitement le 13/12/2026, limitée au schéma de cycle de modération et aux tests PostgreSQL isolés. Aucune migration exécutée en production ; aucun déploiement ni fusion.
 - Préserver les campagnes existantes et le boost historique d'annonce ; ne pas confondre les trois dispositifs.
 - Ne pas appliquer la décision non prise de la question 41.
 
@@ -68,5 +68,5 @@ Ne pas inventer de tarifs, taxes, modèles comptables, prestataire de paiement, 
 ## État initial
 
 - Tâche créée sur une branche temporaire dédiée.
-- Aucun code applicatif ni schéma SQL modifié à l'ouverture.
-- La prochaine action est l'inspection ciblée des routes, services, tables et écrans du parcours de campagne avant toute édition.
+- Autorisation C reçue pour la migration additive 135 et les tests PostgreSQL isolés ; aucun accès production.
+- Étape active : créer le schéma additif des dossiers de revue/recours, son rollback protégé et les tests PostgreSQL isolés ; ensuite attendre les contrôles CI avant d'intégrer la migration.
