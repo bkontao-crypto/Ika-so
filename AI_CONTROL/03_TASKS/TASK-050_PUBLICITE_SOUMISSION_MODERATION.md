@@ -83,3 +83,13 @@ Ne pas inventer de tarifs, taxes, modèles comptables, prestataire de paiement, 
 - Les deux commits ultérieurs sur la tête de PR ne modifient que `CURRENT_TASK.md` et `LIVE.md`, sans changement du code SQL ou du test exécuté.
 
 Le socle de base de données est validé par CI ; cela ne valide pas encore le parcours fonctionnel complet, qui reste à intégrer aux services, routes et interfaces.
+
+
+## Clôture du sous-lot SQL — 13/12/2026
+
+- Migration 135, rollback protégé et test PostgreSQL créés sur la branche de travail.
+- Autorisation de niveau C consignée dans `AI_CONTROL/09_DECISIONS/APPROVALS.md`.
+- GitHub Actions #5249 : `npm test` **1171/1171 réussis, 0 échec, 0 ignoré** ; test TASK-050 réussi (n°115) ; jobs `service-worker`, `test` PostgreSQL et `docker` réussis.
+- Commit de code testé : `40c911b6de234b83d201c664ecd25d52e2585703`. Les commits ultérieurs de la tête PR ne modifient que les documents de suivi.
+- PR #265 reste en brouillon vers `Nouvelle/Conception_de_sponsoring`, sans fusion.
+- Aucun code de service, route ou interface n'a été modifié dans ce sous-lot. La suite applicative est proposée séparément et attend l'instruction du propriétaire.
