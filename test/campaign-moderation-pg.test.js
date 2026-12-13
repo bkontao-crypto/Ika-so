@@ -194,6 +194,18 @@ test("TASK-050 : migration 135, cycle de revue, recours à 48 h, journal append-
     assert.equal(appealAccepted.appeal_decision, "ACCEPTED");
     await sponsored.validate(db, "task050_owner", { type: "campaign", id: submission.campaignId }, product);
 
+    // Une modification après approbation ouvre une nouvelle révision et rebloque les commandes jusqu'à la nouvelle décision.
+    const revised = await service.resubmit("task050_owner", submission.campaignId, {
+      name: "Campagne intégration révisée",
+      content: "Message publicitaire corrigé",
+    });
+    assert.equal(revised.revision, 2);
+    assert.equal(revised.status, "SUBMITTED");
+    await assert.rejects(
+      sponsored.validate(db, "task050_owner", { type: "campaign", id: submission.campaignId }, product),
+      /approuvée/,
+    );
+
     // Le rollback doit refuser toute suppression dès qu'un historique métier existe.
     await assert.rejects(
       db.query(rollback),
