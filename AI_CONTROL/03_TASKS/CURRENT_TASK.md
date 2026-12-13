@@ -5,7 +5,7 @@
 - Autorisation : niveau C accordé explicitement le 13/12/2026 pour créer la migration additive 135 et effectuer les tests PostgreSQL isolés.
 - Branche : `task/task-050-publicite-soumission-moderation-2026-12-13`.
 - PR cible : `Nouvelle/Conception_de_sponsoring` exclusivement.
-- Statut : EN COURS — migration 135, rollback et test d'intégration créés ; CI à vérifier.
+- Statut : EN COURS — premier CI a exécuté 1171 tests (1170 réussis, 1 échec de fixture TASK-050) ; fixture corrigée, nouveau CI à vérifier.
 - Autorisation consignée : `AI_CONTROL/09_DECISIONS/APPROVALS.md`.
 
 ## Livraison technique de ce sous-lot
