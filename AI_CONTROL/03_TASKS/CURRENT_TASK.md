@@ -4,7 +4,8 @@
 - Branche de référence : `Nouvelle/Conception_de_sponsoring`.
 - Branche de travail : `task/task-050-publicite-workflow-api-2026-12-13`.
 - PR #265 : sous-lot SQL fusionné dans la branche de test au commit `00a98a1906c0c437d51196ab15e0d29150c07b92`.
-- PR applicative : en préparation ; cible prévue exclusivement `Nouvelle/Conception_de_sponsoring`.
+- PR applicative : #267 ouverte en brouillon vers `Nouvelle/Conception_de_sponsoring` ; non fusionnée.
+- PR #266 : PR de promotion de la branche de test vers `main`, ouverte ; ne pas fusionner sans validation explicite du propriétaire.
 - Statut : sous-lot SQL terminé ; sous-lot service/API implémenté, CI finale en cours.
 - Autorisation C : migration additive 135 et tests PostgreSQL isolés.
 - Autorisation A : services/routes, révisions, recours, garde-fous de commande/paiement, scheduler, tests et PR brouillon ; accord du propriétaire « ok c'est fait continuons », consigné dans `AI_CONTROL/09_DECISIONS/APPROVALS.md`.
@@ -41,4 +42,4 @@
 - Aucun déploiement, aucune opération de production, aucun paiement réel, aucune activation commerciale, aucune fusion vers `main`.
 
 ## Prochaine action
-Vérifier la CI sur la dernière tête, corriger tout échec, puis ouvrir la PR applicative en brouillon vers `Nouvelle/Conception_de_sponsoring`. La fusion reste réservée au propriétaire.
+Vérifier la CI sur la tête de PR #267, corriger tout échec, puis laisser le propriétaire examiner la PR. La fusion vers la branche de test reste soumise à validation ; la fusion vers `main` reste réservée au propriétaire.
