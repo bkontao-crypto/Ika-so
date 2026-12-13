@@ -53,14 +53,14 @@ test("soumission : crée une campagne DRAFT, un dossier SUBMITTED et un événem
   assert.ok(insert);
   assert.equal(insert.params[2], "Découvrez notre offre.");
   assert.equal(insert.params[10], "user-1");
-  assert.equal(insert.params[11], "HOMEPAGE" === insert.params[11] ? "HOMEPAGE" : "CITY");
+  assert.equal(insert.params[11], "CITY");
   const event = db.calls.find((call) => /insert into ika_campaign_moderation_events/.test(call.sql));
   assert.ok(event);
   const details = JSON.parse(event.params[4]);
   assert.equal(details.objective, "Faire connaître un service");
   assert.equal(details.format, "BANNER");
   assert.equal(details.destination.value, "https://example.com/offre");
-  assert.equal(notifications.length, 1, "l'équipe est notifiée même si aucun destinataire staff n'est simulé");
+  assert.equal(notifications.length, 1, "l'annonceur reçoit un accusé de réception");
 });
 
 test("la soumission refuse les comptes inactifs et les ciblages sensibles avant toute écriture", async () => {
