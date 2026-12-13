@@ -866,6 +866,80 @@ export const marketingView = (ctx) => page(ctx, {
     panel("À la une actuellement", null, table([{ label: "Annonce", render: (r) => h("div", { class: "item" }, h("b", null, r.title), h("small", null, r.neighborhood)) }, { label: "Jusqu'au", render: (r) => dateOnly(r.until) }, { label: "", render: (r) => tracer(ctx, "listing", r.id) }], d.featured, { emptyText: "Aucune annonce à la une." }))],
 });
 
+
+export const campaignsView = (ctx) => {
+  let filter = "";
+  const decision = async (row, phase, reload) => {
+    const appeal = phase === "APPEAL";
+    const options = appeal
+      ? [{ value: "ACCEPTED", label: "Accepter le recours" }, { value: "REJECTED", label: "Rejeter le recours" }, { value: "CHANGES_REQUESTED", label: "Demander des corrections" }]
+      : [{ value: "APPROVED", label: "Approuver" }, { value: "REJECTED", label: "Refuser" }, { value: "CHANGES_REQUESTED", label: "Demander des corrections" }];
+    const value = await formDialog(appeal ? "Décision sur le recours" : "Décision de modération", [
+      { name: "action", label: "Décision", type: "select", options: options },
+      { name: "reason", label: "Motif ou observations", type: "textarea", max: 2000, hint: appeal ? "Un motif d'au moins cinq caractères est obligatoire." : "Obligatoire pour un refus ou une demande de corrections." },
+    ], { submit: "Enregistrer la décision" });
+    if (!value) return;
+    if ((appeal || value.action !== "APPROVED") && value.reason.trim().length < 5) { fail(new Error("Un motif détaillé d'au moins cinq caractères est obligatoire.")); return; }
+    const endpoint = appeal ? "/staff/sponsored-campaign-cases/" + encodeURIComponent(row.case_id) + "/appeal/decision" : "/staff/sponsored-campaign-cases/" + encodeURIComponent(row.case_id) + "/decision";
+    await act(() => api(endpoint, { method: "POST", body: value }), "Décision enregistrée.", reload);
+  };
+  const take = (row, phase, reload) => act(
+    () => api("/staff/sponsored-campaign-cases/" + encodeURIComponent(row.case_id) + "/review", { method: "POST", body: { phase: phase } }),
+    phase === "APPEAL" ? "Recours pris en charge." : "Dossier pris en charge.", reload);
+  return page(ctx, {
+    eyebrow: "MODÉRATION", title: "Campagnes publicitaires",
+    desc: "Examinez les campagnes avant toute proposition tarifaire. Les recours sont confiés à un modérateur différent et escaladés après le délai cible de 48 heures.",
+    load: () => api("/staff/sponsored-campaigns" + (filter ? "?status=" + encodeURIComponent(filter) : "")),
+    actions: (_, reload) => {
+      const selectFilter = h("select", { class: "input", "aria-label": "Filtrer les dossiers" },
+        ...[["", "Tous les dossiers"], ["SUBMITTED", "À examiner"], ["IN_REVIEW", "En cours de revue"], ["APPEALED", "Recours en attente"], ["ESCALATED", "Recours escaladés"]]
+          .map(([value, label]) => h("option", { value: value, selected: value === filter }, label)));
+      selectFilter.addEventListener("change", () => { filter = selectFilter.value; reload(); });
+      return selectFilter;
+    },
+    build: (rows, reload) => {
+      if (!rows.length) return panel("File de modération vide", "Aucun dossier ne correspond à ce filtre.");
+      return h("div", { class: "stack" }, rows.map((row) => {
+        const details = row.submission_details || {};
+        const appeal = ["APPEALED", "ESCALATED"].includes(row.status);
+        const assigned = appeal ? row.appeal_reviewer_id : row.reviewer_id;
+        const mine = assigned != null && String(assigned) === String(ctx.userId);
+        const sameReviewer = row.reviewer_id != null && String(row.reviewer_id) === String(ctx.userId);
+        const destination = details.destination ? details.destination.type + " · " + details.destination.value : (row.link_url || "Non renseignée");
+        const controls = [];
+        if (row.status === "SUBMITTED") controls.push(h("button", { class: "btn primary", type: "button", onClick: () => take(row, "INITIAL", reload) }, "Prendre en revue"));
+        else if (row.status === "IN_REVIEW" && mine) controls.push(h("button", { class: "btn primary", type: "button", onClick: () => decision(row, "INITIAL", reload) }, "Rendre une décision"));
+        else if (row.status === "IN_REVIEW") controls.push(h("span", { class: "muted small" }, "Dossier déjà pris en charge par un autre modérateur."));
+        if (appeal) {
+          if (sameReviewer) controls.push(h("span", { class: "muted small" }, "Le recours doit être examiné par un autre modérateur."));
+          else if (!row.appeal_reviewer_id) controls.push(h("button", { class: "btn primary", type: "button", onClick: () => take(row, "APPEAL", reload) }, "Prendre le recours"));
+          else if (mine) controls.push(h("button", { class: "btn primary", type: "button", onClick: () => decision(row, "APPEAL", reload) }, "Décider du recours"));
+          else controls.push(h("span", { class: "muted small" }, "Recours déjà pris en charge par un autre modérateur."));
+        }
+        return h("article", { class: "card panel stack cmp-admin-card" },
+          h("div", { class: "row-between" },
+            h("div", null, h("div", { class: "eyebrow" }, "ANNONCEUR · " + (row.advertiser_name || "Compte utilisateur")),
+              h("h2", null, row.name || "Campagne sans nom"),
+              h("p", { class: "muted small" }, "Dossier " + row.case_id + " · Version " + row.revision + " · Déposé le " + dateTime(row.submitted_at))),
+            statusPill(row.status)),
+          h("div", { class: "grid cols2" },
+            h("div", { class: "stack" },
+              h("p", null, row.content || "Aucun texte fourni."),
+              h("p", { class: "small muted" }, "Objectif : " + (details.objective || "—")),
+              h("p", { class: "small muted" }, "Format : " + (details.format || "—")),
+              h("p", { class: "small muted" }, "Destination : " + destination),
+              h("p", { class: "small muted" }, "Emplacement : " + (row.sponsored_placement || "—")),
+              h("p", { class: "small muted" }, "Annonce liée : " + (row.listing_id || "Aucune"))),
+            row.image_url ? h("img", { src: row.image_url, alt: "Visuel de la campagne", loading: "lazy", style: "width:100%;max-height:210px;object-fit:contain;border-radius:10px;background:var(--surface-2)" }) : h("p", { class: "muted small" }, "Aucun visuel distinct.")),
+          row.appeal_reason ? panel("Motif du recours", row.appeal_reason) : null,
+          row.appeal_due_at ? h("p", { class: "small muted" }, "Échéance cible du recours : " + dateTime(row.appeal_due_at)) : null,
+          row.decision_reason ? h("p", { class: "small" }, "Décision initiale : " + row.decision_reason) : null,
+          h("div", { class: "row" }, ...controls));
+      }));
+    },
+  });
+};
+
 export const newslettersView = (ctx) => page(ctx, {
   eyebrow: "CROISSANCE", title: "Newsletters", desc: "« Envoyée » n'apparaît qu'après un envoi réel, aux abonnés consentants uniquement.", load: () => api("/staff/owner/newsletters"),
   actions: (_, reload) => [h("button", { class: "btn", type: "button", onClick: async () => { const v = await formDialog("Notification collective", [{ name: "title", label: "Titre", required: true, max: 120 }, { name: "body", label: "Message", type: "textarea", required: true, max: 500 }, { name: "target", label: "Cible", type: "select", options: [{ value: "ALL", label: "Tous les comptes actifs" }, { value: "AGENCIES", label: "Agences" }, { value: "STAFF", label: "Équipe" }] }]); if (v) act(async () => { const o = await api("/staff/owner/broadcast", { method: "POST", body: v }); toast(`${o.sent} destinataire(s).`); }, "Notification envoyée.", reload); } }, ico("bell"), "Notification collective"),

@@ -1,0 +1,204 @@
+import { api, fail, formatDate, h, mount, toast } from "/js/dom.js";
+import { app } from "/js/core/state.js";
+import { needLogin } from "/js/core/router.js";
+
+const STATUS = {
+  SUBMITTED: ["Reçue", "pending"], IN_REVIEW: ["En modération", "pending"],
+  CHANGES_REQUESTED: ["Corrections demandées", "warning"], REJECTED: ["Refusée", "danger"],
+  APPROVED: ["Approuvée", "success"], APPEALED: ["Recours en attente", "pending"],
+  ESCALATED: ["Recours escaladé", "warning"], APPEAL_ACCEPTED: ["Recours accepté", "success"],
+  APPEAL_REJECTED: ["Recours rejeté", "danger"], APPEAL_CHANGES_REQUESTED: ["Corrections après recours", "warning"],
+};
+const FORMATS = [["IMAGE", "Image publicitaire"], ["BANNER", "Bannière"], ["VIDEO", "Vidéo"], ["CAROUSEL", "Carrousel"], ["SPONSORED_POST", "Publication sponsorisée"]];
+const DESTINATIONS = [["INTERNAL", "Page IKA SÔ"], ["EXTERNAL", "Lien HTTPS externe"], ["PHONE", "Téléphone"], ["WHATSAPP", "WhatsApp"]];
+const PLACEMENTS = [["HOMEPAGE", "Accueil"], ["CITY", "Ville"], ["NEIGHBORHOOD", "Quartier"], ["CATEGORY", "Catégorie"], ["RECOMMENDATIONS", "Recommandations"]];
+const dateValue = (value) => {
+  if (!value) return "";
+  const date = new Date(value);
+  return Number.isNaN(date.getTime()) ? "" : date.toISOString().slice(0, 10);
+};
+const dateLabel = (value) => value ? formatDate(value) : "Non définie";
+const field = (label, control, hint) => h("label", { class: "cmp-field" }, h("span", null, label), control, hint ? h("small", { class: "cmp-hint" }, hint) : null);
+const select = (name, choices, value, placeholder, required = true) => h("select", { class: "input", name: name, required: required },
+  ...(placeholder ? [h("option", { value: "", selected: !value }, placeholder)] : []),
+  ...choices.map(([v, label]) => h("option", { value: v, selected: v === value }, label)));
+
+function campaignForm({ listings, initial = {}, mode = "create", onSave, onCancel }) {
+  const resubmitting = mode === "resubmit";
+  const destination = initial.destination || { type: "INTERNAL", value: "#/annonces" };
+  const form = h("form", { class: "cmp-form" });
+  const name = h("input", { class: "input", name: "name", maxlength: "80", value: initial.name || "", required: !resubmitting, placeholder: "Ex. : Mise en avant d'une villa" });
+  const objective = h("input", { class: "input", name: "objective", maxlength: "120", value: initial.objective || "", required: true, placeholder: "Ex. : obtenir des demandes de visite" });
+  const format = select("format", FORMATS, initial.format || "IMAGE");
+  const content = h("textarea", { class: "input", name: "content", rows: "4", maxlength: "500", required: !resubmitting, placeholder: "Texte visible dans la publicité (500 caractères maximum)." });
+  const listing = h("select", { class: "input", name: "listingId" },
+    h("option", { value: "" }, "Aucune — utiliser un visuel hébergé"),
+    ...listings.map((item) => h("option", { value: item.id }, (item.title || "Annonce sans titre") + " · " + (item.neighborhood || item.city || item.id))));
+  const imageUrl = h("input", { class: "input", name: "imageUrl", maxlength: "300", placeholder: "/media/nom-du-fichier.webp" });
+  const destinationType = select("destinationType", DESTINATIONS, destination.type || "INTERNAL");
+  const destinationValue = h("input", { class: "input", name: "destinationValue", maxlength: "300", value: destination.value || "#/annonces", required: true, placeholder: "https://… ou #/annonces" });
+  const placement = select("placement", PLACEMENTS, resubmitting ? "" : "HOMEPAGE", resubmitting ? "Conserver l'emplacement actuel" : null, !resubmitting);
+  const city = h("input", { class: "input", name: "city", maxlength: "120", placeholder: "Ville" });
+  const neighborhood = h("input", { class: "input", name: "neighborhood", maxlength: "120", placeholder: "Quartier" });
+  const category = h("input", { class: "input", name: "category", maxlength: "80", placeholder: "Catégorie immobilière" });
+  const startsAt = h("input", { class: "input", name: "startsAt", type: "date", value: dateValue(initial.startsAt) });
+  const endsAt = h("input", { class: "input", name: "endsAt", type: "date", value: dateValue(initial.endsAt) });
+  const ctaLabel = h("input", { class: "input", name: "ctaLabel", maxlength: "30", placeholder: "Ex. : En savoir plus" });
+
+  form.append(
+    h("div", { class: "cmp-form-grid" },
+      field("Nom de la campagne", name),
+      field("Objectif", objective),
+      field("Format publicitaire", format),
+      field("Texte publicitaire", content, resubmitting ? "Laissez vide pour conserver le texte de la version précédente." : null),
+      field("Annonce immobilière à mettre en avant", listing, "Seules vos annonces publiées seront acceptées."),
+      field("Visuel hébergé sur IKA SÔ", imageUrl, "Facultatif si vous liez une annonce. Chemin média accepté : /media/… ou /api/media/…"),
+      field("Type de destination", destinationType),
+      field("Destination", destinationValue, "Un lien externe doit obligatoirement commencer par https://."),
+      field("Emplacement souhaité", placement),
+      field("Ville", city),
+      field("Quartier", neighborhood),
+      field("Catégorie", category),
+      field("Début souhaité", startsAt),
+      field("Fin souhaitée", endsAt),
+      field("Libellé du bouton", ctaLabel)),
+    h("div", { class: "cmp-form-notes" },
+      h("p", null, "La campagne sera d'abord examinée. Le tarif sera communiqué après approbation ; aucun budget ni paiement n'est demandé ici."),
+      h("p", null, "Les formats vidéo/carrousel, les destinations téléphone/WhatsApp et les ciblages d'audience ne sont pas encore activables commercialement tant que leurs moteurs de diffusion ne sont pas intégrés."),
+      h("p", null, "Ne saisissez aucune donnée personnelle sensible dans les informations de ciblage.")),
+    h("div", { class: "cmp-form-actions" },
+      h("button", { class: "btn btn-primary", type: "submit" }, resubmitting ? "Envoyer la nouvelle version" : "Soumettre à la modération"),
+      onCancel ? h("button", { class: "btn", type: "button", onClick: onCancel }, "Annuler") : null));
+
+  form.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    const value = (key) => String(form.elements.namedItem(key)?.value ?? "").trim();
+    const body = {};
+    if (!resubmitting) {
+      body.name = value("name"); body.objective = value("objective"); body.format = value("format"); body.content = value("content");
+      body.listingId = value("listingId") || null; body.imageUrl = value("imageUrl") || null;
+      body.placement = value("placement"); body.city = value("city") || null; body.neighborhood = value("neighborhood") || null; body.category = value("category") || null;
+      body.startsAt = value("startsAt") ? new Date(value("startsAt") + "T00:00:00.000Z").toISOString() : null;
+      body.endsAt = value("endsAt") ? new Date(value("endsAt") + "T00:00:00.000Z").toISOString() : null;
+      body.ctaLabel = value("ctaLabel") || null;
+    } else {
+      ["name", "objective", "format", "content", "listingId", "imageUrl", "placement", "city", "neighborhood", "category", "ctaLabel"].forEach((key) => {
+        const v = value(key); if (v) body[key] = v;
+      });
+      if (value("startsAt")) body.startsAt = new Date(value("startsAt") + "T00:00:00.000Z").toISOString();
+      if (value("endsAt")) body.endsAt = new Date(value("endsAt") + "T00:00:00.000Z").toISOString();
+    }
+    body.destination = { type: value("destinationType"), value: value("destinationValue") };
+    if (!resubmitting && !body.listingId && !body.imageUrl) {
+      fail(new Error("Liez une annonce publiée ou indiquez un visuel hébergé sur IKA SÔ."));
+      return;
+    }
+    try { await onSave(body); } catch (error) { fail(error); }
+  });
+  return form;
+}
+
+function historyPanel(rows) {
+  if (!rows.length) return h("p", { class: "cmp-muted" }, "Aucun événement enregistré.");
+  return h("ol", { class: "cmp-timeline" }, rows.map((item) => {
+    const details = item.details || {};
+    const meta = [details.objective ? "Objectif : " + details.objective : "", details.format ? "Format : " + details.format : "", details.destination?.type ? "Destination : " + details.destination.type : ""].filter(Boolean).join(" · ");
+    return h("li", null, h("strong", null, String(item.event_type || "Événement").replaceAll("_", " ")),
+      h("small", null, dateLabel(item.created_at)), item.reason ? h("p", null, item.reason) : null, meta ? h("p", { class: "cmp-muted" }, meta) : null);
+  }));
+}
+
+export async function campaignsPage() {
+  if (needLogin()) return;
+  if (!document.querySelector('link[href="/css/campaigns.css"]')) {
+    const link = document.createElement("link"); link.rel = "stylesheet"; link.href = "/css/campaigns.css"; document.head.append(link);
+  }
+  let rows;
+  try { rows = await api("/me/sponsored-campaigns"); }
+  catch (error) {
+    mount(app, h("section", { class: "container cmp-page" },
+      h("div", { class: "cmp-header" }, h("p", { class: "cmp-eyebrow" }, "ESPACE ANNONCEUR"), h("h1", null, "Mes campagnes publicitaires")),
+      h("div", { class: "card pad stack" }, h("h2", null, "Accès à la publicité"),
+        h("p", null, error?.message || "Votre compte ne peut pas encore accéder à ce service."),
+        h("p", null, "Un compte actif et un numéro de téléphone vérifié sont nécessaires pour soumettre une campagne."),
+        h("a", { class: "btn btn-primary", href: "#/profil?tab=parametres" }, "Vérifier mon compte"))));
+    return;
+  }
+  const listings = await api("/me/listings").catch(() => []);
+  const publishedListings = listings.filter((item) => item.status === "PUBLISHED");
+  const host = h("section", { class: "container cmp-page" });
+  mount(app, host);
+
+  async function refresh() {
+    try { rows = await api("/me/sponsored-campaigns"); draw(); } catch (error) { fail(error); }
+  }
+  function campaignCard(row) {
+    const state = STATUS[row.status] || [row.status || "État inconnu", "neutral"];
+    const history = h("div", { class: "cmp-history", hidden: true });
+    const revisionHost = h("div", { class: "cmp-revision-host" });
+    const card = h("article", { class: "card cmp-card" },
+      h("div", { class: "cmp-card-top" },
+        h("div", null, h("h3", null, row.name || "Campagne sans nom"),
+          h("p", { class: "cmp-muted" }, "Créée le " + dateLabel(row.created_at) + " · Version " + (row.revision || 1))),
+        h("span", { class: "cmp-status " + state[1] }, state[0])),
+      h("div", { class: "cmp-card-meta" }, h("span", null, "Début : " + dateLabel(row.starts_at)), h("span", null, "Fin : " + dateLabel(row.ends_at))),
+      row.decision_reason ? h("p", { class: "cmp-reason" }, h("strong", null, "Décision : "), row.decision_reason) : null,
+      row.appeal_decision_reason ? h("p", { class: "cmp-reason" }, h("strong", null, "Recours : "), row.appeal_decision_reason) : null,
+      h("div", { class: "cmp-actions" },
+        h("button", { class: "btn", type: "button", onClick: async () => {
+          if (!history.hidden) { history.hidden = true; return; }
+          try { history.replaceChildren(historyPanel(await api("/me/sponsored-campaigns/" + encodeURIComponent(row.campaign_id) + "/history"))); history.hidden = false; }
+          catch (error) { fail(error); }
+        } }, "Voir l'historique"),
+        row.status === "REJECTED" ? h("button", { class: "btn", type: "button", onClick: async () => {
+          const reason = window.prompt("Expliquez votre recours (5 caractères minimum) :");
+          if (reason == null) return;
+          if (reason.trim().length < 5) { fail(new Error("Le motif du recours doit contenir au moins cinq caractères.")); return; }
+          try {
+            await api("/me/sponsored-campaign-cases/" + encodeURIComponent(row.case_id) + "/appeal", { method: "POST", body: { reason: reason.trim() } });
+            toast("Votre recours a été transmis. Le délai cible de traitement est de 48 heures."); await refresh();
+          } catch (error) { fail(error); }
+        } }, "Contester la décision") : null,
+        ["CHANGES_REQUESTED", "APPEAL_CHANGES_REQUESTED", "APPROVED", "APPEAL_ACCEPTED"].includes(row.status) ? h("button", { class: "btn btn-primary", type: "button", onClick: async () => {
+          try {
+            const events = await api("/me/sponsored-campaigns/" + encodeURIComponent(row.campaign_id) + "/history");
+            const latest = [...events].reverse().find((item) => ["SUBMITTED", "RESUBMITTED"].includes(item.event_type));
+            const details = latest?.details || {};
+            const form = campaignForm({
+              listings: publishedListings, mode: "resubmit",
+              initial: { name: row.name, objective: details.objective, format: details.format, destination: details.destination, startsAt: row.starts_at, endsAt: row.ends_at },
+              onCancel: () => revisionHost.replaceChildren(),
+              onSave: async (body) => {
+                await api("/me/sponsored-campaigns/" + encodeURIComponent(row.campaign_id) + "/resubmit", { method: "POST", body: body });
+                toast("Nouvelle version transmise à la modération."); await refresh();
+              },
+            });
+            revisionHost.replaceChildren(h("div", { class: "cmp-revision-form" }, h("h4", null, "Nouvelle version"), form));
+          } catch (error) { fail(error); }
+        } }, "Modifier et resoumettre") : null),
+      history, revisionHost);
+    return card;
+  }
+  function draw() {
+    const create = campaignForm({
+      listings: publishedListings, mode: "create",
+      onSave: async (body) => {
+        await api("/me/sponsored-campaigns", { method: "POST", body: body });
+        toast("Campagne soumise à la modération. Aucun paiement n'a été déclenché."); await refresh();
+      },
+    });
+    const cards = rows.length ? rows.map(campaignCard) : [h("div", { class: "cmp-empty" },
+      h("strong", null, "Aucune campagne pour le moment"),
+      h("p", null, "Préparez votre première campagne : elle sera examinée avant toute proposition tarifaire."))];
+    host.replaceChildren(
+      h("header", { class: "cmp-header" }, h("p", { class: "cmp-eyebrow" }, "ESPACE ANNONCEUR"),
+        h("h1", null, "Mes campagnes publicitaires"),
+        h("p", null, "Soumettez une campagne, suivez sa modération, corrigez-la ou exercez un recours. La soumission ne déclenche aucun paiement.")),
+      h("section", { class: "card cmp-create" },
+        h("div", { class: "cmp-section-title" }, h("h2", null, "Créer une campagne"), h("span", { class: "cmp-tag" }, "Soumise à modération")), create),
+      h("section", { class: "cmp-list-section" },
+        h("div", { class: "cmp-section-title" }, h("h2", null, "Mes campagnes"), h("span", { class: "cmp-count" }, String(rows.length))),
+        h("div", { class: "cmp-list" }, cards)));
+  }
+  draw();
+}

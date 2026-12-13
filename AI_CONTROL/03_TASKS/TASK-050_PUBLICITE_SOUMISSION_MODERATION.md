@@ -126,3 +126,10 @@ Le propriétaire a autorisé la poursuite après la proposition d'intégrer les 
 - Première CI verte avant les derniers renforcements : run #49129309941, SHA `583fe80b7fd42f67ea25595a91b912ff1f2876e7`, 1177 tests réussis, 0 échec ; jobs test, Docker et Service Worker réussis.
 - Les changements ultérieurs (révision, escalade réelle, téléphone vérifié, garde de ciblage) sont couverts par le run #49130156263 sur SHA `42aff29e1b3570639075bf5e358a385310e70dbd` : 1177/1177, 0 échec ; jobs test, Docker et Service Worker réussis.
 - La tête PR #267 est `0d3a4cb09b32ef3780d05bfd79ba631051136b79` ; les commits postérieurs au SHA testé sont des mises à jour de suivi uniquement. Les exécutions CI déclenchées sur la tête de PR sont en cours de vérification.
+
+
+## Sous-lot interfaces annonceur et Super Admin — 13/12/2026
+
+Le propriétaire a explicitement autorisé au niveau A la construction des interfaces annonceur et Super Admin, sans nouvelle migration SQL (« Oui vous etes autorsé »). La branche dédiée est `task/task-050-publicite-ui-2026-12-13`, créée depuis la tête de la branche de test `de849125f45c70f1ef12c3566a8726740ace30aa` après vérification de la PR #267 déjà fusionnée. La PR #266 de promotion vers `main` reste ouverte et non modifiée.
+
+Le périmètre du sous-lot est limité aux interfaces, à la navigation, au raccordement des API existantes, aux tests et à la documentation. Aucun nouveau endpoint ni migration SQL, tarif, commande, paiement, activation commerciale ou déploiement n'est autorisé.

@@ -2,13 +2,14 @@
 
 - Date : 13/12/2026.
 - Branche de référence : `Nouvelle/Conception_de_sponsoring`.
-- Branche de travail : `task/task-050-publicite-workflow-api-2026-12-13`.
+- Branche de travail active : `task/task-050-publicite-ui-2026-12-13`.
 - PR #265 : sous-lot SQL fusionné dans la branche de test au commit `00a98a1906c0c437d51196ab15e0d29150c07b92`.
-- PR applicative : #267 ouverte en brouillon vers `Nouvelle/Conception_de_sponsoring` ; non fusionnée.
+- PR applicative/API #267 : fusionnée dans `Nouvelle/Conception_de_sponsoring` au commit `de849125f45c70f1ef12c3566a8726740ace30aa`.
 - PR #266 : PR de promotion de la branche de test vers `main`, ouverte ; ne pas fusionner sans validation explicite du propriétaire.
-- Statut : sous-lot SQL terminé ; sous-lot service/API implémenté, CI finale en cours.
+- Statut : socle SQL et API intégrés sur la branche de test ; sous-lot interfaces annonceur/Super Admin en cours sur une branche dédiée.
 - Autorisation C : migration additive 135 et tests PostgreSQL isolés.
-- Autorisation A : services/routes, révisions, recours, garde-fous de commande/paiement, scheduler, tests et PR brouillon ; accord du propriétaire « ok c'est fait continuons », consigné dans `AI_CONTROL/09_DECISIONS/APPROVALS.md`.
+- Autorisation A : services/routes, révisions, recours, garde-fous de commande/paiement, scheduler, tests et PR #267 ; accord « ok c'est fait continuons », consigné dans `AI_CONTROL/09_DECISIONS/APPROVALS.md`.
+- Autorisation A du 13/12/2026 : interfaces annonceur et Super Admin, navigation, tests et documentation, sans nouvelle migration SQL ; formulation du propriétaire : « Oui vous etes autorsé ».
 
 ## Socle SQL livré
 - Migration 135 additive pour les dossiers de modération versionnés des campagnes SPONSORED.
@@ -42,4 +43,13 @@
 - Aucun déploiement, aucune opération de production, aucun paiement réel, aucune activation commerciale, aucune fusion vers `main`.
 
 ## Prochaine action
-Vérifier la CI sur la tête de PR #267, corriger tout échec, puis laisser le propriétaire examiner la PR. La fusion vers la branche de test reste soumise à validation ; la fusion vers `main` reste réservée au propriétaire.
+Terminer les interfaces annonceur et modération, exécuter les contrôles CI, puis ouvrir une PR brouillon vers `Nouvelle/Conception_de_sponsoring`. Ne pas fusionner cette PR ni toucher à `main`.
+
+
+## Sous-lot interfaces annonceur et Super Admin — en cours
+
+- Branche dédiée créée depuis la tête vérifiée de la branche de test : `task/task-050-publicite-ui-2026-12-13` (base `de849125f45c70f1ef12c3566a8726740ace30aa`).
+- Interface annonceur : soumission, liste, historique, corrections/révisions et recours, avec les API existantes.
+- Interface Super Admin/modération : file de revue dans le Owner Control Center, protégée par le module `moderation` et les routes `/staff/sponsored-campaigns`.
+- Aucun endpoint supplémentaire ni migration SQL prévu dans ce sous-lot ; aucune tarification, commande, activation, paiement ou diffusion commerciale ajoutée.
+- PR #266 reste ouverte vers `main` et hors intervention ; aucune fusion ni déploiement autorisé.
