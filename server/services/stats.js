@@ -1428,6 +1428,13 @@ export function createStats({ db, accounts, analytics = null, clock = () => new 
           [campaignId],
         );
         if (!campaign) throw notFound("Campagne introuvable.");
+        const [managedWorkflow] = await tx.query(
+          "select 1 from ika_campaign_moderation_cases where campaign_id = $1 limit 1",
+          [campaignId],
+        );
+        if (managedWorkflow) {
+          throw badRequest("Cette campagne suit le workflow de modération ; toute modification doit passer par une nouvelle révision soumise par l'annonceur.");
+        }
         if (campaign.status === "ENDED") throw badRequest("Une campagne terminée ne peut plus être modifiée.");
         const name = input.name === undefined ? campaign.name : String(input.name || "").trim().slice(0, 80);
         if (!name) throw badRequest("Nom de campagne obligatoire.");
@@ -1480,6 +1487,36 @@ export function createStats({ db, accounts, analytics = null, clock = () => new 
           if (!listing || listing.status !== "PUBLISHED" || listing.visibility === "HIDDEN" ||
               (listing.expires_at && new Date(listing.expires_at) <= new Date())) {
             throw badRequest("L'annonce liée doit être publiée, visible et non expirée avant la reprise de la campagne.");
+          }
+        }
+
+        if (status === "ACTIVE" && c.kind === "SPONSORED") {
+          const [workflow] = await tx.query(
+            `select m.status, o.status as order_status, latest.details
+               from ika_campaign_moderation_cases m
+               join ika_campaigns campaign on campaign.id = m.campaign_id
+               left join ika_commercial_orders o on o.id = campaign.sponsorship_order_id
+               left join lateral (
+                 select e.details from ika_campaign_moderation_events e
+                  where e.case_id = m.id and e.event_type in ('SUBMITTED', 'RESUBMITTED')
+                  order by e.created_at desc, e.id desc limit 1
+               ) latest on true
+              where m.campaign_id = $1 order by m.revision desc limit 1`,
+            [campaignId],
+          );
+          if (workflow) {
+            if (!["APPROVED", "APPEAL_ACCEPTED"].includes(workflow.status)) {
+              throw badRequest("Une campagne soumise au workflow doit être approuvée avant activation.");
+            }
+            if (!c.sponsorship_order_id || !["PAID", "ACTIVATED"].includes(workflow.order_status)) {
+              throw badRequest("Le paiement doit être confirmé côté serveur avant activation de la campagne.");
+            }
+            const format = workflow.details?.format;
+            const destinationType = workflow.details?.destination?.type;
+            const audience = workflow.details?.audience && typeof workflow.details.audience === "object" ? workflow.details.audience : {};
+            if (["VIDEO", "CAROUSEL"].includes(format) || ["PHONE", "WHATSAPP"].includes(destinationType) || Object.keys(audience).length > 0) {
+              throw badRequest("Ce format ou cette destination attend l'intégration du moteur de diffusion correspondant.");
+            }
           }
         }
         if (status === "ACTIVE") assertDiffusable(c.kind, { listingId: c.listing_id, imageUrl: c.image_url, linkUrl: c.link_url });

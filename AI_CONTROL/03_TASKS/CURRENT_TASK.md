@@ -2,34 +2,44 @@
 
 - Date : 13/12/2026.
 - Branche de référence : `Nouvelle/Conception_de_sponsoring`.
-- Branche de travail : `task/task-050-publicite-soumission-moderation-2026-12-13`.
-- PR : [#265](https://github.com/bkontao-crypto/Ika-so/pull/265), brouillon, cible exclusivement `Nouvelle/Conception_de_sponsoring`.
-- Statut : SOUS-LOT SQL TERMINÉ ET VALIDÉ ; intégration service/API en attente de décision du propriétaire.
-- Autorisation C : accord explicite reçu le 13/12/2026 pour migration additive 135 et tests PostgreSQL isolés ; consigné dans `AI_CONTROL/09_DECISIONS/APPROVALS.md`.
+- Branche de travail : `task/task-050-publicite-workflow-api-2026-12-13`.
+- PR #265 : sous-lot SQL fusionné dans la branche de test au commit `00a98a1906c0c437d51196ab15e0d29150c07b92`.
+- PR applicative : #267 ouverte en brouillon vers `Nouvelle/Conception_de_sponsoring` ; non fusionnée.
+- PR #266 : PR de promotion de la branche de test vers `main`, ouverte ; ne pas fusionner sans validation explicite du propriétaire.
+- Statut : sous-lot SQL terminé ; sous-lot service/API implémenté, CI finale en cours.
+- Autorisation C : migration additive 135 et tests PostgreSQL isolés.
+- Autorisation A : services/routes, révisions, recours, garde-fous de commande/paiement, scheduler, tests et PR brouillon ; accord du propriétaire « ok c'est fait continuons », consigné dans `AI_CONTROL/09_DECISIONS/APPROVALS.md`.
 
-## Sous-lot SQL livré
+## Socle SQL livré
+- Migration 135 additive pour les dossiers de modération versionnés des campagnes SPONSORED.
+- Délai cible du recours calculé par PostgreSQL à 48 heures ; séparation du modérateur initial et du modérateur de recours.
+- Journal d'événements append-only ; rollback transactionnel protégé.
+- Aucun changement de données existantes ; aucune migration sur Neon ou production.
 
-- `migrations/135_campaign_moderation_workflow.sql` : dossiers versionnés pour campagnes SPONSORED, états de revue/décision/recours, délai de recours calculé à 48 heures, séparation du modérateur initial et du modérateur de recours, un seul dossier actif par campagne.
-- `ika_campaign_moderation_events` : journal append-only (UPDATE/DELETE/TRUNCATE refusés).
-- `scripts/rollback/135_campaign_moderation_workflow_down.sql` : rollback transactionnel qui refuse si un dossier ou événement existe.
-- `test/campaign-moderation-pg.test.js` : base jetable issue de `DATABASE_URL_TEST`, migration, idempotence, rollback vide, contraintes, recours, append-only et rollback protégé.
-- `scripts/rollback/LISEZ-MOI.md` : règle de refus du rollback 135 documentée.
+## Intégration service/API réalisée
+- `server/services/campaign-moderation.js` : soumission, liste et historique annonceur, nouvelle révision, recours, file de modération, prise en revue, décisions motivées, séparation des modérateurs et escalade des recours échus.
+- `server/services/index.js` : enregistrement du service.
+- `server/routes/index.js` : routes annonceur et personnel protégées par authentification, permissions et limitation de fréquence.
+- `server/services/economy-activators.js` : une campagne gérée par le nouveau workflow ne peut être commandée/payée qu'après approbation.
+- `server/services/stats.js` : activation seulement après approbation et paiement confirmé ; les campagnes gérées par le workflow ne peuvent plus être modifiées par l'ancien parcours d'administration.
+- `server/index.js` : tâche périodique d'escalade des recours échus après le délai cible de 48 heures.
 
-## Validation
+## Contrats API ajoutés
+- Annonceur : `GET/POST /me/sponsored-campaigns`, `GET /me/sponsored-campaigns/:id/history`, `POST /me/sponsored-campaigns/:id/resubmit`, `POST /me/sponsored-campaign-cases/:caseId/appeal`.
+- Personnel : `GET /staff/sponsored-campaigns`, `POST /staff/sponsored-campaign-cases/:caseId/review`, `POST /staff/sponsored-campaign-cases/:caseId/decision`, `POST /staff/sponsored-campaign-cases/:caseId/appeal/decision`.
 
-- Workflow GitHub Actions #5249.
-- Commit de code testé : `40c911b6de234b83d201c664ecd25d52e2585703`.
-- `npm test` : **1171 réussis / 0 échec / 0 ignoré**.
-- Test TASK-050 : réussi (test n°115).
-- Jobs `service-worker`, `test` PostgreSQL et `docker` : réussis.
-- Les commits suivants sur la tête PR ne changent que les documents de suivi.
+## Garde-fous et limites restantes
+- Tous les types de comptes peuvent soumettre ; le compte doit être actif et le numéro de téléphone vérifié. Aucune approbation préalable de la demande « Devenir annonceur » n'est exigée.
+- Les prix et budgets envoyés par le client sont refusés ; aucun tarif ou produit commercial n'a été créé/activé.
+- Les formats vidéo/carrousel, destinations téléphone/WhatsApp et ciblages d'audience sont enregistrables pour modération, mais bloqués avant commande tant que le moteur de diffusion correspondant n'est pas intégré.
+- Les emplacements utilisent les champs existants (placement, ville, quartier, catégorie) ; le ciblage pays/commune et le budget restent à intégrer.
+- L'interface annonceur, la file visuelle Super Admin, les statistiques/clics détaillés et la recette visuelle desktop/mobile ne sont pas inclus dans ce sous-lot API.
 
-## Limites
+## Tests et preuves
+- Première CI verte sur SHA `583fe80b7fd42f67ea25595a91b912ff1f2876e7` : 1177/1177 tests, 0 échec ; jobs `test`, `docker`, `service-worker` réussis.
+- Des changements de révision, d'escalade, de vérification du téléphone et de garde de ciblage ont suivi ; la CI sur la tête actuelle doit être vérifiée avant de déclarer le sous-lot validé.
+- Dernière tête de code avant ces mises à jour de suivi : `42aff29e1b3570639075bf5e358a385310e70dbd` (des commits supplémentaires de code ont suivi).
+- Aucun déploiement, aucune opération de production, aucun paiement réel, aucune activation commerciale, aucune fusion vers `main`.
 
-Aucune migration exécutée sur Neon ou en production ; aucune donnée existante modifiée ; aucun produit activé ; aucune commande ni paiement modifié. Aucun service, route ou écran n'a été modifié dans ce sous-lot. Aucune fusion, aucun déploiement, aucun paiement réel, aucune activation commerciale. Aucun travail sur `main`.
-
-## Prochaine étape proposée — hors du sous-lot autorisé
-
-Intégrer le cycle de revue dans les services et routes : soumission explicite, consultation du dossier et de l'historique, actions de modération protégées par permissions, décisions motivées, correction/nouvelle soumission, recours confié à un autre modérateur et journalisation. Le paiement devra rester inaccessible avant approbation.
-
-État : en attente d'une instruction du propriétaire pour ouvrir ce sous-lot applicatif.
+## Prochaine action
+Vérifier la CI sur la tête de PR #267, corriger tout échec, puis laisser le propriétaire examiner la PR. La fusion vers la branche de test reste soumise à validation ; la fusion vers `main` reste réservée au propriétaire.
