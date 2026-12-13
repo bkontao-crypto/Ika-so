@@ -12,3 +12,16 @@ Cette section actualise et remplace les mentions antérieures indiquant que la P
 - La recette visuelle réelle desktop/mobile et clair/sombre n'est pas réalisée. Aucun environnement/URL de préproduction n'est consigné ; la validation CI ne vaut pas validation visuelle.
 - Les limites fonctionnelles restent celles listées ci-dessus : pas de téléversement direct, pas de formulaire d'audience, pas de moteur complet vidéo/carrousel/téléphone/WhatsApp, pas de tarification/paiement/activation/diffusion commerciale. Q41 reste indécidée.
 - Aucun déploiement, aucune opération Neon/Render/production et aucune fusion vers `main` n'ont été effectués dans cette étape.
+
+
+## Correctif UX — téléversement direct et formulaire simplifié — 13/12/2026
+
+- Autorisation niveau A consignée dans AI_CONTROL/09_DECISIONS/APPROVALS.md à la suite de la demande du propriétaire de pouvoir choisir une image plutôt que saisir un chemin, et de simplifier le formulaire.
+- Branche de travail dédiée : fix/task-050-upload-image-formulaire-simple-2026-12-13 ; base de branche de test : 250e4b79525de3551a716bbea92acd582382a089.
+- Formulaire principal : nom, objectif, image, texte publicitaire et destination. Les réglages secondaires sont repliés dans « Options avancées ».
+- Téléversement JPEG/PNG/WebP, 2 Mo maximum ; le serveur valide le contenu binaire avec le mécanisme de stockage PostgreSQL existant. Aucune migration ni aucun fournisseur de stockage nouveau.
+- Le média reste privé au propriétaire et au personnel avant activation ; il est publiquement lisible uniquement lorsque la campagne SPONSORED est effectivement ACTIVE.
+- Le remplacement du visuel est disponible lors d'une correction/resoumission ; le visuel précédent est conservé si aucun nouveau fichier n'est choisi.
+- Tests ajoutés : stockage d'une image PNG à la soumission, rejet d'un contenu dont le format réel ne correspond pas au MIME, assertions UI du sélecteur et du formulaire replié.
+- CI et revue finale du diff : en attente de la PR ; aucun test n'est déclaré réussi avant le résultat GitHub Actions.
+- Exclusions maintenues : aucune migration, aucun tarif/paiement/activation commerciale, aucune opération Render/Neon/production, aucun déploiement, aucune fusion vers main.
