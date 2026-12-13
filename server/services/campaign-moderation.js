@@ -244,10 +244,19 @@ export function createCampaignModeration({ db, accounts, notify = null }) {
           [campaign.id],
         );
         if (!latest) throw notFound("Dossier de modération introuvable.");
-        if (!["CHANGES_REQUESTED", "APPEAL_CHANGES_REQUESTED"].includes(latest.status)) {
-          throw conflict("La campagne ne peut être resoumise qu'après une demande de corrections.");
+        const correctionRequested = ["CHANGES_REQUESTED", "APPEAL_CHANGES_REQUESTED"].includes(latest.status);
+        const approvedRevision = ["APPROVED", "APPEAL_ACCEPTED"].includes(latest.status);
+        if (!correctionRequested && !approvedRevision) {
+          throw conflict("La campagne ne peut être resoumise qu'après une demande de corrections ou une approbation antérieure.");
         }
-        if (campaign.sponsorship_order_id) throw conflict("Une campagne déjà liée à une commande payée ne peut pas être resoumise par ce parcours.");
+        if (campaign.status === "ENDED") throw conflict("Une campagne terminée ne peut pas être révisée.");
+        if (campaign.status === "ACTIVE") {
+          if (!campaign.sponsorship_order_id) throw conflict("Une campagne active sans commande ne peut pas être révisée par ce parcours.");
+          await tx.query(
+            "update ika_campaigns set status = 'PAUSED', pause_started_at = coalesce(pause_started_at, clock_timestamp()), pause_reason = 'MANUAL' where id = $1 and status = 'ACTIVE'",
+            [campaign.id],
+          );
+        }
         const [snapshot] = await tx.query(
           `select details from ika_campaign_moderation_events
             where case_id = $1 and event_type in ('SUBMITTED', 'RESUBMITTED')
