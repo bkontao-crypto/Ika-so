@@ -131,6 +131,7 @@ export function createCampaignModeration({ db, accounts, notify = null }) {
     if (!profile || profile.account_status !== "ACTIVE") {
       throw forbidden("Un compte actif est nécessaire pour soumettre une campagne publicitaire.");
     }
+    if (!profile.phone_verified_at) throw forbidden("Confirmez votre numéro de téléphone avant de soumettre une campagne publicitaire.");
     return profile;
   }
 
