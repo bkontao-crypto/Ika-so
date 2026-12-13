@@ -35,6 +35,7 @@ function campaignForm({ listings, initial = {}, mode = "create", onSave, onCance
     h("option", { value: "" }, "Aucune — utiliser un visuel hébergé"),
     ...listings.map((item) => h("option", { value: item.id }, (item.title || "Annonce sans titre") + " · " + (item.neighborhood || item.city || item.id))));
   const imageUrl = h("input", { class: "input", name: "imageUrl", maxlength: "300", placeholder: "/media/nom-du-fichier.webp" });
+  const creativeAssets = h("textarea", { class: "input", name: "creativeAssets", rows: "3", maxlength: "3000", placeholder: "/media/visuel-secondaire.webp\n/media/autre-visuel.webp" });
   const destinationType = select("destinationType", DESTINATIONS, destination.type || "INTERNAL");
   const destinationValue = h("input", { class: "input", name: "destinationValue", maxlength: "300", value: destination.value || "#/annonces", required: true, placeholder: "https://… ou #/annonces" });
   const placement = select("placement", PLACEMENTS, resubmitting ? "" : "HOMEPAGE", resubmitting ? "Conserver l'emplacement actuel" : null, !resubmitting);
@@ -53,6 +54,7 @@ function campaignForm({ listings, initial = {}, mode = "create", onSave, onCance
       field("Texte publicitaire", content, resubmitting ? "Laissez vide pour conserver le texte de la version précédente." : null),
       field("Annonce immobilière à mettre en avant", listing, "Seules vos annonces publiées seront acceptées."),
       field("Visuel hébergé sur la plateforme", imageUrl, "Facultatif si vous liez une annonce. Chemin média accepté : /media/… ou /api/media/…"),
+      field("Visuels complémentaires", creativeAssets, "Un chemin média hébergé par ligne, 10 au maximum. Le téléversement direct de fichiers n’est pas intégré à ce sous-lot."),
       field("Type de destination", destinationType),
       field("Destination", destinationValue, "Un lien externe doit obligatoirement commencer par https://."),
       field("Emplacement souhaité", placement),
@@ -77,11 +79,14 @@ function campaignForm({ listings, initial = {}, mode = "create", onSave, onCance
     if (!resubmitting) {
       body.name = value("name"); body.objective = value("objective"); body.format = value("format"); body.content = value("content");
       body.listingId = value("listingId") || null; body.imageUrl = value("imageUrl") || null;
+      body.creativeAssets = value("creativeAssets").split(/\\r?\\n/).map((item) => item.trim()).filter(Boolean);
       body.placement = value("placement"); body.city = value("city") || null; body.neighborhood = value("neighborhood") || null; body.category = value("category") || null;
       body.startsAt = value("startsAt") ? new Date(value("startsAt") + "T00:00:00.000Z").toISOString() : null;
       body.endsAt = value("endsAt") ? new Date(value("endsAt") + "T00:00:00.000Z").toISOString() : null;
       body.ctaLabel = value("ctaLabel") || null;
     } else {
+      const assets = value("creativeAssets").split(/\\r?\\n/).map((item) => item.trim()).filter(Boolean);
+      if (assets.length) body.creativeAssets = assets;
       ["name", "objective", "format", "content", "listingId", "imageUrl", "placement", "city", "neighborhood", "category", "ctaLabel"].forEach((key) => {
         const v = value(key); if (v) body[key] = v;
       });
@@ -89,8 +94,8 @@ function campaignForm({ listings, initial = {}, mode = "create", onSave, onCance
       if (value("endsAt")) body.endsAt = new Date(value("endsAt") + "T00:00:00.000Z").toISOString();
     }
     body.destination = { type: value("destinationType"), value: value("destinationValue") };
-    if (!resubmitting && !body.listingId && !body.imageUrl) {
-      fail(new Error("Liez une annonce publiée ou indiquez un visuel hébergé sur la plateforme."));
+    if (!resubmitting && !body.listingId && (!body.imageUrl || ["PHONE", "WHATSAPP"].includes(body.destination.type))) {
+      fail(new Error("Sans annonce liée, fournissez un visuel et une destination de page interne ou HTTPS."));
       return;
     }
     try { await onSave(body); } catch (error) { fail(error); }
