@@ -10,18 +10,20 @@ create table if not exists ika_campaign_moderation_cases (
   status text not null default 'SUBMITTED'
     check (status in (
       'SUBMITTED', 'IN_REVIEW', 'APPROVED', 'REJECTED', 'CHANGES_REQUESTED',
-      'APPEALED', 'APPEAL_ACCEPTED', 'APPEAL_REJECTED', 'ESCALATED'
+      'APPEALED', 'APPEAL_ACCEPTED', 'APPEAL_REJECTED', 'APPEAL_CHANGES_REQUESTED', 'ESCALATED'
     )),
   submitted_by text,
   submitted_at timestamptz not null default now(),
   reviewer_id text,
   review_started_at timestamptz,
+  decision text check (decision is null or decision in ('APPROVED', 'REJECTED', 'CHANGES_REQUESTED')),
   decision_reason text not null default '' check (char_length(decision_reason) <= 2000),
   decided_at timestamptz,
   appeal_submitted_by text,
   appeal_submitted_at timestamptz,
   appeal_reason text not null default '' check (char_length(appeal_reason) <= 2000),
   appeal_reviewer_id text,
+  appeal_decision text check (appeal_decision is null or appeal_decision in ('ACCEPTED', 'REJECTED', 'CHANGES_REQUESTED')),
   appeal_decided_at timestamptz,
   appeal_decision_reason text not null default '' check (char_length(appeal_decision_reason) <= 2000),
   appeal_due_at timestamptz,
@@ -29,20 +31,25 @@ create table if not exists ika_campaign_moderation_cases (
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),
   unique (campaign_id, revision),
-  check (review_started_at is null or reviewer_id is not null),
+  check (reviewer_id is null or review_started_at is not null),
   check (decided_at is null or reviewer_id is not null),
+  check (decision is null or (reviewer_id is not null and decided_at is not null)),
   check (status <> 'IN_REVIEW' or (reviewer_id is not null and review_started_at is not null)),
-  check (status not in ('APPROVED', 'REJECTED', 'CHANGES_REQUESTED')
-    or (reviewer_id is not null and decided_at is not null)),
+  check (status not in ('APPROVED', 'REJECTED', 'CHANGES_REQUESTED') or decision = status),
   check (status not in ('REJECTED', 'CHANGES_REQUESTED') or nullif(btrim(decision_reason), '') is not null),
+  check (status not in ('APPEALED', 'APPEAL_ACCEPTED', 'APPEAL_REJECTED', 'APPEAL_CHANGES_REQUESTED', 'ESCALATED') or decision = 'REJECTED'),
   check (appeal_reviewer_id is null or appeal_submitted_at is not null),
   check (appeal_decided_at is null or appeal_reviewer_id is not null),
   check (appeal_reviewer_id is null or reviewer_id is null or appeal_reviewer_id <> reviewer_id),
-  check (status not in ('APPEALED', 'APPEAL_ACCEPTED', 'APPEAL_REJECTED', 'ESCALATED')
-    or (appeal_submitted_at is not null and nullif(btrim(appeal_reason), '') is not null)),
-  check (status not in ('APPEAL_ACCEPTED', 'APPEAL_REJECTED')
-    or (appeal_reviewer_id is not null and appeal_decided_at is not null
+  check (status not in ('APPEALED', 'APPEAL_ACCEPTED', 'APPEAL_REJECTED', 'APPEAL_CHANGES_REQUESTED', 'ESCALATED')
+    or (appeal_submitted_by is not null and appeal_submitted_at is not null
+      and nullif(btrim(appeal_reason), '') is not null)),
+  check (status not in ('APPEAL_ACCEPTED', 'APPEAL_REJECTED', 'APPEAL_CHANGES_REQUESTED')
+    or (appeal_reviewer_id is not null and appeal_decided_at is not null and appeal_decision is not null
       and nullif(btrim(appeal_decision_reason), '') is not null)),
+  check (status <> 'APPEAL_ACCEPTED' or appeal_decision = 'ACCEPTED'),
+  check (status <> 'APPEAL_REJECTED' or appeal_decision = 'REJECTED'),
+  check (status <> 'APPEAL_CHANGES_REQUESTED' or appeal_decision = 'CHANGES_REQUESTED'),
   check (status <> 'ESCALATED' or escalated_at is not null)
 );
 
@@ -74,7 +81,7 @@ create table if not exists ika_campaign_moderation_events (
   event_type text not null check (event_type in (
     'SUBMITTED', 'REVIEW_STARTED', 'APPROVED', 'REJECTED', 'CHANGES_REQUESTED',
     'RESUBMITTED', 'APPEALED', 'APPEAL_ACCEPTED', 'APPEAL_REJECTED',
-    'ESCALATED', 'SUSPENDED', 'REOPENED'
+    'ESCALATED', 'APPEAL_CHANGES_REQUESTED', 'SUSPENDED', 'REOPENED'
   )),
   reason text not null default '' check (char_length(reason) <= 2000),
   details jsonb not null default '{}'::jsonb check (jsonb_typeof(details) = 'object'),
