@@ -4,11 +4,11 @@ import { badRequest, conflict, forbidden, notFound } from "../lib/errors.js";
 const FORMATS = new Set(["IMAGE", "BANNER", "VIDEO", "CAROUSEL", "SPONSORED_POST"]);
 const PLACEMENTS = new Set(["HOMEPAGE", "CITY", "NEIGHBORHOOD", "CATEGORY", "RECOMMENDATIONS"]);
 const QUEUE_STATUSES = new Set(["SUBMITTED", "IN_REVIEW", "APPEALED", "ESCALATED"]);
-const IMAGE_REF = /^(\\/media\\/[\\w.-]+\\.(jpe?g|png|webp)|\\/api\\/media\\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$/i;
-const LINK_REF = /^(#\\/[\\w\\-./%?=&]{0,200}|https:\\/\\/[^\\s"'<>]{3,280})$/i;
+const IMAGE_REF = /^(\/media\/[\w.-]+\.(jpe?g|png|webp)|\/api\/media\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$/i;
+const LINK_REF = /^(#\/[\w\-./%?=&]{0,200}|https:\/\/[^\s"'<>]{3,280})$/i;
 const SENSITIVE_AUDIENCE_KEYS = /religion|ethnic|race|sexual|orientation|health|medical|politic|criminal|union/i;
 
-const str = (value, max = 500) => String(value ?? "").replace(/[\\u0000-\\u001f\\u007f]/g, " ").trim().slice(0, max);
+const str = (value, max = 500) => String(value ?? "").replace(/[\u0000-\u001f\u007f]/g, " ").trim().slice(0, max);
 const isoDate = (value, label) => {
   if (value == null || value === "") return null;
   const date = value instanceof Date ? value : new Date(String(value));
@@ -50,9 +50,9 @@ function normalizeInput(input = {}, previous = null) {
   let linkUrl = null;
   if (destinationType === "INTERNAL" || destinationType === "EXTERNAL") {
     if (!LINK_REF.test(destinationValue)) throw badRequest("Destination invalide : utilisez une page IKA SÔ ou un lien HTTPS.");
-    if (destinationType === "EXTERNAL" && !/^https:\\/\\//i.test(destinationValue)) throw badRequest("La destination externe doit utiliser HTTPS.");
+    if (destinationType === "EXTERNAL" && !/^https:\/\//i.test(destinationValue)) throw badRequest("La destination externe doit utiliser HTTPS.");
     linkUrl = destinationValue;
-  } else if (!/^\\+?[0-9][0-9 ()-]{6,24}$/.test(destinationValue)) {
+  } else if (!/^\+?[0-9][0-9 ()-]{6,24}$/.test(destinationValue)) {
     throw badRequest("Numéro de téléphone de destination invalide.");
   }
   if (listingId && !/^[A-Za-z0-9_-]{1,80}$/.test(listingId)) throw badRequest("Identifiant d'annonce invalide.");
@@ -70,6 +70,7 @@ function normalizeInput(input = {}, previous = null) {
   const endsAt = isoDate(source.endsAt, "Date de fin");
   if (startsAt && endsAt && new Date(endsAt) <= new Date(startsAt)) throw badRequest("La date de fin doit suivre la date de début.");
   const audience = objectOnly(source.audience, "Audience");
+  if (JSON.stringify(audience).length > 2000) throw badRequest("Le ciblage dépasse la taille autorisée.");
   const creativeAssets = Array.isArray(source.creativeAssets) ? source.creativeAssets.slice(0, 10).map((v) => str(v, 300)) : [];
   if (source.creativeAssets != null && !Array.isArray(source.creativeAssets)) throw badRequest("Les éléments créatifs doivent être une liste.");
   if (creativeAssets.some((v) => !IMAGE_REF.test(v))) throw badRequest("Un fichier créatif ne correspond pas à un média IKA SÔ.");
@@ -213,21 +214,34 @@ export function createCampaignModeration({ db, accounts, notify = null }) {
       await activeAccount(userId);
       const result = await db.transaction(async (tx) => {
         const [campaign] = await tx.query(
-          `select c.*, m.id as case_id, m.revision, m.status as case_status
-             from ika_campaigns c
-             join lateral (select * from ika_campaign_moderation_cases x where x.campaign_id = c.id order by x.revision desc limit 1) m on true
-            where c.id = $1 and c.created_by = $2 and c.kind = 'SPONSORED' for update of c, m`,
+          `select * from ika_campaigns
+            where id = $1 and created_by = $2 and kind = 'SPONSORED' for update`,
           [str(campaignId, 80), userId],
         );
         if (!campaign) throw notFound("Campagne introuvable.");
-        if (!["CHANGES_REQUESTED", "APPEAL_CHANGES_REQUESTED"].includes(campaign.case_status)) {
+        const [latest] = await tx.query(
+          `select * from ika_campaign_moderation_cases
+            where campaign_id = $1 order by revision desc limit 1 for update`,
+          [campaign.id],
+        );
+        if (!latest) throw notFound("Dossier de modération introuvable.");
+        if (!["CHANGES_REQUESTED", "APPEAL_CHANGES_REQUESTED"].includes(latest.status)) {
           throw conflict("La campagne ne peut être resoumise qu'après une demande de corrections.");
         }
         if (campaign.sponsorship_order_id) throw conflict("Une campagne déjà liée à une commande payée ne peut pas être resoumise par ce parcours.");
+        const [snapshot] = await tx.query(
+          `select details from ika_campaign_moderation_events
+            where case_id = $1 and event_type in ('SUBMITTED', 'RESUBMITTED')
+            order by created_at desc, id desc limit 1`,
+          [latest.id],
+        );
+        const details = snapshot?.details ?? {};
         const previous = {
-          name: campaign.name, objective: "Objectif non modifiable sans nouvelle fiche de création",
-          format: "IMAGE", content: campaign.content, listingId: campaign.listing_id,
-          imageUrl: campaign.image_url, linkUrl: campaign.link_url, ctaLabel: campaign.cta_label,
+          name: campaign.name, objective: details.objective ?? "",
+          format: details.format ?? "IMAGE", destination: details.destination ?? { type: "INTERNAL", value: campaign.link_url ?? "" },
+          audience: details.audience ?? {}, creativeAssets: details.creativeAssets ?? [],
+          content: campaign.content, listingId: campaign.listing_id,
+          imageUrl: campaign.image_url, ctaLabel: campaign.cta_label,
           sortOrder: campaign.sort_order, startsAt: campaign.starts_at, endsAt: campaign.ends_at,
           placement: campaign.sponsored_placement ?? "HOMEPAGE", city: campaign.sponsored_city,
           neighborhood: campaign.sponsored_neighborhood, category: campaign.sponsored_category,
