@@ -630,4 +630,4 @@ Branche cible : `main`
 - Opérations autorisées : créer une branche dédiée depuis Nouvelle/Conception_de_sponsoring ; corriger les liens des notifications de soumission, recours et escalade vers Owner Control Center > Campagnes publicitaires ; faire traiter les anciennes notifications par la destination canonique ; ajouter les tests ; mettre à jour CURRENT_TASK et LIVE ; ouvrir une PR vers la branche de test et vérifier la CI.
 - Exclusions : aucune fusion par l'agent, aucun déploiement, aucune opération Render/Neon/production, aucune migration, aucune modification tarifaire ou paiement réel.
 - Branche : fix/campaign-moderation-notification-route-2026-12-13 ; base : Nouvelle/Conception_de_sponsoring au commit 5d1992c5331484a70273d85fb1126706ef68c5a7.
-- État : autorisation niveau A accordée ; correctif en cours.
+- État : autorisation niveau A accordée ; PR #270 ouverte vers la branche de test ; CI du dernier commit en attente.
