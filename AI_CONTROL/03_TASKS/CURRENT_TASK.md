@@ -13,5 +13,5 @@
 - [x] Vérifier les liens de notification et la route réelle #/campaigns.
 - [x] Corriger les destinations serveur et la navigation des notifications existantes.
 - [x] Ajouter les tests unitaires de destination et de soumission.
-- [ ] Relire le diff et vérifier la CI distante.
-- [ ] Ouvrir une PR vers Nouvelle/Conception_de_sponsoring ; fusion réservée au propriétaire.
+- [x] Relire le diff et ouvrir la PR #270 vers Nouvelle/Conception_de_sponsoring.
+- [ ] Vérifier la CI distante sur le dernier commit ; fusion réservée au propriétaire.
