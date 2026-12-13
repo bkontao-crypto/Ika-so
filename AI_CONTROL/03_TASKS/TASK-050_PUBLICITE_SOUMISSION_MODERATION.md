@@ -93,3 +93,34 @@ Le socle de base de données est validé par CI ; cela ne valide pas encore le p
 - Commit de code testé : `40c911b6de234b83d201c664ecd25d52e2585703`. Les commits ultérieurs de la tête PR ne modifient que les documents de suivi.
 - PR #265 reste en brouillon vers `Nouvelle/Conception_de_sponsoring`, sans fusion.
 - Aucun code de service, route ou interface n'a été modifié dans ce sous-lot. La suite applicative est proposée séparément et attend l'instruction du propriétaire.
+
+## État actualisé — sous-lot applicatif service/API (13/12/2026)
+
+Le propriétaire a autorisé la poursuite après la proposition d'intégrer les services et routes sans nouvelle migration SQL (« ok c'est fait continuons »). Cette autorisation de niveau A est consignée dans `AI_CONTROL/09_DECISIONS/APPROVALS.md`.
+
+### Branche et PR
+- Sous-lot SQL : PR #265 fusionnée dans `Nouvelle/Conception_de_sponsoring`, commit `00a98a1906c0c437d51196ab15e0d29150c07b92`.
+- Sous-lot applicatif : branche `task/task-050-publicite-workflow-api-2026-12-13`, créée depuis la branche de test ; PR brouillon à ouvrir après validation de la CI finale.
+- Aucune fusion vers `main`.
+
+### Implémentation
+- Service `server/services/campaign-moderation.js` : soumission, consultation/historique, révisions après corrections ou approbation, recours, file de revue, prise en charge, décisions motivées, séparation du modérateur d'appel et escalade des recours échus.
+- Routes annonceur : `GET/POST /me/sponsored-campaigns`, `GET /me/sponsored-campaigns/:id/history`, `POST /me/sponsored-campaigns/:id/resubmit`, `POST /me/sponsored-campaign-cases/:caseId/appeal`.
+- Routes personnel : `GET /staff/sponsored-campaigns`, `POST /staff/sponsored-campaign-cases/:caseId/review`, `POST /staff/sponsored-campaign-cases/:caseId/decision`, `POST /staff/sponsored-campaign-cases/:caseId/appeal/decision`.
+- Service enregistré dans `server/services/index.js` ; routes dans `server/routes/index.js`.
+- Le paiement est bloqué côté serveur avant approbation ; l'activation exige une approbation et un paiement confirmé. Les anciennes campagnes sans dossier de workflow conservent leur comportement historique.
+- Une campagne gérée par le workflow ne peut pas être modifiée via l'ancien service d'administration ; une révision soumise repasse par la modération. Si elle est déjà active et payée, elle est mise en pause pendant la nouvelle revue.
+- Un scheduler dans `server/index.js` traite les recours dont l'échéance calculée à 48 heures est dépassée.
+- Les tests unitaires, la suite PostgreSQL isolée et les contrôles de routes personnel couvrent le nouveau parcours.
+
+### Contrôles et limites non masquées
+- Tous les types de comptes peuvent soumettre ; un compte actif et un numéro de téléphone vérifié sont requis. L'approbation d'une demande « Devenir annonceur » n'est pas exigée.
+- Les prix/budgets envoyés par le client sont rejetés ; aucun tarif, produit ou prestataire de paiement n'a été modifié.
+- Vidéo/carrousel, destinations téléphone/WhatsApp et ciblages d'audience sont stockés dans le dossier de soumission mais bloqués avant commande tant que le moteur de diffusion correspondant n'est pas intégré.
+- Les champs géographiques réutilisés couvrent placement, ville, quartier et catégorie ; pays/commune et budget restent à intégrer.
+- L'interface annonceur, la file visuelle Super Admin, les statistiques/clics détaillés, les notifications e-mail/push et la recette visuelle desktop/mobile ne sont pas réalisés dans ce sous-lot.
+- Aucune nouvelle migration SQL, aucune opération Neon/Render/production, aucun déploiement, aucun paiement réel et aucune activation commerciale.
+
+### Validation CI
+- Première CI verte avant les derniers renforcements : run #49129309941, SHA `583fe80b7fd42f67ea25595a91b912ff1f2876e7`, 1177 tests réussis, 0 échec ; jobs test, Docker et Service Worker réussis.
+- Les changements ultérieurs (révision, escalade réelle, téléphone vérifié, garde de ciblage) ont généré de nouvelles exécutions. La CI sur la dernière tête doit être verte avant de déclarer ce sous-lot validé et d'ouvrir la PR applicative.
