@@ -583,3 +583,13 @@ Branche cible : `main`
 - Exclusions : aucun code applicatif, API, permission, SQL, migration, donnée, secret, fournisseur, Render, Neon, production, fusion, déploiement, suppression de fichier ou d'historique. Les autres tâches gardent leur niveau et leur autorisation propres.
 - Branche : `docs/task-049-plan-directeur-reconciliation-2026-12-12`, créée depuis `main` au commit `8544db02feecdad188d2370f2195457c8c4f8fb9`.
 - Expiration : à la fusion ou fermeture de la PR TASK-049.
+
+
+### TASK-050 — autorisation de migration additive 135 et tests PostgreSQL isolés
+- Date : 2026-12-13.
+- Formulation exacte du propriétaire : « Je vous Autorise explicitement TASK-050 à créer cette migration additive et à effectuer ses tests sur une base PostgreSQL isolée, exclusivement sur la branche de test, sans toucher à la production ».
+- Niveau : C (migration SQL).
+- Opérations autorisées : créer `migrations/135_campaign_moderation_workflow.sql`, son retour arrière protégé `scripts/rollback/135_campaign_moderation_workflow_down.sql`, et les tests d'intégration PostgreSQL dédiés ; exécuter ces tests uniquement sur une base jetable créée à partir de `DATABASE_URL_TEST` dont le nom comporte `test` ; ouvrir une PR vers `Nouvelle/Conception_de_sponsoring` ; consulter les contrôles CI.
+- Exclusions : aucun déploiement ; aucune connexion, migration, lecture ou écriture sur Neon/Render/production ; aucune modification de données ou de configuration de production ; aucune activation commerciale ; aucun paiement réel ; aucune fusion de PR par l'agent ; aucun travail sur `main`.
+- Garde-fous : migration strictement additive ; retour arrière refusant toute suppression si un dossier ou événement de modération existe ; les produits et campagnes restent dans leurs états actuels.
+- État : autorisation accordée ; valable uniquement pour TASK-050 et le périmètre ci-dessus.
