@@ -1,23 +1,30 @@
 # Relais IKA SÔ — 13/12/2026 — TASK-050 interfaces
 
 - Dépôt : `bkontao-crypto/Ika-so`.
-- Branche de référence : `Nouvelle/Conception_de_sponsoring` (tête vérifiée `de849125f45c70f1ef12c3566a8726740ace30aa`).
-- Branche active : `task/task-050-publicite-ui-2026-12-13`, créée depuis la tête de test.
-- PR #265 (SQL) et PR #267 (API) sont intégrées dans la branche de test ; PR #267 merge commit `de849125f45c70f1ef12c3566a8726740ace30aa`.
-- PR #266 reste ouverte de la branche de test vers `main` ; elle reste hors intervention.
+- Branche de référence : `Nouvelle/Conception_de_sponsoring` (base UI `de849125f45c70f1ef12c3566a8726740ace30aa`).
+- Branche UI : `task/task-050-publicite-ui-2026-12-13`.
+- PR #268 : ouverte en brouillon, cible `Nouvelle/Conception_de_sponsoring` ; non fusionnée.
+- PR #265 (SQL) et PR #267 (API) intégrées dans la branche de test ; PR #267 merge commit `de849125f45c70f1ef12c3566a8726740ace30aa`.
+- PR #266 reste ouverte vers `main`, hors intervention.
 - `main` reste au SHA `f84de2a3586cf42bf82be3774d30e7be8fa7d4bc`.
 
 ## Autorisation active
-Le propriétaire a autorisé au niveau A le sous-lot interfaces annonceur et Super Admin, sans nouvelle migration SQL (« Oui vous etes autorsé »). Périmètre : UI, navigation, raccordement aux API existantes, tests et suivi. Aucune fusion, production, opération Neon/Render, déploiement, paiement réel, tarif ou activation commerciale.
+Le propriétaire a autorisé au niveau A le sous-lot interfaces annonceur et Super Admin, sans nouvelle migration SQL (« Oui vous etes autorsé »). Aucune fusion, production, opération Neon/Render, déploiement, paiement réel, tarif ou activation commerciale.
 
-## Socle déjà intégré
-- Migration additive 135, rollback protégé et test PostgreSQL isolé.
-- Services/routes de soumission, historique, révision, recours, file de modération et escalade à 48 heures.
-- Blocage serveur de la commande avant approbation et de l'activation avant paiement confirmé.
-- Tests du sous-lot API : 1177/1177 réussis sur SHA `42aff29e1b3570639075bf5e358a385310e70dbd` ; commits ultérieurs de suivi uniquement sur la tête de PR API.
+## Livrable UI
+- Page annonceur `#/mes-campagnes-publicitaires` : soumission, liste, historique, corrections/révisions et recours.
+- File de modération `campaigns` dans Owner Control Center : filtres, prise en revue, décision motivée, traitement séparé des recours.
+- Navigation, permission `moderation`, liste blanche analytique et sitemap raccordés.
+- Références de visuels hébergés et annonces publiées prises en charge ; téléversement direct de fichiers non intégré.
+- Aucun nouvel endpoint ni migration SQL ; aucun budget, tarif, paiement, activation ou diffusion commerciale.
 
-## Étape en cours
-Construire la page annonceur et la file de modération dans Owner Control Center, sans nouvelle route API ni migration. Vérifier les permissions d'écran côté serveur et côté client, puis lancer CI.
+## CI
+- Code testé : SHA `e54dd9117df529f1b601c14aa1f1d7a84ba16927`.
+- Run #49133948843 : 1179/1179 tests, 0 échec ; jobs `test`, `docker` et `service-worker` réussis.
+- La recette visuelle desktop/mobile reste à effectuer ; PR #268 demeure en brouillon.
 
-## Limites à préserver
-Pas de tarif/budget, pas de prestataire ni paiement, pas de mise en ligne commerciale. Vidéo/carrousel, téléphone/WhatsApp et ciblage d'audience restent non activables avant intégration du moteur de diffusion. Q41 reste indécidée. Ne pas fusionner PR #266 ni toucher à `main`.
+## Socle et limites à préserver
+- Migration additive 135, rollback protégé et tests PostgreSQL isolés déjà intégrés.
+- API de soumission, historique, révision, recours, file de modération et escalade 48 h déjà intégrée.
+- Vidéo/carrousel, téléphone/WhatsApp et ciblage d'audience restent non activables avant intégration des moteurs de diffusion. Q41 reste indécidée.
+- Ne pas fusionner PR #266 ni toucher à `main`.
