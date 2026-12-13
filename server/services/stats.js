@@ -1428,6 +1428,13 @@ export function createStats({ db, accounts, analytics = null, clock = () => new 
           [campaignId],
         );
         if (!campaign) throw notFound("Campagne introuvable.");
+        const [managedWorkflow] = await tx.query(
+          "select 1 from ika_campaign_moderation_cases where campaign_id = $1 limit 1",
+          [campaignId],
+        );
+        if (managedWorkflow) {
+          throw badRequest("Cette campagne suit le workflow de modération ; toute modification doit passer par une nouvelle révision soumise par l'annonceur.");
+        }
         if (campaign.status === "ENDED") throw badRequest("Une campagne terminée ne peut plus être modifiée.");
         const name = input.name === undefined ? campaign.name : String(input.name || "").trim().slice(0, 80);
         if (!name) throw badRequest("Nom de campagne obligatoire.");
