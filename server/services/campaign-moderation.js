@@ -39,7 +39,7 @@ function normalizeInput(input = {}, previous = null) {
 
   const listingId = str(source.listingId, 80) || null;
   const imageUrl = str(source.imageUrl, 300) || null;
-  if (imageUrl && !IMAGE_REF.test(imageUrl)) throw badRequest("Visuel invalide : utilisez un fichier média IKA SÔ.");
+  if (imageUrl && !IMAGE_REF.test(imageUrl)) throw badRequest("Visuel invalide : utilisez un fichier média hébergé sur le site.");
   const destination = source.destination && typeof source.destination === "object" && !Array.isArray(source.destination)
     ? source.destination : { type: "INTERNAL", value: source.linkUrl ?? "" };
   const destinationType = str(destination.type, 20).toUpperCase();
@@ -49,7 +49,7 @@ function normalizeInput(input = {}, previous = null) {
   }
   let linkUrl = null;
   if (destinationType === "INTERNAL" || destinationType === "EXTERNAL") {
-    if (!LINK_REF.test(destinationValue)) throw badRequest("Destination invalide : utilisez une page IKA SÔ ou un lien HTTPS.");
+    if (!LINK_REF.test(destinationValue)) throw badRequest("Destination invalide : utilisez une page interne ou un lien HTTPS.");
     if (destinationType === "EXTERNAL" && !/^https:\/\//i.test(destinationValue)) throw badRequest("La destination externe doit utiliser HTTPS.");
     linkUrl = destinationValue;
   } else if (!/^\+?[0-9][0-9 ()-]{6,24}$/.test(destinationValue)) {
@@ -94,7 +94,7 @@ function normalizeInput(input = {}, previous = null) {
 
 function assertRenderableFields(fields) {
   if (!fields.listingId && !(fields.imageUrl && fields.linkUrl)) {
-    throw badRequest("Une campagne SPONSORED doit être liée à une annonce ou disposer d'un visuel et d'une destination HTTPS/page IKA SÔ.");
+    throw badRequest("Une campagne SPONSORED doit être liée à une annonce ou disposer d'un visuel et d'une destination HTTPS ou une page interne.");
   }
 }
 
