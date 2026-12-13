@@ -22,6 +22,6 @@
 - Aucun changement des décisions en attente, dont la question 41.
 
 ## Validation
-- CI GitHub : à vérifier sur le HEAD de la PR.
-- Essais navigateur réels desktop/mobile : à réaliser sur une préproduction accessible et authentifiée ; ils ne seront pas déclarés exécutés sans accès effectif à l'environnement et aux comptes de test.
+- CI GitHub #49170505679 : tests 1 187/1 187 réussis, Docker réussi et contrôle Service Worker réussi sur le HEAD 24595e47f01d87bee09a3dd0fcbeeee05cdb56b7.
+- Essais navigateur réels desktop/mobile : non exécutés ; l'URL Render fournie n'est pas accessible via l'outil navigateur et aucun navigateur authentifié/compte de test n'est disponible. Ils restent requis après déploiement de la branche de test.
 - Responsive CSS et tests statiques ne constituent pas à eux seuls une recette visuelle.
