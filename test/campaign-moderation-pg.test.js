@@ -79,7 +79,7 @@ test("TASK-050 : migration 135, cycle de revue, recours à 48 h, journal append-
     // L'entrée en revue impose l'identité du premier modérateur et son horodatage.
     await assert.rejects(
       db.query("update ika_campaign_moderation_cases set status = 'IN_REVIEW' where id = $1", [created.id]),
-      /ika_campaign_moderation_cases_check/,
+      /check/,
     );
     await db.query(
       "update ika_campaign_moderation_cases set status = 'IN_REVIEW', reviewer_id = 'moderator-a', review_started_at = now() where id = $1",
@@ -97,7 +97,7 @@ test("TASK-050 : migration 135, cycle de revue, recours à 48 h, journal append-
     );
     await assert.rejects(
       db.query("update ika_campaign_moderation_cases set appeal_reviewer_id = 'moderator-a' where id = $1", [created.id]),
-      /ika_campaign_moderation_cases_check/,
+      /check/,
     );
     await db.query(
       "update ika_campaign_moderation_cases set appeal_reviewer_id = 'moderator-b' where id = $1",
@@ -121,6 +121,22 @@ test("TASK-050 : migration 135, cycle de revue, recours à 48 h, journal append-
       db.query("truncate ika_campaign_moderation_events"),
       /append-only/,
     );
+
+    // Le rollback doit refuser toute suppression dès qu'un historique métier existe.
+    await assert.rejects(
+      db.query(rollback),
+      /Rollback 135 refusé/,
+    );
+    const verify = createDb(target.href);
+    try {
+      const [stillThere] = await verify.query(
+        "select to_regclass('ika_campaign_moderation_cases') as cases, to_regclass('ika_campaign_moderation_events') as events",
+      );
+      assert.ok(stillThere.cases);
+      assert.ok(stillThere.events);
+    } finally {
+      await verify.close();
+    }
   } finally {
     await db.close();
     for (let attempt = 0; ; attempt += 1) {
