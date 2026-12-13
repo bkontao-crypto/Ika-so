@@ -66,13 +66,13 @@ test("TASK-050 : migration 135, cycle de revue, recours à 48 h, journal append-
 
     // Un seul dossier actif par campagne, même en cas de double soumission.
     await assert.rejects(
-      db.query("insert into ika_campaign_moderation_cases (campaign_id, revision) values ('task050_sponsored', 2)"),
+      db.query("insert into ika_campaign_moderation_cases (campaign_id, revision, submitted_by) values ('task050_sponsored', 2, 'test-advertiser')"),
       /ika_campaign_moderation_cases_one_open_uq/,
     );
 
     // Le cycle de modération ne peut pas être attaché à une campagne non sponsorisée.
     await assert.rejects(
-      db.query("insert into ika_campaign_moderation_cases (campaign_id, revision) values ('task050_banner', 1)"),
+      db.query("insert into ika_campaign_moderation_cases (campaign_id, revision, submitted_by) values ('task050_banner', 1, 'test-advertiser')"),
       /SPONSORED/,
     );
 
