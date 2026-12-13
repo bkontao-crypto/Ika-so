@@ -631,3 +631,14 @@ Branche cible : `main`
 - Exclusions : aucune fusion par l'agent, aucun déploiement, aucune opération Render/Neon/production, aucune migration, aucune modification tarifaire ou paiement réel.
 - Branche : fix/campaign-moderation-notification-route-2026-12-13 ; base : Nouvelle/Conception_de_sponsoring au commit 5d1992c5331484a70273d85fb1126706ef68c5a7.
 - État : autorisation niveau A accordée ; PR #270 ouverte vers la branche de test ; CI du dernier commit en attente.
+
+
+### TASK-051 — raccordement des campagnes aux interfaces et accès professionnels
+- Date : 13/12/2026.
+- Formulation exacte du propriétaire : « raccorder les campagnes aux interfaces manquantes, de compléter les accès annonceurs et professionnels, puis d’effectuer les essais réels sur ordinateur et téléphone. »
+- Niveau : A — code applicatif réversible, tests ciblés, documentation et PR ; fusion réservée au propriétaire.
+- Opérations autorisées : créer une branche dédiée depuis Nouvelle/Conception_de_sponsoring ; raccorder les campagnes aux interfaces publiques manquantes en réutilisant les placements et API existants ; ajouter l'accès depuis l'espace agence au même espace de campagnes que le profil personnel ; ajouter les tests ciblés et mettre à jour les suivis.
+- Exclusions : aucune migration SQL ni nouveau placement en base ; aucun tarif, produit, budget, paiement, remboursement ou changement de règle métier ; aucune activation commerciale ; aucune opération Render/Neon/production ; aucun déploiement ; aucune fusion par l'agent ; aucun travail sur main.
+- Recette : CI et tests automatisés à vérifier sur le HEAD final. Les essais réels desktop/mobile sont demandés, mais ne seront déclarés exécutés qu'après accès effectif à la préproduction et aux comptes de test.
+- Branche de travail : feat/task-051-campaign-placement-access-responsive-2026-12-13 ; base : 042bf775dd995ca8c43ac714a9b38aa544c721f8.
+- État : autorisation A accordée pour ce seul périmètre.
