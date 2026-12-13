@@ -593,3 +593,11 @@ Branche cible : `main`
 - Exclusions : aucun déploiement ; aucune connexion, migration, lecture ou écriture sur Neon/Render/production ; aucune modification de données ou de configuration de production ; aucune activation commerciale ; aucun paiement réel ; aucune fusion de PR par l'agent ; aucun travail sur `main`.
 - Garde-fous : migration strictement additive ; retour arrière refusant toute suppression si un dossier ou événement de modération existe ; les produits et campagnes restent dans leurs états actuels.
 - État : autorisation accordée ; valable uniquement pour TASK-050 et le périmètre ci-dessus.
+
+### TASK-050 — autorisation du sous-lot applicatif service/API
+- Date : 13/12/2026.
+- Formulation exacte du propriétaire, en réponse à la proposition de poursuivre l'intégration des services et routes sans nouvelle migration SQL : « ok c'est fait continuons ».
+- Niveau : A — modifications applicatives réversibles, tests, documentation et PR brouillon.
+- Opérations autorisées : créer une branche dédiée depuis `Nouvelle/Conception_de_sponsoring` ; intégrer le service de soumission/modération des campagnes SPONSORED ; exposer les routes annonceur et personnel ; assurer les corrections/révisions, recours et séparation des modérateurs ; planifier l'escalade des recours au-delà de 48 h ; bloquer commande/paiement avant approbation et activation avant paiement confirmé ; ajouter les tests unitaires et PostgreSQL isolés ; mettre à jour le suivi et ouvrir une PR brouillon vers la branche de test.
+- Exclusions : aucune nouvelle migration SQL ; aucune modification des tarifs, produits ou prestataires de paiement ; aucune interface annonceur ou Super Admin dans ce sous-lot ; aucune activation commerciale ; aucun paiement réel ; aucune opération Neon/Render/production ; aucune fusion par l'agent ; aucun travail sur `main`.
+- État : autorisation accordée ; exécution en cours sur `task/task-050-publicite-workflow-api-2026-12-13`.
