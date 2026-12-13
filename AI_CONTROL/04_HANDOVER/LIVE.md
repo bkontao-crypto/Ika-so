@@ -28,7 +28,7 @@ Le rollback est transactionnel et refuse de supprimer les tables dès qu'un doss
 
 Le test crée une base jetable dont le nom inclut `test`, à partir de `DATABASE_URL_TEST`, applique toutes les migrations, vérifie le rollback sur registre vide, le rejeu idempotent, les contraintes, le délai de recours, le second modérateur et l'append-only, puis vérifie que le rollback refuse en présence d'historique.
 
-Le clonage local depuis GitHub n'a pas été possible (résolution DNS GitHub indisponible dans l'environnement d'exécution). Les tests ne sont donc pas encore exécutés localement. La validation d'exécution sera faite par le workflow CI du dépôt, qui démarre PostgreSQL sur un runner isolé. Aucun résultat de test n'est annoncé avant lecture du CI.
+Le clonage local depuis GitHub n'a pas été possible (résolution DNS GitHub indisponible). Le premier workflow CI a exécuté 1171 tests : 1170 réussis, 1 échec dans le test TASK-050. Le défaut était dans la fixture du test (soumission de doublon sans submitted_by, donc contrainte NOT NULL avant l'index unique attendu) ; les deux insertions négatives ont été corrigées au commit `40c911b6`. Le nouveau workflow doit être vérifié avant de déclarer le lot validé.
 
 ## Prochaine action
 
