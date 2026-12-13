@@ -1,0 +1,72 @@
+# TASK-050 — Publicité V1 : soumission et modération des campagnes
+
+- Date : 13/12/2026.
+- Référence d'intégration : `Nouvelle/Conception_de_sponsoring`.
+- Branche de travail : `task/task-050-publicite-soumission-moderation-2026-12-13`.
+- PR cible : exclusivement `Nouvelle/Conception_de_sponsoring`.
+- Niveau : A — audit ciblé, développement réversible, tests et PR brouillon ; fusion réservée au propriétaire.
+- Autorisation : demande explicite du propriétaire de poursuivre à l'étape opérationnelle après arrêt de TASK-025.
+- Source métier principale : `IKA_SO_Cahier_des_charges_Publicite_Sponsoring_Version_travail.md`, version du 12/12/2026, décisions 1 à 40.
+- Question 41 (prolongation des campagnes) : non décidée, hors blocage de ce lot.
+
+## Objectif
+
+Rendre opérationnel le premier parcours V1 de publicité commerciale : un compte éligible peut préparer et soumettre une campagne, celle-ci passe par la modération avant toute facturation, puis l'annonceur est informé de la décision et peut corriger/soumettre à nouveau ou exercer un recours.
+
+Ce lot ne fusionne pas les trois dispositifs du cahier des charges :
+1. publicités sponsorisées commerciales ;
+2. annuaire des professionnels vérifiés ;
+3. partenaires boostés.
+
+L'annuaire et les partenaires boostés restent hors périmètre de ce premier lot.
+
+## Référence métier à appliquer
+
+Le cahier des charges du 12/12/2026 prévaut pour ce nouveau périmètre sur le flux historique TASK-016 lorsque leurs règles divergent :
+- tous les types de comptes peuvent soumettre une campagne, sous réserve des vérifications applicables ;
+- formats prévus : image, bannière, vidéo, carrousel et publication sponsorisée ;
+- le formulaire couvre annonceur, objectif, format, création, destination, calendrier, emplacements, géographie, audience autorisée et budget ;
+- workflow : création/soumission → modération → refus/correction ou approbation → tarif présenté → paiement confirmé → programmation → activation → suivi/clôture ;
+- une capture d'écran n'est pas une preuve de paiement ;
+- une campagne rejetée n'est pas facturée ;
+- les modifications sensibles d'une campagne approuvée repassent en modération.
+
+Ne pas inventer de tarifs, taxes, modèles comptables, prestataire de paiement, délais techniques ou critères juridiques absents des décisions validées.
+
+## Étape d'exécution
+
+1. Relire le code réel des routes, services, modèle SQL, upload, écran client et modération existants ; identifier les réutilisations possibles et les dépendances.
+2. Comparer précisément le workflow existant au workflow métier ci-dessus ; produire une liste courte des fichiers et contrats API réellement concernés.
+3. Implémenter le premier parcours de soumission/modération en réutilisant les services et composants existants.
+4. Garantir côté serveur l'éligibilité, la propriété, les validations de format/destination, les autorisations, l'historique des décisions et l'absence de paiement avant approbation.
+5. Fournir à l'annonceur les états, motifs de refus, corrections et possibilité de nouvelle soumission/recours selon les mécanismes existants.
+6. Tester les scénarios positifs et négatifs, les rôles, la persistance PostgreSQL isolée, les régressions, puis le rendu desktop/mobile et clair/sombre.
+7. Ouvrir une PR brouillon vers `Nouvelle/Conception_de_sponsoring` uniquement ; ne pas fusionner.
+
+## Garde-fous
+
+- Aucun travail sur `main`.
+- Aucun déploiement, opération Render/Neon, accès à la production, migration réelle ou changement de configuration.
+- Aucun paiement, remboursement, e-mail, SMS ou message réel.
+- Produits et fonctions commerciales restent désactivés par défaut.
+- Aucune activation commerciale.
+- Ne pas modifier le schéma SQL dans ce lot sans arrêt et demande d'autorisation distincte : une migration relève du niveau C.
+- Préserver les campagnes existantes et le boost historique d'annonce ; ne pas confondre les trois dispositifs.
+- Ne pas appliquer la décision non prise de la question 41.
+
+## Critères d'acceptation
+
+- Un compte de chaque catégorie prise en charge peut soumettre selon les contrôles applicables ; les refus d'accès sont testés.
+- Le contenu soumis n'est jamais diffusé avant modération et paiement confirmé.
+- Le tarif et le paiement ne sont jamais déterminés par une valeur client non fiable.
+- Les motifs de refus, corrections, nouvelle soumission et recours sont traçables.
+- Les modifications sensibles d'une campagne approuvée déclenchent le contrôle prévu.
+- Les tests démontrent les parcours HTTP et services sur une base isolée.
+- Les contrôles de sécurité, les tests de non-régression et les vérifications visuelles sont documentés.
+- La PR cible exclusivement la branche de test ; aucune fusion ni mise en production.
+
+## État initial
+
+- Tâche créée sur une branche temporaire dédiée.
+- Aucun code applicatif ni schéma SQL modifié à l'ouverture.
+- La prochaine action est l'inspection ciblée des routes, services, tables et écrans du parcours de campagne avant toute édition.

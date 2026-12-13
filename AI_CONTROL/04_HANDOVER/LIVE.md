@@ -1,24 +1,44 @@
-# Relais IKA SÔ — 12/12/2026 — reprise TASK-025
+# Relais IKA SÔ — 13/12/2026 — TASK-050, cadrage technique
 
 - Dépôt : bkontao-crypto/Ika-so.
-- main vérifié : 87b726fbfdbcd1329a42e9112a0e01fb71dd944f.
-- PR #256 / TASK-049 : fusionnée par le propriétaire ; CI post-fusion #48962221363 réussie (tests PostgreSQL, Docker, Service Worker).
-- PR ouvertes au moment de la reprise : aucune.
-- Autorisation : EXEC-001 ACTIVE pour corrections réversibles, tests et documentation sur branches dédiées.
-- Branche de reprise : audit/task-025-matrix-reconciliation-2026-12-12.
-- Aucun changement applicatif, SQL, migration, donnée, secret, Render, Neon ou production dans ce lot de recalage.
+- Branche de référence : `Nouvelle/Conception_de_sponsoring`.
+- Base vérifiée : commit `f84de2a3586cf42bf82be3774d30e7be8fa7d4bc`, identique à `main` au moment de l'ouverture.
+- PR ouvertes au contrôle initial : aucune.
+- TASK-025 : arrêtée par instruction explicite du propriétaire ; ne pas reprendre son périmètre.
+- Tâche courante : TASK-050 — publicité V1, soumission et modération.
+- Branche de travail : `task/task-050-publicite-soumission-moderation-2026-12-13`.
+- PR cible : `Nouvelle/Conception_de_sponsoring` exclusivement.
+- Niveau A pour audit ciblé, code réversible, tests et PR brouillon ; aucune fusion.
+- Aucun code applicatif, schéma SQL, migration, configuration, donnée ou environnement de production modifié.
 
-## État TASK-025
-Le test test/staff-routes-guard.test.js du HEAD actuel attend 226 routes runtime, 225 déclarations statiques, 123 gardes explicites et 102 protections classées au niveau service. Les anciens chiffres 216/215 et 119/96 sont historiques et ne doivent plus être présentés comme actuels.
+## Résultat de l'étape
 
-Le contrôle dynamique vérifie le refus des requêtes sans session (401) ; la partie statique détecte des gardes selon une heuristique. Il ne prouve pas les droits de chaque rôle, les effets SQL ni la confidentialité de toutes les réponses. test/p0-security-http.test.js contient déjà des tests HTTP ciblés à réutiliser avant d'ajouter des doublons.
+La tâche TASK-050 et son verrou CURRENT_TASK ont été créés sur la branche temporaire dédiée. Le parcours existant a été inspecté dans :
+- `server/services/agency-subscriptions.js`
+- `server/routes/index.js`
+- `public/js/pages/formules.js`
+- `server/services/stats.js`
+- `server/services/monetization.js`
+- `server/lib/monetization-policy.js`
+- `server/services/moderation.js`
 
-## Suite opérationnelle
-1. Cartographier les 225 déclarations depuis server/routes/index.js et identifier les tests HTTP déjà existants.
-2. Prioriser pièces privées, rôles/délégations, sanctions, exports, paiements et MFA.
-3. Ajouter des tests HTTP positifs/négatifs USER, MODERATOR, ADMIN sans délégation, ADMIN avec délégation et SUPERADMIN, selon les permissions réellement prévues.
-4. Vérifier les effets et journaux au niveau service/SQL avec PostgreSQL isolé ; les mocks seuls ne suffisent pas.
-5. Étudier la restauration uniquement sur une base PostgreSQL jetable distincte.
+Constats :
+1. Le service de campagne et la page client sont réservés aux catégories AGENCY/ADVERTISER ; la page client commande et paie immédiatement après création.
+2. Le formulaire actuel est limité à une annonce publiée liée ; le service accepte aussi visuel + lien interne/HTTPS, mais le parcours client ne l'expose pas.
+3. Les états de campagne gérés par le service sont DRAFT, ACTIVE, PAUSED et ENDED ; la période payée démarre lors du passage à ACTIVE après paiement.
+4. Aucune file de modération publicitaire dédiée ni endpoint de soumission/recours n'a été identifié dans le parcours inspecté. La modération existante couvre notamment les annonces immobilières.
+5. Le Monetization Manager contrôle globalement le module, les catégories du compte, les catégories du produit, le pays, l'activité du produit et les conditions.
+
+## Blocage de niveau C
+
+Le cahier publicitaire du 12/12/2026 exige soumission → modération → tarif présenté → paiement confirmé → programmation/activation. Le workflow TASK-016 existant fait payer avant approbation de diffusion. Pour ne pas facturer une campagne avant sa modération et tracer les décisions, le modèle persistant doit distinguer les états de soumission/revue et conserver l'historique de modération. L'ouverture aux différents types de comptes implique aussi de revoir proprement les règles de catégories du produit et du module.
+
+Le service actuel ne possède pas ces états de cycle de revue. Une mise en œuvre fiable requiert une migration additive et des tests PostgreSQL isolés. Cela relève du niveau C et attend une autorisation explicite du propriétaire. Aucun code applicatif ni migration n'a été écrit.
+
+## Prochaine action exacte
+
+Après autorisation de niveau C : concevoir puis ajouter une migration additive de cycle de revue publicitaire et de traçabilité, sans exécution en production ; écrire les tests PostgreSQL isolés et les contrats de service/API. Ensuite seulement, implémenter la file Superadmin/modération et le formulaire client complet.
 
 ## Garde-fous
-Aucune fusion par l'agent, aucun déploiement, aucune migration réelle, aucun accès/changement Render/Neon/production, aucun secret, aucun envoi/paiement réel et aucune restauration en production. Les fonctions commerciales restent désactivées par défaut. Les recettes navigateur/Android et les validations juridiques/APDP ne sont pas réputées faites par la CI.
+
+Aucune fusion, aucun déploiement, aucune opération Render/Neon/production, aucune migration exécutée en production, aucun paiement/remboursement réel, aucun message réel, aucune activation commerciale. Fonctions commerciales désactivées par défaut. La question 41 reste non décidée et hors blocage.
