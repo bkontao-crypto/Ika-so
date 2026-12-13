@@ -13,6 +13,10 @@ export async function agencyPage() {
   mount(app,
     premiumBlock,
     h("h1", { class: "title" }, "Espace agence"),
+    h("section", { class: "card pad stack" },
+      h("h2", null, "Campagnes publicitaires"),
+      h("p", { class: "small muted" }, "Créez une campagne, suivez sa validation et consultez son historique depuis votre espace annonceur commun."),
+      h("a", { class: "btn btn-primary", href: "#/mes-campagnes-publicitaires" }, "Gérer mes campagnes publicitaires")),
     stats.agencyVerified
       ? h("p", null, h("span", { class: "pill pill-green" }, `Agence vérifiée : ${stats.agencyName ?? ""}`), " ", h("a", { href: stats.publicPage }, "Voir ma page publique"))
       : stats.agencyProofAccepted

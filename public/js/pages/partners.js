@@ -3,6 +3,7 @@
 import { h, mount, api } from "/js/dom.js";
 import { app, S } from "/js/core/state.js";
 import { brand } from "../core/brand.js";
+import { sponsoredPlacement } from "/js/components/sponsored-placement.js";
 
 // Habillage de l'annuaire des partenaires (cartes, bandeau de vigilance) : chargé à la demande, après les feuilles du site.
 if (!document.querySelector('link[href="/css/partenaires-refonte.css"]')) {
@@ -110,7 +111,7 @@ async function partnersSection() {
 }
 
 export async function partnersPage() {
-  const directory = await partnersSection();
+  const [directory, sponsored] = await Promise.all([partnersSection(), sponsoredPlacement({ title: "Publicités" })]);
   mount(app, h("section", { class: "section sponsor-section container", id: "sponsors" },
     h("div", { class: "section-head" },
       h("div", null, h("span", { class: "section-kicker" }, "Visibilité & partenariats"), h("h1", { class: "section-title" }, "Nos espaces partenaires"),
@@ -121,10 +122,11 @@ export async function partnersPage() {
         h("p", null, "Présentez vos biens et vos services aux visiteurs qui recherchent un logement, un terrain ou un local. La mise à la une est une offre payante, activée depuis votre compte."),
         h("div", { class: "hero-actions" }, h("a", { class: "btn btn-primary", href: "#/mes-annonces" }, "Mettre une annonce à la une ", h("span", null, "→")))),
       h("div", { class: "sponsor-banner-art", role: "img", "aria-label": "Immeuble moderne illustrant les espaces de visibilité" })),
+    sponsored,
     h("div", { class: "sponsor-grid" }, CARDS.map((c) => h("article", { class: "sponsor-card" },
       h("div", { class: "sponsor-visual", style: { "background-image": `url("${c.image}")` } }, h("span", null, c.label)),
       h("div", { class: "sponsor-copy", }, h("h3", null, c.title), h("p", null, c.text),
         h("a", { class: "sponsor-link", href: c.href }, c.cta, h("span", null, "→")))))),
-    h("p", { class: "sponsor-note" }, "Les annonces sponsorisées affichées sur l'accueil sont les annonces réellement mises à la une par leurs annonceurs.")),
+    h("p", { class: "sponsor-note" }, "Les campagnes publicitaires SPONSORED sont distinctes des annonces mises à la une et des partenaires présentés dans l'annuaire.")),
     directory);
 }

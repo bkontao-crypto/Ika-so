@@ -1,16 +1,12 @@
-# Relais IKA SÔ — 13/12/2026 — correctif notification de validation des campagnes
+# Relais IKA SÔ — 13/12/2026 — TASK-051 raccordement publicitaire
 
 - Dépôt : bkontao-crypto/Ika-so.
-- Base/intégration : Nouvelle/Conception_de_sponsoring, commit 5d1992c5331484a70273d85fb1126706ef68c5a7.
-- Branche active : fix/campaign-moderation-notification-route-2026-12-13.
-- Niveau A : demande explicite « corrigez » ; voir AI_CONTROL/09_DECISIONS/APPROVALS.md.
-- PR #266 vers main reste ouverte et hors intervention ; aucune fusion ni aucun déploiement autorisé.
-
-## Correctif réalisé
-- Les notifications staff CAMPAIGN_REVIEW, CAMPAIGN_APPEAL et CAMPAIGN_APPEAL_ESCALATED pointent désormais vers /owner#/campaigns.
-- Le clic dans la boîte #/boite normalise aussi les anciennes notifications déjà enregistrées avec /owner#/requests vers la file de modération des campagnes.
-- Tests ajoutés pour la destination serveur, les anciennes notifications et la préservation des autres liens.
-- Le Service Worker inclut le nouveau module de destination et son empreinte de cache a été recalculée.
-
-## Prochaine action
-Relire le diff, contrôler les tests/CI, puis ouvrir une PR vers Nouvelle/Conception_de_sponsoring. Aucun test n'est déclaré réussi avant preuve CI.
+- Base : Nouvelle/Conception_de_sponsoring au commit 042bf775dd995ca8c43ac714a9b38aa544c721f8.
+- Branche active : feat/task-051-campaign-placement-access-responsive-2026-12-13.
+- PR #271 : https://github.com/bkontao-crypto/Ika-so/pull/271 ; ouverte en brouillon, cible Nouvelle/Conception_de_sponsoring.
+- CI push #49170505679 sur le HEAD 24595e47f01d87bee09a3dd0fcbeeee05cdb56b7 : tests 1 187/1 187, Docker et Service Worker réussis.
+- Code : emplacements RECOMMENDATIONS sur Découvrir, Annonceurs, Partenaires et Carte ; CATEGORY sur fiches de biens ; accès agence au même espace de campagnes que le profil personnel.
+- Accueil et vues Acheter/Louer/Terrains conservent leurs placements contextuels existants ; campagnes SPONSORED distinguées des annonces À la une ; annuaire partenaires reste distinct.
+- Aucun nouveau placement en base, migration, tarif, paiement, activation commerciale, Render/Neon/production, déploiement ni fusion.
+- Recette réelle desktop/mobile non effectuée : Render inaccessible depuis l'outil navigateur ; aucun compte de test ni navigateur authentifié disponible.
+- PR #266 vers main reste ouverte et hors intervention ; main n'a pas été modifiée.

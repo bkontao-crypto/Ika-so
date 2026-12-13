@@ -306,11 +306,11 @@ export async function renderHome() {
   const campaigns = (Array.isArray(camps) ? camps : []).filter((c) => c.linkUrl);
   const campaignIds = new Set(campaigns.map((c) => c.listing?.id).filter(Boolean));
   const featured = items.filter((i) => i.featured && !campaignIds.has(i.id));
-  const post = (who, verified, caption, href, image, title, price, cta, external) => h("article", { class: "card sponsored-post" },
+  const post = (who, verified, caption, href, image, title, price, cta, external, badgeLabel = "Publicité") => h("article", { class: "card sponsored-post" },
     h("div", { class: "sponsored-post-top" }, h("div", { class: "sponsored-avatar", "aria-hidden": "true" }, initials(who)),
-      h("div", { class: "sponsored-identity" }, h("strong", null, who + (verified ? " · Agence vérifiée" : "")), h("small", null, "Sponsorisé"))),
+      h("div", { class: "sponsored-identity" }, h("strong", null, who + (verified ? " · Agence vérifiée" : "")), h("small", null, badgeLabel))),
     h("div", { class: "sponsored-caption" }, caption),
-    image ? h("a", { class: "sponsored-media", href, ...(external ? { target: "_blank", rel: "noopener noreferrer sponsored" } : {}), "aria-label": title, style: { "background-image": `url("${image}")` } }, h("span", { class: "sponsored-media-label" }, "Sponsorisé")) : null,
+    image ? h("a", { class: "sponsored-media", href, ...(external ? { target: "_blank", rel: "noopener noreferrer sponsored" } : {}), "aria-label": title, style: { "background-image": `url("${image}")` } }, h("span", { class: "sponsored-media-label" }, badgeLabel)) : null,
     h("div", { class: "sponsored-destination" }, h("div", null, h("strong", null, title), price ? h("small", null, price) : null),
       h("a", { class: "sponsored-cta", href, ...(external ? { target: "_blank", rel: "noopener noreferrer sponsored" } : {}) }, cta)));
   const posts = [
@@ -319,9 +319,9 @@ export async function renderHome() {
       return post(l ? (l.agencyName || l.ownerName || "Annonceur") : c.name, l?.agencyVerified, c.text || (l ? l.title : c.name), c.linkUrl, c.imageUrl, l?.title || c.name, l ? formatPrice(l.price, l.transactionType) : "", c.ctaLabel || "Découvrir", ext);
     }),
     ...featured.map((i) => post(i.agencyName || i.ownerName || "Annonceur", i.agencyVerified, `${i.category} ${i.transactionType === "Location" ? "à louer" : "à vendre"} à ${i.neighborhood || "Bamako"} — ${i.title}`,
-      `#/annonce/${encodeURIComponent(i.id)}`, i.imageUrl, i.title, formatPrice(i.price, i.transactionType), "Découvrir", false)),
+      `#/annonce/${encodeURIComponent(i.id)}`, i.imageUrl, i.title, formatPrice(i.price, i.transactionType), "Découvrir", false, "À la une")),
   ].slice(0, 3);
-  mount(hosts.sponsored, sectionHead("À la une", "Biens mis en avant", "Les annonces mises à la une par leurs annonceurs.", ["#/partenaires", "Mettre mon annonce à la une"], "sponsored"),
+  mount(hosts.sponsored, sectionHead("Visibilité", "Publicités et biens à la une", "Les campagnes publicitaires et les annonces mises à la une sont affichées avec des libellés distincts.", ["#/partenaires", "Mettre mon annonce à la une"], "sponsored"),
     posts.length ? h("div", { class: "sponsored-feed-list" }, posts)
       : h("div", { class: "empty-state" }, h("strong", null, "Aucune annonce à la une pour le moment."), "Propriétaires et agences : mettez une annonce à la une pour qu'elle apparaisse ici, avant les annonces classiques.",
         h("p", null, h("a", { class: "btn btn-small btn-outline", href: "#/mes-annonces" }, "Mettre mon annonce à la une"))));

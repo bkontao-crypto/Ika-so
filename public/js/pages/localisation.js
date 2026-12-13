@@ -4,6 +4,7 @@ import { CATEGORIES, ZONES, api, digits, fail, h, mount, toast } from "/js/dom.j
 import { S, app } from "/js/core/state.js";
 import { field, select } from "/js/components/ui.js";
 import { listingCard, mapView } from "/js/components/listing-card.js";
+import { sponsoredPlacement } from "/js/components/sponsored-placement.js";
 import { go, needLogin } from "/js/core/router.js";
 import { centerOf, fmtHa, fmtM2, fromPolygon, selfIntersects, toPolygon } from "/js/map/geometry.js";
 import { createMap } from "/js/map/provider.js";
@@ -135,6 +136,7 @@ export async function localisationPage(id) {
 }
 
 export async function cartePage() {
+  const sponsored = await sponsoredPlacement({ title: "Publicités" });
   // --- Recherche immobilière (design de référence) : formulaire réellement relié à la recherche d'annonces ---
   const f = { transaction: "", category: "", q: "", maxPrice: "" };
   const favorites = new Set(S.meta?.favoriteIds ?? []);
@@ -194,7 +196,7 @@ export async function cartePage() {
   const explorer = h("section", { class: "section container" },
     h("div", { class: "section-head" }, h("div", null, h("span", { class: "section-kicker" }, "Géolocalisation"), h("h1", { class: "section-title" }, "Explorer les biens sur la carte"),
       h("p", { class: "section-desc" }, "Repérez les biens par ville et par quartier."))),
-    count, mapHost, mapLegend, h("div", { class: "section-head mt-22" }, h("div", null, h("h2", { class: "section-title" }, "Résultats"))), resultsHost);
+    sponsored, count, mapHost, mapLegend, h("div", { class: "section-head mt-22" }, h("div", null, h("h2", { class: "section-title" }, "Résultats"))), resultsHost);
 
   // --- Mes biens localisés (compte connecté) : fonctions d'origine conservées ---
   const mine = h("section", { class: "section container" });
