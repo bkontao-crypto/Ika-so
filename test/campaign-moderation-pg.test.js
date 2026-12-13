@@ -86,6 +86,12 @@ test("TASK-050 : migration 135, cycle de revue, recours à 48 h, journal append-
       [created.id],
     );
 
+    // La décision initiale est un refus motivé avant l'ouverture du recours.
+    await db.query(
+      "update ika_campaign_moderation_cases set status = 'REJECTED', decision = 'REJECTED', decision_reason = 'Motif de refus de test', decided_at = now() where id = $1",
+      [created.id],
+    );
+
     // Un recours conserve le délai cible de 48 h et doit être traité par une autre personne.
     const [appealed] = await db.query(
       "update ika_campaign_moderation_cases set status = 'APPEALED', appeal_submitted_by = 'test-advertiser', appeal_submitted_at = now(), appeal_reason = 'Contestation de test', appeal_due_at = now() + interval '5 days' where id = $1 returning appeal_submitted_at, appeal_due_at",
@@ -101,6 +107,10 @@ test("TASK-050 : migration 135, cycle de revue, recours à 48 h, journal append-
     );
     await db.query(
       "update ika_campaign_moderation_cases set appeal_reviewer_id = 'moderator-b' where id = $1",
+      [created.id],
+    );
+    await db.query(
+      "update ika_campaign_moderation_cases set status = 'APPEAL_ACCEPTED', appeal_decision = 'ACCEPTED', appeal_decision_reason = 'Recours accepté en test', appeal_decided_at = now() where id = $1",
       [created.id],
     );
 
