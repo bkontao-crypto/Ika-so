@@ -45,6 +45,7 @@ function campaignForm({ listings, initial = {}, mode = "create", onSave, onCance
   const startsAt = h("input", { class: "input", name: "startsAt", type: "date", value: dateValue(initial.startsAt) });
   const endsAt = h("input", { class: "input", name: "endsAt", type: "date", value: dateValue(initial.endsAt) });
   const ctaLabel = h("input", { class: "input", name: "ctaLabel", maxlength: "30", placeholder: "Ex. : En savoir plus" });
+  const submitButton = h("button", { class: "btn btn-primary", type: "submit" }, resubmitting ? "Envoyer la nouvelle version" : "Soumettre à la modération");
 
   form.append(
     h("div", { class: "cmp-form-grid" },
@@ -69,7 +70,7 @@ function campaignForm({ listings, initial = {}, mode = "create", onSave, onCance
       h("p", null, "Les formats vidéo/carrousel, les destinations téléphone/WhatsApp et les ciblages d'audience ne sont pas encore activables commercialement tant que leurs moteurs de diffusion ne sont pas intégrés."),
       h("p", null, "Ne saisissez aucune donnée personnelle sensible dans les informations de ciblage.")),
     h("div", { class: "cmp-form-actions" },
-      h("button", { class: "btn btn-primary", type: "submit" }, resubmitting ? "Envoyer la nouvelle version" : "Soumettre à la modération"),
+      submitButton,
       onCancel ? h("button", { class: "btn", type: "button", onClick: onCancel }, "Annuler") : null));
 
   form.addEventListener("submit", async (event) => {
@@ -98,7 +99,9 @@ function campaignForm({ listings, initial = {}, mode = "create", onSave, onCance
       fail(new Error("Sans annonce liée, fournissez un visuel et une destination de page interne ou HTTPS."));
       return;
     }
-    try { await onSave(body); } catch (error) { fail(error); }
+    if (submitButton.disabled) return;
+    submitButton.disabled = true;
+    try { await onSave(body); } catch (error) { fail(error); } finally { submitButton.disabled = false; }
   });
   return form;
 }
