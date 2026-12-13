@@ -6,7 +6,7 @@ const PLACEMENTS = new Set(["HOMEPAGE", "CITY", "NEIGHBORHOOD", "CATEGORY", "REC
 const QUEUE_STATUSES = new Set(["SUBMITTED", "IN_REVIEW", "APPEALED", "ESCALATED"]);
 const IMAGE_REF = /^(\/media\/[\w.-]+\.(jpe?g|png|webp)|\/api\/media\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$/i;
 const LINK_REF = /^(#\/[\w\-./%?=&]{0,200}|https:\/\/[^\s"'<>]{3,280})$/i;
-const SENSITIVE_AUDIENCE_KEYS = /religion|ethnic|race|sexual|orientation|health|medical|politic|criminal|union/i;
+const SENSITIVE_AUDIENCE_KEYS = /religion|ethnic|race|sex|gender|sexual|orientation|health|medical|politic|criminal|union|disab/i;
 
 const str = (value, max = 500) => String(value ?? "").replace(/[\u0000-\u001f\u007f]/g, " ").trim().slice(0, max);
 const isoDate = (value, label) => {
@@ -18,12 +18,30 @@ const isoDate = (value, label) => {
 const objectOnly = (value, label) => {
   if (value == null) return {};
   if (typeof value !== "object" || Array.isArray(value)) throw badRequest(`${label} doit être un objet.`);
-  const keys = Object.keys(value);
-  if (keys.length > 20) throw badRequest(`${label} contient trop de critères.`);
-  for (const key of keys) {
-    if (SENSITIVE_AUDIENCE_KEYS.test(key)) throw badRequest("Le ciblage ne peut pas utiliser de données personnelles sensibles.");
-  }
-  return value;
+  const visit = (item, depth = 0) => {
+    if (depth > 4) throw badRequest(`${label} est trop imbriqué.`);
+    if (Array.isArray(item)) {
+      if (item.length > 20) throw badRequest(`${label} contient trop de critères.`);
+      return item.map((entry) => visit(entry, depth + 1));
+    }
+    if (item && typeof item === "object") {
+      const keys = Object.keys(item);
+      if (keys.length > 20) throw badRequest(`${label} contient trop de critères.`);
+      const safe = {};
+      for (const key of keys) {
+        if (SENSITIVE_AUDIENCE_KEYS.test(key)) throw badRequest("Le ciblage ne peut pas utiliser de données personnelles sensibles.");
+        safe[str(key, 60)] = visit(item[key], depth + 1);
+      }
+      return safe;
+    }
+    if (typeof item === "string") return str(item, 120);
+    if (typeof item === "number" && Number.isFinite(item)) return item;
+    if (typeof item === "boolean" || item == null) return item;
+    throw badRequest(`${label} contient une valeur non autorisée.`);
+  };
+  const safe = visit(value);
+  if (JSON.stringify(safe).length > 2000) throw badRequest(`${label} dépasse la taille autorisée.`);
+  return safe;
 };
 
 function normalizeInput(input = {}, previous = null) {
@@ -70,8 +88,9 @@ function normalizeInput(input = {}, previous = null) {
   const endsAt = isoDate(source.endsAt, "Date de fin");
   if (startsAt && endsAt && new Date(endsAt) <= new Date(startsAt)) throw badRequest("La date de fin doit suivre la date de début.");
   const audience = objectOnly(source.audience, "Audience");
-  if (JSON.stringify(audience).length > 2000) throw badRequest("Le ciblage dépasse la taille autorisée.");
-  const creativeAssets = Array.isArray(source.creativeAssets) ? source.creativeAssets.slice(0, 10).map((v) => str(v, 300)) : [];
+
+  if (Array.isArray(source.creativeAssets) && source.creativeAssets.length > 10) throw badRequest("Dix éléments créatifs au maximum sont autorisés.");
+  const creativeAssets = Array.isArray(source.creativeAssets) ? source.creativeAssets.map((v) => str(v, 300)) : [];
   if (source.creativeAssets != null && !Array.isArray(source.creativeAssets)) throw badRequest("Les éléments créatifs doivent être une liste.");
   if (creativeAssets.some((v) => !IMAGE_REF.test(v))) throw badRequest("Un fichier créatif ne correspond pas à un média IKA SÔ.");
   const ctaLabel = str(source.ctaLabel, 30) || null;
@@ -347,6 +366,7 @@ export function createCampaignModeration({ db, accounts, notify = null }) {
         } else {
           if (!["APPEALED", "ESCALATED"].includes(row.status)) throw conflict("Ce dossier ne comporte pas de recours en attente.");
           if (row.reviewer_id === staffId) throw forbidden("Le recours doit être examiné par un modérateur différent.");
+          if (row.appeal_reviewer_id === staffId) return { caseId: row.id, status: row.status, phase: stage, unchanged: true };
           if (row.appeal_reviewer_id && row.appeal_reviewer_id !== staffId) throw conflict("Un autre modérateur a déjà pris ce recours.");
           await tx.query("update ika_campaign_moderation_cases set appeal_reviewer_id = $2 where id = $1", [row.id, staffId]);
         }
@@ -398,7 +418,7 @@ export function createCampaignModeration({ db, accounts, notify = null }) {
         if (!row) throw notFound("Dossier de modération introuvable.");
         if (!["APPEALED", "ESCALATED"].includes(row.status)) throw conflict("Ce recours n'est plus en attente.");
         if (row.reviewer_id === staffId) throw forbidden("Le recours doit être décidé par un modérateur différent.");
-        if (row.appeal_reviewer_id && row.appeal_reviewer_id !== staffId) throw forbidden("Seul le modérateur ayant pris ce recours peut le décider.");
+        if (row.appeal_reviewer_id !== staffId) throw conflict("Vous devez prendre ce recours en revue avant de décider.");
         const next = decision === "ACCEPTED" ? "APPEAL_ACCEPTED" : decision === "REJECTED" ? "APPEAL_REJECTED" : "APPEAL_CHANGES_REQUESTED";
         await tx.query(
           `update ika_campaign_moderation_cases
