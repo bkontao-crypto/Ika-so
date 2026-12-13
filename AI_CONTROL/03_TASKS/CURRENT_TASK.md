@@ -1,17 +1,17 @@
-# Tâche courante — TASK-050 : correctif des notifications de modération publicitaire
+# Tâche courante — TASK-051 : raccordement des campagnes aux interfaces
 
 - Date : 13/12/2026.
-- Branche d'intégration : Nouvelle/Conception_de_sponsoring (base vérifiée : 5d1992c5331484a70273d85fb1126706ef68c5a7).
-- Branche de travail : fix/campaign-moderation-notification-route-2026-12-13.
-- Niveau : A ; demande explicite du propriétaire « corrigez » consignée dans AI_CONTROL/09_DECISIONS/APPROVALS.md.
-- PR #266 vers main reste ouverte et hors intervention.
-- Périmètre : faire ouvrir les notifications de soumission, recours et escalade directement dans Owner Control Center > Campagnes publicitaires ; corriger aussi les notifications déjà enregistrées avec l'ancien lien ; ajouter les tests ciblés.
-- Exclusions : aucune fusion, aucun déploiement, aucune opération Render/Neon/production, aucune migration, aucun changement tarifaire ou paiement réel.
-- Un seul agent écrivain sur ce correctif.
+- Branche d'intégration : Nouvelle/Conception_de_sponsoring (base vérifiée : 042bf775dd995ca8c43ac714a9b38aa544c721f8).
+- Branche de travail : feat/task-051-campaign-placement-access-responsive-2026-12-13.
+- Niveau A : demande explicite du propriétaire consignée dans AI_CONTROL/09_DECISIONS/APPROVALS.md.
+- Périmètre : emplacements publics manquants, accès depuis l'espace agence, tests ciblés, responsive et suivi.
+- Exclusions : aucune migration, aucun tarif/paiement, aucun déploiement, aucune opération Render/Neon/production, aucune fusion, aucun travail sur main.
+- Un seul agent écrivain sur cette tâche.
 
 ## Étapes
-- [x] Vérifier les liens de notification et la route réelle #/campaigns.
-- [x] Corriger les destinations serveur et la navigation des notifications existantes.
-- [x] Ajouter les tests unitaires de destination et de soumission.
-- [x] Relire le diff et ouvrir la PR #270 vers Nouvelle/Conception_de_sponsoring.
-- [ ] Vérifier la CI distante sur le dernier commit ; fusion réservée au propriétaire.
+- [x] Vérifier les consignes, l'état des branches, les PR ouvertes et les autorisations antérieures.
+- [x] Créer la branche temporaire depuis le HEAD vérifié de la branche de test.
+- [ ] Raccorder les emplacements publics et l'accès professionnel.
+- [ ] Ajouter les tests ciblés et mettre à jour l'empreinte du Service Worker.
+- [ ] Vérifier la CI sur le HEAD final et ouvrir une PR vers la branche de test.
+- [ ] Essais réels desktop/mobile sur préproduction : non exécutés tant que l'accès navigateur et l'environnement ne sont pas disponibles.
