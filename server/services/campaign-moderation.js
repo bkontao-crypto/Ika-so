@@ -245,7 +245,9 @@ export function createCampaignModeration({ db, accounts, notify = null }) {
       if (imageData != null && typeof imageData !== "string") throw badRequest("Fichier image invalide.");
       if (imageData && imageData.length > 2_900_000) throw badRequest("Image trop volumineuse (2 Mo maximum).");
       if (imageData && input?.imageUrl) throw badRequest("Choisissez une image ou un visuel existant, pas les deux.");
-      const cleanInput = { ...input, imageData: undefined, imageUrl: imageData ? null : input?.imageUrl };
+      const cleanInput = { ...input };
+      delete cleanInput.imageData;
+      if (imageData) cleanInput.imageUrl = null;
       const result = await db.transaction(async (tx) => {
         const [campaign] = await tx.query(
           `select * from ika_campaigns
