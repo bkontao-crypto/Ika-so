@@ -202,12 +202,19 @@ test("TASK-050 : migration 135, cycle de revue, recours à 48 h, journal append-
     const revised = await service.resubmit("task050_owner", submission.campaignId, {
       name: "Campagne intégration révisée",
       content: "Message publicitaire corrigé",
+      audience: { accountTypes: ["USER"] },
     });
     assert.equal(revised.revision, 2);
     assert.equal(revised.status, "SUBMITTED");
     await assert.rejects(
       sponsored.validate(db, "task050_owner", { type: "campaign", id: submission.campaignId }, product),
       /approuvée/,
+    );
+    await service.startReview("moderator-c", revised.caseId);
+    await service.decide("moderator-c", revised.caseId, { action: "APPROVED", reason: "" });
+    await assert.rejects(
+      sponsored.validate(db, "task050_owner", { type: "campaign", id: submission.campaignId }, product),
+      /ciblage/,
     );
 
     // Le rollback doit refuser toute suppression dès qu'un historique métier existe.
