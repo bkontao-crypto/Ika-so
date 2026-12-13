@@ -909,7 +909,7 @@ export const campaignsView = (ctx) => {
         const sameReviewer = row.reviewer_id != null && String(row.reviewer_id) === String(ctx.userId);
         const destination = details.destination ? details.destination.type + " · " + details.destination.value : (row.link_url || "Non renseignée");
         const assets = Array.isArray(details.creativeAssets) ? details.creativeAssets : [];
-        const audienceSummary = details.audience && Object.keys(details.audience).length ? JSON.stringify(details.audience) : "Aucun ciblage additionnel";
+        const audienceSummary = details.audience && Object.keys(details.audience).length ? "Critères supplémentaires fournis (valeurs non affichées dans la file)" : "Aucun ciblage additionnel";
         const controls = [];
         if (row.status === "SUBMITTED") controls.push(h("button", { class: "btn primary", type: "button", onClick: () => take(row, "INITIAL", reload) }, "Prendre en revue"));
         else if (row.status === "IN_REVIEW" && mine) controls.push(h("button", { class: "btn primary", type: "button", onClick: () => decision(row, "INITIAL", reload) }, "Rendre une décision"));
