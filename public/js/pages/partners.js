@@ -127,6 +127,6 @@ export async function partnersPage() {
       h("div", { class: "sponsor-visual", style: { "background-image": `url("${c.image}")` } }, h("span", null, c.label)),
       h("div", { class: "sponsor-copy", }, h("h3", null, c.title), h("p", null, c.text),
         h("a", { class: "sponsor-link", href: c.href }, c.cta, h("span", null, "→")))))),
-    h("p", { class: "sponsor-note" }, "Les annonces sponsorisées affichées sur l'accueil sont les annonces réellement mises à la une par leurs annonceurs.")),
+    h("p", { class: "sponsor-note" }, "Les campagnes publicitaires SPONSORED sont distinctes des annonces mises à la une et des partenaires présentés dans l'annuaire.")),
     directory);
 }
