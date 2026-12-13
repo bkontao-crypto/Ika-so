@@ -8,7 +8,7 @@ test("les pages publiques réutilisent la diffusion sponsorisée côté serveur"
   const pages = await Promise.all(paths.map(read)); for (const page of pages) assert.match(page, /sponsoredPlacement/);
   const helper = await read("public/js/components/sponsored-placement.js");
   assert.match(helper, /\/campaigns\/sponsored/); assert.match(helper, /RECOMMENDATIONS/);
-  assert.match(helper, /noopener noreferrer sponsored/); assert.match(helper, /Publicité sponsorisée/);
+  assert.match(helper, /noopener noreferrer sponsored/); assert.match(helper, /PUBLICITÉ SPONSORISÉE/);
 });
 
 test("les accès annonceur personnel et professionnel ouvrent le même espace de campagnes", async () => {
