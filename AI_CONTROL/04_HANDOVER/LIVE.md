@@ -4,7 +4,8 @@
 - Branche de référence : `Nouvelle/Conception_de_sponsoring`.
 - Branche de travail active : `task/task-050-publicite-workflow-api-2026-12-13`.
 - PR #265 : sous-lot SQL fusionné dans la branche de test ; commit de fusion `00a98a1906c0c437d51196ab15e0d29150c07b92`.
-- PR applicative : pas encore ouverte ; aucune autre PR ouverte détectée lors du dernier contrôle.
+- PR #267 : ouverte en brouillon, source `task/task-050-publicite-workflow-api-2026-12-13`, cible `Nouvelle/Conception_de_sponsoring`, mergeable selon GitHub, non fusionnée.
+- PR #266 : promotion de `Nouvelle/Conception_de_sponsoring` vers `main`, ouverte et non fusionnée ; ne pas modifier ni fusionner sans autorisation explicite.
 - `main` reste au SHA `f84de2a3586cf42bf82be3774d30e7be8fa7d4bc`.
 - TASK-025 : arrêtée par instruction du propriétaire ; ne pas reprendre.
 
@@ -30,4 +31,4 @@ Pas d'interface annonceur/Super Admin dans ce sous-lot. Pas de budget/tarifs ni 
 Aucune opération Neon/Render/production, aucun déploiement, aucun paiement réel, aucune activation commerciale, aucune fusion par l'agent et aucun changement sur `main`.
 
 ## Prochaine action
-Contrôler la CI de la tête la plus récente, corriger si nécessaire, ouvrir une PR brouillon vers la branche de test et laisser la fusion au propriétaire.
+Contrôler la CI de la PR #267 sur sa tête actuelle, corriger si nécessaire et présenter le résultat au propriétaire. Ne fusionner ni #267 ni #266 sans l'autorisation requise.
