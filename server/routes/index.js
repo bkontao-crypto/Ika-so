@@ -897,7 +897,7 @@ router.get("/listings/:id", async (req, res) => {
   router.post("/me/delete", async (req, res) => {
     const userId = requireUser(req);
     limiter.hit(`delacct:${userId}`, 5, 60 * 60_000);
-    const result = await rights.deleteAccount(userId, { password: req.body?.password, confirm: req.body?.confirm });
+    const result = await rights.deleteAccount(userId, { password: req.body?.password, confirm: req.body?.confirm, sessionToken: req.sessionToken });
     clearSession(res);
     res.json(result);
   });
