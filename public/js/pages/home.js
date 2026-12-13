@@ -188,10 +188,10 @@ async function listingsPage(mode) {
       h("div", { class: "sponsored-post-top" },
         h("div", { class: "sponsored-avatar", "aria-hidden": "true" }, initials(who)),
         h("div", { class: "sponsored-identity" }, h("strong", null, who + (l?.agencyVerified ? " · Agence vérifiée" : "")),
-          h("small", null, "Sponsorisé", h("span", null, "·"), l?.neighborhood || "Bamako"))),
+          h("small", null, "Publicité", h("span", null, "·"), l?.neighborhood || "Bamako"))),
       h("div", { class: "sponsored-caption" }, caption),
       c.imageUrl ? h("a", { class: "sponsored-media", href: c.linkUrl, ...linkAttrs, "aria-label": l?.title || c.name, style: { "background-image": `url("${c.imageUrl}")` } },
-        h("span", { class: "sponsored-media-label" }, "Sponsorisé")) : null,
+        h("span", { class: "sponsored-media-label" }, "Publicité")) : null,
       h("div", { class: "sponsored-destination" },
         h("div", null, h("strong", null, l?.title || c.name), l ? h("small", null, formatPrice(l.price, l.transactionType)) : null),
         h("a", { class: "sponsored-cta", href: c.linkUrl, ...linkAttrs }, c.ctaLabel || "Découvrir")));
@@ -210,10 +210,10 @@ async function listingsPage(mode) {
           h("div", { class: "sponsored-post-top" },
             h("div", { class: "sponsored-avatar", "aria-hidden": "true" }, initials(who)),
             h("div", { class: "sponsored-identity" }, h("strong", null, who + (item.agencyVerified ? " · Agence vérifiée" : "")),
-              h("small", null, "Sponsorisé", h("span", null, "·"), item.neighborhood || "Bamako"))),
+              h("small", null, "À la une", h("span", null, "·"), item.neighborhood || "Bamako"))),
           h("div", { class: "sponsored-caption" }, `${item.category} ${item.transactionType === "Location" ? "à louer" : "à vendre"} à ${item.neighborhood || "Bamako"} — ${item.title}`),
           h("a", { class: "sponsored-media", href, "aria-label": item.title, style: { "background-image": `url("${item.imageUrl}")` } },
-            h("span", { class: "sponsored-media-label" }, "Sponsorisé")),
+            h("span", { class: "sponsored-media-label" }, "À la une")),
           h("div", { class: "sponsored-destination" },
             h("div", null, h("strong", null, item.title), h("small", null, formatPrice(item.price, item.transactionType))),
             h("a", { class: "sponsored-cta", href }, "Découvrir")));
@@ -221,7 +221,7 @@ async function listingsPage(mode) {
     ].slice(0, 3);
     mount(sponsoredHost, posts.length
       ? h("div", { class: "sponsored-feed-list" }, posts)
-      : h("div", { class: "empty-state" }, h("strong", null, "Aucune annonce sponsorisée pour le moment."),
+      : h("div", { class: "empty-state" }, h("strong", null, "Aucune publicité ni annonce à la une pour le moment."),
         "Propriétaires et agences : mettez une annonce à la une pour qu'elle apparaisse ici, avant les annonces classiques.",
         h("p", null, h("a", { class: "btn btn-small btn-outline", href: "#/mes-annonces" }, "Mettre mon annonce à la une"))));
   }
