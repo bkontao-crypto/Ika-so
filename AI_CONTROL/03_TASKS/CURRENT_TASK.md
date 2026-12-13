@@ -1,27 +1,24 @@
-# Tâche courante — TASK-025 : audit des contrôles staff et matrice HTTP
+# Tâche courante — TASK-050 : publicité V1, soumission et modération
 
-- Date de reprise : 12/12/2026.
-- Base : main au commit 87b726fbfdbcd1329a42e9112a0e01fb71dd944f.
-- Autorisation : EXEC-001 ACTIVE ; programme complet progressif, préproduction isolée, livraison GitHub.
-- Niveau : A pour audit, tests réversibles et documentation sur branche dédiée ; fusion réservée au propriétaire.
-- Branche : audit/task-025-matrix-reconciliation-2026-12-12.
-- Statut : EN COURS — CI post-fusion #256 vérifiée ; compteurs recalés ; matrice HTTP exhaustive encore à réaliser.
-- Référence : AI_CONTROL/03_TASKS/TASK-025_AUDIT_SERVICES_STAFF.md.
+- Date : 13/12/2026.
+- Base : `Nouvelle/Conception_de_sponsoring` au commit `f84de2a3586cf42bf82be3774d30e7be8fa7d4bc`, identique à `main) à la reprise.
+- Autorisation : CONTINUER — niveau A pour audit ciblé, développement réversible, tests et PR brouillon.
+- Niveau C : toute migration, modification de production/configuration, dépendance ou règle AI_CONTROL est exclue et exige une autorisation distincte.
+- Branche : `task/task-050-publicite-soumission-moderation-2026-12-13`.
+- PR cible : `Nouvelle/Conception_de_sponsoring` exclusivement.
+- Statut : EN COURS — cadrage opérationnel créé ; inspection ciblée du parcours à réaliser.
+- Référence : `AI_CONTROL/03_TASKS/TASK-050_PUBLICITE_SOUMISSION_MODERATION.md`.
 
 ## Périmètre actif
-Comparer route staff → garde de route → délégation Owner → permission métier → garde du service → effet SQL → audit. Étendre les tests HTTP positifs/négatifs par rôle. Priorité : pièces privées, exports, sanctions, rôles, paiements, MFA, comptes restreints/bannis, journaux et isolation des données.
 
-## Base technique vérifiée
-Le test test/staff-routes-guard.test.js sur le HEAD de référence affirme :
-- 226 routes staff runtime ;
-- 225 blocs de déclaration statiques ;
-- 123 gardes explicites ;
-- 102 blocs classés comme protégés au niveau service.
+Premier parcours de publicité commerciale : soumission par les types de comptes autorisés selon contrôles applicables, création des contenus, modération avant tarification/paiement, refus/correction/nouvelle soumission/recours. L'annuaire professionnel et les partenaires boostés sont distincts et hors de ce premier lot.
 
-Le test vérifie aussi le refus sans connexion (401) pour les routes runtime. Son contrôle statique et ses services simulés ne constituent pas une certification HTTP exhaustive des rôles ni des effets SQL.
+La spécification du 12/12/2026 (décisions 1 à 40) prévaut sur le workflow historique TASK-016 lorsqu'ils divergent. La question 41 reste hors blocage.
 
 ## Exclusions
-Aucune fusion par l'agent, aucun déploiement, aucune migration exécutée sur une base réelle, aucun accès ou changement Render/Neon/production, aucun secret lu ou affiché, aucun paiement/e-mail/SMS/message réel, aucune restauration en production. Les essais de sauvegarde/restauration restent limités à une base jetable identifiée.
+
+Aucun travail sur main, aucune fusion, aucun déploiement, aucune opération Render/Neon/production, aucune migration, aucun paiement ou remboursement réel, aucun message réel, aucune activation commerciale. Ne pas inventer tarifs, taxes ou prestataire. Fonctions commerciales désactivées par défaut.
 
 ## Prochaine action exacte
-Construire la matrice de couverture HTTP à partir des 225 déclarations actuelles, rapprocher les tests existants, puis ajouter les scénarios manquants par lots sensibles. Ouvrir une PR brouillon et vérifier sa CI ; le propriétaire garde la fusion.
+
+Inspecter les routes, services, tables, contrôles d'accès, upload, interface client et modération existants ; tracer le contrat API et identifier les changements réalisables sans migration. Arrêter et demander une autorisation distincte si le schéma doit changer.
