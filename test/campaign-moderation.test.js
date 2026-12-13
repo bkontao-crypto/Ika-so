@@ -13,7 +13,7 @@ function fakeDb(handlers = []) {
 }
 
 const activeAccounts = (overrides = {}) => ({
-  ensureProfile: async () => ({ account_status: "ACTIVE", staff_role: "USER" }),
+  ensureProfile: async () => ({ account_status: "ACTIVE", staff_role: "USER", phone_verified_at: new Date() }),
   requirePermission: async (userId, permission) => {
     assert.ok(userId);
     assert.equal(permission, "moderation.review");
@@ -67,6 +67,8 @@ test("la soumission refuse les comptes inactifs et les ciblages sensibles avant 
   const db = fakeDb();
   const inactive = createCampaignModeration({ db, accounts: activeAccounts({ ensureProfile: async () => ({ account_status: "RESTRICTED" }) }) });
   await assert.rejects(inactive.submit("user-1", campaignInput()), /compte actif/i);
+  const unverified = createCampaignModeration({ db, accounts: activeAccounts({ ensureProfile: async () => ({ account_status: "ACTIVE", phone_verified_at: null }) }) });
+  await assert.rejects(unverified.submit("user-1", campaignInput()), /numéro de téléphone/i);
   const service = createCampaignModeration({ db, accounts: activeAccounts() });
   await assert.rejects(service.submit("user-1", campaignInput({ audience: { religion: ["..."] } })), /données personnelles sensibles/i);
   assert.equal(db.calls.filter((call) => /insert into ika_campaigns/.test(call.sql)).length, 0);
