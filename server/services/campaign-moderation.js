@@ -426,7 +426,7 @@ export function createCampaignModeration({ db, accounts, notify = null }) {
         const overdue = await tx.query(
           `select id, campaign_id from ika_campaign_moderation_cases
             where status = 'APPEALED' and appeal_due_at is not null and appeal_due_at <= now()
-            order by appeal_due_at, id for update skip locked limit 100`,
+            order by appeal_due_at, id limit 100 for update skip locked`,
         );
         for (const row of overdue) {
           await tx.query("update ika_campaign_moderation_cases set status = 'ESCALATED', escalated_at = now() where id = $1 and status = 'APPEALED'", [row.id]);
