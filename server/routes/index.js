@@ -111,20 +111,23 @@ export function buildRoutes({ services, config, limiter, logger, counters, requi
 
   router.post("/auth/login", async (req, res) => {
     limiter.hit(`auth:${req.ip}`, 10, 10 * 60_000);
-    // Frein par compte (en plus du frein par adresse) : 5 échecs en 15 minutes sur un même identifiant normalisé,
-    // même si les essais viennent d'adresses différentes. L'e-mail inconnu compte pareil : rien ne révèle si le compte existe.
+    // Frein par compte (en plus du frein par adresse), en deux niveaux sur 15 minutes :
+    // 5 échecs depuis une même adresse sur un identifiant (un tiers ne bloque donc pas le titulaire qui se connecte d'ailleurs),
+    // et 30 échecs toutes adresses confondues (essais répartis). L'e-mail inconnu compte pareil : rien ne révèle si le compte existe.
     const loginIdentifier = String(req.body?.identifier ?? req.body?.email ?? "").trim();
     const normalizedLoginIdentifier = normalizePhone(loginIdentifier) ?? loginIdentifier.replace(/^@/, "").toLowerCase();
     const failKey = `loginfail:${sha256(normalizedLoginIdentifier.slice(0, 200))}`;
-    limiter.check(failKey, 5, LOGIN_FAIL_WINDOW_MS);
+    const failIpKey = `${failKey}:${req.ip}`;
+    limiter.check(failIpKey, 5, LOGIN_FAIL_WINDOW_MS);
+    limiter.check(failKey, 30, LOGIN_FAIL_WINDOW_MS);
     let result;
     try {
       result = await accounts.login(req.body ?? {});
     } catch (error) {
-      if (error instanceof AppError && error.status === 401) { limiter.record(failKey); ownerCenter?.recordSecurity("LOGIN_FAILED", {}, req); }
+      if (error instanceof AppError && error.status === 401) { limiter.record(failKey); limiter.record(failIpKey); ownerCenter?.recordSecurity("LOGIN_FAILED", {}, req); }
       throw error;
     }
-    limiter.forget(failKey);
+    limiter.forget(failIpKey); // le compteur global n'est pas remis à zéro : il ne dépend pas d'une seule adresse
     const { token, user } = result;
     track(req, "user_login", { userId: user.id });
     ownerCenter?.recordSecurity("LOGIN", { userId: user.id }, req);
@@ -240,6 +243,10 @@ export function buildRoutes({ services, config, limiter, logger, counters, requi
     limiter.hit(`handoff:${req.ip}`, 20, 10 * 60_000);
     res.setHeader("Cache-Control", "no-store");
     try {
+      // Seule la WebView de l'application (agent « IkaSoApp/… ») échange un ticket, et jamais par-dessus une session ouverte :
+      // un lien envoyé par un tiers ne doit pas connecter quelqu'un au compte de ce tiers.
+      if (!/\bIkaSoApp\//.test(String(req.headers?.["user-agent"] ?? ""))) throw forbidden("Lien réservé à l'application.");
+      if (req.user) return res.redirect(302, "/");
       const { token } = await accounts.consumeLoginTicket(req.query.ticket);
       setSession(res, token);
       res.redirect(302, "/");

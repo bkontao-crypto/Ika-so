@@ -265,10 +265,10 @@ test("application Android : démarrage marqué, retour par ticket sans session d
   });
   assert.equal(calls.login[0].opts.session, false);
   assert.equal(calls.tickets, 1);
-  const ok = await router.call("GET", "/auth/app-handoff", { query: { ticket: "TKT-u1" } });
+  const ok = await router.call("GET", "/auth/app-handoff", { query: { ticket: "TKT-u1" }, headers: { "user-agent": "Mozilla/5.0 (Linux; Android 14; wv) IkaSoApp/1.0.5" } });
   assert.equal(ok.location, "/");
   assert.ok([].concat(ok.headers["set-cookie"]).some((c) => c === "ika_session=T2"), "session posée dans la WebView");
-  const bad = await router.call("GET", "/auth/app-handoff", { query: { ticket: "vieux" } });
+  const bad = await router.call("GET", "/auth/app-handoff", { query: { ticket: "vieux" }, headers: { "user-agent": "Mozilla/5.0 (Linux; Android 14; wv) IkaSoApp/1.0.5" } });
   assert.equal(bad.location, "/#/connexion?google=ticket-expire");
   assert.equal(bad.headers["set-cookie"], undefined);
 });

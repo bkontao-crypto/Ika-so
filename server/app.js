@@ -90,6 +90,8 @@ export function createApp({ services, config, logger = createLogger({ level: "er
   app.use("/api", (req, res, next) => {
     try {
       if (String(req.originalUrl ?? req.url).split("?")[0].startsWith("/api/media/")) limiter.hit(`media:${req.ip}`, 1200, 60_000);
+      // Les lectures ont une marge plus large : derrière un même opérateur mobile, beaucoup de visiteurs partagent une adresse.
+      else if (req.method === "GET" || req.method === "HEAD") limiter.hit(`read:${req.ip}`, 900, 60_000);
       else limiter.hit(`ip:${req.ip}`, 240, 60_000);
       next();
     } catch (error) {

@@ -37,8 +37,8 @@ export function createMfa(ctx) {
     await q.query("insert into ika_audit (id, actor_id, action, listing_id, note) values ($1, $2, $3, null, $4)", [newId("aud"), userId, action, note]);
   }
 
-  async function assertNotLocked(userId) {
-    const rows = await db.query(
+  async function assertNotLocked(userId, q = db) {
+    const rows = await q.query(
       `select count(*)::int as n from ika_mfa_attempts
        where user_id = $1 and ok = false and created_at > now() - ($2 || ' minutes')::interval
          and created_at > coalesce((select max(created_at) from ika_mfa_attempts where user_id = $1 and ok = true), '-infinity'::timestamptz)`,
@@ -47,7 +47,20 @@ export function createMfa(ctx) {
     if (Number(rows[0]?.n ?? 0) >= MAX_FAILURES) throw tooMany(`Trop d'essais. Réessayez dans ${LOCK_MINUTES} minutes.`);
   }
 
-  const record = (userId, ok) => db.query("insert into ika_mfa_attempts (user_id, ok) values ($1, $2)", [userId, ok]);
+  /**
+   * Essai de code : sous verrou par compte, on vérifie le blocage puis on inscrit l'essai comme raté AVANT de vérifier le code.
+   * Des demandes simultanées ne peuvent donc pas dépasser la limite ; l'essai devient « réussi » si le code est bon.
+   */
+  async function attempt(userId, code, options) {
+    const id = await db.transaction(async (tx) => {
+      await tx.query("select pg_advisory_xact_lock(hashtext($1))", [`mfa:${userId}`]);
+      await assertNotLocked(userId, tx);
+      return (await tx.query("insert into ika_mfa_attempts (user_id, ok) values ($1, false) returning id", [userId]))[0]?.id;
+    });
+    const method = await consumeCode(userId, code, options);
+    if (method) await db.query("update ika_mfa_attempts set ok = true where id = $1", [id]);
+    return method;
+  }
 
   /** Accepte un code de l'appli ou un code de secours, et le « consomme ». Retourne "TOTP", "BACKUP" ou null. */
   async function consumeCode(userId, rawCode, { requireConfirmed }) {
@@ -101,17 +114,19 @@ export function createMfa(ctx) {
     if (!row || row.method === "APP") throw badRequest("Cette méthode n'utilise pas de code envoyé.");
     const sender = row.method === "EMAIL" ? sendEmail : sendSms;
     if (!sender) throw new AppError(503, "L'envoi de codes n'est pas configuré sur ce serveur.");
-    const recent = (await db.query(
-      `select count(*) filter (where created_at > now() - ($2 || ' seconds')::interval)::int as gap, count(*)::int as hour
-       from ika_mfa_otps where user_id = $1 and created_at > now() - interval '1 hour'`,
-      [userId, String(OTP_MIN_GAP_SECONDS)],
-    ))[0];
-    if (Number(recent.gap) > 0) throw tooMany(`Patientez ${OTP_MIN_GAP_SECONDS} secondes avant de demander un nouveau code.`);
-    if (Number(recent.hour) >= OTP_PER_HOUR) throw tooMany("Trop de codes demandés. Réessayez dans une heure, ou utilisez un code de secours.");
     const dest = await destination(userId, row.method);
     const code = String(randomInt(0, 1_000_000)).padStart(6, "0");
     const id = newId("otp");
     await db.transaction(async (tx) => {
+      // Verrou par compte : des demandes simultanées ne contournent ni le délai entre deux envois ni le plafond horaire.
+      await tx.query("select pg_advisory_xact_lock(hashtext($1))", [`mfaotp:${userId}`]);
+      const recent = (await tx.query(
+        `select count(*) filter (where created_at > now() - ($2 || ' seconds')::interval)::int as gap, count(*)::int as hour
+         from ika_mfa_otps where user_id = $1 and created_at > now() - interval '1 hour'`,
+        [userId, String(OTP_MIN_GAP_SECONDS)],
+      ))[0];
+      if (Number(recent.gap) > 0) throw tooMany(`Patientez ${OTP_MIN_GAP_SECONDS} secondes avant de demander un nouveau code.`);
+      if (Number(recent.hour) >= OTP_PER_HOUR) throw tooMany("Trop de codes demandés. Réessayez dans une heure, ou utilisez un code de secours.");
       await tx.query("update ika_mfa_otps set used_at = now() where user_id = $1 and used_at is null", [userId]); // l'ancien code n'est plus valable
       await tx.query("insert into ika_mfa_otps (id, user_id, code_hash, expires_at) values ($1, $2, $3, now() + ($4 || ' minutes')::interval)", [id, userId, hashOtp(userId, code), String(OTP_MINUTES)]);
     });
@@ -141,9 +156,7 @@ export function createMfa(ctx) {
   /** Vérifie un code pour une action sensible ou une connexion. Lève 401 si faux, 429 si trop d'essais. */
   async function verify(userId, code) {
     requireKey();
-    await assertNotLocked(userId);
-    const method = await consumeCode(userId, code, { requireConfirmed: true });
-    await record(userId, Boolean(method));
+    const method = await attempt(userId, code, { requireConfirmed: true });
     if (!method) throw unauthorized("Code incorrect.");
     return { ok: true, method, backupCodesLeft: await backupLeft(userId) };
   }
@@ -249,11 +262,9 @@ export function createMfa(ctx) {
     /** Fin d'activation : un code valide prouve que l'appli est bien configurée. Retourne les codes de secours (montrés une seule fois). */
     async confirm(userId, code) {
       requireKey();
-      await assertNotLocked(userId);
       const pending = (await db.query("select confirmed_at from ika_mfa_secrets where user_id = $1", [userId]))[0];
       if (!pending || pending.confirmed_at) throw badRequest("Aucune activation en cours.");
-      const method = await consumeCode(userId, code, { requireConfirmed: false });
-      await record(userId, Boolean(method));
+      const method = await attempt(userId, code, { requireConfirmed: false });
       if (!method) throw badRequest("Code incorrect.");
       const codes = await db.transaction(async (tx) => {
         await tx.query("update ika_mfa_secrets set confirmed_at = now() where user_id = $1", [userId]);
