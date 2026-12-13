@@ -114,9 +114,9 @@ test("un recours doit être traité par un modérateur différent du premier", a
 
   const appeal = await service.appeal("user-1", "case-1", "Je conteste cette décision.");
   assert.equal(appeal.status, "APPEALED");
+  state.status = "APPEALED";
   await assert.rejects(service.startReview("mod-1", "case-1", "APPEAL"), /différent/i);
 
-  state.status = "APPEALED";
   const started = await service.startReview("mod-2", "case-1", "APPEAL");
   assert.equal(started.phase, "APPEAL");
   await assert.rejects(service.decideAppeal("mod-1", "case-1", { action: "ACCEPTED", reason: "Motif de décision." }), /différent/i);
