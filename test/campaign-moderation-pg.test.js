@@ -143,7 +143,7 @@ test("TASK-050 : migration 135, cycle de revue, recours à 48 h, journal append-
     const service = createCampaignModeration({
       db,
       accounts: {
-        ensureProfile: async () => ({ account_status: "ACTIVE", staff_role: "USER" }),
+        ensureProfile: async () => ({ account_status: "ACTIVE", staff_role: "USER", phone_verified_at: new Date() }),
         requirePermission: async () => ({ staff_role: "MODERATOR" }),
       },
       notify: async () => undefined,
