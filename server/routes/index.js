@@ -43,7 +43,7 @@ export function buildRoutes({ services, config, limiter, logger, counters, requi
     return userId;
   }
 
-  const { userCenter, featuredRequests, premiumRequests, starBadge, accounts, listings, moderation, moderationAudit, crm, whatsapp, superadminSettings, trust, engagement, imports, seo, payments, rights, reviews, notifier, notificationBilling, geo, advertiserProfiles, analytics, stats, homepageSettings, siteHeader, homeForms, partners, places, ownerCenter, observatory, advertiserCenter, advertiserApplications } = services;
+  const { userCenter, featuredRequests, premiumRequests, starBadge, accounts, listings, moderation, moderationAudit, crm, whatsapp, superadminSettings, trust, engagement, imports, seo, payments, rights, reviews, notifier, notificationBilling, geo, advertiserProfiles, analytics, stats, homepageSettings, siteHeader, homeForms, partners, places, ownerCenter, observatory, advertiserCenter, advertiserApplications, campaignModeration } = services;
   // Événement d'usage : meilleur effort, jamais bloquant, éteint par défaut (voir services/analytics.js).
   const track = (req, type, fields) => analytics?.emit(type, fields, req);
   const router = Router();
@@ -722,6 +722,53 @@ router.get("/listings/:id", async (req, res) => {
   });
   router.get("/staff/advertiser-applications", async (req, res) => { res.setHeader("Cache-Control", "no-store"); res.json(await advertiserApplications.listForStaff(await requireOwnerGate(req, "agencies"), { status: req.query.status || "PENDING" })); });
   router.post("/staff/advertiser-applications/:id/decide", async (req, res) => res.json(await advertiserApplications.decide(await requireOwnerGate(req, "agencies"), req.params.id, req.body ?? {})));
+  // Campagnes publicitaires SPONSORED : soumission, historique, corrections et recours.
+  router.get("/me/sponsored-campaigns", async (req, res) => {
+    res.setHeader("Cache-Control", "no-store");
+    res.json(await campaignModeration.listMine(requireUser(req)));
+  });
+  router.post("/me/sponsored-campaigns", async (req, res) => {
+    const userId = requireUser(req);
+    limiter.hit(`campaign-submit:${userId}`, 10, 60 * 60_000);
+    res.status(201).json(await campaignModeration.submit(userId, req.body ?? {}));
+  });
+  router.get("/me/sponsored-campaigns/:id/history", async (req, res) => {
+    res.setHeader("Cache-Control", "no-store");
+    res.json(await campaignModeration.historyMine(requireUser(req), id(req)));
+  });
+  router.post("/me/sponsored-campaigns/:id/resubmit", async (req, res) => {
+    const userId = requireUser(req);
+    limiter.hit(`campaign-resubmit:${userId}`, 10, 60 * 60_000);
+    res.json(await campaignModeration.resubmit(userId, id(req), req.body ?? {}));
+  });
+  router.post("/me/sponsored-campaign-cases/:caseId/appeal", async (req, res) => {
+    const userId = requireUser(req);
+    limiter.hit(`campaign-appeal:${userId}`, 5, 60 * 60_000);
+    res.json(await campaignModeration.appeal(userId, clean(req.params.caseId, 80), clean(req.body?.reason, 2000)));
+  });
+  // File de revue réservée au module de modération ; l'ouverture de la file déclenche l'escalade des recours échus.
+  router.get("/staff/sponsored-campaigns", async (req, res) => {
+    const staffId = await requireOwnerGate(req, "moderation");
+    await campaignModeration.escalateOverdueAppeals();
+    res.setHeader("Cache-Control", "no-store");
+    res.json(await campaignModeration.listForStaff(staffId, { status: req.query.status, limit: req.query.limit }));
+  });
+  router.post("/staff/sponsored-campaign-cases/:caseId/review", async (req, res) => {
+    const staffId = await requireOwnerGate(req, "moderation");
+    res.json(await campaignModeration.startReview(staffId, clean(req.params.caseId, 80), req.body?.phase ?? "INITIAL"));
+  });
+  router.post("/staff/sponsored-campaign-cases/:caseId/decision", async (req, res) => {
+    const staffId = await requireOwnerGate(req, "moderation");
+    res.json(await campaignModeration.decide(staffId, clean(req.params.caseId, 80), {
+      action: clean(req.body?.action, 30), reason: clean(req.body?.reason, 2000),
+    }));
+  });
+  router.post("/staff/sponsored-campaign-cases/:caseId/appeal/decision", async (req, res) => {
+    const staffId = await requireOwnerGate(req, "moderation");
+    res.json(await campaignModeration.decideAppeal(staffId, clean(req.params.caseId, 80), {
+      action: clean(req.body?.action, 30), reason: clean(req.body?.reason, 2000),
+    }));
+  });
   router.get("/me/center/map", premiumGate, async (req, res) => { res.setHeader("Cache-Control", "no-store"); res.json(await advertiserCenter.mapPins(requireUser(req))); });
   router.post("/staff/premium/:id", async (req, res) => res.json(await advertiserCenter.grantPremium(requireUser(req), id(req), { days: req.body?.days, reason: clean(req.body?.reason, 300) })));
 
