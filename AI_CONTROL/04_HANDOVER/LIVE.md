@@ -3,26 +3,37 @@
 - Dépôt : bkontao-crypto/Ika-so.
 - Branche de référence : `Nouvelle/Conception_de_sponsoring`.
 - Branche de travail : `task/task-050-publicite-soumission-moderation-2026-12-13`.
-- PR #264 : fusionnée dans `Nouvelle/Conception_de_sponsoring` (documentation de TASK-050 uniquement).
-- PR #263 : fermée sans fusion car elle ciblait `main` ; aucune modification n'a été intégrée à `main` par cette PR.
+- PR #264 : fusionnée dans la branche de test, documentation uniquement.
+- PR #263 : fermée sans fusion ; elle ciblait `main`. Aucune intégration TASK-050 vers `main`.
 - TASK-025 : arrêtée par instruction explicite du propriétaire ; ne pas reprendre.
-- Autorisation TASK-050 : niveau C accordé le 13/12/2026 pour migration additive et tests PostgreSQL isolés, exclusivement sur la branche de test.
+- Autorisation C TASK-050 : accord explicite reçu le 13/12/2026 pour migration additive et tests PostgreSQL isolés sur la branche de test seulement.
 
-## Lot migration 135 en cours
+## Fichiers créés
 
-Objectif : créer le support persistant du cycle de modération des campagnes SPONSORED sans toucher aux campagnes, commandes, tarifs ou paiements existants.
-- Dossiers versionnés par campagne.
-- États de soumission, revue, décision, correction et recours.
-- Délai de recours de 48 heures, calculé côté base.
-- Recours confié à un modérateur différent du premier.
-- Journal d'événements append-only.
-- Un seul dossier actif par campagne.
-- Retour arrière protégé : refuse toute suppression si des dossiers ou événements existent.
+- `migrations/135_campaign_moderation_workflow.sql`
+- `scripts/rollback/135_campaign_moderation_workflow_down.sql`
+- `test/campaign-moderation-pg.test.js`
+- `scripts/rollback/LISEZ-MOI.md` : ajout du comportement de refus du rollback 135.
+- Registre d'autorisation et suivi TASK-050 actualisés.
 
-La migration précédente vérifiée est 134 ; 135 est donc le prochain numéro disponible. Les PR #263 et #264 ne contenaient que les trois fichiers de suivi, aucune migration.
+## Contenu de la migration
 
-## Limites d'exécution
+Le schéma ajoute des dossiers versionnés de modération pour les campagnes `SPONSORED`, leurs états de soumission/revue/décision/correction/recours, l'échéance de recours calculée à 48 heures, l'obligation d'un second modérateur pour le recours, un index garantissant un seul dossier actif par campagne et un journal d'événements append-only. Le trigger SQL interdit de rattacher ce flux à une campagne non `SPONSORED`.
 
-Le clonage GitHub depuis l'environnement d'exécution local a échoué car l'hôte GitHub n'est pas résolu. Le code et les tests sont donc préparés via l'API GitHub ; la validation d'exécution sera demandée au workflow CI du dépôt, qui démarre PostgreSQL sur un runner et utilise `DATABASE_URL_TEST=.../ika_test`. Aucun test n'est déclaré réussi avant lecture du résultat CI.
+Aucun état de campagne existant, produit, tarif, commande, paiement ou donnée existante n'est modifié. Les tables restent inertes tant que les services ne les utilisent pas.
 
-Aucune opération Neon/Render/production, aucune migration exécutée en production, aucun paiement, aucune activation commerciale, aucun déploiement ni fusion. La PR sera dirigée exclusivement vers `Nouvelle/Conception_de_sponsoring`.
+Le rollback est transactionnel et refuse de supprimer les tables dès qu'un dossier ou événement existe.
+
+## Tests et limites
+
+Le test crée une base jetable dont le nom inclut `test`, à partir de `DATABASE_URL_TEST`, applique toutes les migrations, vérifie le rollback sur registre vide, le rejeu idempotent, les contraintes, le délai de recours, le second modérateur et l'append-only, puis vérifie que le rollback refuse en présence d'historique.
+
+Le clonage local depuis GitHub n'a pas été possible (résolution DNS GitHub indisponible dans l'environnement d'exécution). Les tests ne sont donc pas encore exécutés localement. La validation d'exécution sera faite par le workflow CI du dépôt, qui démarre PostgreSQL sur un runner isolé. Aucun résultat de test n'est annoncé avant lecture du CI.
+
+## Prochaine action
+
+Ouvrir une PR brouillon ciblant exclusivement `Nouvelle/Conception_de_sponsoring`, lire les contrôles CI sur le SHA de tête, corriger tout échec et poursuivre ensuite le service/API de soumission et de modération.
+
+## Exclusions
+
+Aucune opération Neon/Render/production, aucune migration exécutée en production, aucun paiement réel, aucune activation commerciale, aucun déploiement, aucune fusion par l'agent. Aucun travail sur `main`.
