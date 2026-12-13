@@ -69,7 +69,7 @@ Ne pas inventer de tarifs, taxes, modèles comptables, prestataire de paiement, 
 
 - Tâche créée sur une branche temporaire dédiée.
 - Autorisation C reçue pour migration 135 et tests PostgreSQL isolés ; validation CI obtenue sur le code du socle. Aucun accès production.
-- Socle SQL 135 créé, testé sur PostgreSQL isolé et contrôlé par CI. Étape active suivante : brancher le cycle de revue dans les services/routes, puis l'interface annonceur et la file Super Admin.
+- Socle SQL 135 créé, testé sur PostgreSQL isolé et contrôlé par CI. Le cycle de revue services/routes et les interfaces annonceur/Super Admin ont ensuite été réalisés dans les sous-lots documentés ci-dessous.
 
 
 ## Résultat de validation du socle SQL (13/12/2026)
@@ -91,7 +91,7 @@ Le socle de base de données est validé par CI ; cela ne valide pas encore le p
 - Autorisation de niveau C consignée dans `AI_CONTROL/09_DECISIONS/APPROVALS.md`.
 - GitHub Actions #5249 : `npm test` **1171/1171 réussis, 0 échec, 0 ignoré** ; test TASK-050 réussi (n°115) ; jobs `service-worker`, `test` PostgreSQL et `docker` réussis.
 - Commit de code testé : `40c911b6de234b83d201c664ecd25d52e2585703`. Les commits ultérieurs de la tête PR ne modifient que les documents de suivi.
-- PR #265 reste en brouillon vers `Nouvelle/Conception_de_sponsoring`, sans fusion.
+- PR #265 a été fusionnée dans `Nouvelle/Conception_de_sponsoring` au commit `00a98a1906c0c437d51196ab15e0d29150c07b92`.
 - Aucun code de service, route ou interface n'a été modifié dans ce sous-lot. La suite applicative est proposée séparément et attend l'instruction du propriétaire.
 
 ## État actualisé — sous-lot applicatif service/API (13/12/2026)
@@ -125,7 +125,7 @@ Le propriétaire a autorisé la poursuite après la proposition d'intégrer les 
 ### Validation CI
 - Première CI verte avant les derniers renforcements : run #49129309941, SHA `583fe80b7fd42f67ea25595a91b912ff1f2876e7`, 1177 tests réussis, 0 échec ; jobs test, Docker et Service Worker réussis.
 - Les changements ultérieurs (révision, escalade réelle, téléphone vérifié, garde de ciblage) sont couverts par le run #49130156263 sur SHA `42aff29e1b3570639075bf5e358a385310e70dbd` : 1177/1177, 0 échec ; jobs test, Docker et Service Worker réussis.
-- La tête PR #267 est `0d3a4cb09b32ef3780d05bfd79ba631051136b79` ; les commits postérieurs au SHA testé sont des mises à jour de suivi uniquement. Les exécutions CI déclenchées sur la tête de PR sont en cours de vérification.
+- La PR #267 a ensuite été fusionnée dans la branche de test au commit `de849125f45c70f1ef12c3566a8726740ace30aa`. La CI du sous-lot API a réussi sur le SHA de code `42aff29e1b3570639075bf5e358a385310e70dbd` (1177/1177 tests).
 
 
 ## Sous-lot interfaces annonceur et Super Admin — 13/12/2026
