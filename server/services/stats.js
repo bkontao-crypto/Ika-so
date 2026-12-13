@@ -1482,6 +1482,35 @@ export function createStats({ db, accounts, analytics = null, clock = () => new 
             throw badRequest("L'annonce liée doit être publiée, visible et non expirée avant la reprise de la campagne.");
           }
         }
+
+        if (status === "ACTIVE" && c.kind === "SPONSORED") {
+          const [workflow] = await tx.query(
+            `select m.status, o.status as order_status, latest.details
+               from ika_campaign_moderation_cases m
+               join ika_campaigns campaign on campaign.id = m.campaign_id
+               left join ika_commercial_orders o on o.id = campaign.sponsorship_order_id
+               left join lateral (
+                 select e.details from ika_campaign_moderation_events e
+                  where e.case_id = m.id and e.event_type in ('SUBMITTED', 'RESUBMITTED')
+                  order by e.created_at desc, e.id desc limit 1
+               ) latest on true
+              where m.campaign_id = $1 order by m.revision desc limit 1`,
+            [campaignId],
+          );
+          if (workflow) {
+            if (!["APPROVED", "APPEAL_ACCEPTED"].includes(workflow.status)) {
+              throw badRequest("Une campagne soumise au workflow doit être approuvée avant activation.");
+            }
+            if (!c.sponsorship_order_id || !["PAID", "ACTIVATED"].includes(workflow.order_status)) {
+              throw badRequest("Le paiement doit être confirmé côté serveur avant activation de la campagne.");
+            }
+            const format = workflow.details?.format;
+            const destinationType = workflow.details?.destination?.type;
+            if (["VIDEO", "CAROUSEL"].includes(format) || ["PHONE", "WHATSAPP"].includes(destinationType)) {
+              throw badRequest("Ce format ou cette destination attend l'intégration du moteur de diffusion correspondant.");
+            }
+          }
+        }
         if (status === "ACTIVE") assertDiffusable(c.kind, { listingId: c.listing_id, imageUrl: c.image_url, linkUrl: c.link_url });
         if (status === c.status) return { id: campaignId, status, unchanged: true };
 
