@@ -1,0 +1,20 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+const read = (path) => readFile(new URL("../" + path, import.meta.url), "utf8");
+test("le parcours annonceur est relié aux routes de campagne existantes", async () => {
+  const [app, page, profile] = await Promise.all([read("public/js/app.js"), read("public/js/pages/campaigns.js"), read("public/js/pages/mon-profil.js")]);
+  assert.match(app, /mes-campagnes-publicitaires/);
+  assert.match(page, /\/me\/sponsored-campaigns/);
+  assert.match(page, /\/resubmit/);
+  assert.match(page, /sponsored-campaign-cases/);
+  assert.match(profile, /Mes campagnes publicitaires/);
+});
+test("la file de modération utilise la permission modération et les endpoints protégés", async () => {
+  const [view, shell, access] = await Promise.all([read("public/js/owner/v-modules.js"), read("public/js/owner/main.js"), read("server/services/owner-delegations.js")]);
+  assert.match(view, /export const campaignsView/);
+  assert.match(view, /\/staff\/sponsored-campaigns/);
+  assert.match(view, /appeal\/decision/);
+  assert.match(shell, /campaigns: M\.campaignsView/);
+  assert.match(access, /campaigns: "moderation"/);
+});

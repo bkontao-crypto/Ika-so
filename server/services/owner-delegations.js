@@ -17,7 +17,7 @@ export const SCREEN_MODULE = Object.freeze({
   overview: "overview", activity: "activity", audit: "activity",
   stats: "report", charts: "charts", regions: "regions", reports: "report",
   users: "users", agencies: "agencies", transactions: "transactions",
-  requests: "moderation", listings: "moderation", discover: "moderation", alerts: "alerts",
+  requests: "moderation", listings: "moderation", discover: "moderation", campaigns: "moderation", alerts: "alerts",
   reviews: "reviews",
   complaints: "complaints", trust: "trust", "star-requests": "trust", "star-settings": "trust",
   payments: "payments", subscriptions: "subscriptions", "premium-funnel": "premium-funnel",

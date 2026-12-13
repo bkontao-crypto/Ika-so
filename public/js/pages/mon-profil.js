@@ -89,6 +89,7 @@ export async function profilePage() {
       ] },
       { title: "Outils professionnels", items: [
         { icon: "➕", label: "Nouvelle annonce", href: "#/publier" },
+        { icon: "📣", label: "Mes campagnes publicitaires", href: "#/mes-campagnes-publicitaires" },
         { icon: "🗂️", label: "Gestion avancée des annonces", href: "#/mes-annonces" },
         { icon: "🔔", label: "Mes alertes", href: "#/alertes" },
         { icon: "⭐", label: "Avantages Premium", href: "#/premium" },

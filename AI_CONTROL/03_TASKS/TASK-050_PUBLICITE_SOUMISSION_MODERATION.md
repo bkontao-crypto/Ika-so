@@ -69,7 +69,7 @@ Ne pas inventer de tarifs, taxes, modèles comptables, prestataire de paiement, 
 
 - Tâche créée sur une branche temporaire dédiée.
 - Autorisation C reçue pour migration 135 et tests PostgreSQL isolés ; validation CI obtenue sur le code du socle. Aucun accès production.
-- Socle SQL 135 créé, testé sur PostgreSQL isolé et contrôlé par CI. Étape active suivante : brancher le cycle de revue dans les services/routes, puis l'interface annonceur et la file Super Admin.
+- Socle SQL 135 créé, testé sur PostgreSQL isolé et contrôlé par CI. Le cycle de revue services/routes et les interfaces annonceur/Super Admin ont ensuite été réalisés dans les sous-lots documentés ci-dessous.
 
 
 ## Résultat de validation du socle SQL (13/12/2026)
@@ -91,7 +91,7 @@ Le socle de base de données est validé par CI ; cela ne valide pas encore le p
 - Autorisation de niveau C consignée dans `AI_CONTROL/09_DECISIONS/APPROVALS.md`.
 - GitHub Actions #5249 : `npm test` **1171/1171 réussis, 0 échec, 0 ignoré** ; test TASK-050 réussi (n°115) ; jobs `service-worker`, `test` PostgreSQL et `docker` réussis.
 - Commit de code testé : `40c911b6de234b83d201c664ecd25d52e2585703`. Les commits ultérieurs de la tête PR ne modifient que les documents de suivi.
-- PR #265 reste en brouillon vers `Nouvelle/Conception_de_sponsoring`, sans fusion.
+- PR #265 a été fusionnée dans `Nouvelle/Conception_de_sponsoring` au commit `00a98a1906c0c437d51196ab15e0d29150c07b92`.
 - Aucun code de service, route ou interface n'a été modifié dans ce sous-lot. La suite applicative est proposée séparément et attend l'instruction du propriétaire.
 
 ## État actualisé — sous-lot applicatif service/API (13/12/2026)
@@ -100,7 +100,7 @@ Le propriétaire a autorisé la poursuite après la proposition d'intégrer les 
 
 ### Branche et PR
 - Sous-lot SQL : PR #265 fusionnée dans `Nouvelle/Conception_de_sponsoring`, commit `00a98a1906c0c437d51196ab15e0d29150c07b92`.
-- Sous-lot applicatif : branche `task/task-050-publicite-workflow-api-2026-12-13`, créée depuis la branche de test ; PR #267 ouverte en brouillon vers `Nouvelle/Conception_de_sponsoring`, non fusionnée.
+- Sous-lot applicatif : branche `task/task-050-publicite-workflow-api-2026-12-13` ; PR #267 fusionnée dans `Nouvelle/Conception_de_sponsoring` au commit `de849125f45c70f1ef12c3566a8726740ace30aa`.
 - PR #266 reste ouverte pour la promotion de la branche de test vers `main` ; elle n'a pas été modifiée.
 - Aucune fusion vers `main`.
 
@@ -125,4 +125,28 @@ Le propriétaire a autorisé la poursuite après la proposition d'intégrer les 
 ### Validation CI
 - Première CI verte avant les derniers renforcements : run #49129309941, SHA `583fe80b7fd42f67ea25595a91b912ff1f2876e7`, 1177 tests réussis, 0 échec ; jobs test, Docker et Service Worker réussis.
 - Les changements ultérieurs (révision, escalade réelle, téléphone vérifié, garde de ciblage) sont couverts par le run #49130156263 sur SHA `42aff29e1b3570639075bf5e358a385310e70dbd` : 1177/1177, 0 échec ; jobs test, Docker et Service Worker réussis.
-- La tête PR #267 est `0d3a4cb09b32ef3780d05bfd79ba631051136b79` ; les commits postérieurs au SHA testé sont des mises à jour de suivi uniquement. Les exécutions CI déclenchées sur la tête de PR sont en cours de vérification.
+- La PR #267 a ensuite été fusionnée dans la branche de test au commit `de849125f45c70f1ef12c3566a8726740ace30aa`. La CI du sous-lot API a réussi sur le SHA de code `42aff29e1b3570639075bf5e358a385310e70dbd` (1177/1177 tests).
+
+
+## Sous-lot interfaces annonceur et Super Admin — 13/12/2026
+
+Le propriétaire a explicitement autorisé au niveau A la construction des interfaces annonceur et Super Admin, sans nouvelle migration SQL (« Oui vous etes autorsé »). La branche dédiée est `task/task-050-publicite-ui-2026-12-13`, créée depuis la tête de la branche de test `de849125f45c70f1ef12c3566a8726740ace30aa` après vérification de la PR #267 déjà fusionnée. La PR #266 de promotion vers `main` reste ouverte et non modifiée.
+
+Le périmètre du sous-lot est limité aux interfaces, à la navigation, au raccordement des API existantes, aux tests et à la documentation. Aucun nouveau endpoint ni migration SQL, tarif, commande, paiement, activation commerciale ou déploiement n'est autorisé.
+
+
+### Réalisation du sous-lot interfaces — PR #268
+
+Le sous-lot UI autorisé par le propriétaire a été implémenté sur `task/task-050-publicite-ui-2026-12-13`. La PR #268 est ouverte en brouillon vers `Nouvelle/Conception_de_sponsoring` et reste non fusionnée.
+
+- Espace annonceur : `#/mes-campagnes-publicitaires`, accessible depuis le menu du profil ; soumission, suivi des statuts, historique, correction/resoumission et recours.
+- Les annonces publiées du compte peuvent être liées à une campagne ; sinon, un chemin média déjà hébergé peut être fourni. Jusqu'à dix références de visuels complémentaires sont acceptées. Le téléversement direct de fichiers n'est pas intégré à ce sous-lot.
+- File de modération `campaigns` dans le Owner Control Center : filtre, prise en revue initiale, décision motivée, attribution du recours à un autre modérateur et décision sur recours.
+- Permission `moderation` raccordée au mapping des écrans côté serveur et client ; liste blanche analytique et sitemap mis à jour.
+- Les valeurs brutes du ciblage d'audience ne sont pas exposées dans la file de modération. Aucun formulaire de ciblage d'audience n'est proposé dans cette version.
+- Aucun nouvel endpoint, aucune migration SQL, aucun tarif/budget, paiement, activation commerciale ou diffusion ajoutés.
+
+### Validation UI
+- SHA de code testé : `e54dd9117df529f1b601c14aa1f1d7a84ba16927`.
+- Run #49133948843 : 1179/1179 tests réussis, 0 échec ; jobs `test`, `docker` et `service-worker` réussis.
+- La recette visuelle desktop/mobile reste à effectuer ; la PR #268 demeure en brouillon. PR #266 vers `main` inchangée et hors intervention.

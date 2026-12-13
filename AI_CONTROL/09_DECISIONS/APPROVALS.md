@@ -601,3 +601,13 @@ Branche cible : `main`
 - Opérations autorisées : créer une branche dédiée depuis `Nouvelle/Conception_de_sponsoring` ; intégrer le service de soumission/modération des campagnes SPONSORED ; exposer les routes annonceur et personnel ; assurer les corrections/révisions, recours et séparation des modérateurs ; planifier l'escalade des recours au-delà de 48 h ; bloquer commande/paiement avant approbation et activation avant paiement confirmé ; ajouter les tests unitaires et PostgreSQL isolés ; mettre à jour le suivi et ouvrir une PR brouillon vers la branche de test.
 - Exclusions : aucune nouvelle migration SQL ; aucune modification des tarifs, produits ou prestataires de paiement ; aucune interface annonceur ou Super Admin dans ce sous-lot ; aucune activation commerciale ; aucun paiement réel ; aucune opération Neon/Render/production ; aucune fusion par l'agent ; aucun travail sur `main`.
 - État : autorisation accordée ; exécution en cours sur `task/task-050-publicite-workflow-api-2026-12-13`.
+
+
+### TASK-050 — interfaces annonceur et Super Admin
+
+- Date : 13/12/2026.
+- Formulation exacte du propriétaire : « Oui vous etes autorsé ».
+- Niveau : A.
+- Périmètre autorisé : créer une interface annonceur pour soumettre et suivre les campagnes, voir l'historique, corriger/resoumettre et exercer un recours ; créer la file de modération Super Admin/personnel dans le Owner Control Center ; ajouter les liens de navigation et le mapping de l'écran vers la permission `moderation` ; ajouter les tests et mettre à jour le suivi.
+- Sans nouvelle migration SQL ni nouveau tarif, produit, prestataire de paiement ou fonctionnalité commerciale. Aucun paiement réel, aucune activation/diffusion, aucune opération Neon/Render/production, aucun déploiement.
+- Fusion : non autorisée ; PR vers `Nouvelle/Conception_de_sponsoring` uniquement. La PR #266 vers `main` reste hors intervention.
