@@ -1,0 +1,435 @@
+import { randomUUID } from "node:crypto";
+import { badRequest, conflict, forbidden, notFound } from "../lib/errors.js";
+
+const FORMATS = new Set(["IMAGE", "BANNER", "VIDEO", "CAROUSEL", "SPONSORED_POST"]);
+const PLACEMENTS = new Set(["HOMEPAGE", "CITY", "NEIGHBORHOOD", "CATEGORY", "RECOMMENDATIONS"]);
+const QUEUE_STATUSES = new Set(["SUBMITTED", "IN_REVIEW", "APPEALED", "ESCALATED"]);
+const IMAGE_REF = /^(\\/media\\/[\\w.-]+\\.(jpe?g|png|webp)|\\/api\\/media\\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$/i;
+const LINK_REF = /^(#\\/[\\w\\-./%?=&]{0,200}|https:\\/\\/[^\\s"'<>]{3,280})$/i;
+const SENSITIVE_AUDIENCE_KEYS = /religion|ethnic|race|sexual|orientation|health|medical|politic|criminal|union/i;
+
+const str = (value, max = 500) => String(value ?? "").replace(/[\\u0000-\\u001f\\u007f]/g, " ").trim().slice(0, max);
+const isoDate = (value, label) => {
+  if (value == null || value === "") return null;
+  const date = value instanceof Date ? value : new Date(String(value));
+  if (Number.isNaN(date.getTime())) throw badRequest(`${label} invalide.`);
+  return date.toISOString();
+};
+const objectOnly = (value, label) => {
+  if (value == null) return {};
+  if (typeof value !== "object" || Array.isArray(value)) throw badRequest(`${label} doit être un objet.`);
+  const keys = Object.keys(value);
+  if (keys.length > 20) throw badRequest(`${label} contient trop de critères.`);
+  for (const key of keys) {
+    if (SENSITIVE_AUDIENCE_KEYS.test(key)) throw badRequest("Le ciblage ne peut pas utiliser de données personnelles sensibles.");
+  }
+  return value;
+};
+
+function normalizeInput(input = {}, previous = null) {
+  const source = { ...(previous ?? {}), ...input };
+  const name = str(source.name, 80);
+  const objective = str(source.objective, 120);
+  const format = str(source.format, 30).toUpperCase();
+  const content = str(source.content, 500);
+  if (name.length < 2) throw badRequest("Nom de campagne obligatoire (2 caractères minimum).");
+  if (!objective) throw badRequest("Objectif de la campagne obligatoire.");
+  if (!FORMATS.has(format)) throw badRequest("Format publicitaire non reconnu.");
+  if (!content) throw badRequest("Le contenu publicitaire est obligatoire.");
+
+  const listingId = str(source.listingId, 80) || null;
+  const imageUrl = str(source.imageUrl, 300) || null;
+  if (imageUrl && !IMAGE_REF.test(imageUrl)) throw badRequest("Visuel invalide : utilisez un fichier média IKA SÔ.");
+  const destination = source.destination && typeof source.destination === "object" && !Array.isArray(source.destination)
+    ? source.destination : { type: "INTERNAL", value: source.linkUrl ?? "" };
+  const destinationType = str(destination.type, 20).toUpperCase();
+  const destinationValue = str(destination.value, 300);
+  if (!["INTERNAL", "EXTERNAL", "PHONE", "WHATSAPP"].includes(destinationType)) {
+    throw badRequest("Type de destination invalide.");
+  }
+  let linkUrl = null;
+  if (destinationType === "INTERNAL" || destinationType === "EXTERNAL") {
+    if (!LINK_REF.test(destinationValue)) throw badRequest("Destination invalide : utilisez une page IKA SÔ ou un lien HTTPS.");
+    if (destinationType === "EXTERNAL" && !/^https:\\/\\//i.test(destinationValue)) throw badRequest("La destination externe doit utiliser HTTPS.");
+    linkUrl = destinationValue;
+  } else if (!/^\\+?[0-9][0-9 ()-]{6,24}$/.test(destinationValue)) {
+    throw badRequest("Numéro de téléphone de destination invalide.");
+  }
+  if (listingId && !/^[A-Za-z0-9_-]{1,80}$/.test(listingId)) throw badRequest("Identifiant d'annonce invalide.");
+
+  const placement = str(source.placement ?? "HOMEPAGE", 30).toUpperCase();
+  if (!PLACEMENTS.has(placement)) throw badRequest("Emplacement publicitaire invalide.");
+  const city = str(source.city, 120) || null;
+  const neighborhood = str(source.neighborhood, 120) || null;
+  const category = str(source.category, 80) || null;
+  if (placement === "CITY" && !city) throw badRequest("La ville est obligatoire pour cet emplacement.");
+  if (placement === "NEIGHBORHOOD" && (!city || !neighborhood)) throw badRequest("La ville et le quartier sont obligatoires pour cet emplacement.");
+  if (placement === "CATEGORY" && !category) throw badRequest("La catégorie est obligatoire pour cet emplacement.");
+
+  const startsAt = isoDate(source.startsAt, "Date de début");
+  const endsAt = isoDate(source.endsAt, "Date de fin");
+  if (startsAt && endsAt && new Date(endsAt) <= new Date(startsAt)) throw badRequest("La date de fin doit suivre la date de début.");
+  const audience = objectOnly(source.audience, "Audience");
+  const creativeAssets = Array.isArray(source.creativeAssets) ? source.creativeAssets.slice(0, 10).map((v) => str(v, 300)) : [];
+  if (source.creativeAssets != null && !Array.isArray(source.creativeAssets)) throw badRequest("Les éléments créatifs doivent être une liste.");
+  if (creativeAssets.some((v) => !IMAGE_REF.test(v))) throw badRequest("Un fichier créatif ne correspond pas à un média IKA SÔ.");
+  const ctaLabel = str(source.ctaLabel, 30) || null;
+  const sortOrder = Math.max(0, Math.min(999, Number.parseInt(source.sortOrder ?? 0, 10) || 0));
+
+  // Le budget et le prix ne sont volontairement pas acceptés ici : les tarifs et produits doivent être configurés côté serveur.
+  if (source.budget != null || source.price != null || source.amount != null) {
+    throw badRequest("Le budget et le prix seront proposés après approbation, selon le catalogue tarifaire actif.");
+  }
+
+  const details = {
+    objective,
+    format,
+    destination: { type: destinationType, value: destinationValue },
+    audience,
+    creativeAssets,
+  };
+  return { name, content, listingId, imageUrl, linkUrl, ctaLabel, sortOrder, startsAt, endsAt, placement, city, neighborhood, category, details };
+}
+
+function assertRenderableFields(fields) {
+  if (!fields.listingId && !(fields.imageUrl && fields.linkUrl)) {
+    throw badRequest("Une campagne SPONSORED doit être liée à une annonce ou disposer d'un visuel et d'une destination HTTPS/page IKA SÔ.");
+  }
+}
+
+function event(q, caseId, actorId, eventType, reason = "", details = {}) {
+  return q.query(
+    `insert into ika_campaign_moderation_events (case_id, actor_id, event_type, reason, details)
+     values ($1, $2, $3, $4, $5::jsonb)`,
+    [caseId, actorId ?? null, eventType, str(reason, 2000), JSON.stringify(details ?? {})],
+  );
+}
+
+export function createCampaignModeration({ db, accounts, notify = null }) {
+  async function activeAccount(userId) {
+    const profile = await accounts.ensureProfile(userId);
+    if (!profile || profile.account_status !== "ACTIVE") {
+      throw forbidden("Un compte actif est nécessaire pour soumettre une campagne publicitaire.");
+    }
+    return profile;
+  }
+
+  async function notifyUser(userId, note) {
+    if (!notify) return;
+    await notify(userId, note).catch(() => undefined);
+  }
+
+  async function notifyStaff(exceptUserId, note) {
+    if (!notify) return;
+    const staff = await db.query(
+      "select user_id from ika_profiles where staff_role in ('MODERATOR', 'ADMIN', 'SUPERADMIN') and account_status = 'ACTIVE' and user_id <> $1",
+      [exceptUserId],
+    );
+    await Promise.all(staff.map((row) => notify(row.user_id, note).catch(() => undefined)));
+  }
+
+  async function saveCampaign(tx, userId, campaignId, fields) {
+    if (fields.listingId) {
+      const [listing] = await tx.query("select id, owner_id, status, visibility, expires_at from ika_listings where id = $1", [fields.listingId]);
+      if (!listing || listing.owner_id !== userId) throw notFound("Annonce liée introuvable.");
+      if (listing.status !== "PUBLISHED" || listing.visibility === "HIDDEN" || (listing.expires_at && new Date(listing.expires_at) <= new Date())) {
+        throw badRequest("L'annonce liée doit être publiée, visible et non expirée.");
+      }
+    }
+    assertRenderableFields(fields);
+    await tx.query(
+      `insert into ika_campaigns
+        (id, name, kind, status, content, listing_id, image_url, link_url, cta_label, sort_order,
+         starts_at, ends_at, created_by, sponsored_placement, sponsored_city, sponsored_neighborhood, sponsored_category)
+       values ($1, $2, 'SPONSORED', 'DRAFT', $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15)`,
+      [campaignId, fields.name, fields.content, fields.listingId, fields.imageUrl, fields.linkUrl, fields.ctaLabel,
+        fields.sortOrder, fields.startsAt, fields.endsAt, userId, fields.placement, fields.city, fields.neighborhood, fields.category],
+    );
+  }
+
+  async function insertCase(tx, campaignId, userId, revision, fields, eventType = "SUBMITTED") {
+    const [row] = await tx.query(
+      `insert into ika_campaign_moderation_cases (campaign_id, revision, status, submitted_by)
+       values ($1, $2, 'SUBMITTED', $3) returning id, revision, status`,
+      [campaignId, revision, userId],
+    );
+    if (!row) throw conflict("Le dossier de modération n'a pas pu être créé.");
+    await event(tx, row.id, userId, eventType, "", fields.details);
+    return row;
+  }
+
+  return {
+    async submit(userId, input) {
+      await activeAccount(userId);
+      const fields = normalizeInput(input);
+      const campaignId = `cp_${randomUUID()}`;
+      const result = await db.transaction(async (tx) => {
+        await tx.query("select pg_advisory_xact_lock(hashtext($1))", [`campaign-submit:${userId}`]);
+        await saveCampaign(tx, userId, campaignId, fields);
+        const moderationCase = await insertCase(tx, campaignId, userId, 1, fields, "SUBMITTED");
+        return { campaignId, caseId: moderationCase.id, revision: moderationCase.revision, status: moderationCase.status, campaignStatus: "DRAFT" };
+      });
+      await notifyUser(userId, { kind: "CAMPAIGN_SUBMITTED", title: "Campagne reçue", body: "Votre campagne publicitaire a été transmise à la modération.", link: "#/" });
+      await notifyStaff(userId, { kind: "CAMPAIGN_REVIEW", title: "Campagne publicitaire à examiner", body: fields.name, link: "/owner#/requests" });
+      return result;
+    },
+
+    async listMine(userId) {
+      await activeAccount(userId);
+      const rows = await db.query(
+        `select c.id as campaign_id, c.name, c.status as campaign_status, c.created_at, c.starts_at, c.ends_at,
+                m.id as case_id, m.revision, m.status, m.decision, m.decision_reason, m.decided_at,
+                m.appeal_due_at, m.appeal_decision, m.appeal_decision_reason, m.appeal_decided_at
+           from ika_campaigns c
+           join lateral (
+             select * from ika_campaign_moderation_cases x where x.campaign_id = c.id order by x.revision desc limit 1
+           ) m on true
+          where c.created_by = $1 and c.kind = 'SPONSORED'
+          order by c.created_at desc limit 100`,
+        [userId],
+      );
+      return rows;
+    },
+
+    async historyMine(userId, campaignId) {
+      await activeAccount(userId);
+      const [campaign] = await db.query(
+        "select id from ika_campaigns where id = $1 and created_by = $2 and kind = 'SPONSORED'",
+        [str(campaignId, 80), userId],
+      );
+      if (!campaign) throw notFound("Campagne introuvable.");
+      return db.query(
+        `select m.revision, m.status, m.decision, m.decision_reason, m.decided_at,
+                m.appeal_reason, m.appeal_decision, m.appeal_decision_reason, m.appeal_decided_at,
+                e.event_type, e.reason, e.details, e.created_at, e.actor_id
+           from ika_campaign_moderation_cases m
+           join ika_campaign_moderation_events e on e.case_id = m.id
+          where m.campaign_id = $1 order by m.revision, e.created_at, e.id`,
+        [campaign.id],
+      );
+    },
+
+    async resubmit(userId, campaignId, input) {
+      await activeAccount(userId);
+      const result = await db.transaction(async (tx) => {
+        const [campaign] = await tx.query(
+          `select c.*, m.id as case_id, m.revision, m.status as case_status
+             from ika_campaigns c
+             join lateral (select * from ika_campaign_moderation_cases x where x.campaign_id = c.id order by x.revision desc limit 1) m on true
+            where c.id = $1 and c.created_by = $2 and c.kind = 'SPONSORED' for update of c, m`,
+          [str(campaignId, 80), userId],
+        );
+        if (!campaign) throw notFound("Campagne introuvable.");
+        if (!["CHANGES_REQUESTED", "APPEAL_CHANGES_REQUESTED"].includes(campaign.case_status)) {
+          throw conflict("La campagne ne peut être resoumise qu'après une demande de corrections.");
+        }
+        if (campaign.sponsorship_order_id) throw conflict("Une campagne déjà liée à une commande payée ne peut pas être resoumise par ce parcours.");
+        const previous = {
+          name: campaign.name, objective: "Objectif non modifiable sans nouvelle fiche de création",
+          format: "IMAGE", content: campaign.content, listingId: campaign.listing_id,
+          imageUrl: campaign.image_url, linkUrl: campaign.link_url, ctaLabel: campaign.cta_label,
+          sortOrder: campaign.sort_order, startsAt: campaign.starts_at, endsAt: campaign.ends_at,
+          placement: campaign.sponsored_placement ?? "HOMEPAGE", city: campaign.sponsored_city,
+          neighborhood: campaign.sponsored_neighborhood, category: campaign.sponsored_category,
+        };
+        const fields = normalizeInput(input, previous);
+        if (fields.listingId) {
+          const [listing] = await tx.query("select id, owner_id, status, visibility, expires_at from ika_listings where id = $1", [fields.listingId]);
+          if (!listing || listing.owner_id !== userId) throw notFound("Annonce liée introuvable.");
+          if (listing.status !== "PUBLISHED" || listing.visibility === "HIDDEN" || (listing.expires_at && new Date(listing.expires_at) <= new Date())) {
+            throw badRequest("L'annonce liée doit être publiée, visible et non expirée.");
+          }
+        }
+        assertRenderableFields(fields);
+        await tx.query(
+          `update ika_campaigns
+              set name = $2, content = $3, listing_id = $4, image_url = $5, link_url = $6, cta_label = $7,
+                  sort_order = $8, starts_at = $9, ends_at = $10, sponsored_placement = $11,
+                  sponsored_city = $12, sponsored_neighborhood = $13, sponsored_category = $14
+            where id = $1`,
+          [campaign.id, fields.name, fields.content, fields.listingId, fields.imageUrl, fields.linkUrl, fields.ctaLabel,
+            fields.sortOrder, fields.startsAt, fields.endsAt, fields.placement, fields.city, fields.neighborhood, fields.category],
+        );
+        const next = await insertCase(tx, campaign.id, userId, Number(campaign.revision) + 1, fields, "RESUBMITTED");
+        return { campaignId: campaign.id, caseId: next.id, revision: next.revision, status: next.status, campaignStatus: "DRAFT" };
+      });
+      await notifyUser(userId, { kind: "CAMPAIGN_RESUBMITTED", title: "Campagne resoumise", body: "Votre nouvelle version a été transmise à la modération.", link: "#/" });
+      await notifyStaff(userId, { kind: "CAMPAIGN_REVIEW", title: "Nouvelle version de campagne à examiner", body: str(input?.name, 80), link: "/owner#/requests" });
+      return result;
+    },
+
+    async appeal(userId, caseId, reason) {
+      await activeAccount(userId);
+      const why = str(reason, 2000);
+      if (why.length < 5) throw badRequest("Le motif du recours doit contenir au moins cinq caractères.");
+      const result = await db.transaction(async (tx) => {
+        const [row] = await tx.query(
+          `select m.*, c.created_by from ika_campaign_moderation_cases m
+             join ika_campaigns c on c.id = m.campaign_id
+            where m.id = $1 and c.created_by = $2 and c.kind = 'SPONSORED' for update of m`,
+          [str(caseId, 80), userId],
+        );
+        if (!row) throw notFound("Dossier de modération introuvable.");
+        if (row.status !== "REJECTED" || row.appeal_submitted_at) throw conflict("Ce dossier ne peut plus recevoir de recours.");
+        await tx.query(
+          `update ika_campaign_moderation_cases
+              set status = 'APPEALED', appeal_submitted_by = $2, appeal_submitted_at = now(), appeal_reason = $3
+            where id = $1`,
+          [row.id, userId, why],
+        );
+        await event(tx, row.id, userId, "APPEALED", why);
+        return { caseId: row.id, status: "APPEALED" };
+      });
+      await notifyStaff(userId, { kind: "CAMPAIGN_APPEAL", title: "Recours publicitaire à examiner", body: why.slice(0, 180), link: "/owner#/requests" });
+      return result;
+    },
+
+    async listForStaff(staffId, { status = null, limit = 50 } = {}) {
+      await accounts.requirePermission(staffId, "moderation.review");
+      const filter = status == null || status === "" ? null : str(status, 30).toUpperCase();
+      if (filter && !QUEUE_STATUSES.has(filter)) throw badRequest("Filtre de modération invalide.");
+      const take = Math.max(1, Math.min(100, Number.parseInt(limit, 10) || 50));
+      const rows = await db.query(
+        `select m.id as case_id, m.campaign_id, m.revision, m.status, m.submitted_by, m.submitted_at,
+                m.reviewer_id, m.review_started_at, m.decision, m.decision_reason, m.appeal_submitted_at,
+                m.appeal_reason, m.appeal_reviewer_id, m.appeal_due_at,
+                c.name, c.content, c.image_url, c.link_url, c.listing_id, c.sponsored_placement,
+                coalesce(p.full_name, u.name) as advertiser_name,
+                latest.details as submission_details
+           from ika_campaign_moderation_cases m
+           join ika_campaigns c on c.id = m.campaign_id
+           left join ika_profiles p on p.user_id = m.submitted_by
+           left join ika_users u on u.id = m.submitted_by
+           left join lateral (
+             select e.details from ika_campaign_moderation_events e
+              where e.case_id = m.id and e.event_type in ('SUBMITTED', 'RESUBMITTED')
+              order by e.created_at desc, e.id desc limit 1
+           ) latest on true
+          where m.status = any($1::text[]) and ($2::text is null or m.status = $2)
+          order by m.submitted_at asc, m.id asc limit $3`,
+        [[...QUEUE_STATUSES], filter, take],
+      );
+      return rows;
+    },
+
+    async startReview(staffId, caseId, phase = "INITIAL") {
+      await accounts.requirePermission(staffId, "moderation.review");
+      const stage = str(phase, 20).toUpperCase();
+      if (!["INITIAL", "APPEAL"].includes(stage)) throw badRequest("Phase de revue invalide.");
+      const result = await db.transaction(async (tx) => {
+        const [row] = await tx.query(
+          "select * from ika_campaign_moderation_cases where id = $1 for update",
+          [str(caseId, 80)],
+        );
+        if (!row) throw notFound("Dossier de modération introuvable.");
+        if (stage === "INITIAL") {
+          if (row.status === "IN_REVIEW" && row.reviewer_id === staffId) return { caseId: row.id, status: row.status, phase: stage, unchanged: true };
+          if (row.status !== "SUBMITTED") throw conflict("Ce dossier n'est pas en attente d'une première revue.");
+          await tx.query(
+            `update ika_campaign_moderation_cases set status = 'IN_REVIEW', reviewer_id = $2, review_started_at = now()
+              where id = $1`,
+            [row.id, staffId],
+          );
+        } else {
+          if (!["APPEALED", "ESCALATED"].includes(row.status)) throw conflict("Ce dossier ne comporte pas de recours en attente.");
+          if (row.reviewer_id === staffId) throw forbidden("Le recours doit être examiné par un modérateur différent.");
+          if (row.appeal_reviewer_id && row.appeal_reviewer_id !== staffId) throw conflict("Un autre modérateur a déjà pris ce recours.");
+          await tx.query("update ika_campaign_moderation_cases set appeal_reviewer_id = $2 where id = $1", [row.id, staffId]);
+        }
+        await event(tx, row.id, staffId, "REVIEW_STARTED", "", { phase: stage });
+        return { caseId: row.id, status: stage === "INITIAL" ? "IN_REVIEW" : row.status, phase: stage };
+      });
+      return result;
+    },
+
+    async decide(staffId, caseId, { action, reason = "" } = {}) {
+      await accounts.requirePermission(staffId, "moderation.review");
+      const decision = str(action, 30).toUpperCase();
+      if (!["APPROVED", "REJECTED", "CHANGES_REQUESTED"].includes(decision)) throw badRequest("Décision de modération inconnue.");
+      const why = str(reason, 2000);
+      if (decision !== "APPROVED" && why.length < 5) throw badRequest("Un motif détaillé est obligatoire pour ce refus ou cette demande de corrections.");
+      const result = await db.transaction(async (tx) => {
+        const [row] = await tx.query("select * from ika_campaign_moderation_cases where id = $1 for update", [str(caseId, 80)]);
+        if (!row) throw notFound("Dossier de modération introuvable.");
+        if (row.status !== "IN_REVIEW" || row.reviewer_id !== staffId) throw conflict("Vous devez prendre ce dossier en revue avant de décider.");
+        await tx.query(
+          `update ika_campaign_moderation_cases
+              set status = $2, decision = $2, decision_reason = $3, decided_at = now()
+            where id = $1`,
+          [row.id, decision, why],
+        );
+        await event(tx, row.id, staffId, decision, why);
+        const [campaign] = await tx.query("select created_by, name from ika_campaigns where id = $1", [row.campaign_id]);
+        return { caseId: row.id, campaignId: row.campaign_id, status: decision, advertiserId: campaign?.created_by, name: campaign?.name };
+      });
+      if (result.advertiserId) {
+        await notifyUser(result.advertiserId, {
+          kind: "CAMPAIGN_DECISION",
+          title: decision === "APPROVED" ? "Campagne approuvée" : decision === "REJECTED" ? "Campagne refusée" : "Corrections demandées",
+          body: why || "Votre campagne est approuvée. Le tarif sera présenté avant tout paiement.",
+          link: "#/",
+        });
+      }
+      return { caseId: result.caseId, campaignId: result.campaignId, status: result.status };
+    },
+
+    async decideAppeal(staffId, caseId, { action, reason = "" } = {}) {
+      await accounts.requirePermission(staffId, "moderation.review");
+      const decision = str(action, 30).toUpperCase();
+      if (!["ACCEPTED", "REJECTED", "CHANGES_REQUESTED"].includes(decision)) throw badRequest("Décision de recours inconnue.");
+      const why = str(reason, 2000);
+      if (why.length < 5) throw badRequest("Un motif détaillé est obligatoire pour la décision du recours.");
+      const result = await db.transaction(async (tx) => {
+        const [row] = await tx.query("select * from ika_campaign_moderation_cases where id = $1 for update", [str(caseId, 80)]);
+        if (!row) throw notFound("Dossier de modération introuvable.");
+        if (!["APPEALED", "ESCALATED"].includes(row.status)) throw conflict("Ce recours n'est plus en attente.");
+        if (row.reviewer_id === staffId) throw forbidden("Le recours doit être décidé par un modérateur différent.");
+        if (row.appeal_reviewer_id && row.appeal_reviewer_id !== staffId) throw forbidden("Seul le modérateur ayant pris ce recours peut le décider.");
+        const next = decision === "ACCEPTED" ? "APPEAL_ACCEPTED" : decision === "REJECTED" ? "APPEAL_REJECTED" : "APPEAL_CHANGES_REQUESTED";
+        await tx.query(
+          `update ika_campaign_moderation_cases
+              set status = $2, appeal_reviewer_id = $3, appeal_decision = $4, appeal_decided_at = now(), appeal_decision_reason = $5
+            where id = $1`,
+          [row.id, next, staffId, decision, why],
+        );
+        await event(tx, row.id, staffId, next, why);
+        const [campaign] = await tx.query("select created_by from ika_campaigns where id = $1", [row.campaign_id]);
+        return { caseId: row.id, status: next, advertiserId: campaign?.created_by };
+      });
+      if (result.advertiserId) {
+        await notifyUser(result.advertiserId, {
+          kind: "CAMPAIGN_APPEAL_DECISION",
+          title: "Décision sur votre recours",
+          body: why,
+          link: "#/",
+        });
+      }
+      return { caseId: result.caseId, status: result.status };
+    },
+
+    async escalateOverdueAppeals() {
+      const result = await db.transaction(async (tx) => {
+        const overdue = await tx.query(
+          `select id, campaign_id from ika_campaign_moderation_cases
+            where status = 'APPEALED' and appeal_due_at is not null and appeal_due_at <= now()
+            order by appeal_due_at, id for update skip locked limit 100`,
+        );
+        for (const row of overdue) {
+          await tx.query("update ika_campaign_moderation_cases set status = 'ESCALATED', escalated_at = now() where id = $1 and status = 'APPEALED'", [row.id]);
+          await event(tx, row.id, null, "ESCALATED", "Délai cible de 48 heures dépassé.");
+        }
+        return overdue;
+      });
+      if (result.length && notify) {
+        const admins = await db.query("select user_id from ika_profiles where staff_role = 'SUPERADMIN' and account_status = 'ACTIVE'");
+        await Promise.all(admins.map((row) => notify(row.user_id, {
+          kind: "CAMPAIGN_APPEAL_ESCALATED",
+          title: "Recours publicitaire en retard",
+          body: `${result.length} recours dépassent le délai cible de 48 heures.`,
+          link: "/owner#/requests",
+        }).catch(() => undefined)));
+      }
+      return result.length;
+    },
+  };
+}
