@@ -2,38 +2,32 @@
 
 - Dépôt : bkontao-crypto/Ika-so.
 - Branche de référence : `Nouvelle/Conception_de_sponsoring`.
-- Branche de travail : `task/task-050-publicite-soumission-moderation-2026-12-13`.
-- PR #265 : brouillon, ouverte vers `Nouvelle/Conception_de_sponsoring` exclusivement ; aucune fusion.
-- PR #264 : fusionnée dans la branche de test, documentation de tâche uniquement.
-- PR #263 : fermée sans fusion car elle ciblait `main`.
-- TASK-025 : arrêtée par instruction explicite du propriétaire ; ne pas reprendre.
-- Autorisation C TASK-050 : migration additive 135 et tests PostgreSQL isolés exclusivement sur la branche de test.
+- Branche de travail active : `task/task-050-publicite-workflow-api-2026-12-13`.
+- PR #265 : sous-lot SQL fusionné dans la branche de test ; commit de fusion `00a98a1906c0c437d51196ab15e0d29150c07b92`.
+- PR applicative : pas encore ouverte ; aucune autre PR ouverte détectée lors du dernier contrôle.
+- `main` reste au SHA `f84de2a3586cf42bf82be3774d30e7be8fa7d4bc`.
+- TASK-025 : arrêtée par instruction du propriétaire ; ne pas reprendre.
 
-## Sous-lot SQL terminé
+## Étape terminée
+Le socle SQL 135, son rollback protégé et le test PostgreSQL isolé ont été intégrés sur la branche de test via PR #265.
 
-- Migration : `migrations/135_campaign_moderation_workflow.sql`.
-- Rollback protégé : `scripts/rollback/135_campaign_moderation_workflow_down.sql`.
-- Test : `test/campaign-moderation-pg.test.js`.
-- Documentation rollback : `scripts/rollback/LISEZ-MOI.md`.
-- Autorisation : `AI_CONTROL/09_DECISIONS/APPROVALS.md`.
+## Étape en cours — service/API
+- Service de soumission, historique, révision, recours et modération ajouté.
+- Routes annonceur et personnel protégées ajoutées.
+- Garde serveur : approbation obligatoire avant commande/paiement ; paiement confirmé obligatoire avant activation.
+- Les modifications d'une campagne gérée passent par une nouvelle révision et repassent en modération.
+- Escalade périodique des recours après 48 heures.
+- Tests unitaires, tests PostgreSQL isolés et matrice des routes personnel mis à jour.
 
-Le schéma ajoute les dossiers versionnés de modération des campagnes SPONSORED, les états de revue/décision/recours, l'échéance de recours à 48 heures, le contrôle d'un second modérateur, un index d'unicité des dossiers actifs et un journal append-only. Le rollback refuse toute suppression si l'historique existe.
+## CI
+- Dernière exécution entièrement verte : run #49129309941, SHA `583fe80b7fd42f67ea25595a91b912ff1f2876e7`, 1177 réussis / 0 échec ; jobs test, Docker et Service Worker réussis.
+- Des changements supplémentaires ont été poussés depuis cette exécution ; run sur la tête actuelle à contrôler avant PR.
 
-## Preuve de tests
+## Limites connues
+Pas d'interface annonceur/Super Admin dans ce sous-lot. Pas de budget/tarifs ni activation de produits. Vidéo/carrousel, téléphone/WhatsApp et ciblage d'audience restent bloqués avant commande tant que leur diffusion n'est pas intégrée. Pas de nouvelle migration SQL.
 
-- GitHub Actions #5249.
-- SHA de code testé : `40c911b6de234b83d201c664ecd25d52e2585703`.
-- `npm test` : **1171/1171 réussis, 0 échec, 0 ignoré**.
-- Test TASK-050 : réussi (n°115).
-- Jobs `service-worker`, `test` PostgreSQL et `docker` : réussis.
-- Les commits postérieurs sur la tête PR sont documentaires uniquement.
+## Garde-fous
+Aucune opération Neon/Render/production, aucun déploiement, aucun paiement réel, aucune activation commerciale, aucune fusion par l'agent et aucun changement sur `main`.
 
-## Exclusions respectées
-
-Aucune migration exécutée sur Neon/production ; aucune donnée existante modifiée ; aucun produit activé ; aucune commande/paiement modifié ; aucun déploiement ; aucune fusion. Aucune modification sur `main`.
-
-## État actuel et suite
-
-Le sous-lot SQL et ses tests sont terminés. Aucun service, route ou écran n'a été modifié dans cette étape.
-
-La prochaine étape proposée est l'intégration service/API de la soumission et de la modération, puis l'interface annonceur et la file Super Admin. Cette étape applicative reste en attente d'une instruction explicite du propriétaire.
+## Prochaine action
+Contrôler la CI de la tête la plus récente, corriger si nécessaire, ouvrir une PR brouillon vers la branche de test et laisser la fusion au propriétaire.
