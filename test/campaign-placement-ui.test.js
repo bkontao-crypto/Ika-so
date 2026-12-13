@@ -20,4 +20,5 @@ test("les accès annonceur personnel et professionnel ouvrent le même espace de
 test("les pages Acheter/Louer/Terrains et l’accueil conservent leur diffusion contextuelle existante", async () => {
   const [home, homeSections] = await Promise.all([read("public/js/pages/home.js"), read("public/js/pages/home-sections.js")]);
   assert.match(home, /campaigns\/sponsored/); assert.match(home, /CATEGORY/); assert.match(homeSections, /campaigns\/sponsored/);
+  assert.match(home, /À la une/); assert.match(home, /Publicité/); assert.match(homeSections, /À la une/);
 });
