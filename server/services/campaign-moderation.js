@@ -292,7 +292,7 @@ export function createCampaignModeration({ db, accounts, notify = null }) {
           [campaign.id, fields.name, fields.content, fields.listingId, fields.imageUrl, fields.linkUrl, fields.ctaLabel,
             fields.sortOrder, fields.startsAt, fields.endsAt, fields.placement, fields.city, fields.neighborhood, fields.category],
         );
-        const next = await insertCase(tx, campaign.id, userId, Number(campaign.revision) + 1, fields, "RESUBMITTED");
+        const next = await insertCase(tx, campaign.id, userId, Number(latest.revision) + 1, fields, "RESUBMITTED");
         return { campaignId: campaign.id, caseId: next.id, revision: next.revision, status: next.status, campaignStatus: "DRAFT" };
       });
       await notifyUser(userId, { kind: "CAMPAIGN_RESUBMITTED", title: "Campagne resoumise", body: "Votre nouvelle version a été transmise à la modération.", link: "#/" });
