@@ -40,7 +40,7 @@ function campaignForm({ listings, initial = {}, mode = "create", onSave, onCance
   const objective = h("input", { class: "input", name: "objective", maxlength: "120", value: initial.objective || "", required: !resubmitting, placeholder: "Ex. : obtenir des demandes de visite" });
   const content = h("textarea", { class: "input", name: "content", rows: "3", maxlength: "500", required: !resubmitting, placeholder: "Présentez votre produit ou service en quelques mots." });
   const imageFile = h("input", { class: "input", name: "imageFile", type: "file", accept: "image/jpeg,image/png,image/webp", required: false });
-  const imagePreview = h("img", { class: "cmp-image-preview", alt: "Aperçu de l'image publicitaire", hidden: true });
+  const imagePreview = h("img", { class: "cmp-image-preview", alt: "Aperçu de l'image publicitaire", src: initial.imageUrl || "", hidden: !initial.imageUrl });
   imageFile.addEventListener("change", () => {
     const file = imageFile.files?.[0];
     imagePreview.hidden = true;
@@ -187,6 +187,7 @@ export async function campaignsPage() {
         h("div", null, h("h3", null, row.name || "Campagne sans nom"),
           h("p", { class: "cmp-muted" }, "Créée le " + dateLabel(row.created_at) + " · Version " + (row.revision || 1))),
         h("span", { class: "cmp-status " + state[1] }, state[0])),
+      row.image_url ? h("img", { class: "cmp-card-image", src: row.image_url, alt: "Visuel de la campagne", loading: "lazy" }) : null,
       h("div", { class: "cmp-card-meta" }, h("span", null, "Début : " + dateLabel(row.starts_at)), h("span", null, "Fin : " + dateLabel(row.ends_at))),
       row.decision_reason ? h("p", { class: "cmp-reason" }, h("strong", null, "Décision : "), row.decision_reason) : null,
       row.appeal_decision_reason ? h("p", { class: "cmp-reason" }, h("strong", null, "Recours : "), row.appeal_decision_reason) : null,
@@ -212,7 +213,7 @@ export async function campaignsPage() {
             const details = latest?.details || {};
             const form = campaignForm({
               listings: publishedListings, mode: "resubmit",
-              initial: { name: row.name, objective: details.objective, format: details.format, destination: details.destination, startsAt: row.starts_at, endsAt: row.ends_at },
+              initial: { name: row.name, objective: details.objective, format: details.format, destination: details.destination, imageUrl: row.image_url, startsAt: row.starts_at, endsAt: row.ends_at },
               onCancel: () => revisionHost.replaceChildren(),
               onSave: async (body) => {
                 await api(`/me/sponsored-campaigns/${encodeURIComponent(row.campaign_id)}/resubmit`, { method: "POST", body: body });
