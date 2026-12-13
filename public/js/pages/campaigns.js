@@ -10,7 +10,7 @@ const STATUS = {
   APPEAL_REJECTED: ["Recours rejeté", "danger"], APPEAL_CHANGES_REQUESTED: ["Corrections après recours", "warning"],
 };
 const FORMATS = [["IMAGE", "Image publicitaire"], ["BANNER", "Bannière"], ["VIDEO", "Vidéo"], ["CAROUSEL", "Carrousel"], ["SPONSORED_POST", "Publication sponsorisée"]];
-const DESTINATIONS = [["INTERNAL", "Page IKA SÔ"], ["EXTERNAL", "Lien HTTPS externe"], ["PHONE", "Téléphone"], ["WHATSAPP", "WhatsApp"]];
+const DESTINATIONS = [["INTERNAL", "Page interne"], ["EXTERNAL", "Lien HTTPS externe"], ["PHONE", "Téléphone"], ["WHATSAPP", "WhatsApp"]];
 const PLACEMENTS = [["HOMEPAGE", "Accueil"], ["CITY", "Ville"], ["NEIGHBORHOOD", "Quartier"], ["CATEGORY", "Catégorie"], ["RECOMMENDATIONS", "Recommandations"]];
 const dateValue = (value) => {
   if (!value) return "";
@@ -52,7 +52,7 @@ function campaignForm({ listings, initial = {}, mode = "create", onSave, onCance
       field("Format publicitaire", format),
       field("Texte publicitaire", content, resubmitting ? "Laissez vide pour conserver le texte de la version précédente." : null),
       field("Annonce immobilière à mettre en avant", listing, "Seules vos annonces publiées seront acceptées."),
-      field("Visuel hébergé sur IKA SÔ", imageUrl, "Facultatif si vous liez une annonce. Chemin média accepté : /media/… ou /api/media/…"),
+      field("Visuel hébergé sur la plateforme", imageUrl, "Facultatif si vous liez une annonce. Chemin média accepté : /media/… ou /api/media/…"),
       field("Type de destination", destinationType),
       field("Destination", destinationValue, "Un lien externe doit obligatoirement commencer par https://."),
       field("Emplacement souhaité", placement),
@@ -90,7 +90,7 @@ function campaignForm({ listings, initial = {}, mode = "create", onSave, onCance
     }
     body.destination = { type: value("destinationType"), value: value("destinationValue") };
     if (!resubmitting && !body.listingId && !body.imageUrl) {
-      fail(new Error("Liez une annonce publiée ou indiquez un visuel hébergé sur IKA SÔ."));
+      fail(new Error("Liez une annonce publiée ou indiquez un visuel hébergé sur la plateforme."));
       return;
     }
     try { await onSave(body); } catch (error) { fail(error); }
@@ -147,7 +147,7 @@ export async function campaignsPage() {
       h("div", { class: "cmp-actions" },
         h("button", { class: "btn", type: "button", onClick: async () => {
           if (!history.hidden) { history.hidden = true; return; }
-          try { history.replaceChildren(historyPanel(await api("/me/sponsored-campaigns/" + encodeURIComponent(row.campaign_id) + "/history"))); history.hidden = false; }
+          try { history.replaceChildren(historyPanel(await api(`/me/sponsored-campaigns/${encodeURIComponent(row.campaign_id)}/history`))); history.hidden = false; }
           catch (error) { fail(error); }
         } }, "Voir l'historique"),
         row.status === "REJECTED" ? h("button", { class: "btn", type: "button", onClick: async () => {
@@ -155,13 +155,13 @@ export async function campaignsPage() {
           if (reason == null) return;
           if (reason.trim().length < 5) { fail(new Error("Le motif du recours doit contenir au moins cinq caractères.")); return; }
           try {
-            await api("/me/sponsored-campaign-cases/" + encodeURIComponent(row.case_id) + "/appeal", { method: "POST", body: { reason: reason.trim() } });
+            await api(`/me/sponsored-campaign-cases/${encodeURIComponent(row.case_id)}/appeal`, { method: "POST", body: { reason: reason.trim() } });
             toast("Votre recours a été transmis. Le délai cible de traitement est de 48 heures."); await refresh();
           } catch (error) { fail(error); }
         } }, "Contester la décision") : null,
         ["CHANGES_REQUESTED", "APPEAL_CHANGES_REQUESTED", "APPROVED", "APPEAL_ACCEPTED"].includes(row.status) ? h("button", { class: "btn btn-primary", type: "button", onClick: async () => {
           try {
-            const events = await api("/me/sponsored-campaigns/" + encodeURIComponent(row.campaign_id) + "/history");
+            const events = await api(`/me/sponsored-campaigns/${encodeURIComponent(row.campaign_id)}/history`);
             const latest = [...events].reverse().find((item) => ["SUBMITTED", "RESUBMITTED"].includes(item.event_type));
             const details = latest?.details || {};
             const form = campaignForm({
@@ -169,7 +169,7 @@ export async function campaignsPage() {
               initial: { name: row.name, objective: details.objective, format: details.format, destination: details.destination, startsAt: row.starts_at, endsAt: row.ends_at },
               onCancel: () => revisionHost.replaceChildren(),
               onSave: async (body) => {
-                await api("/me/sponsored-campaigns/" + encodeURIComponent(row.campaign_id) + "/resubmit", { method: "POST", body: body });
+                await api(`/me/sponsored-campaigns/${encodeURIComponent(row.campaign_id)}/resubmit`, { method: "POST", body: body });
                 toast("Nouvelle version transmise à la modération."); await refresh();
               },
             });
