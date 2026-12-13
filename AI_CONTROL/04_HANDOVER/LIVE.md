@@ -10,6 +10,7 @@
 - Les notifications staff CAMPAIGN_REVIEW, CAMPAIGN_APPEAL et CAMPAIGN_APPEAL_ESCALATED pointent désormais vers /owner#/campaigns.
 - Le clic dans la boîte #/boite normalise aussi les anciennes notifications déjà enregistrées avec /owner#/requests vers la file de modération des campagnes.
 - Tests ajoutés pour la destination serveur, les anciennes notifications et la préservation des autres liens.
+- Le Service Worker inclut le nouveau module de destination et son empreinte de cache a été recalculée.
 
 ## Prochaine action
 Relire le diff, contrôler les tests/CI, puis ouvrir une PR vers Nouvelle/Conception_de_sponsoring. Aucun test n'est déclaré réussi avant preuve CI.
