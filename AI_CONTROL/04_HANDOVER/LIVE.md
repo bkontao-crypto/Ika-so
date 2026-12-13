@@ -3,37 +3,45 @@
 - Dépôt : bkontao-crypto/Ika-so.
 - Branche de référence : `Nouvelle/Conception_de_sponsoring`.
 - Branche de travail : `task/task-050-publicite-soumission-moderation-2026-12-13`.
-- PR #264 : fusionnée dans la branche de test, documentation uniquement.
-- PR #263 : fermée sans fusion ; elle ciblait `main`. Aucune intégration TASK-050 vers `main`.
+- PR #265 : brouillon, ouverte vers `Nouvelle/Conception_de_sponsoring` exclusivement.
+- PR #264 : fusionnée dans la branche de test, documentation de tâche uniquement.
+- PR #263 : fermée sans fusion car elle ciblait `main`. Aucune intégration TASK-050 vers `main`.
 - TASK-025 : arrêtée par instruction explicite du propriétaire ; ne pas reprendre.
 - Autorisation C TASK-050 : accord explicite reçu le 13/12/2026 pour migration additive et tests PostgreSQL isolés sur la branche de test seulement.
 
-## Fichiers créés
+## Socle SQL 135 — terminé et validé par CI
 
+Fichiers :
 - `migrations/135_campaign_moderation_workflow.sql`
 - `scripts/rollback/135_campaign_moderation_workflow_down.sql`
 - `test/campaign-moderation-pg.test.js`
-- `scripts/rollback/LISEZ-MOI.md` : ajout du comportement de refus du rollback 135.
-- Registre d'autorisation et suivi TASK-050 actualisés.
+- `scripts/rollback/LISEZ-MOI.md` (refus du rollback 135 documenté)
+- `AI_CONTROL/09_DECISIONS/APPROVALS.md` (autorisation C consignée)
 
-## Contenu de la migration
+Fonctions du schéma :
+- Dossiers versionnés de modération pour campagnes SPONSORED.
+- États de soumission, revue, décision, correction et recours.
+- Échéance de recours calculée à 48 heures par trigger SQL.
+- Modérateur de recours distinct du premier modérateur.
+- Un seul dossier actif par campagne.
+- Historique append-only, protégé contre UPDATE/DELETE/TRUNCATE.
+- Rollback transactionnel refusé si un dossier ou événement existe.
 
-Le schéma ajoute des dossiers versionnés de modération pour les campagnes `SPONSORED`, leurs états de soumission/revue/décision/correction/recours, l'échéance de recours calculée à 48 heures, l'obligation d'un second modérateur pour le recours, un index garantissant un seul dossier actif par campagne et un journal d'événements append-only. Le trigger SQL interdit de rattacher ce flux à une campagne non `SPONSORED`.
+## Preuve CI
 
-Aucun état de campagne existant, produit, tarif, commande, paiement ou donnée existante n'est modifié. Les tables restent inertes tant que les services ne les utilisent pas.
+- Workflow GitHub Actions #5249.
+- Commit de code testé : `40c911b6de234b83d201c664ecd25d52e2585703`.
+- `npm test` : **1171/1171 réussis, 0 échec, 0 ignoré**.
+- Test TASK-050 : réussi (n°115).
+- Jobs `service-worker`, `test` PostgreSQL et `docker` : réussis.
+- Les commits suivants de la tête PR sont uniquement documentaires (`CURRENT_TASK.md`, `LIVE.md`).
 
-Le rollback est transactionnel et refuse de supprimer les tables dès qu'un dossier ou événement existe.
+Le premier run #5247 avait révélé un défaut de fixture de test (champ `submitted_by` absent dans deux insertions négatives). Correctif au commit `40c911b6`, validé par le run #5249. Aucun échec résiduel.
 
-## Tests et limites
+## Limites
 
-Le test crée une base jetable dont le nom inclut `test`, à partir de `DATABASE_URL_TEST`, applique toutes les migrations, vérifie le rollback sur registre vide, le rejeu idempotent, les contraintes, le délai de recours, le second modérateur et l'append-only, puis vérifie que le rollback refuse en présence d'historique.
-
-Le clonage local depuis GitHub n'a pas été possible (résolution DNS GitHub indisponible). Le premier workflow CI a exécuté 1171 tests : 1170 réussis, 1 échec dans le test TASK-050. Le défaut était dans la fixture du test (soumission de doublon sans submitted_by, donc contrainte NOT NULL avant l'index unique attendu) ; les deux insertions négatives ont été corrigées au commit `40c911b6`. Le nouveau workflow doit être vérifié avant de déclarer le lot validé.
+Aucune migration exécutée sur Neon/production ; aucun changement de données/configuration de production ; aucun produit activé ; aucune commande ni paiement modifié. Aucune fusion, aucun déploiement. Le parcours applicatif complet n'est pas encore livré.
 
 ## Prochaine action
 
-Ouvrir une PR brouillon ciblant exclusivement `Nouvelle/Conception_de_sponsoring`, lire les contrôles CI sur le SHA de tête, corriger tout échec et poursuivre ensuite le service/API de soumission et de modération.
-
-## Exclusions
-
-Aucune opération Neon/Render/production, aucune migration exécutée en production, aucun paiement réel, aucune activation commerciale, aucun déploiement, aucune fusion par l'agent. Aucun travail sur `main`.
+Intégrer le cycle de revue au service de campagne et aux routes : soumission explicite, consultation des dossiers/historiques, actions de modération protégées par permissions, refus motivés, correction/nouvelle soumission, recours avec modérateur différent et journalisation. Le paiement et la programmation ne pourront intervenir qu'après approbation et confirmation serveur.
