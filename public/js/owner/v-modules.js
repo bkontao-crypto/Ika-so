@@ -880,11 +880,13 @@ export const campaignsView = (ctx) => {
     ], { submit: "Enregistrer la décision" });
     if (!value) return;
     if ((appeal || value.action !== "APPROVED") && value.reason.trim().length < 5) { fail(new Error("Un motif détaillé d'au moins cinq caractères est obligatoire.")); return; }
-    const endpoint = appeal ? "/staff/sponsored-campaign-cases/" + encodeURIComponent(row.case_id) + "/appeal/decision" : "/staff/sponsored-campaign-cases/" + encodeURIComponent(row.case_id) + "/decision";
-    await act(() => api(endpoint, { method: "POST", body: value }), "Décision enregistrée.", reload);
+    const sendDecision = () => appeal
+      ? api(`/staff/sponsored-campaign-cases/${encodeURIComponent(row.case_id)}/appeal/decision`, { method: "POST", body: value })
+      : api(`/staff/sponsored-campaign-cases/${encodeURIComponent(row.case_id)}/decision`, { method: "POST", body: value });
+    await act(sendDecision, "Décision enregistrée.", reload);
   };
   const take = (row, phase, reload) => act(
-    () => api("/staff/sponsored-campaign-cases/" + encodeURIComponent(row.case_id) + "/review", { method: "POST", body: { phase: phase } }),
+    () => api(`/staff/sponsored-campaign-cases/${encodeURIComponent(row.case_id)}/review`, { method: "POST", body: { phase: phase } }),
     phase === "APPEAL" ? "Recours pris en charge." : "Dossier pris en charge.", reload);
   return page(ctx, {
     eyebrow: "MODÉRATION", title: "Campagnes publicitaires",
