@@ -1513,7 +1513,8 @@ export function createStats({ db, accounts, analytics = null, clock = () => new 
             }
             const format = workflow.details?.format;
             const destinationType = workflow.details?.destination?.type;
-            if (["VIDEO", "CAROUSEL"].includes(format) || ["PHONE", "WHATSAPP"].includes(destinationType)) {
+            const audience = workflow.details?.audience && typeof workflow.details.audience === "object" ? workflow.details.audience : {};
+            if (["VIDEO", "CAROUSEL"].includes(format) || ["PHONE", "WHATSAPP"].includes(destinationType) || Object.keys(audience).length > 0) {
               throw badRequest("Ce format ou cette destination attend l'intégration du moteur de diffusion correspondant.");
             }
           }
