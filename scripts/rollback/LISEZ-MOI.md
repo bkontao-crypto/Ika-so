@@ -24,6 +24,7 @@ psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f scripts/rollback/065_permissions_cont
 | 046 | des campagnes de type `SIDEBAR` | les supprimer |
 | 052 | des annonces « Local commercial » ou « Bureau » | les recatégoriser |
 | 069 | des réclamations sans annonce liée | les exporter puis les supprimer |
+| 135 | des dossiers ou événements de modération publicitaire | conserver l'historique ; le rollback est volontairement refusé |
 
 ## Dépendances qu'un script ne détecte pas
 Ces dépendances ne bloquent pas le script ; elles cassent l'application si l'ordre n'est pas respecté.
