@@ -79,13 +79,13 @@ function campaignForm({ listings, initial = {}, mode = "create", onSave, onCance
     if (!resubmitting) {
       body.name = value("name"); body.objective = value("objective"); body.format = value("format"); body.content = value("content");
       body.listingId = value("listingId") || null; body.imageUrl = value("imageUrl") || null;
-      body.creativeAssets = value("creativeAssets").split(/\\r?\\n/).map((item) => item.trim()).filter(Boolean);
+      body.creativeAssets = value("creativeAssets").split(/\r?\n/).map((item) => item.trim()).filter(Boolean);
       body.placement = value("placement"); body.city = value("city") || null; body.neighborhood = value("neighborhood") || null; body.category = value("category") || null;
       body.startsAt = value("startsAt") ? new Date(value("startsAt") + "T00:00:00.000Z").toISOString() : null;
       body.endsAt = value("endsAt") ? new Date(value("endsAt") + "T00:00:00.000Z").toISOString() : null;
       body.ctaLabel = value("ctaLabel") || null;
     } else {
-      const assets = value("creativeAssets").split(/\\r?\\n/).map((item) => item.trim()).filter(Boolean);
+      const assets = value("creativeAssets").split(/\r?\n/).map((item) => item.trim()).filter(Boolean);
       if (assets.length) body.creativeAssets = assets;
       ["name", "objective", "format", "content", "listingId", "imageUrl", "placement", "city", "neighborhood", "category", "ctaLabel"].forEach((key) => {
         const v = value(key); if (v) body[key] = v;
