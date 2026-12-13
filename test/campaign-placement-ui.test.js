@@ -1,0 +1,23 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+const read = (path) => readFile(new URL("../" + path, import.meta.url), "utf8");
+
+test("les pages publiques réutilisent la diffusion sponsorisée côté serveur", async () => {
+  const paths = ["public/js/pages/decouvrir.js", "public/js/pages/annonceurs.js", "public/js/pages/partners.js", "public/js/pages/listing.js", "public/js/pages/localisation.js"];
+  const pages = await Promise.all(paths.map(read)); for (const page of pages) assert.match(page, /sponsoredPlacement/);
+  const helper = await read("public/js/components/sponsored-placement.js");
+  assert.match(helper, /\/campaigns\/sponsored/); assert.match(helper, /RECOMMENDATIONS/);
+  assert.match(helper, /noopener noreferrer sponsored/); assert.match(helper, /Publicité sponsorisée/);
+});
+
+test("les accès annonceur personnel et professionnel ouvrent le même espace de campagnes", async () => {
+  const [profile, agency, campaigns] = await Promise.all([read("public/js/pages/mon-profil.js"), read("public/js/pages/agency.js"), read("public/js/pages/campaigns.js")]);
+  assert.match(profile, /#\/mes-campagnes-publicitaires/); assert.match(agency, /#\/mes-campagnes-publicitaires/);
+  assert.match(campaigns, /\/me\/sponsored-campaigns/);
+});
+
+test("les pages Acheter/Louer/Terrains et l’accueil conservent leur diffusion contextuelle existante", async () => {
+  const [home, homeSections] = await Promise.all([read("public/js/pages/home.js"), read("public/js/pages/home-sections.js")]);
+  assert.match(home, /campaigns\/sponsored/); assert.match(home, /CATEGORY/); assert.match(homeSections, /campaigns\/sponsored/);
+});
