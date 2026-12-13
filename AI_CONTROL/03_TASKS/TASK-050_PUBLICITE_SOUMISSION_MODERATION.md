@@ -100,7 +100,7 @@ Le propriétaire a autorisé la poursuite après la proposition d'intégrer les 
 
 ### Branche et PR
 - Sous-lot SQL : PR #265 fusionnée dans `Nouvelle/Conception_de_sponsoring`, commit `00a98a1906c0c437d51196ab15e0d29150c07b92`.
-- Sous-lot applicatif : branche `task/task-050-publicite-workflow-api-2026-12-13`, créée depuis la branche de test ; PR #267 ouverte en brouillon vers `Nouvelle/Conception_de_sponsoring`, non fusionnée.
+- Sous-lot applicatif : branche `task/task-050-publicite-workflow-api-2026-12-13` ; PR #267 fusionnée dans `Nouvelle/Conception_de_sponsoring` au commit `de849125f45c70f1ef12c3566a8726740ace30aa`.
 - PR #266 reste ouverte pour la promotion de la branche de test vers `main` ; elle n'a pas été modifiée.
 - Aucune fusion vers `main`.
 
@@ -133,3 +133,20 @@ Le propriétaire a autorisé la poursuite après la proposition d'intégrer les 
 Le propriétaire a explicitement autorisé au niveau A la construction des interfaces annonceur et Super Admin, sans nouvelle migration SQL (« Oui vous etes autorsé »). La branche dédiée est `task/task-050-publicite-ui-2026-12-13`, créée depuis la tête de la branche de test `de849125f45c70f1ef12c3566a8726740ace30aa` après vérification de la PR #267 déjà fusionnée. La PR #266 de promotion vers `main` reste ouverte et non modifiée.
 
 Le périmètre du sous-lot est limité aux interfaces, à la navigation, au raccordement des API existantes, aux tests et à la documentation. Aucun nouveau endpoint ni migration SQL, tarif, commande, paiement, activation commerciale ou déploiement n'est autorisé.
+
+
+### Réalisation du sous-lot interfaces — PR #268
+
+Le sous-lot UI autorisé par le propriétaire a été implémenté sur `task/task-050-publicite-ui-2026-12-13`. La PR #268 est ouverte en brouillon vers `Nouvelle/Conception_de_sponsoring` et reste non fusionnée.
+
+- Espace annonceur : `#/mes-campagnes-publicitaires`, accessible depuis le menu du profil ; soumission, suivi des statuts, historique, correction/resoumission et recours.
+- Les annonces publiées du compte peuvent être liées à une campagne ; sinon, un chemin média déjà hébergé peut être fourni. Jusqu'à dix références de visuels complémentaires sont acceptées. Le téléversement direct de fichiers n'est pas intégré à ce sous-lot.
+- File de modération `campaigns` dans le Owner Control Center : filtre, prise en revue initiale, décision motivée, attribution du recours à un autre modérateur et décision sur recours.
+- Permission `moderation` raccordée au mapping des écrans côté serveur et client ; liste blanche analytique et sitemap mis à jour.
+- Les valeurs brutes du ciblage d'audience ne sont pas exposées dans la file de modération. Aucun formulaire de ciblage d'audience n'est proposé dans cette version.
+- Aucun nouvel endpoint, aucune migration SQL, aucun tarif/budget, paiement, activation commerciale ou diffusion ajoutés.
+
+### Validation UI
+- SHA de code testé : `e54dd9117df529f1b601c14aa1f1d7a84ba16927`.
+- Run #49133948843 : 1179/1179 tests réussis, 0 échec ; jobs `test`, `docker` et `service-worker` réussis.
+- La recette visuelle desktop/mobile reste à effectuer ; la PR #268 demeure en brouillon. PR #266 vers `main` inchangée et hors intervention.
