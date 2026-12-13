@@ -33,6 +33,15 @@ export function registerEconomyActivators({ orders, payments, agencySubscription
           [target.id],
         );
         if (!campaign || campaign.created_by !== userId) throw notFound("Campagne introuvable.");
+        // Une campagne soumise au nouveau workflow ne peut être commandée qu'après approbation explicite.
+        // Les anciennes campagnes administrées (sans dossier de workflow) conservent leur comportement historique.
+        const [moderationCase] = await q.query(
+          "select status from ika_campaign_moderation_cases where campaign_id = $1 order by revision desc limit 1",
+          [campaign.id],
+        );
+        if (moderationCase && !["APPROVED", "APPEAL_ACCEPTED"].includes(moderationCase.status)) {
+          throw conflict("La campagne doit être approuvée par la modération avant toute commande ou paiement.");
+        }
         if (campaign.kind !== "SPONSORED" || campaign.status !== "DRAFT" || campaign.sponsorship_order_id) {
           throw conflict("Cette campagne n'est plus disponible pour un nouvel achat.");
         }
