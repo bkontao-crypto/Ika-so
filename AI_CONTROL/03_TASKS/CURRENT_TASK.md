@@ -1,22 +1,25 @@
 # Tâche courante — TASK-050 : publicité V1, soumission et modération
 
 - Date : 13/12/2026.
-- Base : `Nouvelle/Conception_de_sponsoring` ; migration précédente vérifiée : 134.
-- Autorisation : niveau C accordé explicitement le 13/12/2026 pour créer la migration additive 135 et ses tests PostgreSQL isolés.
+- Base : `Nouvelle/Conception_de_sponsoring` ; dernière migration vérifiée : 134.
+- Autorisation : niveau C accordé explicitement le 13/12/2026 pour créer la migration additive 135 et effectuer les tests PostgreSQL isolés.
 - Branche : `task/task-050-publicite-soumission-moderation-2026-12-13`.
 - PR cible : `Nouvelle/Conception_de_sponsoring` exclusivement.
-- Statut : EN COURS — implémentation du schéma de revue publicitaire et tests PostgreSQL isolés.
-- Référence : `AI_CONTROL/03_TASKS/TASK-050_PUBLICITE_SOUMISSION_MODERATION.md`.
-- Registre d'autorisation : `AI_CONTROL/09_DECISIONS/APPROVALS.md`.
+- Statut : EN COURS — migration 135, rollback et test d'intégration créés ; CI à vérifier.
+- Autorisation consignée : `AI_CONTROL/09_DECISIONS/APPROVALS.md`.
 
-## Périmètre actif
+## Livraison technique de ce sous-lot
 
-Créer le support persistant du cycle de revue des campagnes commerciales SPONSORED : dossiers versionnés, états de soumission et de décision, recours, échéance de recours à 48 heures, séparation du modérateur de recours, historique append-only. Les services, routes et interfaces du parcours seront traités dans les étapes suivantes, sans activer les produits.
+- `migrations/135_campaign_moderation_workflow.sql` : dossiers versionnés par campagne SPONSORED, états de soumission/revue/décision/recours, échéance du recours calculée côté base à 48 heures, séparation des modérateurs, un seul dossier actif par campagne.
+- `ika_campaign_moderation_events` : journal append-only (UPDATE/DELETE/TRUNCATE refusés).
+- `scripts/rollback/135_campaign_moderation_workflow_down.sql` : rollback transactionnel qui refuse si des dossiers ou événements existent.
+- `test/campaign-moderation-pg.test.js` : base jetable dérivée de `DATABASE_URL_TEST`, migration, idempotence, rollback vide, contraintes et protection de l'historique.
+- `scripts/rollback/LISEZ-MOI.md` : règle de refus du rollback 135 documentée.
 
-## Garde-fous
+## Limites et garde-fous
 
-Migration additive 135 uniquement ; rollback qui refuse toute suppression si des dossiers/événements existent. Tests via `DATABASE_URL_TEST` avec création d'une base jetable dont le nom comporte `test`. Aucun accès Neon/Render/production, aucune exécution de migration réelle, aucun déploiement, paiement ou activation commerciale. Aucune fusion par l'agent ; PR vers la branche de test uniquement.
+Aucune migration exécutée sur Neon ou en production ; aucune donnée existante modifiée ; aucun produit activé ; aucune commande ni paiement modifié. Aucun code applicatif de soumission/modération n'est inclus dans ce sous-lot. Aucun test n'est déclaré réussi avant lecture des contrôles CI.
 
-## Prochaine action exacte
+## Prochaine action
 
-Créer migration 135, rollback 135 et test d'intégration PostgreSQL ; ouvrir une PR brouillon vers `Nouvelle/Conception_de_sponsoring`, puis lire les résultats du CI sur le SHA exact.
+Ouvrir une PR brouillon vers `Nouvelle/Conception_de_sponsoring`, attendre les contrôles CI PostgreSQL sur le SHA exact, corriger les échecs, puis reprendre l'intégration service/API.
