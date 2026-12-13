@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { badRequest, conflict, forbidden, notFound } from "../lib/errors.js";
+import { storeDataUrl } from "../lib/file-storage.js";
 
 const FORMATS = new Set(["IMAGE", "BANNER", "VIDEO", "CAROUSEL", "SPONSORED_POST"]);
 const PLACEMENTS = new Set(["HOMEPAGE", "CITY", "NEIGHBORHOOD", "CATEGORY", "RECOMMENDATIONS"]);
@@ -182,10 +183,18 @@ export function createCampaignModeration({ db, accounts, notify = null }) {
   return {
     async submit(userId, input) {
       await activeAccount(userId);
-      const fields = normalizeInput(input);
+      const imageData = input?.imageData ?? null;
+      if (imageData != null && typeof imageData !== "string") throw badRequest("Fichier image invalide.");
+      if (imageData && imageData.length > 2_900_000) throw badRequest("Image trop volumineuse (2 Mo maximum).");
+      if (imageData && input?.imageUrl) throw badRequest("Choisissez une image ou un visuel existant, pas les deux.");
+      const fields = normalizeInput({ ...input, imageData: undefined, imageUrl: imageData ? null : input?.imageUrl });
       const campaignId = `cp_${randomUUID()}`;
       const result = await db.transaction(async (tx) => {
         await tx.query("select pg_advisory_xact_lock(hashtext($1))", [`campaign-submit:${userId}`]);
+        if (imageData) {
+          const stored = await storeDataUrl(tx, imageData, { imagesOnly: true }).catch((error) => { throw badRequest(error.message); });
+          fields.imageUrl = `/api/media/${stored.id}`;
+        }
         await saveCampaign(tx, userId, campaignId, fields);
         const moderationCase = await insertCase(tx, campaignId, userId, 1, fields, "SUBMITTED");
         return { campaignId, caseId: moderationCase.id, revision: moderationCase.revision, status: moderationCase.status, campaignStatus: "DRAFT" };
@@ -198,7 +207,7 @@ export function createCampaignModeration({ db, accounts, notify = null }) {
     async listMine(userId) {
       await activeAccount(userId);
       const rows = await db.query(
-        `select c.id as campaign_id, c.name, c.status as campaign_status, c.created_at, c.starts_at, c.ends_at,
+        `select c.id as campaign_id, c.name, c.image_url, c.status as campaign_status, c.created_at, c.starts_at, c.ends_at,
                 m.id as case_id, m.revision, m.status, m.decision, m.decision_reason, m.decided_at,
                 m.appeal_due_at, m.appeal_decision, m.appeal_decision_reason, m.appeal_decided_at
            from ika_campaigns c
@@ -232,6 +241,13 @@ export function createCampaignModeration({ db, accounts, notify = null }) {
 
     async resubmit(userId, campaignId, input) {
       await activeAccount(userId);
+      const imageData = input?.imageData ?? null;
+      if (imageData != null && typeof imageData !== "string") throw badRequest("Fichier image invalide.");
+      if (imageData && imageData.length > 2_900_000) throw badRequest("Image trop volumineuse (2 Mo maximum).");
+      if (imageData && input?.imageUrl) throw badRequest("Choisissez une image ou un visuel existant, pas les deux.");
+      const cleanInput = { ...input };
+      delete cleanInput.imageData;
+      if (imageData) cleanInput.imageUrl = null;
       const result = await db.transaction(async (tx) => {
         const [campaign] = await tx.query(
           `select * from ika_campaigns
@@ -275,7 +291,11 @@ export function createCampaignModeration({ db, accounts, notify = null }) {
           placement: campaign.sponsored_placement ?? "HOMEPAGE", city: campaign.sponsored_city,
           neighborhood: campaign.sponsored_neighborhood, category: campaign.sponsored_category,
         };
-        const fields = normalizeInput(input, previous);
+        const fields = normalizeInput(cleanInput, previous);
+        if (imageData) {
+          const stored = await storeDataUrl(tx, imageData, { imagesOnly: true }).catch((error) => { throw badRequest(error.message); });
+          fields.imageUrl = `/api/media/${stored.id}`;
+        }
         if (fields.listingId) {
           const [listing] = await tx.query("select id, owner_id, status, visibility, expires_at from ika_listings where id = $1", [fields.listingId]);
           if (!listing || listing.owner_id !== userId) throw notFound("Annonce liée introuvable.");

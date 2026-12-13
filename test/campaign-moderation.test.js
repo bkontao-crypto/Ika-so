@@ -63,6 +63,32 @@ test("soumission : crée une campagne DRAFT, un dossier SUBMITTED et un événem
   assert.equal(notifications.length, 1, "l'annonceur reçoit un accusé de réception");
 });
 
+test("la soumission téléverse une image vérifiée dans le stockage existant et la rattache à la campagne", async () => {
+  const db = fakeDb([
+    [/insert into ika_campaign_moderation_cases/, (_sql, params) => [{ id: "case-upload", revision: params[1], status: "SUBMITTED" }]],
+  ]);
+  const service = createCampaignModeration({ db, accounts: activeAccounts() });
+  const result = await service.submit("user-1", campaignInput({
+    imageUrl: null,
+    imageData: "data:image/png;base64,iVBORw0KGgo=",
+  }));
+  assert.equal(result.status, "SUBMITTED");
+  const stored = db.calls.find((call) => /insert into stored_files/.test(call.sql));
+  const campaign = db.calls.find((call) => /insert into ika_campaigns/.test(call.sql));
+  assert.ok(stored, "le binaire doit être enregistré dans stored_files");
+  assert.equal(campaign.params[4], `/api/media/${stored.params[0]}`);
+});
+
+test("la soumission rejette un faux format image avant de créer une campagne", async () => {
+  const db = fakeDb();
+  const service = createCampaignModeration({ db, accounts: activeAccounts() });
+  await assert.rejects(service.submit("user-1", campaignInput({
+    imageUrl: null,
+    imageData: "data:image/png;base64,ZmFrZQ==",
+  })), /ne correspond pas à son format déclaré/i);
+  assert.equal(db.calls.filter((call) => /insert into ika_campaigns/.test(call.sql)).length, 0);
+});
+
 test("la soumission refuse les comptes inactifs et les ciblages sensibles avant toute écriture", async () => {
   const db = fakeDb();
   const inactive = createCampaignModeration({ db, accounts: activeAccounts({ ensureProfile: async () => ({ account_status: "RESTRICTED" }) }) });

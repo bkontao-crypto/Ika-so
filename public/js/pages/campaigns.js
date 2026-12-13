@@ -23,21 +23,54 @@ const select = (name, choices, value, placeholder, required = true) => h("select
   ...(placeholder ? [h("option", { value: "", selected: !value }, placeholder)] : []),
   ...choices.map(([v, label]) => h("option", { value: v, selected: v === value }, label)));
 
+function imageFileData(file) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => typeof reader.result === "string" ? resolve(reader.result) : reject(new Error("Lecture de l'image impossible."));
+    reader.onerror = () => reject(new Error("Lecture de l'image impossible."));
+    reader.readAsDataURL(file);
+  });
+}
+
 function campaignForm({ listings, initial = {}, mode = "create", onSave, onCancel }) {
   const resubmitting = mode === "resubmit";
   const destination = initial.destination || { type: "INTERNAL", value: "#/annonces" };
   const form = h("form", { class: "cmp-form" });
   const name = h("input", { class: "input", name: "name", maxlength: "80", value: initial.name || "", required: !resubmitting, placeholder: "Ex. : Mise en avant d'une villa" });
-  const objective = h("input", { class: "input", name: "objective", maxlength: "120", value: initial.objective || "", required: true, placeholder: "Ex. : obtenir des demandes de visite" });
+  const objective = h("input", { class: "input", name: "objective", maxlength: "120", value: initial.objective || "", required: !resubmitting, placeholder: "Ex. : obtenir des demandes de visite" });
+  const content = h("textarea", { class: "input", name: "content", rows: "3", maxlength: "500", required: !resubmitting, placeholder: "Présentez votre produit ou service en quelques mots." });
+  const imageFile = h("input", { class: "input", name: "imageFile", type: "file", accept: "image/jpeg,image/png,image/webp", required: false });
+  const imagePreview = h("img", { class: "cmp-image-preview", alt: "Aperçu de l'image publicitaire", src: initial.imageUrl || "", hidden: !initial.imageUrl });
+  imageFile.addEventListener("change", () => {
+    const file = imageFile.files?.[0];
+    imagePreview.hidden = true;
+    imagePreview.removeAttribute("src");
+    if (!file) return;
+    if (!["image/jpeg", "image/png", "image/webp"].includes(file.type)) {
+      imageFile.value = "";
+      fail(new Error("Choisissez une image JPEG, PNG ou WebP."));
+      return;
+    }
+    if (file.size > 2 * 1024 * 1024) {
+      imageFile.value = "";
+      fail(new Error("L'image ne doit pas dépasser 2 Mo."));
+      return;
+    }
+    const reader = new FileReader();
+    reader.onload = () => {
+      if (typeof reader.result === "string") {
+        imagePreview.src = reader.result;
+        imagePreview.hidden = false;
+      }
+    };
+    reader.readAsDataURL(file);
+  });
+  const destinationType = select("destinationType", [["INTERNAL", "Page interne"], ["EXTERNAL", "Site externe"]], destination.type || "INTERNAL");
+  const destinationValue = h("input", { class: "input", name: "destinationValue", maxlength: "300", value: destination.value || "#/annonces", required: true, placeholder: "Ex. : #/annonces ou https://…" });
   const format = select("format", FORMATS, initial.format || "IMAGE");
-  const content = h("textarea", { class: "input", name: "content", rows: "4", maxlength: "500", required: !resubmitting, placeholder: "Texte visible dans la publicité (500 caractères maximum)." });
   const listing = h("select", { class: "input", name: "listingId" },
-    h("option", { value: "" }, "Aucune — utiliser un visuel hébergé"),
+    h("option", { value: "" }, "Aucune annonce liée"),
     ...listings.map((item) => h("option", { value: item.id }, (item.title || "Annonce sans titre") + " · " + (item.neighborhood || item.city || item.id))));
-  const imageUrl = h("input", { class: "input", name: "imageUrl", maxlength: "300", placeholder: "/media/nom-du-fichier.webp" });
-  const creativeAssets = h("textarea", { class: "input", name: "creativeAssets", rows: "3", maxlength: "3000", placeholder: "/media/visuel-secondaire.webp\n/media/autre-visuel.webp" });
-  const destinationType = select("destinationType", DESTINATIONS, destination.type || "INTERNAL");
-  const destinationValue = h("input", { class: "input", name: "destinationValue", maxlength: "300", value: destination.value || "#/annonces", required: true, placeholder: "https://… ou #/annonces" });
   const placement = select("placement", PLACEMENTS, resubmitting ? "" : "HOMEPAGE", resubmitting ? "Conserver l'emplacement actuel" : null, !resubmitting);
   const city = h("input", { class: "input", name: "city", maxlength: "120", placeholder: "Ville" });
   const neighborhood = h("input", { class: "input", name: "neighborhood", maxlength: "120", placeholder: "Quartier" });
@@ -48,27 +81,27 @@ function campaignForm({ listings, initial = {}, mode = "create", onSave, onCance
   const submitButton = h("button", { class: "btn btn-primary", type: "submit" }, resubmitting ? "Envoyer la nouvelle version" : "Soumettre à la modération");
 
   form.append(
-    h("div", { class: "cmp-form-grid" },
+    h("div", { class: "cmp-form-grid cmp-form-basic" },
       field("Nom de la campagne", name),
       field("Objectif", objective),
-      field("Format publicitaire", format),
-      field("Texte publicitaire", content, resubmitting ? "Laissez vide pour conserver le texte de la version précédente." : null),
-      field("Annonce immobilière à mettre en avant", listing, "Seules vos annonces publiées seront acceptées."),
-      field("Visuel hébergé sur la plateforme", imageUrl, "Facultatif si vous liez une annonce. Chemin média accepté : /media/… ou /api/media/…"),
-      field("Visuels complémentaires", creativeAssets, "Un chemin média hébergé par ligne, 10 au maximum. Le téléversement direct de fichiers n’est pas intégré à ce sous-lot."),
-      field("Type de destination", destinationType),
-      field("Destination", destinationValue, "Un lien externe doit obligatoirement commencer par https://."),
-      field("Emplacement souhaité", placement),
-      field("Ville", city),
-      field("Quartier", neighborhood),
-      field("Catégorie", category),
-      field("Début souhaité", startsAt),
-      field("Fin souhaitée", endsAt),
-      field("Libellé du bouton", ctaLabel)),
+      field("Image publicitaire", h("div", { class: "cmp-upload" }, imageFile, imagePreview), "Choisissez une image depuis votre téléphone ou ordinateur. JPEG, PNG ou WebP · 2 Mo maximum."),
+      field("Texte publicitaire", content),
+      field("Destination", h("div", { class: "cmp-destination" }, destinationType, destinationValue), "Choisissez une page interne ou un lien HTTPS externe.")),
+    h("details", { class: "cmp-advanced" },
+      h("summary", null, "Options avancées (facultatif)"),
+      h("div", { class: "cmp-form-grid" },
+        field("Format publicitaire", format),
+        field("Annonce immobilière à mettre en avant", listing, "Utilisez cette option si vous souhaitez lier une annonce déjà publiée."),
+        field("Emplacement souhaité", placement),
+        field("Ville", city),
+        field("Quartier", neighborhood),
+        field("Catégorie", category),
+        field("Début souhaité", startsAt),
+        field("Fin souhaitée", endsAt),
+        field("Libellé du bouton", ctaLabel))),
     h("div", { class: "cmp-form-notes" },
-      h("p", null, "La campagne sera d'abord examinée. Le tarif sera communiqué après approbation ; aucun budget ni paiement n'est demandé ici."),
-      h("p", null, "Les formats vidéo/carrousel, les destinations téléphone/WhatsApp et les ciblages d'audience ne sont pas encore activables commercialement tant que leurs moteurs de diffusion ne sont pas intégrés."),
-      h("p", null, "Ne saisissez aucune donnée personnelle sensible dans les informations de ciblage.")),
+      h("p", null, "Votre campagne sera examinée avant toute diffusion. Le tarif sera communiqué après approbation ; aucun paiement n'est demandé ici."),
+      h("p", null, "Les images sont vérifiées et enregistrées de façon sécurisée. Les formats vidéo/carrousel et les destinations téléphone/WhatsApp ne sont pas activables dans cette version.")),
     h("div", { class: "cmp-form-actions" },
       submitButton,
       onCancel ? h("button", { class: "btn", type: "button", onClick: onCancel }, "Annuler") : null));
@@ -77,26 +110,31 @@ function campaignForm({ listings, initial = {}, mode = "create", onSave, onCance
     event.preventDefault();
     const value = (key) => String(form.elements.namedItem(key)?.value ?? "").trim();
     const body = {};
+    const file = form.elements.namedItem("imageFile")?.files?.[0];
+    if (file) {
+      if (!["image/jpeg", "image/png", "image/webp"].includes(file.type) || file.size > 2 * 1024 * 1024) {
+        fail(new Error("Choisissez une image JPEG, PNG ou WebP de 2 Mo maximum."));
+        return;
+      }
+      try { body.imageData = await imageFileData(file); } catch (error) { fail(error); return; }
+    }
     if (!resubmitting) {
-      body.name = value("name"); body.objective = value("objective"); body.format = value("format"); body.content = value("content");
-      body.listingId = value("listingId") || null; body.imageUrl = value("imageUrl") || null;
-      body.creativeAssets = value("creativeAssets").split(/\r?\n/).map((item) => item.trim()).filter(Boolean);
-      body.placement = value("placement"); body.city = value("city") || null; body.neighborhood = value("neighborhood") || null; body.category = value("category") || null;
+      body.name = value("name"); body.objective = value("objective"); body.format = value("format") || "IMAGE"; body.content = value("content");
+      body.listingId = value("listingId") || null; body.placement = value("placement") || "HOMEPAGE";
+      body.city = value("city") || null; body.neighborhood = value("neighborhood") || null; body.category = value("category") || null;
       body.startsAt = value("startsAt") ? new Date(value("startsAt") + "T00:00:00.000Z").toISOString() : null;
       body.endsAt = value("endsAt") ? new Date(value("endsAt") + "T00:00:00.000Z").toISOString() : null;
       body.ctaLabel = value("ctaLabel") || null;
     } else {
-      const assets = value("creativeAssets").split(/\r?\n/).map((item) => item.trim()).filter(Boolean);
-      if (assets.length) body.creativeAssets = assets;
-      ["name", "objective", "format", "content", "listingId", "imageUrl", "placement", "city", "neighborhood", "category", "ctaLabel"].forEach((key) => {
+      ["name", "objective", "format", "content", "listingId", "placement", "city", "neighborhood", "category", "ctaLabel"].forEach((key) => {
         const v = value(key); if (v) body[key] = v;
       });
       if (value("startsAt")) body.startsAt = new Date(value("startsAt") + "T00:00:00.000Z").toISOString();
       if (value("endsAt")) body.endsAt = new Date(value("endsAt") + "T00:00:00.000Z").toISOString();
     }
     body.destination = { type: value("destinationType"), value: value("destinationValue") };
-    if (!resubmitting && !body.listingId && (!body.imageUrl || ["PHONE", "WHATSAPP"].includes(body.destination.type))) {
-      fail(new Error("Sans annonce liée, fournissez un visuel et une destination de page interne ou HTTPS."));
+    if (!resubmitting && !body.listingId && !body.imageData) {
+      fail(new Error("Ajoutez une image ou liez une annonce publiée dans les options avancées."));
       return;
     }
     if (submitButton.disabled) return;
@@ -149,6 +187,7 @@ export async function campaignsPage() {
         h("div", null, h("h3", null, row.name || "Campagne sans nom"),
           h("p", { class: "cmp-muted" }, "Créée le " + dateLabel(row.created_at) + " · Version " + (row.revision || 1))),
         h("span", { class: "cmp-status " + state[1] }, state[0])),
+      row.image_url ? h("img", { class: "cmp-card-image", src: row.image_url, alt: "Visuel de la campagne", loading: "lazy" }) : null,
       h("div", { class: "cmp-card-meta" }, h("span", null, "Début : " + dateLabel(row.starts_at)), h("span", null, "Fin : " + dateLabel(row.ends_at))),
       row.decision_reason ? h("p", { class: "cmp-reason" }, h("strong", null, "Décision : "), row.decision_reason) : null,
       row.appeal_decision_reason ? h("p", { class: "cmp-reason" }, h("strong", null, "Recours : "), row.appeal_decision_reason) : null,
@@ -174,7 +213,7 @@ export async function campaignsPage() {
             const details = latest?.details || {};
             const form = campaignForm({
               listings: publishedListings, mode: "resubmit",
-              initial: { name: row.name, objective: details.objective, format: details.format, destination: details.destination, startsAt: row.starts_at, endsAt: row.ends_at },
+              initial: { name: row.name, objective: details.objective, format: details.format, destination: details.destination, imageUrl: row.image_url, startsAt: row.starts_at, endsAt: row.ends_at },
               onCancel: () => revisionHost.replaceChildren(),
               onSave: async (body) => {
                 await api(`/me/sponsored-campaigns/${encodeURIComponent(row.campaign_id)}/resubmit`, { method: "POST", body: body });

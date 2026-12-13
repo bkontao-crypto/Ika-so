@@ -611,3 +611,13 @@ Branche cible : `main`
 - Périmètre autorisé : créer une interface annonceur pour soumettre et suivre les campagnes, voir l'historique, corriger/resoumettre et exercer un recours ; créer la file de modération Super Admin/personnel dans le Owner Control Center ; ajouter les liens de navigation et le mapping de l'écran vers la permission `moderation` ; ajouter les tests et mettre à jour le suivi.
 - Sans nouvelle migration SQL ni nouveau tarif, produit, prestataire de paiement ou fonctionnalité commerciale. Aucun paiement réel, aucune activation/diffusion, aucune opération Neon/Render/production, aucun déploiement.
 - Fusion : non autorisée ; PR vers `Nouvelle/Conception_de_sponsoring` uniquement. La PR #266 vers `main` reste hors intervention.
+
+
+### TASK-050 — simplification du formulaire annonceur et téléversement direct d'image
+- Date : 13/12/2026.
+- Formulation exacte du propriétaire : « Je veux que l'image soit telechargeable et non un lien, la formulaire est trop compliqué », puis « continuez ».
+- Niveau : A — amélioration applicative réversible, sans migration.
+- Périmètre : remplacer la saisie manuelle d'un chemin média par un sélecteur de fichier image sur appareil ; contrôler côté navigateur et serveur les formats JPEG/PNG/WebP et la limite existante de 2 Mo ; enregistrer le fichier dans le stockage PostgreSQL existant au sein de la transaction de soumission/révision ; permettre à l'annonceur et à la modération de prévisualiser le visuel selon leurs droits ; simplifier le formulaire et placer les paramètres secondaires dans une section avancée repliée ; ajouter tests et mettre à jour le suivi.
+- Exclusions : aucune migration SQL, aucun nouveau fournisseur de stockage, aucun tarif/budget/paiement, aucune activation/diffusion commerciale, aucune opération Render/Neon/production, aucun déploiement, aucune fusion vers main ni fusion de PR par l'agent. PR cible exclusivement Nouvelle/Conception_de_sponsoring ; PR #266 vers main hors intervention.
+- Base : commit 250e4b79525de3551a716bbea92acd582382a089 de la branche de test ; branche de travail dédiée fix/task-050-upload-image-formulaire-simple-2026-12-13.
+- État : autorisation niveau A accordée pour ce seul correctif.

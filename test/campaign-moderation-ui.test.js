@@ -8,6 +8,10 @@ test("le parcours annonceur est relié aux routes de campagne existantes", async
   assert.match(page, /\/me\/sponsored-campaigns/);
   assert.match(page, /\/resubmit/);
   assert.match(page, /sponsored-campaign-cases/);
+  assert.match(page, /type: "file"/);
+  assert.match(page, /imageData/);
+  assert.match(page, /Options avancées/);
+  assert.doesNotMatch(page, /name: "imageUrl"/);
   assert.match(profile, /Mes campagnes publicitaires/);
 });
 test("la file de modération utilise la permission modération et les endpoints protégés", async () => {

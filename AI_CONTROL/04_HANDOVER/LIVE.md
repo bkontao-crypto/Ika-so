@@ -1,36 +1,26 @@
-# Relais IKA SÔ — 13/12/2026 — TASK-050 après intégration des interfaces
+# Relais IKA SÔ — 13/12/2026 — TASK-050 formulaire annonceur simplifié
 
-- Dépôt : `bkontao-crypto/Ika-so`.
-- Branche de référence : `Nouvelle/Conception_de_sponsoring`.
-- Tête de test vérifiée : `97b638c50bc4a6ece168565774f68e4e0661e71f`.
-- `main` vérifié au SHA `f84de2a3586cf42bf82be3774d30e7be8fa7d4bc`.
-- PR #265 (SQL), #267 (API) et #268 (UI) fusionnées dans la branche de test.
-- PR #268 : https://github.com/bkontao-crypto/Ika-so/pull/268.
-- PR #266 vers `main` reste ouverte et hors intervention.
+- Dépôt : bkontao-crypto/Ika-so.
+- Base/intégration : Nouvelle/Conception_de_sponsoring, base de travail vérifiée au commit 250e4b79525de3551a716bbea92acd582382a089.
+- Branche active : fix/task-050-upload-image-formulaire-simple-2026-12-13.
+- Niveau A autorisé et consigné dans AI_CONTROL/09_DECISIONS/APPROVALS.md.
+- PR #266 vers main reste ouverte et hors intervention ; aucune fusion ni déploiement n'est autorisé.
 
-## Vérification post-fusion
+## Changements réalisés sur la branche dédiée
 
-- Run GitHub Actions #49134371760 terminé avec succès.
-- Jobs `test`, `docker` et `service-worker` tous réussis.
-- La description de PR #268 indique 1179/1179 tests réussis, 0 échec.
-- Comparaison `main` → branche de test : 83 commits en avance, 0 en retard au moment du contrôle.
-- Les PR #265, #267 et #268 sont intégrées ; le statut antérieur « PR #268 ouverte en brouillon » est obsolète.
+- Le formulaire principal est réduit au nom, objectif, image, texte et destination ; les autres paramètres sont dans « Options avancées » repliées.
+- Sélecteur de fichier natif avec aperçu local ; formats JPEG/PNG/WebP, 2 Mo maximum.
+- Le serveur utilise storeDataUrl et le stockage PostgreSQL existant ; validation réelle du type et du contenu conservée ; aucune migration.
+- Les images de campagnes en attente sont lisibles par leur propriétaire et le personnel habilité ; elles ne deviennent publiques qu'après passage effectif de la campagne à ACTIVE.
+- Le formulaire de correction permet de remplacer le visuel ; le visuel existant est conservé en l'absence de nouveau fichier.
+- Tests ajoutés pour le stockage et le rejet d'un faux format, plus assertions de l'interface simplifiée.
 
-## Réalisé
+## Validation
 
-- Migration additive 135 et rollback protégé, testés sur PostgreSQL isolé.
-- API de soumission, historique, révisions, modération, recours, séparation du modérateur d'appel et escalade à 48 h.
-- Blocage serveur de commande/paiement avant approbation et activation avant paiement confirmé.
-- Espace annonceur `#/mes-campagnes-publicitaires`.
-- File de modération `campaigns` dans Owner Control Center, protégée par `moderation`.
-- Navigation, liste blanche analytique et sitemap raccordés.
+- Revue du code et des SHA effectuée sur les fichiers touchés.
+- Tests locaux non exécutés via cet environnement ; CI GitHub à déclencher et vérifier après ouverture de PR.
+- Aucun déploiement, aucune opération Render/Neon/production, aucun paiement ni activation commerciale.
 
-## Limites et prochaine action
+## Prochaine action
 
-- Pas de téléversement direct de fichiers ; seuls annonces publiées et chemins de médias hébergés sont pris en charge.
-- Pas de formulaire d'audience ; vidéo/carrousel, téléphone/WhatsApp et ciblage d'audience restent non activables avant leurs moteurs de diffusion.
-- Aucun tarif, budget, paiement réel, activation commerciale, déploiement ou opération Neon/Render.
-- Recette visuelle desktop/mobile et clair/sombre non réalisée.
-- Aucun URL de préproduction identifié dans le suivi. Prochaine action : localiser/valider un environnement de préproduction isolé ou demander son URL au propriétaire, puis réaliser la recette sans modifier la production.
-- Q41 (prolongation des campagnes) reste indécidée.
-- Ne pas fusionner PR #266 ni modifier `main` sans autorisation explicite distincte.
+Relire le diff, ouvrir une PR vers Nouvelle/Conception_de_sponsoring, puis vérifier les contrôles CI. La fusion reste à la main du propriétaire.
