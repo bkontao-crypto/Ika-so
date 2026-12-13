@@ -92,7 +92,12 @@ language plpgsql as $$
 declare
   campaign_kind text;
 begin
-  if tg_op = 'INSERT' or new.campaign_id is distinct from old.campaign_id then
+  if tg_op = 'INSERT' then
+    select kind into campaign_kind from ika_campaigns where id = new.campaign_id;
+    if campaign_kind is distinct from 'SPONSORED' then
+      raise exception 'La modération publicitaire ne concerne que les campagnes SPONSORED.';
+    end if;
+  elsif new.campaign_id is distinct from old.campaign_id then
     select kind into campaign_kind from ika_campaigns where id = new.campaign_id;
     if campaign_kind is distinct from 'SPONSORED' then
       raise exception 'La modération publicitaire ne concerne que les campagnes SPONSORED.';
