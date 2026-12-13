@@ -1,35 +1,35 @@
 # Tâche courante — TASK-050 : publicité V1, soumission et modération
 
 - Date : 13/12/2026.
-- Base : `Nouvelle/Conception_de_sponsoring` au commit `f84de2a3586cf42bf82be3774d30e7be8fa7d4bc`.
-- Autorisation : CONTINUER — niveau A pour audit ciblé, développement réversible, tests et PR brouillon.
-- Niveau C : toute migration, modification de production/configuration, dépendance ou règle AI_CONTROL est exclue et exige une autorisation distincte.
-- Branche : `task/task-050-publicite-soumission-moderation-2026-12-13`.
-- PR cible : `Nouvelle/Conception_de_sponsoring` exclusivement.
-- Statut : EN COURS — inspection ciblée terminée ; conception de l'étape de transition/modération bloquée par besoin de migration additive (niveau C).
-- Référence : `AI_CONTROL/03_TASKS/TASK-050_PUBLICITE_SOUMISSION_MODERATION.md`.
+- Branche de référence : `Nouvelle/Conception_de_sponsoring`.
+- Branche de travail : `task/task-050-publicite-soumission-moderation-2026-12-13`.
+- PR : [#265](https://github.com/bkontao-crypto/Ika-so/pull/265), brouillon, cible exclusivement `Nouvelle/Conception_de_sponsoring`.
+- Statut : SOUS-LOT SQL TERMINÉ ET VALIDÉ ; intégration service/API en attente de décision du propriétaire.
+- Autorisation C : accord explicite reçu le 13/12/2026 pour migration additive 135 et tests PostgreSQL isolés ; consigné dans `AI_CONTROL/09_DECISIONS/APPROVALS.md`.
 
-## Périmètre actif
+## Sous-lot SQL livré
 
-Premier parcours de publicité commerciale : soumission par les types de comptes autorisés selon contrôles applicables, création des contenus, modération avant tarification/paiement, refus/correction/nouvelle soumission/recours. L'annuaire professionnel et les partenaires boostés sont distincts et hors de ce premier lot.
+- `migrations/135_campaign_moderation_workflow.sql` : dossiers versionnés pour campagnes SPONSORED, états de revue/décision/recours, délai de recours calculé à 48 heures, séparation du modérateur initial et du modérateur de recours, un seul dossier actif par campagne.
+- `ika_campaign_moderation_events` : journal append-only (UPDATE/DELETE/TRUNCATE refusés).
+- `scripts/rollback/135_campaign_moderation_workflow_down.sql` : rollback transactionnel qui refuse si un dossier ou événement existe.
+- `test/campaign-moderation-pg.test.js` : base jetable issue de `DATABASE_URL_TEST`, migration, idempotence, rollback vide, contraintes, recours, append-only et rollback protégé.
+- `scripts/rollback/LISEZ-MOI.md` : règle de refus du rollback 135 documentée.
 
-La spécification du 12/12/2026 (décisions 1 à 40) prévaut sur le workflow historique TASK-016 lorsqu'ils divergent. La question 41 reste hors blocage.
+## Validation
 
-## Résultats de l'inspection ciblée
+- Workflow GitHub Actions #5249.
+- Commit de code testé : `40c911b6de234b83d201c664ecd25d52e2585703`.
+- `npm test` : **1171 réussis / 0 échec / 0 ignoré**.
+- Test TASK-050 : réussi (test n°115).
+- Jobs `service-worker`, `test` PostgreSQL et `docker` : réussis.
+- Les commits suivants sur la tête PR ne changent que les documents de suivi.
 
-- `server/services/agency-subscriptions.js` : `myCampaigns`, `createCampaign` et `createSponsorshipOrder` n'acceptent que les catégories AGENCY/ADVERTISER.
-- `server/routes/index.js` : endpoints client GET/POST `/me/campaigns` et POST `/me/campaigns/:id/sponsorship-order` ; pas d'endpoint dédié de soumission/modération des campagnes dans le parcours inspecté.
-- `public/js/pages/formules.js` : crée la campagne puis la commande et lance immédiatement le paiement ; formulaire limité à une annonce publiée liée, sans format visuel+lien, vidéo, carrousel ni destination/téléphone/WhatsApp.
-- `server/services/stats.js` : états gérés par le service `DRAFT, ACTIVE, PAUSED, ENDED` ; l'approbation actuelle d'une campagne payée démarre la période de diffusion. L'aperçu marketing ne constitue pas une file de modération.
-- `server/services/monetization.js` et `server/lib/monetization-policy.js` : l'éligibilité commerciale est contrôlée à la fois par catégories de compte, règles du module et catégories du produit ; ouvrir la soumission à tous les types ne se résume donc pas à retirer un contrôle dans le service.
-- `server/services/moderation.js` concerne la file des annonces immobilières et des signalements ; aucune file de revue publicitaire dédiée n'a été identifiée dans les routes consultées.
+## Limites
 
-## Blocage et prochaine action
+Aucune migration exécutée sur Neon ou en production ; aucune donnée existante modifiée ; aucun produit activé ; aucune commande ni paiement modifié. Aucun service, route ou écran n'a été modifié dans ce sous-lot. Aucune fusion, aucun déploiement, aucun paiement réel, aucune activation commerciale. Aucun travail sur `main`.
 
-Le flux actuel n'a pas d'état persistant distinct « soumis/en revue/approuvé/refusé » pour les campagnes. Le service ne connaît que DRAFT/ACTIVE/PAUSED/ENDED. Respecter le workflow du cahier du 12/12 (modération avant tarif et paiement) exige donc une évolution additive du modèle d'état et de sa traçabilité, ainsi que des contrôles commerciaux alignés.
+## Prochaine étape proposée — hors du sous-lot autorisé
 
-Cette évolution touche le schéma SQL et relève du niveau C selon `AI_CONTROL/02_RULES/AUTONOMY_LEVELS.md`. Aucun fichier applicatif ni SQL n'a été modifié. En attente de l'autorisation explicite de préparer une migration additive sur la branche de test, avec tests PostgreSQL isolés uniquement.
+Intégrer le cycle de revue dans les services et routes : soumission explicite, consultation du dossier et de l'historique, actions de modération protégées par permissions, décisions motivées, correction/nouvelle soumission, recours confié à un autre modérateur et journalisation. Le paiement devra rester inaccessible avant approbation.
 
-## Exclusions
-
-Aucun travail sur main, aucune fusion, aucun déploiement, aucune opération Render/Neon/production, aucune migration exécutée, aucun paiement/remboursement réel, aucun message réel, aucune activation commerciale. Fonctions commerciales désactivées par défaut. Ne pas inventer tarifs, taxes ou prestataire.
+État : en attente d'une instruction du propriétaire pour ouvrir ce sous-lot applicatif.

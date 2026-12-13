@@ -4,7 +4,7 @@
 - Référence d'intégration : `Nouvelle/Conception_de_sponsoring`.
 - Branche de travail : `task/task-050-publicite-soumission-moderation-2026-12-13`.
 - PR cible : exclusivement `Nouvelle/Conception_de_sponsoring`.
-- Niveau : A — audit ciblé, développement réversible, tests et PR brouillon ; fusion réservée au propriétaire.
+- Niveau : C pour la migration SQL et les tests PostgreSQL isolés ; niveau A pour les modifications applicatives réversibles ultérieures. Fusion réservée au propriétaire.
 - Autorisation : demande explicite du propriétaire de poursuivre à l'étape opérationnelle après arrêt de TASK-025.
 - Source métier principale : `IKA_SO_Cahier_des_charges_Publicite_Sponsoring_Version_travail.md`, version du 12/12/2026, décisions 1 à 40.
 - Question 41 (prolongation des campagnes) : non décidée, hors blocage de ce lot.
@@ -50,7 +50,7 @@ Ne pas inventer de tarifs, taxes, modèles comptables, prestataire de paiement, 
 - Aucun paiement, remboursement, e-mail, SMS ou message réel.
 - Produits et fonctions commerciales restent désactivés par défaut.
 - Aucune activation commerciale.
-- Ne pas modifier le schéma SQL dans ce lot sans arrêt et demande d'autorisation distincte : une migration relève du niveau C.
+- Migration additive 135 autorisée explicitement le 13/12/2026, limitée au schéma de cycle de modération et aux tests PostgreSQL isolés. Aucune migration exécutée en production ; aucun déploiement ni fusion.
 - Préserver les campagnes existantes et le boost historique d'annonce ; ne pas confondre les trois dispositifs.
 - Ne pas appliquer la décision non prise de la question 41.
 
@@ -68,5 +68,28 @@ Ne pas inventer de tarifs, taxes, modèles comptables, prestataire de paiement, 
 ## État initial
 
 - Tâche créée sur une branche temporaire dédiée.
-- Aucun code applicatif ni schéma SQL modifié à l'ouverture.
-- La prochaine action est l'inspection ciblée des routes, services, tables et écrans du parcours de campagne avant toute édition.
+- Autorisation C reçue pour migration 135 et tests PostgreSQL isolés ; validation CI obtenue sur le code du socle. Aucun accès production.
+- Socle SQL 135 créé, testé sur PostgreSQL isolé et contrôlé par CI. Étape active suivante : brancher le cycle de revue dans les services/routes, puis l'interface annonceur et la file Super Admin.
+
+
+## Résultat de validation du socle SQL (13/12/2026)
+
+- PR : #265, brouillon, cible `Nouvelle/Conception_de_sponsoring`.
+- Workflow GitHub Actions #5249, commit de code testé `40c911b6de234b83d201c664ecd25d52e2585703`.
+- `npm test` : **1171 réussis, 0 échec, 0 ignoré**.
+- Test TASK-050 : réussi (test n°115).
+- Job `service-worker` : réussi.
+- Job `docker` : réussi.
+- Les deux commits ultérieurs sur la tête de PR ne modifient que `CURRENT_TASK.md` et `LIVE.md`, sans changement du code SQL ou du test exécuté.
+
+Le socle de base de données est validé par CI ; cela ne valide pas encore le parcours fonctionnel complet, qui reste à intégrer aux services, routes et interfaces.
+
+
+## Clôture du sous-lot SQL — 13/12/2026
+
+- Migration 135, rollback protégé et test PostgreSQL créés sur la branche de travail.
+- Autorisation de niveau C consignée dans `AI_CONTROL/09_DECISIONS/APPROVALS.md`.
+- GitHub Actions #5249 : `npm test` **1171/1171 réussis, 0 échec, 0 ignoré** ; test TASK-050 réussi (n°115) ; jobs `service-worker`, `test` PostgreSQL et `docker` réussis.
+- Commit de code testé : `40c911b6de234b83d201c664ecd25d52e2585703`. Les commits ultérieurs de la tête PR ne modifient que les documents de suivi.
+- PR #265 reste en brouillon vers `Nouvelle/Conception_de_sponsoring`, sans fusion.
+- Aucun code de service, route ou interface n'a été modifié dans ce sous-lot. La suite applicative est proposée séparément et attend l'instruction du propriétaire.

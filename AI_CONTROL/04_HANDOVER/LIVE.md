@@ -1,44 +1,39 @@
-# Relais IKA SÔ — 13/12/2026 — TASK-050, cadrage technique
+# Relais IKA SÔ — 13/12/2026 — TASK-050
 
 - Dépôt : bkontao-crypto/Ika-so.
 - Branche de référence : `Nouvelle/Conception_de_sponsoring`.
-- Base vérifiée : commit `f84de2a3586cf42bf82be3774d30e7be8fa7d4bc`, identique à `main` au moment de l'ouverture.
-- PR ouvertes au contrôle initial : aucune.
-- TASK-025 : arrêtée par instruction explicite du propriétaire ; ne pas reprendre son périmètre.
-- Tâche courante : TASK-050 — publicité V1, soumission et modération.
 - Branche de travail : `task/task-050-publicite-soumission-moderation-2026-12-13`.
-- PR cible : `Nouvelle/Conception_de_sponsoring` exclusivement.
-- Niveau A pour audit ciblé, code réversible, tests et PR brouillon ; aucune fusion.
-- Aucun code applicatif, schéma SQL, migration, configuration, donnée ou environnement de production modifié.
+- PR #265 : brouillon, ouverte vers `Nouvelle/Conception_de_sponsoring` exclusivement ; aucune fusion.
+- PR #264 : fusionnée dans la branche de test, documentation de tâche uniquement.
+- PR #263 : fermée sans fusion car elle ciblait `main`.
+- TASK-025 : arrêtée par instruction explicite du propriétaire ; ne pas reprendre.
+- Autorisation C TASK-050 : migration additive 135 et tests PostgreSQL isolés exclusivement sur la branche de test.
 
-## Résultat de l'étape
+## Sous-lot SQL terminé
 
-La tâche TASK-050 et son verrou CURRENT_TASK ont été créés sur la branche temporaire dédiée. Le parcours existant a été inspecté dans :
-- `server/services/agency-subscriptions.js`
-- `server/routes/index.js`
-- `public/js/pages/formules.js`
-- `server/services/stats.js`
-- `server/services/monetization.js`
-- `server/lib/monetization-policy.js`
-- `server/services/moderation.js`
+- Migration : `migrations/135_campaign_moderation_workflow.sql`.
+- Rollback protégé : `scripts/rollback/135_campaign_moderation_workflow_down.sql`.
+- Test : `test/campaign-moderation-pg.test.js`.
+- Documentation rollback : `scripts/rollback/LISEZ-MOI.md`.
+- Autorisation : `AI_CONTROL/09_DECISIONS/APPROVALS.md`.
 
-Constats :
-1. Le service de campagne et la page client sont réservés aux catégories AGENCY/ADVERTISER ; la page client commande et paie immédiatement après création.
-2. Le formulaire actuel est limité à une annonce publiée liée ; le service accepte aussi visuel + lien interne/HTTPS, mais le parcours client ne l'expose pas.
-3. Les états de campagne gérés par le service sont DRAFT, ACTIVE, PAUSED et ENDED ; la période payée démarre lors du passage à ACTIVE après paiement.
-4. Aucune file de modération publicitaire dédiée ni endpoint de soumission/recours n'a été identifié dans le parcours inspecté. La modération existante couvre notamment les annonces immobilières.
-5. Le Monetization Manager contrôle globalement le module, les catégories du compte, les catégories du produit, le pays, l'activité du produit et les conditions.
+Le schéma ajoute les dossiers versionnés de modération des campagnes SPONSORED, les états de revue/décision/recours, l'échéance de recours à 48 heures, le contrôle d'un second modérateur, un index d'unicité des dossiers actifs et un journal append-only. Le rollback refuse toute suppression si l'historique existe.
 
-## Blocage de niveau C
+## Preuve de tests
 
-Le cahier publicitaire du 12/12/2026 exige soumission → modération → tarif présenté → paiement confirmé → programmation/activation. Le workflow TASK-016 existant fait payer avant approbation de diffusion. Pour ne pas facturer une campagne avant sa modération et tracer les décisions, le modèle persistant doit distinguer les états de soumission/revue et conserver l'historique de modération. L'ouverture aux différents types de comptes implique aussi de revoir proprement les règles de catégories du produit et du module.
+- GitHub Actions #5249.
+- SHA de code testé : `40c911b6de234b83d201c664ecd25d52e2585703`.
+- `npm test` : **1171/1171 réussis, 0 échec, 0 ignoré**.
+- Test TASK-050 : réussi (n°115).
+- Jobs `service-worker`, `test` PostgreSQL et `docker` : réussis.
+- Les commits postérieurs sur la tête PR sont documentaires uniquement.
 
-Le service actuel ne possède pas ces états de cycle de revue. Une mise en œuvre fiable requiert une migration additive et des tests PostgreSQL isolés. Cela relève du niveau C et attend une autorisation explicite du propriétaire. Aucun code applicatif ni migration n'a été écrit.
+## Exclusions respectées
 
-## Prochaine action exacte
+Aucune migration exécutée sur Neon/production ; aucune donnée existante modifiée ; aucun produit activé ; aucune commande/paiement modifié ; aucun déploiement ; aucune fusion. Aucune modification sur `main`.
 
-Après autorisation de niveau C : concevoir puis ajouter une migration additive de cycle de revue publicitaire et de traçabilité, sans exécution en production ; écrire les tests PostgreSQL isolés et les contrats de service/API. Ensuite seulement, implémenter la file Superadmin/modération et le formulaire client complet.
+## État actuel et suite
 
-## Garde-fous
+Le sous-lot SQL et ses tests sont terminés. Aucun service, route ou écran n'a été modifié dans cette étape.
 
-Aucune fusion, aucun déploiement, aucune opération Render/Neon/production, aucune migration exécutée en production, aucun paiement/remboursement réel, aucun message réel, aucune activation commerciale. Fonctions commerciales désactivées par défaut. La question 41 reste non décidée et hors blocage.
+La prochaine étape proposée est l'intégration service/API de la soumission et de la modération, puis l'interface annonceur et la file Super Admin. Cette étape applicative reste en attente d'une instruction explicite du propriétaire.
