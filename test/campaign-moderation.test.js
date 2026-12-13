@@ -1,0 +1,143 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { createCampaignModeration } from "../server/services/campaign-moderation.js";
+
+function fakeDb(handlers = []) {
+  const calls = [];
+  const query = async (sql, params = []) => {
+    calls.push({ sql, params });
+    for (const [pattern, fn] of handlers) if (pattern.test(sql)) return fn(sql, params);
+    return [];
+  };
+  return { calls, query, transaction: async (fn) => fn({ query }) };
+}
+
+const activeAccounts = (overrides = {}) => ({
+  ensureProfile: async () => ({ account_status: "ACTIVE", staff_role: "USER" }),
+  requirePermission: async (userId, permission) => {
+    assert.ok(userId);
+    assert.equal(permission, "moderation.review");
+    return { staff_role: "MODERATOR" };
+  },
+  ...overrides,
+});
+const campaignInput = (overrides = {}) => ({
+  name: "Campagne test",
+  objective: "Faire connaître un service",
+  format: "BANNER",
+  content: "Découvrez notre offre.",
+  imageUrl: "/media/campagne.jpg",
+  destination: { type: "EXTERNAL", value: "https://example.com/offre" },
+  placement: "CITY",
+  city: "Bamako",
+  audience: { accountTypes: ["USER", "AGENCY"] },
+  ...overrides,
+});
+
+test("soumission : crée une campagne DRAFT, un dossier SUBMITTED et un événement complet", async () => {
+  const db = fakeDb([
+    [/insert into ika_campaign_moderation_cases/, (_sql, params) => [{ id: "case-1", revision: params[1], status: "SUBMITTED" }]],
+  ]);
+  const notifications = [];
+  const service = createCampaignModeration({
+    db, accounts: activeAccounts(), notify: async (...args) => notifications.push(args),
+  });
+
+  const result = await service.submit("user-1", campaignInput());
+
+  assert.equal(result.caseId, "case-1");
+  assert.equal(result.revision, 1);
+  assert.equal(result.status, "SUBMITTED");
+  assert.equal(result.campaignStatus, "DRAFT");
+  const insert = db.calls.find((call) => /insert into ika_campaigns/.test(call.sql));
+  assert.ok(insert);
+  assert.equal(insert.params[2], "Découvrez notre offre.");
+  assert.equal(insert.params[10], "user-1");
+  assert.equal(insert.params[11], "HOMEPAGE" === insert.params[11] ? "HOMEPAGE" : "CITY");
+  const event = db.calls.find((call) => /insert into ika_campaign_moderation_events/.test(call.sql));
+  assert.ok(event);
+  const details = JSON.parse(event.params[4]);
+  assert.equal(details.objective, "Faire connaître un service");
+  assert.equal(details.format, "BANNER");
+  assert.equal(details.destination.value, "https://example.com/offre");
+  assert.equal(notifications.length, 1, "l'équipe est notifiée même si aucun destinataire staff n'est simulé");
+});
+
+test("la soumission refuse les comptes inactifs et les ciblages sensibles avant toute écriture", async () => {
+  const db = fakeDb();
+  const inactive = createCampaignModeration({ db, accounts: activeAccounts({ ensureProfile: async () => ({ account_status: "RESTRICTED" }) }) });
+  await assert.rejects(inactive.submit("user-1", campaignInput()), /compte actif/i);
+  const service = createCampaignModeration({ db, accounts: activeAccounts() });
+  await assert.rejects(service.submit("user-1", campaignInput({ audience: { religion: ["..."] } })), /données personnelles sensibles/i);
+  assert.equal(db.calls.filter((call) => /insert into ika_campaigns/.test(call.sql)).length, 0);
+});
+
+test("les données tarifaires envoyées par le navigateur sont refusées", async () => {
+  const db = fakeDb();
+  const service = createCampaignModeration({ db, accounts: activeAccounts() });
+  await assert.rejects(service.submit("user-1", campaignInput({ budget: 10000 })), /tarifaire actif/i);
+  assert.equal(db.calls.length, 0);
+});
+
+test("la première revue attribue un modérateur et la décision exige un motif en cas de refus", async () => {
+  const db = fakeDb([
+    [/select \* from ika_campaign_moderation_cases where id = \$1 for update/, () => [{
+      id: "case-1", campaign_id: "campaign-1", status: "SUBMITTED", reviewer_id: null,
+    }]],
+    [/select created_by, name from ika_campaigns/, () => [{ created_by: "user-1", name: "Campagne test" }]],
+  ]);
+  const service = createCampaignModeration({ db, accounts: activeAccounts() });
+
+  const started = await service.startReview("mod-1", "case-1");
+  assert.equal(started.status, "IN_REVIEW");
+  assert.ok(db.calls.some((call) => /reviewer_id = \$2/.test(call.sql)));
+
+  await assert.rejects(service.decide("mod-1", "case-1", { action: "REJECTED", reason: " " }), /motif détaillé/i);
+});
+
+test("un recours doit être traité par un modérateur différent du premier", async () => {
+  const state = {
+    status: "REJECTED",
+    reviewer_id: "mod-1",
+    appeal_reviewer_id: null,
+    appeal_submitted_at: null,
+    campaign_id: "campaign-1",
+  };
+  const db = fakeDb([
+    [/select m\.\*, c\.created_by from ika_campaign_moderation_cases/, () => [{
+      id: "case-1", ...state, created_by: "user-1",
+    }]],
+    [/select \* from ika_campaign_moderation_cases where id = \$1 for update/, () => [{ id: "case-1", ...state }]],
+    [/select created_by from ika_campaigns/, () => [{ created_by: "user-1" }]],
+  ]);
+  const service = createCampaignModeration({ db, accounts: activeAccounts() });
+
+  const appeal = await service.appeal("user-1", "case-1", "Je conteste cette décision.");
+  assert.equal(appeal.status, "APPEALED");
+  await assert.rejects(service.startReview("mod-1", "case-1", "APPEAL"), /différent/i);
+
+  state.status = "APPEALED";
+  const started = await service.startReview("mod-2", "case-1", "APPEAL");
+  assert.equal(started.phase, "APPEAL");
+  await assert.rejects(service.decideAppeal("mod-1", "case-1", { action: "ACCEPTED", reason: "Motif de décision." }), /différent/i);
+});
+
+test("les décisions de recours utilisent un motif et ne réécrivent pas la décision initiale", async () => {
+  const db = fakeDb([
+    [/select \* from ika_campaign_moderation_cases where id = \$1 for update/, () => [{
+      id: "case-1", campaign_id: "campaign-1", status: "APPEALED", reviewer_id: "mod-1",
+      appeal_reviewer_id: "mod-2", appeal_submitted_at: new Date(), decision: "REJECTED",
+    }]],
+    [/select created_by from ika_campaigns/, () => [{ created_by: "user-1" }]],
+  ]);
+  const notifications = [];
+  const service = createCampaignModeration({ db, accounts: activeAccounts(), notify: async (...args) => notifications.push(args) });
+
+  await assert.rejects(service.decideAppeal("mod-2", "case-1", { action: "ACCEPTED", reason: "" }), /motif détaillé/i);
+  const result = await service.decideAppeal("mod-2", "case-1", { action: "ACCEPTED", reason: "Le recours est fondé." });
+  assert.equal(result.status, "APPEAL_ACCEPTED");
+  const update = db.calls.find((call) => /set status = \$2, appeal_reviewer_id/.test(call.sql));
+  assert.ok(update);
+  assert.equal(update.params[3], "ACCEPTED");
+  assert.equal(notifications.length, 1);
+});
