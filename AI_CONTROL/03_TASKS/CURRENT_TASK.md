@@ -11,9 +11,9 @@
 - Un seul agent écrivain sur ce sous-lot ; aucune autre PR ouverte hormis la PR #266 de promotion.
 
 ## Étapes
-- [ ] Implémenter le téléversement et les contrôles serveur.
-- [ ] Simplifier le formulaire annonceur et la correction/resoumission.
-- [ ] Autoriser la lecture du média uniquement au propriétaire/personnel avant activation, et au public uniquement pour une campagne active.
-- [ ] Ajouter les tests de service et UI.
-- [ ] Mettre à jour LIVE et la fiche TASK-050 ; ouvrir une PR vers la branche de test.
-- [ ] Vérifier le CI ; aucune fusion par l'agent.
+- [x] Implémenter le téléversement JPEG/PNG/WebP via le stockage PostgreSQL existant, avec limite de 2 Mo et contrôle du format réel côté serveur.
+- [x] Simplifier le formulaire : cinq champs principaux, options avancées repliées, aperçu de l'image et sélecteur de fichier ; correction/resoumission accepte un nouveau visuel.
+- [x] Protéger la lecture du média : annonceur propriétaire et personnel pendant la modération ; public uniquement après activation réelle.
+- [x] Ajouter les tests unitaires et les assertions UI.
+- [ ] CI distante et revue finale du diff en attente.
+- [ ] Ouvrir une PR vers la branche de test et vérifier le CI ; aucune fusion par l'agent.
