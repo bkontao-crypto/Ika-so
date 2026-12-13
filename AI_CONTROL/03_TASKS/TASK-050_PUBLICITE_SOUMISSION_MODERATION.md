@@ -68,5 +68,18 @@ Ne pas inventer de tarifs, taxes, modèles comptables, prestataire de paiement, 
 ## État initial
 
 - Tâche créée sur une branche temporaire dédiée.
-- Autorisation C reçue pour la migration additive 135 et les tests PostgreSQL isolés ; aucun accès production.
-- Étape active : créer le schéma additif des dossiers de revue/recours, son rollback protégé et les tests PostgreSQL isolés ; ensuite attendre les contrôles CI avant d'intégrer la migration.
+- Autorisation C reçue pour migration 135 et tests PostgreSQL isolés ; validation CI obtenue sur le code du socle. Aucun accès production.
+- Socle SQL 135 créé, testé sur PostgreSQL isolé et contrôlé par CI. Étape active suivante : brancher le cycle de revue dans les services/routes, puis l'interface annonceur et la file Super Admin.
+
+
+## Résultat de validation du socle SQL (13/12/2026)
+
+- PR : #265, brouillon, cible `Nouvelle/Conception_de_sponsoring`.
+- Workflow GitHub Actions #5249, commit de code testé `40c911b6de234b83d201c664ecd25d52e2585703`.
+- `npm test` : **1171 réussis, 0 échec, 0 ignoré**.
+- Test TASK-050 : réussi (test n°115).
+- Job `service-worker` : réussi.
+- Job `docker` : réussi.
+- Les deux commits ultérieurs sur la tête de PR ne modifient que `CURRENT_TASK.md` et `LIVE.md`, sans changement du code SQL ou du test exécuté.
+
+Le socle de base de données est validé par CI ; cela ne valide pas encore le parcours fonctionnel complet, qui reste à intégrer aux services, routes et interfaces.
