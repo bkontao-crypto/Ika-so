@@ -1,20 +1,24 @@
 # Audit du 13/12/2026 — corrections (branche `Correction-audit-13-12-2026`)
 
-- Base : `main` `f84de2a`. Autorisation : propriétaire, 13/12/2026 (corriger en local puis pousser sur cette branche). Aucune fusion, aucun déploiement, aucune migration.
+- Base : `main` `f84de2a`. Autorisation : propriétaire, 13/12/2026 (corriger en local puis pousser sur cette branche). Aucune fusion, aucun déploiement ; une migration additive (136) ajoutée au second lot, exécutée seulement sur base jetable.
 - Verrou `CURRENT_TASK.md` et `LIVE.md` non modifiés (TASK-025 / TASK-050 en cours, fichiers touchés par la PR #266).
-- Tests : `npm test` 1183/1183 sur PostgreSQL 16 jetable (base neuve). Navigateur : connexion inchangée (1280 et 390 px), hors connexion, `/whatsapp` visiteur, suppression de compte Google.
+- Tests : `npm test` 1186/1186 sur PostgreSQL 16 jetable (base neuve). Navigateur : connexion inchangée (1280 et 390 px), hors connexion, `/whatsapp` visiteur, suppression de compte Google.
 
 ## Corrigé
-A-01 à A-11, A-14 à A-22, A-26 à A-34.
+A-01 à A-11, A-14 à A-22, A-26 à A-34 (premier lot).
 
-## Non corrigé ou partiel
-- A-12 purge automatique : reste manuelle (`scripts/retention.mjs`) ; validation juridique des durées requise.
-- A-13 limites en mémoire : inchangé (une persistance demande une migration).
-- A-23 erreurs console : seul `/whatsapp` visiteur traité.
-- A-24 index des clés étrangères : non ajoutés, à décider après mesure.
-- A-25 trou de numérotation 125-131 et retours arrière manquants : constaté, rien renuméroté.
-- A-14 : liste fermée côté serveur, sans contrainte en base.
-- A-08 : reste possible par lien `ikaso://` envoyé à une personne non connectée ayant l'application (fenêtre de 60 s) ; le correctif complet demande de recompiler Android.
+## Second lot (14/12, soir)
+- A-08 : ancien retour Android par ticket coupé par défaut (`GOOGLE_APP_BROWSER_LOGIN=true` pour le réactiver). Plus aucun lien ne peut connecter quelqu'un à un autre compte.
+- A-13 : échecs de connexion conservés en base (hachés).
+- A-14 : contrôle du statut aussi en base.
+- A-23 : réglage jamais enregistré et formules sans droit renvoient une valeur vide.
+- A-24 : 24 index sur les tables qui grossissent (choix par usage, sans mesure sur la production).
+- A-25 : déjà documenté dans `migrations/README.md`.
+- **Migration 136** (additive, retour arrière testé). Appliquée automatiquement au démarrage du serveur lors d'un déploiement ; aucune base réelle touchée. Numéro 135 laissé à la PR #266.
+
+## Restant
+- A-12 : purge manuelle, conformément à la décision du 03/11 notée dans `server/lib/retention.js` ; une purge automatique demande l'accord du propriétaire et un avis juridique.
+- A-13 : les autres limites par adresse restent en mémoire.
 
 ## Changements de comportement à valider
 - WhatsApp annonceur : numéro vérifié, annonce en ligne, destinataire l'ayant contacté, `WHATSAPP_CRM_DAILY_LIMIT` (20), `WHATSAPP_CRM_TEMPLATES` (vide = aucun modèle).

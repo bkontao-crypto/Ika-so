@@ -1,4 +1,5 @@
 import { CRITERIA } from "../lib/certification-criteria.js";
+import { createLoginGuard } from "../lib/login-guard.js";
 import { createDedupe, premiumOrigin } from "../lib/analytics-events.js";
 import { leadsToPdf, moderationAuditToPdf } from "../lib/table-pdfs.js";
 import { POLICY_KEY, normalizePolicy } from "../lib/payment-policy.js";
@@ -20,6 +21,11 @@ export function buildRoutes({ services, config, limiter, logger, counters, requi
 
   /** Vrai la première fois en 24 heures pour cette clé (mémoire du serveur). */
   const firstToday = (key) => { try { limiter.hit(key, 1, 24 * 60 * 60_000); return true; } catch { return false; } };
+
+  /** Lecture d'un écran commun : un compte non concerné reçoit une valeur vide plutôt qu'un refus dans la console. */
+  const notForThisAccount = (empty) => (error) => { if (error?.status === 403) return empty; throw error; };
+
+  const loginGuard = createLoginGuard({ db: services.db, limiter, windowMs: LOGIN_FAIL_WINDOW_MS });
 
   // Garde par module : SUPERADMIN global, ADMIN sur délégation explicite, MODERATOR limité au module moderation.
   async function requireOwnerGate(req, module) {
@@ -114,23 +120,19 @@ export function buildRoutes({ services, config, limiter, logger, counters, requi
 
   router.post("/auth/login", async (req, res) => {
     limiter.hit(`auth:${req.ip}`, 10, 10 * 60_000);
-    // Frein par compte (en plus du frein par adresse), en deux niveaux sur 15 minutes :
-    // 5 échecs depuis une même adresse sur un identifiant (un tiers ne bloque donc pas le titulaire qui se connecte d'ailleurs),
-    // et 30 échecs toutes adresses confondues (essais répartis). L'e-mail inconnu compte pareil : rien ne révèle si le compte existe.
+    // Frein par compte (en plus du frein par adresse) : voir lib/login-guard.js. L'e-mail inconnu compte pareil : rien ne révèle si le compte existe.
     const loginIdentifier = String(req.body?.identifier ?? req.body?.email ?? "").trim();
     const normalizedLoginIdentifier = normalizePhone(loginIdentifier) ?? loginIdentifier.replace(/^@/, "").toLowerCase();
-    const failKey = `loginfail:${sha256(normalizedLoginIdentifier.slice(0, 200))}`;
-    const failIpKey = `${failKey}:${req.ip}`;
-    limiter.check(failIpKey, 5, LOGIN_FAIL_WINDOW_MS);
-    limiter.check(failKey, 30, LOGIN_FAIL_WINDOW_MS);
+    const attempt = await loginGuard.reserve(`loginfail:${sha256(normalizedLoginIdentifier.slice(0, 200))}`, req.ip);
     let result;
     try {
       result = await accounts.login(req.body ?? {});
     } catch (error) {
-      if (error instanceof AppError && error.status === 401) { limiter.record(failKey); limiter.record(failIpKey); ownerCenter?.recordSecurity("LOGIN_FAILED", {}, req); }
+      if (error instanceof AppError && error.status === 401) { await attempt.failed(); ownerCenter?.recordSecurity("LOGIN_FAILED", {}, req); }
+      else await attempt.cancel();
       throw error;
     }
-    limiter.forget(failIpKey); // le compteur global n'est pas remis à zéro : il ne dépend pas d'une seule adresse
+    await attempt.succeeded();
     const { token, user } = result;
     track(req, "user_login", { userId: user.id });
     ownerCenter?.recordSecurity("LOGIN", { userId: user.id }, req);
@@ -153,6 +155,10 @@ export function buildRoutes({ services, config, limiter, logger, counters, requi
       return res.redirect(302, authorizationUrl({ clientId: config.google.clientId, redirectUri: config.google.redirectUri, state }));
     }
     if (!["1", "all"].includes(req.query.terms)) return res.redirect(302, googleBack("/connexion?google=conditions"));
+    if (req.query.app === "1" && !config.google.appBrowserLogin) {
+      res.setHeader("Content-Type", "text/html; charset=utf-8");
+      return res.send(appFailPage("indisponible"));
+    }
     const state = newState();
     // a = 1 : connexion lancée depuis l'application Android (retour par ticket, voir /auth/app-handoff).
     res.setHeader("Set-Cookie", stateCookie(packState({ s: state, n: safeNext(req.query.next), t: req.query.terms === "all" || req.query.consent === "all" ? 2 : 1, l: 0, a: req.query.app === "1" ? 1 : 0 }), config));
@@ -248,6 +254,7 @@ export function buildRoutes({ services, config, limiter, logger, counters, requi
     try {
       // Seule la WebView de l'application (agent « IkaSoApp/… ») échange un ticket, et jamais par-dessus une session ouverte :
       // un lien envoyé par un tiers ne doit pas connecter quelqu'un au compte de ce tiers.
+      if (!config.google?.appBrowserLogin) return res.redirect(302, "/");
       if (!/\bIkaSoApp\//.test(String(req.headers?.["user-agent"] ?? ""))) throw forbidden("Lien réservé à l'application.");
       if (req.user) return res.redirect(302, "/");
       const { token } = await accounts.consumeLoginTicket(req.query.ticket);
@@ -1035,7 +1042,7 @@ router.get("/listings/:id", async (req, res) => {
   router.get("/staff/superadmin-settings/:key", async (req, res) => {
     await accounts.requireStaff(requireUser(req), "SUPERADMIN");
     const value = await superadminSettings.get(req.params.key);
-    if (value == null) return res.status(404).json({ error: "Réglage introuvable" });
+    if (value == null) return res.json({ key: req.params.key, value: null }); // réglage jamais enregistré : valeur vide, pas une erreur
     res.json({ key: req.params.key, value });
   });
   router.put("/staff/superadmin-settings/:key", async (req, res) => {
@@ -1385,11 +1392,11 @@ router.get("/staff/owner/places", async (req, res) => { res.setHeader("Cache-Con
   router.get("/me/orders", async (req, res) => { res.setHeader("Cache-Control", "no-store"); res.json(await services.orders.mine(requireUser(req), { page: req.query.page })); });
   // Abonnements agences : le serveur contrôle le statut d'agence, les avantages et la durée facturée.
   router.get("/me/agency-plans", async (req, res) => { res.setHeader("Cache-Control", "no-store"); res.json(await services.agencySubscriptions.availablePlans(requireUser(req))); });
-  router.get("/me/agency-subscription", async (req, res) => { res.setHeader("Cache-Control", "no-store"); res.json(await services.agencySubscriptions.mine(requireUser(req))); });
+  router.get("/me/agency-subscription", async (req, res) => { res.setHeader("Cache-Control", "no-store"); res.json(await services.agencySubscriptions.mine(requireUser(req)).catch(notForThisAccount(null))); });
   router.post("/me/agency-subscription/orders", async (req, res) => res.status(201).json(await services.agencySubscriptions.createOrder(requireUser(req), {
     planCode: clean(req.body?.planCode, 30), months: req.body?.months, termsVersion: req.body?.termsVersion ?? null,
   })));
-  router.get("/me/campaigns", async (req, res) => { res.setHeader("Cache-Control", "no-store"); res.json(await services.agencySubscriptions.myCampaigns(requireUser(req))); });
+  router.get("/me/campaigns", async (req, res) => { res.setHeader("Cache-Control", "no-store"); res.json(await services.agencySubscriptions.myCampaigns(requireUser(req)).catch(notForThisAccount([]))); });
   router.post("/me/campaigns", async (req, res) => res.status(201).json(await services.agencySubscriptions.createCampaign(requireUser(req), {
     name: clean(req.body?.name, 80), content: clean(req.body?.content, 500), placement: clean(req.body?.placement, 30),
     city: clean(req.body?.city, 120), neighborhood: clean(req.body?.neighborhood, 120), category: clean(req.body?.category, 80),

@@ -76,7 +76,7 @@ function setup({ enabled = true, login } = {}) {
     issueLoginTicket: async (uid) => { calls.tickets = (calls.tickets ?? 0) + 1; return `TKT-${uid}`; },
     consumeLoginTicket: async (ticket) => { if (ticket !== "TKT-u1") throw Object.assign(new Error("expiré"), { status: 401 }); return { token: "T2", user: { id: "u1" } }; },
   };
-  const config = { production: false, publicUrl: "https://ika.example", google: enabled ? { clientId: "cid", clientSecret: "sec", enabled: true, redirectUri: "https://ika.example/api/auth/google/callback" } : { enabled: false } };
+  const config = { production: false, publicUrl: "https://ika.example", google: enabled ? { clientId: "cid", clientSecret: "sec", enabled: true, appBrowserLogin: true, redirectUri: "https://ika.example/api/auth/google/callback" } : { enabled: false } };
   const router = buildRoutes({
     services: { accounts, db: {} }, config, limiter: { hit() {}, check() {}, record() {}, forget() {} }, logger: { info() {}, warn() {}, error() {} }, counters: {},
     requireUser: () => { throw new Error("non"); }, setSession: (res, t) => { calls.sessions.push(t); res.setHeader("Set-Cookie", `ika_session=${t}`); }, clearSession() {},
@@ -185,7 +185,7 @@ function setupLink({ session = true, link } = {}) {
     linkGoogle: async (uid, profile) => { calls.link.push({ uid, profile }); if (link) return link(uid, profile); return { ok: true }; },
     unlinkGoogle: async (uid) => { calls.unlink.push(uid); return { ok: true }; },
   };
-  const config = { production: false, publicUrl: "https://ika.example", google: { clientId: "cid", clientSecret: "sec", enabled: true, redirectUri: "https://ika.example/api/auth/google/callback" } };
+  const config = { production: false, publicUrl: "https://ika.example", google: { clientId: "cid", clientSecret: "sec", enabled: true, appBrowserLogin: true, redirectUri: "https://ika.example/api/auth/google/callback" } };
   const router = buildRoutes({
     services: { accounts, db: {} }, config, limiter: { hit() {}, check() {}, record() {}, forget() {} }, logger: { info() {}, warn() {}, error() {} }, counters: {},
     requireUser: (req) => { if (!req.user?.id) throw new Error("connexion requise"); return req.user.id; }, setSession() {}, clearSession() {},

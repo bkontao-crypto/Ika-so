@@ -17,7 +17,7 @@ test("A-07 : les échecs d'un tiers ne bloquent pas le titulaire ; un plafond gl
 });
 
 test("A-08 : le ticket n'est échangé que par la WebView de l'application, sans remplacer une session", { skip }, async (t) => {
-  const s = await pgSetup(t);
+  const s = await pgSetup(t, { env: { GOOGLE_APP_BROWSER_LOGIN: "true" } }); // ancien retour par ticket, activé à la demande
   const attacker = await s.register();
   const victim = await s.register();
   const ticket = await s.services.accounts.issueLoginTicket(attacker.id);
