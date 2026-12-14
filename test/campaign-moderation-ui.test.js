@@ -22,3 +22,12 @@ test("la file de modération utilise la permission modération et les endpoints 
   assert.match(shell, /campaigns: M\.campaignsView/);
   assert.match(access, /campaigns: "moderation"/);
 });
+
+
+test("la file admin ouvre et met en évidence le dossier ciblé par une notification", async () => {
+  const view = await read("public/js/owner/v-modules.js");
+  assert.match(view, /new URLSearchParams\(location\.hash\.split\("\?"\)\[1\] \|\| ""\)\.get\("case"\)/);
+  assert.match(view, /Ouvrir ce dossier/);
+  assert.match(view, /data-case-id/);
+  assert.match(view, /scrollIntoView/);
+});

@@ -77,7 +77,7 @@ test("la notification de soumission dirige le Super Admin vers la file des campa
 
   const staffNotification = notifications.find(([userId, note]) => userId === "superadmin-1" && note.kind === "CAMPAIGN_REVIEW");
   assert.ok(staffNotification, "le personnel actif reçoit la notification de modération");
-  assert.equal(staffNotification[1].link, "/owner#/campaigns");
+  assert.equal(staffNotification[1].link, "/owner.html#/campaigns?case=case-notify");
 });
 
 test("la soumission téléverse une image vérifiée dans le stockage existant et la rattache à la campagne", async () => {
