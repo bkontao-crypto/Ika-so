@@ -1,6 +1,7 @@
 import { api, fail, formatDate, h, mount, toast } from "/js/dom.js";
 import { S, app, refreshUnread } from "/js/core/state.js";
 import { currentRoute, needLogin } from "/js/core/router.js";
+import { notificationTarget } from "/js/core/notification-target.js";
 import { field, select } from "/js/components/ui.js";
 import { avatar, clock, dayLabel, listTime, ticks } from "/js/components/chat.js";
 import { icon } from "/js/icons.js";
