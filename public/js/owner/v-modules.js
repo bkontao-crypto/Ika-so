@@ -869,6 +869,7 @@ export const marketingView = (ctx) => page(ctx, {
 
 export const campaignsView = (ctx) => {
   let filter = "";
+  const selectedCase = new URLSearchParams(location.hash.split("?")[1] || "").get("case") || "";
   const decision = async (row, phase, reload) => {
     const appeal = phase === "APPEAL";
     const options = appeal
@@ -900,8 +901,8 @@ export const campaignsView = (ctx) => {
       return selectFilter;
     },
     build: (rows, reload) => {
-      if (!rows.length) return panel("File de modération vide", "Aucun dossier ne correspond à ce filtre.");
-      return h("div", { class: "stack" }, rows.map((row) => {
+      if (!rows.length) return panel("File de modération vide", selectedCase ? "Le dossier demandé n’est plus dans la file active." : "Aucun dossier ne correspond à ce filtre.");
+      const cards = rows.map((row) => {
         const details = row.submission_details || {};
         const appeal = ["APPEALED", "ESCALATED"].includes(row.status);
         const assigned = appeal ? row.appeal_reviewer_id : row.reviewer_id;
@@ -910,7 +911,7 @@ export const campaignsView = (ctx) => {
         const destination = details.destination ? details.destination.type + " · " + details.destination.value : (row.link_url || "Non renseignée");
         const assets = Array.isArray(details.creativeAssets) ? details.creativeAssets : [];
         const audienceSummary = details.audience && Object.keys(details.audience).length ? "Critères supplémentaires fournis (valeurs non affichées dans la file)" : "Aucun ciblage additionnel";
-        const controls = [];
+        const controls = [h("button", { class: "btn sm", type: "button", onClick: () => { location.hash = "#/campaigns?case=" + encodeURIComponent(row.case_id); } }, "Ouvrir ce dossier")];
         if (row.status === "SUBMITTED") controls.push(h("button", { class: "btn primary", type: "button", onClick: () => take(row, "INITIAL", reload) }, "Prendre en revue"));
         else if (row.status === "IN_REVIEW" && mine) controls.push(h("button", { class: "btn primary", type: "button", onClick: () => decision(row, "INITIAL", reload) }, "Rendre une décision"));
         else if (row.status === "IN_REVIEW") controls.push(h("span", { class: "muted small" }, "Dossier déjà pris en charge par un autre modérateur."));
@@ -920,7 +921,8 @@ export const campaignsView = (ctx) => {
           else if (mine) controls.push(h("button", { class: "btn primary", type: "button", onClick: () => decision(row, "APPEAL", reload) }, "Décider du recours"));
           else controls.push(h("span", { class: "muted small" }, "Recours déjà pris en charge par un autre modérateur."));
         }
-        return h("article", { class: "card panel stack cmp-admin-card" },
+        const targeted = selectedCase && String(row.case_id) === selectedCase;
+        return h("article", { class: "card panel stack cmp-admin-card" + (targeted ? " is-targeted" : ""), "data-case-id": String(row.case_id), style: targeted ? "outline:3px solid var(--gold,#d5a33b);outline-offset:3px" : "" },
           h("div", { class: "row-between" },
             h("div", null, h("div", { class: "eyebrow" }, "ANNONCEUR · " + (row.advertiser_name || "Compte utilisateur")),
               h("h2", null, row.name || "Campagne sans nom"),
@@ -943,7 +945,12 @@ export const campaignsView = (ctx) => {
           row.appeal_due_at ? h("p", { class: "small muted" }, "Échéance cible du recours : " + dateTime(row.appeal_due_at)) : null,
           row.decision_reason ? h("p", { class: "small" }, "Décision initiale : " + row.decision_reason) : null,
           h("div", { class: "row" }, ...controls));
-      }));
+      });
+      if (selectedCase) requestAnimationFrame(() => {
+        const target = [...document.querySelectorAll(".cmp-admin-card")].find((node) => node.dataset.caseId === selectedCase);
+        target?.scrollIntoView({ behavior: "smooth", block: "center" });
+      });
+      return h("div", { class: "stack" }, ...cards);
     },
   });
 };
