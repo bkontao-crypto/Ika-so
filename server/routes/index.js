@@ -18,6 +18,9 @@ const LOGIN_FAIL_WINDOW_MS = 15 * 60_000;
 
 export function buildRoutes({ services, config, limiter, logger, counters, requireUser, setSession, clearSession }) {
 
+  /** Vrai la première fois en 24 heures pour cette clé (mémoire du serveur). */
+  const firstToday = (key) => { try { limiter.hit(key, 1, 24 * 60 * 60_000); return true; } catch { return false; } };
+
   // Garde par module : SUPERADMIN global, ADMIN sur délégation explicite, MODERATOR limité au module moderation.
   async function requireOwnerGate(req, module) {
     const userId = requireUser(req);
@@ -425,6 +428,8 @@ router.get("/listings/:id", async (req, res) => {
     const userId = requireUser(req);
     const leads = await crm.list(userId, { status: "NEW", limit: 50 });
     const hot = leads.filter(l => (l.score || 0) >= 80);
+    // Un rappel par jour au plus : sinon les notifications et les e-mails se répètent à volonté.
+    if (hot.length && !firstToday(`remindhot:${userId}`)) return res.json({ reminded: 0 });
     if (hot.length) {
       // Notification dans l'application, puis e-mail si la personne l'a activé (jamais de SMS ni de WhatsApp : payants).
       await engagement.notify(userId, {
@@ -843,8 +848,8 @@ router.get("/listings/:id", async (req, res) => {
     const out = await advertiserProfiles.recordContact(userId, id(req), source);
     track(req, "contact_clicked", { userId, advertiserId: id(req), metadata: { from: "profile" } });
     track(req, whatsapp ? "whatsapp_clicked" : "phone_clicked", { userId, advertiserId: id(req), metadata: { from: "profile" } });
-    // Création automatique d'un lead CRM pour l'annonceur contacté
-    await crm.create(id(req), {
+    // Création automatique d'un lead CRM pour l'annonceur contacté : un par visiteur, par moyen et par jour.
+    if (firstToday(`plead:${userId}:${id(req)}:${source}`)) await crm.create(id(req), {
       source,
       status: "NEW",
       notes: `Contact depuis le profil public (${source})`,
@@ -1178,7 +1183,7 @@ router.get("/listings/:id", async (req, res) => {
   // Formulaire de l'accueil : dépôt public (limité par adresse et par bloc), lecture/traitement réservés à « contenu.gerer ».
   router.post("/home-forms/:blockId", async (req, res) => {
     limiter.hit(`hform:${req.ip}`, 5, 60 * 60_000);
-    limiter.hit(`hform:${req.params.blockId}`, 60, 60 * 60_000);
+    limiter.hit(`hform:${req.params.blockId}`, 300, 60 * 60_000); // large : ne doit pas pouvoir être épuisé par quelques adresses
     res.status(201).json(await homeForms.submit({ ...(req.body ?? {}), blockId: req.params.blockId }));
   });
   router.get("/staff/home-forms", async (req, res) => res.json({ items: await homeForms.list(requireUser(req), req.query.status), newCount: await homeForms.count(requireUser(req)) }));

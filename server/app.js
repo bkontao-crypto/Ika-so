@@ -133,7 +133,10 @@ export function createApp({ services, config, logger = createLogger({ level: "er
   app.get("/api/health", async (req, res) => {
     try {
       await health();
-      res.json({ ok: true, ...counters, providers: providerStatus(config) });
+      // Public : seulement l'état. Compteurs et fournisseurs configurés sont réservés à l'équipe habilitée.
+      let detail = false;
+      if (req.user) detail = await services.accounts.requirePermission(req.user.id, "owner.stats").then(() => true, () => false);
+      res.json(detail ? { ok: true, ...counters, providers: providerStatus(config) } : { ok: true });
     } catch (error) {
       logger.error("sante_base_indisponible", { id: req.id, error: String(error?.message ?? error) });
       res.status(503).json({ ok: false });

@@ -815,6 +815,7 @@ export function createStats({ db, accounts, analytics = null, clock = () => new 
     },
     async saveLegalPages(userId, input) {
       await accounts.requirePermission(userId, "owner.stats");
+      if (["cgu", "privacy", "mentions"].some((k) => input[k] != null && typeof input[k] !== "string")) throw badRequest("Les pages légales doivent être du texte.");
       const allowed = {
         legal_cgu: String(input.cgu ?? "").slice(0, 10000),
         legal_privacy: String(input.privacy ?? "").slice(0, 10000),

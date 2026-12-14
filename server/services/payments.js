@@ -262,14 +262,15 @@ export function createPayments(ctx, accounts, provider, onPaid = null, getPolicy
       const code = String(input.code || "").trim().toUpperCase().slice(0, 20);
       const label = String(input.label || "").trim().slice(0, 80);
       const days = Math.max(1, Number(input.days) || 7);
-      const price = Math.max(0, Number(input.price ?? input.priceXof) || 0);
+      const price = Number(input.price ?? input.priceXof ?? 0);
       const kind = input.kind === "PREMIUM" ? "PREMIUM" : "BOOST";
       if (!code || !label) throw badRequest("Code et libellé obligatoires.");
-      if (price > MAX_PRICE_XOF) throw badRequest("Prix invalide (entier en FCFA).");
-      await db.query(
-        "insert into ika_offers (code, label, days, price_xof, kind) values ($1, $2, $3, $4, $5) on conflict (code) do nothing",
+      if (!Number.isInteger(price) || price < 0 || price > MAX_PRICE_XOF) throw badRequest("Prix invalide (entier en FCFA).");
+      const created = await db.query(
+        "insert into ika_offers (code, label, days, price_xof, kind) values ($1, $2, $3, $4, $5) on conflict (code) do nothing returning code",
         [code, label, days, price, kind],
       );
+      if (!created[0]) throw conflict("Une formule porte déjà ce code.");
       await accounts.audit(userId, "OFFER_CREATE", null, code);
       return { code, label, days, priceXof: price, kind };
     },

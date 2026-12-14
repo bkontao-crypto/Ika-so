@@ -423,8 +423,11 @@ export function createListings(ctx, accounts, trust, listingCap = async () => 0,
     async report(userId, id, { reason, details }) {
       if (!REPORT_REASONS.includes(reason)) throw badRequest("Motif de signalement invalide.");
       await accounts.requireActive(userId);
-      const target = await db.query("select id from ika_listings where id = $1", [id]);
+      const target = await db.query("select id from ika_listings where id = $1 and status = 'PUBLISHED'", [id]);
       if (!target[0]) throw notFound("Annonce introuvable.");
+      // Un seul signalement ouvert par compte et par annonce.
+      const open = await db.query("select 1 from ika_reports where listing_id = $1 and reporter_id = $2 and status = 'OPEN'", [id, userId]);
+      if (open[0]) return { ok: true };
       await db.query(
         "insert into ika_reports (id, listing_id, reporter_id, reason, details) values ($1, $2, $3, $4, $5)",
         [newId("rep"), id, userId, reason, String(details ?? "").slice(0, 1000)],
