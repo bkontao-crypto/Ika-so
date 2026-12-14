@@ -492,3 +492,10 @@ Lire la CI du HEAD `8569f86`, corriger les derniers écarts, puis effectuer une 
 - Le test d'accès dynamique confirme 401 sans session ; le contrôle statique n'est pas une recette exhaustive des permissions par rôle. Les tests HTTP ciblés de test/p0-security-http.test.js doivent être réutilisés.
 - Ancienne branche de reprise : 3 commits en avance, 903 en retard ; matrice identique à main, relais historique non repris.
 - Aucun code, SQL, migration, donnée, secret, environnement Render/Neon/production ou déploiement modifié. Tests locaux non exécutés dans ce lot documentaire.
+
+
+## 14/12/2026 — Corrections de l'audit du 13/12
+
+- Statut : TERMINÉ ET VÉRIFIÉ en local pour A-01 à A-11, A-14 à A-22, A-26 à A-34 ; `npm test` 1183/1183.
+- Restent : A-12, A-13, A-23 (partiel), A-24, A-25 (voir `AI_CONTROL/03_TASKS/AUDIT_2026-12-13_CORRECTIONS.md`).
+- Branche `Correction-audit-13-12-2026` ; aucune fusion, aucun déploiement, aucune migration.

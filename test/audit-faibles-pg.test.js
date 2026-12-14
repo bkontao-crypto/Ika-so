@@ -1,9 +1,9 @@
-// Audit du 13/12/2026 — anomalies faibles : A-14, A-16, A-18, A-20, A-21, A-22, A-31.
+// Audit du 13/12/2026 — anomalies faibles : A-14, A-16, A-18, A-20, A-21, A-22, A-29, A-31.
 import test from "node:test";
 import assert from "node:assert/strict";
 import { pgSetup, skip } from "./helpers/pg-app.js";
 
-test("A-14, A-16, A-18, A-20, A-21, A-22, A-31 : les abus simples sont refusés", { skip }, async (t) => {
+test("A-14, A-16, A-18, A-20, A-21, A-22, A-29, A-31 : les abus simples sont refusés", { skip }, async (t) => {
   const s = await pgSetup(t);
   const owner = await s.register({ phone: "+22376000001" });
   const visitor = await s.register({ phone: "+22376000002" });
@@ -28,6 +28,10 @@ test("A-14, A-16, A-18, A-20, A-21, A-22, A-31 : les abus simples sont refusés"
   const when = new Date(Date.now() + 3 * 86_400_000).toISOString();
   await Promise.all(Array.from({ length: 5 }, () => visitor.call(`/api/listings/${listing}/visit`, "POST", { proposedAt: when })));
   assert.equal(await count("select count(*)::int as n from ika_visit_requests where listing_id = $1", [listing]), 1);
+
+  const featured = await Promise.all(Array.from({ length: 6 }, () => owner.call("/api/me/featured-requests", "POST", { listingId: listing })));
+  assert.deepEqual(featured.map((r) => r.status).filter((x) => x >= 500), [], "A-29 : jamais d'erreur serveur");
+  assert.equal(featured.filter((r) => r.status < 300).length, 1);
 
   await assert.rejects(s.services.payments.createOffer(boss.id, { code: "T1", label: "Test", price: 10.5 }), { status: 400 });
   await s.services.payments.createOffer(boss.id, { code: "T1", label: "Test", price: 100 });
