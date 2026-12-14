@@ -4,7 +4,7 @@ import { notificationTarget } from "../public/js/core/notification-target.js";
 
 test("les notifications de modération ouvrent la file des campagnes, même avec un ancien lien", () => {
   for (const kind of ["CAMPAIGN_REVIEW", "CAMPAIGN_APPEAL", "CAMPAIGN_APPEAL_ESCALATED"]) {
-    assert.equal(notificationTarget({ kind, link: "/owner#/requests" }), "/owner#/campaigns");
+    assert.equal(notificationTarget({ kind, link: "/owner#/requests" }), "/owner.html#/campaigns");
   }
 });
 

@@ -6,6 +6,6 @@ const CAMPAIGN_MODERATION_KINDS = new Set([
 
 /** Route canonique des notifications de modération, y compris celles créées avant le correctif. */
 export function notificationTarget(notification) {
-  if (CAMPAIGN_MODERATION_KINDS.has(notification?.kind)) return "/owner#/campaigns";
+  if (CAMPAIGN_MODERATION_KINDS.has(notification?.kind)) return "/owner.html#/campaigns";
   return typeof notification?.link === "string" ? notification.link : "";
 }
