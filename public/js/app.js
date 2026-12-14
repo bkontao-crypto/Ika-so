@@ -35,6 +35,7 @@ const routes = [
   [/^\/alertes$/, "alertes", "alertesPage"],
   [/^\/centre$/, "centre", "centrePage"],
   [/^\/devenir-annonceur$/, "advertiser-apply", "advertiserApplyPage"],
+  [/^\/mes-campagnes-publicitaires$/, "campaigns", "campaignsPage"],
   [/^\/premium$/, "premium", "premiumPage"],
   [/^\/devenir-premium$/, "devenir-premium", "devenirPremiumPage"],
   [/^\/annonce\/([^/]+)$/, "listing", "listingPage", dec],

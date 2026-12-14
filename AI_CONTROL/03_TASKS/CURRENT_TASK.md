@@ -1,27 +1,19 @@
-# Tâche courante — TASK-025 : audit des contrôles staff et matrice HTTP
+# Tâche courante — TASK-051 : raccordement des campagnes aux interfaces
 
-- Date de reprise : 12/12/2026.
-- Base : main au commit 87b726fbfdbcd1329a42e9112a0e01fb71dd944f.
-- Autorisation : EXEC-001 ACTIVE ; programme complet progressif, préproduction isolée, livraison GitHub.
-- Niveau : A pour audit, tests réversibles et documentation sur branche dédiée ; fusion réservée au propriétaire.
-- Branche : audit/task-025-matrix-reconciliation-2026-12-12.
-- Statut : EN COURS — CI post-fusion #256 vérifiée ; compteurs recalés ; matrice HTTP exhaustive encore à réaliser.
-- Référence : AI_CONTROL/03_TASKS/TASK-025_AUDIT_SERVICES_STAFF.md.
+- Date : 13/12/2026.
+- Branche d'intégration : `Nouvelle/Conception_de_sponsoring`.
+- Branche de travail : `feat/task-051-campaign-placement-access-responsive-2026-12-13`.
+- Niveau A : demande explicite du propriétaire consignée dans AI_CONTROL/09_DECISIONS/APPROVALS.md.
+- PR #271 ouverte en brouillon vers la branche de test ; aucune fusion ni aucun déploiement.
+- Périmètre code : Découvrir, Annonceurs, Partenaires, fiche de bien, Carte, accès agence ; distinction Publicité / À la une / partenaires boostés.
+- Exclusions : aucune migration, aucun nouveau placement en base, aucun tarif/paiement, aucune opération Render/Neon/production, aucun travail sur main.
+- Un seul agent écrivain sur cette tâche.
 
-## Périmètre actif
-Comparer route staff → garde de route → délégation Owner → permission métier → garde du service → effet SQL → audit. Étendre les tests HTTP positifs/négatifs par rôle. Priorité : pièces privées, exports, sanctions, rôles, paiements, MFA, comptes restreints/bannis, journaux et isolation des données.
-
-## Base technique vérifiée
-Le test test/staff-routes-guard.test.js sur le HEAD de référence affirme :
-- 226 routes staff runtime ;
-- 225 blocs de déclaration statiques ;
-- 123 gardes explicites ;
-- 102 blocs classés comme protégés au niveau service.
-
-Le test vérifie aussi le refus sans connexion (401) pour les routes runtime. Son contrôle statique et ses services simulés ne constituent pas une certification HTTP exhaustive des rôles ni des effets SQL.
-
-## Exclusions
-Aucune fusion par l'agent, aucun déploiement, aucune migration exécutée sur une base réelle, aucun accès ou changement Render/Neon/production, aucun secret lu ou affiché, aucun paiement/e-mail/SMS/message réel, aucune restauration en production. Les essais de sauvegarde/restauration restent limités à une base jetable identifiée.
-
-## Prochaine action exacte
-Construire la matrice de couverture HTTP à partir des 225 déclarations actuelles, rapprocher les tests existants, puis ajouter les scénarios manquants par lots sensibles. Ouvrir une PR brouillon et vérifier sa CI ; le propriétaire garde la fusion.
+## Étapes
+- [x] Vérifier les consignes, l'état des branches, les PR ouvertes et les autorisations antérieures.
+- [x] Créer la branche temporaire depuis le HEAD vérifié de la branche de test.
+- [x] Raccorder les emplacements publics et l'accès professionnel.
+- [x] Ajouter les tests ciblés et mettre à jour l'empreinte du Service Worker.
+- [x] CI GitHub #49170505679 : tests 1 187/1 187 réussis ; Docker réussi ; Service Worker réussi.
+- [x] Ouvrir la PR #271 vers `Nouvelle/Conception_de_sponsoring`.
+- [ ] Essais réels desktop/mobile sur préproduction authentifiée : non exécutés, l'URL Render fournie n'étant pas accessible via l'outil navigateur et aucun navigateur authentifié n'étant disponible.

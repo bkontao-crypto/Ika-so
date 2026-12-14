@@ -8,9 +8,11 @@ import { openFullscreen, socialBar } from "/js/components/social.js";
 import { brand } from "../core/brand.js";
 import { icon } from "/js/icons.js";
 import { moduleNotice } from "/js/components/module-notice.js";
+import { sponsoredPlacement } from "/js/components/sponsored-placement.js";
 
 export async function listingPage(id) {
   const [item, comments, similar] = await Promise.all([api(`/listings/${encodeURIComponent(id)}`), api(`/listings/${encodeURIComponent(id)}/comments`), api(`/listings/${encodeURIComponent(id)}/similar`).catch(() => [])]);
+  const sponsored = await sponsoredPlacement({ placement: "CATEGORY", category: item.category, title: "Publicité liée à cette catégorie" });
   watchDwell(item.id ?? id); // durée de visionnage, envoyée à la sortie de la fiche
   const ownerSummary = h("div", { class: "card owner-card", style: "margin-top:16px" },
     h("div", { class: "owner-body" }, h("h3", { style: "margin:0 0 8px" }, "Annonceur"),
@@ -210,6 +212,7 @@ export async function listingPage(id) {
         h("button", { class: "ld-round", type: "button", "aria-label": "Écrire à l'annonceur", onClick: () => { if (!needLogin()) msgDialog.showModal(); } }, icon("message"))),
       h("div", { class: "ld-tabs", role: "tablist", "aria-label": "Sections de l'annonce" }, tabBtns),
       panels.details, panels.location, panels.gallery,
+      sponsored,
       similar.length ? h("section", { class: "stack ld-similar" }, h("h2", null, "Annonces similaires"),
         h("div", { class: "listing-grid" }, similar.map((i) => h("article", { class: "card pad" },
           h("p", { class: "small muted" }, `${i.neighborhood} · ${i.surfaceLabel}`), h("h3", null, h("a", { href: `#/annonce/${encodeURIComponent(i.id)}` }, i.title)), h("p", { class: "price" }, formatPrice(i.price, i.transactionType)))))) : null,

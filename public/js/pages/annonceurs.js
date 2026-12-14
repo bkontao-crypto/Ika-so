@@ -2,6 +2,7 @@
 // Les annonceurs « boostés » (annonce à la une en cours) passent toujours devant. Un appui sur une ligne ouvre le profil.
 import { api, fail, h, mount } from "/js/dom.js";
 import { app } from "/js/core/state.js";
+import { sponsoredPlacement } from "/js/components/sponsored-placement.js";
 import { icon } from "/js/icons.js";
 import { stars } from "/js/components/stars.js";
 import { avatar, loadCss } from "/js/components/espace.js";
@@ -54,10 +55,12 @@ export async function annonceursPage() {
     } catch (error) { fail(error); }
   }
 
+  const sponsored = await sponsoredPlacement({ title: "Publicités pour les visiteurs de l’annuaire" });
   mount(app,
     h("div", { class: "row-between" }, h("div", null, h("p", { class: "rx-kicker" }, "Annuaire"), h("h1", { class: "title" }, "Annonceurs")),
       h("a", { class: "text-link", href: "#/confiance" }, "Comment on vous protège →")),
     h("p", { class: "muted" }, "Agences, particuliers et démarcheurs ayant des annonces en ligne. Appuyez sur une ligne pour ouvrir le profil."),
+    sponsored,
     h("section", { class: "card pad stack" }, h("label", { class: "field" }, "Rechercher", input), chips, count),
     h("details", { class: "card pad dir-how" }, h("summary", null, "Comment est fait le classement ?"),
       h("p", { class: "small" }, "Les annonceurs boostés (annonce mise à la une en cours) passent d'abord, quel que soit leur statut. Les autres sont classés par un score sur 100 : confiance (avis, vérifications) 40 %, visibilité 20 %, fidélité (ancienneté, biens conclus) 20 %, réactivité aux clients (réponses aux messages et aux avis) 20 %."),

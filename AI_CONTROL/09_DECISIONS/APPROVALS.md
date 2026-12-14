@@ -583,3 +583,62 @@ Branche cible : `main`
 - Exclusions : aucun code applicatif, API, permission, SQL, migration, donnée, secret, fournisseur, Render, Neon, production, fusion, déploiement, suppression de fichier ou d'historique. Les autres tâches gardent leur niveau et leur autorisation propres.
 - Branche : `docs/task-049-plan-directeur-reconciliation-2026-12-12`, créée depuis `main` au commit `8544db02feecdad188d2370f2195457c8c4f8fb9`.
 - Expiration : à la fusion ou fermeture de la PR TASK-049.
+
+
+### TASK-050 — autorisation de migration additive 135 et tests PostgreSQL isolés
+- Date : 2026-12-13.
+- Formulation exacte du propriétaire : « Je vous Autorise explicitement TASK-050 à créer cette migration additive et à effectuer ses tests sur une base PostgreSQL isolée, exclusivement sur la branche de test, sans toucher à la production ».
+- Niveau : C (migration SQL).
+- Opérations autorisées : créer `migrations/135_campaign_moderation_workflow.sql`, son retour arrière protégé `scripts/rollback/135_campaign_moderation_workflow_down.sql`, et les tests d'intégration PostgreSQL dédiés ; exécuter ces tests uniquement sur une base jetable créée à partir de `DATABASE_URL_TEST` dont le nom comporte `test` ; ouvrir une PR vers `Nouvelle/Conception_de_sponsoring` ; consulter les contrôles CI.
+- Exclusions : aucun déploiement ; aucune connexion, migration, lecture ou écriture sur Neon/Render/production ; aucune modification de données ou de configuration de production ; aucune activation commerciale ; aucun paiement réel ; aucune fusion de PR par l'agent ; aucun travail sur `main`.
+- Garde-fous : migration strictement additive ; retour arrière refusant toute suppression si un dossier ou événement de modération existe ; les produits et campagnes restent dans leurs états actuels.
+- État : autorisation accordée ; valable uniquement pour TASK-050 et le périmètre ci-dessus.
+
+### TASK-050 — autorisation du sous-lot applicatif service/API
+- Date : 13/12/2026.
+- Formulation exacte du propriétaire, en réponse à la proposition de poursuivre l'intégration des services et routes sans nouvelle migration SQL : « ok c'est fait continuons ».
+- Niveau : A — modifications applicatives réversibles, tests, documentation et PR brouillon.
+- Opérations autorisées : créer une branche dédiée depuis `Nouvelle/Conception_de_sponsoring` ; intégrer le service de soumission/modération des campagnes SPONSORED ; exposer les routes annonceur et personnel ; assurer les corrections/révisions, recours et séparation des modérateurs ; planifier l'escalade des recours au-delà de 48 h ; bloquer commande/paiement avant approbation et activation avant paiement confirmé ; ajouter les tests unitaires et PostgreSQL isolés ; mettre à jour le suivi et ouvrir une PR brouillon vers la branche de test.
+- Exclusions : aucune nouvelle migration SQL ; aucune modification des tarifs, produits ou prestataires de paiement ; aucune interface annonceur ou Super Admin dans ce sous-lot ; aucune activation commerciale ; aucun paiement réel ; aucune opération Neon/Render/production ; aucune fusion par l'agent ; aucun travail sur `main`.
+- État : autorisation accordée ; exécution en cours sur `task/task-050-publicite-workflow-api-2026-12-13`.
+
+
+### TASK-050 — interfaces annonceur et Super Admin
+
+- Date : 13/12/2026.
+- Formulation exacte du propriétaire : « Oui vous etes autorsé ».
+- Niveau : A.
+- Périmètre autorisé : créer une interface annonceur pour soumettre et suivre les campagnes, voir l'historique, corriger/resoumettre et exercer un recours ; créer la file de modération Super Admin/personnel dans le Owner Control Center ; ajouter les liens de navigation et le mapping de l'écran vers la permission `moderation` ; ajouter les tests et mettre à jour le suivi.
+- Sans nouvelle migration SQL ni nouveau tarif, produit, prestataire de paiement ou fonctionnalité commerciale. Aucun paiement réel, aucune activation/diffusion, aucune opération Neon/Render/production, aucun déploiement.
+- Fusion : non autorisée ; PR vers `Nouvelle/Conception_de_sponsoring` uniquement. La PR #266 vers `main` reste hors intervention.
+
+
+### TASK-050 — simplification du formulaire annonceur et téléversement direct d'image
+- Date : 13/12/2026.
+- Formulation exacte du propriétaire : « Je veux que l'image soit telechargeable et non un lien, la formulaire est trop compliqué », puis « continuez ».
+- Niveau : A — amélioration applicative réversible, sans migration.
+- Périmètre : remplacer la saisie manuelle d'un chemin média par un sélecteur de fichier image sur appareil ; contrôler côté navigateur et serveur les formats JPEG/PNG/WebP et la limite existante de 2 Mo ; enregistrer le fichier dans le stockage PostgreSQL existant au sein de la transaction de soumission/révision ; permettre à l'annonceur et à la modération de prévisualiser le visuel selon leurs droits ; simplifier le formulaire et placer les paramètres secondaires dans une section avancée repliée ; ajouter tests et mettre à jour le suivi.
+- Exclusions : aucune migration SQL, aucun nouveau fournisseur de stockage, aucun tarif/budget/paiement, aucune activation/diffusion commerciale, aucune opération Render/Neon/production, aucun déploiement, aucune fusion vers main ni fusion de PR par l'agent. PR cible exclusivement Nouvelle/Conception_de_sponsoring ; PR #266 vers main hors intervention.
+- Base : commit 250e4b79525de3551a716bbea92acd582382a089 de la branche de test ; branche de travail dédiée fix/task-050-upload-image-formulaire-simple-2026-12-13.
+- État : autorisation niveau A accordée pour ce seul correctif.
+
+
+### TASK-050 — correctif du lien de validation des campagnes publicitaires
+- Date : 13/12/2026.
+- Formulation exacte du propriétaire : « corrigez ».
+- Niveau : A — correction applicative réversible, tests, documentation et PR ; fusion réservée au propriétaire.
+- Opérations autorisées : créer une branche dédiée depuis Nouvelle/Conception_de_sponsoring ; corriger les liens des notifications de soumission, recours et escalade vers Owner Control Center > Campagnes publicitaires ; faire traiter les anciennes notifications par la destination canonique ; ajouter les tests ; mettre à jour CURRENT_TASK et LIVE ; ouvrir une PR vers la branche de test et vérifier la CI.
+- Exclusions : aucune fusion par l'agent, aucun déploiement, aucune opération Render/Neon/production, aucune migration, aucune modification tarifaire ou paiement réel.
+- Branche : fix/campaign-moderation-notification-route-2026-12-13 ; base : Nouvelle/Conception_de_sponsoring au commit 5d1992c5331484a70273d85fb1126706ef68c5a7.
+- État : autorisation niveau A accordée ; PR #270 ouverte vers la branche de test ; CI du dernier commit en attente.
+
+
+### TASK-051 — raccordement des campagnes aux interfaces et accès professionnels
+- Date : 13/12/2026.
+- Formulation exacte du propriétaire : « raccorder les campagnes aux interfaces manquantes, de compléter les accès annonceurs et professionnels, puis d’effectuer les essais réels sur ordinateur et téléphone. »
+- Niveau : A — code applicatif réversible, tests ciblés, documentation et PR ; fusion réservée au propriétaire.
+- Opérations autorisées : créer une branche dédiée depuis Nouvelle/Conception_de_sponsoring ; raccorder les campagnes aux interfaces publiques manquantes en réutilisant les placements et API existants ; ajouter l'accès depuis l'espace agence au même espace de campagnes que le profil personnel ; ajouter les tests ciblés et mettre à jour les suivis.
+- Exclusions : aucune migration SQL ni nouveau placement en base ; aucun tarif, produit, budget, paiement, remboursement ou changement de règle métier ; aucune activation commerciale ; aucune opération Render/Neon/production ; aucun déploiement ; aucune fusion par l'agent ; aucun travail sur main.
+- Recette : CI et tests automatisés à vérifier sur le HEAD final. Les essais réels desktop/mobile sont demandés, mais ne seront déclarés exécutés qu'après accès effectif à la préproduction et aux comptes de test.
+- Branche de travail : feat/task-051-campaign-placement-access-responsive-2026-12-13 ; base : 042bf775dd995ca8c43ac714a9b38aa544c721f8.
+- État : autorisation A accordée pour ce seul périmètre.
