@@ -815,6 +815,7 @@ export function createStats({ db, accounts, analytics = null, clock = () => new 
     },
     async saveLegalPages(userId, input) {
       await accounts.requirePermission(userId, "owner.stats");
+      if (["cgu", "privacy", "mentions"].some((k) => input[k] != null && typeof input[k] !== "string")) throw badRequest("Les pages légales doivent être du texte.");
       const allowed = {
         legal_cgu: String(input.cgu ?? "").slice(0, 10000),
         legal_privacy: String(input.privacy ?? "").slice(0, 10000),
@@ -867,15 +868,16 @@ export function createStats({ db, accounts, analytics = null, clock = () => new 
       };
       if (!Object.hasOwn(targets, target)) throw badRequest("Cible de notification invalide.");
       const where = targets[target];
-      const users = await db.query(`select user_id from ika_profiles where ${where} limit 500`);
-      let sent = 0;
-      for (const u of users) {
-        await db.query(
-          "insert into ika_notifications (id, user_id, kind, title, body) values ($1, $2, 'BROADCAST', $3, $4)",
-          ["nt_" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), u.user_id, t, b]
-        );
-        sent++;
-      }
+      // Une seule requête pour tous les destinataires : aucun plafond silencieux, et aucun envoi à moitié fait.
+      const rows = await db.query(
+        `with envoi as (
+           insert into ika_notifications (id, user_id, kind, title, body)
+           select 'nt_' || replace(gen_random_uuid()::text, '-', ''), user_id, 'BROADCAST', $1, $2 from ika_profiles where ${where}
+           returning 1)
+         select count(*)::int as n from envoi`,
+        [t, b]
+      );
+      const sent = Number(rows[0]?.n ?? 0);
       await accounts.audit(userId, "BROADCAST", null, `${target} · ${sent} destinataires · ${t}`);
       return { sent, target, title: t };
     },

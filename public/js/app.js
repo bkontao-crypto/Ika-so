@@ -98,7 +98,10 @@ async function render() {
     else mount(app, h("div", { class: "card empty" }, h("h1", { class: "title" }, "Page introuvable"), h("p", null, h("a", { href: "#/" }, "Retour à l'accueil"))));
   } catch (error) {
     if (error?.stale || mine !== sequence) return; // l'utilisateur a changé de page entre-temps
-    mount(app, h("div", { class: "card pad" }, h("p", null, error instanceof Error ? error.message : "Erreur."), h("p", null, h("a", { href: "#/" }, "Retour à l'accueil"))));
+    // Fichier de la page absent de l'appareil et réseau coupé : message clair au lieu de l'erreur technique du navigateur.
+    const offline = !navigator.onLine || /dynamically imported module|importing a module script/i.test(error?.message ?? "");
+    const message = offline ? "Pas de connexion. Réessayez dans un instant." : error instanceof Error ? error.message : "Erreur.";
+    mount(app, h("div", { class: "card pad" }, h("p", null, message), h("p", null, h("a", { href: "#/" }, "Retour à l'accueil"))));
   }
   document.body.classList.remove("page-loading");
   app.focus({ preventScroll: true });

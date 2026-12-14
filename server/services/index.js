@@ -24,6 +24,7 @@ import { createUserCenter } from "./user-center.js";
 import { createModerationAudit } from "./moderation-audit.js";
 import { createCrm } from "./crm.js";
 import { createWhatsApp } from "./whatsapp.js";
+import { createCrmWhatsApp } from "./crm-whatsapp.js";
 import { createSuperadminSettings } from "./superadmin-settings.js";
 import { createConsentServicesReader } from "../lib/consent-services.js";
 import { createPayments } from "./payments.js";
@@ -141,6 +142,7 @@ export function createServices({ db, config, sendSms, paymentProvider, notifiers
   centralDesk.deskAnswerVisit = centralVisits.deskAnswerVisit;
   const crmCreateBase = crm.create.bind(crm);
   crm.create = (advertiserId, input) => contactCentral.wrapLeadCreate(crmCreateBase, advertiserId, input);
+  const crmWhatsapp = createCrmWhatsApp({ db, accounts, whatsapp, crm });
   // Mode de contact par annonce (Superadmin et admin habilité) : méthodes ajoutées à `contactCentral` pour les routes.
   const listingContact = createListingContact({ db, accounts, contactCentral, moderationAudit });
   contactCentral.getListingContact = listingContact.getListingContact;
@@ -183,7 +185,7 @@ export function createServices({ db, config, sendSms, paymentProvider, notifiers
   const featuredRequests = createFeaturedRequests({ db, accounts, moderation, notify: (userId, note) => engagement.notify(userId, note), getPolicy: () => superadminSettings.get(POLICY_KEY) });
   const activations = createActivations({ db, config, accounts, superadminSettings, ruleExceptions, ownerCenter, starBadge, analytics, consentServices, moderationAudit });
 
-  return { monetization, orders, agencySubscriptions, revenueSplit, referrals, referralJournal, publicationCredits, activations, social, alerts, discover, ruleExceptions, userCenter, requestsHub, featuredRequests, premiumRequests, starBadge, superadminSettings, consentServices, modules, db, whatsapp, crm, moderationAudit, notificationBilling, accounts, listings, listingExpiry, properties, transactions, moderation, trust, engagement, imports, seo, payments, rights, reviews, notifier, geo, advertiserProfiles, analytics, stats, homepageSettings, siteHeader, homeForms, partners, places, ownerCenter, observatory, ownerDelegations, permissionGrants, advertiserCenter, advertiserApplications, contactCentral, centralDesk };
+  return { monetization, orders, agencySubscriptions, revenueSplit, referrals, referralJournal, publicationCredits, activations, social, alerts, discover, ruleExceptions, userCenter, requestsHub, featuredRequests, premiumRequests, starBadge, superadminSettings, consentServices, modules, db, whatsapp, crmWhatsapp, crm, moderationAudit, notificationBilling, accounts, listings, listingExpiry, properties, transactions, moderation, trust, engagement, imports, seo, payments, rights, reviews, notifier, geo, advertiserProfiles, analytics, stats, homepageSettings, siteHeader, homeForms, partners, places, ownerCenter, observatory, ownerDelegations, permissionGrants, advertiserCenter, advertiserApplications, contactCentral, centralDesk };
 }
 
 export { createTwilioSender } from "../lib/sms.js";

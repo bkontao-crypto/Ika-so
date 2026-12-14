@@ -53,6 +53,15 @@ function providerStatus(config) {
 
 // `mfa` : { service, sessions } (voir server/index.js). Absent = aucune MFA (comportement d'avant, inchangé).
 // `whatsappInbox` : historique WhatsApp (server/services/whatsapp-inbox.js). Absent = aucune boîte WhatsApp (comportement d'avant, inchangé).
+function databaseRefusal(error) {
+  switch (error?.code) {
+    case "23503": return /update or delete/.test(error.message) ? [409, "Cet élément est encore utilisé ailleurs."] : [404, "Élément lié introuvable."];
+    case "23505": return [409, "Cet élément existe déjà."];
+    case "22P02": case "22003": case "22001": case "22007": case "22008": case "23502": case "23514": return [400, "Une valeur saisie n'est pas valide."];
+    default: return null;
+  }
+}
+
 export function createApp({ services, config, logger = createLogger({ level: "error" }), health = async () => undefined, mfa = null, whatsappInbox = null }) {
   const app = express();
   const counters = createCounters();
@@ -90,6 +99,8 @@ export function createApp({ services, config, logger = createLogger({ level: "er
   app.use("/api", (req, res, next) => {
     try {
       if (String(req.originalUrl ?? req.url).split("?")[0].startsWith("/api/media/")) limiter.hit(`media:${req.ip}`, 1200, 60_000);
+      // Les lectures ont une marge plus large : derrière un même opérateur mobile, beaucoup de visiteurs partagent une adresse.
+      else if (req.method === "GET" || req.method === "HEAD") limiter.hit(`read:${req.ip}`, 900, 60_000);
       else limiter.hit(`ip:${req.ip}`, 240, 60_000);
       next();
     } catch (error) {
@@ -122,7 +133,10 @@ export function createApp({ services, config, logger = createLogger({ level: "er
   app.get("/api/health", async (req, res) => {
     try {
       await health();
-      res.json({ ok: true, ...counters, providers: providerStatus(config) });
+      // Public : seulement l'état. Compteurs et fournisseurs configurés sont réservés à l'équipe habilitée.
+      let detail = false;
+      if (req.user) detail = await services.accounts.requirePermission(req.user.id, "owner.stats").then(() => true, () => false);
+      res.json(detail ? { ok: true, ...counters, providers: providerStatus(config) } : { ok: true });
     } catch (error) {
       logger.error("sante_base_indisponible", { id: req.id, error: String(error?.message ?? error) });
       res.status(503).json({ ok: false });
@@ -217,6 +231,13 @@ export function createApp({ services, config, logger = createLogger({ level: "er
     if (error instanceof AppError) return res.status(error.status).json(error.code ? { error: error.message, code: error.code } : { error: error.message });
     if (error?.type === "entity.too.large") return res.status(413).json({ error: "Envoi trop volumineux." });
     if (error?.type === "entity.parse.failed") return res.status(400).json({ error: "Requête illisible." });
+    // Saisie refusée par PostgreSQL (référence inconnue, nombre illisible, valeur hors limites) : réponse 4xx, pas « erreur serveur ».
+    // Journalisée en avertissement pour qu'un défaut du serveur reste visible.
+    const refused = databaseRefusal(error);
+    if (refused) {
+      logger.warn("saisie_refusee_base", { id: req.id, method: req.method, path: req.originalUrl.split("?")[0], code: error.code, constraint: error.constraint });
+      return res.status(refused[0]).json({ error: refused[1] });
+    }
     logger.error("erreur_serveur", { id: req.id, method: req.method, path: req.originalUrl.split("?")[0], error: String(error?.message ?? error), stack: String(error?.stack ?? "").split("\n").slice(0, 6).join(" | ") });
     res.status(500).json({ error: "Une erreur est survenue. Réessayez dans un instant.", requestId: req.id });
   });

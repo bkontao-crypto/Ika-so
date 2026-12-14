@@ -37,6 +37,8 @@ export function brandIndexHtml(page, s = {}) {
   if (s.title) out = out.replace(/<title>[\s\S]*?<\/title>/, () => `<title>${attr(s.title)}</title>`);
   if (s.description) out = out.replace(/<meta name="description" content="[^"]*">/, () => `<meta name="description" content="${attr(s.description)}">`);
   if (s.keywords) out = out.replace(/(<meta name="description"[^>]*>)/, (m) => `${m}\n  <meta name="keywords" content="${attr(s.keywords)}">`);
+  // /mentions-legales répond 404 tant que le texte n'est pas saisi : pas de lien mort dans le pied de page.
+  if (!String(s.mentions ?? "").trim()) out = out.replace(/\s*<li><a href="\/mentions-legales">[^<]*<\/a><\/li>|<a href="\/mentions-legales">[^<]*<\/a>/g, "");
   if (s.logoUrl) out = out.replace(/<span class="logo-mark(?: logo-mark-sm)?" aria-hidden="true">I<\/span>/g, () => `<img class="logo-img" src="${attr(s.logoUrl)}" alt="" height="40">`);
   return out;
 }
