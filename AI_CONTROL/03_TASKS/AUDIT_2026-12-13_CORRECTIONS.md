@@ -2,7 +2,7 @@
 
 - Base : `main` `f84de2a`. Autorisation : propriétaire, 13/12/2026 (corriger en local puis pousser sur cette branche). Aucune fusion, aucun déploiement ; une migration additive (136) ajoutée au second lot, exécutée seulement sur base jetable.
 - Verrou `CURRENT_TASK.md` et `LIVE.md` non modifiés (TASK-025 / TASK-050 en cours, fichiers touchés par la PR #266).
-- Tests : `npm test` 1186/1186 sur PostgreSQL 16 jetable (base neuve). Navigateur : connexion inchangée (1280 et 390 px), hors connexion, `/whatsapp` visiteur, suppression de compte Google.
+- Tests : `npm test` 1187/1187 sur PostgreSQL 16 jetable (base neuve). Navigateur : connexion inchangée (1280 et 390 px), hors connexion, `/whatsapp` visiteur, suppression de compte Google.
 
 ## Corrigé
 A-01 à A-11, A-14 à A-22, A-26 à A-34 (premier lot).
@@ -16,8 +16,11 @@ A-01 à A-11, A-14 à A-22, A-26 à A-34 (premier lot).
 - A-25 : déjà documenté dans `migrations/README.md`.
 - **Migration 136** (additive, retour arrière testé). Appliquée automatiquement au démarrage du serveur lors d'un déploiement ; aucune base réelle touchée. Numéro 135 laissé à la PR #266.
 
+## A-12 (14/12, accord du propriétaire)
+- Purge quotidienne ajoutée, **coupée par défaut** (`RETENTION_AUTO=PURGER`). Les annonces sont exclues (« aucune suppression définitive ») et restent à la commande manuelle.
+- Avant activation : validation juridique des durées, simulation `node scripts/retention.mjs`, sauvegarde vérifiée. Les fichiers orphelins restent à nettoyer à la main.
+
 ## Restant
-- A-12 : purge manuelle, conformément à la décision du 03/11 notée dans `server/lib/retention.js` ; une purge automatique demande l'accord du propriétaire et un avis juridique.
 - A-13 : les autres limites par adresse restent en mémoire.
 
 ## Changements de comportement à valider

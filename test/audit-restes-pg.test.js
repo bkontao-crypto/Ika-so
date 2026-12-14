@@ -1,6 +1,7 @@
 // Audit du 13/12/2026 — restes : A-08 (ticket coupé par défaut), A-13 (échecs en base), A-14 (contrôle en base), A-23.
 import test from "node:test";
 import assert from "node:assert/strict";
+import { startScheduledRetention } from "../server/lib/retention.js";
 import { pgSetup, skip } from "./helpers/pg-app.js";
 
 test("A-13 : les échecs de connexion sont conservés en base et résistent au parallèle", { skip }, async (t) => {
@@ -44,4 +45,21 @@ test("A-08 et A-23 : ticket Android coupé par défaut ; écrans communs sans re
   const setting = await boss.call("/api/staff/superadmin-settings/main");
   assert.equal(setting.status, 200);
   assert.equal(setting.body.value, null);
+});
+
+test("A-12 : purge automatique coupée par défaut ; activée, elle ne touche pas aux annonces", { skip }, async (t) => {
+  const s = await pgSetup(t);
+  const { id } = await s.register();
+  const listing = await s.publish(id);
+  await s.db.query("update ika_listings set status = 'ARCHIVED', updated_at = now() - interval '20 months' where id = $1", [listing]);
+  await s.db.query("update ika_sessions set expires_at = now() - interval '30 days' where user_id = $1", [id]);
+  const count = async (table) => (await s.db.query(`select count(*)::int as n from ${table}`))[0].n;
+  for (const env of [{}, { RETENTION_AUTO: "true" }]) assert.equal(startScheduledRetention(s.db, { env }), null);
+  assert.equal(await count("ika_sessions"), 1);
+  const job = startScheduledRetention(s.db, { env: { RETENTION_AUTO: "PURGER" }, delayMs: 3_600_000 });
+  t.after(job.stop);
+  const done = await job.run();
+  assert.ok(done, "la purge s'exécute");
+  assert.equal(await count("ika_sessions"), 0);
+  assert.equal(await count("ika_listings"), 1, "l'annonce archivée reste");
 });

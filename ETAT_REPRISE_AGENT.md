@@ -7,7 +7,7 @@ Cette fiche ne garde que l'état durable. Le détail historique est dans Git : l
 
 ## Mise à jour — 14/12/2026 — corrections de l'audit du 13/12
 - Branche `Correction-audit-13-12-2026` (base `f84de2a`), poussée, non fusionnée, non déployée ; migration additive 136 (non appliquée sur base réelle). Détail et restes : `AI_CONTROL/03_TASKS/AUDIT_2026-12-13_CORRECTIONS.md`.
-- `npm test` 1186/1186 (PostgreSQL 16 jetable, base neuve). Seul A-12 reste en attente d'une décision.
+- `npm test` 1187/1187 (PostgreSQL 16 jetable, base neuve). A-12 : purge automatique ajoutée, coupée par défaut. PR vers `main` ouverte, non fusionnée.
 - Prochaine action : revue et décision de fusion par le propriétaire ; résoudre les conflits avec la PR #266.
 
 ## Mise à jour — 05/12/2026 — PR n°151 : résolution de conflits

@@ -1,5 +1,6 @@
 // Point d'entrée : npm start
 import { createApp } from "./app.js";
+import { startScheduledRetention } from "./lib/retention.js";
 import { createWebhookSink } from "./lib/error-sink.js";
 import { createLogger } from "./lib/logger.js";
 import { getConfig, smsConfigured, whatsappConfigured } from "./config.js";
@@ -167,6 +168,9 @@ const docsReminderTimer = setInterval(() => {
     .catch((error) => logger.error("rappels_pieces_echec", { error: String(error?.message ?? error) }));
 }, 6 * 60 * 60_000);
 docsReminderTimer.unref();
+
+// Purge de conservation : coupée par défaut (RETENTION_AUTO=PURGER pour l'activer, après validation des durées et sauvegarde).
+if (startScheduledRetention(db, { logger })) logger.info("conservation_automatique_active", {});
 
 // Paiements restés en attente : marqués « expirés » après 24 h (une confirmation tardive du fournisseur reste honorée).
 if (services.payments.enabled()) {

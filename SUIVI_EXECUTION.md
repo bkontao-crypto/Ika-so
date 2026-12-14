@@ -504,3 +504,8 @@ Lire la CI du HEAD `8569f86`, corriger les derniers écarts, puis effectuer une 
 
 - TERMINÉ ET VÉRIFIÉ : A-08, A-13 (connexion), A-14 (base), A-23, A-24 ; migration 136 et retour arrière testés ; `npm test` 1186/1186.
 - Reste : A-12 (décision du propriétaire).
+
+## 14/12/2026 (soir) — A-12 et demande de fusion
+
+- TERMINÉ ET VÉRIFIÉ : purge automatique coupée par défaut, annonces exclues ; `npm test` 1187/1187 ; démarrage serveur vérifié avec et sans activation.
+- PR de `Correction-audit-13-12-2026` vers `main` : fusion réservée au propriétaire.

@@ -45,7 +45,7 @@ Sécurité : une notification reçue n'est **jamais crue telle quelle** ; le ser
 - Un échec du fournisseur ne bloque jamais l'envoi d'un message dans l'application.
 
 ## Conservation des données
-`node scripts/retention.mjs` (simulation, ne supprime rien) puis `node scripts/retention.mjs --apply --confirm=PURGER` après sauvegarde. Jamais automatique. Durées : `server/lib/retention.js`.
+`node scripts/retention.mjs` (simulation, ne supprime rien) puis `node scripts/retention.mjs --apply --confirm=PURGER` après sauvegarde. Purge quotidienne automatique : coupée par défaut, activée par `RETENTION_AUTO=PURGER` (les annonces restent exclues). Durées : `server/lib/retention.js`.
 
 ## Pas encore codé (volontairement)
 Web Push · messages vocaux et photos dans la messagerie · temps réel par connexion permanente.
