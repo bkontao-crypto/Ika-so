@@ -87,6 +87,7 @@ Aucun test local n'a été exécuté pendant ce recalage documentaire. La CI pos
 - Reprise sur une branche dédiée issue de `Nouvelle/Conception_de_sponsoring`, commit de base `5d8d9b24455c00476ba76bff1d7eb270eab8d81e`, sous EXEC-001 (niveau A).
 - Compteurs attendus par `test/staff-routes-guard.test.js` sur cette branche : 230 routes runtime, 229 déclarations statiques, 127 gardes explicites et 102 contrôles de service. Ces assertions ne constituent pas une revue fonctionnelle exhaustive.
 - Relecture de `test/p0-security-http.test.js` : les scénarios couvrent déjà les principales familles de permissions et données privées. La route `POST /staff/owner/visits/:id/status` avait sa garde de module `visits`, mais aucun test HTTP dédié ne vérifiait son comportement pour les rôles et délégations.
-- Test ajouté : USER, MODERATOR, ADMIN sans délégation et ADMIN ayant seulement `analytics.read` doivent être refusés ; ADMIN avec délégation `visits` et SUPERADMIN doivent être autorisés.
-- CI du nouvel ajout : en attente de la PR. Aucun défaut d'accès effectif n'est déclaré à ce stade ; l'écart identifié est un manque de couverture de test.
+- Test HTTP ajouté : USER, MODERATOR, ADMIN sans délégation et ADMIN ayant seulement `analytics.read` doivent être refusés ; ADMIN avec délégation `visits` et SUPERADMIN doivent être autorisés.
+- Test PostgreSQL renforcé : ADMIN doit être refusé pour la lecture, le paramétrage, le crédit manuel et le rapprochement du portefeuille de notifications ; ces opérations restent SUPERADMIN-only.
+- PR #276 ouverte vers la branche de test ; CI du dernier HEAD en attente. Aucun défaut d'accès effectif n'est déclaré à ce stade ; l'écart identifié est un manque de couverture de test.
 - Suite : vérifier CI, continuer la matrice des routes sensibles et la restauration sur PostgreSQL jetable. Aucune fusion, migration réelle, production, Render ou Neon.
