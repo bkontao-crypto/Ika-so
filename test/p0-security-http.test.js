@@ -112,6 +112,26 @@ function harness({ roles, delegations = {}, permissions = {} }) {
       },
     },
     payments: {
+      async adminOffers(userId) {
+        await accounts.requirePermission(userId, "payments.manage");
+        reached.push("offers-list:" + userId);
+        return [];
+      },
+      async createOffer(userId) {
+        await accounts.requirePermission(userId, "offres.tarifs");
+        reached.push("offer-create:" + userId);
+        return { code: "TEST", label: "Offre de test" };
+      },
+      async toggleOffer(userId) {
+        await accounts.requirePermission(userId, "offres.tarifs");
+        reached.push("offer-toggle:" + userId);
+        return { code: "TEST", active: true };
+      },
+      async setOffer(userId) {
+        await accounts.requirePermission(userId, "offres.tarifs");
+        reached.push("offer-set:" + userId);
+        return { ok: true };
+      },
       async reconcile(userId) {
         await accounts.requirePermission(userId, "payments.manage");
         reached.push("reconcile:" + userId);
@@ -993,5 +1013,32 @@ test("HTTP P0 : les exports du répertoire utilisateurs et du journal d'activit�
       assert.equal(out.headers["cache-control"], "no-store");
       assert.ok(h.reached.includes(marker + userId));
     }
+  }
+});
+
+
+test("HTTP P0 : la lecture des offres et toute modification tarifaire restent réservées au SUPERADMIN", async () => {
+  const h = harness({
+    roles: {
+      user: "USER", moderator: "MODERATOR", admin: "ADMIN",
+      adminPayments: "ADMIN", super: "SUPERADMIN",
+    },
+    delegations: { adminPayments: ["payments"] },
+  });
+  const routes = [
+    ["GET", "/staff/offers", undefined, "offers-list:super"],
+    ["GET", "/staff/owner/offers", undefined, "offers-list:super"],
+    ["POST", "/staff/offers/offer-1", { priceXof: 5000, active: true }, "offer-set:super"],
+    ["POST", "/staff/owner/offers", { code: "TEST", label: "Offre de test", days: 30, priceXof: 5000 }, "offer-create:super"],
+    ["POST", "/staff/owner/offers/toggle", { code: "TEST" }, "offer-toggle:super"],
+  ];
+  for (const [method, path, body, marker] of routes) {
+    for (const userId of ["user", "moderator", "admin", "adminPayments"]) {
+      const denied = await call(h.router, method, path, userId, body);
+      assert.equal(denied.error?.status ?? denied.status, 403, userId + " ne doit pas accéder à " + path);
+    }
+    const allowed = await call(h.router, method, path, "super", body);
+    assert.equal(allowed.error?.status ?? allowed.status, method === "POST" && path === "/staff/owner/offers" ? 201 : 200);
+    assert.ok(h.reached.includes(marker), "l'appel de service attendu doit être exécuté pour " + path);
   }
 });
