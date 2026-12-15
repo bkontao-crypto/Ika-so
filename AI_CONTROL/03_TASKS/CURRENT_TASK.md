@@ -1,27 +1,28 @@
-# Tâche courante — TASK-050 : réconciliation du suivi publicitaire
+# Tâche courante — TASK-025 : couverture HTTP des opérations staff sensibles
 
 - Date : 15/12/2026.
-- Branche d'intégration : `Nouvelle/Conception_de_sponsoring`, HEAD vérifié `5096c3eb324a3ac9b775206bd6b899a25a888a27`.
-- Branche dédiée : `docs/task-050-tracking-reconciliation-2026-12-15`.
-- Autorisation : niveaux A déjà consignés pour le suivi TASK-050 et EXEC-001 ACTIVE pour les corrections réversibles/documentaires ; aucun périmètre de migration ou de production ajouté.
-- Statut : EN COURS — correction documentaire des états périmés après fusion des PR #268, #269 et #270 ; ajout de la tâche TASK-050 manquante au backlog.
+- Branche d'intégration : `Nouvelle/Conception_de_sponsoring`, commit de départ vérifié `41545d8386816bf9bc3cfc43c0d0d854423207b4` (PR #277 fusionnée).
+- Branche de travail dédiée : `audit/task-025-sensitive-routes-followup-2026-12-15`.
+- Autorisation : EXEC-001 ACTIVE ; TASK-025 déjà autorisée pour corrections réversibles, tests et documentation. Fusion réservée au propriétaire.
+- Statut : EN COURS — couverture HTTP supplémentaire des routes de modération des avis et campagnes sponsorisées ; matrice complète et restauration PostgreSQL jetable restent à traiter.
 - Un seul agent écrivain sur cette tâche.
 
-## Périmètre
-Réconcilier la fiche TASK-050, le backlog, CURRENT_TASK et LIVE avec les PR réellement fusionnées et les résultats CI vérifiés. Ne modifier aucun code applicatif, migration, donnée, règle métier ou configuration.
+## Périmètre de cette étape
+Ajouter des tests HTTP positifs/négatifs pour les routes staff sensibles non encore représentées dans `test/p0-security-http.test.js`, sans changer les règles métier ni les migrations. Priorité au parcours de modération des campagnes sponsorisées et des avis.
 
-## Constat confirmé
-- PR #268, #269 et #270 fusionnées dans la branche de test ; leurs jobs CI sont réussis.
-- Le téléversement direct JPEG/PNG/WebP et le formulaire simplifié ont été livrés par PR #269 : les mentions contraires étaient obsolètes.
-- La PR #271 appartient à TASK-051 ; sa recette desktop/mobile reste à faire.
-- Q41 reste indécidée ; le ciblage d'audience et les moteurs commerciaux vidéo/carrousel/téléphone/WhatsApp ne sont pas déclarés livrés.
-- PR #266 vers `main` reste ouverte et intacte.
+## Constats initiaux
+- PR #276 (visites et portefeuille de notifications) fusionnée ; CI #49439615804 réussie sur test, Docker et Service Worker.
+- PR #277 (réconciliation TASK-050) fusionnée par le propriétaire ; CI #49440986041 réussie sur les trois jobs.
+- PR #266 vers `main` reste ouverte et intacte ; aucun autre PR ouvert vers la branche de test au démarrage.
+- Les routes de modération des campagnes sponsorisées et les actions HTTP de modération des avis ne disposaient pas encore de scénarios P0 HTTP dédiés, alors que des tests service existaient pour les avis.
+- Aucune vulnérabilité n'est présumée : il s'agit d'un manque de couverture à vérifier par tests.
 
 ## Étapes
-- [x] Relire les règles de démarrage, le verrou courant, l'autorisation et l'état des PR.
-- [x] Vérifier les résultats CI des PR #268, #269 et #270.
-- [x] Mettre à jour la fiche TASK-050 et le backlog.
-- [ ] Vérifier le diff et la CI de la PR documentaire.
+- [x] Vérifier LIVE, CURRENT_TASK, règles de travail, ordre permanent, autorisations et PR ouvertes.
+- [x] Créer une branche dédiée depuis le commit fusionné de la PR #277.
+- [ ] Ajouter les tests HTTP rôle/module/permission pour les routes identifiées.
+- [ ] Exécuter les tests ciblés et CI.
+- [ ] Actualiser la fiche TASK-025 et le relais.
 
 ## Exclusions
-Aucun code applicatif, SQL/migration, donnée, secret, changement de permission, Render, Neon, production, déploiement, paiement réel ou fusion par l'agent. Aucun changement de `main`.
+Aucune migration, opération réelle de sauvegarde/restauration, accès ou changement Render/Neon/production, secret, paiement/SMS réel, déploiement, fusion par l'agent ou modification de `main`.
