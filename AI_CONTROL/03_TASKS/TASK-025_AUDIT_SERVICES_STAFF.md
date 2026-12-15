@@ -211,3 +211,12 @@ Aucun test local n'a été exécuté pendant ce recalage documentaire. La CI pos
 - Les tests unitaires `moderation-sanctions.test.js` couvraient déjà les règles de service et les effets transactionnels, mais pas la barrière HTTP combinant la délégation Owner et la permission métier.
 - Nouveau fichier `test/staff-account-status-http.test.js` : USER et ADMIN sans délégation refusés avant SQL ; MODERATOR délégué autorisé pour RESTRICTED mais refusé pour BANNED ; ADMIN délégué autorisé pour BANNED un USER avec SQL de retrait des annonces/suppression des sessions et deux audits ; auto-sanction et cible de rang égal refusées sans transaction.
 - Tests et documentation uniquement. Aucun code de production, migration, permission, règle métier, compte réel ou sanction réelle modifiés.
+
+
+## Addendum — 15/12/2026 — décisions de commissions et contestations d'apporteurs
+
+- Après fusion de la PR #301, la comparaison des routes staff sensibles avec les tests HTTP existants a identifié une lacune ciblée : `POST /staff/economy/referral/commissions/:id/decision` et `POST /staff/economy/referral/disputes/:id/decision` n'avaient pas de matrice HTTP dédiée.
+- Les deux services (`referrals.decideCommission` et `referrals.decideDispute`) exigent `economie.commissions`, permission économique non délégable ; le module Owner `payments` ne suffit donc pas à un ADMIN.
+- Nouveau test `test/referral-decisions-http.test.js` : USER, MODERATOR et ADMIN (même avec le module `payments`) sont refusés avant toute requête SQL ou transaction ; SUPERADMIN peut décider une commission et trancher une contestation. Les opérations passent par le vrai service et une base SQL simulée.
+- Portée strictement tests et suivi : aucune modification applicative, migration, donnée persistante, paiement ou versement réel. Les effets SQL sont simulés ; cette suite ne remplace pas un test PostgreSQL de bout en bout.
+- Branche dédiée issue du commit de fusion PR #301 `9f032164e0a5b51842f8e3e79ed657ee8de104b4`. CI à contrôler après ouverture de la PR.
