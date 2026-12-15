@@ -151,3 +151,15 @@ Aucun test local n'a été exécuté pendant ce recalage documentaire. La CI pos
 - Routes testées : `GET /staff/offers`, `GET /staff/owner/offers`, `POST /staff/offers/:id`, `POST /staff/owner/offers`, `POST /staff/owner/offers/toggle`.
 - Aucun code de production, migration, règle métier, permission ou donnée modifiés. Tests basés sur des mocks de service ; ils valident la matrice HTTP mais pas les effets SQL/audit de bout en bout.
 - Aucun défaut d'accès effectif n'est affirmé : le lot comble une lacune de couverture.
+
+
+## Addendum — 15/12/2026 — webhooks de paiement et parcours de retrait
+
+- PR #282 (offres/tarifs), #283 (propriété des factures, signature et dédoublonnage webhook) et #284 (montant incohérent et remboursement partiel) sont fusionnées par le propriétaire dans la branche de test.
+- PR #284 : run CI #49450601190 réussi sur les trois jobs (tests PostgreSQL, Docker, Service Worker).
+- Les tests webhook confirment : facture filtrée par paiement et propriétaire ; signature contrôlée avant transaction ; rejeu d'événement dédoublonné ; montant PAID incohérent mis en MISMATCH sans crédit/facture ; remboursement partiel journalisé sans passage à REFUNDED et sans double audit au rejeu.
+- Revue des tests existants de journal financier, répartition, portefeuilles et retraits : journal-lecture-pg, journal-financier-pg, revenue-split-pg, wallet-lecture-pg et payouts-pg couvrent déjà les filtres/totaux, séparation devises/essai-réel, répartition prorata/idempotence, soldes, demandes, réservations, concurrence et callbacks PENDING.
+- Lacune restante ciblée : le test PostgreSQL payouts-pg vérifie les demandes et le callback en attente, mais ne démontre pas le parcours complet de validation staff et d'écriture de versement manuel.
+- Nouveau test ajouté sur la branche dédiée audit/task-025-payout-approval-execution-pg-2026-12-15, fichier test/payouts-decisions-pg.test.js : vérification du moyen, double validation au seuil inclus, refus d'auto-validation, refus ADMIN, seconde validation par un autre SUPERADMIN, exécution simulée, écritures PAYOUT/frais, puis contre-écriture liée après échec et rejeu sans doublon.
+- Ce lot est limité aux tests et au suivi. Aucun code de production, migration, permission, règle métier, donnée persistante, fournisseur ou paiement réel modifié.
+- CI à contrôler après ouverture de la PR #285. La matrice exhaustive et la preuve de restauration sur base PostgreSQL jetable identifiée restent ouvertes.
