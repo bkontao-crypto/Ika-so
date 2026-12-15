@@ -653,4 +653,4 @@ Branche cible : `main`
 - Exclusions : aucun code de production, migration, changement de permission ou règle métier ; aucun paiement/transfert réel, aucun fournisseur réel, aucun accès/changement Neon/Render/production, aucun déploiement, aucune fusion par l'agent, aucun changement de main.
 - Base : branche de test au commit 2e8b1d0e16b7264f83624b080871d6c4d451f05f.
 - Branche de travail : audit/task-025-payout-approval-execution-pg-2026-12-15.
-- État : test ajouté ; PR et CI à suivre.
+- État : PR #285 ouverte en brouillon ; CI push #49453296834 et pull_request #49453301947 vertes sur les trois jobs ; 1 204 tests réussis, 0 échec. Fusion réservée au propriétaire.
