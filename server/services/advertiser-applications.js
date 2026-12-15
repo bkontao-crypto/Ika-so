@@ -238,10 +238,11 @@ export function createAdvertiserApplications({ db, accounts, notify = null, onAp
         if (action === "APPROVE") {
           await tx.query("update ika_profiles set display_role = $1, account_type = $3 where user_id = $2", [app.display_role_requested || "Propriétaire direct", app.user_id, accountType]);
         }
+        if (action === "NEED_INFO") {
+          await tx.query("insert into ika_advertiser_app_messages (id, application_id, author_id, side, body) values ($1, $2, $3, 'STAFF', $4)", [`am_${randomUUID()}`, applicationId, userId, cleanNote]);
+        }
+        await accounts.audit(userId, "ADVERTISER_APPLICATION_" + action, null, `${app.user_id} -> ${newStatus}`, tx);
       });
-
-      if (action === "NEED_INFO") await db.query("insert into ika_advertiser_app_messages (id, application_id, author_id, side, body) values ($1, $2, $3, 'STAFF', $4)", [`am_${randomUUID()}`, applicationId, userId, cleanNote]);
-      await accounts.audit(userId, "ADVERTISER_APPLICATION_" + action, null, `${app.user_id} -> ${newStatus}`);
       if (action === "APPROVE") await onApproved?.(app);
       if (notify) {
         await notify(app.user_id, { kind: decision.kind, title: decision.title, body: cleanNote, link: action === "APPROVE" ? "#/publier" : "#/devenir-annonceur" }).catch(() => undefined);
