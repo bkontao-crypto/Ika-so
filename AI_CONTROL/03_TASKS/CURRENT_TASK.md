@@ -26,8 +26,10 @@ PR #290 a corrigé et fait fusionner par le propriétaire la traçabilité des d
 ## Limites
 Les tests HTTP à mocks ne prouvent pas seuls les effets PostgreSQL. Le nouveau test PostgreSQL de PR #290 utilise uniquement `DATABASE_URL_TEST` et refuse une base dont le nom ne contient pas « test ». La preuve de restauration PostgreSQL reste à part et conditionnée à une base jetable identifiée et à une autorisation explicite.
 
+- PR #291 : https://github.com/bkontao-crypto/Ika-so/pull/291 — brouillon ouvert vers `Nouvelle/Conception_de_sponsoring`, HEAD `cb07d10cd7e6035968e8818517da71521d9d38ec`. Atomicité des journaux de sauvegarde/restauration et de leurs audits ; CI à contrôler ; fusion réservée au propriétaire.
+
 ## Prochaine étape
-Relire le diff de la correction d'atomicité sauvegarde/restauration, ouvrir une PR vers `Nouvelle/Conception_de_sponsoring`, puis contrôler les jobs CI. Poursuivre ensuite la matrice route→délégation→permission→service→SQL→audit sans dupliquer les scénarios fusionnés.
+Contrôler les jobs CI de la PR #291, corriger tout échec éventuel, puis poursuivre la matrice route→délégation→permission→service→SQL→audit sans dupliquer les scénarios fusionnés.
 
 ## Exclusions
 Aucune migration, restauration hors base jetable identifiée et explicitement autorisée, accès/changement Render/Neon/production, secret, paiement/SMS réel, déploiement, fusion par l'agent ou modification de `main`.
