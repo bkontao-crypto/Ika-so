@@ -7,7 +7,7 @@
 - Portée antérieure de #304 : atomicité mutation/audit des cinq opérations du programme d’apporteurs ; notifications après commit.
 - Limite de preuve de #304 : les nouveaux tests d’atomicité simulent le rollback ; aucun rollback PostgreSQL spécifique n’est démontré par ces tests.
 - Revue ciblée : `ownerDelegations.gate` et `canAccess` limitent tous deux le MODERATOR au module `moderation` ; le test `owner-delegations-moderator.test.js` vérifie le refus de `trust` et `payments`. Aucun défaut n’est établi sur ce point.
-- PR #309 ouverte vers la branche d’intégration ; CI à vérifier sur le HEAD `981e53080bc00b427510179207c2bea033642e0e`.
+- PR #309 ouverte vers la branche d’intégration ; CI à vérifier sur le HEAD `1768f351f133c2d091ad52773da78511a9256ce5`.
 
 ## Reprise
 
