@@ -1,24 +1,26 @@
-# Relais IKA SÔ — 15/12/2026 — TASK-025, matrice des retraits
+# Relais IKA SÔ — 15/12/2026 — TASK-025, atomicité des audits apporteurs
 
 - Dépôt : bkontao-crypto/Ika-so.
-- Branche d'intégration : `Nouvelle/Conception_de_sponsoring`, HEAD `d09539c6bca0ffe4058cb80a6bdb09a46befcfad`.
-- PR #302 fusionnée par le propriétaire ; CI #49478878203 réussie sur tests PostgreSQL, Docker et Service Worker.
-- Branche active : `audit/task-025-payouts-access-matrix-2026-12-15`, HEAD de travail après ajout des tests d'accès au module retraits.
-- Autorisation : EXEC-001 ACTIVE, TASK-025, niveau A ; tests et documentation uniquement ; fusion réservée au propriétaire.
+- Branche d'intégration : `Nouvelle/Conception_de_sponsoring`, HEAD `e9fd24a947d6f1ce7ec25f040bffb153de5c67e9` (PR #303 fusionnée par le propriétaire).
+- Branche de travail : `fix/task-025-referral-audit-atomicity-2026-12-15`, issue du HEAD d'intégration ci-dessus.
+- Autorisation : EXEC-001 ACTIVE, TASK-025 ; corrections réversibles, tests et documentation ; fusion réservée au propriétaire.
 
-## Étape en cours
-Le test PostgreSQL existant couvre déjà le cycle de retrait (vérification du moyen, première et seconde validation, exécution simulée, journal et contre-écriture). Le lot actuel étend la matrice HTTP aux 15 routes staff de retrait pour USER, MODERATOR et ADMIN.
+## Constat confirmé
+Dans `server/services/referral.js`, les opérations `saveSettings`, `saveRate`, `decidePartner`, `decideCommission` et `decideDispute` effectuaient leur écriture métier dans une transaction ou via un service transactionnel, puis écrivaient l'audit séparément. Une erreur d'audit pouvait donc laisser une mutation enregistrée sans sa trace correspondante.
 
-- Les 15 routes doivent renvoyer 403 pour ces trois rôles.
-- Le test vérifie que la demande reste REQUESTED, qu'aucun événement de retrait n'est ajouté et qu'aucune écriture PAYOUT n'est créée par ces appels refusés.
-- Le parcours positif SUPERADMIN existant est conservé.
-- Aucun fournisseur réel, paiement, migration, code applicatif, permission ou donnée de production modifié.
+La revue a également confirmé que la permission `economie.commissions` est désormais dans `NON_DELEGABLE` avec les autres permissions économiques ; les anciennes notes d'audit qui la décrivaient comme délégable ne reflètent plus le code actuel.
+
+## Correction proposée sur la branche
+- `referral.js` : passer le client transactionnel au journal d'audit et regrouper mutation, événements, synchronisation du journal financier et audit dans la même transaction pour les cinq méthodes.
+- `superadmin-settings.js` : permettre à `set` de réutiliser un client transactionnel fourni, tout en conservant le comportement transactionnel existant des appels qui n'en fournissent pas.
+- `test/referral-audit-atomic.test.js` : vérifier, pour les cinq opérations, que l'audit reçoit le même client transactionnel et que son échec fait échouer la transaction ; vérifier aussi que les notifications restent après validation.
+- Aucune modification de permission, migration, données ou routes. Les tests PostgreSQL existants des parcours apporteurs restent complémentaires ; aucun test local n'est revendiqué.
 
 ## Suite
-1. Contrôler la CI sur le HEAD exact de la branche et corriger tout échec.
-2. Ouvrir une PR vers la branche d'intégration ; fusion réservée au propriétaire.
-3. Continuer la matrice des routes staff sensibles restantes.
-4. Garder la preuve de restauration PostgreSQL pour une base jetable identifiée et une autorisation explicite.
+1. Contrôler la CI sur le HEAD exact de la PR.
+2. Corriger tout échec sur cette même branche.
+3. Après fusion par le propriétaire, reprendre les autres routes sensibles de la matrice TASK-025.
+4. La preuve de restauration reste conditionnée à une base PostgreSQL jetable identifiée et à une autorisation explicite.
 
 ## Garde-fous
-Aucune modification de `main`, aucun déploiement, aucun accès/changement Neon/Render/production, aucun secret, aucun paiement réel ni restauration réelle.
+Aucune modification de `main`, aucun déploiement, aucun accès/changement Neon/Render/production, aucun secret, aucun paiement réel, aucune restauration réelle.
