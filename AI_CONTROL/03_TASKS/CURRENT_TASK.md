@@ -1,10 +1,10 @@
 # Tâche courante — TASK-025 : matrice de sécurité des routes staff
 
 - Date : 15/12/2026.
-- Branche d'intégration : `Nouvelle/Conception_de_sponsoring`, intégrant les PR #290 à #301 fusionnées par le propriétaire.
-- Branche active : `audit/task-025-referral-decisions-http-2026-12-15` pour le lot de tests HTTP des décisions d'apporteurs.
+- Branche d'intégration : `Nouvelle/Conception_de_sponsoring`, HEAD `d09539c6bca0ffe4058cb80a6bdb09a46befcfad`, PR #276 à #302 intégrées par le propriétaire.
+- Branche active : `audit/task-025-payouts-access-matrix-2026-12-15` pour compléter la matrice HTTP des routes staff de retrait.
 - Autorisation : EXEC-001 ACTIVE ; TASK-025 autorisée pour corrections réversibles, tests et documentation. Fusion réservée au propriétaire.
-- Statut : EN COURS. PR #276 à #301 fusionnées dans la branche de test. PR #301 a corrigé les sept journaux de modération Premium pour transmettre le client transactionnel et propager les erreurs ; fusionnée par le propriétaire le 15/12/2026 à 06:21:23 UTC (commit `9f032164e0a5b51842f8e3e79ed657ee8de104b4`), CI #49476057022 réussie sur tests, Docker et Service Worker. Nouveau lot : tests HTTP des décisions de commissions d'apporteurs et des contestations, contrôlant la permission non délégable `economie.commissions` ; CI à vérifier. Matrice exhaustive et preuve de restauration PostgreSQL jetable restent ouvertes.
+- Statut : EN COURS. PR #276 à #302 fusionnées dans la branche de test. PR #302 ajoute les tests HTTP des décisions de commissions et contestations d'apporteurs ; fusion propriétaire le 15/12/2026 à 06:34:40 UTC (commit `d09539c6bca0ffe4058cb80a6bdb09a46befcfad`), CI #49478878203 réussie sur test PostgreSQL, Docker et Service Worker. Nouveau lot : matrice HTTP des 15 routes staff de retrait pour USER, MODERATOR et ADMIN ; CI à contrôler. Matrice route→permission→service→SQL→audit exhaustive et preuve de restauration PostgreSQL jetable restent ouvertes.
 - Un seul agent écrivain sur cette tâche.
 
 ## État de référence
@@ -41,7 +41,7 @@ Les tests HTTP à mocks ne prouvent pas seuls les effets PostgreSQL. Le nouveau 
 - PR #301 en préparation : les sept appels à `moderationAudit.log` du service Premium transmettent le client transactionnel et ne masquent plus les erreurs d'audit ; tests de transmission et propagation d'échec ajoutés.
 
 ## Prochaine étape
-Contrôler la CI du lot HTTP des décisions d'apporteurs et corriger tout échec. Après fusion par le propriétaire, reprendre la matrice route→délégation→permission→service→SQL→audit sans dupliquer les scénarios fusionnés.
+Contrôler la CI du lot de matrice HTTP des retraits et corriger tout échec. Après fusion par le propriétaire, poursuivre la matrice route→délégation→permission→service→SQL→audit sur les opérations sensibles restantes sans dupliquer les scénarios fusionnés.
 
 ## Exclusions
 Aucune migration, restauration hors base jetable identifiée et explicitement autorisée, accès/changement Render/Neon/production, secret, paiement/SMS réel, déploiement, fusion par l'agent ou modification de `main`.
