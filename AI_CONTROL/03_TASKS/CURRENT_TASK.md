@@ -1,16 +1,17 @@
 # Tâche courante — TASK-025 : matrice de sécurité des routes staff
 
 - Date : 15/12/2026.
-- Branche d’intégration : `Nouvelle/Conception_de_sponsoring`, HEAD `42a3935c9bca35d6efe788e1f63f6ce67a9ebbc5` (PR #304 intégrée par le propriétaire).
-- Branche documentaire : `docs/task-025-reconcile-pr304-2026-12-15`.
+- Branche d’intégration : `Nouvelle/Conception_de_sponsoring`, HEAD `9207d543b65cdb74a1f5bcde9c8c3e22fae919fe` (PR #306 intégrée par le propriétaire).
+- Branche documentaire : `docs/task-025-reconcile-pr306-2026-12-15`.
 - Autorisation : EXEC-001 ACTIVE ; TASK-025 autorisée pour corrections réversibles, tests et documentation sur branche dédiée. Fusion réservée au propriétaire.
-- Statut : EN COURS. PR #304 fusionnée par le propriétaire le 15/12/2026 à 06:45:19 UTC ; commit de fusion `42a3935c9bca35d6efe788e1f63f6ce67a9ebbc5`. CI #49481408163 réussie sur les jobs `test` (PostgreSQL), `docker` et `service-worker`.
-- PR #304 regroupe désormais mutation et audit dans une transaction pour `saveSettings`, `saveRate`, `decidePartner`, `decideCommission` et `decideDispute` du programme d’apporteurs. Les tests spécifiques simulent la propagation d’erreur/rollback ; ils ne prouvent pas un rollback PostgreSQL réel.
-- Aucun PR ouvert vers la branche d’intégration au dernier contrôle. Un seul agent écrivain par tâche ; aucune autre branche de correction ne doit être ouverte en parallèle.
+- Statut : EN COURS. PR #306 fusionnée par le propriétaire le 15/12/2026 à 06:53:33 UTC ; CI #49482762120 réussie sur les jobs `test` (PostgreSQL), `docker` et `service-worker`.
+- PR #306 complète le parcours HTTP autorisé d’un SUPERADMIN titulaire avec session MFA vérifiée pour `GET /api/mfa/required`, `GET /api/mfa/superadmins` et les transitions `PUT /api/mfa/required`. Les en-têtes `Cache-Control: no-store` sont également vérifiés. Aucun code applicatif, route, permission, migration ou donnée de production n’a été modifié.
+- PR #304 a regroupé mutation et audit dans une transaction pour `saveSettings`, `saveRate`, `decidePartner`, `decideCommission` et `decideDispute` du programme d’apporteurs. Ses tests spécifiques simulent la propagation d’erreur/rollback ; ils ne prouvent pas un rollback PostgreSQL réel.
+- PR #306 est fusionnée ; aucun autre PR ouvert vers la branche d’intégration n’a été créé dans ce lot.
 
 ## Prochaine action
 
-Reprendre la matrice route → délégation → permission métier → service → SQL → audit sur les routes staff sensibles restantes, sans dupliquer les scénarios déjà fusionnés. Prioriser les opérations qui modifient des rôles, traitent des pièces privées, sanctions, paiements et exports. Pour chaque lot, vérifier les contrôles HTTP par rôle et les effets persistants pertinents.
+Reprendre la matrice route → délégation → permission métier → service → SQL → audit sur les opérations staff sensibles restantes, sans dupliquer les scénarios déjà fusionnés. Prioriser les opérations qui modifient des rôles, traitent des pièces privées, sanctions, paiements et exports. Pour chaque lot, vérifier les contrôles HTTP par rôle et les effets persistants pertinents.
 
 La preuve de restauration PostgreSQL reste distincte : ne pas l’exécuter tant qu’une base jetable n’est pas identifiée et qu’une autorisation explicite n’a pas été obtenue.
 
