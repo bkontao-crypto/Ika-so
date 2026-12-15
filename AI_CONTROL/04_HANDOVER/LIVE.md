@@ -14,7 +14,7 @@
 - PR #287 : tests HTTP du journal de restauration ; CI réussie. Aucune restauration exécutée.
 - PR #288 : tests HTTP des sanctions de comptes ; CI réussie.
 - PR #289 : tests HTTP des routes de délégation Owner ; CI réussie. USER/MODERATOR/ADMIN refusés sans requête SQL ; SUPERADMIN autorisé ; module non délégable rejeté.
-- Audit TASK-025 : PR #290 a corrigé la traçabilité des délégations. Le contrôle suivant a identifié une non-atomicité entre journaux de sauvegarde/restauration et `ika_audit`. Correction en préparation sur la branche active : transaction commune pour sauvegarde manuelle, vérification, note de sauvegarde et note de restauration.
+- Audit TASK-025 : PR #290 a corrigé la traçabilité des délégations. Le contrôle suivant a identifié une non-atomicité entre journaux de sauvegarde/restauration et `ika_audit`. PR #291 ouverte en brouillon : transaction commune pour sauvegarde manuelle, vérification, note de sauvegarde et note de restauration.
 
 ## Suite exacte
 1. Relire le diff de la correction d'atomicité des journaux de sauvegarde/restauration.
