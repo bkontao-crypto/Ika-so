@@ -79,7 +79,7 @@ export function createSocial({ db, accounts, notify = null }) {
       const cid = newId("cm");
       await db.query(`insert into ika_comments (id, ${column(type)}, user_id, author_name, body) values ($1, $2, $3, $4, $5)`, [cid, t.id, userId, profile.full_name || "Visiteur", text]);
       if (notify && t.author && t.author !== userId) {
-        await notify(t.author, { kind: "COMMENT", title: `${profile.full_name || "Quelqu'un"} a commenté`, body: text.slice(0, 120), link: type === "LISTING" ? `#/annonce/${t.id}` : `#/decouvrir?p=${t.id}` }).catch(() => undefined);
+        await notify(t.author, { kind: "COMMENT", title: `${profile.full_name || "Quelqu'un"} a commenté`, body: text.slice(0, 120), link: type === "LISTING" ? `#/annonce/${t.id}?c=${cid}` : `#/decouvrir?p=${t.id}&c=${cid}` }).catch(() => undefined);
       }
       return { id: cid };
     },
