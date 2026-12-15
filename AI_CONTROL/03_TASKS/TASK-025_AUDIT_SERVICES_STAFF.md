@@ -1,8 +1,8 @@
 # TASK-025 — Audit des contrôles de services et délégations staff
 
 Date de création : 3 décembre 2026 — reprise : 15 décembre 2026  
-Branche de travail actuelle : `audit/task-025-star-badge-http-matrix-2026-12-15`  
-HEAD de départ de ce lot : `7f563875aec3c5425cf399721daeff4e348e1912`  
+Branche de travail actuelle : `audit/task-025-premium-export-http-matrix-2026-12-15`  
+HEAD de départ de ce lot : `269f6463c755a76b3c4a52f7b8ea047ec83f7ca6`  
 Autorisation : EXEC-001 ACTIVE — corrections réversibles, tests et documentation sur branche dédiée ; fusion réservée au propriétaire.
 
 ## Objectif
@@ -127,3 +127,16 @@ Aucun test local n'a été exécuté pendant ce recalage documentaire. La CI pos
 - Modification limitée à `test/p0-security-http.test.js` et aux fichiers de suivi. Aucun code de production, migration, règle métier ou donnée modifiés.
 - Commit de tests : `c4de515ac010c15adca7fca92348069ec85bc026`. CI de ce lot à contrôler après ouverture de la PR.
 - Aucun défaut d'accès effectif n'est affirmé : ces tests comblent des lacunes de couverture HTTP et documentent les séparations d'autorisation déjà présentes dans les services.
+
+
+## Addendum — 15/12/2026 — demandes Premium et exports sensibles
+
+- PR #280 a été fusionnée par le propriétaire dans la branche de test ; run CI #49444819345 vérifié : jobs tests PostgreSQL, Docker et Service Worker réussis.
+- Le lot précédent ajoutait la couverture HTTP de la décision des dossiers annonceur et du workflow Badge Étoile ; aucune vulnérabilité n'était affirmée.
+- Nouvelle lacune de couverture : les routes de demandes Premium et de suivi des remboursements Premium ne disposaient pas de matrice HTTP dédiée. La revue des services confirme la séparation suivante : file/étapes de demande accessibles à ADMIN minimum (la route exige en plus la délégation `payments`) ; étapes de remboursement et décision finale réservées au SUPERADMIN.
+- Tests ajoutés : `GET /staff/premium-requests`, `POST /staff/premium-requests/:id/steps/:step`, `/undo`, `POST /staff/premium-refunds/:id/steps/:step`, `/undo` et `POST /staff/premium-requests/:id/decision`.
+- Autre lacune : les exports du répertoire utilisateurs et du journal d'activité n'avaient pas de matrice HTTP dédiée dans `test/p0-security-http.test.js`.
+- Tests ajoutés : export utilisateurs protégé par le module `users` et le rôle ADMIN minimum ; exports CSV/PDF du journal protégés par le module `activity` et la permission `audit.read`. Les réponses des exports sont vérifiées `Cache-Control: no-store`.
+- Commit de tests : `b1c37fae42bb7bfe92abb3b53cc2de256a0319ba`. CI de ce lot à contrôler après ouverture de la PR.
+- Aucun code de production, migration, règle métier, permission ou donnée modifiés. Les mocks de tests vérifient la matrice HTTP et les gardes de service simulées ; ils ne remplacent pas une validation complète des effets SQL et journaux.
+- Aucun défaut d'accès effectif n'est affirmé : le lot comble des lacunes de couverture HTTP.
