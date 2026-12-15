@@ -195,3 +195,11 @@ Aucun test local n'a été exécuté pendant ce recalage documentaire. La CI pos
 - La PR ne contient que des tests HTTP ; aucun code de production, migration, permission, règle métier ou donnée persistante n'a été modifié.
 - La couverture ajoutée concerne `POST /staff/accounts/:id/reset-link` : délégation `users`, hiérarchie de rang entre l'acteur et la cible, refus de rang égal/supérieur et `Cache-Control: no-store`.
 - Cette fusion ne clôt pas TASK-025 : restent la matrice exhaustive route→délégation→permission→service→SQL→audit, les scénarios de comptes restreints/bannis/MFA, et la preuve de restauration PostgreSQL uniquement sur une base jetable identifiée et explicitement autorisée.
+
+
+## Addendum — 15/12/2026 — journal de restauration (tests HTTP)
+
+- Relecture des routes `GET /staff/owner/restores` et `POST /staff/owner/restores` et du service `stats.listRestores` / `stats.logRestore` : les deux opérations exigent `owner.stats`, permission non délégable ; l'écriture insère uniquement une ligne dans `ika_restore_log` et produit un audit. Elle ne lance pas de restauration.
+- Lacune de couverture ciblée : le test `owner-backups-access-http.test.js` couvrait les routes de sauvegarde et de vérification, mais pas les deux routes de consultation/journalisation de restauration.
+- Deux tests HTTP ajoutés : ADMIN refusé sur lecture et journalisation sans requête SQL ni audit ; SUPERADMIN autorisé, lecture et insertion du journal vérifiées, audit attendu et aucune fonction de sauvegarde/restauration déclenchée.
+- Lot de tests uniquement ; aucun code de production, migration, permission, donnée réelle ou opération de restauration modifiés.
