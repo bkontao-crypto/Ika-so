@@ -398,11 +398,13 @@ export function createStats({ db, accounts, analytics = null, clock = () => new 
     async logRestore(userId, backupId, note = "Restauration manuelle") {
       await accounts.requirePermission(userId, "owner.stats");
       const id = "rs_" + Date.now().toString(36);
-      await db.query(
-        "insert into ika_restore_log (id, backup_id, note, created_by) values ($1, $2, $3, $4)",
-        [id, backupId || null, String(note).slice(0, 200), userId]
-      );
-      await accounts.audit(userId, "RESTORE_LOG", null, note);
+      await db.transaction(async (tx) => {
+        await tx.query(
+          "insert into ika_restore_log (id, backup_id, note, created_by) values ($1, $2, $3, $4)",
+          [id, backupId || null, String(note).slice(0, 200), userId]
+        );
+        await accounts.audit(userId, "RESTORE_LOG", null, note, tx);
+      });
       return { id, note };
     },
     async listRestores(userId) {
@@ -1232,7 +1234,7 @@ export function createStats({ db, accounts, analytics = null, clock = () => new 
      * Un échec est journalisé (FAILED) ET ouvre un incident CRITICAL : plus jamais de « sauvegarde » qui n'a rien sauvegardé.
      * `force` : déclenchement manuel, sans la protection contre les doublons (plusieurs instances / redémarrages).
      */
-    async autoBackup({ force = false } = {}) {
+    async autoBackup({ force = false, actorId = null } = {}) {
       if (!force) {
         const recent = await db.query("select id from ika_backup_log where auto = true and status = 'OK' and created_at > now() - interval '20 hours' limit 1");
         if (recent.length) return { skipped: true, reason: "Une sauvegarde automatique réussie date de moins de 20 heures." };
@@ -1242,32 +1244,36 @@ export function createStats({ db, accounts, analytics = null, clock = () => new 
       if (!backup) failure = "Sauvegarde non configurée sur ce serveur.";
       else { try { result = await backup.backup(); } catch (error) { failure = String(error?.message ?? error).slice(0, 300); } }
       if (result) {
-        await db.query(
-          "insert into ika_backup_log (id, kind, note, auto, status, file_name, size_bytes, sha256, verified_at) values ($1, 'AUTO', 'Sauvegarde automatique', true, 'OK', $2, $3, $4, now())",
-          [id, result.fileName, result.sizeBytes, result.sha256]
-        );
+        await db.transaction(async (tx) => {
+          await tx.query(
+            "insert into ika_backup_log (id, kind, note, auto, status, file_name, size_bytes, sha256, verified_at) values ($1, 'AUTO', 'Sauvegarde automatique', true, 'OK', $2, $3, $4, now())",
+            [id, result.fileName, result.sizeBytes, result.sha256]
+          );
+          if (actorId) await accounts.audit(actorId, "BACKUP_AUTO_MANUAL", null, `${id} OK`, tx);
+        });
         return { id, kind: "AUTO", status: "OK", fileName: result.fileName, sizeBytes: result.sizeBytes, sha256: result.sha256 };
       }
-      await db.query(
-        "insert into ika_backup_log (id, kind, note, auto, status, error) values ($1, 'AUTO', 'Sauvegarde automatique en échec', true, 'FAILED', $2)",
-        [id, failure]
-      );
-      const message = "Sauvegarde automatique en échec";
-      const open = await db.query("select id from ika_incidents where kind = 'DB' and message = $1 and resolved = false limit 1", [message]);
-      if (!open.length) {
-        await db.query(
-          "insert into ika_incidents (id, kind, severity, message, auto) values ($1, 'DB', 'CRITICAL', $2, true)",
-          ["inc_auto_" + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), message]
+      await db.transaction(async (tx) => {
+        await tx.query(
+          "insert into ika_backup_log (id, kind, note, auto, status, error) values ($1, 'AUTO', 'Sauvegarde automatique en échec', true, 'FAILED', $2)",
+          [id, failure]
         );
-      }
+        const message = "Sauvegarde automatique en échec";
+        const open = await tx.query("select id from ika_incidents where kind = 'DB' and message = $1 and resolved = false limit 1", [message]);
+        if (!open.length) {
+          await tx.query(
+            "insert into ika_incidents (id, kind, severity, message, auto) values ($1, 'DB', 'CRITICAL', $2, true)",
+            ["inc_auto_" + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), message]
+          );
+        }
+        if (actorId) await accounts.audit(actorId, "BACKUP_AUTO_MANUAL", null, `${id} FAILED`, tx);
+      });
       return { id, kind: "AUTO", status: "FAILED", error: failure };
     },
     /** Déclenchement manuel (route HTTP) : SUPERADMIN uniquement, journalisé. */
     async autoBackupNow(userId) {
       await accounts.requirePermission(userId, "owner.stats");
-      const out = await this.autoBackup({ force: true });
-      await accounts.audit(userId, "BACKUP_AUTO_MANUAL", null, `${out.id} ${out.status}`);
-      return out;
+      return this.autoBackup({ force: true, actorId: userId });
     },
     /** Contrôle d'intégrité d'une sauvegarde déjà faite (fichier présent, empreinte inchangée, archive lisible). Ce n'est PAS une restauration. */
     async verifyBackup(userId, backupId) {
@@ -1277,9 +1283,11 @@ export function createStats({ db, accounts, analytics = null, clock = () => new 
       if (!rows[0].file_name) throw badRequest("Cette ligne est une simple note : aucun fichier à vérifier.");
       if (!backup) throw badRequest("Vérification indisponible : sauvegarde non configurée sur ce serveur.");
       const check = await backup.verify(rows[0].file_name);
-      if (check.ok) await db.query("update ika_backup_log set verified_at = now(), status = 'OK', error = null where id = $1", [backupId]);
-      else await db.query("update ika_backup_log set status = 'FAILED', error = $2 where id = $1", [backupId, String(check.reason).slice(0, 300)]);
-      await accounts.audit(userId, "BACKUP_VERIFY", null, `${backupId} ${check.ok ? "ok" : "échec"}`);
+      await db.transaction(async (tx) => {
+        if (check.ok) await tx.query("update ika_backup_log set verified_at = now(), status = 'OK', error = null where id = $1", [backupId]);
+        else await tx.query("update ika_backup_log set status = 'FAILED', error = $2 where id = $1", [backupId, String(check.reason).slice(0, 300)]);
+        await accounts.audit(userId, "BACKUP_VERIFY", null, `${backupId} ${check.ok ? "ok" : "échec"}`, tx);
+      });
       return { id: backupId, ok: check.ok, reason: check.reason ?? null };
     },
     async autoCheckIncidentsNow(userId) {
@@ -1344,11 +1352,13 @@ export function createStats({ db, accounts, analytics = null, clock = () => new 
     async logBackup(userId, note = "Sauvegarde manuelle") {
       await accounts.requirePermission(userId, "owner.stats");
       const id = "bk_" + Date.now().toString(36);
-      await db.query(
-        "insert into ika_backup_log (id, kind, note, created_by) values ($1, 'MANUAL', $2, $3)",
-        [id, String(note).slice(0, 200), userId]
-      );
-      await accounts.audit(userId, "BACKUP_LOG", null, note);
+      await db.transaction(async (tx) => {
+        await tx.query(
+          "insert into ika_backup_log (id, kind, note, created_by) values ($1, 'MANUAL', $2, $3)",
+          [id, String(note).slice(0, 200), userId]
+        );
+        await accounts.audit(userId, "BACKUP_LOG", null, note, tx);
+      });
       return { id, note };
     },
     /** Paramètres généraux de la plateforme (lecture / écriture SUPERADMIN). */
