@@ -136,3 +136,67 @@ test("une résolution déjà effectuée ne crée pas un second événement d'aud
   });
   assert.equal(h.calls.audits.length, 0);
 });
+
+
+function makeCreationHarness({ failAudit = false } = {}) {
+  const calls = { permission: [], audits: [], transactions: [], inserts: [] };
+  let persisted = false;
+  const db = {
+    async transaction(callback) {
+      let staged = false;
+      const tx = {
+        async query(sql, params = []) {
+          assert.match(sql, /insert into ika_incidents/);
+          calls.inserts.push({ sql, params });
+          staged = true;
+          return [];
+        },
+      };
+      calls.transactions.push(tx);
+      const result = await callback(tx);
+      persisted = staged;
+      return result;
+    },
+  };
+  const accounts = {
+    async requirePermission(userId, permission) {
+      calls.permission.push({ userId, permission });
+      assert.equal(userId, "staff-1");
+      assert.equal(permission, "moderation.review");
+    },
+    async audit(userId, action, target, detail, tx) {
+      calls.audits.push({ userId, action, target, detail, tx });
+      if (failAudit) throw new Error("audit indisponible");
+    },
+  };
+  return {
+    stats: createStats({ db, accounts }),
+    calls,
+    isPersisted: () => persisted,
+  };
+}
+
+test("la création d'un incident et son audit partagent une transaction", async () => {
+  const h = makeCreationHarness();
+  const result = await h.stats.createIncident("staff-1", {
+    kind: "DB", severity: "CRITICAL", message: "  Incident de test  ",
+  });
+  assert.equal(result.kind, "DB");
+  assert.equal(result.severity, "CRITICAL");
+  assert.equal(h.isPersisted(), true);
+  assert.equal(h.calls.audits.length, 1);
+  assert.equal(h.calls.audits[0].action, "INCIDENT_CREATE");
+  assert.equal(h.calls.audits[0].detail, result.id);
+  assert.ok(h.calls.transactions.includes(h.calls.audits[0].tx));
+  assert.equal(h.calls.inserts[0].params[3], "Incident de test");
+});
+
+test("un échec d'audit annule aussi la création de l'incident", async () => {
+  const h = makeCreationHarness({ failAudit: true });
+  await assert.rejects(h.stats.createIncident("staff-1", {
+    kind: "DB", severity: "CRITICAL", message: "Incident de test",
+  }), /audit indisponible/);
+  assert.equal(h.isPersisted(), false);
+  assert.equal(h.calls.audits.length, 1);
+  assert.ok(h.calls.transactions.includes(h.calls.audits[0].tx));
+});

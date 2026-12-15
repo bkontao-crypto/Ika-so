@@ -1198,11 +1198,13 @@ export function createStats({ db, accounts, analytics = null, clock = () => new 
       const severity = ["INFO","WARNING","CRITICAL"].includes(input.severity) ? input.severity : "WARNING";
       const message = String(input.message || "").trim().slice(0, 300);
       if (!message) throw badRequest("Message obligatoire.");
-      await db.query(
-        "insert into ika_incidents (id, kind, severity, message) values ($1, $2, $3, $4)",
-        [id, kind, severity, message]
-      );
-      await accounts.audit(userId, "INCIDENT_CREATE", null, id);
+      await db.transaction(async (tx) => {
+        await tx.query(
+          "insert into ika_incidents (id, kind, severity, message) values ($1, $2, $3, $4)",
+          [id, kind, severity, message]
+        );
+        await accounts.audit(userId, "INCIDENT_CREATE", null, id, tx);
+      });
       return { id, kind, severity };
     },
     async resolveIncident(userId, incidentId) {
