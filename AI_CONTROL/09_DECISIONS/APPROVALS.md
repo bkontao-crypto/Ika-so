@@ -654,3 +654,16 @@ Branche cible : `main`
 - Base : branche de test au commit 2e8b1d0e16b7264f83624b080871d6c4d451f05f.
 - Branche de travail : audit/task-025-payout-approval-execution-pg-2026-12-15.
 - État : PR #285 ouverte en brouillon ; CI push #49453296834 et pull_request #49453301947 vertes sur les trois jobs ; 1 204 tests réussis, 0 échec. Fusion réservée au propriétaire.
+
+
+
+### TASK-025 — matrice HTTP du lien de réinitialisation staff
+
+- Date : 15/12/2026.
+- Formulation du propriétaire : « continuons avec les tests ».
+- Niveau : A — ajout de tests HTTP réversibles et mise à jour de la documentation sur branche dédiée ; fusion réservée au propriétaire.
+- Périmètre : tester `POST /staff/accounts/:id/reset-link`, la délégation `users`, les rôles et rangs autorisés, le refus des cibles de rang égal/supérieur et l'en-tête `Cache-Control: no-store) ; vérifier la CI ; ouvrir une PR vers `Nouvelle/Conception_de_sponsoring`.
+- Exclusions : aucun code de production, migration, permission ou règle métier modifiés ; aucun lien réel généré, e-mail/SMS envoyé, aucune opération Neon/Render/production, aucun déploiement, aucune fusion par l'agent, aucun changement de `main`.
+- Base : HEAD de la branche de test `55cd97dfaa84418ee5309c1cc45a9222d42290a2`.
+- Branche : `audit/task-025-staff-reset-link-http-2026-12-15`.
+- État : PR #286 ouverte en brouillon ; CI en attente de vérification.

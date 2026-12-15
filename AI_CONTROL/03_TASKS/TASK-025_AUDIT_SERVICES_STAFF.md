@@ -174,3 +174,14 @@ Aucun test local n'a été exécuté pendant ce recalage documentaire. La CI pos
 - CI du HEAD final : run push #49453296834 et run pull_request #49453301947 ; jobs tests PostgreSQL, Docker et Service Worker tous réussis. Résumé des tests : 1 204 réussis, 0 échec, 0 ignoré.
 - Lot limité aux tests et à la documentation. Aucun code de production, migration, permission, règle métier, configuration, donnée persistante ou paiement réel modifié.
 - La matrice exhaustive et la preuve de restauration sur base PostgreSQL jetable identifiée et explicitement autorisée restent ouvertes.
+
+
+
+## Addendum — 15/12/2026 — lien de réinitialisation staff
+
+- PR #285 a été fusionnée par le propriétaire dans `Nouvelle/Conception_de_sponsoring` au commit `55cd97dfaa84418ee5309c1cc45a9222d42290a2` ; CI post-fusion #49454443143 réussie.
+- Revue de `POST /staff/accounts/:id/reset-link` : la route exige le module Owner `users`, puis le service exige ADMIN minimum, vérifie que la cible est d'un rang strictement inférieur et journalise l'action. La route applique `Cache-Control: no-store`.
+- Lacune identifiée : aucune matrice HTTP dédiée ne vérifiait la délégation `users`, la hiérarchie des rangs et l'en-tête privé de cette route.
+- PR #286 ajoute ce test dans `test/p0-security-http.test.js` : USER/MODERATOR/ADMIN sans délégation refusés ; ADMIN délégué peut cibler USER ; ADMIN délégué ne peut cibler ADMIN, SUPERADMIN ou son propre rang ; SUPERADMIN peut cibler ADMIN mais pas SUPERADMIN ; réponse autorisée `no-store`.
+- PR #286 limitée aux tests ; aucun code de production, migration, permission, règle métier ou donnée modifiés. CI à contrôler.
+- La matrice exhaustive route→délégation→permission→service→SQL→audit et la preuve de restauration PostgreSQL sur base jetable identifiée restent ouvertes.
