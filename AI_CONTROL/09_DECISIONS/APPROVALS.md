@@ -642,3 +642,15 @@ Branche cible : `main`
 - Recette : CI et tests automatisés à vérifier sur le HEAD final. Les essais réels desktop/mobile sont demandés, mais ne seront déclarés exécutés qu'après accès effectif à la préproduction et aux comptes de test.
 - Branche de travail : feat/task-051-campaign-placement-access-responsive-2026-12-13 ; base : 042bf775dd995ca8c43ac714a9b38aa544c721f8.
 - État : autorisation A accordée pour ce seul périmètre.
+
+
+### TASK-025 — parcours PostgreSQL des validations et retraits (poursuite)
+
+- Date : 15/12/2026.
+- Formulation du propriétaire : « continuez » (poursuite explicite de TASK-025).
+- Niveau : A — tests réversibles et documentation sur branche dédiée ; fusion réservée au propriétaire.
+- Périmètre autorisé : compléter les tests PostgreSQL isolés du cycle de retrait, couvrant vérification du moyen, première validation, seconde validation par un autre SUPERADMIN, exécution manuelle simulée, écritures au journal, régularisation après échec et absence de doublons ; mettre à jour les suivis ; ouvrir une PR vers la branche de test et vérifier la CI.
+- Exclusions : aucun code de production, migration, changement de permission ou règle métier ; aucun paiement/transfert réel, aucun fournisseur réel, aucun accès/changement Neon/Render/production, aucun déploiement, aucune fusion par l'agent, aucun changement de main.
+- Base : branche de test au commit 2e8b1d0e16b7264f83624b080871d6c4d451f05f.
+- Branche de travail : audit/task-025-payout-approval-execution-pg-2026-12-15.
+- État : test ajouté ; PR et CI à suivre.
