@@ -130,7 +130,35 @@ function harness({ roles, delegations = {}, permissions = {} }) {
       async thread() { return { messages: [] }; }, async visits() { return []; }, async listSearches() { return []; },
       async getAlertPrefs() { return { mode: "INSTANT" }; },
     },
-    reviews: { async reportsOpen(userId) { await accounts.requirePermission(userId, "moderation.review"); reached.push("review-reports:" + userId); return []; } },
+    reviews: {
+      async reportsOpen(userId) { await accounts.requirePermission(userId, "moderation.review"); reached.push("review-reports:" + userId); return []; },
+      async hide(userId) { await accounts.requirePermission(userId, "moderation.review"); reached.push("review-hide:" + userId); return { ok: true }; },
+      async dismissReports(userId) { await accounts.requirePermission(userId, "moderation.review"); reached.push("review-dismiss:" + userId); return { ok: true }; },
+    },
+    featuredRequests: {
+      async decide(userId, requestId, input) {
+        await accounts.requirePermission(userId, "moderation.review");
+        reached.push("featured-decision:" + userId + ":" + requestId + ":" + input.action);
+        return { ok: true };
+      },
+    },
+    campaignModeration: {
+      async startReview(userId, caseId, phase) {
+        await accounts.requirePermission(userId, "moderation.review");
+        reached.push("campaign-review:" + userId + ":" + caseId + ":" + phase);
+        return { ok: true };
+      },
+      async decide(userId, caseId, input) {
+        await accounts.requirePermission(userId, "moderation.review");
+        reached.push("campaign-decision:" + userId + ":" + caseId + ":" + input.action);
+        return { ok: true };
+      },
+      async decideAppeal(userId, caseId, input) {
+        await accounts.requirePermission(userId, "moderation.review");
+        reached.push("campaign-appeal:" + userId + ":" + caseId + ":" + input.action);
+        return { ok: true };
+      },
+    },
     advertiserProfiles: { async setImagesHidden(userId) { await accounts.requirePermission(userId, "moderation.review"); reached.push("profile-images:" + userId); return {}; } },
     advertiserApplications: {
       async listForStaff(userId) { await accounts.requirePermission(userId, "moderation.review"); reached.push("applications-list:" + userId); return []; },
@@ -714,4 +742,51 @@ test("HTTP P0 : le changement de rôle staff est réservé au SUPERADMIN", async
   const allowed = await call(h.router, "POST", "/staff/accounts/target-1/role", "super", { role: "MODERATOR" });
   assert.equal(allowed.status, 200);
   assert.ok(h.reached.includes("staff-role:super:target-1:MODERATOR"));
+});
+
+
+test("HTTP P0 : les actions de modération des avis exigent la permission moderation.review", async () => {
+  const h = harness({
+    roles: { user: "USER", moderator: "MODERATOR", admin: "ADMIN", super: "SUPERADMIN" },
+  });
+  const routes = [
+    ["POST", "/staff/reviews/review-1/hide", "review-hide:"],
+    ["POST", "/staff/reviews/review-1/dismiss-reports", "review-dismiss:"],
+  ];
+  for (const [method, path, marker] of routes) {
+    const denied = await call(h.router, method, path, "user");
+    assert.equal(denied.error?.status ?? denied.status, 403, "un compte USER ne doit pas modérer les avis");
+    for (const userId of ["moderator", "admin", "super"]) {
+      const allowed = await call(h.router, method, path, userId);
+      assert.equal(allowed.status, 200, userId + " doit accéder à l'action de modération autorisée");
+      assert.ok(h.reached.includes(marker + userId));
+    }
+  }
+});
+
+test("HTTP P0 : les décisions de campagnes sponsorisées exigent le module moderation et la permission métier", async () => {
+  const h = harness({
+    roles: {
+      user: "USER", moderator: "MODERATOR", adminNoModule: "ADMIN",
+      adminTrust: "ADMIN", adminModeration: "ADMIN", super: "SUPERADMIN",
+    },
+    delegations: { adminTrust: ["trust"], adminModeration: ["moderation"] },
+  });
+  const routes = [
+    ["POST", "/staff/sponsored-campaign-cases/case-1/review", "campaign-review:", { phase: "INITIAL" }],
+    ["POST", "/staff/sponsored-campaign-cases/case-1/decision", "campaign-decision:", { action: "REJECTED", reason: "Motif de test suffisamment détaillé." }],
+    ["POST", "/staff/sponsored-campaign-cases/case-1/appeal/decision", "campaign-appeal:", { action: "REJECTED", reason: "Motif de recours de test suffisamment détaillé." }],
+    ["POST", "/staff/featured-requests/request-1/decision", "featured-decision:", { action: "REJECT", note: "Motif de test." }],
+  ];
+  for (const [method, path, marker, body] of routes) {
+    for (const userId of ["user", "adminNoModule", "adminTrust"]) {
+      const denied = await call(h.router, method, path, userId, body);
+      assert.equal(denied.error?.status ?? denied.status, 403, userId + " doit être refusé sur " + path);
+    }
+    for (const userId of ["moderator", "adminModeration", "super"]) {
+      const allowed = await call(h.router, method, path, userId, body);
+      assert.equal(allowed.status, 200, userId + " doit accéder à " + path);
+      assert.ok(h.reached.some((entry) => entry.startsWith(marker + userId)));
+    }
+  }
 });
