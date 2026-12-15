@@ -163,7 +163,7 @@ export function createPremiumRequests({ requestsHub, db, accounts, notify, super
           const who = (await tx.query("select p.full_name from ika_premium_request_steps s left join ika_profiles p on p.user_id = s.done_by where s.request_id = $1 and s.step = $2", [r.id, n]))[0];
           throw conflict(`L'étape « ${STEPS[n]} » est déjà validée${who?.full_name ? ` par ${who.full_name}` : ""}.`);
         }
-        await moderationAudit?.log(staffId, { action: "PREMIUM_STEP_DONE", targetType: "premium_request", targetId: r.id, details: { userId: r.user_id, step: n, label: STEPS[n], note: why } }).catch(() => {});
+        await moderationAudit?.log(staffId, { action: "PREMIUM_STEP_DONE", targetType: "premium_request", targetId: r.id, details: { userId: r.user_id, step: n, label: STEPS[n], note: why } }, tx);
         const done = Number((await tx.query("select count(*)::int as n from ika_premium_request_steps where request_id = $1", [r.id]))[0]?.n ?? 0);
         const cond = await conditions(r.user_id, tx);
         const doneNow = (await tx.query("select step, done_by from ika_premium_request_steps where request_id = $1 order by step", [r.id])).map((x) => x.step);
@@ -183,7 +183,7 @@ export function createPremiumRequests({ requestsHub, db, accounts, notify, super
         if (r.status !== "PENDING") throw conflict("Cette demande a déjà été traitée.");
         const gone = await tx.query("delete from ika_premium_request_steps where request_id = $1 and step = $2 returning done_by", [r.id, n]);
         if (!gone[0]) throw conflict(`L'étape « ${STEPS[n]} » n'était pas validée.`);
-        await moderationAudit?.log(staffId, { action: "PREMIUM_STEP_UNDONE", targetType: "premium_request", targetId: r.id, details: { userId: r.user_id, step: n, label: STEPS[n], previousBy: gone[0].done_by, note: why } }).catch(() => {});
+        await moderationAudit?.log(staffId, { action: "PREMIUM_STEP_UNDONE", targetType: "premium_request", targetId: r.id, details: { userId: r.user_id, step: n, label: STEPS[n], previousBy: gone[0].done_by, note: why } }, tx);
         return { ok: true, step: n };
       });
     },
@@ -199,7 +199,7 @@ export function createPremiumRequests({ requestsHub, db, accounts, notify, super
         if (f.status !== "OPEN") throw conflict("Ce remboursement est déjà clôturé.");
         const inserted = await tx.query("insert into ika_premium_refund_steps (refund_id, step, done_by, note) values ($1, $2, $3, $4) on conflict (refund_id, step) do nothing returning step", [f.id, n, staffId, why]);
         if (!inserted[0]) throw conflict(`L'étape « ${REFUND_STEPS[n]} » est déjà validée.`);
-        await moderationAudit?.log(staffId, { action: "PREMIUM_REFUND_STEP_DONE", targetType: "premium_refund", targetId: f.id, details: { userId: f.user_id, requestId: f.request_id, step: n, label: REFUND_STEPS[n], note: why } }).catch(() => {});
+        await moderationAudit?.log(staffId, { action: "PREMIUM_REFUND_STEP_DONE", targetType: "premium_refund", targetId: f.id, details: { userId: f.user_id, requestId: f.request_id, step: n, label: REFUND_STEPS[n], note: why } }, tx);
         // L'étape 2 confirme le remboursement externe : rapprocher dans la même transaction le paiement et les jours Premium.
         if (n === 2) {
           const request = (await tx.query("select created_at from ika_premium_requests where id = $1", [f.request_id]))[0];
@@ -227,7 +227,7 @@ export function createPremiumRequests({ requestsHub, db, accounts, notify, super
         if (f.status !== "OPEN") throw conflict("Ce remboursement est déjà clôturé.");
         const gone = await tx.query("delete from ika_premium_refund_steps where refund_id = $1 and step = $2 returning done_by", [f.id, n]);
         if (!gone[0]) throw conflict(`L'étape « ${REFUND_STEPS[n]} » n'était pas validée.`);
-        await moderationAudit?.log(staffId, { action: "PREMIUM_REFUND_STEP_UNDONE", targetType: "premium_refund", targetId: f.id, details: { userId: f.user_id, step: n, label: REFUND_STEPS[n], previousBy: gone[0].done_by, note: why } }).catch(() => {});
+        await moderationAudit?.log(staffId, { action: "PREMIUM_REFUND_STEP_UNDONE", targetType: "premium_refund", targetId: f.id, details: { userId: f.user_id, step: n, label: REFUND_STEPS[n], previousBy: gone[0].done_by, note: why } }, tx);
         return { ok: true, step: n };
       });
     },
@@ -246,7 +246,7 @@ export function createPremiumRequests({ requestsHub, db, accounts, notify, super
           if (why.length < 3) throw badRequest("Indiquez le motif du refus (3 caractères au moins) : il est transmis à l'annonceur.");
           await tx.query("update ika_premium_requests set status = 'REJECTED', decided_by = $2, decided_at = now(), decided_note = $3 where id = $1", [r.id, staffId, why]);
           if (r.paid) await tx.query("insert into ika_premium_refunds (id, request_id, user_id) values ($1, $2, $3) on conflict (request_id) do nothing", [`rf_${randomUUID()}`, r.id, r.user_id]);
-          await moderationAudit?.log(staffId, { action: "PREMIUM_REQUEST_REJECT", targetType: "premium_request", targetId: r.id, details: { userId: r.user_id, note: why } }).catch(() => {});
+          await moderationAudit?.log(staffId, { action: "PREMIUM_REQUEST_REJECT", targetType: "premium_request", targetId: r.id, details: { userId: r.user_id, note: why } }, tx);
           if (notify) await notify(r.user_id, { kind: "PREMIUM", title: "Demande Premium non retenue", body: why ? `Motif : ${why}` : "Votre demande Premium n'a pas été retenue. Vous pouvez en déposer une nouvelle.", link: "#/devenir-premium" }).catch(() => undefined);
           return { ok: true, status: "REJECTED" };
         }
@@ -259,7 +259,7 @@ export function createPremiumRequests({ requestsHub, db, accounts, notify, super
         if (r.paid) {
           // Dossier étudié après paiement : le Premium payé est déjà actif, rien à accorder ; l'approbation certifie le compte.
           await tx.query("update ika_premium_requests set status = 'APPROVED', decided_by = $2, decided_at = now(), decided_note = $3 where id = $1", [r.id, staffId, why]);
-          await moderationAudit?.log(staffId, { action: "PREMIUM_REQUEST_APPROVE", targetType: "premium_request", targetId: r.id, details: { userId: r.user_id, paid: true, steps: doneSteps.map((s) => ({ step: s.step, by: s.done_by })), rules: rulesTrace } }).catch(() => {});
+          await moderationAudit?.log(staffId, { action: "PREMIUM_REQUEST_APPROVE", targetType: "premium_request", targetId: r.id, details: { userId: r.user_id, paid: true, steps: doneSteps.map((s) => ({ step: s.step, by: s.done_by })), rules: rulesTrace } }, tx);
           if (notify) await notify(r.user_id, { kind: "PREMIUM", title: "Votre compte Premium est certifié", body: "Votre dossier a été étudié et approuvé par l'équipe " + brand() + ".", link: "#/centre" }).catch(() => {});
           return { ok: true, status: "APPROVED", paid: true };
         }
@@ -270,7 +270,7 @@ export function createPremiumRequests({ requestsHub, db, accounts, notify, super
         if (!prof[0]) throw notFound("Profil introuvable.");
         await tx.query("update ika_premium_requests set status = 'APPROVED', granted_months = $2, decided_by = $3, decided_at = now(), decided_note = $4 where id = $1", [r.id, granted, staffId, why]);
         await tx.query("insert into ika_premium_grants (id, user_id, granted_by, days, reason) values ($1, $2, $3, $4, $5)", [`pg_${randomUUID()}`, r.user_id, staffId, days, `Approbation manuelle Premium (${granted} mois)`]);
-        await moderationAudit?.log(staffId, { action: "PREMIUM_REQUEST_APPROVE", targetType: "premium_request", targetId: r.id, details: { userId: r.user_id, months: granted, steps: doneSteps.map((s) => ({ step: s.step, by: s.done_by })), rules: rulesTrace } }).catch(() => {});
+        await moderationAudit?.log(staffId, { action: "PREMIUM_REQUEST_APPROVE", targetType: "premium_request", targetId: r.id, details: { userId: r.user_id, months: granted, steps: doneSteps.map((s) => ({ step: s.step, by: s.done_by })), rules: rulesTrace } }, tx);
         const certified = await isCertified(r.user_id, tx); // information seulement (badge de confiance)
         const phoneOk = (await tx.query("select phone_verified_at, phone_channel from ika_profiles where user_id = $1", [r.user_id]).catch(() => []))[0];
         const smsOk = Boolean(phoneOk?.phone_verified_at);
