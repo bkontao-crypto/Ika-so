@@ -667,3 +667,14 @@ Branche cible : `main`
 - Base : HEAD de la branche de test `55cd97dfaa84418ee5309c1cc45a9222d42290a2`.
 - Branche : `audit/task-025-staff-reset-link-http-2026-12-15`.
 - État : PR #286 ouverte en brouillon ; CI en attente de vérification.
+
+### TASK-025 — atomicité PostgreSQL des sanctions de comptes
+
+- Date : 15/12/2026.
+- Formulation du propriétaire : « continuez », après proposition d'un test PostgreSQL réel des sanctions.
+- Niveau : A — ajout de tests réversibles et documentation sur branche dédiée ; fusion réservée au propriétaire.
+- Périmètre : vérifier sur une base PostgreSQL jetable la transaction de bannissement (compte, annonces, sessions et deux audits), le rollback intégral si l'audit de modération échoue, puis la restauration de visibilité à la levée.
+- Exclusions : aucun code applicatif, migration, permission ou règle métier modifiés ; aucune base de production, Neon ou Render ; aucun déploiement, paiement, SMS ou fournisseur réel ; aucune fusion par l'agent ; aucun changement de `main`.
+- Base : branche d'intégration `Nouvelle/Conception_de_sponsoring`, HEAD `d25aac315140ec18ab9b955034c279245ebb324d`.
+- Branche de travail : `test/task-025-sanctions-postgres-atomicity-2026-12-15`.
+- État : test ajouté dans `test/staff-account-status-pg.test.js` ; CI push #49490979758 en cours. La CI doit confirmer l'exécution PostgreSQL avant ouverture de la PR.
