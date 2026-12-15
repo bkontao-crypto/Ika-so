@@ -73,8 +73,10 @@ test("Retraits : double validation distincte, écriture PAYOUT atomique, frais e
     const second = await register("second-superadmin");
     const alice = await register("apporteuse");
     const adminStaff = await register("admin-staff");
+    const moderatorStaff = await register("moderator-staff");
     await db.query("update ika_profiles set staff_role = 'SUPERADMIN', superadmin_slot = 'SECONDARY' where user_id = $1", [second.id]);
     await db.query("update ika_profiles set staff_role = 'ADMIN' where user_id = $1", [adminStaff.id]);
+    await db.query("update ika_profiles set staff_role = 'MODERATOR' where user_id = $1", [moderatorStaff.id]);
 
     const partnerId = "rpa_decisions_test";
     await db.query(
@@ -115,6 +117,52 @@ test("Retraits : double validation distincte, écriture PAYOUT atomique, frais e
       amount: 100000, currency: "XOF", test: true,
     }), 201);
     assert.equal(request.status, "REQUESTED");
+
+    // Matrice HTTP complète des routes staff de retrait : les permissions économiques sont SUPERADMIN-only,
+    // non délégables à un ADMIN et non attribuées au rôle MODERATOR.
+    const deniedRoutes = [
+      ["GET", staffPath],
+      ["GET", `${staffPath}/settings`],
+      ["PUT", `${staffPath}/settings/switch`, { enabled: false, confirm: true }],
+      ["PUT", `${staffPath}/settings/manual`, { enabled: false, confirm: true }],
+      ["PUT", `${staffPath}/settings/provider`, { enabled: false, confirm: true }],
+      ["PUT", `${staffPath}/settings/limits/XOF`, { min: 1000, max: 50000, secondApproval: 20000, confirm: true }],
+      ["POST", `${staffPath}/methods/${partnerId}/verify`, { decision: "VERIFIED", note: "Test accès", confirm: true }],
+      ["GET", `${staffPath}/${request.id}/history`],
+      ["POST", `${staffPath}/${request.id}/approve`, { confirm: true }],
+      ["POST", `${staffPath}/${request.id}/second-approve`, { confirm: true }],
+      ["POST", `${staffPath}/${request.id}/reject`, { confirm: true, reason: "Test accès" }],
+      ["POST", `${staffPath}/${request.id}/execute`, { confirm: true, reference: "TEST-REF", fee: 0 }],
+      ["POST", `${staffPath}/${request.id}/provider-execute`, { confirm: true }],
+      ["POST", `${staffPath}/${request.id}/provider-check`, { confirm: true }],
+      ["POST", `${staffPath}/${request.id}/fail`, { confirm: true, reason: "Test accès" }],
+    ];
+    const deniedActors = [
+      ["USER", alice],
+      ["MODERATOR", moderatorStaff],
+      ["ADMIN", adminStaff],
+    ];
+    const eventsBeforeDeniedCalls = (await db.query(
+      "select count(*)::int as n from ika_payout_events where request_id = $1", [request.id],
+    ))[0].n;
+    const journalBeforeDeniedCalls = (await db.query(
+      "select count(*)::int as n from ika_financial_entries where payout_request_id = $1", [request.id],
+    ))[0].n;
+    for (const [role, actor] of deniedActors) {
+      for (const [method, path, body] of deniedRoutes) {
+        const response = await call(actor.cookie, path, method, body);
+        assert.equal(response.status, 403, `${role} doit être refusé sur ${method} ${path}: ${JSON.stringify(response.body)}`);
+      }
+    }
+    const [unchangedRequest] = await db.query("select status from ika_payout_requests where id = $1", [request.id]);
+    assert.equal(unchangedRequest.status, "REQUESTED", "aucune décision ne doit être appliquée par un rôle non autorisé");
+    assert.equal((await db.query(
+      "select count(*)::int as n from ika_payout_events where request_id = $1", [request.id],
+    ))[0].n, eventsBeforeDeniedCalls, "aucun événement de retrait ne doit être ajouté");
+    assert.equal((await db.query(
+      "select count(*)::int as n from ika_financial_entries where payout_request_id = $1", [request.id],
+    ))[0].n, journalBeforeDeniedCalls, "aucune écriture financière ne doit être ajoutée");
+
     await is(call(adminStaff.cookie, `${staffPath}/${request.id}/approve`, "POST", { confirm: true }), 403);
 
     const approved = await ok(call(boss.cookie, `${staffPath}/${request.id}/approve`, "POST", {
