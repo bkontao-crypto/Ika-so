@@ -230,3 +230,13 @@ Aucun test local n'a été exécuté pendant ce recalage documentaire. La CI pos
 - Test exécuté dans la CI avec PostgreSQL jetable `DATABASE_URL_TEST` uniquement ; fournisseur fake, aucun transfert ni paiement réel. Le test local n'est pas revendiqué.
 - Branche dédiée issue du commit de fusion PR #302 `d09539c6bca0ffe4058cb80a6bdb09a46befcfad`. CI à contrôler avant ouverture de PR.
 - Aucun code applicatif, permission, migration, donnée persistante de production, accès Neon/Render ou déploiement modifié. La matrice exhaustive et la preuve de restauration PostgreSQL restent ouvertes.
+
+
+## Addendum — 15/12/2026 — atomicité du programme d'apporteurs
+
+- PR #303 a été fusionnée par le propriétaire dans `Nouvelle/Conception_de_sponsoring` au commit `e9fd24a947d6f1ce7ec25f040bffb153de5c67e9`. CI #49480724413 : tests PostgreSQL, Docker et Service Worker réussis.
+- Revue du code courant : `saveSettings`, `saveRate`, `decidePartner`, `decideCommission` et `decideDispute` écrivaient leur audit hors de la transaction qui portait la mutation métier. Cela permettait une mutation sans audit si le journal échouait.
+- Correction en cours sur `fix/task-025-referral-audit-atomicity-2026-12-15` : l'audit reçoit désormais le client transactionnel ; les cinq opérations regroupent mutation et audit ; les notifications de partenaire/commission restent après la transaction. `superadminSettings.set` accepte un client transactionnel facultatif sans modifier le comportement des appels existants.
+- Nouveau test unitaire `test/referral-audit-atomic.test.js` : cinq scénarios d'échec d'audit vérifient l'utilisation du client transactionnel et la propagation de l'erreur/rollback ; un scénario vérifie que `superadminSettings.set` réutilise le client sans transaction imbriquée. Ces tests utilisent une transaction simulée ; ils ne prouvent pas seuls le rollback PostgreSQL réel.
+- CI à contrôler avant PR/validation. Aucun test local revendiqué ; aucun changement de permission, route, migration, donnée persistante, production, Neon/Render, paiement réel ou déploiement.
+- Note de réconciliation : dans le code actuel, `ECONOMY_PERMISSIONS` est entièrement inclus dans `NON_DELEGABLE`, donc `economie.commissions` n'est plus délégable ; certaines notes historiques du rapport du 02/12 sont dépassées sur ce point.
