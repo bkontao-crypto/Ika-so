@@ -1139,13 +1139,15 @@ export function createStats({ db, accounts, analytics = null, clock = () => new 
     },
     async assignComplaint(userId, reportId, assigneeId) {
       await accounts.requirePermission(userId, "moderation.review");
-      const rows = await db.query(
-        "update ika_reports set assigned_to = $2, status = case when status = 'OPEN' then 'IN_PROGRESS' else status end where id = $1 returning id, assigned_to, status",
-        [reportId, assigneeId || null]
-      );
-      if (!rows.length) throw notFound("Réclamation introuvable.");
-      await accounts.audit(userId, "COMPLAINT_ASSIGN", null, `${reportId} → ${assigneeId}`);
-      return rows[0];
+      return db.transaction(async (tx) => {
+        const rows = await tx.query(
+          "update ika_reports set assigned_to = $2, status = case when status = 'OPEN' then 'IN_PROGRESS' else status end where id = $1 returning id, assigned_to, status",
+          [reportId, assigneeId || null]
+        );
+        if (!rows.length) throw notFound("Réclamation introuvable.");
+        await accounts.audit(userId, "COMPLAINT_ASSIGN", null, `${reportId} → ${assigneeId}`, tx);
+        return rows[0];
+      });
     },
     /** Note interne par défaut. Elle n'est visible du plaignant que si l'équipe le demande explicitement (visibleToComplainant === true). */
     async addComplaintComment(userId, reportId, content, visibleToComplainant = false) {
@@ -1154,34 +1156,40 @@ export function createStats({ db, accounts, analytics = null, clock = () => new 
       const visible = visibleToComplainant === true;
       const text = String(content || "").trim().slice(0, 1000);
       if (!text) throw badRequest("Commentaire vide.");
-      await db.query(
-        "insert into ika_complaint_comments (id, report_id, author_id, content, visible_to_complainant) values ($1, $2, $3, $4, $5)",
-        [id, reportId, userId, text, visible]
-      );
-      await accounts.audit(userId, "COMPLAINT_COMMENT", null, `${reportId} ${visible ? "visible du plaignant" : "note interne"}`);
+      await db.transaction(async (tx) => {
+        await tx.query(
+          "insert into ika_complaint_comments (id, report_id, author_id, content, visible_to_complainant) values ($1, $2, $3, $4, $5)",
+          [id, reportId, userId, text, visible]
+        );
+        await accounts.audit(userId, "COMPLAINT_COMMENT", null, `${reportId} ${visible ? "visible du plaignant" : "note interne"}`, tx);
+      });
       return { id, content: text, visibleToComplainant: visible };
     },
     async closeComplaint(userId, reportId) {
       await accounts.requirePermission(userId, "moderation.review");
-      const rows = await db.query(
-        "update ika_reports set status = 'CLOSED', closed_at = now() where id = $1 and status in ('RESOLVED', 'DISMISSED') returning id, status",
-        [reportId]
-      );
-      if (!rows.length) throw notFound("Réclamation non résolue ou introuvable.");
-      await accounts.audit(userId, "COMPLAINT_CLOSE", null, reportId);
-      return rows[0];
+      return db.transaction(async (tx) => {
+        const rows = await tx.query(
+          "update ika_reports set status = 'CLOSED', closed_at = now() where id = $1 and status in ('RESOLVED', 'DISMISSED') returning id, status",
+          [reportId]
+        );
+        if (!rows.length) throw notFound("Réclamation non résolue ou introuvable.");
+        await accounts.audit(userId, "COMPLAINT_CLOSE", null, reportId, tx);
+        return rows[0];
+      });
     },
     /** Workflow des réclamations. */
     async resolveComplaint(userId, reportId, resolution) {
       await accounts.requirePermission(userId, "moderation.review");
-      const rows = await db.query(
-        `update ika_reports set status = 'RESOLVED', resolution = $2, resolved_at = now(), assigned_to = $3
-         where id = $1 returning id, status`,
-        [reportId, String(resolution || "").slice(0, 500), userId]
-      );
-      if (!rows.length) throw notFound("Réclamation introuvable.");
-      await accounts.audit(userId, "COMPLAINT_RESOLVE", null, reportId);
-      return rows[0];
+      return db.transaction(async (tx) => {
+        const rows = await tx.query(
+          `update ika_reports set status = 'RESOLVED', resolution = $2, resolved_at = now(), assigned_to = $3
+           where id = $1 returning id, status`,
+          [reportId, String(resolution || "").slice(0, 500), userId]
+        );
+        if (!rows.length) throw notFound("Réclamation introuvable.");
+        await accounts.audit(userId, "COMPLAINT_RESOLVE", null, reportId, tx);
+        return rows[0];
+      });
     },
     /** Alertes d'incident. Lecture alignée sur l'écriture (P1) : même permission que createIncident/resolveIncident. */
     async listIncidents(userId) {
