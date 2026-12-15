@@ -21,6 +21,7 @@ function makeHarness(role) {
     calls.db.push({ sql, params });
     if (/select id, file_name from ika_backup_log/.test(sql)) return [{ id: "backup-1", file_name: "backup.dump" }];
     if (/update ika_incidents set resolved = true/.test(sql)) return [{ id: params[0] }];
+    if (/insert into ika_incidents/.test(sql)) return [];
     return [];
   };
   const db = {
@@ -168,4 +169,33 @@ test("SUPERADMIN résout un incident et l'audit utilise la transaction de résol
   assert.equal(calls.audit[0][1], "INCIDENT_RESOLVE");
   assert.equal(calls.audit[0][3], "incident-1");
   assert.ok(calls.transactions.includes(calls.audit[0].at(-1)));
+});
+
+
+test("la création d'incident est refusée à ADMIN avant SQL", async () => {
+  const { router, calls } = makeHarness("ADMIN");
+  const out = await router.call("POST", "/staff/owner/incidents", {
+    user: { id: "staff-1", staff_role: "ADMIN" },
+    body: { kind: "DB", severity: "CRITICAL", message: "test" },
+    query: {},
+  });
+  assert.equal(out.error?.status ?? out.status, 403);
+  assert.equal(calls.db.length, 0, "aucune insertion SQL après refus");
+  assert.equal(calls.audit.length, 0, "aucun audit après refus");
+});
+
+test("SUPERADMIN crée un incident et l'audit utilise la transaction de création", async () => {
+  const { router, calls } = makeHarness("SUPERADMIN");
+  const out = await router.call("POST", "/staff/owner/incidents", {
+    user: { id: "staff-1", staff_role: "SUPERADMIN" },
+    body: { kind: "DB", severity: "CRITICAL", message: "incident de test" },
+    query: {},
+  });
+  assert.equal(out.error ?? undefined, undefined);
+  assert.equal(out.status, 201);
+  assert.equal(calls.db.length, 1, "une insertion d'incident");
+  assert.equal(calls.audit.length, 1);
+  assert.equal(calls.audit[0][1], "INCIDENT_CREATE");
+  assert.equal(calls.audit[0][3], out.body?.id ?? calls.audit[0][3]);
+  assert.ok(calls.transactions.includes(calls.audit[0].at(-1)), "insertion et audit doivent partager la transaction");
 });
