@@ -1,10 +1,10 @@
 # Tâche courante — TASK-025 : matrice de sécurité des routes staff
 
 - Date : 15/12/2026.
-- Branche d'intégration : `Nouvelle/Conception_de_sponsoring`, intégrant désormais les PR #290 et #291 fusionnées par le propriétaire.
-- Branche active : `audit/task-025-complaints-audit-atomicity-2026-12-15` pour la PR #295.
+- Branche d'intégration : `Nouvelle/Conception_de_sponsoring`, intégrant les PR #290 à #295 fusionnées par le propriétaire.
+- Branche active : `audit/task-025-home-form-audit-atomicity-2026-12-15` pour la PR #296.
 - Autorisation : EXEC-001 ACTIVE ; TASK-025 autorisée pour corrections réversibles, tests et documentation. Fusion réservée au propriétaire.
-- Statut : EN COURS. PR #276 à #294 fusionnées dans la branche de test. PR #294 : création d'incident et audit dans une transaction commune, fusionnée par le propriétaire le 15/12/2026 à 04:54:14 UTC. Nouveau lot PR #295 : affectation, commentaire, clôture et résolution des réclamations avec audit dans la même transaction ; tests unitaires de succès et rollback. CI de PR #295 en attente au dernier contrôle. Matrice exhaustive et preuve de restauration PostgreSQL jetable restent ouvertes.
+- Statut : EN COURS. PR #276 à #295 fusionnées dans la branche de test. PR #295 : affectation, commentaire, clôture et résolution des réclamations avec audit dans la même transaction ; CI #49467121970 réussie (tests, Docker, Service Worker), fusionnée par le propriétaire le 15/12/2026 à 05:02:30 UTC. Nouveau lot PR #296 : traitement et suppression des messages de formulaire d'accueil avec audit dans la même transaction ; tests unitaires de succès et rollback. CI en cours. Matrice exhaustive et preuve de restauration PostgreSQL jetable restent ouvertes.
 - Un seul agent écrivain sur cette tâche.
 
 ## État de référence
@@ -21,7 +21,7 @@
 - PR #290 : correction fusionnée de la traçabilité des changements de délégation. `OWNER_DELEGATION_GRANT` et `OWNER_DELEGATION_REVOKE` sont écrits dans `ika_audit` dans la même transaction que la modification ; `RETURNING` évite de tracer les opérations sans changement. Tests HTTP et PostgreSQL présents ; CI réussie.
 
 ## Constat et portée
-PR #290 a corrigé la traçabilité des délégations Owner. PR #291 a ensuite rendu atomiques les journaux de sauvegarde/restauration et leurs audits, sans exécuter de sauvegarde/restauration réelle. Le contrôle manuel des incidents est corrigé par PR #292, la résolution par PR #293 et la création par PR #294. Le nouveau contrôle porte sur les quatre opérations du workflow des réclamations qui écrivaient leur audit hors de la transaction métier.
+PR #290 a corrigé la traçabilité des délégations Owner. PR #291 a ensuite rendu atomiques les journaux de sauvegarde/restauration et leurs audits, sans exécuter de sauvegarde/restauration réelle. Le contrôle manuel des incidents est corrigé par PR #292, la résolution par PR #293 et la création par PR #294. PR #295 a corrigé les quatre opérations du workflow des réclamations. Le nouveau contrôle porte sur `homeForms.handle` et `homeForms.remove`, qui écrivaient leur audit hors de la transaction métier.
 
 ## Limites
 Les tests HTTP à mocks ne prouvent pas seuls les effets PostgreSQL. Le nouveau test PostgreSQL de PR #290 utilise uniquement `DATABASE_URL_TEST` et refuse une base dont le nom ne contient pas « test ». La preuve de restauration PostgreSQL reste à part et conditionnée à une base jetable identifiée et à une autorisation explicite.
@@ -31,10 +31,11 @@ Les tests HTTP à mocks ne prouvent pas seuls les effets PostgreSQL. Le nouveau 
 - PR #292 : `autoCheckIncidentsNow` transmet l'acteur au contrôle ; insertions et audit `INCIDENTS_CHECK_MANUAL` atomiques ; compteur `created` exact ; tests unitaires et HTTP. Fusionnée par le propriétaire, CI réussie.
 - PR #293 : `resolveIncident` utilise une transaction commune pour la modification et `INCIDENT_RESOLVE`, avec audit uniquement sur transition réelle. Tests unitaires et HTTP ; CI réussie et PR fusionnée par le propriétaire.
 - PR #294 : `createIncident` place l'insertion et `INCIDENT_CREATE` dans la même transaction ; fusionnée par le propriétaire.
-- PR #295 : `assignComplaint`, `addComplaintComment`, `closeComplaint` et `resolveComplaint` regroupent modification métier et événement `COMPLAINT_*` dans une transaction ; tests unitaires de succès et rollback ajoutés. CI à vérifier.
+- PR #295 : `assignComplaint`, `addComplaintComment`, `closeComplaint` et `resolveComplaint` regroupent modification métier et événement `COMPLAINT_*` dans une transaction ; CI réussie et PR fusionnée par le propriétaire.
+- PR #296 : `homeForms.handle` et `homeForms.remove` regroupent la modification du message et l'événement `HOME_FORM_HANDLED` / `HOME_FORM_DELETED` dans une transaction ; tests unitaires de succès et rollback ajoutés. CI à vérifier.
 
 ## Prochaine étape
-Contrôler la CI de la PR #295 et corriger tout échec. Après fusion par le propriétaire, reprendre la matrice route→délégation→permission→service→SQL→audit sans dupliquer les scénarios fusionnés.
+Contrôler la CI de la PR #296 et corriger tout échec. Après fusion par le propriétaire, reprendre la matrice route→délégation→permission→service→SQL→audit sans dupliquer les scénarios fusionnés.
 
 ## Exclusions
 Aucune migration, restauration hors base jetable identifiée et explicitement autorisée, accès/changement Render/Neon/production, secret, paiement/SMS réel, déploiement, fusion par l'agent ou modification de `main`.
