@@ -49,7 +49,7 @@ export function createReferrals({ db, accounts, monetization, superadminSettings
       [id, partnerId, prospectUserId, attributionId, kind, str(note, 500), actorId]);
     return id;
   };
-  const audit = (actorId, action, targetId, details) => moderationAudit?.log(actorId, { action, targetType: "referral", targetId, details });
+  const audit = (actorId, action, targetId, details, q = db) => moderationAudit?.log(actorId, { action, targetType: "referral", targetId, details }, q);
   const tell = (userId, title, body) => Promise.resolve(notify?.(userId, { kind: "REFERRAL", title, body, link: "" })).catch(() => undefined);
   const lockProspect = (tx, prospectUserId) => tx.query("select pg_advisory_xact_lock(hashtext($1))", [`referral:${prospectUserId}`]);
   const currentOf = async (tx, prospectUserId) =>
@@ -333,31 +333,35 @@ export function createReferrals({ db, accounts, monetization, superadminSettings
       const text = rulesText === undefined || rulesText === null ? cur.rulesText : str(rulesText, 5000);
       if (text !== cur.rulesText && text.length < 20) throw badRequest("Règlement trop court.");
       const next = { attributionDays: nextDays, rulesText: text, rulesVersion: text !== cur.rulesText ? cur.rulesVersion + 1 : cur.rulesVersion };
-      await superadminSettings.set(actorId, SETTINGS_KEY, next);
-      await audit(actorId, "REFERRAL_SETTINGS", SETTINGS_KEY, { before: cur, after: next });
-      return next;
+      return db.transaction(async (tx) => {
+        await superadminSettings.set(actorId, SETTINGS_KEY, next, { tx });
+        await audit(actorId, "REFERRAL_SETTINGS", SETTINGS_KEY, { before: cur, after: next }, tx);
+        return next;
+      });
     },
 
     /** Barème par activité et par pays ; la devise est celle du pays, jamais saisie. Activation confirmée explicitement. */
     async saveRate(actorId, { activity, country, amount, active, confirm = false } = {}) {
       await accounts.requirePermission(actorId, "economie.tarifs");
       const code = str(activity, 40).toUpperCase(); const cc = str(country, 2).toUpperCase();
-      const [c] = await db.query("select currency, active from ika_countries where code = $1", [cc]);
-      if (!c?.active) throw badRequest("Pays inconnu ou désactivé.");
-      const [before] = await db.query("select * from ika_referral_rates where activity = $1 and country_code = $2", [code, cc]);
-      const value = amount === undefined ? num(before?.amount ?? 0) : amount;
-      const errors = rateErrors({ activity: code, country: cc, currency: c.currency, amount: value });
-      if (errors.length) throw badRequest(errors.join(" "));
-      const on = active === undefined ? before?.active === true : active === true;
-      if (on && before?.active !== true && confirm !== true) throw badRequest("Activation : une confirmation explicite est obligatoire.");
-      if (on && value === 0) throw badRequest("Une rémunération active doit avoir un montant.");
-      await db.query(
-        `insert into ika_referral_rates (activity, country_code, currency, amount, active, updated_by) values ($1,$2,$3,$4,$5,$6)
-         on conflict (activity, country_code) do update set currency = excluded.currency, amount = excluded.amount, active = excluded.active, updated_by = excluded.updated_by, updated_at = now()`,
-        [code, cc, c.currency, value, on, actorId]);
-      const after = { activity: code, country: cc, currency: c.currency, amount: value, active: on };
-      await audit(actorId, "REFERRAL_RATE", `${code}:${cc}`, { before: before ? { amount: num(before.amount), active: before.active } : null, after });
-      return after;
+      return db.transaction(async (tx) => {
+        const [countryRow] = await tx.query("select currency, active from ika_countries where code = $1", [cc]);
+        if (!countryRow?.active) throw badRequest("Pays inconnu ou désactivé.");
+        const [before] = await tx.query("select * from ika_referral_rates where activity = $1 and country_code = $2", [code, cc]);
+        const value = amount === undefined ? num(before?.amount ?? 0) : amount;
+        const errors = rateErrors({ activity: code, country: cc, currency: countryRow.currency, amount: value });
+        if (errors.length) throw badRequest(errors.join(" "));
+        const on = active === undefined ? before?.active === true : active === true;
+        if (on && before?.active !== true && confirm !== true) throw badRequest("Activation : une confirmation explicite est obligatoire.");
+        if (on && value === 0) throw badRequest("Une rémunération active doit avoir un montant.");
+        await tx.query(
+          `insert into ika_referral_rates (activity, country_code, currency, amount, active, updated_by) values ($1,$2,$3,$4,$5,$6)
+           on conflict (activity, country_code) do update set currency = excluded.currency, amount = excluded.amount, active = excluded.active, updated_by = excluded.updated_by, updated_at = now()`,
+          [code, cc, countryRow.currency, value, on, actorId]);
+        const after = { activity: code, country: cc, currency: countryRow.currency, amount: value, active: on };
+        await audit(actorId, "REFERRAL_RATE", `${code}:${cc}`, { before: before ? { amount: num(before.amount), active: before.active } : null, after }, tx);
+        return after;
+      });
     },
 
     async decidePartner(actorId, partnerId, { action, note = "" } = {}) {
@@ -377,9 +381,9 @@ export function createReferrals({ db, accounts, monetization, superadminSettings
         if (p.status !== rule.from) throw conflict("Action impossible dans l'état actuel de l'inscription.");
         const [r] = await tx.query("update ika_referral_partners set status = $2, decided_by = $3, decided_at = now(), decision_note = $4, updated_at = now() where id = $1 returning *", [p.id, rule.to, actorId, why]);
         await event(tx, { partnerId: p.id, kind: `PARTNER_${rule.to}`, actorId, note: why });
+        await audit(actorId, "REFERRAL_PARTNER", r.id, { action, note: why }, tx);
         return r;
       });
-      await audit(actorId, "REFERRAL_PARTNER", row.id, { action, note: why });
       await tell(row.user_id, rule.title, action === "APPROVE" ? `Votre code : ${row.code}.` : why);
       return partnerView(row);
     },
@@ -405,13 +409,13 @@ export function createReferrals({ db, accounts, monetization, superadminSettings
           // Journal financier (TASK-012 étape 2) : validation = versement au solde si l'interrupteur « referral_journal » est ouvert ;
           // blocage après versement = reprise liée. Même transaction : une erreur annule la décision.
           await journal?.sync(tx, r.id, { actorId, note: why });
+          await audit(actorId, "REFERRAL_COMMISSION", r.id, { to, note: why }, tx);
           return r;
         });
       } catch (error) {
         if (error?.code === "23505") throw conflict("Une autre commission existe déjà pour cette activité et ce prospect.");
         throw error;
       }
-      await audit(actorId, "REFERRAL_COMMISSION", row.id, { to, note: why });
       const [p] = await db.query("select user_id from ika_referral_partners where id = $1", [row.partner_id]);
       await tell(p.user_id, { VALIDATED: "Commission validée", BLOCKED: "Commission bloquée", CANCELLED: "Commission annulée", PENDING: "Commission remise à l'étude" }[to], why || "Consultez votre espace apporteur.");
       return commissionView(row);
@@ -458,12 +462,12 @@ export function createReferrals({ db, accounts, monetization, superadminSettings
           }
           await tx.query("update ika_referral_disputes set status = $2, decided_by = $3, decided_at = now(), decision_note = $4 where id = $1", [d.id, status, actorId, why]);
           await event(tx, { partnerId: d.partner_id, kind: `DISPUTE_${status}`, actorId, note: why });
+          await audit(actorId, "REFERRAL_DISPUTE", d.id, { status, note: why }, tx);
         });
       } catch (error) {
         if (error?.code === "23505") throw conflict("Une autre commission existe déjà pour cette activité et ce prospect.");
         throw error;
       }
-      await audit(actorId, "REFERRAL_DISPUTE", str(disputeId, 80), { status, note: why });
       return { id: str(disputeId, 80), status };
     },
   };
