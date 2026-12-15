@@ -1,11 +1,11 @@
 # Relais IKA SÔ — 15/12/2026 — TASK-025, contrôles staff
 
 - Dépôt : bkontao-crypto/Ika-so.
-- Branche d'intégration : `Nouvelle/Conception_de_sponsoring`, dernier HEAD de référence connu `6d3fc994762712ce83cba7e87438c42610b6a2cc`.
-- Branche active : `audit/task-025-delegation-audit-trail-2026-12-15`.
+- Branche d'intégration : `Nouvelle/Conception_de_sponsoring`, HEAD vérifié `da39b89d1f488337e48f737b1a7418061ac601c0`.
+- Branche active : `audit/task-025-backup-audit-atomicity-2026-12-15`.
 - PR #288 : https://github.com/bkontao-crypto/Ika-so/pull/288 — fusionnée par le propriétaire ; CI #49459673464 réussie sur test, docker et service-worker.
 - PR #289 : https://github.com/bkontao-crypto/Ika-so/pull/289 — fusionnée par le propriétaire le 15/12/2026 à 04:11:50 UTC ; commit `6d3fc994762712ce83cba7e87438c42610b6a2cc`. Les deux runs CI #49460521591 et #49460523852 sont réussis sur test, docker et service-worker.
-- PR #290 : https://github.com/bkontao-crypto/Ika-so/pull/290 — ouverte en brouillon ; correction proposée pour journaliser les attributions/retraits de délégation dans `ika_audit`, avec tests HTTP et PostgreSQL. CI à contrôler.
+- PR #290 : https://github.com/bkontao-crypto/Ika-so/pull/290 — fusionnée par le propriétaire le 15/12/2026 à 04:22:50 UTC ; commit `da39b89d1f488337e48f737b1a7418061ac601c0`. CI #49461683206 et #49461686914 réussies (test, docker, service-worker).
 - PR #266 vers `main` reste ouverte et hors périmètre. Ne pas synchroniser ni fusionner vers `main`.
 - Autorisation : EXEC-001 ACTIVE ; tests, corrections réversibles et documentation TASK-025 ; fusion réservée au propriétaire.
 
@@ -14,11 +14,11 @@
 - PR #287 : tests HTTP du journal de restauration ; CI réussie. Aucune restauration exécutée.
 - PR #288 : tests HTTP des sanctions de comptes ; CI réussie.
 - PR #289 : tests HTTP des routes de délégation Owner ; CI réussie. USER/MODERATOR/ADMIN refusés sans requête SQL ; SUPERADMIN autorisé ; module non délégable rejeté.
-- Audit TASK-025 : comparaison du service des délégations avec `permission-grants.js` a révélé l'absence de trace durable des changements Owner. PR #290 propose des événements `OWNER_DELEGATION_GRANT` et `OWNER_DELEGATION_REVOKE` atomiques avec l'écriture.
+- Audit TASK-025 : PR #290 a corrigé la traçabilité des délégations. Le contrôle suivant a identifié une non-atomicité entre journaux de sauvegarde/restauration et `ika_audit`. Correction en préparation sur la branche active : transaction commune pour sauvegarde manuelle, vérification, note de sauvegarde et note de restauration.
 
 ## Suite exacte
-1. Contrôler les jobs CI de la PR #290.
-2. Après CI, faire relire/valider la PR par le propriétaire ; ne pas fusionner soi-même.
+1. Relire le diff de la correction d'atomicité des journaux de sauvegarde/restauration.
+2. Ouvrir une PR vers `Nouvelle/Conception_de_sponsoring`, puis contrôler les jobs CI.
 3. Reprendre la matrice route→délégation→permission→service→SQL→audit sur les routes staff sensibles restantes.
 4. La preuve de restauration PostgreSQL reste conditionnée à l'identification d'une base jetable et à une autorisation explicite.
 
