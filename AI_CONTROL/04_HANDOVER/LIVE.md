@@ -1,26 +1,19 @@
-# Relais IKA SÔ — 15/12/2026 — TASK-025, atomicité des audits apporteurs
+# Relais IKA SÔ — 15/12/2026 — TASK-025
 
-- Dépôt : bkontao-crypto/Ika-so.
-- Branche d'intégration : `Nouvelle/Conception_de_sponsoring`, HEAD `e9fd24a947d6f1ce7ec25f040bffb153de5c67e9` (PR #303 fusionnée par le propriétaire).
-- Branche de travail : `fix/task-025-referral-audit-atomicity-2026-12-15`, issue du HEAD d'intégration ci-dessus.
-- Autorisation : EXEC-001 ACTIVE, TASK-025 ; corrections réversibles, tests et documentation ; fusion réservée au propriétaire.
+- Dépôt : `bkontao-crypto/Ika-so`.
+- Branche d’intégration : `Nouvelle/Conception_de_sponsoring`, HEAD `42a3935c9bca35d6efe788e1f63f6ce67a9ebbc5`.
+- Dernière livraison : PR #304 fusionnée par le propriétaire ; CI #49481408163 verte sur tests PostgreSQL, Docker et Service Worker.
+- Portée livrée : atomicité mutation/audit des cinq opérations du programme d’apporteurs ; notifications après commit.
+- Limite de preuve : les nouveaux tests d’atomicité simulent le rollback ; aucun rollback PostgreSQL spécifique n’est démontré par ces tests.
+- État PR : aucune PR ouverte vers la branche d’intégration au dernier contrôle.
 
-## Constat confirmé
-Dans `server/services/referral.js`, les opérations `saveSettings`, `saveRate`, `decidePartner`, `decideCommission` et `decideDispute` effectuaient leur écriture métier dans une transaction ou via un service transactionnel, puis écrivaient l'audit séparément. Une erreur d'audit pouvait donc laisser une mutation enregistrée sans sa trace correspondante.
+## Reprise
 
-La revue a également confirmé que la permission `economie.commissions` est désormais dans `NON_DELEGABLE` avec les autres permissions économiques ; les anciennes notes d'audit qui la décrivaient comme délégable ne reflètent plus le code actuel.
-
-## Correction proposée sur la branche
-- `referral.js` : passer le client transactionnel au journal d'audit et regrouper mutation, événements, synchronisation du journal financier et audit dans la même transaction pour les cinq méthodes.
-- `superadmin-settings.js` : permettre à `set` de réutiliser un client transactionnel fourni, tout en conservant le comportement transactionnel existant des appels qui n'en fournissent pas.
-- `test/referral-audit-atomic.test.js` : vérifier, pour les cinq opérations, que l'audit reçoit le même client transactionnel et que son échec fait échouer la transaction ; vérifier aussi que les notifications restent après validation.
-- Aucune modification de permission, migration, données ou routes. Les tests PostgreSQL existants des parcours apporteurs restent complémentaires ; aucun test local n'est revendiqué.
-
-## Suite
-1. Contrôler la CI sur le HEAD exact de la PR.
-2. Corriger tout échec sur cette même branche.
-3. Après fusion par le propriétaire, reprendre les autres routes sensibles de la matrice TASK-025.
-4. La preuve de restauration reste conditionnée à une base PostgreSQL jetable identifiée et à une autorisation explicite.
+1. Continuer la matrice TASK-025 route → délégation → permission → service → SQL → audit sur les opérations sensibles non encore couvertes.
+2. Réutiliser les tests HTTP/PostgreSQL déjà fusionnés ; ne pas déclarer de vulnérabilité lorsqu’il s’agit seulement d’un manque de couverture.
+3. Prioriser rôles, sanctions, pièces privées, paiements et exports.
+4. Garder la preuve de restauration PostgreSQL en attente d’une base jetable identifiée et d’une autorisation explicite.
 
 ## Garde-fous
-Aucune modification de `main`, aucun déploiement, aucun accès/changement Neon/Render/production, aucun secret, aucun paiement réel, aucune restauration réelle.
+
+EXEC-001 ACTIVE. Un seul agent écrivain sur la tâche. Aucune modification de `main`, aucune fusion par l’agent, aucun déploiement, aucune opération Neon/Render/production, aucun paiement réel et aucune restauration réelle.
