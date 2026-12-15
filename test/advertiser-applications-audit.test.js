@@ -9,7 +9,7 @@ function harness({ failAudit = false } = {}) {
   const committed = [];
   const db = {
     async query(sql) {
-      if (/select \\* from ika_advertiser_applications/.test(sql)) return [{ ...application }];
+      if (/select \* from ika_advertiser_applications/.test(sql)) return [{ ...application }];
       return [];
     },
     async transaction(callback) {
