@@ -140,3 +140,14 @@ Aucun test local n'a été exécuté pendant ce recalage documentaire. La CI pos
 - Commit de tests : `b1c37fae42bb7bfe92abb3b53cc2de256a0319ba`. CI de ce lot à contrôler après ouverture de la PR.
 - Aucun code de production, migration, règle métier, permission ou donnée modifiés. Les mocks de tests vérifient la matrice HTTP et les gardes de service simulées ; ils ne remplacent pas une validation complète des effets SQL et journaux.
 - Aucun défaut d'accès effectif n'est affirmé : le lot comble des lacunes de couverture HTTP.
+
+
+## Addendum — 15/12/2026 — gestion des offres et tarifs
+
+- PR #281 est fusionnée par le propriétaire ; CI #49445619164 vérifiée verte sur les jobs tests PostgreSQL, Docker et Service Worker.
+- Relecture des routes `/staff/offers`, `/staff/owner/offers` et du service `server/services/payments.js` : la lecture des offres admin vérifie `payments.manage` ; la création, l'activation/désactivation et la fixation du tarif vérifient `offres.tarifs`. Les écritures produisent un événement d'audit dans le service.
+- Lacune de couverture HTTP : aucune matrice dédiée ne couvrait les cinq routes de lecture/écriture des offres.
+- Test ajouté : USER, MODERATOR, ADMIN et ADMIN délégué au module `payments` sont refusés ; SUPERADMIN est autorisé pour les cinq routes.
+- Routes testées : `GET /staff/offers`, `GET /staff/owner/offers`, `POST /staff/offers/:id`, `POST /staff/owner/offers`, `POST /staff/owner/offers/toggle`.
+- Aucun code de production, migration, règle métier, permission ou donnée modifiés. Tests basés sur des mocks de service ; ils valident la matrice HTTP mais pas les effets SQL/audit de bout en bout.
+- Aucun défaut d'accès effectif n'est affirmé : le lot comble une lacune de couverture.
