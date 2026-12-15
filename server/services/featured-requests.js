@@ -79,39 +79,42 @@ export function createFeaturedRequests({ db, accounts, moderation, notify, getPo
       const policy = normalizePolicy((getPolicy && (await getPolicy())) ?? DEFAULT_POLICY);
       const months = Math.floor(Number(monthsInput));
       if (action === "ACCEPT" && (!Number.isFinite(months) || months < 1 || months > policy.manualFeaturedMaxMonths)) throw badRequest(`Durée de mise à la une : 1 à ${policy.manualFeaturedMaxMonths} mois.`);
-      const rows = await db.query("select * from ika_featured_requests where id = $1", [String(id)]);
-      if (!rows[0]) throw notFound("Demande introuvable.");
-      const req = rows[0];
-      if (req.status !== "PENDING") throw conflict("Cette demande est déjà traitée.");
-      const newStatus = action === "ACCEPT" ? "ACCEPTED" : "REJECTED";
-      // Verrou de statut : une seule décision possible, même en cas de double clic.
-      const claimed = await db.query(
-        "update ika_featured_requests set status = $2, handled_by = $3, handled_at = now(), handled_note = $4 where id = $1 and status = 'PENDING' returning id",
-        [req.id, newStatus, staffId, text],
-      );
-      if (!claimed[0]) throw conflict("Cette demande est déjà traitée.");
-      if (action === "ACCEPT") {
-        try {
-          await moderation.setFeatured(staffId, req.listing_id, true, { days: months * 30 });
-        } catch (error) {
-          // Échec de la mise à la une : la demande redevient en attente.
-          await db.query("update ika_featured_requests set status = 'PENDING', handled_by = null, handled_at = null, handled_note = '' where id = $1", [req.id]);
-          throw error;
+      const decision = await db.transaction(async (tx) => {
+        // Le verrou de ligne sérialise les décisions concurrentes avant toute mutation.
+        const rows = await tx.query("select * from ika_featured_requests where id = $1 for update", [String(id)]);
+        if (!rows[0]) throw notFound("Demande introuvable.");
+        const req = rows[0];
+        if (req.status !== "PENDING") throw conflict("Cette demande est déjà traitée.");
+        const newStatus = action === "ACCEPT" ? "ACCEPTED" : "REJECTED";
+        const claimed = await tx.query(
+          "update ika_featured_requests set status = $2, handled_by = $3, handled_at = now(), handled_note = $4 where id = $1 and status = 'PENDING' returning id",
+          [req.id, newStatus, staffId, text],
+        );
+        if (!claimed[0]) throw conflict("Cette demande est déjà traitée.");
+        if (action === "ACCEPT") {
+          await moderation.setFeatured(staffId, req.listing_id, true, { days: months * 30, tx });
         }
-      }
+        await accounts.audit(
+          staffId,
+          action === "ACCEPT" ? "FEATURED_REQUEST_ACCEPT" : "FEATURED_REQUEST_REJECT",
+          req.listing_id,
+          text || "accepté",
+          tx,
+        );
+        return { req, status: newStatus };
+      });
       if (notify) {
         try {
-          const title = await db.query("select title from ika_listings where id = $1", [req.listing_id]);
-          await notify(req.requester_id, {
+          const title = await db.query("select title from ika_listings where id = $1", [decision.req.listing_id]);
+          await notify(decision.req.requester_id, {
             kind: "FEATURED_REQUEST_DECISION",
             title: action === "ACCEPT" ? `Mise à la une acceptée : ${title[0]?.title ?? ""}` : `Demande de mise à la une refusée : ${title[0]?.title ?? ""}`,
             body: text,
             link: "#/mes-annonces",
           });
-        } catch { /* meilleur effort */ }
+        } catch { /* la notification est envoyée après commit et reste non bloquante */ }
       }
-      await accounts.audit(staffId, action === "ACCEPT" ? "FEATURED_REQUEST_ACCEPT" : "FEATURED_REQUEST_REJECT", req.listing_id, text || "accepté");
-      return { ok: true, status: newStatus };
+      return { ok: true, status: decision.status };
     },
   };
 }
