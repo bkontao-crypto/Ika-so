@@ -42,6 +42,8 @@ test("portefeuille notifications : réservations concurrentes, débit et rapproc
     const billing = services.notificationBilling;
     const adminId = await register("Administrateur test");
     await db.query("update ika_profiles set staff_role = 'ADMIN' where user_id = $1", [adminId]);
+    const [adminProfile] = await db.query("select staff_role from ika_profiles where user_id = $1", [adminId]);
+    assert.equal(adminProfile?.staff_role, "ADMIN", "le scénario doit réellement utiliser un compte ADMIN");
 
     // Les opérations financières du portefeuille notifications restent réservées au SUPERADMIN.
     await assert.rejects(billing.adminOverview(adminId), (error) => error.status === 403);
