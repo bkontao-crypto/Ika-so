@@ -40,6 +40,13 @@ test("portefeuille notifications : réservations concurrentes, débit et rapproc
     const rootId = await register("Superadmin test");
     const userId = await register("Utilisateur test");
     const billing = services.notificationBilling;
+    const adminId = await register("Administrateur test");
+    await db.query("update ika_profiles set staff_role = 'ADMIN' where user_id = $1", [adminId]);
+
+    // Les opérations financières du portefeuille notifications restent réservées au SUPERADMIN.
+    await assert.rejects(billing.adminOverview(adminId), (error) => error.status === 403);
+    await assert.rejects(billing.setPrice(adminId, "SMS", { priceXof: 60, enabled: true }), (error) => error.status === 403);
+    await assert.rejects(billing.creditManually(adminId, userId, 10, "Crédit non autorisé"), (error) => error.status === 403);
 
     await billing.setPrice(rootId, "SMS", { priceXof: 60, enabled: true });
     await billing.creditManually(rootId, userId, 100, "Crédit initial test TASK-025");
@@ -49,6 +56,10 @@ test("portefeuille notifications : réservations concurrentes, débit et rapproc
     assert.equal(concurrent.filter((x) => x.reserved).length, 1);
     assert.equal(concurrent.filter((x) => !x.reserved && x.reason === "SOLDE_INSUFFISANT").length, 1);
     const reservation = concurrent.find((x) => x.reserved);
+    await assert.rejects(
+      billing.reconcileReservation(adminId, reservation.id, { sent: true, reason: "Tentative sans droit" }),
+      (error) => error.status === 403,
+    );
     assert.equal(await billing.settle(reservation.id, true), true);
     let wallet = await billing.wallet(userId);
     assert.deepEqual([wallet.balanceXof, wallet.reservedXof, wallet.availableXof], [40, 0, 40]);
