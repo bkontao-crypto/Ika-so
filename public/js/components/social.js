@@ -53,8 +53,13 @@ function shareMenu(type, id, onShared) {
   return box;
 }
 
+/** Identifiant du commentaire visé par l'adresse courante (#/decouvrir?p=…&c=…, #/annonce/…?c=…), sinon null. */
+export function commentFromHash(hash = location.hash) {
+  return new URLSearchParams(hash.split("?")[1] ?? "").get("c") || null;
+}
+
 /** Commentaires d'une annonce ou d'une publication : liste, j'aime sur chaque commentaire, signalement, saisie. */
-export function commentsPanel(type, id, { onCount } = {}) {
+export function commentsPanel(type, id, { onCount, focusId = null } = {}) {
   loadSocialCss();
   const list = h("ul", { class: "sc-comments" });
   const input = h("input", { class: "input", maxlength: "1000", "aria-label": "Votre commentaire", placeholder: "Écrivez un commentaire public…" });
@@ -70,13 +75,24 @@ export function commentsPanel(type, id, { onCount } = {}) {
       } });
       const draw = () => { like.className = `sc-clike${c.liked ? " on" : ""}`; like.setAttribute("aria-pressed", String(c.liked)); like.replaceChildren(icon("heart"), c.likes ? ` ${c.likes}` : " J'aime"); };
       draw();
-      return h("li", { class: "sc-comment" }, h("strong", null, c.authorName), h("p", null, c.body),
+      return h("li", { class: "sc-comment", "data-comment-id": String(c.id) }, h("strong", null, c.authorName), h("p", null, c.body),
         h("div", { class: "sc-crow" }, like, h("small", { class: "muted" }, new Date(c.createdAt).toLocaleDateString("fr-FR")),
           S.user && !c.mine ? h("button", { type: "button", class: "sc-link", onClick: async () => {
             const reason = prompt("Pourquoi signaler ce commentaire ?"); if (!reason?.trim()) return;
             try { await api(`/comments/${encodeURIComponent(c.id)}/report`, { method: "POST", body: { reason: reason.trim() } }); toast("Signalement transmis à la modération."); } catch (error) { fail(error); }
           } }, "Signaler") : null));
     }) : [h("li", { class: "muted small" }, "Pas encore de commentaire. Soyez le premier.")]));
+    focusComment();
+  }
+  // Lien d'alerte « X a commenté » : on fait défiler jusqu'au commentaire et on le met en évidence (une seule fois).
+  function focusComment() {
+    if (!focusId) return;
+    const target = [...list.children].find((li) => li.dataset?.commentId === String(focusId));
+    focusId = null;
+    if (!target) return; // commentaire supprimé : la liste reste simplement affichée
+    target.classList.add("is-target");
+    target.scrollIntoView?.({ block: "center", behavior: "smooth" });
+    setTimeout(() => target.classList.remove("is-target"), 4000);
   }
   const send = h("button", { class: "btn btn-primary btn-small", type: "button", onClick: async () => {
     if (needLogin()) return;
@@ -97,6 +113,7 @@ export function socialBar(type, id, { onComments, inline = true, openComments = 
   const menu = shareMenu(type, id, () => refresh()); menu.hidden = true;
   const holder = h("div", { class: "sc-holder" });
   let st = { likes: 0, liked: false, comments: 0, shares: 0 }, panel = null;
+  let panelFocus = openComments ? commentFromHash() : null; // #/…?c=<id du commentaire> : seulement quand les commentaires s'ouvrent d'eux-mêmes
   const draw = () => {
     counts.replaceChildren(...[st.likes ? h("span", null, `♥ ${st.likes}`) : null, st.comments ? h("button", { type: "button", class: "sc-link", onClick: () => (onComments ? onComments() : togglePanel()) }, plural(st.comments, "commentaire", "commentaires")) : null, st.shares ? h("span", null, plural(st.shares, "partage", "partages")) : null].filter(Boolean));
     likeBtn.className = `sc-btn${st.liked ? " on" : ""}`; likeBtn.setAttribute("aria-pressed", String(st.liked));
@@ -109,7 +126,7 @@ export function socialBar(type, id, { onComments, inline = true, openComments = 
   function togglePanel() {
     if (!inline) return;
     if (panel) { panel.remove(); panel = null; return; }
-    panel = commentsPanel(type, id, { onCount: (n) => { st.comments = n; draw(); } }); holder.append(panel);
+    panel = commentsPanel(type, id, { focusId: panelFocus, onCount: (n) => { st.comments = n; draw(); } }); holder.append(panel); panelFocus = null;
   }
   document.addEventListener("click", (e) => { if (!menu.hidden && !e.target.closest?.(".sc-share")) menu.hidden = true; });
   draw(); refresh(); if (openComments) togglePanel();

@@ -6,6 +6,7 @@ const FORMATS = new Set(["IMAGE", "BANNER", "VIDEO", "CAROUSEL", "SPONSORED_POST
 const PLACEMENTS = new Set(["HOMEPAGE", "CITY", "NEIGHBORHOOD", "CATEGORY", "RECOMMENDATIONS"]);
 const QUEUE_STATUSES = new Set(["SUBMITTED", "IN_REVIEW", "APPEALED", "ESCALATED"]);
 const STAFF_CAMPAIGN_MODERATION_LINK = "/owner.html#/campaigns";
+const advertiserCampaignLink = (caseId) => `#/mes-campagnes-publicitaires?case=${encodeURIComponent(caseId)}`;
 const staffCampaignLink = (caseId) => `${STAFF_CAMPAIGN_MODERATION_LINK}?case=${encodeURIComponent(caseId)}`;
 const IMAGE_REF = /^(\/media\/[\w.-]+\.(jpe?g|png|webp)|\/api\/media\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$/i;
 const LINK_REF = /^(#\/[\w\-./%?=&]{0,200}|https:\/\/[^\s"'<>]{3,280})$/i;
@@ -201,7 +202,7 @@ export function createCampaignModeration({ db, accounts, notify = null }) {
         const moderationCase = await insertCase(tx, campaignId, userId, 1, fields, "SUBMITTED");
         return { campaignId, caseId: moderationCase.id, revision: moderationCase.revision, status: moderationCase.status, campaignStatus: "DRAFT" };
       });
-      await notifyUser(userId, { kind: "CAMPAIGN_SUBMITTED", title: "Campagne reçue", body: "Votre campagne publicitaire a été transmise à la modération.", link: "#/" });
+      await notifyUser(userId, { kind: "CAMPAIGN_SUBMITTED", title: "Campagne reçue", body: "Votre campagne publicitaire a été transmise à la modération.", link: advertiserCampaignLink(result.caseId) });
       await notifyStaff(userId, { kind: "CAMPAIGN_REVIEW", title: "Campagne publicitaire à examiner", body: fields.name, link: staffCampaignLink(result.caseId) });
       return result;
     },
@@ -318,7 +319,7 @@ export function createCampaignModeration({ db, accounts, notify = null }) {
         const next = await insertCase(tx, campaign.id, userId, Number(latest.revision) + 1, fields, "RESUBMITTED");
         return { campaignId: campaign.id, caseId: next.id, revision: next.revision, status: next.status, campaignStatus: "DRAFT" };
       });
-      await notifyUser(userId, { kind: "CAMPAIGN_RESUBMITTED", title: "Campagne resoumise", body: "Votre nouvelle version a été transmise à la modération.", link: "#/" });
+      await notifyUser(userId, { kind: "CAMPAIGN_RESUBMITTED", title: "Campagne resoumise", body: "Votre nouvelle version a été transmise à la modération.", link: advertiserCampaignLink(result.caseId) });
       await notifyStaff(userId, { kind: "CAMPAIGN_REVIEW", title: "Nouvelle version de campagne à examiner", body: str(input?.name, 80), link: staffCampaignLink(result.caseId) });
       return result;
     },
@@ -433,7 +434,7 @@ export function createCampaignModeration({ db, accounts, notify = null }) {
           kind: "CAMPAIGN_DECISION",
           title: decision === "APPROVED" ? "Campagne approuvée" : decision === "REJECTED" ? "Campagne refusée" : "Corrections demandées",
           body: why || "Votre campagne est approuvée. Le tarif sera présenté avant tout paiement.",
-          link: "#/",
+          link: advertiserCampaignLink(result.caseId),
         });
       }
       return { caseId: result.caseId, campaignId: result.campaignId, status: result.status };
@@ -467,7 +468,7 @@ export function createCampaignModeration({ db, accounts, notify = null }) {
           kind: "CAMPAIGN_APPEAL_DECISION",
           title: "Décision sur votre recours",
           body: why,
-          link: "#/",
+          link: advertiserCampaignLink(result.caseId),
         });
       }
       return { caseId: result.caseId, status: result.status };

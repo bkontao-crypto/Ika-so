@@ -186,3 +186,15 @@ test("les décisions de recours utilisent un motif et ne réécrivent pas la dé
   assert.equal(update.params[3], "ACCEPTED");
   assert.equal(notifications.length, 1);
 });
+
+test("l'accusé de réception de l'annonceur pointe vers le suivi de sa campagne avec l'identifiant du dossier", async () => {
+  const db = fakeDb([
+    [/insert into ika_campaign_moderation_cases/, (_sql, params) => [{ id: "case-ack", revision: params[1], status: "SUBMITTED" }]],
+  ]);
+  const notifications = [];
+  const service = createCampaignModeration({ db, accounts: activeAccounts(), notify: async (...args) => notifications.push(args) });
+  await service.submit("user-1", campaignInput());
+  const ack = notifications.find(([userId, note]) => userId === "user-1" && note.kind === "CAMPAIGN_SUBMITTED");
+  assert.ok(ack, "l'annonceur reçoit l'accusé de réception");
+  assert.equal(ack[1].link, "#/mes-campagnes-publicitaires?case=case-ack");
+});
