@@ -68,3 +68,71 @@ test("le scheduler conserve le contrôle automatique sans audit utilisateur", as
   assert.equal(calls.permission.length, 0);
   assert.equal(calls.audits.length, 0);
 });
+
+
+function makeResolutionHarness({ initiallyResolved = false, failAudit = false } = {}) {
+  const calls = { permission: [], audits: [], transactions: [] };
+  let resolved = initiallyResolved;
+  const db = {
+    async transaction(callback) {
+      let stagedResolved = resolved;
+      const tx = {
+        async query(sql, params = []) {
+          assert.match(sql, /update ika_incidents set resolved = true/);
+          assert.deepEqual(params, ["incident-42"]);
+          if (stagedResolved) return [];
+          stagedResolved = true;
+          return [{ id: "incident-42" }];
+        },
+      };
+      calls.transactions.push(tx);
+      const result = await callback(tx);
+      resolved = stagedResolved;
+      return result;
+    },
+  };
+  const accounts = {
+    async requirePermission(userId, permission) {
+      calls.permission.push({ userId, permission });
+      assert.equal(userId, "staff-1");
+      assert.equal(permission, "moderation.review");
+    },
+    async audit(userId, action, target, detail, tx) {
+      calls.audits.push({ userId, action, target, detail, tx });
+      if (failAudit) throw new Error("audit indisponible");
+    },
+  };
+  return {
+    stats: createStats({ db, accounts }),
+    calls,
+    isResolved: () => resolved,
+  };
+}
+
+test("la résolution d'un incident et son audit partagent une transaction", async () => {
+  const h = makeResolutionHarness();
+  assert.deepEqual(await h.stats.resolveIncident("staff-1", "incident-42"), {
+    id: "incident-42", resolved: true,
+  });
+  assert.equal(h.isResolved(), true);
+  assert.equal(h.calls.audits.length, 1);
+  assert.equal(h.calls.audits[0].action, "INCIDENT_RESOLVE");
+  assert.equal(h.calls.audits[0].detail, "incident-42");
+  assert.ok(h.calls.transactions.includes(h.calls.audits[0].tx));
+});
+
+test("un échec d'audit annule aussi la résolution de l'incident", async () => {
+  const h = makeResolutionHarness({ failAudit: true });
+  await assert.rejects(h.stats.resolveIncident("staff-1", "incident-42"), /audit indisponible/);
+  assert.equal(h.isResolved(), false);
+  assert.equal(h.calls.audits.length, 1);
+  assert.ok(h.calls.transactions.includes(h.calls.audits[0].tx));
+});
+
+test("une résolution déjà effectuée ne crée pas un second événement d'audit", async () => {
+  const h = makeResolutionHarness({ initiallyResolved: true });
+  assert.deepEqual(await h.stats.resolveIncident("staff-1", "incident-42"), {
+    id: "incident-42", resolved: true,
+  });
+  assert.equal(h.calls.audits.length, 0);
+});
