@@ -8,7 +8,7 @@ const { createStats } = await import("../server/services/stats.js");
 const { can, NON_DELEGABLE } = await import("../server/lib/permissions.js");
 
 function makeHarness(role) {
-  const calls = { db: [], backup: 0, verify: 0, audit: [] };
+  const calls = { db: [], backup: 0, verify: 0, audit: [], transactions: [] };
   const accounts = {
     async requirePermission(userId, permission) {
       assert.equal(userId, "staff-1");
@@ -17,11 +17,17 @@ function makeHarness(role) {
     },
     async audit(...args) { calls.audit.push(args); },
   };
+  const query = async (sql, params = []) => {
+    calls.db.push({ sql, params });
+    if (/select id, file_name from ika_backup_log/.test(sql)) return [{ id: "backup-1", file_name: "backup.dump" }];
+    return [];
+  };
   const db = {
-    async query(sql, params = []) {
-      calls.db.push({ sql, params });
-      if (/select id, file_name from ika_backup_log/.test(sql)) return [{ id: "backup-1", file_name: "backup.dump" }];
-      return [];
+    query,
+    async transaction(callback) {
+      const tx = { query };
+      calls.transactions.push(tx);
+      return callback(tx);
     },
   };
   const backup = {
@@ -84,7 +90,9 @@ test("SUPERADMIN peut consulter, journaliser, vérifier et déclencher une sauve
   assert.equal(calls.backup, 1, "la sauvegarde réelle simulée doit être appelée une fois");
   assert.equal(calls.verify, 1, "la vérification simulée doit être appelée une fois");
   assert.equal(calls.audit.length, 3, "les actions manuelles doivent être journalisées");
+  assert.ok(calls.audit.every((args) => calls.transactions.includes(args.at(-1))), "chaque audit manuel doit utiliser la transaction de l'action");
   assert.equal(calls.db.length, 5, "les quatre parcours atteignent le stockage ; la liste exécute deux requêtes SQL");
+  assert.equal(calls.transactions.length, 3, "sauvegarde manuelle, vérification et note utilisent chacune une transaction");
 });
 
 test("owner.stats reste non délégable : ADMIN ne peut ni consulter ni journaliser une restauration", async () => {
@@ -122,5 +130,7 @@ test("SUPERADMIN peut consulter le journal de restauration et enregistrer une op
   assert.equal(logged.status, 201);
   assert.equal(calls.db.length, 2, "lecture et insertion du journal uniquement");
   assert.equal(calls.audit.length, 1, "l'enregistrement doit être audité");
+  assert.ok(calls.transactions.includes(calls.audit[0].at(-1)), "le journal de restauration et son audit doivent partager la transaction");
+  assert.equal(calls.transactions.length, 1, "l'enregistrement de restauration utilise une transaction");
   assert.equal(calls.backup, 0, "aucune restauration ni opération de sauvegarde ne doit être déclenchée");
 });
