@@ -4,7 +4,7 @@
 - Branche d'intégration : `Nouvelle/Conception_de_sponsoring`, HEAD vérifié `da39b89d1f488337e48f737b1a7418061ac601c0` après fusion propriétaire de la PR #290.
 - Branche active : `audit/task-025-backup-audit-atomicity-2026-12-15`.
 - Autorisation : EXEC-001 ACTIVE ; TASK-025 autorisée pour corrections réversibles, tests et documentation. Fusion réservée au propriétaire.
-- Statut : EN COURS. PR #276 à #290 fusionnées dans la branche de test ; CI de PR #290 réussie (runs #49461683206 et #49461686914, jobs test/docker/service-worker). Correction de l'atomicité des journaux de sauvegarde/restauration en préparation sur la branche active. Matrice exhaustive et preuve de restauration PostgreSQL jetable restent ouvertes.
+- Statut : EN COURS. PR #276 à #290 fusionnées dans la branche de test ; CI de PR #290 réussie (runs #49461683206 et #49461686914, jobs test/docker/service-worker). PR #291 ouverte en brouillon pour rendre atomiques les écritures des journaux de sauvegarde/restauration et leurs traces d'audit ; CI à contrôler. Matrice exhaustive et preuve de restauration PostgreSQL jetable restent ouvertes.
 - Un seul agent écrivain sur cette tâche.
 
 ## État de référence
