@@ -20,7 +20,7 @@ Ajouter des tests HTTP positifs/négatifs pour les routes staff sensibles non en
 ## Étapes
 - [x] Vérifier LIVE, CURRENT_TASK, règles de travail, ordre permanent, autorisations et PR ouvertes.
 - [x] Créer une branche dédiée depuis le commit fusionné de la PR #277.
-- [ ] Ajouter les tests HTTP rôle/module/permission pour les routes identifiées.
+- [x] Ajouter deux tests HTTP rôle/module/permission couvrant six opérations de modération des avis et campagnes sponsorisées.
 - [ ] Exécuter les tests ciblés et CI.
 - [ ] Actualiser la fiche TASK-025 et le relais.
 
