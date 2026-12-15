@@ -1,28 +1,21 @@
-# Tâche courante — TASK-025 : couverture HTTP des opérations staff sensibles
+# Tâche courante — TASK-025 : matrice de sécurité des routes staff
 
 - Date : 15/12/2026.
-- Branche d'intégration : `Nouvelle/Conception_de_sponsoring`, commit de départ vérifié `41545d8386816bf9bc3cfc43c0d0d854423207b4` (PR #277 fusionnée).
-- Branche de travail dédiée : `audit/task-025-sensitive-routes-followup-2026-12-15`.
-- Autorisation : EXEC-001 ACTIVE ; TASK-025 déjà autorisée pour corrections réversibles, tests et documentation. Fusion réservée au propriétaire.
-- Statut : EN COURS — couverture HTTP supplémentaire des routes de modération des avis et campagnes sponsorisées ; matrice complète et restauration PostgreSQL jetable restent à traiter.
+- Branche d'intégration : `Nouvelle/Conception_de_sponsoring`, HEAD fusionné `588c05e042e11c11d0252de652c8430770807419`.
+- Branche documentaire : `docs/task-025-post-merge-reconciliation-2026-12-15`.
+- Autorisation : EXEC-001 ACTIVE ; TASK-025 autorisée pour corrections réversibles, tests et documentation. Fusion réservée au propriétaire.
+- Statut : EN COURS — PR #278 fusionnée ; couverture HTTP étendue. Matrice route→délégation→permission→service→SQL/audit et preuve de restauration PostgreSQL jetable restent à terminer.
 - Un seul agent écrivain sur cette tâche.
 
-## Périmètre de cette étape
-Ajouter des tests HTTP positifs/négatifs pour les routes staff sensibles non encore représentées dans `test/p0-security-http.test.js`, sans changer les règles métier ni les migrations. Priorité au parcours de modération des campagnes sponsorisées et des avis.
+## État vérifié
+- PR #276 : fusionnée ; CI #49439615804 réussie sur les trois jobs.
+- PR #277 : fusionnée ; CI #49440986041 réussie sur les trois jobs.
+- PR #278 : fusionnée par le propriétaire ; CI PR #49443172901 et #49443237875 réussies sur test, Docker et Service Worker.
+- CI déclenchées sur le commit de fusion #588c05e : runs push #49444100119 et #49443959772 encore en cours au dernier contrôle.
+- PR #266 vers `main` reste ouverte et hors périmètre.
 
-## Constats initiaux
-- PR #276 (visites et portefeuille de notifications) fusionnée ; CI #49439615804 réussie sur test, Docker et Service Worker.
-- PR #277 (réconciliation TASK-050) fusionnée par le propriétaire ; CI #49440986041 réussie sur les trois jobs.
-- PR #266 vers `main` reste ouverte et intacte ; aucun autre PR ouvert vers la branche de test au démarrage.
-- Les routes de modération des campagnes sponsorisées et les actions HTTP de modération des avis ne disposaient pas encore de scénarios P0 HTTP dédiés, alors que des tests service existaient pour les avis.
-- Aucune vulnérabilité n'est présumée : il s'agit d'un manque de couverture à vérifier par tests.
-
-## Étapes
-- [x] Vérifier LIVE, CURRENT_TASK, règles de travail, ordre permanent, autorisations et PR ouvertes.
-- [x] Créer une branche dédiée depuis le commit fusionné de la PR #277.
-- [x] Ajouter deux tests HTTP rôle/module/permission couvrant six opérations de modération des avis et campagnes sponsorisées.
-- [ ] Exécuter les tests ciblés et CI.
-- [ ] Actualiser la fiche TASK-025 et le relais.
+## Prochaine action
+Reprendre l'inventaire route par route, prioriser les écritures sensibles (pièces privées, rôles/sanctions, paiements, exports), compléter les tests HTTP positifs/négatifs et ne préparer la restauration que sur une base PostgreSQL jetable identifiée. Aucun accès Neon/Render/production.
 
 ## Exclusions
-Aucune migration, opération réelle de sauvegarde/restauration, accès ou changement Render/Neon/production, secret, paiement/SMS réel, déploiement, fusion par l'agent ou modification de `main`.
+Aucune migration, restauration réelle hors base jetable explicitement autorisée, accès/changement Render/Neon/production, secret, paiement/SMS réel, déploiement, fusion par l'agent ou modification de `main`.

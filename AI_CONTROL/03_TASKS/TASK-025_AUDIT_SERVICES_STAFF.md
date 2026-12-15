@@ -1,8 +1,8 @@
 # TASK-025 — Audit des contrôles de services et délégations staff
 
 Date de création : 3 décembre 2026 — reprise : 15 décembre 2026  
-Branche active : `audit/task-025-visits-http-coverage-2026-12-15`  
-Base : `Nouvelle/Conception_de_sponsoring` au commit `5d8d9b24455c00476ba76bff1d7eb270eab8d81e`  
+Branche de suivi actuelle : `docs/task-025-post-merge-reconciliation-2026-12-15`  
+HEAD de test vérifié : `588c05e042e11c11d0252de652c8430770807419`  
 Autorisation : EXEC-001 ACTIVE — corrections réversibles, tests et documentation sur branche dédiée ; fusion réservée au propriétaire.
 
 ## Objectif
@@ -103,3 +103,14 @@ Aucun test local n'a été exécuté pendant ce recalage documentaire. La CI pos
 - Les mocks HTTP vérifient que le service n'est atteint qu'après les gardes attendues. Aucun code de production ni règle métier modifiés ; aucun défaut d'accès effectif n'est affirmé.
 - HEAD code avec tests ajoutés : efff77eebb659279fa9d482935b72733bb7c7609. CI #49443172901 déclenchée ; résultats encore en cours au moment de cet addendum.
 - Limite : cette couverture cible les chemins HTTP de ces actions ; elle ne remplace pas la matrice route→permission→SQL/audit exhaustive ni les tests PostgreSQL de bout en bout.
+
+
+## Addendum — 15/12/2026 — réconciliation après fusion PR #278
+
+- PR #278 a été fusionnée par le propriétaire dans `Nouvelle/Conception_de_sponsoring` au commit `588c05e042e11c11d0252de652c8430770807419`.
+- Les runs CI de la PR #278 sont tous réussis : #49443172901 et #49443237875 ; pour chacun, les jobs test (avec PostgreSQL), Docker et Service Worker ont conclu `success`.
+- Les runs déclenchés sur le commit de fusion, #49444100119 et #49443959772, étaient encore `in_progress` au dernier contrôle ; leur statut post-fusion reste donc à confirmer.
+- Le lot #278 ajoute deux tests HTTP P0 couvrant six opérations : masquer/écarter les signalements d'avis ; prise en charge, décision et recours de campagnes sponsorisées ; décision de demandes de mise à la une. La matrice couvre USER, MODERATOR, ADMIN sans délégation, ADMIN délégué au mauvais module, ADMIN délégué à `moderation` et SUPERADMIN selon les routes.
+- Aucun code de production, migration ou règle métier n'a été modifié par le lot #278. Aucun défaut d'accès effectif n'est affirmé ; le constat est un manque de couverture HTTP.
+- Correction de suivi : CURRENT_TASK et LIVE ont été actualisés sur une branche documentaire dédiée depuis le HEAD de test fusionné. La branche de travail de la PR #278 n'est plus la branche active.
+- Prochaine priorité : compléter la matrice route→délégation→permission métier→service→effet SQL→audit, en priorisant les pièces privées, rôles/sanctions, paiements et exports. La preuve de restauration reste limitée à une base PostgreSQL jetable identifiée et autorisée ; aucune opération Neon/Render/production.
