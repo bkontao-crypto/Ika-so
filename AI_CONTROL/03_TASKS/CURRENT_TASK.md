@@ -20,7 +20,7 @@ Réconcilier la fiche TASK-050, le backlog, CURRENT_TASK et LIVE avec les PR ré
 ## Étapes
 - [x] Relire les règles de démarrage, le verrou courant, l'autorisation et l'état des PR.
 - [x] Vérifier les résultats CI des PR #268, #269 et #270.
-- [ ] Mettre à jour la fiche TASK-050 et le backlog.
+- [x] Mettre à jour la fiche TASK-050 et le backlog.
 - [ ] Vérifier le diff et la CI de la PR documentaire.
 
 ## Exclusions
