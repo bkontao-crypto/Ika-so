@@ -20,6 +20,15 @@ function harness({ roles, delegations = {}, permissions = {} }) {
       }
       return { user_id: userId, staff_role: role, account_status: "ACTIVE" };
     },
+    async staffResetLink(staffId, targetUserId) {
+      const actor = await accounts.requireStaff(staffId, "ADMIN");
+      const targetRole = roles[targetUserId] ?? "USER";
+      if ((RANK[targetRole] ?? -1) >= (RANK[actor.staff_role] ?? 99)) {
+        throw Object.assign(new Error("Rang égal ou supérieur."), { status: 403 });
+      }
+      reached.push("staff-reset-link:" + staffId + ":" + targetUserId);
+      return { link: "https://example.test/#/mot-de-passe-oublie?token=fake", validMinutes: 30 };
+    },
     async requirePermission(userId, permission) {
       const role = roles[userId] ?? "USER";
       if (["moderation.review", "moderation.restrict", "trust.proof_review"].includes(permission) && ["MODERATOR", "ADMIN", "SUPERADMIN"].includes(role)) {
@@ -795,7 +804,44 @@ test("HTTP P0 : notifications, messagerie, visites et préférences personnelles
   }
 });
 
-test("HTTP P0 : le changement de rôle staff est réservé au SUPERADMIN", async () => {
+test("HTTP P0 : le lien de réinitialisation staff exige users et ne cible qu'un rang inférieur", async () => {
+  const h = harness({
+    roles: {
+      ordinary: "USER", moderator: "MODERATOR", admin: "ADMIN",
+      usersAdmin: "ADMIN", super: "SUPERADMIN",
+      targetUser: "USER", targetModerator: "MODERATOR",
+      targetAdmin: "ADMIN", targetSuper: "SUPERADMIN",
+    },
+    delegations: { usersAdmin: ["users"] },
+  });
+
+  for (const userId of ["ordinary", "moderator", "admin"]) {
+    const denied = await call(h.router, "POST", "/staff/accounts/targetUser/reset-link", userId);
+    assert.equal(denied.error?.status ?? denied.status, 403, userId + " doit être refusé sans le module users");
+  }
+  assert.equal(h.reached.some((entry) => entry.startsWith("staff-reset-link:")), false,
+    "aucun lien ne doit être généré avant validation du module users");
+
+  const delegated = await call(h.router, "POST", "/staff/accounts/targetUser/reset-link", "usersAdmin");
+  assert.equal(delegated.status, 200);
+  assert.equal(delegated.headers["cache-control"], "no-store");
+  assert.ok(h.reached.includes("staff-reset-link:usersAdmin:targetUser"));
+
+  for (const targetId of ["targetAdmin", "targetSuper", "super"]) {
+    const denied = await call(h.router, "POST", `/staff/accounts/${targetId}/reset-link`, "usersAdmin");
+    assert.equal(denied.error?.status ?? denied.status, 403,
+      "ADMIN ne doit pas générer de lien pour un compte de rang égal ou supérieur");
+  }
+
+  const superForAdmin = await call(h.router, "POST", "/staff/accounts/targetAdmin/reset-link", "super");
+  assert.equal(superForAdmin.status, 200, "SUPERADMIN peut générer un lien pour un ADMIN");
+  assert.ok(h.reached.includes("staff-reset-link:super:targetAdmin"));
+  const superForSuper = await call(h.router, "POST", "/staff/accounts/targetSuper/reset-link", "super");
+  assert.equal(superForSuper.error?.status ?? superForSuper.status, 403,
+    "même SUPERADMIN ne peut pas générer un lien pour un rang égal");
+});
+
+testAnchor
   const h = harness({
     roles: { user: "USER", moderator: "MODERATOR", admin: "ADMIN", super: "SUPERADMIN" },
   });
