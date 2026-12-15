@@ -841,7 +841,7 @@ test("HTTP P0 : le lien de réinitialisation staff exige users et ne cible qu'un
     "même SUPERADMIN ne peut pas générer un lien pour un rang égal");
 });
 
-testAnchor
+test("HTTP P0 : le changement de rôle staff est réservé au SUPERADMIN", async () => {
   const h = harness({
     roles: { user: "USER", moderator: "MODERATOR", admin: "ADMIN", super: "SUPERADMIN" },
   });
