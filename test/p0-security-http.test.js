@@ -68,7 +68,12 @@ function harness({ roles, delegations = {}, permissions = {} }) {
     notifier: { async getPrefs() { return {}; } },
     notificationBilling: { async wallet() { return {}; } },
     premiumRequests: {
-      async listForStaff(userId) { reached.push("premium:" + userId); return { requests: [] }; },
+      async listForStaff(userId) { await accounts.requireStaff(userId, "ADMIN"); reached.push("premium:" + userId); return { requests: [] }; },
+      async completeStep(userId, requestId, step) { await accounts.requireStaff(userId, "ADMIN"); reached.push("premium-step:" + userId + ":" + requestId + ":" + step); return { ok: true }; },
+      async undoStep(userId, requestId, step) { await accounts.requireStaff(userId, "ADMIN"); reached.push("premium-step-undo:" + userId + ":" + requestId + ":" + step); return { ok: true }; },
+      async completeRefundStep(userId, refundId, step) { await accounts.requireStaff(userId, "SUPERADMIN"); reached.push("premium-refund-step:" + userId + ":" + refundId + ":" + step); return { ok: true }; },
+      async undoRefundStep(userId, refundId, step) { await accounts.requireStaff(userId, "SUPERADMIN"); reached.push("premium-refund-step-undo:" + userId + ":" + refundId + ":" + step); return { ok: true }; },
+      async decide(userId, requestId, input) { await accounts.requireStaff(userId, "SUPERADMIN"); reached.push("premium-decision:" + userId + ":" + requestId + ":" + input.action); return { ok: true }; },
     },
     starBadge: {
       async listForStaff(userId) { reached.push("badge:" + userId); return { requests: [] }; },
@@ -227,9 +232,12 @@ function harness({ roles, delegations = {}, permissions = {} }) {
       async summary(userId) { await accounts.requirePermission(userId, "audit.read"); return {}; },
       async connections(userId) { await accounts.requirePermission(userId, "audit.read"); return {}; },
       async trace(userId) { await accounts.requirePermission(userId, "audit.read"); return {}; },
-      async exportCsv(userId) { await accounts.requirePermission(userId, "audit.read"); return { body: "csv" }; },
-      async exportPdf(userId) { await accounts.requirePermission(userId, "audit.read"); return { body: Buffer.from("pdf") }; },
+      async exportCsv(userId) { await accounts.requirePermission(userId, "audit.read"); reached.push("activity-export-csv:" + userId); return "csv"; },
+      async exportPdf(userId) { await accounts.requirePermission(userId, "audit.read"); reached.push("activity-export-pdf:" + userId); return Buffer.from("pdf"); },
       async exportConnections(userId) { await accounts.requirePermission(userId, "audit.read"); return { body: Buffer.from("csv") }; },
+    },
+    userCenter: {
+      async exportCsv(userId) { await accounts.requireStaff(userId, "ADMIN"); reached.push("users-export:" + userId); return "csv"; },
     },
     stats: {
       async setWeights(userId) { await accounts.requirePermission(userId, "owner.stats"); reached.push("stats-weights:" + userId); return {}; },
@@ -903,5 +911,87 @@ test("HTTP P0 : les pièces et étapes Badge Étoile sont réservées aux ADMIN 
     const allowed = await call(h.router, method, path, "super", body);
     assert.equal(allowed.status, 200, "SUPERADMIN doit accéder à " + path);
     assert.ok(h.reached.some((entry) => entry.startsWith(marker + "super")));
+  }
+});
+
+
+test("HTTP P0 : les demandes Premium exigent le module payments ; les décisions et étapes de remboursement sont SUPERADMIN-only", async () => {
+  const h = harness({
+    roles: {
+      user: "USER", moderator: "MODERATOR", adminNoModule: "ADMIN",
+      adminPayments: "ADMIN", super: "SUPERADMIN",
+    },
+    delegations: { adminPayments: ["payments"] },
+  });
+  const reviewRoutes = [
+    ["GET", "/staff/premium-requests", undefined, "premium:adminPayments"],
+    ["POST", "/staff/premium-requests/premium-1/steps/1", { note: "Dossier étudié." }, "premium-step:adminPayments:premium-1:1"],
+    ["POST", "/staff/premium-requests/premium-1/steps/1/undo", { note: "Correction de revue." }, "premium-step-undo:adminPayments:premium-1:1"],
+  ];
+  for (const [method, path, body] of reviewRoutes) {
+    for (const userId of ["user", "moderator", "adminNoModule"]) {
+      const denied = await call(h.router, method, path, userId, body);
+      assert.equal(denied.error?.status ?? denied.status, 403, userId + " doit être refusé sur " + path);
+    }
+    for (const userId of ["adminPayments", "super"]) {
+      const allowed = await call(h.router, method, path, userId, body);
+      assert.equal(allowed.error?.status ?? allowed.status, 200, userId + " doit accéder à " + path);
+    }
+  }
+  for (const [method, path, body, marker] of [
+    ["POST", "/staff/premium-refunds/refund-1/steps/1", { note: "Remboursement contrôlé." }, "premium-refund-step:super:refund-1:1"],
+    ["POST", "/staff/premium-refunds/refund-1/steps/1/undo", { note: "Correction de contrôle." }, "premium-refund-step-undo:super:refund-1:1"],
+    ["POST", "/staff/premium-requests/premium-1/decision", { action: "REJECT", note: "Motif de refus détaillé." }, "premium-decision:super:premium-1:REJECT"],
+  ]) {
+    for (const userId of ["user", "moderator", "adminNoModule", "adminPayments"]) {
+      const denied = await call(h.router, method, path, userId, body);
+      assert.equal(denied.error?.status ?? denied.status, 403, userId + " ne doit pas accéder à " + path);
+    }
+    const allowed = await call(h.router, method, path, "super", body);
+    assert.equal(allowed.error?.status ?? allowed.status, 200, "SUPERADMIN doit accéder à " + path);
+    assert.ok(h.reached.includes(marker));
+  }
+});
+
+test("HTTP P0 : les exports du répertoire utilisateurs et du journal d'activité sont délégués, protégés et no-store", async () => {
+  const h = harness({
+    roles: {
+      user: "USER", moderator: "MODERATOR", adminNoModule: "ADMIN",
+      adminUsers: "ADMIN", adminActivityNoAudit: "ADMIN",
+      adminActivityAudit: "ADMIN", super: "SUPERADMIN",
+    },
+    delegations: {
+      adminUsers: ["users"],
+      adminActivityNoAudit: ["activity"],
+      adminActivityAudit: ["activity"],
+    },
+    permissions: { adminActivityAudit: ["audit.read"] },
+  });
+  const userExport = "/staff/owner/users/export.csv";
+  for (const userId of ["user", "moderator", "adminNoModule"]) {
+    const denied = await call(h.router, "GET", userExport, userId);
+    assert.equal(denied.error?.status ?? denied.status, 403, userId + " ne doit pas exporter le répertoire utilisateurs");
+  }
+  for (const userId of ["adminUsers", "super"]) {
+    const out = await call(h.router, "GET", userExport, userId);
+    assert.equal(out.status, 200);
+    assert.equal(out.headers["cache-control"], "no-store");
+    assert.ok(h.reached.includes("users-export:" + userId));
+  }
+
+  for (const [path, marker] of [
+    ["/staff/owner/activity/export.csv", "activity-export-csv:"],
+    ["/staff/owner/activity/export.pdf", "activity-export-pdf:"],
+  ]) {
+    for (const userId of ["user", "moderator", "adminNoModule", "adminActivityNoAudit"]) {
+      const denied = await call(h.router, "GET", path, userId);
+      assert.equal(denied.error?.status ?? denied.status, 403, userId + " doit être refusé sur " + path);
+    }
+    for (const userId of ["adminActivityAudit", "super"]) {
+      const out = await call(h.router, "GET", path, userId);
+      assert.equal(out.status, 200);
+      assert.equal(out.headers["cache-control"], "no-store");
+      assert.ok(h.reached.includes(marker + userId));
+    }
   }
 });
