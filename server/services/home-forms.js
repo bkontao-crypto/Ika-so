@@ -31,17 +31,21 @@ export function createHomeForms({ db, accounts, siteHeader }) {
     },
     async handle(userId, id) {
       await accounts.requirePermission(userId, "contenu.gerer");
-      const rows = await db.query("update ika_home_form_messages set status = 'HANDLED', handled_by = $2, handled_at = now() where id = $1 and status = 'NEW' returning id", [String(id), userId]);
-      if (!rows.length) throw notFound("Message introuvable ou déjà traité.");
-      await accounts.audit(userId, "HOME_FORM_HANDLED", null, `message ${String(id)} marqué traité`);
-      return { ok: true };
+      return db.transaction(async (tx) => {
+        const rows = await tx.query("update ika_home_form_messages set status = 'HANDLED', handled_by = $2, handled_at = now() where id = $1 and status = 'NEW' returning id", [String(id), userId]);
+        if (!rows.length) throw notFound("Message introuvable ou déjà traité.");
+        await accounts.audit(userId, "HOME_FORM_HANDLED", null, `message ${String(id)} marqué traité`, tx);
+        return { ok: true };
+      });
     },
     async remove(userId, id) {
       await accounts.requirePermission(userId, "contenu.gerer");
-      const rows = await db.query("delete from ika_home_form_messages where id = $1 returning id", [String(id)]);
-      if (!rows.length) throw notFound("Message introuvable.");
-      await accounts.audit(userId, "HOME_FORM_DELETED", null, `message ${String(id)} supprimé`);
-      return { ok: true };
+      return db.transaction(async (tx) => {
+        const rows = await tx.query("delete from ika_home_form_messages where id = $1 returning id", [String(id)]);
+        if (!rows.length) throw notFound("Message introuvable.");
+        await accounts.audit(userId, "HOME_FORM_DELETED", null, `message ${String(id)} supprimé`, tx);
+        return { ok: true };
+      });
     },
   };
 }
