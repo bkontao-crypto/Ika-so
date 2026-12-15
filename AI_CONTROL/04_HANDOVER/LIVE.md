@@ -1,12 +1,13 @@
 # Relais IKA SÔ — 15/12/2026 — TASK-025
 
 - Dépôt : `bkontao-crypto/Ika-so`.
-- Branche d’intégration : `Nouvelle/Conception_de_sponsoring`, HEAD `9207d543b65cdb74a1f5bcde9c8c3e22fae919fe`.
-- Dernière livraison : PR #306 fusionnée par le propriétaire ; CI #49482762120 verte sur tests PostgreSQL, Docker et Service Worker.
+- Branche d’intégration : `Nouvelle/Conception_de_sponsoring`, HEAD `41190675a16cbba75ff092ad3ccd6c4b1a96f52c`.
+- Dernière livraison : PR #307 fusionnée par le propriétaire ; CI #49483248621 verte sur tests PostgreSQL, Docker et Service Worker.
 - Portée livrée par #306 : parcours HTTP autorisé des routes de configuration MFA du personnel par un SUPERADMIN avec session MFA vérifiée, lecture des paramètres, transitions autorisées et contrôle `Cache-Control: no-store`.
 - Portée antérieure de #304 : atomicité mutation/audit des cinq opérations du programme d’apporteurs ; notifications après commit.
 - Limite de preuve de #304 : les nouveaux tests d’atomicité simulent le rollback ; aucun rollback PostgreSQL spécifique n’est démontré par ces tests.
-- PR #306 fusionnée ; aucune nouvelle PR de correction n’est ouverte dans ce lot.
+- Revue ciblée : `ownerDelegations.gate` et `canAccess` limitent tous deux le MODERATOR au module `moderation` ; le test `owner-delegations-moderator.test.js` vérifie le refus de `trust` et `payments`. Aucun défaut n’est établi sur ce point.
+- Aucune PR ouverte vers la branche d’intégration au dernier contrôle.
 
 ## Reprise
 

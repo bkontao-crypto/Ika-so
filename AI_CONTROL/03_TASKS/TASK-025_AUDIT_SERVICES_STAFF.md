@@ -240,3 +240,14 @@ Aucun test local n'a été exécuté pendant ce recalage documentaire. La CI pos
 - Nouveau test unitaire `test/referral-audit-atomic.test.js` : cinq scénarios d'échec d'audit vérifient l'utilisation du client transactionnel et la propagation de l'erreur/rollback ; un scénario vérifie que `superadminSettings.set` réutilise le client sans transaction imbriquée. Ces tests utilisent une transaction simulée ; ils ne prouvent pas seuls le rollback PostgreSQL réel.
 - CI à contrôler avant PR/validation. Aucun test local revendiqué ; aucun changement de permission, route, migration, donnée persistante, production, Neon/Render, paiement réel ou déploiement.
 - Note de réconciliation : dans le code actuel, `ECONOMY_PERMISSIONS` est entièrement inclus dans `NON_DELEGABLE`, donc `economie.commissions` n'est plus délégable ; certaines notes historiques du rapport du 02/12 sont dépassées sur ce point.
+
+
+## Addendum — 15/12/2026 — réconciliation après PR #304 à #307
+
+- PR #304 fusionnée par le propriétaire : atomicité mutation/audit des opérations `saveSettings`, `saveRate`, `decidePartner`, `decideCommission` et `decideDispute` du programme d’apporteurs. Les tests d’échec utilisent une transaction simulée ; ils ne démontrent pas un rollback PostgreSQL réel.
+- PR #305 : réconciliation documentaire après #304.
+- PR #306 fusionnée par le propriétaire ; CI #49482762120 réussie sur `test` (PostgreSQL), `docker` et `service-worker`. Ajout du parcours HTTP autorisé des routes de configuration MFA pour un SUPERADMIN avec session MFA vérifiée, lecture et changement du réglage obligatoire, et vérification de `Cache-Control: no-store`. Aucun code applicatif ni permission modifiés.
+- PR #307 fusionnée par le propriétaire ; CI #49483248621 réussie sur les trois jobs. Réconciliation de `CURRENT_TASK.md` et `LIVE.md` après #306.
+- Revue ciblée de `server/services/owner-delegations.js` : `gate` et `canAccess` limitent le MODERATOR au module `moderation`, et exigent une délégation explicite pour ADMIN. `test/owner-delegations-moderator.test.js` couvre les refus vers `trust` et `payments`. Aucun défaut d'accès n'est établi sur ce point.
+- HEAD de la branche d'intégration après #307 : `41190675a16cbba75ff092ad3ccd6c4b1a96f52c`.
+- La matrice route→délégation→permission métier→service→SQL→audit reste incomplète. La restauration PostgreSQL reste interdite tant qu'une base jetable n'est pas identifiée et qu'une autorisation explicite n'est pas obtenue.
