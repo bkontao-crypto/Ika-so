@@ -1,9 +1,9 @@
 # TASK-025 — Audit des contrôles de services et délégations staff
 
-Date : 3 décembre 2026  
-Branche active : `audit/task-025-batch-2-2026-12-03`  
-Base : `main` au commit `91179fbe5aa92f435deef46b8eb39b253f3585be`  
-Autorisation : EXEC-001 active — corrections réversibles, tests et documentation sur branche dédiée.
+Date de création : 3 décembre 2026 — reprise : 15 décembre 2026  
+Branche active : `audit/task-025-visits-http-coverage-2026-12-15`  
+Base : `Nouvelle/Conception_de_sponsoring` au commit `5d8d9b24455c00476ba76bff1d7eb270eab8d81e`  
+Autorisation : EXEC-001 ACTIVE — corrections réversibles, tests et documentation sur branche dédiée ; fusion réservée au propriétaire.
 
 ## Objectif
 Poursuivre TASK-024 après la fusion de la PR #140 et TASK-025 lot 1 après la fusion de la PR #141. Vérifier chaque route staff, son contrôle de rôle, sa permission métier et, pour Owner Center, sa délégation de module.
@@ -23,8 +23,9 @@ Poursuivre TASK-024 après la fusion de la PR #140 et TASK-025 lot 1 après la f
 - CI du HEAD code `26d58d12108d3db9b2be648c5ce81762975e5425` : run #3152, **919 tests réussis, 0 échec, 0 ignoré** ; `npm ci` et `stamp-sw:check` réussis.
 
 ## Contrôle de la matrice
-- Inventaire maintenu : 216 endpoints runtime / 215 déclarations statiques.
-- Répartition : 119 gardes explicites / 96 déclarations dont les contrôles sont délégués aux services.
+- Inventaire attendu sur la branche de test : 230 endpoints runtime / 229 déclarations statiques.
+- Répartition attendue par `test/staff-routes-guard.test.js` : 127 gardes explicites / 102 contrôles délégués aux services.
+- Les anciens compteurs 216/215 et 119/96 sont historiques ; ces assertions statiques ne constituent pas une matrice HTTP exhaustive.
 - Services revus dans les lots précédents : places, partners, owner-delegations, rule-exceptions, activations, monetization, agency-subscriptions, orders, referral, referral-journal, owner-center.
 - Revue ciblée supplémentaire du lot 2 : geo, advertiser-center, reviews, alerts, site-header, home-forms, homepage-settings et permission-grants. Les gardes et limites métier de ces services ont été contrôlées ; la correction applicative porte sur reviews.
 - La revue des 96 déclarations et la couverture HTTP exhaustive des 216 endpoints ne sont pas terminées. Les services qui partagent plusieurs routes doivent être rapprochés ligne par ligne de la matrice et des permissions attendues.
@@ -80,3 +81,14 @@ test/p0-security-http.test.js contient déjà des scénarios HTTP ciblés, notam
 
 ### Limites et exclusions
 Aucun test local n'a été exécuté pendant ce recalage documentaire. La CI post-fusion #48962221363 est vérifiée, mais elle ne clôt pas la matrice exhaustive. Aucune fusion par l'agent, aucun déploiement, aucune migration réelle, aucun accès/changement Render/Neon/production, aucun secret, aucun paiement réel et aucune restauration en production.
+
+
+## Addendum — 15/12/2026 — reprise sur la branche de test
+
+- Reprise sur une branche dédiée issue de `Nouvelle/Conception_de_sponsoring`, commit de base `5d8d9b24455c00476ba76bff1d7eb270eab8d81e`, sous EXEC-001 (niveau A).
+- Compteurs attendus par `test/staff-routes-guard.test.js` sur cette branche : 230 routes runtime, 229 déclarations statiques, 127 gardes explicites et 102 contrôles de service. Ces assertions ne constituent pas une revue fonctionnelle exhaustive.
+- Relecture de `test/p0-security-http.test.js` : les scénarios couvrent déjà les principales familles de permissions et données privées. La route `POST /staff/owner/visits/:id/status` avait sa garde de module `visits`, mais aucun test HTTP dédié ne vérifiait son comportement pour les rôles et délégations.
+- Test HTTP ajouté : USER, MODERATOR, ADMIN sans délégation et ADMIN ayant seulement `analytics.read` doivent être refusés ; ADMIN avec délégation `visits` et SUPERADMIN doivent être autorisés.
+- Test PostgreSQL renforcé : ADMIN doit être refusé pour la lecture, le paramétrage, le crédit manuel et le rapprochement du portefeuille de notifications ; ces opérations restent SUPERADMIN-only.
+- PR #276 ouverte vers la branche de test ; CI du dernier HEAD en attente. Aucun défaut d'accès effectif n'est déclaré à ce stade ; l'écart identifié est un manque de couverture de test.
+- Suite : vérifier CI, continuer la matrice des routes sensibles et la restauration sur PostgreSQL jetable. Aucune fusion, migration réelle, production, Render ou Neon.

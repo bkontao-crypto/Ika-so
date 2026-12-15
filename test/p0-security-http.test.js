@@ -595,6 +595,24 @@ test("HTTP P0 : les modules Owner Center exigent délégation et permission expl
 });
 
 
+test("HTTP P0 : la mise à jour des visites exige la délégation visits", async () => {
+  const h = harness({
+    roles: {
+      user: "USER", moderator: "MODERATOR", adminNoModule: "ADMIN",
+      adminAnalyticsOnly: "ADMIN", adminVisits: "ADMIN", super: "SUPERADMIN",
+    },
+    delegations: { adminVisits: ["visits"] },
+    permissions: { adminAnalyticsOnly: ["analytics.read"] },
+  });
+
+  assert.equal((await call(h.router, "POST", "/staff/owner/visits/visit-1/status", "user", { status: "ACCEPTED" })).error?.status, 403);
+  assert.equal((await call(h.router, "POST", "/staff/owner/visits/visit-1/status", "moderator", { status: "ACCEPTED" })).error?.status, 403);
+  assert.equal((await call(h.router, "POST", "/staff/owner/visits/visit-1/status", "adminNoModule", { status: "ACCEPTED" })).error?.status, 403);
+  assert.equal((await call(h.router, "POST", "/staff/owner/visits/visit-1/status", "adminAnalyticsOnly", { status: "ACCEPTED" })).error?.status, 403);
+  assert.equal((await call(h.router, "POST", "/staff/owner/visits/visit-1/status", "adminVisits", { status: "ACCEPTED" })).status, 200);
+  assert.equal((await call(h.router, "POST", "/staff/owner/visits/visit-1/status", "super", { status: "ACCEPTED" })).status, 200);
+});
+
 test("HTTP P0 : les dossiers et fichiers privés ne sont pas mis en cache et exigent le module approprié", async () => {
   const h = harness({
     roles: { user: "USER", moderator: "MODERATOR", admin: "ADMIN", agencies: "ADMIN", agencyProof: "ADMIN", trust: "ADMIN", super: "SUPERADMIN" },
