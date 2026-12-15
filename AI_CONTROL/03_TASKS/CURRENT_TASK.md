@@ -1,16 +1,17 @@
 # Tâche courante — TASK-025 : matrice de sécurité des routes staff
 
 - Date : 15/12/2026.
-- Branche d'intégration : `Nouvelle/Conception_de_sponsoring`, HEAD de référence du lot courant `ab780cdfbf232a4ee9390f60240d5bbddc7b9811` (après fusion des PR #282 et #283).
-- Branche active : `audit/task-025-payment-mismatch-partial-refund-2026-12-15` (PR #284).
+- Branche d'intégration : `Nouvelle/Conception_de_sponsoring`, HEAD de référence du lot courant `2e8b1d0e16b7264f83624b080871d6c4d451f05f` (après fusion des PR #282, #283 et #284).
+- Branche active : `audit/task-025-payout-approval-execution-pg-2026-12-15` (PR #285 à ouvrir).
 - Autorisation : EXEC-001 ACTIVE ; TASK-025 autorisée pour corrections réversibles, tests et documentation. Fusion réservée au propriétaire.
-- Statut : EN COURS — PR #283 fusionnée par le propriétaire ; CI #49448780136 verte (1 201 tests, 0 échec ; Docker et Service Worker verts). PR #284 ouverte en brouillon : deux tests webhook sur montant incohérent et remboursement partiel ; CI #49450482489 en cours de vérification. Matrice exhaustive et preuve de restauration PostgreSQL jetable restent ouvertes.
+- Statut : EN COURS — PR #284 fusionnée par le propriétaire ; CI #49450601190 verte sur PostgreSQL, Docker et Service Worker. Nouveau test PostgreSQL du cycle de retrait ajouté dans test/payouts-decisions-pg.test.js ; PR #285 à ouvrir et CI à vérifier. Matrice exhaustive et preuve de restauration PostgreSQL jetable restent ouvertes.
 - Un seul agent écrivain sur cette tâche.
 
 ## État de référence
-- PR #276 à #283 fusionnées dans la branche de test.
+- PR #276 à #284 fusionnées dans la branche de test.
 - CI PR #280 : run #49444819345 réussi sur tests PostgreSQL, Docker et Service Worker.
 - CI PR #281 : run #49445619164 réussi sur tests PostgreSQL, Docker et Service Worker.
+- PR #284 : run #49450601190 réussi sur tests PostgreSQL, Docker et Service Worker.
 - PR #266 vers `main` reste ouverte et hors périmètre.
 
 ## Couverture récente
