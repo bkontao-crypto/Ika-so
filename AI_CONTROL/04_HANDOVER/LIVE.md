@@ -1,20 +1,21 @@
-# Relais IKA SÔ — 15/12/2026 — TASK-025, couverture HTTP
+# Relais IKA SÔ — 15/12/2026 — TASK-025, tests HTTP P0
 
-- Dépôt : `bkontao-crypto/Ika-so`.
-- Base : branche de test `Nouvelle/Conception_de_sponsoring`, commit de départ `41545d8386816bf9bc3cfc43c0d0d854423207b4` (PR #277 fusionnée).
-- Branche active : `audit/task-025-sensitive-routes-followup-2026-12-15`.
-- Autorisation : EXEC-001 ACTIVE ; TASK-025 autorise les corrections réversibles, tests et documentation ; aucune fusion par l'agent.
-- PR #266 vers `main` laissée intacte.
+- Dépôt : bkontao-crypto/Ika-so.
+- Base de test : commit 41545d8386816bf9bc3cfc43c0d0d854423207b4, après PR #277.
+- Branche active : audit/task-025-sensitive-routes-followup-2026-12-15.
+- Autorisation : EXEC-001 ACTIVE et TASK-025 ; corrections réversibles/tests/docs seulement. Pas de fusion par l'agent.
+- PR #266 vers main laissée intacte.
 
-## Vérifications faites
-- PR #276 fusionnée ; run #49439615804 : test, Docker, Service Worker réussis.
-- PR #277 fusionnée ; run #49440986041 : test, Docker, Service Worker réussis.
-- PR ouvertes à la reprise : PR #266 uniquement, cible `main`.
-- Le fichier P0 couvre déjà plusieurs familles : comptes/sanctions, permissions, pièces privées, exports, paiements, notifications, visites, rôle staff.
-- Manque de couverture ciblé identifié : actions HTTP de modération des avis et de modération des dossiers de campagnes sponsorisées. Les services des avis ont déjà des tests transactionnels/permission, mais pas de test HTTP dédié.
+## Lot réalisé
+- Ajout de tests HTTP P0 pour les deux routes d'action de modération des avis.
+- Ajout de tests HTTP P0 pour la prise en charge, la décision et le recours des campagnes sponsorisées, et la décision des demandes de mise à la une.
+- Matrice rôle/module : USER, MODERATOR, ADMIN sans module, ADMIN avec mauvais module, ADMIN délégué à moderation, SUPERADMIN.
+- Aucun code de production ni règle métier modifiés.
+- Commit code/tests : efff77eebb659279fa9d482935b72733bb7c7609.
+- CI #49443172901 déclenchée : Service Worker réussi ; Docker et tests encore en cours au dernier contrôle.
 
-## Prochaine action
-Ajouter les tests HTTP de refus/autorisation par rôle et délégation pour les routes de modération des avis et campagnes sponsorisées, puis exécuter le test P0 et la suite CI.
+## Suite
+Contrôler la CI, corriger tout échec, puis ouvrir une PR brouillon vers Nouvelle/Conception_de_sponsoring. Ensuite reprendre la matrice exhaustive et préparer une preuve de restauration uniquement sur une base PostgreSQL jetable identifiée, sans opération Neon/Render/production.
 
 ## Garde-fous
-Pas de migration, production, Render, Neon, secret, paiement réel, SMS réel, déploiement, fusion par l'agent ou changement de `main`.
+Aucune migration, aucun accès secret, aucun paiement/SMS réel, aucun déploiement, aucune fusion par l'agent, aucun changement de main.
