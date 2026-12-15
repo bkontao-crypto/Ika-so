@@ -1,8 +1,8 @@
 # TASK-025 — Audit des contrôles de services et délégations staff
 
 Date de création : 3 décembre 2026 — reprise : 15 décembre 2026  
-Branche de suivi actuelle : `docs/task-025-post-merge-reconciliation-2026-12-15`  
-HEAD de test vérifié : `588c05e042e11c11d0252de652c8430770807419`  
+Branche de travail actuelle : `audit/task-025-star-badge-http-matrix-2026-12-15`  
+HEAD de départ de ce lot : `7f563875aec3c5425cf399721daeff4e348e1912`  
 Autorisation : EXEC-001 ACTIVE — corrections réversibles, tests et documentation sur branche dédiée ; fusion réservée au propriétaire.
 
 ## Objectif
@@ -114,3 +114,16 @@ Aucun test local n'a été exécuté pendant ce recalage documentaire. La CI pos
 - Aucun code de production, migration ou règle métier n'a été modifié par le lot #278. Aucun défaut d'accès effectif n'est affirmé ; le constat est un manque de couverture HTTP.
 - Correction de suivi : CURRENT_TASK et LIVE ont été actualisés sur une branche documentaire dédiée depuis le HEAD de test fusionné. La branche de travail de la PR #278 n'est plus la branche active.
 - Prochaine priorité : compléter la matrice route→délégation→permission métier→service→effet SQL→audit, en priorisant les pièces privées, rôles/sanctions, paiements et exports. La preuve de restauration reste limitée à une base PostgreSQL jetable identifiée et autorisée ; aucune opération Neon/Render/production.
+
+
+## Addendum — 15/12/2026 — décisions annonceur et workflow Badge Étoile
+
+- Reprise sur une branche dédiée depuis le HEAD de test `7f563875aec3c5425cf399721daeff4e348e1912`, après fusion de la PR documentaire #279.
+- Vérification des CI antérieures : PR #278 (#49443172901, #49443237875) et ses deux runs post-fusion (#49444100119, #49443959772) réussis ; PR #279 run #49444178034 réussi sur test, Docker et Service Worker.
+- Lacune de couverture identifiée : `POST /staff/advertiser-applications/:id/decide` n'avait pas de test HTTP dédié pour distinguer la délégation `agencies` de la permission additionnelle `trust.agency_badge` exigée pour approuver une demande de type AGENCE.
+- Tests ajoutés : utilisateur, MODERATOR et ADMIN sans module refusés ; ADMIN délégué `agencies` peut traiter un refus ; l'approbation est refusée sans `trust.agency_badge` et autorisée avec cette permission ou en SUPERADMIN.
+- Lacune de couverture identifiée sur les opérations Badge Étoile : les tests existants couvraient la liste, mais pas les étapes, les pièces privées, la décision finale, le retrait ni le sweep.
+- Tests ajoutés : ADMIN avec délégation `trust` et permission `trust.agency_badge` peut valider/annuler une étape et consulter une pièce ; ADMIN sans permission est refusé ; document vérifié `Cache-Control: no-store`. Décision finale, retrait du badge et sweep (qui peut purger des pièces selon la rétention) sont testés SUPERADMIN-only.
+- Modification limitée à `test/p0-security-http.test.js` et aux fichiers de suivi. Aucun code de production, migration, règle métier ou donnée modifiés.
+- Commit de tests : `c4de515ac010c15adca7fca92348069ec85bc026`. CI de ce lot à contrôler après ouverture de la PR.
+- Aucun défaut d'accès effectif n'est affirmé : ces tests comblent des lacunes de couverture HTTP et documentent les séparations d'autorisation déjà présentes dans les services.
