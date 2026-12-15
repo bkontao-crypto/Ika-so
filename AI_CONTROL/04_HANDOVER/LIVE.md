@@ -16,11 +16,12 @@
 - PR #289 : tests HTTP des routes de délégation Owner ; CI réussie. USER/MODERATOR/ADMIN refusés sans requête SQL ; SUPERADMIN autorisé ; module non délégable rejeté.
 - Audit TASK-025 : PR #290 a corrigé la traçabilité des délégations. Le contrôle suivant a identifié une non-atomicité entre journaux de sauvegarde/restauration et `ika_audit`. PR #291 ouverte en brouillon : transaction commune pour sauvegarde manuelle, vérification, note de sauvegarde et note de restauration.
 
+- PR #291 : https://github.com/bkontao-crypto/Ika-so/pull/291 — brouillon ouvert vers `Nouvelle/Conception_de_sponsoring`, HEAD `cb07d10cd7e6035968e8818517da71521d9d38ec`. Atomicité des journaux de sauvegarde/restauration et de leurs audits ; CI à contrôler ; fusion réservée au propriétaire.
+
 ## Suite exacte
-1. Relire le diff de la correction d'atomicité des journaux de sauvegarde/restauration.
-2. Ouvrir une PR vers `Nouvelle/Conception_de_sponsoring`, puis contrôler les jobs CI.
-3. Reprendre la matrice route→délégation→permission→service→SQL→audit sur les routes staff sensibles restantes.
-4. La preuve de restauration PostgreSQL reste conditionnée à l'identification d'une base jetable et à une autorisation explicite.
+1. Contrôler les jobs CI de la PR #291 et corriger tout échec éventuel.
+2. Reprendre la matrice route→délégation→permission→service→SQL→audit sur les routes staff sensibles restantes.
+3. La preuve de restauration PostgreSQL reste conditionnée à l'identification d'une base jetable et à une autorisation explicite.
 
 ## Garde-fous
 Aucune migration, opération Neon/Render/production, lecture de secret, paiement/SMS réel, déploiement, fusion par l'agent, modification de `main` ni restauration réelle.
