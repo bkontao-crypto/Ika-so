@@ -1207,9 +1207,14 @@ export function createStats({ db, accounts, analytics = null, clock = () => new 
     },
     async resolveIncident(userId, incidentId) {
       await accounts.requirePermission(userId, "moderation.review");
-      await db.query("update ika_incidents set resolved = true where id = $1", [incidentId]);
-      await accounts.audit(userId, "INCIDENT_RESOLVE", null, incidentId);
-      return { id: incidentId, resolved: true };
+      return db.transaction(async (tx) => {
+        const changed = await tx.query(
+          "update ika_incidents set resolved = true where id = $1 and resolved = false returning id",
+          [incidentId]
+        );
+        if (changed.length) await accounts.audit(userId, "INCIDENT_RESOLVE", null, incidentId, tx);
+        return { id: incidentId, resolved: true };
+      });
     },
     /** Vue des réclamations / signalements. Lecture alignée sur l'écriture (P1). */
     async complaintsOverview(userId) {

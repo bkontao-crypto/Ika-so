@@ -2,9 +2,9 @@
 
 - Date : 15/12/2026.
 - Branche d'intégration : `Nouvelle/Conception_de_sponsoring`, intégrant désormais les PR #290 et #291 fusionnées par le propriétaire.
-- Branche active : `audit/task-025-incidents-audit-atomicity-2026-12-15`.
+- Branche active : `audit/task-025-incident-resolution-audit-atomicity-2026-12-15`.
 - Autorisation : EXEC-001 ACTIVE ; TASK-025 autorisée pour corrections réversibles, tests et documentation. Fusion réservée au propriétaire.
-- Statut : EN COURS. PR #276 à #291 fusionnées dans la branche de test. PR #291 : CI run #49463119455 réussie sur test, Docker et Service Worker. La revue continue sur le contrôle manuel des incidents : insertion et audit doivent être atomiques, et le compteur doit refléter les seules insertions effectives. Matrice exhaustive et preuve de restauration PostgreSQL jetable restent ouvertes.
+- Statut : EN COURS. PR #276 à #292 fusionnées dans la branche de test. PR #292 : CI run #49464046342 réussie sur test, Docker et Service Worker ; fusionnée par le propriétaire (commit `506ad6aba69bd4db5ab4ba912139a64754c20b3c`). Nouveau lot : rendre atomiques la résolution d'incident et son audit, éviter les audits répétés pour un incident déjà résolu, et couvrir la route HTTP. Matrice exhaustive et preuve de restauration PostgreSQL jetable restent ouvertes.
 - Un seul agent écrivain sur cette tâche.
 
 ## État de référence
@@ -28,7 +28,8 @@ Les tests HTTP à mocks ne prouvent pas seuls les effets PostgreSQL. Le nouveau 
 
 - PR #291 : https://github.com/bkontao-crypto/Ika-so/pull/291 — fusionnée par le propriétaire dans `Nouvelle/Conception_de_sponsoring`. CI run #49463119455 réussie (test, Docker, Service Worker).
 
-- Correction en cours : `autoCheckIncidentsNow` transmet l'acteur au contrôle ; les insertions d'incidents et `INCIDENTS_CHECK_MANUAL` partagent une transaction ; le nombre `created` compte uniquement les lignes effectivement insérées. Tests unitaires ajoutés dans `test/owner-incidents-audit.test.js`.
+- PR #292 : `autoCheckIncidentsNow` transmet l'acteur au contrôle ; insertions et audit `INCIDENTS_CHECK_MANUAL` atomiques ; compteur `created` exact ; tests unitaires et HTTP. Fusionnée par le propriétaire, CI réussie.
+- Lot en cours : `resolveIncident` utilise une transaction commune pour la modification et `INCIDENT_RESOLVE`, et n'écrit l'audit que si la ligne passe réellement à `resolved = true`. Tests unitaires et HTTP ajoutés.
 
 ## Prochaine étape
 Relire le diff de la correction incidents, ouvrir une PR vers `Nouvelle/Conception_de_sponsoring`, puis contrôler les jobs CI. Continuer la matrice route→délégation→permission→service→SQL→audit sans dupliquer les scénarios fusionnés.
