@@ -203,3 +203,11 @@ Aucun test local n'a été exécuté pendant ce recalage documentaire. La CI pos
 - Lacune de couverture ciblée : le test `owner-backups-access-http.test.js` couvrait les routes de sauvegarde et de vérification, mais pas les deux routes de consultation/journalisation de restauration.
 - Deux tests HTTP ajoutés : ADMIN refusé sur lecture et journalisation sans requête SQL ni audit ; SUPERADMIN autorisé, lecture et insertion du journal vérifiées, audit attendu et aucune fonction de sauvegarde/restauration déclenchée.
 - Lot de tests uniquement ; aucun code de production, migration, permission, donnée réelle ou opération de restauration modifiés.
+
+
+## Addendum — 15/12/2026 — sanctions de comptes (tests HTTP)
+
+- Relecture de `POST /staff/accounts/:id/status` : route protégée par le module Owner `moderation`, puis service `moderation.setAccountStatus` exigeant `moderation.restrict`. Le service interdit l'auto-sanction et applique la hiérarchie de rang ; le bannissement masque les annonces, supprime les sessions et journalise l'action dans une transaction.
+- Les tests unitaires `moderation-sanctions.test.js` couvraient déjà les règles de service et les effets transactionnels, mais pas la barrière HTTP combinant la délégation Owner et la permission métier.
+- Nouveau fichier `test/staff-account-status-http.test.js` : USER et ADMIN sans délégation refusés avant SQL ; MODERATOR délégué autorisé pour RESTRICTED mais refusé pour BANNED ; ADMIN délégué autorisé pour BANNED un USER avec SQL de retrait des annonces/suppression des sessions et deux audits ; auto-sanction et cible de rang égal refusées sans transaction.
+- Tests et documentation uniquement. Aucun code de production, migration, permission, règle métier, compte réel ou sanction réelle modifiés.
