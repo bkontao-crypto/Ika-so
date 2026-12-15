@@ -1,26 +1,20 @@
-# Relais IKA SÔ — 15/12/2026 — TASK-025, paiements et retraits
+# Relais IKA SÔ — 15/12/2026 — TASK-025, contrôles staff
 
 - Dépôt : bkontao-crypto/Ika-so.
-- Branche d'intégration : `Nouvelle/Conception_de_sponsoring`, HEAD de référence `2e8b1d0e16b7264f83624b080871d6c4d451f05f` après PR #282, #283 et #284.
-- Branche active : `audit/task-025-payout-approval-execution-pg-2026-12-15`, HEAD `ef850145368fe87de6d5e8154039e054ef8a8580`.
-- PR #285 ouverte en brouillon vers la branche de test ; fusion réservée au propriétaire.
-- Autorisation : EXEC-001 ACTIVE ; tests réversibles et documentation TASK-025. PR #266 vers `main` reste ouverte et intacte.
+- Branche d'intégration : `Nouvelle/Conception_de_sponsoring`, HEAD `55cd97dfaa84418ee5309c1cc45a9222d42290a2` après fusion propriétaire de PR #285.
+- Branche active : `audit/task-025-staff-reset-link-http-2026-12-15`, HEAD `5c422a5587a87de3769fe730122343c683d0e603`.
+- PR #286 ouverte en brouillon : https://github.com/bkontao-crypto/Ika-so/pull/286.
+- Autorisation : EXEC-001 ACTIVE ; tests réversibles et documentation TASK-025 ; fusion réservée au propriétaire. PR #266 vers `main` reste hors périmètre.
 
-## Lots validés
-- PR #281 : CI #49445619164 verte sur PostgreSQL, Docker et Service Worker.
-- PR #282 : CI #49447292340 verte.
-- PR #283 : CI #49448780136 verte ; 1 201 tests, 0 échec.
-- PR #284 : fusionnée par le propriétaire ; CI #49450601190 verte sur les trois jobs.
-- PR #285 : CI push #49453296834 et pull_request #49453301947 vertes sur les trois jobs ; 1 204 tests, 0 échec.
-
-## Lot PR #285 — cycle de décision d'un retrait
-- Test : `test/payouts-decisions-pg.test.js`.
-- Parcours : vérification du moyen ; première validation ; seconde validation au seuil inclus par un autre SUPERADMIN ; refus d'auto-validation et d'ADMIN ; exécution manuelle en mode « fake » ; écritures PAYOUT/frais ; échec après paiement avec contre-écriture liée ; rejeu sans doublon.
-- Premier passage : échec du fixture car le second SUPERADMIN n'avait pas de slot valide. Fixture corrigé avec `superadmin_slot = 'SECONDARY'` ; le contrôle d'accès de production n'a pas été modifié.
-- Modifications limitées aux tests et au suivi. Aucun code de production, migration, permission, règle métier, configuration ou paiement réel modifié.
+## Derniers résultats
+- PR #285 : fusionnée par le propriétaire ; test PostgreSQL du cycle de retrait ajouté ; 1 204 tests réussis, 0 échec.
+- CI post-fusion #49454443143 : réussie.
+- PR #286 : test HTTP de génération de lien de réinitialisation staff ; couvre délégation `users`, hiérarchie des rangs et `Cache-Control: no-store`. CI à contrôler.
 
 ## Suite exacte
-PR #285 reste à examiner et fusionner par le propriétaire. Poursuivre ensuite la matrice route→délégation→permission→service→SQL→audit. La preuve de restauration PostgreSQL ne sera préparée que sur une base jetable identifiée et explicitement autorisée. Aucun accès Neon/Render/production.
+1. Vérifier la CI de PR #286 et corriger toute défaillance de test.
+2. Après fusion par le propriétaire, reprendre la matrice route→délégation→permission→service→SQL→audit, en priorisant les routes sensibles non couvertes.
+3. La preuve de restauration PostgreSQL reste conditionnée à une base jetable identifiée et explicitement autorisée.
 
 ## Garde-fous
-Aucune fusion par l'agent, aucun déploiement, aucune migration réelle, aucun accès/changement Neon/Render/production, aucun secret, aucun paiement/SMS réel, aucun changement de `main`.
+Aucun code de production dans PR #286 ; aucun paiement, SMS ou lien réel ; aucune migration, opération Neon/Render/production, déploiement, fusion par l'agent ou modification de `main`.
