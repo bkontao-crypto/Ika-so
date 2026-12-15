@@ -151,3 +151,26 @@ Aucun test local n'a été exécuté pendant ce recalage documentaire. La CI pos
 - Routes testées : `GET /staff/offers`, `GET /staff/owner/offers`, `POST /staff/offers/:id`, `POST /staff/owner/offers`, `POST /staff/owner/offers/toggle`.
 - Aucun code de production, migration, règle métier, permission ou donnée modifiés. Tests basés sur des mocks de service ; ils valident la matrice HTTP mais pas les effets SQL/audit de bout en bout.
 - Aucun défaut d'accès effectif n'est affirmé : le lot comble une lacune de couverture.
+
+
+## Addendum — 15/12/2026 — webhooks de paiement et parcours de retrait
+
+- PR #282 (offres/tarifs), #283 (propriété des factures, signature et dédoublonnage webhook) et #284 (montant incohérent et remboursement partiel) sont fusionnées par le propriétaire dans la branche de test.
+- PR #284 : run CI #49450601190 réussi sur les trois jobs (tests PostgreSQL, Docker, Service Worker).
+- Les tests webhook confirment : facture filtrée par paiement et propriétaire ; signature contrôlée avant transaction ; rejeu d'événement dédoublonné ; montant PAID incohérent mis en MISMATCH sans crédit/facture ; remboursement partiel journalisé sans passage à REFUNDED et sans double audit au rejeu.
+- Revue des tests existants de journal financier, répartition, portefeuilles et retraits : journal-lecture-pg, journal-financier-pg, revenue-split-pg, wallet-lecture-pg et payouts-pg couvrent déjà les filtres/totaux, séparation devises/essai-réel, répartition prorata/idempotence, soldes, demandes, réservations, concurrence et callbacks PENDING.
+- Lacune restante ciblée : le test PostgreSQL payouts-pg vérifie les demandes et le callback en attente, mais ne démontre pas le parcours complet de validation staff et d'écriture de versement manuel.
+- Nouveau test ajouté sur la branche dédiée audit/task-025-payout-approval-execution-pg-2026-12-15, fichier test/payouts-decisions-pg.test.js : vérification du moyen, double validation au seuil inclus, refus d'auto-validation, refus ADMIN, seconde validation par un autre SUPERADMIN, exécution simulée, écritures PAYOUT/frais, puis contre-écriture liée après échec et rejeu sans doublon.
+- Ce lot est limité aux tests et au suivi. Aucun code de production, migration, permission, règle métier, donnée persistante, fournisseur ou paiement réel modifié.
+- CI à contrôler après ouverture de la PR #285. La matrice exhaustive et la preuve de restauration sur base PostgreSQL jetable identifiée restent ouvertes.
+
+
+## Addendum — 15/12/2026 — cycle de décision et régularisation des retraits
+
+- PR #285 ouverte en brouillon vers `Nouvelle/Conception_de_sponsoring`, HEAD `ef850145368fe87de6d5e8154039e054ef8a8580` ; fusion réservée au propriétaire.
+- Test PostgreSQL/Express ajouté : `test/payouts-decisions-pg.test.js`. La base est créée à partir de `DATABASE_URL_TEST` dont le nom doit contenir `test`, puis supprimée au nettoyage ; aucun fournisseur réel n'est appelé.
+- Scénarios vérifiés : vérification du moyen de paiement ; validation initiale ; seconde validation requise au seuil inclus et attribuée à un autre SUPERADMIN ; auto-validation et ADMIN refusés ; exécution manuelle en mode fake ; écriture PAYOUT négative et PROVIDER_FEE ; échec après versement par contre-écriture PAYOUT positive liée ; rejeu de l'échec sans doublon ; événements de chaque étape conservés.
+- Le premier passage CI a échoué parce que le compte de test SECONDARY n'avait pas de slot privilégié. Le fixture a été corrigé en attribuant `superadmin_slot = 'SECONDARY'` ; aucune règle de sécurité applicative n'a été modifiée.
+- CI du HEAD final : run push #49453296834 et run pull_request #49453301947 ; jobs tests PostgreSQL, Docker et Service Worker tous réussis. Résumé des tests : 1 204 réussis, 0 échec, 0 ignoré.
+- Lot limité aux tests et à la documentation. Aucun code de production, migration, permission, règle métier, configuration, donnée persistante ou paiement réel modifié.
+- La matrice exhaustive et la preuve de restauration sur base PostgreSQL jetable identifiée et explicitement autorisée restent ouvertes.
