@@ -72,6 +72,39 @@ function harness({ roles, delegations = {}, permissions = {} }) {
     },
     starBadge: {
       async listForStaff(userId) { reached.push("badge:" + userId); return { requests: [] }; },
+      async completeStep(userId, requestId, step) {
+        await accounts.requireStaff(userId, "ADMIN");
+        await accounts.requirePermission(userId, "trust.agency_badge");
+        reached.push("badge-step:" + userId + ":" + requestId + ":" + step);
+        return { ok: true };
+      },
+      async undoStep(userId, requestId, step) {
+        await accounts.requireStaff(userId, "ADMIN");
+        await accounts.requirePermission(userId, "trust.agency_badge");
+        reached.push("badge-step-undo:" + userId + ":" + requestId + ":" + step);
+        return { ok: true };
+      },
+      async viewDocument(userId, requestId, documentId) {
+        await accounts.requireStaff(userId, "ADMIN");
+        await accounts.requirePermission(userId, "trust.agency_badge");
+        reached.push("badge-document:" + userId + ":" + requestId + ":" + documentId);
+        return { fileType: "application/pdf", fileData: "data:application/pdf;base64,AA==" };
+      },
+      async decide(userId, requestId, input) {
+        await accounts.requireStaff(userId, "SUPERADMIN");
+        reached.push("badge-decision:" + userId + ":" + requestId + ":" + input.action);
+        return { ok: true };
+      },
+      async revoke(userId, requestId) {
+        await accounts.requireStaff(userId, "SUPERADMIN");
+        reached.push("badge-revoke:" + userId + ":" + requestId);
+        return { ok: true };
+      },
+      async sweep(userId) {
+        await accounts.requireStaff(userId, "SUPERADMIN");
+        reached.push("badge-sweep:" + userId);
+        return { ok: true };
+      },
     },
     payments: {
       async reconcile(userId) {
@@ -167,6 +200,12 @@ function harness({ roles, delegations = {}, permissions = {} }) {
         if (documentId === "agency-doc") await accounts.requirePermission(userId, "trust.agency_badge");
         reached.push("application-document:" + userId + ":" + documentId);
         return { fileType: "application/pdf", fileData: "data:application/pdf;base64,AA==" };
+      },
+      async decide(userId, applicationId, input) {
+        await accounts.requirePermission(userId, "moderation.review");
+        if (input.action === "APPROVE") await accounts.requirePermission(userId, "trust.agency_badge");
+        reached.push("application-decision:" + userId + ":" + applicationId + ":" + input.action);
+        return { ok: true };
       },
     },
     ruleExceptions: {
@@ -788,5 +827,81 @@ test("HTTP P0 : les décisions de campagnes sponsorisées exigent le module mode
       assert.equal(allowed.status, 200, userId + " doit accéder à " + path);
       assert.ok(h.reached.some((entry) => entry.startsWith(marker + userId)));
     }
+  }
+});
+
+
+test("HTTP P0 : les décisions des dossiers annonceur exigent agencies et trust.agency_badge pour approuver une agence", async () => {
+  const h = harness({
+    roles: {
+      user: "USER", moderator: "MODERATOR", adminNoModule: "ADMIN",
+      agenciesNoTrust: "ADMIN", agenciesTrust: "ADMIN", super: "SUPERADMIN",
+    },
+    delegations: { agenciesNoTrust: ["agencies"], agenciesTrust: ["agencies"] },
+    permissions: { agenciesTrust: ["trust.agency_badge"] },
+  });
+  const path = "/staff/advertiser-applications/app-1/decide";
+
+  for (const userId of ["user", "moderator", "adminNoModule"]) {
+    const out = await call(h.router, "POST", path, userId, { action: "REJECT", note: "Motif de test suffisamment détaillé." });
+    assert.equal(out.error?.status ?? out.status, 403, userId + " doit être refusé sans le module agencies");
+  }
+
+  const reject = await call(h.router, "POST", path, "agenciesNoTrust", { action: "REJECT", note: "Motif de test suffisamment détaillé." });
+  assert.equal(reject.status, 200, "l'ADMIN délégué à agencies peut traiter un refus");
+  assert.ok(h.reached.includes("application-decision:agenciesNoTrust:app-1:REJECT"));
+
+  const approveDenied = await call(h.router, "POST", path, "agenciesNoTrust", { action: "APPROVE" });
+  assert.equal(approveDenied.error?.status ?? approveDenied.status, 403, "l'approbation d'une agence exige trust.agency_badge en plus de agencies");
+
+  const approve = await call(h.router, "POST", path, "agenciesTrust", { action: "APPROVE" });
+  assert.equal(approve.status, 200);
+  assert.ok(h.reached.includes("application-decision:agenciesTrust:app-1:APPROVE"));
+
+  const superApprove = await call(h.router, "POST", path, "super", { action: "APPROVE" });
+  assert.equal(superApprove.status, 200);
+  assert.ok(h.reached.includes("application-decision:super:app-1:APPROVE"));
+});
+
+test("HTTP P0 : les pièces et étapes Badge Étoile sont réservées aux ADMIN trust habilités ; décision, retrait et purge au SUPERADMIN", async () => {
+  const h = harness({
+    roles: {
+      user: "USER", moderator: "MODERATOR", adminNoModule: "ADMIN",
+      trustNoPermission: "ADMIN", trustReviewer: "ADMIN", super: "SUPERADMIN",
+    },
+    delegations: { trustNoPermission: ["trust"], trustReviewer: ["trust"] },
+    permissions: { trustReviewer: ["trust.agency_badge"] },
+  });
+  const reviewRoutes = [
+    ["POST", "/staff/star-badge-requests/star-1/steps/1", { note: "Contrôle effectué." }, "badge-step:trustReviewer:star-1:1"],
+    ["POST", "/staff/star-badge-requests/star-1/steps/1/undo", { note: "Correction nécessaire." }, "badge-step-undo:trustReviewer:star-1:1"],
+    ["GET", "/staff/star-badge-requests/star-1/documents/doc-1", {}, "badge-document:trustReviewer:star-1:doc-1"],
+  ];
+  for (const [method, path, body] of reviewRoutes) {
+    for (const userId of ["user", "moderator", "adminNoModule", "trustNoPermission"]) {
+      const out = await call(h.router, method, path, userId, body);
+      assert.equal(out.error?.status ?? out.status, 403, userId + " doit être refusé sur " + path);
+    }
+    for (const userId of ["trustReviewer", "super"]) {
+      const out = await call(h.router, method, path, userId, body);
+      assert.equal(out.status, 200, userId + " doit accéder à " + path);
+      assert.ok(h.reached.some((entry) => entry.startsWith("badge-" + (path.includes("/documents/") ? "document" : path.endsWith("/undo") ? "step-undo" : "step") + ":" + userId)));
+      if (path.includes("/documents/")) assert.equal(out.headers["cache-control"], "no-store");
+    }
+  }
+
+  const ownerRoutes = [
+    ["POST", "/staff/star-badge-requests/star-1/decision", { action: "REJECT", note: "Motif de retrait suffisamment détaillé." }, "badge-decision:"],
+    ["POST", "/staff/star-badge-requests/star-1/revoke", { note: "Motif de retrait suffisamment détaillé." }, "badge-revoke:"],
+    ["POST", "/staff/star-badge-sweep", {}, "badge-sweep:"],
+  ];
+  for (const [method, path, body, marker] of ownerRoutes) {
+    for (const userId of ["user", "moderator", "adminNoModule", "trustNoPermission", "trustReviewer"]) {
+      const out = await call(h.router, method, path, userId, body);
+      assert.equal(out.error?.status ?? out.status, 403, userId + " doit être refusé sur " + path);
+    }
+    const allowed = await call(h.router, method, path, "super", body);
+    assert.equal(allowed.status, 200, "SUPERADMIN doit accéder à " + path);
+    assert.ok(h.reached.some((entry) => entry.startsWith(marker + "super")));
   }
 });
