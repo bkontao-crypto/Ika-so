@@ -185,3 +185,21 @@ Aucun test local n'a été exécuté pendant ce recalage documentaire. La CI pos
 - PR #286 ajoute ce test dans `test/p0-security-http.test.js` : USER/MODERATOR/ADMIN sans délégation refusés ; ADMIN délégué peut cibler USER ; ADMIN délégué ne peut cibler ADMIN, SUPERADMIN ou son propre rang ; SUPERADMIN peut cibler ADMIN mais pas SUPERADMIN ; réponse autorisée `no-store`.
 - PR #286 limitée aux tests ; aucun code de production, migration, permission, règle métier ou donnée modifiés. CI à contrôler.
 - La matrice exhaustive route→délégation→permission→service→SQL→audit et la preuve de restauration PostgreSQL sur base jetable identifiée restent ouvertes.
+
+
+## Addendum — 15/12/2026 — validation et fusion de la PR #286
+
+- PR #286 (`test: cover staff password reset link permissions`) a été fusionnée par le propriétaire le 15/12/2026 à 03:46:41 UTC dans `Nouvelle/Conception_de_sponsoring`.
+- Commit de fusion : `fe54e3e9e8fa900d79f09137c61c6b6696eeb57e` ; commit de correction du test : `63ec95f017c3d0b1cb867a31992d3725f2b7c22c`.
+- Le premier CI a échoué sur une erreur de syntaxe dans `test/p0-security-http.test.js` (marqueur de test laissé par l'agent). Le marqueur a été remplacé par la déclaration correcte du test ; le second run #49456773405 est entièrement réussi : jobs `test`, `docker` et `service-worker`.
+- La PR ne contient que des tests HTTP ; aucun code de production, migration, permission, règle métier ou donnée persistante n'a été modifié.
+- La couverture ajoutée concerne `POST /staff/accounts/:id/reset-link` : délégation `users`, hiérarchie de rang entre l'acteur et la cible, refus de rang égal/supérieur et `Cache-Control: no-store`.
+- Cette fusion ne clôt pas TASK-025 : restent la matrice exhaustive route→délégation→permission→service→SQL→audit, les scénarios de comptes restreints/bannis/MFA, et la preuve de restauration PostgreSQL uniquement sur une base jetable identifiée et explicitement autorisée.
+
+
+## Addendum — 15/12/2026 — journal de restauration (tests HTTP)
+
+- Relecture des routes `GET /staff/owner/restores` et `POST /staff/owner/restores` et du service `stats.listRestores` / `stats.logRestore` : les deux opérations exigent `owner.stats`, permission non délégable ; l'écriture insère uniquement une ligne dans `ika_restore_log` et produit un audit. Elle ne lance pas de restauration.
+- Lacune de couverture ciblée : le test `owner-backups-access-http.test.js` couvrait les routes de sauvegarde et de vérification, mais pas les deux routes de consultation/journalisation de restauration.
+- Deux tests HTTP ajoutés : ADMIN refusé sur lecture et journalisation sans requête SQL ni audit ; SUPERADMIN autorisé, lecture et insertion du journal vérifiées, audit attendu et aucune fonction de sauvegarde/restauration déclenchée.
+- Lot de tests uniquement ; aucun code de production, migration, permission, donnée réelle ou opération de restauration modifiés.

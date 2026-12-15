@@ -86,3 +86,41 @@ test("SUPERADMIN peut consulter, journaliser, vérifier et déclencher une sauve
   assert.equal(calls.audit.length, 3, "les actions manuelles doivent être journalisées");
   assert.equal(calls.db.length, 5, "les quatre parcours atteignent le stockage ; la liste exécute deux requêtes SQL");
 });
+
+test("owner.stats reste non délégable : ADMIN ne peut ni consulter ni journaliser une restauration", async () => {
+  assert.ok(NON_DELEGABLE.includes("owner.stats"));
+  const { router, calls } = makeHarness("ADMIN");
+  for (const [method, path] of [
+    ["GET", "/staff/owner/restores"],
+    ["POST", "/staff/owner/restores"],
+  ]) {
+    const out = await router.call(method, path, {
+      user: { id: "staff-1", staff_role: "ADMIN" },
+      body: { backupId: "backup-1", note: "test" },
+      query: {},
+    });
+    assert.equal(out.error?.status ?? out.status, 403, `${method} ${path} doit être refusé à ADMIN`);
+  }
+  assert.equal(calls.db.length, 0, "aucune requête SQL ne doit partir après le refus");
+  assert.equal(calls.audit.length, 0, "aucun audit ne doit être écrit après le refus");
+});
+
+test("SUPERADMIN peut consulter le journal de restauration et enregistrer une opération", async () => {
+  const { router, calls } = makeHarness("SUPERADMIN");
+  const listed = await router.call("GET", "/staff/owner/restores", {
+    user: { id: "staff-1", staff_role: "SUPERADMIN" }, body: {}, query: {},
+  });
+  assert.equal(listed.error ?? undefined, undefined);
+  assert.equal(listed.status, 200);
+
+  const logged = await router.call("POST", "/staff/owner/restores", {
+    user: { id: "staff-1", staff_role: "SUPERADMIN" },
+    body: { backupId: "backup-1", note: "restauration simulée / journalisation uniquement" },
+    query: {},
+  });
+  assert.equal(logged.error ?? undefined, undefined);
+  assert.equal(logged.status, 201);
+  assert.equal(calls.db.length, 2, "lecture et insertion du journal uniquement");
+  assert.equal(calls.audit.length, 1, "l'enregistrement doit être audité");
+  assert.equal(calls.backup, 0, "aucune restauration ni opération de sauvegarde ne doit être déclenchée");
+});
