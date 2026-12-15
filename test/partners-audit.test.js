@@ -18,7 +18,8 @@ function harness({ failAudit = false } = {}) {
           if (/select count\(\*\)/i.test(sql)) return [{ n: 0, next: 1 }];
           if (/select \* from ika_partners where id/i.test(sql)) return [partner];
           if (/insert into ika_partners/i.test(sql)) return [{ ...partner, id: params[0], website_url: params[4], position: params[6] }];
-          if (/update ika_partners/i.test(sql)) return [{ ...partner, status: params[1], name: params[1] === "HIDDEN" ? partner.name : params[1] }];
+          if (/update ika_partners set status/i.test(sql)) return [{ ...partner, status: params[1] }];
+          if (/update ika_partners set name/i.test(sql)) return [{ ...partner, name: params[1], status: params[6] }];
           if (/delete from ika_partners/i.test(sql)) return [{ name: partner.name }];
           if (/insert into ika_audit/i.test(sql)) return [];
           assert.fail("requête inattendue : " + sql);
