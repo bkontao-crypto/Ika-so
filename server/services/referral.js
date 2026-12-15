@@ -344,15 +344,6 @@ export function createReferrals({ db, accounts, monetization, superadminSettings
     async saveRate(actorId, { activity, country, amount, active, confirm = false } = {}) {
       await accounts.requirePermission(actorId, "economie.tarifs");
       const code = str(activity, 40).toUpperCase(); const cc = str(country, 2).toUpperCase();
-      const [c] = await db.query("select currency, active from ika_countries where code = $1", [cc]);
-      if (!c?.active) throw badRequest("Pays inconnu ou désactivé.");
-      const [before] = await db.query("select * from ika_referral_rates where activity = $1 and country_code = $2", [code, cc]);
-      const value = amount === undefined ? num(before?.amount ?? 0) : amount;
-      const errors = rateErrors({ activity: code, country: cc, currency: c.currency, amount: value });
-      if (errors.length) throw badRequest(errors.join(" "));
-      const on = active === undefined ? before?.active === true : active === true;
-      if (on && before?.active !== true && confirm !== true) throw badRequest("Activation : une confirmation explicite est obligatoire.");
-      if (on && value === 0) throw badRequest("Une rémunération active doit avoir un montant.");
       return db.transaction(async (tx) => {
         const [countryRow] = await tx.query("select currency, active from ika_countries where code = $1", [cc]);
         if (!countryRow?.active) throw badRequest("Pays inconnu ou désactivé.");
