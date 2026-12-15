@@ -17,6 +17,7 @@
 - Demandes Premium, remboursements Premium, exports sensibles, gestion des offres, propriété des factures, signature/dédoublonnage des webhooks, montant incohérent, remboursement partiel et cycle de validation/exécution/régularisation des retraits couverts par les lots précédents.
 - PR #286 : test HTTP de `POST /staff/accounts/:id/reset-link` ; refus USER/MODERATOR/ADMIN sans délégation `users`, autorisation ADMIN délégué pour un compte de rang inférieur, refus des cibles de rang égal/supérieur, autorisation SUPERADMIN vers ADMIN et réponse `Cache-Control: no-store`.
 - PR #286 ne modifie que `test/p0-security-http.test.js` ; aucun code de production, migration, règle métier ou permission modifiés. Le premier CI a échoué sur une erreur de syntaxe introduite dans le test ; le marqueur fautif a été retiré dans le commit `63ec95f017c3d0b1cb867a31992d3725f2b7c22c`, puis le run #49456773405 a réussi sur les trois jobs.
+- Lot suivant préparé sur la branche active : tests HTTP de `GET/POST /staff/owner/restores`. Ils vérifient le refus ADMIN malgré délégation, l'accès SUPERADMIN, l'écriture SQL du journal et l'audit, sans déclencher de restauration.
 
 ## Limites
 Les tests HTTP à mocks vérifient la barrière de route et l'absence d'appel service en cas de refus ; ils ne constituent pas une preuve complète des effets SQL/audit. La restauration PostgreSQL reste à prouver sur une base jetable identifiée et explicitement autorisée.
