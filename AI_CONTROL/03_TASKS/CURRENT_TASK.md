@@ -5,7 +5,7 @@
 - Base de travail : commit `5d8d9b24455c00476ba76bff1d7eb270eab8d81e` de la branche de test.
 - Branche dédiée : `audit/task-025-visits-http-coverage-2026-12-15`.
 - Autorisation : EXEC-001 ACTIVE ; niveau A pour corrections réversibles, tests et documentation sur branche dédiée.
-- Statut : EN COURS — audit de couverture HTTP repris ; premier scénario manquant ajouté pour la route de mise à jour des visites.
+- Statut : EN COURS — tests HTTP ajoutés pour la délégation visits et le verrou SUPERADMIN des opérations de facturation des notifications.
 - Un seul agent écrivain sur cette tâche.
 
 ## Périmètre
@@ -20,6 +20,7 @@ Comparer route staff → garde de route → délégation Owner → permission m�
 - [x] Lire les consignes, l'état des branches, les PR et l'autorisation EXEC-001.
 - [x] Vérifier les scénarios HTTP existants pour éviter les doublons.
 - [x] Ajouter la couverture USER, MODERATOR, ADMIN sans délégation, ADMIN avec délégation visits et SUPERADMIN.
+- [x] Ajouter les refus ADMIN pour lecture/paramétrage/crédit/rapprochement du portefeuille notifications.
 - [ ] Vérifier la CI sur le HEAD de la PR.
 - [ ] Poursuivre la matrice HTTP des routes sensibles restantes et la preuve de restauration sur base jetable.
 
