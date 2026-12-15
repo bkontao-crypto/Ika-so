@@ -196,6 +196,6 @@ test("SUPERADMIN crée un incident et l'audit utilise la transaction de créatio
   assert.equal(calls.db.length, 1, "une insertion d'incident");
   assert.equal(calls.audit.length, 1);
   assert.equal(calls.audit[0][1], "INCIDENT_CREATE");
-  assert.equal(calls.audit[0][3], out.body?.id ?? calls.audit[0][3]);
+  assert.match(calls.audit[0][3], /^inc_/);
   assert.ok(calls.transactions.includes(calls.audit[0].at(-1)), "insertion et audit doivent partager la transaction");
 });
