@@ -34,9 +34,7 @@ test("facture : une facture absente pour ce propriétaire est introuvable", asyn
 test("webhook : une signature invalide est refusée avant toute transaction", async () => {
   let transactions = 0;
   const payments = createPayments({
-    db: {
-      async transaction() { transactions += 1; },
-    },
+    db: { async transaction() { transactions += 1; } },
   }, {}, {
     name: "TEST",
     async parseWebhook() { throw new Error("signature invalide"); },
@@ -52,14 +50,16 @@ test("webhook : une signature invalide est refusée avant toute transaction", as
 test("webhook : un événement déjà enregistré est traité comme doublon sans retraitement", async () => {
   let queries = 0;
   const payments = createPayments({
-    async transaction(work) {
-      return work({
-        async query(sql) {
-          queries += 1;
-          assert.match(sql, /insert into ika_payment_events/i);
-          return [];
-        },
-      });
+    db: {
+      async transaction(work) {
+        return work({
+          async query(sql) {
+            queries += 1;
+            assert.match(sql, /insert into ika_payment_events/i);
+            return [];
+          },
+        });
+      },
     },
   }, {}, {
     name: "TEST",
