@@ -18,7 +18,9 @@
 - Demandes Premium : ADMIN avec délégation `payments` autorisé pour la file et la revue des étapes ; USER, MODERATOR et ADMIN sans délégation refusés.
 - Remboursements Premium : validation/annulation des étapes et décision finale réservées au SUPERADMIN.
 - Exports : répertoire utilisateurs protégé par le module `users` et le rôle ADMIN ; exports du journal d'activité protégés par le module `activity` et la permission `audit.read`.
-- Gestion des offres : lecture des offres et création, activation/désactivation et modification des tarifs réservées au SUPERADMIN selon les gardes de service `payments.manage` et `offres.tarifs`. Tests HTTP ajoutés sur cinq routes.\n- Paiements : couverture existante de la propriété des factures, signature et dédoublonnage des webhooks ; le lot PR #284 ajoute les assertions sur `MISMATCH` sans application et remboursement partiel journalisé sans statut `REFUNDED`, avec rejeu idempotent.
+- Gestion des offres : lecture des offres et création, activation/désactivation et modification des tarifs réservées au SUPERADMIN selon les gardes de service `payments.manage` et `offres.tarifs`. Tests HTTP ajoutés sur cinq routes.
+- Paiements : couverture existante de la propriété des factures, signature et dédoublonnage des webhooks ; le lot PR #284 ajoute les assertions sur `MISMATCH` sans application et remboursement partiel journalisé sans statut `REFUNDED`, avec rejeu idempotent.
+- Retraits : test PostgreSQL du cycle de validation/exécution manuelle simulée ajouté dans `test/payouts-decisions-pg.test.js` ; PR #285 à ouvrir.
 - Aucun code de production, migration, règle métier ou donnée modifiés.
 
 ## Limites
