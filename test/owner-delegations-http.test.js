@@ -7,13 +7,23 @@ const { buildRoutes } = await import("../server/routes/index.js");
 const { createOwnerDelegations } = await import("../server/services/owner-delegations.js");
 
 function harness(actorRole = "SUPERADMIN") {
-  const calls = { queries: [], staffChecks: [] };
+  const calls = { queries: [], staffChecks: [], audits: [], transactions: 0 };
   const roles = { user: "USER", moderator: "MODERATOR", admin: "ADMIN", super: "SUPERADMIN" };
   const db = {
     async query(sql, params = []) {
       calls.queries.push({ sql, params });
       if (sql.includes("select d.user_id")) return [{ user_id: "admin", module: "moderation", name: "Admin test" }];
+      if (sql.includes("insert into ika_owner_delegations")) return [{ user_id: params[0] }];
+      if (sql.startsWith("delete from ika_owner_delegations")) return [{ user_id: params[0] }];
+      if (sql.includes("insert into ika_audit")) {
+        calls.audits.push({ actorId: params[1], action: params[2], note: params[4] });
+        return [];
+      }
       return [];
+    },
+    async transaction(work) {
+      calls.transactions += 1;
+      return work({ query: this.query.bind(this) });
     },
   };
   const accounts = {
@@ -22,6 +32,10 @@ function harness(actorRole = "SUPERADMIN") {
       const role = roles[userId] ?? actorRole;
       if (role !== "SUPERADMIN") throw Object.assign(new Error("Rang insuffisant."), { status: 403 });
       return { user_id: userId, staff_role: role, account_status: "ACTIVE" };
+    },
+    async audit(actorId, action, listingId, note, tx) {
+      await tx.query("insert into ika_audit (id, actor_id, action, listing_id, note) values ($1, $2, $3, $4, $5)",
+        ["audit-test", actorId, action, listingId, note]);
     },
   };
   const ownerDelegations = createOwnerDelegations({ db, accounts });
@@ -84,6 +98,8 @@ test("HTTP délégations Owner : SUPERADMIN peut consulter, attribuer un module 
   assert.equal(granted.status, 200);
   assert.ok(h.calls.queries.some((q) => q.sql.includes("insert into ika_owner_delegations") &&
     q.params[0] === "admin" && q.params[1] === "moderation" && q.params[2] === "super"));
+  assert.deepEqual(h.calls.audits.map((a) => a.action), ["OWNER_DELEGATION_GRANT"]);
+  assert.match(h.calls.audits[0].note, /moderation admin/);
 
   const revoked = await call(h.router, "POST", "/staff/owner/delegations/revoke", "super", {
     userId: "admin",
@@ -92,6 +108,9 @@ test("HTTP délégations Owner : SUPERADMIN peut consulter, attribuer un module 
   assert.equal(revoked.status, 200);
   assert.ok(h.calls.queries.some((q) => q.sql.startsWith("delete from ika_owner_delegations") &&
     q.params[0] === "admin" && q.params[1] === "moderation"));
+  assert.deepEqual(h.calls.audits.map((a) => a.action), ["OWNER_DELEGATION_GRANT", "OWNER_DELEGATION_REVOKE"]);
+  assert.match(h.calls.audits[1].note, /moderation admin/);
+  assert.equal(h.calls.transactions, 2, "attribution et retrait sont chacun atomiques");
 });
 
 test("HTTP délégations Owner : un module non délégable est rejeté sans écriture", async () => {
