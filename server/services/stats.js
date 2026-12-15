@@ -1292,12 +1292,10 @@ export function createStats({ db, accounts, analytics = null, clock = () => new 
     },
     async autoCheckIncidentsNow(userId) {
       await accounts.requirePermission(userId, "owner.stats");
-      const out = await this.autoCheckIncidents();
-      await accounts.audit(userId, "INCIDENTS_CHECK_MANUAL", null, String(out.created));
-      return out;
+      return this.autoCheckIncidents({ actorId: userId });
     },
     /** Vérification automatique des incidents. */
-    async autoCheckIncidents() {
+    async autoCheckIncidents({ actorId = null } = {}) {
       const incidents = [];
       // Base de données
       const dbOk = await db.query("select 1 as ok").then(() => true).catch(() => false);
@@ -1316,21 +1314,26 @@ export function createStats({ db, accounts, analytics = null, clock = () => new 
       if ((reports[0]?.n ?? 0) > 10) {
         incidents.push({ kind: "OTHER", severity: "WARNING", message: `${reports[0].n} signalements ouverts` });
       }
-      // Créer les incidents qui n'existent pas déjà (non résolus)
-      for (const inc of incidents) {
-        const exists = await db.query(
-          "select id from ika_incidents where kind = $1 and message = $2 and resolved = false limit 1",
-          [inc.kind, inc.message]
-        );
-        if (!exists.length) {
-          const id = "inc_auto_" + Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
-          await db.query(
-            "insert into ika_incidents (id, kind, severity, message, auto) values ($1, $2, $3, $4, true)",
-            [id, inc.kind, inc.severity, inc.message]
+      // Les insertions et, pour un contrôle manuel, la trace d'audit sont atomiques.
+      return db.transaction(async (tx) => {
+        let created = 0;
+        for (const inc of incidents) {
+          const exists = await tx.query(
+            "select id from ika_incidents where kind = $1 and message = $2 and resolved = false limit 1",
+            [inc.kind, inc.message]
           );
+          if (!exists.length) {
+            const id = "inc_auto_" + Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
+            const inserted = await tx.query(
+              "insert into ika_incidents (id, kind, severity, message, auto) values ($1, $2, $3, $4, true) returning id",
+              [id, inc.kind, inc.severity, inc.message]
+            );
+            if (inserted.length) created += 1;
+          }
         }
-      }
-      return { checked: true, created: incidents.length };
+        if (actorId) await accounts.audit(actorId, "INCIDENTS_CHECK_MANUAL", null, String(created), tx);
+        return { checked: true, created };
+      });
     },
     /** Démarre le scheduler (sauvegarde toutes les 24 h, vérification toutes les 15 min). Minuteries « unref » : elles n'empêchent pas l'arrêt du processus. */
     startScheduler() {
