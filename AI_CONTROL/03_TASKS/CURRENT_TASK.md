@@ -2,9 +2,9 @@
 
 - Date : 15/12/2026.
 - Branche d'intégration : `Nouvelle/Conception_de_sponsoring`, HEAD de référence du lot courant `2e8b1d0e16b7264f83624b080871d6c4d451f05f` (après fusion des PR #282, #283 et #284).
-- Branche active : `audit/task-025-payout-approval-execution-pg-2026-12-15` (PR #285 à ouvrir).
+- Branche active : `audit/task-025-payout-approval-execution-pg-2026-12-15` (PR #285 ouverte en brouillon, HEAD `ef850145368fe87de6d5e8154039e054ef8a8580`).
 - Autorisation : EXEC-001 ACTIVE ; TASK-025 autorisée pour corrections réversibles, tests et documentation. Fusion réservée au propriétaire.
-- Statut : EN COURS — PR #284 fusionnée par le propriétaire ; CI #49450601190 verte sur PostgreSQL, Docker et Service Worker. Nouveau test PostgreSQL du cycle de retrait ajouté dans test/payouts-decisions-pg.test.js ; PR #285 à ouvrir et CI à vérifier. Matrice exhaustive et preuve de restauration PostgreSQL jetable restent ouvertes.
+- Statut : EN COURS — PR #284 fusionnée par le propriétaire ; CI #49450601190 verte sur PostgreSQL, Docker et Service Worker. Test PostgreSQL du cycle de retrait ajouté dans `test/payouts-decisions-pg.test.js` ; PR #285 ouverte en brouillon ; CI #49453296834 (push) et #49453301947 (pull_request) vertes sur PostgreSQL, Docker et Service Worker ; 1 204 tests, 0 échec. Matrice exhaustive et preuve de restauration PostgreSQL jetable restent ouvertes.
 - Un seul agent écrivain sur cette tâche.
 
 ## État de référence
