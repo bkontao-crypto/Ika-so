@@ -118,8 +118,8 @@ test("Retraits : double validation distincte, écriture PAYOUT atomique, frais e
     }), 201);
     assert.equal(request.status, "REQUESTED");
 
-    // Matrice HTTP complète des routes staff de retrait : les droits économiques sont SUPERADMIN-only,
-    // même si un ADMIN dispose d'une délégation Owner ou si un MODERATOR est membre du staff.
+    // Matrice HTTP complète des routes staff de retrait : les permissions économiques sont SUPERADMIN-only,
+    // non délégables à un ADMIN et non attribuées au rôle MODERATOR.
     const deniedRoutes = [
       ["GET", staffPath],
       ["GET", `${staffPath}/settings`],
