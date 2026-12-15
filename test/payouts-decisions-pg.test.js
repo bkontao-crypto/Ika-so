@@ -73,7 +73,7 @@ test("Retraits : double validation distincte, écriture PAYOUT atomique, frais e
     const second = await register("second-superadmin");
     const alice = await register("apporteuse");
     const adminStaff = await register("admin-staff");
-    await db.query("update ika_profiles set staff_role = 'SUPERADMIN' where user_id = $1", [second.id]);
+    await db.query("update ika_profiles set staff_role = 'SUPERADMIN', superadmin_slot = 'SECONDARY' where user_id = $1", [second.id]);
     await db.query("update ika_profiles set staff_role = 'ADMIN' where user_id = $1", [adminStaff.id]);
 
     const partnerId = "rpa_decisions_test";
