@@ -1,6 +1,7 @@
 // Étape 3 : deux emplacements Superadmin et MFA obligatoire, contre un VRAI PostgreSQL (ignoré sans DATABASE_URL_TEST).
 import test from "node:test";
 import assert from "node:assert/strict";
+import { once } from "node:events";
 
 const url = process.env.DATABASE_URL_TEST;
 const skip = url ? false : "DATABASE_URL_TEST absent : test PostgreSQL ignoré.";
@@ -13,7 +14,9 @@ test("Superadmin : deux emplacements, aucun troisième, aucun Admin ne promeut ;
   const { migrate } = await import("../server/migrate.js");
   const { getConfig } = await import("../server/config.js");
   const { createServices } = await import("../server/services/index.js");
+  const { createApp } = await import("../server/app.js");
   const { createMfa } = await import("../server/services/mfa.js");
+  const { createMfaSessions } = await import("../server/services/mfa-session.js");
   const { parseKey, totpCode } = await import("../server/lib/totp.js");
   const db = createDb(url);
   await migrate(db, () => {});
@@ -35,6 +38,7 @@ test("Superadmin : deux emplacements, aucun troisième, aucun Admin ne promeut ;
   const slotOf = async (id) => (await db.query("select staff_role, superadmin_slot from ika_profiles where user_id = $1", [id]))[0];
   const enable = async (id) => { const b = await mfa.begin(id); await mfa.confirm(id, totpCode(b.secret)); return b.secret; };
   let ids = [];
+  let server;
   const saved = await db.query("select user_id, superadmin_slot from ika_profiles where superadmin_slot is not null");
   const savedSetting = await db.query("select key, value from ika_settings where key in ('mfa_required', 'mfa_required_since')");
   try {
@@ -87,6 +91,37 @@ test("Superadmin : deux emplacements, aucun troisième, aucun Admin ne promeut ;
     const on = await mfa.setRequired(a, true);
     assert.equal(on.required, true);
     assert.ok(on.graceEndsAt > new Date(Date.now() + 13 * 86_400_000));
+
+    // Parcours HTTP autorisé : lecture des réglages/emplacements et activation/désactivation par un Superadmin MFA vérifié.
+    const app = createApp({ services, config, health: () => db.query("select 1"), mfa: { service: mfa, sessions: createMfaSessions({ db }) } });
+    server = app.listen(0, "127.0.0.1");
+    await once(server, "listening");
+    const base = `http://127.0.0.1:${server.address().port}`;
+    const httpCall = (path, { method = "GET", cookie, body } = {}) => fetch(base + path, {
+      method,
+      headers: { origin: base, ...(method === "GET" ? {} : { "content-type": "application/json" }), ...(cookie ? { cookie } : {}) },
+      body: method === "GET" ? undefined : JSON.stringify(body ?? {}),
+    });
+    const login = await httpCall("/api/auth/login", { method: "POST", body: { email: `${tag}a@test.invalid`, password: "motdepasse1" } });
+    assert.equal(login.status, 200);
+    const cookie = login.headers.get("set-cookie").split(";")[0];
+    assert.equal((await httpCall("/api/mfa/pending", { cookie })).status, 200);
+    const verified = await httpCall("/api/mfa/login", { method: "POST", cookie, body: { code: totpCode(secretA, Date.now() + 30_000) } });
+    assert.equal(verified.status, 200, "le Superadmin vérifie sa session MFA avant les réglages");
+    const requiredBefore = await httpCall("/api/mfa/required", { cookie });
+    assert.equal(requiredBefore.status, 200);
+    assert.equal(requiredBefore.headers.get("cache-control"), "no-store");
+    assert.equal((await requiredBefore.json()).required, true);
+    const slots = await httpCall("/api/mfa/superadmins", { cookie });
+    assert.equal(slots.status, 200);
+    assert.equal(slots.headers.get("cache-control"), "no-store");
+    assert.ok((await slots.json()).slots.some((slot) => slot.userId === a && slot.slot === "PRINCIPAL"));
+    const off = await httpCall("/api/mfa/required", { method: "PUT", cookie, body: { required: false } });
+    assert.equal(off.status, 200);
+    assert.equal((await off.json()).required, false);
+    const backOn = await httpCall("/api/mfa/required", { method: "PUT", cookie, body: { required: true } });
+    assert.equal(backOn.status, 200);
+    assert.equal((await backOn.json()).required, true);
     assert.equal((await outcome(accounts.requireStaff(c, "SUPERADMIN"))).status, 403, "Superadmin sans MFA bloqué dès l'activation");
     await accounts.requireStaff(a, "SUPERADMIN"); // Superadmin avec MFA : accès normal
     // Admin et Modérateur : tolérés pendant 14 jours, bloqués ensuite.
@@ -116,6 +151,7 @@ test("Superadmin : deux emplacements, aucun troisième, aucun Admin ne promeut ;
     assert.equal((await outcome(mfa.disable(mod, totpCode(secretMod, Date.now() + 30_000)))).ok, true);
     void secretA;
   } finally {
+    if (server) { server.close(); await once(server, "close").catch(() => {}); }
     await db.query("update ika_profiles set staff_role = 'USER', superadmin_slot = null where user_id = any($1::text[])", [ids]).catch(() => {});
     for (const s of ["mfa_required", "mfa_required_since"]) await db.query("delete from ika_settings where key = $1", [s]).catch(() => {});
     for (const s of savedSetting) await db.query("insert into ika_settings (key, value) values ($1, $2) on conflict (key) do update set value = excluded.value", [s.key, s.value]).catch(() => {});
