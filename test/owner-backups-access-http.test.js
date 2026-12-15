@@ -20,6 +20,7 @@ function makeHarness(role) {
   const query = async (sql, params = []) => {
     calls.db.push({ sql, params });
     if (/select id, file_name from ika_backup_log/.test(sql)) return [{ id: "backup-1", file_name: "backup.dump" }];
+    if (/update ika_incidents set resolved = true/.test(sql)) return [{ id: params[0] }];
     return [];
   };
   const db = {
@@ -42,7 +43,7 @@ function makeHarness(role) {
     accounts,
     stats,
     modules: { async assertOpen() {} },
-    ownerDelegations: { async gate() { return false; }, async canAccess() { return false; } },
+    ownerDelegations: { async gate() { return false; }, async canAccess() { return role === "SUPERADMIN"; } },
   }, {
     get(target, key) { return key in target ? target[key] : fallbackService; },
   });
@@ -143,4 +144,28 @@ test("SUPERADMIN peut consulter le journal de restauration et enregistrer une op
   assert.ok(calls.transactions.includes(calls.audit[0].at(-1)), "le journal de restauration et son audit doivent partager la transaction");
   assert.equal(calls.transactions.length, 1, "l'enregistrement de restauration utilise une transaction");
   assert.equal(calls.backup, 0, "aucune restauration ni opération de sauvegarde ne doit être déclenchée");
+});
+
+
+test("la résolution d'incident est refusée à ADMIN avant SQL", async () => {
+  const { router, calls } = makeHarness("ADMIN");
+  const out = await router.call("POST", "/staff/owner/incidents/incident-1/resolve", {
+    user: { id: "staff-1", staff_role: "ADMIN" }, body: {}, query: {},
+  });
+  assert.equal(out.error?.status ?? out.status, 403);
+  assert.equal(calls.db.length, 0, "aucune requête SQL ne doit partir après le refus");
+  assert.equal(calls.audit.length, 0, "aucun audit ne doit être écrit après le refus");
+});
+
+test("SUPERADMIN résout un incident et l'audit utilise la transaction de résolution", async () => {
+  const { router, calls } = makeHarness("SUPERADMIN");
+  const out = await router.call("POST", "/staff/owner/incidents/incident-1/resolve", {
+    user: { id: "staff-1", staff_role: "SUPERADMIN" }, body: {}, query: {},
+  });
+  assert.equal(out.error ?? undefined, undefined);
+  assert.equal(out.status, 200);
+  assert.equal(calls.audit.length, 1);
+  assert.equal(calls.audit[0][1], "INCIDENT_RESOLVE");
+  assert.equal(calls.audit[0][3], "incident-1");
+  assert.ok(calls.transactions.includes(calls.audit[0].at(-1)));
 });
