@@ -1,7 +1,7 @@
 # TASK-025 — Audit des contrôles de services et délégations staff
 
 Date de création : 3 décembre 2026 — reprise : 15 décembre 2026  
-Branche de travail actuelle : `audit/task-025-premium-export-http-matrix-2026-12-15`  
+Branche de travail actuelle : `audit/task-025-payouts-access-matrix-2026-12-15`  
 HEAD de départ de ce lot : `269f6463c755a76b3c4a52f7b8ea047ec83f7ca6`  
 Autorisation : EXEC-001 ACTIVE — corrections réversibles, tests et documentation sur branche dédiée ; fusion réservée au propriétaire.
 
@@ -220,3 +220,13 @@ Aucun test local n'a été exécuté pendant ce recalage documentaire. La CI pos
 - Nouveau test `test/referral-decisions-http.test.js` : USER, MODERATOR et ADMIN (même avec le module `payments`) sont refusés avant toute requête SQL ou transaction ; SUPERADMIN peut décider une commission et trancher une contestation. Les opérations passent par le vrai service et une base SQL simulée.
 - Portée strictement tests et suivi : aucune modification applicative, migration, donnée persistante, paiement ou versement réel. Les effets SQL sont simulés ; cette suite ne remplace pas un test PostgreSQL de bout en bout.
 - Branche dédiée issue du commit de fusion PR #301 `9f032164e0a5b51842f8e3e79ed657ee8de104b4`. CI à contrôler après ouverture de la PR.
+
+
+## Addendum — 15/12/2026 — matrice HTTP des retraits
+
+- Après la fusion de PR #302, la revue du module `server/routes/economy-payouts.js` et des tests PostgreSQL existants a confirmé que le cycle positif de retrait était déjà couvert, ainsi que plusieurs refus ADMIN/USER, mais que le rôle MODERATOR et la matrice complète des routes staff n'étaient pas testés ensemble.
+- Le test `test/payouts-decisions-pg.test.js` est étendu pour vérifier les 15 routes staff (liste, réglages, seuils, vérification du moyen, historique, validation, seconde validation, rejet, exécution manuelle/API, vérification API et régularisation) : USER, MODERATOR et ADMIN doivent tous recevoir 403.
+- Après les appels refusés, le test vérifie que la demande reste `REQUESTED`, qu'aucun événement supplémentaire n'est écrit et qu'aucune écriture financière liée au retrait n'est créée. Le parcours SUPERADMIN existant reste inchangé.
+- Test exécuté dans la CI avec PostgreSQL jetable `DATABASE_URL_TEST` uniquement ; fournisseur fake, aucun transfert ni paiement réel. Le test local n'est pas revendiqué.
+- Branche dédiée issue du commit de fusion PR #302 `d09539c6bca0ffe4058cb80a6bdb09a46befcfad`. CI à contrôler avant ouverture de PR.
+- Aucun code applicatif, permission, migration, donnée persistante de production, accès Neon/Render ou déploiement modifié. La matrice exhaustive et la preuve de restauration PostgreSQL restent ouvertes.
