@@ -1,11 +1,12 @@
 # Relais IKA SÔ — 15/12/2026 — TASK-025
 
 - Dépôt : `bkontao-crypto/Ika-so`.
-- Branche d’intégration : `Nouvelle/Conception_de_sponsoring`, HEAD `42a3935c9bca35d6efe788e1f63f6ce67a9ebbc5`.
-- Dernière livraison : PR #304 fusionnée par le propriétaire ; CI #49481408163 verte sur tests PostgreSQL, Docker et Service Worker.
-- Portée livrée : atomicité mutation/audit des cinq opérations du programme d’apporteurs ; notifications après commit.
-- Limite de preuve : les nouveaux tests d’atomicité simulent le rollback ; aucun rollback PostgreSQL spécifique n’est démontré par ces tests.
-- État PR : aucune PR ouverte vers la branche d’intégration au dernier contrôle.
+- Branche d’intégration : `Nouvelle/Conception_de_sponsoring`, HEAD `9207d543b65cdb74a1f5bcde9c8c3e22fae919fe`.
+- Dernière livraison : PR #306 fusionnée par le propriétaire ; CI #49482762120 verte sur tests PostgreSQL, Docker et Service Worker.
+- Portée livrée par #306 : parcours HTTP autorisé des routes de configuration MFA du personnel par un SUPERADMIN avec session MFA vérifiée, lecture des paramètres, transitions autorisées et contrôle `Cache-Control: no-store`.
+- Portée antérieure de #304 : atomicité mutation/audit des cinq opérations du programme d’apporteurs ; notifications après commit.
+- Limite de preuve de #304 : les nouveaux tests d’atomicité simulent le rollback ; aucun rollback PostgreSQL spécifique n’est démontré par ces tests.
+- PR #306 fusionnée ; aucune nouvelle PR de correction n’est ouverte dans ce lot.
 
 ## Reprise
 
