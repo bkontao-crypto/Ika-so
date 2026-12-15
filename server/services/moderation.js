@@ -15,8 +15,8 @@ import { findSimilar } from "./duplicates.js";
 export function createModeration(ctx, accounts, engagement, moderationAudit = null) {
   const { db } = ctx;
 
-  async function settingInt(key, fallback) {
-    const rows = await db.query("select value from ika_settings where key = $1", [key]);
+  async function settingInt(key, fallback, queryer = db) {
+    const rows = await queryer.query("select value from ika_settings where key = $1", [key]);
     const n = Number(rows[0]?.value);
     return Number.isInteger(n) && n >= 0 ? n : fallback;
   }
@@ -195,21 +195,22 @@ export function createModeration(ctx, accounts, engagement, moderationAudit = nu
       });
     },
 
-    async setFeatured(userId, id, on, { days = 7 } = {}) {
+    async setFeatured(userId, id, on, { days = 7, tx = null } = {}) {
       const featuredDays = Math.max(1, Math.min(365, Math.floor(Number(days)) || 7));
       await accounts.requirePermission(userId, "contenu.gerer");
-      const rows = await db.query("select status, visibility from ika_listings where id = $1", [id]);
+      const queryer = tx ?? db;
+      const rows = await queryer.query("select status, visibility from ika_listings where id = $1", [id]);
       if (!rows[0]) throw notFound("Annonce introuvable.");
       if (on) {
         if (!canBeFeatured(rows[0].status, rows[0].visibility)) {
           throw badRequest("Seule une annonce publiée et visible peut être mise à la une.");
         }
-        const max = await settingInt("featured_max", 6);
-        // Comptage, contrôle du plafond, mise à la une et trace dans une seule transaction, sous le même verrou
-        // que l'achat payant (checkout) : le plafond ne peut plus être dépassé par des actions simultanées.
-        await db.transaction(async (tx) => {
-          await tx.query("select pg_advisory_xact_lock(727002)");
-          const others = await tx.query(
+        const max = await settingInt("featured_max", 6, queryer);
+        // Le même verrou et le même client transactionnel sont conservés, y compris lorsqu'un appelant
+        // regroupe la mise à la une avec une autre opération métier.
+        const apply = async (client) => {
+          await client.query("select pg_advisory_xact_lock(727002)");
+          const others = await client.query(
             `select count(*)::int as n from (
                select id from ika_listings where featured_until > now() and id <> $1
                union
@@ -219,16 +220,20 @@ export function createModeration(ctx, accounts, engagement, moderationAudit = nu
             [id],
           );
           asBadRequest(() => assertFeaturedCap(Number(others[0]?.n ?? 0), max));
-          await tx.query("update ika_listings set featured_until = now() + make_interval(days => $2::int), updated_at = now() where id = $1", [id, featuredDays]);
-          await accounts.audit(userId, "FEATURE", id, "", tx);
-          await moderationAudit?.log(userId, { action: "listing_feature", targetType: "listing", targetId: id, details: { days: featuredDays } }, tx);
-        });
+          await client.query("update ika_listings set featured_until = now() + make_interval(days => $2::int), updated_at = now() where id = $1", [id, featuredDays]);
+          await accounts.audit(userId, "FEATURE", id, "", client);
+          await moderationAudit?.log(userId, { action: "listing_feature", targetType: "listing", targetId: id, details: { days: featuredDays } }, client);
+        };
+        if (tx) await apply(tx);
+        else await db.transaction(apply);
       } else {
-        await db.transaction(async (tx) => {
-          await tx.query("update ika_listings set featured_until = null, updated_at = now() where id = $1", [id]);
-          await accounts.audit(userId, "UNFEATURE", id, "", tx);
-          await moderationAudit?.log(userId, { action: "listing_unfeature", targetType: "listing", targetId: id }, tx);
-        });
+        const apply = async (client) => {
+          await client.query("update ika_listings set featured_until = null, updated_at = now() where id = $1", [id]);
+          await accounts.audit(userId, "UNFEATURE", id, "", client);
+          await moderationAudit?.log(userId, { action: "listing_unfeature", targetType: "listing", targetId: id }, client);
+        };
+        if (tx) await apply(tx);
+        else await db.transaction(apply);
       }
       return { ok: true };
     },
