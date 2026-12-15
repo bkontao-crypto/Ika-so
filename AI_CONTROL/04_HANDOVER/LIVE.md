@@ -18,3 +18,8 @@
 
 ## Garde-fous
 Aucun code de production dans PR #286 ; aucun paiement, SMS ou lien réel ; aucune migration, opération Neon/Render/production, déploiement, fusion par l'agent ou modification de `main`.
+
+
+## Lot en cours — journal de restauration
+- Tests HTTP ajoutés pour `GET/POST /staff/owner/restores` : ADMIN refusé, SUPERADMIN autorisé ; vérification du SQL de journalisation et de l'audit ; aucune restauration réelle/simulée déclenchée.
+- Fichier : `test/owner-backups-access-http.test.js`. Validation CI à effectuer dans la PR dédiée.
