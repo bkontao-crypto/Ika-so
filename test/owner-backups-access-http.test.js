@@ -73,6 +73,10 @@ test("owner.stats reste non délégable : ADMIN ne peut appeler aucune route de 
     const out = await router.call(method, path, { user: { id: "staff-1", staff_role: "ADMIN" }, body: { note: "test" }, query: {} });
     assert.equal(out.error?.status ?? out.status, 403, `${method} ${path} doit être refusé à ADMIN`);
   }
+  const incidentCheck = await router.call("POST", "/staff/owner/incidents/check", {
+    user: { id: "staff-1", staff_role: "ADMIN" }, body: {}, query: {},
+  });
+  assert.equal(incidentCheck.error?.status ?? incidentCheck.status, 403, "POST /staff/owner/incidents/check doit être refusé à ADMIN");
   assert.equal(calls.db.length, 0, "aucune requête SQL ne doit partir après le refus");
   assert.equal(calls.backup, 0, "aucune sauvegarde ne doit démarrer après le refus");
   assert.equal(calls.verify, 0, "aucune vérification de fichier ne doit démarrer après le refus");
@@ -87,12 +91,18 @@ test("SUPERADMIN peut consulter, journaliser, vérifier et déclencher une sauve
     assert.equal(out.error ?? undefined, undefined, `${method} ${path} doit réussir pour SUPERADMIN`);
     assert.ok((out.status ?? 200) < 400, `${method} ${path} doit retourner un succès`);
   }
+  const incidentCheck = await router.call("POST", "/staff/owner/incidents/check", {
+    user: { id: "staff-1", staff_role: "SUPERADMIN" }, body: {}, query: {},
+  });
+  assert.equal(incidentCheck.error ?? undefined, undefined);
+  assert.equal(incidentCheck.status, 200);
   assert.equal(calls.backup, 1, "la sauvegarde réelle simulée doit être appelée une fois");
   assert.equal(calls.verify, 1, "la vérification simulée doit être appelée une fois");
-  assert.equal(calls.audit.length, 3, "les actions manuelles doivent être journalisées");
+  assert.equal(calls.audit.length, 4, "les actions manuelles, y compris le contrôle des incidents, doivent être journalisées");
   assert.ok(calls.audit.every((args) => calls.transactions.includes(args.at(-1))), "chaque audit manuel doit utiliser la transaction de l'action");
-  assert.equal(calls.db.length, 5, "les quatre parcours atteignent le stockage ; la liste exécute deux requêtes SQL");
-  assert.equal(calls.transactions.length, 3, "sauvegarde manuelle, vérification et note utilisent chacune une transaction");
+  assert.equal(calls.audit.at(-1)[1], "INCIDENTS_CHECK_MANUAL");
+  assert.equal(calls.db.length, 8, "les quatre parcours de sauvegarde et les trois lectures du contrôle des incidents atteignent le stockage");
+  assert.equal(calls.transactions.length, 4, "sauvegarde manuelle, vérification, note et contrôle des incidents utilisent chacune une transaction");
 });
 
 test("owner.stats reste non délégable : ADMIN ne peut ni consulter ni journaliser une restauration", async () => {
