@@ -1,20 +1,21 @@
-# Relais IKA SÔ — 15/12/2026 — reprise TASK-025
+# Relais IKA SÔ — 15/12/2026 — réconciliation TASK-050
 
-- Dépôt : bkontao-crypto/Ika-so.
-- Branche d'intégration : `Nouvelle/Conception_de_sponsoring`.
-- Base de la branche de travail : `5d8d9b24455c00476ba76bff1d7eb270eab8d81e`.
-- Branche active : `audit/task-025-visits-http-coverage-2026-12-15`.
-- Autorisation : EXEC-001 ACTIVE, niveau A ; corrections réversibles, tests et documentation seulement.
-- PR #266 vers `main` laissée intacte ; aucune fusion ni aucun déploiement.
+- Dépôt : `bkontao-crypto/Ika-so`.
+- Branche d'intégration : `Nouvelle/Conception_de_sponsoring`, HEAD de départ `5096c3eb324a3ac9b775206bd6b899a25a888a27`.
+- Branche documentaire active : `docs/task-050-tracking-reconciliation-2026-12-15`.
+- Autorisation : niveau A, suivi TASK-050 et EXEC-001 ; documentation seulement.
+- PR #266 vers `main` laissée intacte.
 
-## Étape réalisée
-- Relecture des contrôles staff et des tests HTTP existants.
-- Ajout d'un scénario dédié à `POST /staff/owner/visits/:id/status` : USER, MODERATOR, ADMIN sans délégation et ADMIN avec simple permission analytics refusés ; ADMIN avec délégation visits et SUPERADMIN autorisés.
-- Renforcement du test PostgreSQL du portefeuille notifications : ADMIN refusé sur lecture, modification des tarifs, crédit manuel et rapprochement d'une réservation ; les opérations restent réservées au SUPERADMIN.
-- Le code de route possédait déjà la garde attendue ; il s'agit de fermer un trou de couverture, pas de prétendre avoir trouvé une fuite active.
+## Étape vérifiée
+- PR #268, #269 et #270 sont fusionnées dans la branche de test.
+- Runs #49134371760, #49156858488, #49163760064, #49165472551 et #49169308193 : jobs test, Docker et Service Worker réussis.
+- Correction de l'anomalie documentaire : le téléversement direct d'image est bien livré par PR #269 ; les anciennes mentions « pas de téléversement » et « CI en attente » étaient périmées.
+- PR #271 (TASK-051) est fusionnée ; la recette réelle desktop/mobile reste non exécutée.
+- PR #276 (TASK-025) est fusionnée ; run #49439615804 réussi sur les trois jobs.
+- Le backlog ne comportait pas de ligne TASK-050 ; une ligne de statut et de reste-à-faire est ajoutée.
 
 ## Prochaine action
-PR #276 ouverte vers `Nouvelle/Conception_de_sponsoring`. CI du nouveau HEAD en attente ; ensuite poursuivre les routes sensibles restantes et la restauration PostgreSQL jetable.
+Finaliser les mises à jour, relire le diff, ouvrir une PR documentaire vers `Nouvelle/Conception_de_sponsoring` et vérifier sa CI. Après fusion par le propriétaire, reprendre TASK-025 pour la matrice HTTP et la restauration PostgreSQL jetable.
 
 ## Garde-fous
-Aucune migration réelle, aucun accès/changement Render/Neon/production, aucun secret, aucun paiement/message réel, aucune restauration en production, aucune fusion par l'agent.
+Aucun code, SQL/migration, donnée, secret, Render, Neon, production, déploiement, paiement réel ou fusion vers `main`.
