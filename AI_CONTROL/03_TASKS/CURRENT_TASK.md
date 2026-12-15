@@ -1,10 +1,10 @@
 # Tâche courante — TASK-025 : matrice de sécurité des routes staff
 
 - Date : 15/12/2026.
-- Branche d'intégration : `Nouvelle/Conception_de_sponsoring`, intégrant les PR #290 à #296 fusionnées par le propriétaire.
-- Branche active : `audit/task-025-partners-audit-atomicity-2026-12-15` pour la PR #297.
+- Branche d'intégration : `Nouvelle/Conception_de_sponsoring`, intégrant les PR #290 à #297 fusionnées par le propriétaire.
+- Branche active : `audit/task-025-advertiser-application-audit-atomicity-2026-12-15` pour la PR #298.
 - Autorisation : EXEC-001 ACTIVE ; TASK-025 autorisée pour corrections réversibles, tests et documentation. Fusion réservée au propriétaire.
-- Statut : EN COURS. PR #276 à #296 fusionnées dans la branche de test. PR #296 : traitement et suppression des messages de formulaire d'accueil avec audit dans la même transaction ; CI #49468173322 réussie (tests, Docker, Service Worker), fusionnée par le propriétaire le 15/12/2026 à 05:08:23 UTC. Nouveau lot PR #297 : création, modification, changement de statut et suppression des partenaires avec audit dans la même transaction ; tests unitaires de succès et rollback ajoutés. CI à lancer/vérifier. Matrice exhaustive et preuve de restauration PostgreSQL jetable restent ouvertes.
+- Statut : EN COURS. PR #276 à #297 fusionnées dans la branche de test. PR #297 : création, modification, changement de statut et suppression des partenaires avec audit dans la même transaction ; CI #49469261268 réussie (tests, Docker, Service Worker), fusionnée par le propriétaire le 15/12/2026 à 05:16:39 UTC (commit `70384b162af4cd1522b446fd62da7618d40dd12a`). Nouveau lot PR #298 : décision d'une demande annonceur, changement de rôle éventuel, message éventuel et audit dans une transaction commune ; tests de succès et rollback ajoutés. CI à vérifier. Matrice exhaustive et preuve de restauration PostgreSQL jetable restent ouvertes.
 - Un seul agent écrivain sur cette tâche.
 
 ## État de référence
@@ -21,7 +21,7 @@
 - PR #290 : correction fusionnée de la traçabilité des changements de délégation. `OWNER_DELEGATION_GRANT` et `OWNER_DELEGATION_REVOKE` sont écrits dans `ika_audit` dans la même transaction que la modification ; `RETURNING` évite de tracer les opérations sans changement. Tests HTTP et PostgreSQL présents ; CI réussie.
 
 ## Constat et portée
-PR #290 a corrigé la traçabilité des délégations Owner. PR #291 a ensuite rendu atomiques les journaux de sauvegarde/restauration et leurs audits, sans exécuter de sauvegarde/restauration réelle. Le contrôle manuel des incidents est corrigé par PR #292, la résolution par PR #293 et la création par PR #294. PR #295 a corrigé les quatre opérations du workflow des réclamations. PR #296 a corrigé `homeForms.handle` et `homeForms.remove`, qui écrivaient leur audit hors de la transaction métier. Le nouveau contrôle porte sur `partners.create`, `partners.update`, `partners.setStatus` et `partners.remove`, qui écrivaient leurs événements d'audit après la mutation, hors transaction commune.
+PR #290 a corrigé la traçabilité des délégations Owner. PR #291 a ensuite rendu atomiques les journaux de sauvegarde/restauration et leurs audits, sans exécuter de sauvegarde/restauration réelle. Le contrôle manuel des incidents est corrigé par PR #292, la résolution par PR #293 et la création par PR #294. PR #295 a corrigé les quatre opérations du workflow des réclamations. PR #296 a corrigé `homeForms.handle` et `homeForms.remove`, qui écrivaient leur audit hors de la transaction métier. PR #297 a corrigé `partners.create`, `partners.update`, `partners.setStatus` et `partners.remove`, qui écrivaient leurs événements d'audit après la mutation, hors transaction commune. Le nouveau contrôle porte sur `advertiserApplications.decide` : l'audit de décision et le message STAFF pour `NEED_INFO` étaient écrits après la transaction de changement de statut ; ils doivent être atomiques avec celle-ci.
 
 ## Limites
 Les tests HTTP à mocks ne prouvent pas seuls les effets PostgreSQL. Le nouveau test PostgreSQL de PR #290 utilise uniquement `DATABASE_URL_TEST` et refuse une base dont le nom ne contient pas « test ». La preuve de restauration PostgreSQL reste à part et conditionnée à une base jetable identifiée et à une autorisation explicite.
@@ -33,10 +33,11 @@ Les tests HTTP à mocks ne prouvent pas seuls les effets PostgreSQL. Le nouveau 
 - PR #294 : `createIncident` place l'insertion et `INCIDENT_CREATE` dans la même transaction ; fusionnée par le propriétaire.
 - PR #295 : `assignComplaint`, `addComplaintComment`, `closeComplaint` et `resolveComplaint` regroupent modification métier et événement `COMPLAINT_*` dans une transaction ; CI réussie et PR fusionnée par le propriétaire.
 - PR #296 : `homeForms.handle` et `homeForms.remove` regroupent la modification du message et l'événement `HOME_FORM_HANDLED` / `HOME_FORM_DELETED` dans une transaction ; tests unitaires de succès et rollback ajoutés. CI #49468173322 réussie ; fusionnée par le propriétaire le 15/12/2026 à 05:08:23 UTC.
-- PR #297 : `partners.create`, `partners.update`, `partners.setStatus` et `partners.remove` regroupent les écritures métier et les événements `PARTNER_*` dans une transaction commune ; tests de succès et rollback d'audit ajoutés. PR en préparation/CI à venir.
+- PR #297 : `partners.create`, `partners.update`, `partners.setStatus` et `partners.remove` regroupent les écritures métier et les événements `PARTNER_*` dans une transaction commune ; tests de succès et rollback d'audit ajoutés. CI #49469261268 réussie (tests, Docker, Service Worker) ; fusionnée par le propriétaire le 15/12/2026 à 05:16:39 UTC.
+- PR #298 : `advertiserApplications.decide` regroupe statut, mise à jour du rôle si approbation, message STAFF si demande d'informations et événement `ADVERTISER_APPLICATION_*` dans une transaction ; six tests de succès et rollback ajoutés. CI à vérifier.
 
 ## Prochaine étape
-Contrôler la CI de la PR #297 et corriger tout échec. Après fusion par le propriétaire, reprendre la matrice route→délégation→permission→service→SQL→audit sans dupliquer les scénarios fusionnés.
+Contrôler la CI de la PR #298 et corriger tout échec. Après fusion par le propriétaire, reprendre la matrice route→délégation→permission→service→SQL→audit sans dupliquer les scénarios fusionnés.
 
 ## Exclusions
 Aucune migration, restauration hors base jetable identifiée et explicitement autorisée, accès/changement Render/Neon/production, secret, paiement/SMS réel, déploiement, fusion par l'agent ou modification de `main`.
