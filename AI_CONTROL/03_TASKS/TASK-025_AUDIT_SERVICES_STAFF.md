@@ -92,3 +92,14 @@ Aucun test local n'a été exécuté pendant ce recalage documentaire. La CI pos
 - Test PostgreSQL renforcé : ADMIN doit être refusé pour la lecture, le paramétrage, le crédit manuel et le rapprochement du portefeuille de notifications ; ces opérations restent SUPERADMIN-only.
 - PR #276 fusionnée par le propriétaire dans la branche de test le 15/12/2026, commit `5096c3eb324a3ac9b775206bd6b899a25a888a27`. Run #49439615804 vérifié : jobs `test`, `docker` et `service-worker` réussis. Aucun défaut d'accès effectif n'est déclaré à ce stade ; l'écart identifié est un manque de couverture de test.
 - Suite : vérifier CI, continuer la matrice des routes sensibles et la restauration sur PostgreSQL jetable. Aucune fusion, migration réelle, production, Render ou Neon.
+
+## Addendum — 15/12/2026 — couverture HTTP modération avis et campagnes sponsorisées
+
+- Branche dédiée issue du commit de test 41545d8386816bf9bc3cfc43c0d0d854423207b4, après fusion de PR #277.
+- Revue du test test/p0-security-http.test.js et des routes/services correspondants : les actions de modération des avis disposaient de tests service (permission, 404, atomicité), mais pas de tests HTTP sur les deux endpoints ; les actions de prise en charge, décision et recours des campagnes sponsorisées ainsi que la décision des demandes de mise à la une n'avaient pas de matrice HTTP dédiée.
+- Ajout de deux tests HTTP P0 couvrant six opérations :
+  - POST /staff/reviews/:id/hide et POST /staff/reviews/:id/dismiss-reports : USER refusé ; MODERATOR, ADMIN et SUPERADMIN autorisés par la permission métier moderation.review.
+  - POST /staff/sponsored-campaign-cases/:caseId/review, /decision, /appeal/decision et POST /staff/featured-requests/:id/decision : USER, ADMIN sans module et ADMIN délégué à un autre module refusés ; MODERATOR, ADMIN délégué à moderation et SUPERADMIN autorisés.
+- Les mocks HTTP vérifient que le service n'est atteint qu'après les gardes attendues. Aucun code de production ni règle métier modifiés ; aucun défaut d'accès effectif n'est affirmé.
+- HEAD code avec tests ajoutés : efff77eebb659279fa9d482935b72733bb7c7609. CI #49443172901 déclenchée ; résultats encore en cours au moment de cet addendum.
+- Limite : cette couverture cible les chemins HTTP de ces actions ; elle ne remplace pas la matrice route→permission→SQL/audit exhaustive ni les tests PostgreSQL de bout en bout.
