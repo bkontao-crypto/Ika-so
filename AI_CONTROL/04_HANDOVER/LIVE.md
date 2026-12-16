@@ -1,20 +1,16 @@
 # Relais IKA SÔ — 16/12/2026 — TASK-025
 
 - Dépôt : `bkontao-crypto/Ika-so`.
-- Branche d’intégration vérifiée : `Nouvelle/Conception_de_sponsoring`, HEAD `a3f3ca7f90e93b3f6b6eec68ef673d9759d1b287`.
-- PR #311 : fusionnée par le propriétaire ; commit de fusion `a3f3ca7f90e93b3f6b6eec68ef673d9759d1b287`.
-- CI #49581356075 : jobs `test`, `docker`, `service-worker` réussis sur le commit `6dc74c58a0afc3a243f48340206e8dc4fb688304`. Ce résultat ne constitue pas une validation de production.
-- Test intégré : `test/staff-account-status-pg.test.js`, couvrant le rollback PostgreSQL de sanction, le bannissement réussi et la levée.
-- PR #312 ouverte vers la branche d’intégration : https://github.com/bkontao-crypto/Ika-so/pull/312. Elle ne contient que les deux fichiers de suivi réconciliés.
-- PR #266 reste ouverte vers `main`, hors périmètre ; aucune autre PR ouverte vers la branche d’intégration n'a été détectée.
-- Contrôle des pièces privées : protections et tests déjà présents dans TASK-027/TASK-028 et dans les tests HTTP/service ; ne pas dupliquer cette couverture.
-- Branche documentaire : `docs/task-025-reconcile-pr311-merged-2026-12-16`.
-
-## Reprise
-
-1. Le propriétaire examine et décide de fusionner ou non la PR #312.
-2. Après fusion, poursuivre TASK-025 sur les chemins sensibles non encore couverts par une preuve précise.
-3. Garder la restauration PostgreSQL en attente d’une base jetable identifiée et d’une autorisation explicite.
+- Branche d’intégration : `Nouvelle/Conception_de_sponsoring`, HEAD `f5bea003d03571643c4dc797fd0cddcce4d41dd9` après fusion de PR #312.
+- PR #311 et #312 : fusionnées par le propriétaire ; PR #312 au commit `f5bea003d03571643c4dc797fd0cddcce4d41dd9`.
+- Nouveau lot test : branche `test/task-025-permission-grants-http-2026-12-16`, commit test `3175310a0d5737ea2b720ae34ea45c9dc9951ad8`, fichier `test/permission-grants-http.test.js`.
+- Couverture visée : refus USER/MODERATOR/ADMIN sur lecture/octroi/retrait avant SQL ; accès SUPERADMIN ; mutations et audits dans les transactions ; refus d’une permission non délégable.
+- Portée : tests et suivi uniquement. Aucun code métier, permission, migration, donnée, configuration ou paiement réel modifié.
+- CI : aucun run push trouvé au premier contrôle ; PR à ouvrir vers la branche de test pour déclencher les contrôles. Résultat non encore validé.
+- PR #266 reste ouverte vers `main`, hors périmètre.
+- Couverture à réutiliser : `test/owner-delegations-http.test.js` pour les délégations Owner ; tests existants de rôles, sanctions, pièces privées et exports.
+- Prochaine étape : ouvrir la PR du lot, vérifier la CI sur son HEAD final, puis poursuivre la matrice TASK-025 sans répéter les scénarios déjà couverts.
+- Restauration PostgreSQL : reste en attente d’une base jetable identifiée et d’une autorisation explicite.
 
 ## Garde-fous
 
