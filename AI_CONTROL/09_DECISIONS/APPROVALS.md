@@ -699,3 +699,13 @@ Branche cible : `main`
 - Base : branche d'intégration `Nouvelle/Conception_de_sponsoring`, commit `47c9ab80d8bc1fba03a38a240a0e7d86aa4ea416`.
 - Branche de travail : `test/task-025-monetization-manager-http-2026-12-16`.
 - État : PR #319 ouverte vers `Nouvelle/Conception_de_sponsoring` ; run push `49705291476` en cours sur le HEAD `8d99bad82525ca1c42b8ce2262a4c1d47966b87c`.
+
+### TASK-025 — matrice HTTP des mutations de la liste noire
+
+- Date : 16/12/2026.
+- Formulation du propriétaire : « CONTINUEZ » (poursuite explicite de TASK-025).
+- Niveau : A — tests HTTP réversibles et documentation sur branche dédiée ; fusion réservée au propriétaire.
+- Périmètre : compléter la couverture HTTP de `POST /staff/blacklist` et `POST /staff/blacklist/:id/remove`, vérifier le double contrôle délégation Owner `trust` + permission métier `trust.blacklist`, les refus USER/MODERATOR/ADMIN sans délégation/ADMIN délégué sans permission, et l'accès ADMIN autorisé/SUPERADMIN ; mettre à jour la fiche d'audit et les suivis ; ouvrir une PR vers `Nouvelle/Conception_de_sponsoring`.
+- Exclusions : aucun code métier, permission, migration, donnée persistante, entrée de liste noire, bannissement ou suppression de session réelle ; aucune opération Neon/Render/production, aucun déploiement, aucune fusion par l'agent, aucun changement de `main`.
+- Branche : `test/task-025-blacklist-http-matrix-2026-12-16`, créée depuis le HEAD d'intégration vérifié après PR #320 (`6970772b01f0b26fa1f0cb91e309f36f76fd79a8`).
+- État : tests et documentation en cours ; CI à vérifier avant validation.
