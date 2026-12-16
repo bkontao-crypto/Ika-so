@@ -281,3 +281,15 @@ Aucun test local n'a été exécuté pendant ce recalage documentaire. La CI pos
 - Aucun défaut d'accès effectif n'est affirmé : le service appliquait déjà la restriction SUPERADMIN ; le lot complète la preuve HTTP par rôle.
 - Portée tests et documentation uniquement. Aucun code métier, permission, migration, réglage, activation, donnée persistante, Neon/Render/production ou déploiement modifié.
 - Branche dédiée issue du commit d'intégration après PR #321 : `2c53873663da034cbbca8f92deeed10020ce7a2a`. CI à contrôler sur le HEAD final avant ouverture de PR.
+
+
+## Addendum — 16/12/2026 — matrice HTTP de la modération Découvrir
+
+- Après la fusion de PR #322, le run post-fusion `49711219469` a terminé avec succès sur les trois jobs : tests unitaires + intégration PostgreSQL, Docker et Service Worker. Le HEAD d'intégration est `60d5db7614611f13059b495f8b46fe514611f096`.
+- Revue de `server/routes/index.js`, `server/services/owner-delegations.js` et `server/services/discover.js` : quatre routes staff forment le périmètre : `GET /staff/discover/reports`, `POST /staff/discover/:id/hide`, `POST /staff/discover/:id/dismiss` et `POST /staff/discover/:id/restore`.
+- Les routes imposent le module Owner `moderation` (`requireOwnerModule` pour la file, `requireOwnerGate` pour les actions) ; les méthodes de service exigent un rôle MODERATOR minimum. La délégation permet l'accès ADMIN au seul module attribué ; MODERATOR reste limité à `moderation`.
+- Le test service existant `test/decouvrir.test.js` vérifie déjà le masquage, le rétablissement et les audits `PUBLICATION_HIDE` / `PUBLICATION_RESTORE`, mais ne traverse pas les routes HTTP ni leurs gates Owner. Aucun test HTTP dédié des quatre routes n'a été trouvé dans la matrice P0.
+- Ajout dans `test/p0-security-http.test.js` d'une matrice sur les quatre routes : anonyme → 401 ; USER, ADMIN sans délégation et ADMIN délégué au mauvais module → 403 ; MODERATOR, ADMIN délégué `moderation` et SUPERADMIN → 200. Le test vérifie qu'aucun service n'est appelé après un refus.
+- Portée strictement tests HTTP et suivi ; les services sont stubés. Aucun masquage, classement, rétablissement, audit réel, code métier, permission, migration, donnée persistante, Neon/Render/production ou déploiement modifié.
+- Aucun défaut d'accès effectif n'est affirmé : il s'agit d'une lacune de preuve HTTP. CI du HEAD final de la branche dédiée à contrôler avant ouverture de PR.
+- La restauration PostgreSQL reste suspendue tant qu'une base jetable n'est pas identifiée et qu'une autorisation explicite n'est pas donnée.
