@@ -687,7 +687,7 @@ Branche cible : `main`
 - Périmètre : couvrir les routes staff de consultation de la facturation des notifications, rapprochement des réservations, modification des tarifs et crédit manuel ; vérifier les refus USER, MODERATOR, ADMIN sans délégation et ADMIN délégué, ainsi que l'accès SUPERADMIN ; mettre à jour LIVE/CURRENT_TASK et ouvrir une PR vers la branche d'intégration.
 - Exclusions : aucun code applicatif, permission, migration, donnée persistante, configuration ou opération réelle de facturation/crédit ; aucune opération Neon/Render/production, aucun déploiement, aucune fusion par l'agent, aucun changement de main.
 - Branche de travail : `test/task-025-notification-billing-http-2026-12-16`, basée sur le commit d'intégration `6b3e66377ffdbc6f9ec414fbec4ce2974d5c0336`.
-- État : PR #318 ouverte vers `Nouvelle/Conception_de_sponsoring` ; exécution CI en cours sur le HEAD de la PR.
+- État : PR #318 fusionnée au commit `47c9ab80d8bc1fba03a38a240a0e7d86aa4ea416` ; CI run `49704148317` réussie sur tests/PostgreSQL, Docker et Service Worker.
 
 ### TASK-025 — matrice HTTP du Monetization Manager
 
