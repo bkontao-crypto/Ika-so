@@ -1,17 +1,16 @@
 # Relais IKA SÔ — 16/12/2026 — TASK-025
 
 - Dépôt : `bkontao-crypto/Ika-so`.
-- Branche d’intégration : `Nouvelle/Conception_de_sponsoring`, HEAD `4e0ed349d99f6c7ef2cd032bad98abcd75a17106`, commit de fusion de la PR #313.
-- PR #311, #312 et #313 : fusionnées par le propriétaire ; #313 ajoute les tests HTTP des permissions individuelles.
-- CI post-fusion #313, run `49692158782` : Docker et Service Worker réussis ; job `test` encore en cours au dernier contrôle.
-- Branche de travail actuelle : `test/task-025-permission-grants-audit-rollback-pg-2026-12-16`.
-- Test ajouté : `test/permission-grants-audit-rollback-pg.test.js`, commit initial `ade6a9679cf88c665521ce709253c1d4431c9369`.
-- But : forcer l'échec d'audit dans PostgreSQL et prouver le rollback de l'octroi et du retrait d'une permission ; confirmer ensuite que les deux opérations réussissent quand le trigger est retiré.
-- Garde : base créée depuis `DATABASE_URL_TEST` uniquement, nom de base contenant `test`. Aucun test local revendiqué.
-- Fichiers de suivi actualisés sur cette branche : `CURRENT_TASK.md` et `LIVE.md`.
-- Portée strictement tests et suivi : aucun code métier, permission, migration, donnée persistante, configuration, fournisseur, paiement réel, déploiement ou opération Neon/Render/production modifié.
+- Branche d’intégration : `Nouvelle/Conception_de_sponsoring`, HEAD `b49ca597958ae6c5cfc58f2ab451943b82cb6136`, commit de fusion de PR #314.
+- PR #311 à #314 : fusionnées par le propriétaire.
+- CI PR #313, run `49692158782` : test, Docker et Service Worker réussis.
+- CI PR #314, run `49692353460` : test PostgreSQL, Docker et Service Worker réussis.
+- PR #314 ajoute `test/permission-grants-audit-rollback-pg.test.js` : l'échec forcé de l'audit annule l'octroi ou le retrait de permission ; les deux opérations réussissent après retrait du trigger.
+- Test PostgreSQL exécuté par la CI sur la base de test `DATABASE_URL_TEST). Aucun test local revendiqué.
+- Documents de suivi réconciliés sur la branche `docs/task-025-reconcile-after-pr314-2026-12-16` ; PR de documentation à faire examiner par le propriétaire.
+- Portée des lots #313/#314 : tests et suivi uniquement ; aucun code métier, permission, migration, donnée persistante, configuration, paiement réel, déploiement ou opération Neon/Render/production modifié.
 - PR #266 reste ouverte vers `main`, hors périmètre.
-- Matrice TASK-025 encore incomplète : continuer sur les routes sensibles sans répéter les tests existants. Restauration PostgreSQL en attente d'une base jetable identifiée et d'une autorisation explicite.
+- Matrice TASK-025 encore incomplète : continuer sur les opérations sensibles non encore démontrées. Restauration PostgreSQL en attente d'une base jetable identifiée et d'une autorisation explicite.
 
 ## Garde-fous
 
