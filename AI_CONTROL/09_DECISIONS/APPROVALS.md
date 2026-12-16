@@ -709,3 +709,15 @@ Branche cible : `main`
 - Exclusions : aucun code métier, permission, migration, donnée persistante, entrée de liste noire, bannissement ou suppression de session réelle ; aucune opération Neon/Render/production, aucun déploiement, aucune fusion par l'agent, aucun changement de `main`.
 - Branche : `test/task-025-blacklist-http-matrix-2026-12-16`, créée depuis le HEAD d'intégration vérifié après PR #320 (`6970772b01f0b26fa1f0cb91e309f36f76fd79a8`).
 - État : tests et documentation en cours ; CI à vérifier avant validation.
+
+
+### TASK-025 — matrice HTTP du Centre des activations
+
+- Date : 16/12/2026.
+- Formulation du propriétaire : « c'est fait », confirmant la fusion de la PR #321 et la poursuite de TASK-025 déjà autorisée sous EXEC-001.
+- Niveau : A — tests HTTP réversibles et documentation sur branche dédiée ; fusion réservée au propriétaire.
+- Périmètre : compléter la matrice HTTP des cinq routes `GET /staff/owner/activations`, `PUT /staff/owner/activations/:key`, `POST /staff/owner/activations/:key/verify`, `GET /staff/owner/activations/:key/guide` et `POST /staff/owner/activations/:key/activate` ; vérifier refus anonyme/USER/MODERATOR/ADMIN et accès SUPERADMIN ; vérifier qu'aucune opération privilégiée n'est exécutée après refus ; mettre à jour la fiche TASK-025 et les suivis ; ouvrir une PR vers `Nouvelle/Conception_de_sponsoring`.
+- Exclusions : aucun code métier, permission, configuration, migration, réglage d'activation ou donnée persistante modifiés ; aucune vérification réelle, aucun interrupteur actionné, aucune activation commerciale/financière, aucune opération Neon/Render/production, aucun déploiement, aucune fusion par l'agent, aucun changement de `main`.
+- Base : commit d'intégration confirmé après fusion PR #321 : `2c53873663da034cbbca8f92deeed10020ce7a2a`.
+- Branche de travail : `test/task-025-activations-http-matrix-2026-12-16`.
+- État : matrice HTTP ajoutée dans `test/p0-security-http.test.js` ; CI à exécuter et contrôler sur le HEAD final.
