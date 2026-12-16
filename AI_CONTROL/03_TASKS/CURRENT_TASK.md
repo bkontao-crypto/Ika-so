@@ -11,7 +11,7 @@
 - Test ajouté dans `test/p0-security-http.test.js` : anonyme 401 ; USER 403 ; MODERATOR, ADMIN et SUPERADMIN 200 ; aucune invocation service après refus ; POST sur le même chemin refusé (404), sans appel service.
 - Portée : test HTTP avec service stubé et documentation uniquement ; aucune donnée de géolocalisation réelle lue ou modifiée, aucun code métier, SQL, permission, migration, Neon/Render/production ou déploiement.
 - Branche active : `test/task-025-staff-listing-geo-http-2026-12-16`, issue du HEAD d'intégration ci-dessus.
-- Commit de test : `bed6926e8f2331ff4ac7b435b31d37af38a4da96`. CI du HEAD final à contrôler avant ouverture de PR.
+- Commit de test : `bed6926e8f2331ff4ac7b435b31d37af38a4da96`. PR #324 ouverte en brouillon : https://github.com/bkontao-crypto/Ika-so/pull/324. Run push initial `49714828407` en cours ; la CI du HEAD final après mise à jour du relais reste à contrôler.
 - Restauration PostgreSQL : suspendue jusqu'à identification d'une base jetable et autorisation explicite.
 
 ## Garde-fous
