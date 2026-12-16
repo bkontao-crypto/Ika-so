@@ -1166,12 +1166,13 @@ test("HTTP P0 : facturation des notifications et crédits manuels réservés au 
   ];
   for (const [method, path, body, marker, expectedStatus] of routes) {
     for (const userId of ["user", "moderator", "adminNoModule", "adminPayments"]) {
+      const reachedBefore = h.reached.length;
       const denied = await call(h.router, method, path, userId, body);
       assert.equal(denied.error?.status ?? denied.status, 403,
         userId + " ne doit pas accéder à " + path + " ; ces opérations exigent SUPERADMIN");
+      assert.equal(h.reached.length, reachedBefore,
+        "le service ne doit pas être appelé après le refus de " + userId);
     }
-    assert.equal(h.reached.some((entry) => entry.startsWith("notification-")), false,
-      "aucune opération de facturation ne doit atteindre le service avant autorisation");
     const allowed = await call(h.router, method, path, "super", body);
     assert.equal(allowed.status, expectedStatus, "SUPERADMIN doit accéder à " + path);
     assert.ok(h.reached.includes(marker), "le service doit être atteint pour " + path);
