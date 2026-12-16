@@ -174,6 +174,33 @@ function harness({ roles, delegations = {}, permissions = {} }) {
         return { ok: true };
       },
     },
+    activations: {
+      async overview(userId) {
+        await accounts.requireStaff(userId, "SUPERADMIN");
+        reached.push("activations-overview:" + userId);
+        return {};
+      },
+      async set(userId, key, enabled) {
+        await accounts.requireStaff(userId, "SUPERADMIN");
+        reached.push("activations-set:" + userId + ":" + key + ":" + enabled);
+        return { key, enabled, changed: true };
+      },
+      async verify(userId, key) {
+        await accounts.requireStaff(userId, "SUPERADMIN");
+        reached.push("activations-verify:" + userId + ":" + key);
+        return { key, state: "ready", checks: [] };
+      },
+      async guide(userId, key) {
+        await accounts.requireStaff(userId, "SUPERADMIN");
+        reached.push("activations-guide:" + userId + ":" + key);
+        return { key, ready: true };
+      },
+      async activate(userId, key, options) {
+        await accounts.requireStaff(userId, "SUPERADMIN");
+        reached.push("activations-activate:" + userId + ":" + key + ":" + (options.confirm === true));
+        return { key, changed: true, state: "ready" };
+      },
+    },
     payments: {
       async adminOffers(userId) {
         await accounts.requirePermission(userId, "payments.manage");
@@ -1281,5 +1308,46 @@ test("HTTP P0 : les commandes du Monetization Manager exigent economie.modules (
     assert.equal(allowed.error?.status ?? allowed.status, 200,
       "SUPERADMIN doit accéder à " + path);
     assert.ok(h.reached.includes(marker), "le service doit être atteint pour " + path);
+  }
+});
+
+
+test("HTTP P0 : toutes les routes du Centre des activations sont réservées au SUPERADMIN", async () => {
+  const h = harness({
+    roles: {
+      user: "USER",
+      moderator: "MODERATOR",
+      admin: "ADMIN",
+      super: "SUPERADMIN",
+    },
+  });
+  const routes = [
+    ["GET", "/staff/owner/activations", undefined, "activations-overview:super"],
+    ["PUT", "/staff/owner/activations/comments", { enabled: false, expected: true, reason: "Contrôle HTTP" },
+      "activations-set:super:comments:false"],
+    ["POST", "/staff/owner/activations/comments/verify", {}, "activations-verify:super:comments"],
+    ["GET", "/staff/owner/activations/comments/guide", undefined, "activations-guide:super:comments"],
+    ["POST", "/staff/owner/activations/comments/activate", { confirm: true, reason: "Contrôle HTTP" },
+      "activations-activate:super:comments:true"],
+  ];
+  for (const [method, path, body, marker] of routes) {
+    const before = h.reached.length;
+    const anonymous = await call(h.router, method, path, undefined, body);
+    assert.equal(anonymous.error?.status ?? anonymous.status, 401,
+      "une requête anonyme doit être refusée sur " + path);
+    assert.equal(h.reached.length, before, "aucune opération privilégiée ne doit être exécutée sans session");
+
+    for (const userId of ["user", "moderator", "admin"]) {
+      const denied = await call(h.router, method, path, userId, body);
+      assert.equal(denied.error?.status ?? denied.status, 403,
+        userId + " doit être refusé sur " + path + " ; le Centre des activations est SUPERADMIN-only");
+      assert.equal(h.reached.length, before,
+        "aucune opération privilégiée ne doit être exécutée après le refus de " + userId);
+    }
+
+    const allowed = await call(h.router, method, path, "super", body);
+    assert.equal(allowed.error?.status ?? allowed.status, 200,
+      "SUPERADMIN doit accéder à " + path);
+    assert.ok(h.reached.includes(marker), "l'opération attendue doit être atteinte pour " + path);
   }
 });
