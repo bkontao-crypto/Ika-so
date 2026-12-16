@@ -678,3 +678,13 @@ Branche cible : `main`
 - Base : branche d'intégration `Nouvelle/Conception_de_sponsoring`, HEAD `d25aac315140ec18ab9b955034c279245ebb324d`.
 - Branche de travail : `test/task-025-sanctions-postgres-atomicity-2026-12-15`.
 - État : test ajouté dans `test/staff-account-status-pg.test.js` ; CI push #49490979758 en cours. La CI doit confirmer l'exécution PostgreSQL avant ouverture de la PR.
+
+### TASK-025 — couverture HTTP de la facturation des notifications
+
+- Date : 16/12/2026.
+- Formulation du propriétaire : « reprendre l'audit pour identifier précisément la prochaine opération sensible non couverte, puis poursuivre dans le respect des règles du dépôt. »
+- Niveau : A — tests HTTP réversibles et documentation ; fusion réservée au propriétaire.
+- Périmètre : couvrir les routes staff de consultation de la facturation des notifications, rapprochement des réservations, modification des tarifs et crédit manuel ; vérifier les refus USER, MODERATOR, ADMIN sans délégation et ADMIN délégué, ainsi que l'accès SUPERADMIN ; mettre à jour LIVE/CURRENT_TASK et ouvrir une PR vers la branche d'intégration.
+- Exclusions : aucun code applicatif, permission, migration, donnée persistante, configuration ou opération réelle de facturation/crédit ; aucune opération Neon/Render/production, aucun déploiement, aucune fusion par l'agent, aucun changement de main.
+- Branche de travail : `test/task-025-notification-billing-http-2026-12-16`, basée sur le commit d'intégration `6b3e66377ffdbc6f9ec414fbec4ce2974d5c0336`.
+- État : PR #318 ouverte vers `Nouvelle/Conception_de_sponsoring` ; exécution CI en cours sur le HEAD de la PR.

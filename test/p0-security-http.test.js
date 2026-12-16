@@ -75,7 +75,29 @@ function harness({ roles, delegations = {}, permissions = {} }) {
     ownerDelegations,
     requestsHub,
     notifier: { async getPrefs() { return {}; } },
-    notificationBilling: { async wallet() { return {}; } },
+    notificationBilling: {
+      async wallet() { return {}; },
+      async adminOverview(userId) {
+        await accounts.requireStaff(userId, "SUPERADMIN");
+        reached.push("notification-overview:" + userId);
+        return {};
+      },
+      async reconcileReservation(userId, reservationId) {
+        await accounts.requireStaff(userId, "SUPERADMIN");
+        reached.push("notification-reconcile:" + userId + ":" + reservationId);
+        return { ok: true };
+      },
+      async setPrice(userId, channel) {
+        await accounts.requireStaff(userId, "SUPERADMIN");
+        reached.push("notification-price:" + userId + ":" + channel);
+        return { ok: true };
+      },
+      async creditManually(userId, targetUserId) {
+        await accounts.requireStaff(userId, "SUPERADMIN");
+        reached.push("notification-credit:" + userId + ":" + targetUserId);
+        return {};
+      },
+    },
     premiumRequests: {
       async listForStaff(userId) { await accounts.requireStaff(userId, "ADMIN"); reached.push("premium:" + userId); return { requests: [] }; },
       async completeStep(userId, requestId, step) { await accounts.requireStaff(userId, "ADMIN"); reached.push("premium-step:" + userId + ":" + requestId + ":" + step); return { ok: true }; },
@@ -1116,5 +1138,43 @@ test("HTTP P0 : le rapprochement et le marquage d'un remboursement de paiement s
     const allowed = await call(h.router, method, path, "super", body);
     assert.equal(allowed.status, 200, "SUPERADMIN doit accéder à " + path);
     assert.ok(h.reached.includes(marker + "super"), "le service doit être atteint pour SUPERADMIN");
+  }
+});
+
+
+test("HTTP P0 : facturation des notifications et crédits manuels réservés au SUPERADMIN", async () => {
+  const h = harness({
+    roles: {
+      user: "USER",
+      moderator: "MODERATOR",
+      adminNoModule: "ADMIN",
+      adminPayments: "ADMIN",
+      super: "SUPERADMIN",
+    },
+    delegations: { adminPayments: ["payments"] },
+  });
+  const routes = [
+    ["GET", "/staff/notification-billing", undefined, "notification-overview:super", 200],
+    ["POST", "/staff/notification-billing/reservations/reservation-1/reconcile",
+      { sent: true, reason: "Confirmation fournisseur vérifiée." },
+      "notification-reconcile:super:reservation-1", 200],
+    ["PUT", "/staff/notification-billing/prices/SMS",
+      { priceXof: 25, enabled: true }, "notification-price:super:SMS", 200],
+    ["POST", "/staff/notification-wallet/user-1/credit",
+      { amountXof: 500, reason: "Geste commercial validé." },
+      "notification-credit:super:user-1", 201],
+  ];
+  for (const [method, path, body, marker, expectedStatus] of routes) {
+    for (const userId of ["user", "moderator", "adminNoModule", "adminPayments"]) {
+      const reachedBefore = h.reached.length;
+      const denied = await call(h.router, method, path, userId, body);
+      assert.equal(denied.error?.status ?? denied.status, 403,
+        userId + " ne doit pas accéder à " + path + " ; ces opérations exigent SUPERADMIN");
+      assert.equal(h.reached.length, reachedBefore,
+        "le service ne doit pas être appelé après le refus de " + userId);
+    }
+    const allowed = await call(h.router, method, path, "super", body);
+    assert.equal(allowed.status, expectedStatus, "SUPERADMIN doit accéder à " + path);
+    assert.ok(h.reached.includes(marker), "le service doit être atteint pour " + path);
   }
 });
