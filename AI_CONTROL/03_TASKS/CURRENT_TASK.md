@@ -13,7 +13,7 @@
 - PR #266 reste ouverte vers `main`, hors périmètre.
 - PR #318 fusionnée ; CI run `49704148317` réussie sur tests unitaires + intégration PostgreSQL, Docker et Service Worker.
 - Nouvelle étape autorisée niveau A : couverture HTTP des commandes du Monetization Manager (lecture, interrupteur global, module, catégorie, pays et simulation), avec refus USER, MODERATOR, ADMIN sans droit, ADMIN avec octroi individuel simulé et ADMIN délégué `payments` ; accès SUPERADMIN seulement.
-- Branche de travail : `test/task-025-monetization-manager-http-2026-12-16`, basée sur le commit d'intégration `47c9ab80d8bc1fba03a38a240a0e7d86aa4ea416`. Test ajouté dans `test/p0-security-http.test.js` ; CI à vérifier après ouverture de PR.
+- Branche de travail : `test/task-025-monetization-manager-http-2026-12-16`, basée sur le commit d'intégration `47c9ab80d8bc1fba03a38a240a0e7d86aa4ea416`. PR #319 ouverte vers `Nouvelle/Conception_de_sponsoring` ; run push `49705291476` en cours sur le HEAD `8d99bad82525ca1c42b8ce2262a4c1d47966b87c`. CI finale à vérifier.
 - Suite : poursuivre la matrice route → délégation → permission → service → SQL → audit sur les opérations sensibles non encore démontrées, en distinguant absence de preuve et défaut d'accès confirmé.
 - Restauration PostgreSQL : toujours en attente d'une base jetable identifiée et d'une autorisation explicite.
 
