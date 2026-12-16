@@ -1,23 +1,19 @@
 # Tâche courante — TASK-025 : matrice de sécurité des routes staff
 
-- Date : 15/12/2026.
-- Branche d’intégration : `Nouvelle/Conception_de_sponsoring`, HEAD `cab2fb46c96e89d13854b3f3da51e57a725b273c` (PR #309 intégrée par le propriétaire).
-- Branche de travail : `audit/task-025-owner-activity-export-http-2026-12-15`.
-- Autorisation : EXEC-001 ACTIVE ; TASK-025 autorisée pour corrections réversibles, tests et documentation sur branche dédiée. Fusion réservée au propriétaire.
-- Statut : EN COURS. PR #309 fusionnée par le propriétaire le 15/12/2026 à 07:08:17 UTC ; CI pull_request #49484714873 réussie sur les trois jobs.
-- PR #306 complète le parcours HTTP autorisé d’un SUPERADMIN titulaire avec session MFA vérifiée pour `GET /api/mfa/required`, `GET /api/mfa/superadmins` et les transitions `PUT /api/mfa/required`. Les en-têtes `Cache-Control: no-store` sont également vérifiés. Aucun code applicatif, route, permission, migration ou donnée de production n’a été modifié.
-- PR #304 a regroupé mutation et audit dans une transaction pour `saveSettings`, `saveRate`, `decidePartner`, `decideCommission` et `decideDispute` du programme d’apporteurs. Ses tests spécifiques simulent la propagation d’erreur/rollback ; ils ne prouvent pas un rollback PostgreSQL réel.
-- PR #307 a actualisé le suivi après #306 ; PR #308 a actualisé le suivi après #307. PR #309 ajoute `test/owner-activity-export-access-http.test.js` : matrice HTTP USER/MODERATOR/ADMIN/SUPERADMIN pour les exports CSV/PDF d'activité, contrôle de délégation `activity`, permission métier `audit.read`, limitation de fréquence et en-têtes `no-store`. Test uniquement ; aucun code applicatif ou permission modifiés. CI de #309 : tests PostgreSQL, Docker et Service Worker réussis.
+- Date : 16/12/2026.
+- Branche d’intégration : `Nouvelle/Conception_de_sponsoring`, HEAD de départ vérifié `d25aac315140ec18ab9b955034c279245ebb324d`.
+- Branche de travail : `test/task-025-sanctions-postgres-atomicity-2026-12-15`.
+- Autorisation : EXEC-001 ACTIVE ; TASK-025 niveau A pour ce lot, ajout de tests réversibles et documentation uniquement. Fusion réservée au propriétaire.
+- Statut : PR #311 ouverte vers `Nouvelle/Conception_de_sponsoring`, non fusionnée. La branche contient le test PostgreSQL `test/staff-account-status-pg.test.js` et les mises à jour de suivi.
+- Périmètre : bannissement et levée de compte avec PostgreSQL isolé ; vérification des mutations du profil, du masquage/restauration des annonces, de la fermeture des sessions, des deux audits et du rollback intégral après échec provoqué de l'audit de modération.
+- CI push #49581356075 sur le commit `6dc74c58a0afc3a243f48340206e8dc4fb688304` : jobs `test`, `docker` et `service-worker` tous terminés avec succès. Le job test comprend le démarrage de PostgreSQL et l'exécution des tests d'intégration.
+- Exclusions : aucun code applicatif, migration, permission ou règle métier modifiés ; aucune base de production, Neon/Render, déploiement, paiement ou SMS réel ; aucune fusion par l'agent ; aucun changement de `main`.
+- PR #310 est antérieurement fusionnée par le propriétaire ; PR #266 reste distincte et inchangée.
 
 ## Prochaine action
 
-Après la fusion de #309, poursuivre la matrice route → délégation → permission métier → service → SQL → audit sur les opérations staff sensibles restantes, sans dupliquer les scénarios déjà fusionnés. Priorité à la revue des accès aux pièces privées et aux décisions de sanctions.
-
-La preuve de restauration PostgreSQL reste distincte : ne pas l’exécuter tant qu’une base jetable n’est pas identifiée et qu’une autorisation explicite n’a pas été obtenue.
+Le propriétaire doit examiner et, s'il l'approuve, fusionner la PR #311. Après fusion, reprendre la prochaine lacune non couverte de TASK-025 sans dupliquer les tests existants.
 
 ## Garde-fous
 
-Aucune modification de `main`, aucune fusion par l’agent, aucun déploiement, aucune migration ou opération sur données de production, aucun accès/changement Neon ou Render, aucun paiement/SMS réel, aucune restauration réelle sans base jetable et autorisation explicite. Distinguer tests simulés, tests PostgreSQL et validation opérationnelle.
-
-
-- PR #266 reste une PR distincte ciblant `main` ; elle n'a pas été modifiée ni fusionnée. `main` reste hors périmètre.
+Aucune fusion par l'agent, aucun déploiement, aucune opération sur données de production, aucun accès/changement Neon ou Render, aucun paiement/SMS réel. Distinguer tests simulés, tests PostgreSQL et validation opérationnelle.
