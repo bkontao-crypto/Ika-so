@@ -733,3 +733,15 @@ Branche cible : `main`
 - Base : commit d'intégration après fusion PR #322 : `60d5db7614611f13059b495f8b46fe514611f096`.
 - Branche de travail : `test/task-025-discover-moderation-http-2026-12-16`.
 - État : test HTTP ajouté dans `test/p0-security-http.test.js` ; CI à contrôler sur le HEAD final avant ouverture de PR.
+
+
+### TASK-025 — matrice HTTP de lecture de la géolocalisation staff
+
+- Date : 16/12/2026.
+- Formulation du propriétaire : « continuez » (poursuite de TASK-025).
+- Niveau : A — tests HTTP réversibles et documentation sur branche dédiée ; fusion réservée au propriétaire.
+- Périmètre autorisé : couvrir `GET /staff/listings/:id/geo` ; vérifier refus anonyme et USER, accès MODERATOR/ADMIN/SUPERADMIN, absence d'appel service après refus et absence de route POST staff ; mettre à jour la fiche TASK-025 et les suivis ; ouvrir une PR vers `Nouvelle/Conception_de_sponsoring`.
+- Exclusions : aucune lecture/modification de localisation réelle, aucun code métier, SQL, permission, migration, donnée persistante, opération Neon/Render/production, déploiement ou fusion par l'agent ; aucun travail sur `main`.
+- Base : commit d'intégration après fusion PR #323 : `366136e95d97739c5df99e4982e0d73605a4c301`.
+- Branche de travail : `test/task-025-staff-listing-geo-http-2026-12-16`.
+- État : test HTTP ajouté dans `test/p0-security-http.test.js` ; CI à contrôler sur le HEAD final avant ouverture de PR.
