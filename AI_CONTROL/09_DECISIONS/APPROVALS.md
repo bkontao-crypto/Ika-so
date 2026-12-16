@@ -688,3 +688,14 @@ Branche cible : `main`
 - Exclusions : aucun code applicatif, permission, migration, donnée persistante, configuration ou opération réelle de facturation/crédit ; aucune opération Neon/Render/production, aucun déploiement, aucune fusion par l'agent, aucun changement de main.
 - Branche de travail : `test/task-025-notification-billing-http-2026-12-16`, basée sur le commit d'intégration `6b3e66377ffdbc6f9ec414fbec4ce2974d5c0336`.
 - État : PR #318 ouverte vers `Nouvelle/Conception_de_sponsoring` ; exécution CI en cours sur le HEAD de la PR.
+
+### TASK-025 — matrice HTTP du Monetization Manager
+
+- Date : 16/12/2026.
+- Formulation du propriétaire : « CONTINUEZ » (poursuite explicite de TASK-025).
+- Niveau : A — tests HTTP réversibles et documentation ; fusion réservée au propriétaire.
+- Périmètre : couvrir par tests HTTP la lecture de configuration, l'interrupteur global, les interrupteurs de module, catégorie et pays, ainsi que la simulation ; vérifier les refus USER, MODERATOR, ADMIN sans droit, ADMIN avec tentative d'octroi individuel non délégable et ADMIN délégué `payments`, puis l'accès SUPERADMIN ; vérifier qu'aucun service n'est appelé après refus ; mettre à jour LIVE/CURRENT_TASK et ouvrir une PR vers la branche d'intégration.
+- Exclusions : aucun code applicatif, permission, migration, donnée persistante, configuration, activation réelle de monétisation ou de produit, achat/paiement, opération Neon/Render/production, déploiement, fusion par l'agent ou changement de `main`.
+- Base : branche d'intégration `Nouvelle/Conception_de_sponsoring`, commit `47c9ab80d8bc1fba03a38a240a0e7d86aa4ea416`.
+- Branche de travail : `test/task-025-monetization-manager-http-2026-12-16`.
+- État : test ajouté dans `test/p0-security-http.test.js` ; CI à vérifier après ouverture de la PR.
