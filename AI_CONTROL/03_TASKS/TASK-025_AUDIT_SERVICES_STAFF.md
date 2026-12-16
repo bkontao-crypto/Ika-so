@@ -261,3 +261,12 @@ Aucun test local n'a été exécuté pendant ce recalage documentaire. La CI pos
 - Test ajouté dans `test/p0-security-http.test.js` : USER, MODERATOR, ADMIN sans module et ADMIN avec le module `payments` sont refusés sur les deux routes ; SUPERADMIN atteint les services.
 - Portée tests et suivi uniquement ; aucun code applicatif, permission, migration, donnée persistante, paiement ou remboursement réel modifié. Le test n'a pas été exécuté localement ; CI à contrôler.
 - Aucun défaut d'accès effectif n'est déclaré : il s'agit d'une lacune de preuve HTTP, le contrôle service existant étant déjà restrictif.
+
+## Addendum — 16/12/2026 — mutations de la liste noire
+
+- Relecture de `GET /staff/blacklist`, `POST /staff/blacklist` et `POST /staff/blacklist/:id/remove` : les trois routes exigent le module Owner `trust`, puis le service impose la permission métier `trust.blacklist`.
+- Le test HTTP existant couvrait la lecture de la liste, mais pas l'ajout ni le retrait. Ces deux mutations étaient donc une lacune de preuve HTTP, pas une faille d'accès démontrée.
+- Effet sensible de `blacklistAdd` : insertion de l'entrée, recherche des comptes correspondant au téléphone/e-mail, bannissement des comptes USER trouvés et suppression de leurs sessions. L'ajout et ses deux audits sont dans une transaction. `blacklistRemove` supprime l'entrée et écrit les deux audits dans une transaction.
+- Le test d'atomicité existant `test/trust-moderation-audit-atomic.test.js` couvre déjà le rollback simulé si l'audit échoue ; il ne constitue pas à lui seul une preuve PostgreSQL de bout en bout.
+- Ajout dans `test/p0-security-http.test.js` d'une matrice HTTP pour ajout et retrait : refus USER, MODERATOR, ADMIN sans délégation et ADMIN délégué `trust` sans permission ; accès ADMIN avec délégation `trust` et permission `trust.blacklist`, ainsi que SUPERADMIN.
+- Aucun défaut d'accès effectif n'est affirmé. Tests HTTP et documentation uniquement : aucun code métier, permission, migration, donnée réelle, bannissement réel, session réelle, production, Neon/Render ou déploiement modifié.
