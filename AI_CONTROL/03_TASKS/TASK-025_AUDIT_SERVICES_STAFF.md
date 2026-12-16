@@ -270,3 +270,14 @@ Aucun test local n'a été exécuté pendant ce recalage documentaire. La CI pos
 - Le test d'atomicité existant `test/trust-moderation-audit-atomic.test.js` couvre déjà le rollback simulé si l'audit échoue ; il ne constitue pas à lui seul une preuve PostgreSQL de bout en bout.
 - Ajout dans `test/p0-security-http.test.js` d'une matrice HTTP pour ajout et retrait : refus USER, MODERATOR, ADMIN sans délégation et ADMIN délégué `trust` sans permission ; accès ADMIN avec délégation `trust` et permission `trust.blacklist`, ainsi que SUPERADMIN.
 - Aucun défaut d'accès effectif n'est affirmé. Tests HTTP et documentation uniquement : aucun code métier, permission, migration, donnée réelle, bannissement réel, session réelle, production, Neon/Render ou déploiement modifié.
+
+
+## Addendum — 16/12/2026 — matrice HTTP du Centre des activations
+
+- Après fusion de la PR #321, la revue des cinq routes du Centre des activations a confirmé que `overview`, `set`, `verify`, `guide` et `activate` sont protégées dans `server/services/activations.js` par `accounts.requireStaff(actorId, "SUPERADMIN")`.
+- Les tests d'intégration PostgreSQL existants (`test/centre-activations.test.js` et `test/centre-activations-guide.test.js`) exercent déjà les parcours réels et refusent notamment les comptes USER/ADMIN. La couverture ne constituait toutefois pas une matrice HTTP homogène : le rôle MODERATOR n'était pas vérifié pour les cinq opérations dans un même scénario.
+- Ajout dans `test/p0-security-http.test.js` d'une matrice HTTP sur les cinq endpoints : anonyme → 401 ; USER, MODERATOR et ADMIN → 403 ; SUPERADMIN → 200. Les stubs vérifient qu'aucune opération privilégiée n'est exécutée après un refus.
+- Le test de matrice utilise le routeur HTTP avec services stubés ; il ne déclenche aucun vrai changement d'interrupteur, contrôle d'intégration, vérification de configuration ou activation. Les tests PostgreSQL existants restent la preuve distincte des parcours réels de service.
+- Aucun défaut d'accès effectif n'est affirmé : le service appliquait déjà la restriction SUPERADMIN ; le lot complète la preuve HTTP par rôle.
+- Portée tests et documentation uniquement. Aucun code métier, permission, migration, réglage, activation, donnée persistante, Neon/Render/production ou déploiement modifié.
+- Branche dédiée issue du commit d'intégration après PR #321 : `2c53873663da034cbbca8f92deeed10020ce7a2a`. CI à contrôler sur le HEAD final avant ouverture de PR.
