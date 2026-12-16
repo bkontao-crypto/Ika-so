@@ -242,6 +242,8 @@ function harness({ roles, delegations = {}, permissions = {} }) {
       async commentReportsOpen(userId) { await accounts.requirePermission(userId, "moderation.review"); reached.push("comment-reports:" + userId); return []; },
       async dismissCommentReports(userId) { await accounts.requirePermission(userId, "moderation.review"); reached.push("comment-reports-dismiss:" + userId); return {}; },
       async blacklistList(userId) { await accounts.requirePermission(userId, "trust.blacklist"); reached.push("blacklist:" + userId); return []; },
+      async blacklistAdd(userId, payload) { await accounts.requirePermission(userId, "trust.blacklist"); reached.push("blacklist-add:" + userId + ":" + payload.kind); return { id: "blacklist-1" }; },
+      async blacklistRemove(userId, targetId) { await accounts.requirePermission(userId, "trust.blacklist"); reached.push("blacklist-remove:" + userId + ":" + targetId); return { ok: true }; },
       async revokeBadge(userId) { await accounts.requirePermission(userId, "trust.badge_remove"); reached.push("badge-revoke:" + userId); return {}; },
     },
     engagement: {
@@ -718,6 +720,36 @@ test("HTTP P0 : les routes de modération et de confiance exigent le bon module 
   assert.equal(superRevoked.error?.status ?? superRevoked.status, 200);
   const blacklist = await call(h.router, "GET", "/staff/blacklist", "adminTrust");
   assert.equal(blacklist.error?.status ?? blacklist.status, 200);
+});
+
+test("HTTP P0 : ajout et retrait de la liste noire exigent délégation trust et permission trust.blacklist", async () => {
+  const h = harness({
+    roles: {
+      user: "USER", moderator: "MODERATOR", adminNoModule: "ADMIN",
+      adminTrustNoPermission: "ADMIN", adminTrust: "ADMIN", super: "SUPERADMIN",
+    },
+    delegations: {
+      moderator: ["trust"], adminTrustNoPermission: ["trust"], adminTrust: ["trust"],
+    },
+    permissions: { adminTrust: ["trust.blacklist"] },
+  });
+  const mutations = [
+    ["POST", "/staff/blacklist", { kind: "EMAIL", value: "fraude@example.test", reason: "Fraude confirmée." }, "blacklist-add:"],
+    ["POST", "/staff/blacklist/blacklist-1/remove", {}, "blacklist-remove:"],
+  ];
+  for (const [method, path, body, marker] of mutations) {
+    for (const userId of ["user", "moderator", "adminNoModule", "adminTrustNoPermission"]) {
+      const denied = await call(h.router, method, path, userId, body);
+      assert.equal(denied.error?.status ?? denied.status, 403, userId + " doit être refusé");
+    }
+    assert.equal(h.reached.some((entry) => entry.startsWith(marker)), false,
+      "aucune mutation de liste noire ne doit atteindre le service après refus");
+    for (const userId of ["adminTrust", "super"]) {
+      const allowed = await call(h.router, method, path, userId, body);
+      assert.equal(allowed.error?.status ?? allowed.status, method === "POST" && path === "/staff/blacklist" ? 201 : 200);
+      assert.ok(h.reached.some((entry) => entry.startsWith(marker + userId + ":")));
+    }
+  }
 });
 
 
