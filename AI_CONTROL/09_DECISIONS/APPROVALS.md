@@ -721,3 +721,15 @@ Branche cible : `main`
 - Base : commit d'intégration confirmé après fusion PR #321 : `2c53873663da034cbbca8f92deeed10020ce7a2a`.
 - Branche de travail : `test/task-025-activations-http-matrix-2026-12-16`.
 - État : matrice HTTP ajoutée dans `test/p0-security-http.test.js` ; CI à exécuter et contrôler sur le HEAD final.
+
+
+### TASK-025 — matrice HTTP de la modération Découvrir
+
+- Date : 16/12/2026.
+- Formulation du propriétaire : « contrinuez » / « continuez » (poursuite de TASK-025).
+- Niveau : A — tests HTTP réversibles et documentation sur branche dédiée ; fusion réservée au propriétaire.
+- Périmètre autorisé : couvrir `GET /staff/discover/reports`, `POST /staff/discover/:id/hide`, `POST /staff/discover/:id/dismiss` et `POST /staff/discover/:id/restore` ; vérifier refus anonyme/USER/ADMIN sans délégation/ADMIN délégué au mauvais module, accès MODERATOR/ADMIN délégué `moderation`/SUPERADMIN, et absence d'appel service après refus ; mettre à jour la fiche TASK-025 et les suivis ; ouvrir une PR vers `Nouvelle/Conception_de_sponsoring`.
+- Exclusions : aucun code métier, permission, migration, donnée persistante, publication, signalement, masquage/rétablissement ou audit réel modifié ; aucune opération Neon/Render/production, aucun déploiement, aucune fusion par l'agent, aucun changement de `main`.
+- Base : commit d'intégration après fusion PR #322 : `60d5db7614611f13059b495f8b46fe514611f096`.
+- Branche de travail : `test/task-025-discover-moderation-http-2026-12-16`.
+- État : test HTTP ajouté dans `test/p0-security-http.test.js` ; CI à contrôler sur le HEAD final avant ouverture de PR.
