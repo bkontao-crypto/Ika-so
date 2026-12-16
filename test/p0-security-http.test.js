@@ -75,6 +75,38 @@ function harness({ roles, delegations = {}, permissions = {} }) {
     ownerDelegations,
     requestsHub,
     notifier: { async getPrefs() { return {}; } },
+    monetization: {
+      async overview(userId) {
+        await accounts.requirePermission(userId, "economie.modules");
+        reached.push("monetization-overview:" + userId);
+        return {};
+      },
+      async setGlobal(userId) {
+        await accounts.requirePermission(userId, "economie.modules");
+        reached.push("monetization-global:" + userId);
+        return { changed: true };
+      },
+      async setModule(userId, code) {
+        await accounts.requirePermission(userId, "economie.modules");
+        reached.push("monetization-module:" + userId + ":" + code);
+        return { changed: true };
+      },
+      async setCategory(userId, code, category) {
+        await accounts.requirePermission(userId, "economie.modules");
+        reached.push("monetization-category:" + userId + ":" + code + ":" + category);
+        return { changed: true };
+      },
+      async setCountry(userId, code, country) {
+        await accounts.requirePermission(userId, "economie.modules");
+        reached.push("monetization-country:" + userId + ":" + code + ":" + country);
+        return { changed: true };
+      },
+      async simulate(userId) {
+        await accounts.requirePermission(userId, "economie.modules");
+        reached.push("monetization-simulate:" + userId);
+        return { allowed: false, reason: "MODULE_OFF" };
+      },
+    },
     notificationBilling: {
       async wallet() { return {}; },
       async adminOverview(userId) {
@@ -1175,6 +1207,47 @@ test("HTTP P0 : facturation des notifications et crédits manuels réservés au 
     }
     const allowed = await call(h.router, method, path, "super", body);
     assert.equal(allowed.status, expectedStatus, "SUPERADMIN doit accéder à " + path);
+    assert.ok(h.reached.includes(marker), "le service doit être atteint pour " + path);
+  }
+});
+
+
+test("HTTP P0 : les commandes du Monetization Manager exigent economie.modules (SUPERADMIN seulement)", async () => {
+  const h = harness({
+    roles: {
+      user: "USER",
+      moderator: "MODERATOR",
+      admin: "ADMIN",
+      adminGranted: "ADMIN",
+      adminPayments: "ADMIN",
+      super: "SUPERADMIN",
+    },
+    permissions: { adminGranted: ["economie.modules"] },
+    delegations: { adminPayments: ["payments"] },
+  });
+  const routes = [
+    ["GET", "/staff/economy/monetization", undefined, "monetization-overview:super"],
+    ["PUT", "/staff/economy/monetization/global", { enabled: false, confirm: false }, "monetization-global:super"],
+    ["PUT", "/staff/economy/monetization/modules/SPONSORED", { enabled: false, confirm: false }, "monetization-module:super:SPONSORED"],
+    ["PUT", "/staff/economy/monetization/modules/SPONSORED/categories/STANDARD",
+      { enabled: false, confirm: false }, "monetization-category:super:SPONSORED:STANDARD"],
+    ["PUT", "/staff/economy/monetization/modules/SPONSORED/countries/ML",
+      { enabled: false, confirm: false }, "monetization-country:super:SPONSORED:ML"],
+    ["POST", "/staff/economy/monetization/simulate",
+      { userId: "target-user", module: "SPONSORED", country: "ML" }, "monetization-simulate:super"],
+  ];
+  for (const [method, path, body, marker] of routes) {
+    for (const userId of ["user", "moderator", "admin", "adminGranted", "adminPayments"]) {
+      const reachedBefore = h.reached.length;
+      const denied = await call(h.router, method, path, userId, body);
+      assert.equal(denied.error?.status ?? denied.status, 403,
+        userId + " ne doit pas accéder à " + path + " ; economie.modules est SUPERADMIN-only et non délégable");
+      assert.equal(h.reached.length, reachedBefore,
+        "le service de monétisation ne doit pas être appelé après refus");
+    }
+    const allowed = await call(h.router, method, path, "super", body);
+    assert.equal(allowed.error?.status ?? allowed.status, 200,
+      "SUPERADMIN doit accéder à " + path);
     assert.ok(h.reached.includes(marker), "le service doit être atteint pour " + path);
   }
 });
