@@ -9,7 +9,7 @@
 - Branche active : `test/task-025-activations-http-matrix-2026-12-16`, issue du HEAD d'intégration confirmé après PR #321.
 - Modifications : ajout d'un test dans `test/p0-security-http.test.js` pour anonyme (401), USER/MODERATOR/ADMIN (403), SUPERADMIN (200) sur overview, set, verify, guide et activate ; stubs empêchant toute opération privilégiée dans ce test.
 - Fiche d'audit et autorisation mises à jour. Aucun code métier, permission, configuration, migration, réglage, activation réelle, donnée persistante, Neon/Render/production ou déploiement modifié.
-- CI du nouveau lot non encore exécutée/contrôlée ; ne pas ouvrir la PR avant validation du HEAD final.
+- CI du HEAD avant mise à jour du suivi : run `49708021008` réussi sur les trois jobs (tests unitaires + intégration PostgreSQL, Docker, Service Worker). PR #322 ouverte vers `Nouvelle/Conception_de_sponsoring` ; fusion réservée au propriétaire. La mise à jour de suivi relance la CI sur le HEAD actualisé.
 - Restauration PostgreSQL : toujours suspendue jusqu'à identification d'une base jetable et autorisation explicite.
 
 ## Garde-fous
