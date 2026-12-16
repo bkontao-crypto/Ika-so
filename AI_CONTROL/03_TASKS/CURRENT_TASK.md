@@ -1,16 +1,18 @@
 # Tâche courante — TASK-025 : matrice de sécurité des routes staff
 
 - Date : 16/12/2026.
-- Branche d'intégration : `Nouvelle/Conception_de_sponsoring`, HEAD confirmé après fusion PR #321 : `2c53873663da034cbbca8f92deeed10020ce7a2a`.
-- PR #321 fusionnée par le propriétaire ; CI post-fusion run `49707223131` réussie sur les trois jobs : tests unitaires + intégration PostgreSQL, Docker et Service Worker. PR #266 reste ouverte vers `main`, hors périmètre.
-- Couverture intégrée : pièces privées, délégations, rôles/sanctions, commissions, retraits, reset-link, permissions individuelles, offres/tarifs, paiements/remboursements, facturation notifications/crédit manuel, Monetization Manager, liste noire (lecture et mutations).
+- Branche d'intégration : `Nouvelle/Conception_de_sponsoring`, HEAD confirmé : `60d5db7614611f13059b495f8b46fe514611f096`.
+- PR #322 fusionnée par le propriétaire ; CI post-fusion run `49711219469` réussie sur les trois jobs : tests unitaires + intégration PostgreSQL, Docker et Service Worker. PR #266 reste ouverte vers `main`, hors périmètre.
+- Couverture intégrée : pièces privées, délégations, rôles/sanctions, commissions, retraits, reset-link, permissions individuelles, offres/tarifs, paiements/remboursements, facturation notifications/crédit manuel, Monetization Manager, liste noire et Centre des activations.
 - Autorisation : EXEC-001 ACTIVE ; TASK-025 niveau A pour tests réversibles et documentation sur branche dédiée. Fusion réservée au propriétaire.
-- Lot actif : matrice HTTP des cinq routes du Centre des activations. Les services exigent SUPERADMIN ; les tests PostgreSQL existants couvrent déjà les parcours réels, mais la matrice HTTP uniforme manquait pour MODERATOR et les cinq opérations.
-- Branche active : `test/task-025-activations-http-matrix-2026-12-16`, issue du HEAD d'intégration confirmé après PR #321.
-- Modifications : ajout d'un test dans `test/p0-security-http.test.js` pour anonyme (401), USER/MODERATOR/ADMIN (403), SUPERADMIN (200) sur overview, set, verify, guide et activate ; stubs empêchant toute opération privilégiée dans ce test.
-- Fiche d'audit et autorisation mises à jour. Aucun code métier, permission, configuration, migration, réglage, activation réelle, donnée persistante, Neon/Render/production ou déploiement modifié.
-- CI du HEAD avant mise à jour du suivi : run `49708021008` réussi sur les trois jobs (tests unitaires + intégration PostgreSQL, Docker, Service Worker). PR #322 ouverte vers `Nouvelle/Conception_de_sponsoring` ; fusion réservée au propriétaire. La mise à jour de suivi relance la CI sur le HEAD actualisé.
-- Restauration PostgreSQL : toujours suspendue jusqu'à identification d'une base jetable et autorisation explicite.
+- Lot actif : matrice HTTP de la modération « Découvrir » — lecture des signalements, masquage, classement des signalements et rétablissement d'une publication.
+- Lacune constatée : le test service `test/decouvrir.test.js` couvre déjà hide/restore et leurs audits, mais la matrice HTTP ne vérifiait pas les quatre routes ni la barrière Owner `moderation`.
+- Contrôle existant : `requireOwnerModule` / `requireOwnerGate` exigent le module `moderation` ; le service exige MODERATOR minimum. MODERATOR est limité à ce module, ADMIN doit avoir une délégation explicite, SUPERADMIN est autorisé.
+- Branche active : `test/task-025-discover-moderation-http-2026-12-16`, créée depuis le HEAD d'intégration confirmé ci-dessus.
+- Test ajouté dans `test/p0-security-http.test.js` : anonyme 401 ; USER, ADMIN sans délégation et ADMIN délégué au mauvais module 403 ; MODERATOR, ADMIN délégué `moderation` et SUPERADMIN 200 sur les quatre routes ; aucun service atteint après refus.
+- Portée : tests HTTP et documentation uniquement, services stubés ; aucun changement métier, SQL, audit réel, publication réelle, permission, migration, donnée, Neon/Render/production ou déploiement.
+- PR #323 ouverte en brouillon vers `Nouvelle/Conception_de_sponsoring` ; HEAD `e097fd5fc0739fb66ab1281b8b457ae33fe1d283`. Runs push `49711888092` (en cours) et pull_request `49711939400` (en attente) à contrôler sur le HEAD final.
+- Restauration PostgreSQL : suspendue jusqu'à identification d'une base jetable et autorisation explicite.
 
 ## Garde-fous
 
