@@ -380,7 +380,29 @@ function harness({ roles, delegations = {}, permissions = {} }) {
       async sendNewsletter(userId) { await accounts.requirePermission(userId, "owner.stats"); reached.push("newsletter-send:" + userId); return { status: "SENT" }; },
     },
     moderationAudit: { async log() {}, async list() { reached.push("audit-list"); return []; } },
-    discover: { async dismissAccountReports() {} },
+    discover: {
+      async dismissAccountReports() {},
+      async reported(userId) {
+        await accounts.requireStaff(userId, "MODERATOR");
+        reached.push("discover-reported:" + userId);
+        return [];
+      },
+      async hide(userId, publicationId, reason) {
+        await accounts.requireStaff(userId, "MODERATOR");
+        reached.push("discover-hide:" + userId + ":" + publicationId + ":" + reason);
+        return { ok: true };
+      },
+      async dismiss(userId, publicationId) {
+        await accounts.requireStaff(userId, "MODERATOR");
+        reached.push("discover-dismiss:" + userId + ":" + publicationId);
+        return { ok: true };
+      },
+      async restore(userId, publicationId) {
+        await accounts.requireStaff(userId, "MODERATOR");
+        reached.push("discover-restore:" + userId + ":" + publicationId);
+        return { ok: true };
+      },
+    },
   }, {
     get(target, key) {
       if (key in target) return target[key];
@@ -1349,5 +1371,53 @@ test("HTTP P0 : toutes les routes du Centre des activations sont réservées au 
     assert.equal(allowed.error?.status ?? allowed.status, 200,
       "SUPERADMIN doit accéder à " + path);
     assert.ok(h.reached.includes(marker), "l'opération attendue doit être atteinte pour " + path);
+  }
+});
+
+
+test("HTTP P0 : la modération Découvrir exige le module moderation et une session d'équipe", async () => {
+  const h = harness({
+    roles: {
+      user: "USER",
+      moderator: "MODERATOR",
+      adminNoModule: "ADMIN",
+      adminOtherModule: "ADMIN",
+      adminModeration: "ADMIN",
+      super: "SUPERADMIN",
+    },
+    delegations: {
+      adminOtherModule: ["trust"],
+      adminModeration: ["moderation"],
+    },
+  });
+  const routes = [
+    ["GET", "/staff/discover/reports", undefined, "discover-reported:"],
+    ["POST", "/staff/discover/publication-1/hide", { reason: "Publication non conforme." }, "discover-hide:"],
+    ["POST", "/staff/discover/publication-1/dismiss", {}, "discover-dismiss:"],
+    ["POST", "/staff/discover/publication-1/restore", {}, "discover-restore:"],
+  ];
+  for (const [method, path, body, marker] of routes) {
+    const before = h.reached.length;
+    const anonymous = await call(h.router, method, path, undefined, body);
+    assert.equal(anonymous.error?.status ?? anonymous.status, 401,
+      "une requête anonyme doit être refusée sur " + path);
+    assert.equal(h.reached.length, before,
+      "aucun service Découvrir ne doit être atteint sans session");
+
+    for (const userId of ["user", "adminNoModule", "adminOtherModule"]) {
+      const denied = await call(h.router, method, path, userId, body);
+      assert.equal(denied.error?.status ?? denied.status, 403,
+        userId + " doit être refusé sur " + path + " sans le module moderation");
+      assert.equal(h.reached.length, before,
+        "le service Découvrir ne doit pas être appelé après refus de " + userId);
+    }
+
+    for (const userId of ["moderator", "adminModeration", "super"]) {
+      const allowed = await call(h.router, method, path, userId, body);
+      assert.equal(allowed.error?.status ?? allowed.status, 200,
+        userId + " doit accéder à " + path + " dans son périmètre moderation");
+      assert.ok(h.reached.some((entry) => entry.startsWith(marker + userId)),
+        "le service attendu doit être atteint pour " + userId);
+    }
   }
 });
