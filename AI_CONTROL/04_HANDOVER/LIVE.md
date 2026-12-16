@@ -9,7 +9,7 @@
 - Test ajouté dans `test/p0-security-http.test.js` : anonyme 401, USER 403, MODERATOR/ADMIN/SUPERADMIN 200 ; aucun appel service après refus ; POST sur le même chemin 404 sans appel service.
 - Branche de travail : `test/task-025-staff-listing-geo-http-2026-12-16`, créée depuis le HEAD d'intégration confirmé après PR #323. Commit test `bed6926e8f2331ff4ac7b435b31d37af38a4da96`.
 - Portée tests HTTP et suivi uniquement ; service stubé, aucune localisation réelle consultée ou modifiée.
-- Prochaine action : vérifier CI du HEAD final, puis ouvrir une PR vers `Nouvelle/Conception_de_sponsoring` si tous les jobs réussissent. Fusion réservée au propriétaire.
+- PR #324 ouverte en brouillon vers `Nouvelle/Conception_de_sponsoring` : https://github.com/bkontao-crypto/Ika-so/pull/324. Run push initial `49714828407` en cours (Service Worker réussi ; tests/PostgreSQL et Docker encore en cours). Mettre à jour le relais puis contrôler la CI sur le HEAD final avant de présenter le lot comme validé. Fusion réservée au propriétaire.
 - Restauration PostgreSQL suspendue jusqu'à base jetable identifiée et autorisation explicite.
 
 ## Garde-fous
