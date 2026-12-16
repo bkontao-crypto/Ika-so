@@ -251,3 +251,13 @@ Aucun test local n'a été exécuté pendant ce recalage documentaire. La CI pos
 - Revue ciblée de `server/services/owner-delegations.js` : `gate` et `canAccess` limitent le MODERATOR au module `moderation`, et exigent une délégation explicite pour ADMIN. `test/owner-delegations-moderator.test.js` couvre les refus vers `trust` et `payments`. Aucun défaut d'accès n'est établi sur ce point.
 - HEAD de la branche d'intégration après #307 : `41190675a16cbba75ff092ad3ccd6c4b1a96f52c`.
 - La matrice route→délégation→permission métier→service→SQL→audit reste incomplète. La restauration PostgreSQL reste interdite tant qu'une base jetable n'est pas identifiée et qu'une autorisation explicite n'est pas obtenue.
+
+
+## Addendum — 16/12/2026 — rapprochement et remboursement des paiements
+
+- Après la fusion de PR #315, la revue du routeur courant, de `server/services/payments.js` et de `server/lib/permissions.js` a confirmé que `GET /staff/payments/reconcile` et `POST /staff/payments/:id/refund` passent par la délégation Owner `payments`, puis par `payments.manage` au service.
+- `payments.manage` est actuellement dans `SUPER_ONLY` et `NON_DELEGABLE` ; `MODULE_PERMISSIONS.payments` est vide. La délégation Owner seule ne donne donc pas ce droit à ADMIN, et l'octroi individuel est interdit.
+- Lacune de couverture HTTP ciblée : le test P0 existant vérifiait les routes des offres/tarifs, mais pas le rapprochement et le marquage d'un remboursement.
+- Test ajouté dans `test/p0-security-http.test.js` : USER, MODERATOR, ADMIN sans module et ADMIN avec le module `payments` sont refusés sur les deux routes ; SUPERADMIN atteint les services.
+- Portée tests et suivi uniquement ; aucun code applicatif, permission, migration, donnée persistante, paiement ou remboursement réel modifié. Le test n'a pas été exécuté localement ; CI à contrôler.
+- Aucun défaut d'accès effectif n'est déclaré : il s'agit d'une lacune de preuve HTTP, le contrôle service existant étant déjà restrictif.

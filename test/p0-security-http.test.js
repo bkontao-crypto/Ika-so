@@ -1088,3 +1088,33 @@ test("HTTP P0 : la lecture des offres et toute modification tarifaire restent r�
     assert.ok(h.reached.includes(marker), "l'appel de service attendu doit être exécuté pour " + path);
   }
 });
+
+
+test("HTTP P0 : le rapprochement et le marquage d'un remboursement de paiement sont réservés au SUPERADMIN", async () => {
+  const h = harness({
+    roles: {
+      user: "USER",
+      moderator: "MODERATOR",
+      adminNoModule: "ADMIN",
+      adminPayments: "ADMIN",
+      super: "SUPERADMIN",
+    },
+    delegations: { adminPayments: ["payments"] },
+  });
+  const routes = [
+    ["GET", "/staff/payments/reconcile", undefined, "reconcile:"],
+    ["POST", "/staff/payments/payment-1/refund", { reason: "Remboursement de test suffisamment justifié.", refundRef: "REF-TEST-1" }, "refund:"],
+  ];
+  for (const [method, path, body, marker] of routes) {
+    for (const userId of ["user", "moderator", "adminNoModule", "adminPayments"]) {
+      const denied = await call(h.router, method, path, userId, body);
+      assert.equal(denied.error?.status ?? denied.status, 403,
+        userId + " ne doit pas accéder à " + path + " ; la délégation payments ne confère pas payments.manage");
+    }
+    assert.equal(h.reached.some((entry) => entry.startsWith(marker)), false,
+      "aucune opération de rapprochement/remboursement ne doit être appelée avant l'autorisation");
+    const allowed = await call(h.router, method, path, "super", body);
+    assert.equal(allowed.status, 200, "SUPERADMIN doit accéder à " + path);
+    assert.ok(h.reached.includes(marker + "super"), "le service doit être atteint pour SUPERADMIN");
+  }
+});
