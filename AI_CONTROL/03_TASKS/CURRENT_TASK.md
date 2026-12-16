@@ -11,7 +11,7 @@
 - Branche active : `test/task-025-discover-moderation-http-2026-12-16`, créée depuis le HEAD d'intégration confirmé ci-dessus.
 - Test ajouté dans `test/p0-security-http.test.js` : anonyme 401 ; USER, ADMIN sans délégation et ADMIN délégué au mauvais module 403 ; MODERATOR, ADMIN délégué `moderation` et SUPERADMIN 200 sur les quatre routes ; aucun service atteint après refus.
 - Portée : tests HTTP et documentation uniquement, services stubés ; aucun changement métier, SQL, audit réel, publication réelle, permission, migration, donnée, Neon/Render/production ou déploiement.
-- CI du HEAD final de cette branche : en attente de vérification après push.
+- PR #323 ouverte en brouillon vers `Nouvelle/Conception_de_sponsoring` ; HEAD `e097fd5fc0739fb66ab1281b8b457ae33fe1d283`. Runs push `49711888092` (en cours) et pull_request `49711939400` (en attente) à contrôler sur le HEAD final.
 - Restauration PostgreSQL : suspendue jusqu'à identification d'une base jetable et autorisation explicite.
 
 ## Garde-fous
