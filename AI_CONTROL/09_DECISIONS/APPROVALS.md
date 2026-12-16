@@ -698,4 +698,4 @@ Branche cible : `main`
 - Exclusions : aucun code applicatif, permission, migration, donnée persistante, configuration, activation réelle de monétisation ou de produit, achat/paiement, opération Neon/Render/production, déploiement, fusion par l'agent ou changement de `main`.
 - Base : branche d'intégration `Nouvelle/Conception_de_sponsoring`, commit `47c9ab80d8bc1fba03a38a240a0e7d86aa4ea416`.
 - Branche de travail : `test/task-025-monetization-manager-http-2026-12-16`.
-- État : test ajouté dans `test/p0-security-http.test.js` ; CI à vérifier après ouverture de la PR.
+- État : PR #319 ouverte vers `Nouvelle/Conception_de_sponsoring` ; run push `49705291476` en cours sur le HEAD `8d99bad82525ca1c42b8ce2262a4c1d47966b87c`.
