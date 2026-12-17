@@ -224,6 +224,7 @@ export function createCampaignModeration({ db, accounts, orders, notify = null }
              select o.id, o.reference, o.status, o.total_amount, o.currency
                from ika_commercial_orders o
               where o.target_type = 'campaign' and o.target_id = c.id and o.module_code = 'SPONSORED'
+                and o.status not in ('CANCELLED', 'REFUNDED', 'EXPIRED')
               order by o.created_at desc, o.id desc limit 1
            ) latest_order on true
           where c.created_by = $1 and c.kind = 'SPONSORED'
