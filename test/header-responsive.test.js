@@ -82,3 +82,16 @@ test("la marque de l'écran de connexion ne chevauche plus les actions", async (
   // Le menu long reste défilable.
   assert.match(css, /\.ika-auth-main-menu\s*\{[^}]*overflow-y:\s*auto/);
 });
+
+test("le rendu initial de l'en-tête est regroupé pour éviter les clignotements", async () => {
+  const app = await read("../public/js/app.js");
+  const chrome = await read("../public/js/components/chrome.js");
+  assert.match(app, /let bootstrapping = true;/);
+  assert.match(app, /if \(!bootstrapping\) renderChrome\(\);/);
+  assert.match(app, /onSession\(\(\) => \{ if \(!bootstrapping\) renderChrome\(\); showExpiryAlert\(\); \}\);/);
+  assert.match(app, /Promise\.all\(\[loadHeader\(\), loadPlaces\(\),/);
+  assert.match(app, /\.finally\(\(\) => \{ bootstrapping = false; render\(\); \}\)/);
+  const loadHeader = chrome.slice(chrome.indexOf("export async function loadHeader()"), chrome.indexOf("// Icônes absentes"));
+  assert.ok(loadHeader.length > 0, "fonction loadHeader introuvable");
+  assert.doesNotMatch(loadHeader, /renderChrome\(\)/, "loadHeader ne doit pas reconstruire l'en-tête en parallèle du rendu initial");
+});
