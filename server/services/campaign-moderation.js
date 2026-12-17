@@ -233,7 +233,7 @@ export function createCampaignModeration({ db, accounts, orders, notify = null }
       return rows;
     },
 
-    async createSponsorshipOrder(userId, campaignId, { durationDays, termsVersion = null } = {}) {
+    async createSponsorshipOrder(userId, campaignId, { durationDays, termsVersion = null, acceptTerms = false } = {}) {
       await activeAccount(userId);
       if (!orders) throw conflict("Le service de commandes n'est pas disponible.");
       const days = Number(durationDays);
@@ -268,6 +268,12 @@ export function createCampaignModeration({ db, accounts, orders, notify = null }
         [productCode],
       );
       if (!product || product.active !== true) throw conflict("Cette durée de sponsoring n'est pas disponible à l'achat.");
+      if (Number(product.terms_version) > 0 && acceptTerms !== true) {
+        throw badRequest("Vous devez accepter les conditions de cette formule avant de créer la commande.");
+      }
+      if (termsVersion != null && Number(termsVersion) !== Number(product.terms_version)) {
+        throw conflict("La version des conditions a changé ; rechargez les tarifs avant de continuer.");
+      }
       return orders.createOrder(userId, {
         productCode,
         country: product.country_code,
