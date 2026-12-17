@@ -146,7 +146,26 @@ test("TASK-050 : migration 135, cycle de revue, recours à 48 h, journal append-
         ensureProfile: async () => ({ account_status: "ACTIVE", staff_role: "USER", phone_verified_at: new Date() }),
         requirePermission: async () => ({ staff_role: "MODERATOR" }),
       },
-      orders: { createOrder: async (userId, input) => ({ id: "task050-order-" + input.productCode, userId, ...input }) },
+      orders: {
+        createOrder: async (userId, input) => {
+          const [product] = await db.query(
+            "select country_code, currency, amount, module_code, terms_version from ika_commercial_products where code = $1",
+            [input.productCode],
+          );
+          const id = "task050-order-" + input.productCode;
+          await db.query(
+            `insert into ika_commercial_orders
+              (id, user_id, status, country_code, currency, total_amount, reference, module_code,
+               terms_version, terms_accepted_at, target_type, target_id)
+             values ($1, $2, 'PENDING', $3, $4, $5, $6, $7, $8, now(), $9, $10)`,
+            [id, userId, product.country_code, product.currency, product.amount,
+              "CMD-TASK050-" + input.productCode, product.module_code, product.terms_version,
+              input.target.type, input.target.id],
+          );
+          return { id, userId, productCode: input.productCode, target: input.target };
+        },
+        get: async (id) => ({ id, status: "PENDING" }),
+      },
       notify: async () => undefined,
     });
     const submission = await service.submit("task050_owner", {
@@ -239,6 +258,8 @@ test("TASK-050 : migration 135, cycle de revue, recours à 48 h, journal append-
     const order = await service.createSponsorshipOrder("task050_owner", paymentSubmission.campaignId, { durationDays: 7 });
     assert.equal(order.productCode, "SPONSOR_CAMPAIGN_7D");
     assert.deepEqual(order.target, { type: "campaign", id: paymentSubmission.campaignId });
+    const repeatedOrder = await service.createSponsorshipOrder("task050_owner", paymentSubmission.campaignId, { durationDays: 3 });
+    assert.equal(repeatedOrder.id, order.id, "une commande en attente existante doit être réutilisée");
 
     const activation = await sponsored.activate(db, {
       id: order.id, target_id: paymentSubmission.campaignId, user_id: "task050_owner",
