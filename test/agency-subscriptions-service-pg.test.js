@@ -138,6 +138,16 @@ test("TASK-016 : achat agence, prix mensuel × mois, avantages figés et transit
     );
 
     const expiresSoon = new Date(Date.now() + 60 * 60 * 1000);
+    await addListingForSponsoring("listing_unapproved_order", expiresSoon);
+    const unapprovedCampaign = await services.agencySubscriptions.createCampaign(agency.id, {
+      name: "Campagne en attente de modération", placement: "HOMEPAGE", listingId: "listing_unapproved_order",
+    });
+    await assert.rejects(
+      services.agencySubscriptions.createSponsorshipOrder(agency.id, {
+        campaignId: unapprovedCampaign.id, durationDays: 7, termsVersion: 1, acceptTerms: true,
+      }),
+      (error) => error.status === 409 && /approuvée/.test(error.message),
+    );
     await addListingForSponsoring("listing_expired_order", expiresSoon);
     const expiredBeforeOrder = await services.agencySubscriptions.createCampaign(agency.id, {
       name: "Campagne expirée avant commande", placement: "HOMEPAGE", listingId: "listing_expired_order",
