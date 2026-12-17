@@ -4,6 +4,7 @@ import { S, clearSession } from "/js/core/state.js";
 import { currentRoute, go } from "/js/core/router.js";
 import { savedTheme, saveTheme } from "/js/core/prefs.js";
 import { languageSwitcher } from "/js/components/language-selector.js";
+import { getLocale } from "/js/i18n/index.js";
 
 // Navigation de la refonte : Accueil, Acheter, Louer, Terrains, Carte, Annonceurs, Partenaires.
 // Toutes les routes d'origine restent accessibles (Favoris et Messages : icônes d'en-tête et menu du profil ;
@@ -88,6 +89,15 @@ const navMobileItems = () => {
 // le premier affichage ne clignote pas, et le site reste complet si l'API est lente ou en panne.
 let HEADER = null;
 try { HEADER = JSON.parse(localStorage.getItem("ika_header") || "null"); } catch { HEADER = null; }
+// Anti-clignotement : l'en-tête n'est redessiné que si ce qu'il affiche a vraiment changé (page, langue, thème, configuration,
+// compte, messages non lus). Avant le premier dessin (chromeDrawn), la réponse de /site-header ne redessine rien : le premier
+// dessin, fait une fois la session connue, utilise déjà la configuration reçue.
+let chromeDrawn = false;
+let lastChromeSignature = "";
+function chromeSignature(path, params) {
+  const user = S.user ? [S.user.id ?? null, S.user.name ?? null, S.user.fullName ?? null, S.meta?.avatarUrl ?? null] : null;
+  return JSON.stringify([path, params?.toString?.() ?? "", getLocale(), savedTheme(), HEADER, user, S.unread || 0]);
+}
 const DEFAULT_LOGO = "/media/logo-ika-so.webp";
 // Le bouton Publier porte déjà son icône « + » : un « + » saisi au début du texte par le superadmin ferait deux « + ».
 const publishText = () => String(HEADER?.publishLabel ?? "").replace(/^[\s+＋➕]+/u, "").trim() || "Publier";
@@ -151,7 +161,8 @@ export async function loadHeader() {
   try {
     HEADER = await api("/site-header");
     try { localStorage.setItem("ika_header", JSON.stringify(HEADER)); } catch { /* stockage indisponible */ }
-    renderChrome();
+    // Avant le premier dessin, on ne redessine pas ici (la session n'est pas encore connue : « Connexion » puis avatar = clignotement).
+    if (chromeDrawn) renderChrome();
   } catch { /* on garde la dernière version connue */ }
 }
 
@@ -266,6 +277,11 @@ export function renderChrome() {
   const { path, params } = currentRoute();
   document.body.classList.toggle("is-home", path === "/");
 
+  // Rien n'a changé depuis le dernier dessin : on ne touche pas au DOM (sinon l'en-tête clignote à chaque rappel).
+  const signature = chromeSignature(path, params);
+  if (chromeDrawn && signature === lastChromeSignature && document.getElementById("nav-desktop")?.firstElementChild) return;
+  lastChromeSignature = signature;
+
   const link = (item, cls, badgeCls) => {
     const active = item.match(path, params);
     const href = item.loginHref && !S.user ? item.loginHref : item.href;
@@ -327,4 +343,5 @@ export function renderChrome() {
     navObserver.observe(navEl);
   }
   if (document.fonts?.ready) document.fonts.ready.then(scheduleNavFit);
+  chromeDrawn = true;
 }
