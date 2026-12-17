@@ -88,6 +88,8 @@ test("le rendu initial de l'en-tête est regroupé pour éviter les clignotement
   const chrome = await read("../public/js/components/chrome.js");
   assert.match(app, /let bootstrapping = true;/);
   assert.match(app, /if \(!bootstrapping\) renderChrome\(\);/);
+  assert.match(app, /online", \(\) => \{ if \(!bootstrapping\) renderChrome\(\); refreshUnread\(\); \}\)/);
+  assert.match(app, /offline", \(\) => \{ if \(!bootstrapping\) renderChrome\(\); \}\)/);
   assert.match(app, /onSession\(\(\) => \{ if \(!bootstrapping\) renderChrome\(\); showExpiryAlert\(\); \}\);/);
   assert.match(app, /Promise\.all\(\[loadHeader\(\), loadPlaces\(\),/);
   assert.match(app, /\.finally\(\(\) => \{ bootstrapping = false; render\(\); \}\)/);
