@@ -43,5 +43,6 @@ Respecter le parcours demandé par le propriétaire : soumission d'une campagne,
 ## Limites et exclusions
 - Les prix utilisent les montants configurés dans les produits `SPONSOR_CAMPAIGN_3D/7D/15D/30D`. Le modèle actuel ne définit pas de coefficient tarifaire par emplacement ; aucun multiplicateur n'est inventé.
 - Si aucun produit n'est activé, l'annonceur voit que les tarifs ne sont pas encore ouverts ; aucune commande n'est créée.
+- Les commandes historiques déjà créées restent dans le circuit de paiement existant ; les nouvelles commandes via l'ancien endpoint sont bloquées tant qu'une approbation TASK-050 n'existe pas.
 - Aucun paiement réel, aucune activation commerciale, aucune opération Neon/Render/production, aucun déploiement, aucune fusion par l'agent et aucun changement de `main`.
 - La PR cible uniquement `Nouvelle/Conception_de_sponsoring`.
