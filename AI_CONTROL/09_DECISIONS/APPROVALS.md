@@ -757,3 +757,15 @@ Branche cible : `main`
 - Exclusions : aucune modification de `main`, aucune fusion par l’agent, aucun déploiement, aucune action Render/Neon/production, aucune donnée, migration, dépendance, workflow, permission ou API métier modifiés.
 - État : correction et test ajoutés ; tests locaux non exécutés ; CI à contrôler sur le HEAD final ; recette visuelle navigateur en attente.
 - Expiration : à la fusion ou à la fermeture de la PR dédiée.
+
+
+### CORR-PARTNER-LOGO-001 — affichage des logos des partenaires
+- Date : 17/12/2026.
+- Formulation du propriétaire : « je vous autorise », en réponse à la proposition de corriger les autorisations de lecture des logos partenaires.
+- Niveau : A — correction applicative réversible, tests, branche dédiée, PR et suivi CI ; fusion réservée au propriétaire.
+- Périmètre : inclure les logos de `ika_partners` dans `readPublicImage()` ; rendre public le logo uniquement si le partenaire est `ACTIVE` ; conserver l'accès du personnel aux logos masqués pour prévisualisation/modération ; ajouter les tests de visibilité publique, d'accès personnel et d'identifiant invalide.
+- Fichiers autorisés : `server/lib/file-storage.js`, nouveau test `test/partner-logo-media.test.js`, suivis CURRENT_TASK/LIVE et présent registre.
+- Branche : `fix/partner-logo-public-media-access-2026-12-17`, créée depuis le HEAD d'intégration `daaab5ec29a5b1d8ff305a1422be6b894cd35cea`.
+- Exclusions : aucune migration, modification de schéma, donnée, permission métier, dépendance, Render/Neon/production, déploiement ou modification de `main). Aucune fusion par l'agent.
+- État : correction et tests ajoutés ; tests locaux non exécutés ; CI à vérifier sur le HEAD final ; recette visuelle après déploiement manuel.
+- Expiration : fusion ou fermeture de la PR dédiée.
