@@ -210,7 +210,7 @@ export function createCampaignModeration({ db, accounts, orders, notify = null }
     async listMine(userId) {
       await activeAccount(userId);
       const rows = await db.query(
-        `select c.id as campaign_id, c.name, c.image_url, c.status as campaign_status, c.created_at, c.starts_at, c.ends_at,
+        `select c.id as campaign_id, c.name, c.image_url, case when c.status = 'ACTIVE' and c.ends_at <= now() then 'ENDED' else c.status end as campaign_status, c.created_at, c.starts_at, c.ends_at,
                 m.id as case_id, m.revision, m.status, m.decision, m.decision_reason, m.decided_at,
                 m.appeal_due_at, m.appeal_decision, m.appeal_decision_reason, m.appeal_decided_at,
                 latest_order.id as order_id, latest_order.reference as order_reference,
