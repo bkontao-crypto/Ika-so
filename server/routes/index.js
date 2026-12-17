@@ -732,6 +732,13 @@ router.get("/listings/:id", async (req, res) => {
     limiter.hit(`campaign-submit:${userId}`, 10, 60 * 60_000);
     res.status(201).json(await campaignModeration.submit(userId, req.body ?? {}));
   });
+  router.post("/me/sponsored-campaigns/:id/sponsorship-order", async (req, res) => {
+    const userId = requireUser(req);
+    limiter.hit(`campaign-order:${userId}`, 5, 10 * 60_000);
+    res.status(201).json(await campaignModeration.createSponsorshipOrder(userId, id(req), {
+      durationDays: req.body?.durationDays, termsVersion: req.body?.termsVersion ?? null,
+    }));
+  });
   router.get("/me/sponsored-campaigns/:id/history", async (req, res) => {
     res.setHeader("Cache-Control", "no-store");
     res.json(await campaignModeration.historyMine(requireUser(req), id(req)));
