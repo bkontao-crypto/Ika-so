@@ -4,7 +4,7 @@ import { storeDataUrl } from "../lib/file-storage.js";
 
 const FORMATS = new Set(["IMAGE", "BANNER", "VIDEO", "CAROUSEL", "SPONSORED_POST"]);
 const PLACEMENTS = new Set(["HOMEPAGE", "CITY", "NEIGHBORHOOD", "CATEGORY", "RECOMMENDATIONS"]);
-const QUEUE_STATUSES = new Set(["SUBMITTED", "IN_REVIEW", "APPEALED", "ESCALATED"]);
+const CASE_STATUSES = new Set(["SUBMITTED", "IN_REVIEW", "APPROVED", "REJECTED", "CHANGES_REQUESTED", "APPEALED", "ESCALATED", "APPEAL_ACCEPTED", "APPEAL_REJECTED", "APPEAL_CHANGES_REQUESTED"]);
 const STAFF_CAMPAIGN_MODERATION_LINK = "/owner.html#/campaigns";
 const advertiserCampaignLink = (caseId) => `#/mes-campagnes-publicitaires?case=${encodeURIComponent(caseId)}`;
 const staffCampaignLink = (caseId) => `${STAFF_CAMPAIGN_MODERATION_LINK}?case=${encodeURIComponent(caseId)}`;
@@ -421,7 +421,7 @@ export function createCampaignModeration({ db, accounts, orders, notify = null }
     async listForStaff(staffId, { status = null, limit = 50 } = {}) {
       await accounts.requirePermission(staffId, "moderation.review");
       const filter = status == null || status === "" ? null : str(status, 30).toUpperCase();
-      if (filter && !QUEUE_STATUSES.has(filter)) throw badRequest("Filtre de modération invalide.");
+      if (filter && !CASE_STATUSES.has(filter)) throw badRequest("Filtre de modération invalide.");
       const take = Math.max(1, Math.min(100, Number.parseInt(limit, 10) || 50));
       const rows = await db.query(
         `select m.id as case_id, m.campaign_id, m.revision, m.status, m.submitted_by, m.submitted_at,
@@ -439,9 +439,11 @@ export function createCampaignModeration({ db, accounts, orders, notify = null }
               where e.case_id = m.id and e.event_type in ('SUBMITTED', 'RESUBMITTED')
               order by e.created_at desc, e.id desc limit 1
            ) latest on true
-          where m.status = any($1::text[]) and ($2::text is null or m.status = $2)
-          order by m.submitted_at asc, m.id asc limit $3`,
-        [[...QUEUE_STATUSES], filter, take],
+          where ($1::text is null or m.status = $1)
+          order by case when m.status in ('SUBMITTED', 'IN_REVIEW', 'APPEALED', 'ESCALATED') then 0 else 1 end,
+                   m.submitted_at asc, m.id asc
+          limit $2`,
+        [filter, take],
       );
       return rows;
     },
