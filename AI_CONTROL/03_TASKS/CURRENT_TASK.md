@@ -1,15 +1,14 @@
-# Tâche courante — TASK-052 : paiement publicitaire après approbation
+# Tâche courante — CORR-OWNER-CAMPAIGN-FILTER-001 : filtres des dossiers publicitaires Owner Center
 
 - Date : 17/12/2026.
 - Dépôt : `bkontao-crypto/Ika-so`.
-- Branche d'intégration : `Nouvelle/Conception_de_sponsoring`, base vérifiée `344a881741463a1edf5f7459b66fdde22ffe5124`.
-- Branche de travail : `feature/task-sponsored-campaign-payment-after-approval-2026-12-17`.
-- PR #266 reste ouverte vers `main`, intacte ; aucune modification de `main`.
+- Branche d'intégration : `Nouvelle/Conception_de_sponsoring`, HEAD de base vérifié `9710bb62558a16f30ae2cf3d70bd620ec1c3f362`.
+- Branche de travail : `fix/owner-center-campaign-moderation-status-filters-2026-12-17` ; trois commits de correction/test déjà présents, aucun écart avec la base au démarrage.
+- PR #266 vers `main` reste ouverte et intacte ; aucun travail sur `main`.
 - Autorisation : accord explicite du propriétaire le 17/12/2026 ; niveau A ; fusion réservée au propriétaire. Détail dans `AI_CONTROL/09_DECISIONS/APPROVALS.md`.
-- Objectif : approbation de modération → choix d'une durée et prix issu du catalogue serveur → commande commerciale existante → paiement existant → confirmation serveur → activation automatique → fin de diffusion à l'échéance.
-- Réutilisation : `ika_commercial_orders`, catalogue `SPONSOR_CAMPAIGN_*`, `orders.createOrder/pay`, webhook et activateur `SPONSORED`. Aucun système de paiement parallèle.
-- Modifications en cours : commande protégée par l'approbation la plus récente ; acceptation explicite des conditions ; affichage du tarif et paiement depuis l'espace annonceur ; ancien écran Formules redirigé vers la modération ; ancien endpoint de commande bloqué avant approbation ; activation ACTIVE et dates contractuelles uniquement dans le hook de paiement confirmé.
-- Migration : aucune prévue ; le schéma de commande et de modération existant suffit.
-- Exclusions : aucune activation des produits, paiement réel, migration réelle, opération Neon/Render/production, déploiement ou fusion par l'agent.
-- Tests : test PostgreSQL de parcours ajouté ; résultat CI final à vérifier sur le HEAD final.
-- PR #328 ouverte en brouillon vers `Nouvelle/Conception_de_sponsoring` : https://github.com/bkontao-crypto/Ika-so/pull/328. HEAD code vérifié : `65ae55c0f4e0e5b1dd817f05831e38e0186bc468` ; run CI #5996 en cours (Docker et Service Worker réussis, tests intégration PostgreSQL en cours). Prochaine action : lire le résultat final des tests CI #5996, corriger tout échec éventuel, puis demander la revue du propriétaire.
+- Objectif : rendre le filtre « Tous les dossiers » exhaustif et faire filtrer la liste sur le statut réel des dossiers de modération publicitaire, sans confondre statut du dossier et statut de diffusion de la campagne.
+- Modifications déjà poussées : `server/services/campaign-moderation.js` (suppression de la restriction aux seuls statuts actifs, validation des statuts réels, priorité d'affichage des dossiers actifs) ; `public/js/owner/v-modules.js` (options de tous les statuts et message vide corrigé) ; `test/campaign-moderation-pg.test.js` (assertions PostgreSQL liste exhaustive et filtres précis).
+- Migration : aucune.
+- Exclusions : aucune modification de `main`, aucune fusion, aucun déploiement, aucune opération Neon/Render/production, aucun changement de données ou permission.
+- Tests locaux : non exécutés par l'agent ; CI à contrôler sur le HEAD final.
+- Prochaine action : contrôler le diff, ouvrir une PR vers `Nouvelle/Conception_de_sponsoring`, puis vérifier les jobs CI et corriger tout échec dans cette même branche.
