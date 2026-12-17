@@ -260,6 +260,9 @@ test("TASK-050 : migration 135, cycle de revue, recours à 48 h, journal append-
     assert.deepEqual(order.target, { type: "campaign", id: paymentSubmission.campaignId });
     const repeatedOrder = await service.createSponsorshipOrder("task050_owner", paymentSubmission.campaignId, { durationDays: 3 });
     assert.equal(repeatedOrder.id, order.id, "une commande en attente existante doit être réutilisée");
+    const beforePayment = await services.stats.publicSponsored({ placement: "HOMEPAGE" });
+    assert.ok(!beforePayment.some((campaign) => campaign.id === paymentSubmission.campaignId),
+      "une campagne approuvée mais non payée ne doit pas être diffusée");
 
     const activation = await sponsored.activate(db, {
       id: order.id, target_id: paymentSubmission.campaignId, user_id: "task050_owner",
@@ -275,6 +278,9 @@ test("TASK-050 : migration 135, cycle de revue, recours à 48 h, journal append-
     assert.ok(Math.abs(
       new Date(activatedCampaign.ends_at).getTime() - new Date(activatedCampaign.starts_at).getTime() - 7 * 24 * 60 * 60 * 1000,
     ) < 5000, "la période payée doit commencer à la confirmation et durer exactement sept jours");
+    const afterPayment = await services.stats.publicSponsored({ placement: "HOMEPAGE" });
+    assert.ok(afterPayment.some((campaign) => campaign.id === paymentSubmission.campaignId),
+      "une campagne ne devient publique qu'après activation payée");
 
     // Le rollback doit refuser toute suppression dès qu'un historique métier existe.
     await assert.rejects(
