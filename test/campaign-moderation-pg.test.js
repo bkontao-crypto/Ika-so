@@ -233,6 +233,13 @@ test("TASK-050 : migration 135, cycle de revue, recours à 48 h, journal append-
     });
     assert.equal(revised.revision, 2);
     assert.equal(revised.status, "SUBMITTED");
+    const allCases = await service.listForStaff("moderator-c");
+    assert.ok(allCases.some((row) => row.status === "APPEAL_ACCEPTED"), "la vue Tous doit inclure les dossiers dont le recours a été accepté");
+    assert.ok(allCases.some((row) => row.status === "SUBMITTED"), "la vue Tous doit inclure les nouvelles soumissions");
+    assert.equal((await service.listForStaff("moderator-c", { status: "APPEAL_ACCEPTED" })).length, 1,
+      "le filtre recours accepté doit utiliser le statut réel stocké");
+    assert.equal((await service.listForStaff("moderator-c", { status: "SUBMITTED" })).length, 1,
+      "le filtre soumission doit isoler les dossiers réellement soumis");
     await assert.rejects(
       sponsored.validate(db, "task050_owner", { type: "campaign", id: submission.campaignId }, product),
       /approuvée/,
