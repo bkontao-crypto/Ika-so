@@ -131,6 +131,7 @@ export async function readPublicImage(db, id, viewerId = null, { metaOnly = fals
               ${PROFILE_IMAGE_PUBLIC}
               or ${PUBLICATION_IMAGE_PUBLIC}
               or ${CAMPAIGN_IMAGE_PUBLIC}
+              or exists (select 1 from ika_partners pt where pt.logo_url = $3 and pt.status = 'ACTIVE')
               or exists (select 1 from ika_homepage_settings hs where hs.config->>'image' = $3)
               or exists (select 1 from ika_settings st where st.key = 'platform_logo' and st.value = $3)
               or exists (select 1 from ika_settings st where st.key = 'home_published_images' and position('"' || $3 || '"' in st.value) > 0)
@@ -147,6 +148,14 @@ export async function readPublicImage(db, id, viewerId = null, { metaOnly = fals
          ${PROFILE_IMAGE_ALLOWED}
          or ${PUBLICATION_IMAGE_ALLOWED}
          or ${CAMPAIGN_IMAGE_ALLOWED}
+         or exists (
+           select 1 from ika_partners pt
+           where pt.logo_url = $3
+             and (pt.status = 'ACTIVE' or exists (
+               select 1 from ika_profiles s
+               where s.user_id = $2 and s.staff_role in ('MODERATOR','ADMIN','SUPERADMIN')
+             ))
+         )
          or exists (select 1 from ika_homepage_settings hs where hs.config->>'image' = $3)
               or exists (select 1 from ika_settings st where st.key = 'platform_logo' and st.value = $3)
               or exists (select 1 from ika_settings st where st.key = 'home_published_images' and position('"' || $3 || '"' in st.value) > 0)
