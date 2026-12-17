@@ -221,6 +221,8 @@ export async function campaignsPage() {
         } catch (error) { orderButton.disabled = false; fail(error); }
       } }, "Créer la commande et payer");
       paymentPanel.append(h("strong", null, "Campagne approuvée — choisissez votre durée"), duration, priceNote, orderButton);
+    } else if (approved && !row.order_id && !campaignProducts.length) {
+      paymentPanel.append(h("p", { class: "cmp-muted" }, "Votre campagne est approuvée. Les formules tarifaires ne sont pas encore ouvertes par l'administration ; aucun paiement ne peut être lancé pour le moment."));
     } else if (row.order_id && ["PENDING", "PAYMENT_INITIATED", "FAILED"].includes(row.order_status)) {
       paymentPanel.append(
         h("p", null, `Paiement à effectuer : ${Number(row.order_amount).toLocaleString("fr-FR")} ${row.order_currency === "XOF" ? "FCFA" : row.order_currency} · commande ${row.order_reference || row.order_id}`),
@@ -233,6 +235,8 @@ export async function campaignsPage() {
         h("div", null, h("h3", null, row.name || "Campagne sans nom"),
           h("p", { class: "cmp-muted" }, "Créée le " + dateLabel(row.created_at) + " · Version " + (row.revision || 1))),
         h("span", { class: "cmp-status " + state[1] }, state[0])),
+      row.campaign_status === "ACTIVE" ? h("p", { class: "cmp-paid" }, "Diffusion active") :
+        row.campaign_status === "ENDED" ? h("p", { class: "cmp-muted" }, "Diffusion terminée") : null,
       row.image_url ? h("img", { class: "cmp-card-image", src: row.image_url, alt: "Visuel de la campagne", loading: "lazy" }) : null,
       h("div", { class: "cmp-card-meta" }, h("span", null, "Début : " + dateLabel(row.starts_at)), h("span", null, "Fin : " + dateLabel(row.ends_at))),
       row.decision_reason ? h("p", { class: "cmp-reason" }, h("strong", null, "Décision : "), row.decision_reason) : null,
