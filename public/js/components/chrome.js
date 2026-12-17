@@ -151,7 +151,8 @@ export async function loadHeader() {
   try {
     HEADER = await api("/site-header");
     try { localStorage.setItem("ika_header", JSON.stringify(HEADER)); } catch { /* stockage indisponible */ }
-    renderChrome();
+    // Le rendu initial est déclenché une seule fois par app.js après le chargement
+    // de la configuration et de la session ; éviter de remplacer le DOM une seconde fois.
   } catch { /* on garde la dernière version connue */ }
 }
 
