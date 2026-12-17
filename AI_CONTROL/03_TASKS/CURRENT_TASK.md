@@ -12,4 +12,5 @@
 - Migrations : aucune. Données, API métier, permissions, règles de commission et paiement inchangés.
 - Exclusions : aucune modification de `main`, aucune fusion par l'agent, aucun déploiement, aucune opération Neon/Render/production, aucun paiement réel.
 - Tests locaux : non exécutés par l'agent ; CI à contrôler sur le HEAD final de la PR.
-- Prochaine action : relire le diff, ouvrir une PR vers `Nouvelle/Conception_de_sponsoring`, puis vérifier tous les jobs CI et corriger les éventuels échecs dans cette branche.
+- PR #330 ouverte en brouillon vers `Nouvelle/Conception_de_sponsoring` ; HEAD initial `cd6d32acb688b1224994d3eccef8b6c0dddab557`. Le workflow `tests` a été créé et était en attente (`queued`) lors du premier contrôle.
+- Prochaine action : vérifier les jobs CI sur le dernier HEAD, corriger tout échec dans cette branche et ne pas fusionner.
