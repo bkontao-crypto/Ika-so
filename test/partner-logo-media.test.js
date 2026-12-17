@@ -33,7 +33,7 @@ test("un logo masqué reste privé mais demeure accessible au personnel", async 
   const image = await readPublicImage(db, FILE_ID, "moderator");
   assert.equal(image.is_public, false);
   const sql = db.calls[0].sql;
-  assert.match(sql, /where pt\\.logo_url = \\$3\\s+and \\(pt\\.status = 'ACTIVE' or exists \\(/);
+  assert.match(sql, /where pt\.logo_url = \$3\s+and \(pt\.status = 'ACTIVE' or exists \(/);
   assert.match(sql, /where s\.user_id = \$2 and s\.staff_role in \('MODERATOR','ADMIN','SUPERADMIN'\)/);
 });
 
