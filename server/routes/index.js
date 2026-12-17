@@ -736,7 +736,7 @@ router.get("/listings/:id", async (req, res) => {
     const userId = requireUser(req);
     limiter.hit(`campaign-order:${userId}`, 5, 10 * 60_000);
     res.status(201).json(await campaignModeration.createSponsorshipOrder(userId, id(req), {
-      durationDays: req.body?.durationDays, termsVersion: req.body?.termsVersion ?? null,
+      durationDays: req.body?.durationDays, termsVersion: req.body?.termsVersion ?? null, acceptTerms: req.body?.acceptTerms === true,
     }));
   });
   router.get("/me/sponsored-campaigns/:id/history", async (req, res) => {
