@@ -894,14 +894,25 @@ export const campaignsView = (ctx) => {
     desc: "Examinez les campagnes avant toute proposition tarifaire. Les recours sont confiés à un modérateur différent et escaladés après le délai cible de 48 heures.",
     load: () => api("/staff/sponsored-campaigns" + (filter ? "?status=" + encodeURIComponent(filter) : "")),
     actions: (_, reload) => {
-      const selectFilter = h("select", { class: "input", "aria-label": "Filtrer les dossiers" },
-        ...[["", "Tous les dossiers"], ["SUBMITTED", "À examiner"], ["IN_REVIEW", "En cours de revue"], ["APPEALED", "Recours en attente"], ["ESCALATED", "Recours escaladés"]]
-          .map(([value, label]) => h("option", { value: value, selected: value === filter }, label)));
+      const selectFilter = h("select", { class: "input", "aria-label": "Filtrer les dossiers par statut réel" },
+        ...[
+          ["", "Tous les dossiers"],
+          ["SUBMITTED", "À examiner"],
+          ["IN_REVIEW", "En cours de revue"],
+          ["APPROVED", "Approuvés"],
+          ["REJECTED", "Refusés"],
+          ["CHANGES_REQUESTED", "Corrections demandées"],
+          ["APPEALED", "Recours en attente"],
+          ["ESCALATED", "Recours escaladés"],
+          ["APPEAL_ACCEPTED", "Recours acceptés"],
+          ["APPEAL_REJECTED", "Recours rejetés"],
+          ["APPEAL_CHANGES_REQUESTED", "Corrections demandées après recours"],
+        ].map(([value, label]) => h("option", { value: value, selected: value === filter }, label)));
       selectFilter.addEventListener("change", () => { filter = selectFilter.value; reload(); });
       return selectFilter;
     },
     build: (rows, reload) => {
-      if (!rows.length) return panel("File de modération vide", selectedCase ? "Le dossier demandé n’est plus dans la file active." : "Aucun dossier ne correspond à ce filtre.");
+      if (!rows.length) return panel("File de modération vide", selectedCase ? "Le dossier demandé ne correspond pas au filtre sélectionné ou n’existe plus." : "Aucun dossier ne correspond à ce filtre.");
       const cards = rows.map((row) => {
         const details = row.submission_details || {};
         const appeal = ["APPEALED", "ESCALATED"].includes(row.status);
