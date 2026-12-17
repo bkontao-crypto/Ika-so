@@ -8,7 +8,7 @@
 - Autorisation : accord explicite du propriétaire le 17/12/2026 ; niveau A ; fusion réservée au propriétaire. Détail dans `AI_CONTROL/09_DECISIONS/APPROVALS.md`.
 - Objectif : approbation de modération → choix d'une durée et prix issu du catalogue serveur → commande commerciale existante → paiement existant → confirmation serveur → activation automatique → fin de diffusion à l'échéance.
 - Réutilisation : `ika_commercial_orders`, catalogue `SPONSOR_CAMPAIGN_*`, `orders.createOrder/pay`, webhook et activateur `SPONSORED`. Aucun système de paiement parallèle.
-- Modifications en cours : commande protégée par l'approbation la plus récente ; affichage du tarif et paiement depuis l'espace annonceur ; activation ACTIVE et dates contractuelles uniquement dans le hook de paiement confirmé.
+- Modifications en cours : commande protégée par l'approbation la plus récente ; acceptation explicite des conditions ; affichage du tarif et paiement depuis l'espace annonceur ; ancien écran Formules redirigé vers la modération ; ancien endpoint de commande bloqué avant approbation ; activation ACTIVE et dates contractuelles uniquement dans le hook de paiement confirmé.
 - Migration : aucune prévue ; le schéma de commande et de modération existant suffit.
 - Exclusions : aucune activation des produits, paiement réel, migration réelle, opération Neon/Render/production, déploiement ou fusion par l'agent.
 - Tests : test PostgreSQL de parcours ajouté ; résultat CI final à vérifier sur le HEAD final.
