@@ -233,7 +233,7 @@ export async function campaignsPage() {
       paymentPanel.append(h("strong", null, "Campagne approuvée — choisissez votre durée"), duration, priceNote, conditionsNote, termsLabel, orderButton);
     } else if (approved && row.campaign_status === "DRAFT" && !row.order_id && !campaignProducts.length) {
       paymentPanel.append(h("p", { class: "cmp-muted" }, "Votre campagne est approuvée. Les formules tarifaires ne sont pas encore ouvertes par l'administration ; aucun paiement ne peut être lancé pour le moment."));
-    } else if (row.order_id && ["PENDING", "PAYMENT_INITIATED", "FAILED"].includes(row.order_status)) {
+    } else if (row.order_id && ["PENDING", "PAYMENT_INITIATED"].includes(row.order_status)) {
       paymentPanel.append(
         h("p", null, `Paiement à effectuer : ${Number(row.order_amount).toLocaleString("fr-FR")} ${row.order_currency === "XOF" ? "FCFA" : row.order_currency} · commande ${row.order_reference || row.order_id}`),
         h("button", { class: "btn btn-primary", type: "button", onClick: () => payCampaignOrder(row.order_id).catch(fail) }, "Payer la campagne"));
