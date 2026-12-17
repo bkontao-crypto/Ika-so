@@ -18,7 +18,7 @@ test("l'espace participant et le Owner Center sont reliés aux routes TASK-015",
   assert.ok(chrome.includes('href: "#/transactions"'));
   assert.ok(page.includes('api("/me/transactions")'));
   assert.match(page, /id: "tx-detail"/);
-  assert.match(page, /aria-controls: "tx-detail"/);
+  assert.match(page, /"aria-controls": "tx-detail"/);
   assert.match(page, /onClick: \(event\) => openDetail\(item\.id, event\.currentTarget\)/);
   assert.match(page, /detail\.scrollIntoView/);
   assert.match(page, /"Réessayer"/);
