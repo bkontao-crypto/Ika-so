@@ -105,6 +105,18 @@ test("TASK-016 : achat agence, prix mensuel × mois, avantages figés et transit
     await services.monetization.setCountry(staff.id, "SPONSORED", "ML", { enabled: true, confirm: true });
     await services.monetization.setProductActive(staff.id, "SPONSOR_CAMPAIGN_7D", { active: true, confirm: true });
     const campaignIds = [];
+    const approveCampaignForSponsoring = async (campaignId) => {
+      const [caseRow] = await db.query(
+        `insert into ika_campaign_moderation_cases
+          (campaign_id, revision, status, submitted_by, reviewer_id, review_started_at, decision, decision_reason, decided_at)
+         values ($1, 1, 'APPROVED', $2, $3, now(), 'APPROVED', 'Approbation de test', now()) returning id`,
+        [campaignId, agency.id, staff.id],
+      );
+      await db.query(
+        "insert into ika_campaign_moderation_events (case_id, actor_id, event_type, reason) values ($1, $2, 'APPROVED', 'Approbation de test')",
+        [caseRow.id, staff.id],
+      );
+    };
     const addListingForSponsoring = async (id, expiresAt) => db.query(
       `insert into ika_listings
          (id, owner_id, title, category, transaction_type, price, neighborhood, surface_label,
@@ -145,8 +157,9 @@ test("TASK-016 : achat agence, prix mensuel × mois, avantages figés et transit
     const expiredBeforePay = await services.agencySubscriptions.createCampaign(agency.id, {
       name: "Campagne expirée avant paiement", placement: "HOMEPAGE", listingId: "listing_expired_pay",
     });
+    await approveCampaignForSponsoring(expiredBeforePay.id);
     const orderForExpiredListing = await services.agencySubscriptions.createSponsorshipOrder(agency.id, {
-      campaignId: expiredBeforePay.id, durationDays: 7, termsVersion: 1,
+      campaignId: expiredBeforePay.id, durationDays: 7, termsVersion: 1, acceptTerms: true,
     });
     await db.query("update ika_listings set expires_at = $2 where id = $1", [
       "listing_expired_pay", new Date(Date.now() - 60_000),
@@ -159,8 +172,9 @@ test("TASK-016 : achat agence, prix mensuel × mois, avantages figés et transit
       const campaign = await services.agencySubscriptions.createCampaign(agency.id, {
         name: campaignName, placement: "HOMEPAGE", listingId,
       });
+      await approveCampaignForSponsoring(campaign.id);
       const sponsorOrder = await services.agencySubscriptions.createSponsorshipOrder(agency.id, {
-        campaignId: campaign.id, durationDays: 7, termsVersion: 1,
+        campaignId: campaign.id, durationDays: 7, termsVersion: 1, acceptTerms: true,
       });
       await services.orders.transition(sponsorOrder.id, "PAID", null, "Paiement de test confirmé");
       const [orderRow] = await db.query("select * from ika_commercial_orders where id = $1", [sponsorOrder.id]);
