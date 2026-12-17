@@ -255,6 +255,13 @@ export function createCampaignModeration({ db, accounts, orders, notify = null }
       if (campaign.campaign_status !== "DRAFT" || campaign.sponsorship_order_id) {
         throw conflict("Cette campagne a déjà été commandée ou ne peut plus être achetée.");
       }
+      const [pendingOrder] = await db.query(
+        `select id from ika_commercial_orders
+          where target_type = 'campaign' and target_id = $1 and status in ('PENDING', 'PAYMENT_INITIATED')
+          order by created_at desc limit 1`,
+        [campaign.id],
+      );
+      if (pendingOrder) return orders.get(pendingOrder.id, userId);
       const productCode = "SPONSOR_CAMPAIGN_" + days + "D";
       const [product] = await db.query(
         "select code, country_code, terms_version, active from ika_commercial_products where code = $1",
