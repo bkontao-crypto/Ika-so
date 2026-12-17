@@ -257,7 +257,14 @@ test("TASK-050 : migration 135, cycle de revue, recours à 48 h, journal append-
     });
     await service.startReview("moderator-d", paymentSubmission.caseId);
     await service.decide("moderator-d", paymentSubmission.caseId, { action: "APPROVED" });
-    const order = await service.createSponsorshipOrder("task050_owner", paymentSubmission.campaignId, { durationDays: 7 });
+    await assert.rejects(
+      service.createSponsorshipOrder("task050_owner", paymentSubmission.campaignId, { durationDays: 7, termsVersion: 1 }),
+      /conditions/,
+      "l'acceptation des conditions est obligatoire pour une formule versionnée",
+    );
+    const order = await service.createSponsorshipOrder("task050_owner", paymentSubmission.campaignId, {
+      durationDays: 7, termsVersion: 1, acceptTerms: true,
+    });
     assert.equal(order.productCode, "SPONSOR_CAMPAIGN_7D");
     assert.deepEqual(order.target, { type: "campaign", id: paymentSubmission.campaignId });
     const repeatedOrder = await service.createSponsorshipOrder("task050_owner", paymentSubmission.campaignId, { durationDays: 3 });
