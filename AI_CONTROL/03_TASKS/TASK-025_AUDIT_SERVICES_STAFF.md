@@ -293,3 +293,16 @@ Aucun test local n'a été exécuté pendant ce recalage documentaire. La CI pos
 - Portée strictement tests HTTP et suivi ; les services sont stubés. Aucun masquage, classement, rétablissement, audit réel, code métier, permission, migration, donnée persistante, Neon/Render/production ou déploiement modifié.
 - Aucun défaut d'accès effectif n'est affirmé : il s'agit d'une lacune de preuve HTTP. CI du HEAD final de la branche dédiée à contrôler avant ouverture de PR.
 - La restauration PostgreSQL reste suspendue tant qu'une base jetable n'est pas identifiée et qu'une autorisation explicite n'est pas donnée.
+
+
+## Addendum — 16/12/2026 — accès staff à la géolocalisation exacte des annonces
+
+- Après fusion de PR #323, le HEAD d'intégration est `366136e95d97739c5df99e4982e0d73605a4c301`. Le run post-fusion `49712902486` a réussi sur les trois jobs : tests unitaires + intégration PostgreSQL, Docker et Service Worker.
+- Revue de `server/routes/index.js` et `server/services/geo.js` : `GET /staff/listings/:id/geo` appelle `geo.getForStaff(requireUser(req), id(req))`. Le service exige `accounts.requireStaff(userId)` (MODERATOR minimum), vérifie l'existence de l'annonce, puis renvoie le point GPS et, le cas échéant, le polygone et les mesures.
+- La fonction est explicitement documentée comme lecture du personnel (modération) ; aucune route POST staff n'est déclarée pour la géolocalisation. Les écritures de localisation restent dans les routes personnelles du propriétaire, avec contrôle d'appartenance et audit transactionnel.
+- Aucun test HTTP dédié à cette route n'a été trouvé dans `test/p0-security-http.test.js` ni dans la liste des tests spécialisés du dépôt.
+- Ajout dans `test/p0-security-http.test.js` : anonyme → 401 ; USER → 403 ; MODERATOR, ADMIN et SUPERADMIN → 200 ; vérification qu'aucun service n'est atteint après refus ; tentative POST sur le chemin staff → 404 sans appel au service.
+- Le service HTTP est stubé : ce test prouve la garde HTTP et l'absence de route d'écriture staff, pas l'accès à une vraie localisation, l'isolation SQL ou les audits réels. La vérification SQL d'existence et le contrôle de rôle restent portés par le service.
+- Aucun défaut d'accès effectif n'est affirmé. Portée tests et suivi uniquement ; aucune donnée de géolocalisation réelle, code métier, SQL, permission, migration, Neon/Render/production ou déploiement modifié.
+- CI du HEAD final de la branche dédiée à contrôler avant ouverture de PR.
+- La restauration PostgreSQL reste suspendue jusqu'à identification d'une base jetable et autorisation explicite.

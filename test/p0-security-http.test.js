@@ -380,6 +380,13 @@ function harness({ roles, delegations = {}, permissions = {} }) {
       async sendNewsletter(userId) { await accounts.requirePermission(userId, "owner.stats"); reached.push("newsletter-send:" + userId); return { status: "SENT" }; },
     },
     moderationAudit: { async log() {}, async list() { reached.push("audit-list"); return []; } },
+    geo: {
+      async getForStaff(userId, listingId) {
+        await accounts.requireStaff(userId);
+        reached.push("geo-staff:" + userId + ":" + listingId);
+        return { geo: null };
+      },
+    },
     discover: {
       async dismissAccountReports() {},
       async reported(userId) {
@@ -1420,4 +1427,44 @@ test("HTTP P0 : la modération Découvrir exige le module moderation et une sess
         "le service attendu doit être atteint pour " + userId);
     }
   }
+});
+
+
+test("HTTP P0 : la lecture de la localisation exacte d'une annonce est réservée au personnel", async () => {
+  const h = harness({
+    roles: {
+      user: "USER",
+      moderator: "MODERATOR",
+      admin: "ADMIN",
+      super: "SUPERADMIN",
+    },
+  });
+  const path = "/staff/listings/listing-geo-1/geo";
+  const before = h.reached.length;
+
+  const anonymous = await call(h.router, "GET", path, undefined);
+  assert.equal(anonymous.error?.status ?? anonymous.status, 401,
+    "une requête anonyme doit être refusée");
+  assert.equal(h.reached.length, before,
+    "le service de géolocalisation ne doit pas être atteint sans session");
+
+  const denied = await call(h.router, "GET", path, "user");
+  assert.equal(denied.error?.status ?? denied.status, 403,
+    "un compte USER ne doit pas lire la localisation exacte du bien");
+  assert.equal(h.reached.length, before,
+    "le service de géolocalisation ne doit pas être atteint après refus");
+
+  for (const userId of ["moderator", "admin", "super"]) {
+    const allowed = await call(h.router, "GET", path, userId);
+    assert.equal(allowed.error?.status ?? allowed.status, 200,
+      userId + " doit pouvoir consulter la localisation dans le cadre de ses fonctions");
+    assert.ok(h.reached.includes("geo-staff:" + userId + ":listing-geo-1"),
+      "le service de lecture staff doit être atteint pour " + userId);
+  }
+
+  const writeAttempt = await call(h.router, "POST", path, "super", { point: { lat: 0, lng: 0 } });
+  assert.equal(writeAttempt.error?.status ?? writeAttempt.status, 404,
+    "aucune route HTTP staff ne doit permettre de modifier la localisation");
+  assert.equal(h.reached.filter((entry) => entry.startsWith("geo-staff:")).length, 3,
+    "la tentative POST ne doit pas atteindre le service de lecture");
 });
