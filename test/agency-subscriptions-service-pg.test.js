@@ -105,6 +105,18 @@ test("TASK-016 : achat agence, prix mensuel × mois, avantages figés et transit
     await services.monetization.setCountry(staff.id, "SPONSORED", "ML", { enabled: true, confirm: true });
     await services.monetization.setProductActive(staff.id, "SPONSOR_CAMPAIGN_7D", { active: true, confirm: true });
     const campaignIds = [];
+    const approveCampaignForSponsoring = async (campaignId) => {
+      const [caseRow] = await db.query(
+        `insert into ika_campaign_moderation_cases
+          (campaign_id, revision, status, submitted_by, reviewer_id, review_started_at, decision, decision_reason, decided_at)
+         values ($1, 1, 'APPROVED', $2, $3, now(), 'APPROVED', 'Approbation de test', now()) returning id`,
+        [campaignId, agency.id, staff.id],
+      );
+      await db.query(
+        "insert into ika_campaign_moderation_events (case_id, actor_id, event_type, reason) values ($1, $2, 'APPROVED', 'Approbation de test')",
+        [caseRow.id, staff.id],
+      );
+    };
     const addListingForSponsoring = async (id, expiresAt) => db.query(
       `insert into ika_listings
          (id, owner_id, title, category, transaction_type, price, neighborhood, surface_label,
@@ -126,6 +138,16 @@ test("TASK-016 : achat agence, prix mensuel × mois, avantages figés et transit
     );
 
     const expiresSoon = new Date(Date.now() + 60 * 60 * 1000);
+    await addListingForSponsoring("listing_unapproved_order", expiresSoon);
+    const unapprovedCampaign = await services.agencySubscriptions.createCampaign(agency.id, {
+      name: "Campagne en attente de modération", placement: "HOMEPAGE", listingId: "listing_unapproved_order",
+    });
+    await assert.rejects(
+      services.agencySubscriptions.createSponsorshipOrder(agency.id, {
+        campaignId: unapprovedCampaign.id, durationDays: 7, termsVersion: 1, acceptTerms: true,
+      }),
+      (error) => error.status === 409 && /approuvée/.test(error.message),
+    );
     await addListingForSponsoring("listing_expired_order", expiresSoon);
     const expiredBeforeOrder = await services.agencySubscriptions.createCampaign(agency.id, {
       name: "Campagne expirée avant commande", placement: "HOMEPAGE", listingId: "listing_expired_order",
@@ -145,8 +167,9 @@ test("TASK-016 : achat agence, prix mensuel × mois, avantages figés et transit
     const expiredBeforePay = await services.agencySubscriptions.createCampaign(agency.id, {
       name: "Campagne expirée avant paiement", placement: "HOMEPAGE", listingId: "listing_expired_pay",
     });
+    await approveCampaignForSponsoring(expiredBeforePay.id);
     const orderForExpiredListing = await services.agencySubscriptions.createSponsorshipOrder(agency.id, {
-      campaignId: expiredBeforePay.id, durationDays: 7, termsVersion: 1,
+      campaignId: expiredBeforePay.id, durationDays: 7, termsVersion: 1, acceptTerms: true,
     });
     await db.query("update ika_listings set expires_at = $2 where id = $1", [
       "listing_expired_pay", new Date(Date.now() - 60_000),
@@ -159,8 +182,9 @@ test("TASK-016 : achat agence, prix mensuel × mois, avantages figés et transit
       const campaign = await services.agencySubscriptions.createCampaign(agency.id, {
         name: campaignName, placement: "HOMEPAGE", listingId,
       });
+      await approveCampaignForSponsoring(campaign.id);
       const sponsorOrder = await services.agencySubscriptions.createSponsorshipOrder(agency.id, {
-        campaignId: campaign.id, durationDays: 7, termsVersion: 1,
+        campaignId: campaign.id, durationDays: 7, termsVersion: 1, acceptTerms: true,
       });
       await services.orders.transition(sponsorOrder.id, "PAID", null, "Paiement de test confirmé");
       const [orderRow] = await db.query("select * from ika_commercial_orders where id = $1", [sponsorOrder.id]);
@@ -240,8 +264,9 @@ test("TASK-016 : achat agence, prix mensuel × mois, avantages figés et transit
         content: "Campagne de test pour la rotation équitable.",
       });
       campaignIds.push(campaign.id);
+      await approveCampaignForSponsoring(campaign.id);
       const sponsorOrder = await services.agencySubscriptions.createSponsorshipOrder(agency.id, {
-        campaignId: campaign.id, durationDays: 7, termsVersion: 1,
+        campaignId: campaign.id, durationDays: 7, termsVersion: 1, acceptTerms: true,
       });
       assert.equal(sponsorOrder.total, 2000);
       await services.orders.transition(sponsorOrder.id, "PAID", null, "Paiement de test confirmé");
@@ -249,8 +274,8 @@ test("TASK-016 : achat agence, prix mensuel × mois, avantages figés et transit
       const sponsorItems = await db.query("select * from ika_order_items where order_id = $1", [sponsorOrder.id]);
       await db.transaction((tx) => services.orders.activators.get("SPONSORED").activate(tx, sponsorRow, sponsorItems));
       await services.orders.transition(sponsorOrder.id, "ACTIVATED", null, "Activation de test");
-      assert.equal((await db.query("select status from ika_campaigns where id = $1", [campaign.id]))[0].status, "DRAFT");
-      await services.stats.setCampaignStatus(staff.id, campaign.id, "ACTIVE");
+      assert.equal((await db.query("select status from ika_campaigns where id = $1", [campaign.id]))[0].status, "ACTIVE",
+        "une campagne approuvée passe en diffusion automatiquement après confirmation du paiement");
     }
     // Pause sponsoring : le temps payé est gelé puis ajouté à la date de fin lors de la reprise.
     const pauseTarget = campaignIds[0];
@@ -276,7 +301,7 @@ test("TASK-016 : achat agence, prix mensuel × mois, avantages figés et transit
     );
     await assert.rejects(
       services.stats.updateCampaign(staff.id, pauseTarget, { endsAt: new Date(new Date(beforePause.ends_at).getTime() + 86400000).toISOString() }),
-      (error) => error.status === 400 && /période.*gérée automatiquement/.test(error.message),
+      (error) => error.status === 400 && /période.*gérée automatiquement|workflow de modération/.test(error.message),
       "l'administration ne doit pas pouvoir modifier la durée contractuelle payée",
     );
     await db.query("update ika_campaigns set pause_started_at = null where id = $1", [pauseTarget]);

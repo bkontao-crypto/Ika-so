@@ -33,3 +33,10 @@
 .cmp-placement-link:focus-visible{outline:3px solid var(--gold,#d5a33b);outline-offset:3px}
 @media(max-width:680px){.cmp-placement{margin:16px 0;padding:12px}.cmp-placement-grid{grid-template-columns:minmax(0,1fr)}.cmp-placement-link{width:100%;justify-content:center}}
 @media(prefers-color-scheme:dark){.cmp-placement{background:var(--surface,#171c20);border-color:var(--border,#394149)}.cmp-placement-card{background:var(--surface-2,#20272d);border-color:var(--border,#394149)}}
+
+/* Approved campaign pricing and payment state */
+.cmp-payment-panel{display:grid;gap:10px;margin:14px 0;padding:14px;border:1px solid var(--border,#dfe4e8);border-radius:12px;background:var(--surface-2,#f7f8f9);min-width:0}
+.cmp-payment-panel strong{font-weight:750}
+.cmp-payment-panel .input{width:100%;max-width:100%}
+.cmp-paid{margin:8px 0;color:var(--leaf,#176b45);font-weight:700}
+@media(prefers-color-scheme:dark){.cmp-payment-panel{background:var(--surface-2,#20272d);border-color:var(--border,#394149)}}

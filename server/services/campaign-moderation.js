@@ -129,7 +129,7 @@ function event(q, caseId, actorId, eventType, reason = "", details = {}) {
   );
 }
 
-export function createCampaignModeration({ db, accounts, notify = null }) {
+export function createCampaignModeration({ db, accounts, orders, notify = null }) {
   async function activeAccount(userId) {
     const profile = await accounts.ensureProfile(userId);
     if (!profile || profile.account_status !== "ACTIVE") {
@@ -210,18 +210,78 @@ export function createCampaignModeration({ db, accounts, notify = null }) {
     async listMine(userId) {
       await activeAccount(userId);
       const rows = await db.query(
-        `select c.id as campaign_id, c.name, c.image_url, c.status as campaign_status, c.created_at, c.starts_at, c.ends_at,
+        `select c.id as campaign_id, c.name, c.image_url, case when c.status = 'ACTIVE' and c.ends_at <= now() then 'ENDED' else c.status end as campaign_status, c.created_at, c.starts_at, c.ends_at,
                 m.id as case_id, m.revision, m.status, m.decision, m.decision_reason, m.decided_at,
-                m.appeal_due_at, m.appeal_decision, m.appeal_decision_reason, m.appeal_decided_at
+                m.appeal_due_at, m.appeal_decision, m.appeal_decision_reason, m.appeal_decided_at,
+                latest_order.id as order_id, latest_order.reference as order_reference,
+                latest_order.status as order_status, latest_order.total_amount as order_amount,
+                latest_order.currency as order_currency
            from ika_campaigns c
            join lateral (
              select * from ika_campaign_moderation_cases x where x.campaign_id = c.id order by x.revision desc limit 1
            ) m on true
+           left join lateral (
+             select o.id, o.reference, o.status, o.total_amount, o.currency
+               from ika_commercial_orders o
+              where o.target_type = 'campaign' and o.target_id = c.id and o.module_code = 'SPONSORED'
+                and o.status not in ('FAILED', 'CANCELLED', 'REFUNDED', 'EXPIRED')
+              order by o.created_at desc, o.id desc limit 1
+           ) latest_order on true
           where c.created_by = $1 and c.kind = 'SPONSORED'
           order by c.created_at desc limit 100`,
         [userId],
       );
       return rows;
+    },
+
+    async createSponsorshipOrder(userId, campaignId, { durationDays, termsVersion = null, acceptTerms = false } = {}) {
+      await activeAccount(userId);
+      if (!orders) throw conflict("Le service de commandes n'est pas disponible.");
+      const days = Number(durationDays);
+      if (!Number.isInteger(days) || days < 1 || days > 3660) throw badRequest("Choisissez une durée valide proposée par le catalogue.");
+      const [campaign] = await db.query(
+        `select c.id, c.status as campaign_status, c.sponsorship_order_id, m.status as moderation_status
+           from ika_campaigns c
+           join lateral (
+             select status from ika_campaign_moderation_cases
+              where campaign_id = c.id order by revision desc limit 1
+           ) m on true
+          where c.id = $1 and c.created_by = $2 and c.kind = 'SPONSORED'`,
+        [str(campaignId, 80), userId],
+      );
+      if (!campaign) throw notFound("Campagne introuvable.");
+      if (!["APPROVED", "APPEAL_ACCEPTED"].includes(campaign.moderation_status)) {
+        throw conflict("La campagne doit être approuvée avant de choisir une formule et de payer.");
+      }
+      if (campaign.campaign_status !== "DRAFT" || campaign.sponsorship_order_id) {
+        throw conflict("Cette campagne a déjà été commandée ou ne peut plus être achetée.");
+      }
+      const [pendingOrder] = await db.query(
+        `select id from ika_commercial_orders
+          where target_type = 'campaign' and target_id = $1 and status in ('PENDING', 'PAYMENT_INITIATED')
+          order by created_at desc limit 1`,
+        [campaign.id],
+      );
+      if (pendingOrder) return orders.get(pendingOrder.id, userId);
+      const productCode = "SPONSOR_CAMPAIGN_" + days + "D";
+      const [product] = await db.query(
+        "select code, country_code, terms_version, active from ika_commercial_products where code = $1",
+        [productCode],
+      );
+      if (!product || product.active !== true) throw conflict("Cette durée de sponsoring n'est pas disponible à l'achat.");
+      if (Number(product.terms_version) > 0 && acceptTerms !== true) {
+        throw badRequest("Vous devez accepter les conditions de cette formule avant de créer la commande.");
+      }
+      if (termsVersion != null && Number(termsVersion) !== Number(product.terms_version)) {
+        throw conflict("La version des conditions a changé ; rechargez les tarifs avant de continuer.");
+      }
+      return orders.createOrder(userId, {
+        productCode,
+        country: product.country_code,
+        quantity: 1,
+        termsVersion: termsVersion == null ? product.terms_version : Number(termsVersion),
+        target: { type: "campaign", id: campaign.id },
+      });
     },
 
     async historyMine(userId, campaignId) {
@@ -264,6 +324,14 @@ export function createCampaignModeration({ db, accounts, notify = null }) {
           [campaign.id],
         );
         if (!latest) throw notFound("Dossier de modération introuvable.");
+        const [pendingOrder] = await tx.query(
+          `select id from ika_commercial_orders
+            where target_type = 'campaign' and target_id = $1
+              and status in ('PENDING', 'PAYMENT_INITIATED')
+            order by created_at desc limit 1 for update`,
+          [campaign.id],
+        );
+        if (pendingOrder) throw conflict("Terminez ou annulez le paiement en attente avant de modifier cette campagne.");
         const correctionRequested = ["CHANGES_REQUESTED", "APPEAL_CHANGES_REQUESTED"].includes(latest.status);
         const approvedRevision = ["APPROVED", "APPEAL_ACCEPTED"].includes(latest.status);
         if (!correctionRequested && !approvedRevision) {

@@ -146,6 +146,26 @@ test("TASK-050 : migration 135, cycle de revue, recours à 48 h, journal append-
         ensureProfile: async () => ({ account_status: "ACTIVE", staff_role: "USER", phone_verified_at: new Date() }),
         requirePermission: async () => ({ staff_role: "MODERATOR" }),
       },
+      orders: {
+        createOrder: async (userId, input) => {
+          const [product] = await db.query(
+            "select country_code, currency, amount, module_code, terms_version from ika_commercial_products where code = $1",
+            [input.productCode],
+          );
+          const id = "task050-order-" + input.productCode;
+          await db.query(
+            `insert into ika_commercial_orders
+              (id, user_id, status, country_code, currency, total_amount, reference, module_code,
+               terms_version, terms_accepted_at, target_type, target_id)
+             values ($1, $2, 'PENDING', $3, $4, $5, $6, $7, $8, now(), $9, $10)`,
+            [id, userId, product.country_code, product.currency, product.amount,
+              "CMD-TASK050-" + input.productCode, product.module_code, product.terms_version,
+              input.target.type, input.target.id],
+          );
+          return { id, userId, productCode: input.productCode, target: input.target };
+        },
+        get: async (id) => ({ id, status: "PENDING" }),
+      },
       notify: async () => undefined,
     });
     const submission = await service.submit("task050_owner", {
@@ -159,8 +179,15 @@ test("TASK-050 : migration 135, cycle de revue, recours à 48 h, journal append-
     });
     assert.equal(submission.status, "SUBMITTED");
     assert.equal(submission.campaignStatus, "DRAFT");
+    await assert.rejects(
+      service.createSponsorshipOrder("task050_owner", submission.campaignId, { durationDays: 7 }),
+      /approuvée/,
+      "aucune commande ne doit être créée avant l'approbation",
+    );
 
     const { registerEconomyActivators } = await import("../server/services/economy-activators.js");
+    const { createStats } = await import("../server/services/stats.js");
+    const publicStats = createStats({ db, accounts: {} });
     const activators = new Map();
     registerEconomyActivators({
       orders: { registerActivator: (module, hooks) => activators.set(module, hooks) },
@@ -216,6 +243,64 @@ test("TASK-050 : migration 135, cycle de revue, recours à 48 h, journal append-
       sponsored.validate(db, "task050_owner", { type: "campaign", id: submission.campaignId }, product),
       /ciblage/,
     );
+
+    // Parcours cible : approbation → commande tarifée par le catalogue → activation seulement par le hook paiement.
+    await db.query("update ika_commercial_products set active = true where code = 'SPONSOR_CAMPAIGN_7D'");
+    const paymentSubmission = await service.submit("task050_owner", {
+      name: "Campagne à payer après approbation",
+      objective: "Présenter une offre",
+      format: "BANNER",
+      content: "Campagne de paiement différé",
+      imageUrl: "/media/task050-payment.jpg",
+      destination: { type: "EXTERNAL", value: "https://example.test/paiement-differe" },
+      placement: "HOMEPAGE",
+    });
+    await service.startReview("moderator-d", paymentSubmission.caseId);
+    await service.decide("moderator-d", paymentSubmission.caseId, { action: "APPROVED" });
+    await assert.rejects(
+      service.createSponsorshipOrder("task050_owner", paymentSubmission.campaignId, { durationDays: 7, termsVersion: 1 }),
+      /conditions/,
+      "l'acceptation des conditions est obligatoire pour une formule versionnée",
+    );
+    const order = await service.createSponsorshipOrder("task050_owner", paymentSubmission.campaignId, {
+      durationDays: 7, termsVersion: 1, acceptTerms: true,
+    });
+    assert.equal(order.productCode, "SPONSOR_CAMPAIGN_7D");
+    assert.deepEqual(order.target, { type: "campaign", id: paymentSubmission.campaignId });
+    await assert.rejects(
+      service.resubmit("task050_owner", paymentSubmission.campaignId, {}),
+      /paiement en attente/,
+      "une révision créative ne doit pas invalider un paiement déjà initié",
+    );
+    const repeatedOrder = await service.createSponsorshipOrder("task050_owner", paymentSubmission.campaignId, { durationDays: 3 });
+    assert.equal(repeatedOrder.id, order.id, "une commande en attente existante doit être réutilisée");
+    const beforePayment = await publicStats.publicSponsored({ placement: "HOMEPAGE" });
+    assert.ok(!beforePayment.some((campaign) => campaign.id === paymentSubmission.campaignId),
+      "une campagne approuvée mais non payée ne doit pas être diffusée");
+
+    const activation = await sponsored.activate(db, {
+      id: order.id, target_id: paymentSubmission.campaignId, user_id: "task050_owner",
+    }, [{ product_code: "SPONSOR_CAMPAIGN_7D", duration_days: 7, quantity: 1 }]);
+    assert.ok(activation.expiresAt);
+    const [activatedCampaign] = await db.query(
+      "select status, sponsorship_order_id, starts_at, ends_at from ika_campaigns where id = $1",
+      [paymentSubmission.campaignId],
+    );
+    assert.equal(activatedCampaign.status, "ACTIVE");
+    assert.equal(activatedCampaign.sponsorship_order_id, order.id);
+    assert.ok(new Date(activatedCampaign.ends_at) > new Date(activatedCampaign.starts_at));
+    assert.ok(Math.abs(
+      new Date(activatedCampaign.ends_at).getTime() - new Date(activatedCampaign.starts_at).getTime() - 7 * 24 * 60 * 60 * 1000,
+    ) < 5000, "la période payée doit commencer à la confirmation et durer exactement sept jours");
+    const afterPayment = await publicStats.publicSponsored({ placement: "HOMEPAGE" });
+    assert.ok(afterPayment.some((campaign) => campaign.id === paymentSubmission.campaignId),
+      "une campagne ne devient publique qu'après activation payée");
+    await db.query("update ika_campaigns set ends_at = now() - interval '1 second' where id = $1", [paymentSubmission.campaignId]);
+    const afterExpiry = await publicStats.publicSponsored({ placement: "HOMEPAGE" });
+    assert.ok(!afterExpiry.some((campaign) => campaign.id === paymentSubmission.campaignId),
+      "la campagne cesse d'être diffusée dès que la période payée expire");
+    const mineAfterExpiry = await service.listMine("task050_owner");
+    assert.equal(mineAfterExpiry.find((row) => row.campaign_id === paymentSubmission.campaignId)?.campaign_status, "ENDED");
 
     // Le rollback doit refuser toute suppression dès qu'un historique métier existe.
     await assert.rejects(

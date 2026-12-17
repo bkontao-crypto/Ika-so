@@ -732,6 +732,13 @@ router.get("/listings/:id", async (req, res) => {
     limiter.hit(`campaign-submit:${userId}`, 10, 60 * 60_000);
     res.status(201).json(await campaignModeration.submit(userId, req.body ?? {}));
   });
+  router.post("/me/sponsored-campaigns/:id/sponsorship-order", async (req, res) => {
+    const userId = requireUser(req);
+    limiter.hit(`campaign-order:${userId}`, 5, 10 * 60_000);
+    res.status(201).json(await campaignModeration.createSponsorshipOrder(userId, id(req), {
+      durationDays: req.body?.durationDays, termsVersion: req.body?.termsVersion ?? null, acceptTerms: req.body?.acceptTerms === true,
+    }));
+  });
   router.get("/me/sponsored-campaigns/:id/history", async (req, res) => {
     res.setHeader("Cache-Control", "no-store");
     res.json(await campaignModeration.historyMine(requireUser(req), id(req)));
@@ -1449,7 +1456,7 @@ router.get("/staff/owner/places", async (req, res) => { res.setHeader("Cache-Con
     ctaLabel: clean(req.body?.ctaLabel, 40),
   })));
   router.post("/me/campaigns/:id/sponsorship-order", async (req, res) => res.status(201).json(await services.agencySubscriptions.createSponsorshipOrder(requireUser(req), {
-    campaignId: id(req), durationDays: req.body?.durationDays, termsVersion: req.body?.termsVersion ?? null,
+    campaignId: id(req), durationDays: req.body?.durationDays, termsVersion: req.body?.termsVersion ?? null, acceptTerms: req.body?.acceptTerms === true,
   })));
   router.get("/staff/economy/agency-plans", async (req, res) => { res.setHeader("Cache-Control", "no-store"); res.json(await services.agencySubscriptions.adminPlans(requireUser(req))); });
   router.put("/staff/economy/agency-plans/:code", async (req, res) => res.json(await services.agencySubscriptions.updatePlan(requireUser(req), clean(req.params.code, 30), req.body ?? {})));

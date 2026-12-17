@@ -181,7 +181,7 @@ export function createServices({ db, config, sendSms, paymentProvider, notifiers
   const permissionGrants = createPermissionGrants({ db, accounts });
   const advertiserCenter = createAdvertiserCenter({ db, accounts, ruleExceptions });
   const advertiserApplications = createAdvertiserApplications({ db, accounts, notify: (userId, note) => engagement.notify(userId, note), onApproved: (application) => referrals.onAdvertiserApproved(application) });
-  const campaignModeration = createCampaignModeration({ db, accounts, notify: (userId, note) => engagement.notify(userId, note) });
+  const campaignModeration = createCampaignModeration({ db, accounts, orders, notify: (userId, note) => engagement.notify(userId, note) });
   const featuredRequests = createFeaturedRequests({ db, accounts, moderation, notify: (userId, note) => engagement.notify(userId, note), getPolicy: () => superadminSettings.get(POLICY_KEY) });
   const activations = createActivations({ db, config, accounts, superadminSettings, ruleExceptions, ownerCenter, starBadge, analytics, consentServices, moderationAudit });
 

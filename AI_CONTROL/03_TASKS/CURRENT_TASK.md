@@ -1,16 +1,15 @@
-# Tâche courante — CORR-PARTNER-LOGO-001 : accès aux logos partenaires
+# Tâche courante — TASK-052 : paiement publicitaire après approbation
 
 - Date : 17/12/2026.
 - Dépôt : `bkontao-crypto/Ika-so`.
-- Branche d'intégration : `Nouvelle/Conception_de_sponsoring`, HEAD de départ `daaab5ec29a5b1d8ff305a1422be6b894cd35cea`.
-- PR #266 reste ouverte vers `main` ; elle n'est pas modifiée.
-- Autorisation explicite : « je vous autorise ». Niveau A ; fusion réservée au propriétaire.
-- Branche dédiée : `fix/partner-logo-public-media-access-2026-12-17`.
-- Cause : les logos importés sont référencés par `ika_partners.logo_url`, mais absents des conditions de lecture de `readPublicImage()`.
-- Correction : logos `ACTIVE` publics ; logos `HIDDEN` privés pour les visiteurs et lisibles par le personnel ; cache public uniquement pour les logos actifs.
-- Fichiers : `server/lib/file-storage.js`, `test/partner-logo-media.test.js`, suivis et registre d'autorisation.
-- PR #327 ouverte en brouillon vers `Nouvelle/Conception_de_sponsoring` : https://github.com/bkontao-crypto/Ika-so/pull/327.
-- HEAD PR : `afe6dcaa58b440ba861cd98141666f34545deaec`. CI push run `50136073609` en file d'attente ; aucune conclusion disponible.
-- Tests locaux non exécutés. Recette visuelle à réaliser après fusion et déploiement manuel par le propriétaire ; aucun logo réel ni donnée de production consulté/modifié.
-- Exclusions : aucune migration, permission métier, dépendance, donnée, Render/Neon/production, déploiement, fusion par l'agent ou modification de `main`.
-
+- Branche d'intégration : `Nouvelle/Conception_de_sponsoring`, base vérifiée `344a881741463a1edf5f7459b66fdde22ffe5124`.
+- Branche de travail : `feature/task-sponsored-campaign-payment-after-approval-2026-12-17`.
+- PR #266 reste ouverte vers `main`, intacte ; aucune modification de `main`.
+- Autorisation : accord explicite du propriétaire le 17/12/2026 ; niveau A ; fusion réservée au propriétaire. Détail dans `AI_CONTROL/09_DECISIONS/APPROVALS.md`.
+- Objectif : approbation de modération → choix d'une durée et prix issu du catalogue serveur → commande commerciale existante → paiement existant → confirmation serveur → activation automatique → fin de diffusion à l'échéance.
+- Réutilisation : `ika_commercial_orders`, catalogue `SPONSOR_CAMPAIGN_*`, `orders.createOrder/pay`, webhook et activateur `SPONSORED`. Aucun système de paiement parallèle.
+- Modifications en cours : commande protégée par l'approbation la plus récente ; acceptation explicite des conditions ; affichage du tarif et paiement depuis l'espace annonceur ; ancien écran Formules redirigé vers la modération ; ancien endpoint de commande bloqué avant approbation ; activation ACTIVE et dates contractuelles uniquement dans le hook de paiement confirmé.
+- Migration : aucune prévue ; le schéma de commande et de modération existant suffit.
+- Exclusions : aucune activation des produits, paiement réel, migration réelle, opération Neon/Render/production, déploiement ou fusion par l'agent.
+- Tests : test PostgreSQL de parcours ajouté ; résultat CI final à vérifier sur le HEAD final.
+- PR #328 ouverte en brouillon vers `Nouvelle/Conception_de_sponsoring` : https://github.com/bkontao-crypto/Ika-so/pull/328. HEAD code vérifié : `65ae55c0f4e0e5b1dd817f05831e38e0186bc468` ; run CI #5996 en cours (Docker et Service Worker réussis, tests intégration PostgreSQL en cours). Prochaine action : lire le résultat final des tests CI #5996, corriger tout échec éventuel, puis demander la revue du propriétaire.

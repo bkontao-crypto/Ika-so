@@ -172,6 +172,16 @@ export async function campaignsPage() {
   }
   const listings = await api("/me/listings").catch(() => []);
   const publishedListings = listings.filter((item) => item.status === "PUBLISHED");
+  const sponsorProducts = await api("/orders/catalog/SPONSORED").catch(() => []);
+  const campaignProducts = sponsorProducts.filter((product) => product.campaignSponsorship)
+    .sort((left, right) => Number(left.durationDays) - Number(right.durationDays));
+
+  async function payCampaignOrder(orderId) {
+    const { instructions, paymentUrl } = await api(`/orders/${encodeURIComponent(orderId)}/pay`, { method: "POST", body: {} });
+    if (paymentUrl) { toast("Redirection vers le paiement sécurisé…"); location.href = paymentUrl; return; }
+    toast(instructions || "Consultez vos paiements pour terminer le règlement.");
+    location.hash = "#/paiements";
+  }
   const host = h("section", { class: "container cmp-page" });
   mount(app, host);
 
@@ -182,15 +192,66 @@ export async function campaignsPage() {
     const state = STATUS[row.status] || [row.status || "État inconnu", "neutral"];
     const history = h("div", { class: "cmp-history", hidden: true });
     const revisionHost = h("div", { class: "cmp-revision-host" });
+    const paymentPanel = h("div", { class: "cmp-payment-panel" });
+    const approved = ["APPROVED", "APPEAL_ACCEPTED"].includes(row.status);
+    if (approved && row.campaign_status === "DRAFT" && !row.order_id && campaignProducts.length) {
+      const duration = h("select", { class: "input", "aria-label": "Durée de diffusion" },
+        ...campaignProducts.map((product) => h("option", { value: product.durationDays },
+          `${product.durationDays} jours · ${Number(product.amount).toLocaleString("fr-FR")} ${product.currency === "XOF" ? "FCFA" : product.currency}`)));
+      const priceNote = h("p", { class: "cmp-muted" });
+      const conditionsNote = h("p", { class: "cmp-muted" });
+      const acceptTerms = h("input", { type: "checkbox" });
+      const termsLabel = h("label", { class: "cmp-terms" }, acceptTerms, " J'accepte les conditions de cette formule.");
+      const selectedProduct = () => campaignProducts.find((product) => Number(product.durationDays) === Number(duration.value));
+      const updatePrice = () => {
+        const product = selectedProduct();
+        priceNote.textContent = product
+          ? `Montant calculé par le catalogue : ${Number(product.amount).toLocaleString("fr-FR")} ${product.currency === "XOF" ? "FCFA" : product.currency} pour ${product.durationDays} jours.`
+          : "Aucune formule disponible.";
+        conditionsNote.textContent = product?.conditions || "";
+        termsLabel.hidden = !(Number(product?.termsVersion) > 0);
+        acceptTerms.checked = false;
+      };
+      duration.addEventListener("change", updatePrice);
+      updatePrice();
+      const orderButton = h("button", { class: "btn btn-primary", type: "button", onClick: async () => {
+        const product = selectedProduct();
+        if (!product) return;
+        if (Number(product.termsVersion) > 0 && !acceptTerms.checked) {
+          toast("Acceptez les conditions de cette formule pour continuer.", true);
+          return;
+        }
+        orderButton.disabled = true;
+        try {
+          const order = await api(`/me/sponsored-campaigns/${encodeURIComponent(row.campaign_id)}/sponsorship-order`, {
+            method: "POST", body: { durationDays: Number(product.durationDays), termsVersion: product.termsVersion, acceptTerms: acceptTerms.checked },
+          });
+          await refresh();
+          await payCampaignOrder(order.id);
+        } catch (error) { orderButton.disabled = false; fail(error); }
+      } }, "Créer la commande et payer");
+      paymentPanel.append(h("strong", null, "Campagne approuvée — choisissez votre durée"), duration, priceNote, conditionsNote, termsLabel, orderButton);
+    } else if (approved && row.campaign_status === "DRAFT" && !row.order_id && !campaignProducts.length) {
+      paymentPanel.append(h("p", { class: "cmp-muted" }, "Votre campagne est approuvée. Les formules tarifaires ne sont pas encore ouvertes par l'administration ; aucun paiement ne peut être lancé pour le moment."));
+    } else if (row.order_id && ["PENDING", "PAYMENT_INITIATED"].includes(row.order_status)) {
+      paymentPanel.append(
+        h("p", null, `Paiement à effectuer : ${Number(row.order_amount).toLocaleString("fr-FR")} ${row.order_currency === "XOF" ? "FCFA" : row.order_currency} · commande ${row.order_reference || row.order_id}`),
+        h("button", { class: "btn btn-primary", type: "button", onClick: () => payCampaignOrder(row.order_id).catch(fail) }, "Payer la campagne"));
+    } else if (row.order_status === "ACTIVATED" && row.campaign_status === "ACTIVE") {
+      paymentPanel.append(h("p", { class: "cmp-paid" }, "Paiement confirmé : votre campagne est en diffusion jusqu'au " + dateLabel(row.ends_at) + "."));
+    }
     const card = h("article", { class: "card cmp-card" },
       h("div", { class: "cmp-card-top" },
         h("div", null, h("h3", null, row.name || "Campagne sans nom"),
           h("p", { class: "cmp-muted" }, "Créée le " + dateLabel(row.created_at) + " · Version " + (row.revision || 1))),
         h("span", { class: "cmp-status " + state[1] }, state[0])),
+      row.campaign_status === "ACTIVE" ? h("p", { class: "cmp-paid" }, "Diffusion active") :
+        row.campaign_status === "ENDED" ? h("p", { class: "cmp-muted" }, "Diffusion terminée") : null,
       row.image_url ? h("img", { class: "cmp-card-image", src: row.image_url, alt: "Visuel de la campagne", loading: "lazy" }) : null,
       h("div", { class: "cmp-card-meta" }, h("span", null, "Début : " + dateLabel(row.starts_at)), h("span", null, "Fin : " + dateLabel(row.ends_at))),
       row.decision_reason ? h("p", { class: "cmp-reason" }, h("strong", null, "Décision : "), row.decision_reason) : null,
       row.appeal_decision_reason ? h("p", { class: "cmp-reason" }, h("strong", null, "Recours : "), row.appeal_decision_reason) : null,
+      paymentPanel.childNodes?.length ? paymentPanel : null,
       h("div", { class: "cmp-actions" },
         h("button", { class: "btn", type: "button", onClick: async () => {
           if (!history.hidden) { history.hidden = true; return; }
