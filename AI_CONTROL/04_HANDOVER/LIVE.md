@@ -6,8 +6,9 @@
 - Diagnostic : `scrollIntoView` non protégé se trouvait avant le `try` de lecture détaillée ; une erreur de compatibilité pouvait interrompre le clic avant le GET et sans retour visible. Le test PostgreSQL ne couvrait pas l'ouverture réussie par les deux parties.
 - Correctif frontend : défilement protégé, état accessible/anti-double-clic, panneau de détail annoncé, message d'erreur et bouton Réessayer.
 - Tests ajoutés : GET détaillé autorisé pour propriétaire et contrepartie ; contrat UI du bouton et du panneau.
-- Fichiers modifiés : `public/js/pages/transactions.js`, `test/transactions-pg.test.js`, `test/transactions-ui-contract.test.js`, suivis `CURRENT_TASK.md`, `LIVE.md` et `APPROVALS.md`.
-- PR #330 ouverte en brouillon vers la branche d'intégration ; HEAD initial `cd6d32acb688b1224994d3eccef8b6c0dddab557`. Premier workflow `tests` en attente (queued).
+- Service Worker : le premier CI a révélé une empreinte périmée ; seule la constante VERSION générée de `public/sw.js` a été actualisée à `ika-so-a7840f1e73`.
+- Fichiers modifiés : `public/js/pages/transactions.js`, `public/sw.js` (empreinte uniquement), `test/transactions-pg.test.js`, `test/transactions-ui-contract.test.js`, suivis `CURRENT_TASK.md`, `LIVE.md` et `APPROVALS.md`.
+- PR #330 ouverte en brouillon vers la branche d'intégration ; le contrôle initial Docker a réussi, le Service Worker a échoué sur l'empreinte périmée et le job PostgreSQL était encore en cours. Empreinte régénérée ; CI du HEAD courant à vérifier.
 - Migration/données/permissions/API métier : aucune modification.
 - Tests locaux non exécutés ; CI à contrôler sur le dernier HEAD.
 - Prochaine action : vérifier tous les jobs CI, corriger les éventuels échecs, puis laisser la fusion au propriétaire.
