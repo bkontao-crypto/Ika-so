@@ -21,6 +21,8 @@ Respecter le parcours demandé par le propriétaire : soumission d'une campagne,
 - Le statut `ACTIVE` et les dates payées ne sont écrits qu'après confirmation serveur.
 - Les produits de sponsoring restent inactifs par défaut ; cette tâche ne les active pas.
 - Une durée non disponible dans le catalogue n'est pas proposée.
+- Les conditions commerciales versionnées doivent être explicitement acceptées avant la création de commande.
+- L'ancien écran Formules ne propose plus de création/commande directe de campagne ; l'ancien endpoint de commande refuse toute campagne sans approbation.
 - Les campagnes payées ne sont pas rendues publiques avant la confirmation du paiement.
 
 ## Intégration technique
@@ -28,7 +30,8 @@ Respecter le parcours demandé par le propriétaire : soumission d'une campagne,
 - `routes/index.js` : endpoint authentifié de création de commande.
 - `services/index.js` : injection du service de commandes existant.
 - `economy-activators.js` : activation de la campagne dans le hook de paiement confirmé.
-- `public/js/pages/campaigns.js` : choix de durée, prix catalogue, règlement et état de diffusion dans l'espace annonceur.
+- `public/js/pages/campaigns.js` : choix de durée, prix catalogue, acceptation des conditions, règlement et état de diffusion dans l'espace annonceur.
+- `agency-subscriptions.js` et `formules.js` : blocage de l'ancien endpoint de commande avant approbation et redirection de l'ancien écran vers le parcours modéré.
 - Aucun schéma ou migration supplémentaire n'est prévu ; la relation cible de commande existante et la migration 135 de modération sont réutilisées.
 
 ## Tests et preuves
