@@ -324,6 +324,14 @@ export function createCampaignModeration({ db, accounts, orders, notify = null }
           [campaign.id],
         );
         if (!latest) throw notFound("Dossier de modération introuvable.");
+        const [pendingOrder] = await tx.query(
+          `select id from ika_commercial_orders
+            where target_type = 'campaign' and target_id = $1
+              and status in ('PENDING', 'PAYMENT_INITIATED')
+            order by created_at desc limit 1 for update`,
+          [campaign.id],
+        );
+        if (pendingOrder) throw conflict("Terminez ou annulez le paiement en attente avant de modifier cette campagne.");
         const correctionRequested = ["CHANGES_REQUESTED", "APPEAL_CHANGES_REQUESTED"].includes(latest.status);
         const approvedRevision = ["APPROVED", "APPEAL_ACCEPTED"].includes(latest.status);
         if (!correctionRequested && !approvedRevision) {
