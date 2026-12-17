@@ -791,3 +791,16 @@ Branche cible : `main`
 - Exclusions : aucune modification de `main`, aucune fusion par l'agent, aucune migration, permission, règle métier, dépendance, donnée, opération Neon/Render/production ou déploiement.
 - État : correction et test ajoutés avant confirmation ; autorisation maintenant reçue pour finaliser, vérifier, documenter et ouvrir une PR vers `Nouvelle/Conception_de_sponsoring`.
 - Expiration : fusion ou fermeture de la PR dédiée.
+
+
+### CORR-TASK015-OPEN-CASE-001 — bouton « Ouvrir le dossier » des transactions
+- Date : 17/12/2026.
+- Formulation exacte du propriétaire : « diagnostiquer et corriger ce bouton, puis à soumettre une PR ».
+- Niveau : A — diagnostic, correction frontend réversible, tests de contrat et PostgreSQL, documentation de suivi, ouverture de PR et contrôle CI ; fusion réservée au propriétaire.
+- Périmètre : fiabiliser le clic « Ouvrir le dossier » dans les cartes de transactions ; protéger le défilement contre les incompatibilités WebView ; fournir un état de chargement, une erreur visible et une possibilité de réessayer ; tester la lecture détaillée autorisée pour le propriétaire et la contrepartie.
+- Fichiers applicatifs autorisés : `public/js/pages/transactions.js`, `test/transactions-pg.test.js`, `test/transactions-ui-contract.test.js` ; suivi : `AI_CONTROL/03_TASKS/CURRENT_TASK.md`, `AI_CONTROL/04_HANDOVER/LIVE.md`, présent registre.
+- Base : branche d'intégration `Nouvelle/Conception_de_sponsoring`, HEAD `2b942655b6e49807b08d4d2be3e51418538250a8`.
+- Branche dédiée : `fix/task-015-open-transaction-case-button-2026-12-17`.
+- Exclusions : aucune modification de `main), aucune fusion par l'agent, aucune migration, donnée, permission, API métier, règle financière, dépendance, workflow, opération Neon/Render/production, déploiement ou paiement réel.
+- État : correctif et assertions ajoutés ; tests locaux non exécutés ; CI à vérifier sur le HEAD final de la PR.
+- Expiration : fusion ou fermeture de la PR dédiée.
