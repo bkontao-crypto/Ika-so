@@ -27,7 +27,7 @@ export async function transactionsPage() {
     h("p", null, "Aucune commission n'est calculée ou exigible à ce stade. Aucun paiement du prix du bien, acompte ou séquestre n'est traité ici."),
     h("p", null, "Pour une agence, cet écran ne montre que les dossiers auxquels le compte connecté participe directement. L'accès global aux dossiers des agents n'est pas ouvert sans rattachement d'équipe et permission dédiés."));
   const list = h("div", { class: "tx-list" });
-  const detail = h("section", { class: "tx-detail", hidden: true });
+  const detail = h("section", { id: "tx-detail", class: "tx-detail", hidden: true, "aria-live": "polite" });
   // Compteurs de la bannière : calculés à partir des dossiers réellement chargés (0 tant que rien n'est chargé).
   const kpiActive = h("span", { class: "tx-kpi-val" }, "0");
   const kpiClosed = h("span", { class: "tx-kpi-val" }, "0");
@@ -38,6 +38,7 @@ export async function transactionsPage() {
   let dossiers = [];
   let listings = [];
   let filter = "all";
+  let activeDetailTrigger = null;
 
   const reload = async () => {
     list.replaceChildren(h("div", { class: "tx-loading" }, "Chargement de vos dossiers…"));
@@ -152,14 +153,26 @@ export async function transactionsPage() {
       h("div", { class: "tx-amount" }, money(item.declaredAmount, item.currency)),
       h("div", { class: "tx-meta" }, h("span", null, `Annonce : ${item.listingId}`), h("span", null, `Créé le ${dateTime(item.history?.[0]?.created_at ?? item.history?.[0]?.createdAt)}`)),
       h("p", { class: "tx-muted" }, who),
-      h("button", { class: "btn btn-outline", type: "button", onClick: () => openDetail(item.id) }, "Ouvrir le dossier"));
+      h("button", { class: "btn btn-outline", type: "button", "aria-controls": "tx-detail", "aria-expanded": "false", onClick: (event) => openDetail(item.id, event.currentTarget) }, "Ouvrir le dossier"));
   }
 
-  async function openDetail(id) {
+  async function openDetail(id, trigger = null) {
+    if (trigger) {
+      if (activeDetailTrigger && activeDetailTrigger !== trigger) activeDetailTrigger.setAttribute("aria-expanded", "false");
+      activeDetailTrigger = trigger;
+      trigger.disabled = true;
+      trigger.setAttribute("aria-expanded", "true");
+      trigger.setAttribute("aria-busy", "true");
+    }
     detail.hidden = false;
-    detail.replaceChildren(h("div", { class: "tx-loading" }, "Chargement du dossier…"));
-    detail.scrollIntoView({ behavior: "smooth", block: "start" });
+    detail.replaceChildren(h("div", { class: "tx-loading", role: "status" }, "Chargement du dossier…"));
     try {
+      // Le défilement est facultatif : une WebView qui ne prend pas en charge
+      // scrollIntoView ne doit jamais empêcher la lecture du dossier.
+      if (typeof detail.scrollIntoView === "function") {
+        try { detail.scrollIntoView({ behavior: "smooth", block: "start" }); }
+        catch { detail.scrollIntoView(); }
+      }
       const item = await api(`/me/transactions/${encodeURIComponent(id)}`);
       const confirmations = h("div", { class: "tx-confirm-grid" },
         confirmation("Propriétaire / vendeur", item.ownerConfirmed),
@@ -184,7 +197,7 @@ export async function transactionsPage() {
         h("div", { class: "tx-detail-head" }, h("div", null, h("span", { class: "tx-eyebrow" }, "DOSSIER IMMOBILIER"),
           h("h2", null, `${item.type === "LOCATION" ? "Location" : "Vente"} · ${money(item.declaredAmount, item.currency)}`),
           h("p", { class: "tx-muted" }, `Référence ${item.id}`)), statusBadge(item.status),
-          h("button", { class: "tx-close", type: "button", "aria-label": "Fermer le dossier", onClick: () => { detail.hidden = true; } }, "×")),
+          h("button", { class: "tx-close", type: "button", "aria-label": "Fermer le dossier", onClick: () => { detail.hidden = true; activeDetailTrigger?.setAttribute("aria-expanded", "false"); activeDetailTrigger = null; } }, "×")),
         h("div", { class: "tx-detail-grid" },
           detailBlock("Annonce d'origine", item.listingId),
           detailBlock("Propriétaire / vendeur", item.ownerId),
@@ -196,7 +209,15 @@ export async function transactionsPage() {
         h("section", { class: "tx-legal" }, h("strong", null, "Commissions : en attente de validation juridique"),
           h("p", null, `Statut : ${text(item.commission?.status, "PENDING")} · Taux : non défini · Montant : non calculé. Aucun montant n'est dû ni payable.`)));
     } catch (error) {
-      detail.replaceChildren(h("div", { class: "tx-error" }, error.message || "Dossier inaccessible."));
+      detail.replaceChildren(
+        h("div", { class: "tx-error", role: "alert" }, error.message || "Dossier inaccessible."),
+        h("button", { class: "btn", type: "button", onClick: () => openDetail(id, trigger) }, "Réessayer"),
+      );
+    } finally {
+      if (trigger) {
+        trigger.disabled = false;
+        trigger.removeAttribute("aria-busy");
+      }
     }
   }
 
