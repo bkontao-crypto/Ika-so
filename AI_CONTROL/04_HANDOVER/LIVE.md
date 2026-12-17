@@ -1,15 +1,13 @@
-# Relais IKA SÔ — 17/12/2026 — TASK-052
+# Relais IKA SÔ — 17/12/2026 — CORR-OWNER-CAMPAIGN-FILTER-001
 
-- PR #327 (logos partenaires) vérifiée fusionnée dans `Nouvelle/Conception_de_sponsoring` ; PR #266 vers `main` reste ouverte et intacte.
-- Tâche autorisée : implémenter le paiement publicitaire après approbation en réutilisant le système de paiement existant, sans toucher à `main`.
-- Branche dédiée : `feature/task-sponsored-campaign-payment-after-approval-2026-12-17`, basée sur le HEAD d'intégration `344a881741463a1edf5f7459b66fdde22ffe5124`.
-- PR #328 ouverte en brouillon vers `Nouvelle/Conception_de_sponsoring` : https://github.com/bkontao-crypto/Ika-so/pull/328.
-- HEAD code vérifié : `65ae55c0f4e0e5b1dd817f05831e38e0186bc468` ; run GitHub Actions #5996 en cours au dernier contrôle (Docker et Service Worker réussis, job tests encore en cours).
-- Implémenté : endpoint authentifié de commande après décision APPROVED/APPEAL_ACCEPTED ; tarif/durée issus du catalogue serveur ; ordre en attente réutilisé ; UI annonceur pour choix de durée et paiement existant.
-- Activation : dans le hook de paiement confirmé, l'activateur recontrôle la dernière approbation, lie la commande, passe la campagne à ACTIVE et fixe les dates de diffusion selon la durée payée.
-- Expiration : le service public filtre déjà les campagnes dont `ends_at` est atteint ; l'espace annonceur présente alors l'état effectif ENDED.
-- Tests ajoutés : refus de commande avant approbation sur les deux chemins ; acceptation des conditions ; idempotence de commande en attente ; blocage d'une révision pendant paiement ; non-diffusion avant paiement ; activation et diffusion après paiement ; arrêt automatique à l'échéance ; durée de sept jours. Tests historiques mis à jour pour l'activation automatique après approbation.
-- Aucun nouveau système de paiement ni migration ; aucun tarif par emplacement n'a été inventé. Les produits sponsoring restent désactivés par défaut.
-- Tests locaux non exécutés par l'agent ; CI finale et revue du diff à lire. Recette authentifiée desktop/mobile et validation réelle fournisseur restent à faire.
-- Aucun paiement réel, activation de produit, opération Neon/Render/production, déploiement, fusion par l'agent ou changement de `main`.
-- Prochaine action : attendre le résultat du run #5996 sur le HEAD PR, corriger si nécessaire, puis demander la revue du propriétaire.
+- PR #328 (TASK-052) vérifiée fusionnée dans `Nouvelle/Conception_de_sponsoring` ; PR #266 vers `main` reste ouverte et intacte.
+- Autorisation explicite reçue : finaliser la correction des filtres de dossiers publicitaires, ajouter les tests PostgreSQL, mettre à jour les suivis et ouvrir une PR vers la branche d'intégration. Niveau A ; fusion réservée au propriétaire.
+- Base vérifiée : HEAD d'intégration `9710bb62558a16f30ae2cf3d70bd620ec1c3f362`. Branche dédiée : `fix/owner-center-campaign-moderation-status-filters-2026-12-17`.
+- Correction backend : `listForStaff` accepte les statuts réels du cycle de modération et n'impose plus la restriction à la seule file active ; sans filtre, renvoie tous les dossiers ; les dossiers actifs restent prioritaires dans l'ordre d'affichage.
+- Interface : le filtre propose les statuts métier connus (soumission, revue, décisions, recours et décisions de recours) ; le message vide ne prétend plus que la liste ne contient que des dossiers actifs.
+- Test PostgreSQL : assertions ajoutées pour vérifier l'inclusion de dossiers de statuts distincts et le filtrage exact par statut.
+- Fichiers de code : `server/services/campaign-moderation.js`, `public/js/owner/v-modules.js`, `test/campaign-moderation-pg.test.js`. Suivis : `CURRENT_TASK.md` et `APPROVALS.md` actualisés.
+- Migration : aucune. Aucune donnée, permission, règle métier, dépendance ou workflow modifié.
+- Contrôles : tests locaux non exécutés par l'agent ; CI sera vérifiée sur le HEAD de la PR. Diff à contrôler par comparaison avec la base avant ouverture.
+- Exclusions respectées : aucune modification de `main`, aucune fusion, aucun déploiement, aucune opération Neon/Render/production, aucun paiement réel.
+- Prochaine action : vérifier le diff final, ouvrir la PR vers `Nouvelle/Conception_de_sponsoring`, puis suivre tous les jobs CI et corriger si nécessaire.

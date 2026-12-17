@@ -780,3 +780,14 @@ Branche cible : `main`
 - Exclusions : aucune modification de `main`, aucune fusion par l'agent, aucune migration, aucun changement de prix ou activation des produits, aucun paiement réel, aucune opération Neon/Render/production et aucun déploiement.
 - État : implémentation sur branche dédiée ; PR #328 ouverte en brouillon vers la branche d'intégration ; Docker et Service Worker réussis, tests CI #5996 encore en cours ; fusion réservée au propriétaire.
 - Expiration : fusion ou fermeture de la PR dédiée.
+
+### CORR-OWNER-CAMPAIGN-FILTER-001 — filtres réels des dossiers publicitaires Owner Center
+- Date : 17/12/2026.
+- Formulation exacte du propriétaire : « oui vous etes autorisé », en réponse à la demande de finaliser la correction, ajouter les tests PostgreSQL et ouvrir une PR vers la branche d'intégration.
+- Niveau : A — correction applicative réversible, test PostgreSQL ciblé, documentation de suivi, PR et contrôle CI ; fusion réservée au propriétaire.
+- Périmètre : rendre « Tous les dossiers » réellement exhaustif ; filtrer sur le statut réel de `ika_campaign_moderation_cases.status` ; proposer tous les statuts métier présents dans le flux de modération ; conserver la priorité d'affichage des dossiers actifs ; ajouter une vérification PostgreSQL de la liste complète et des filtres individuels.
+- Fichiers de code autorisés : `server/services/campaign-moderation.js`, `public/js/owner/v-modules.js`, `test/campaign-moderation-pg.test.js` ; suivi : `AI_CONTROL/04_HANDOVER/LIVE.md`, `AI_CONTROL/03_TASKS/CURRENT_TASK.md`, présent registre.
+- Branche dédiée : `fix/owner-center-campaign-moderation-status-filters-2026-12-17`, basée sur le HEAD d'intégration vérifié `9710bb62558a16f30ae2cf3d70bd620ec1c3f362`.
+- Exclusions : aucune modification de `main`, aucune fusion par l'agent, aucune migration, permission, règle métier, dépendance, donnée, opération Neon/Render/production ou déploiement.
+- État : correction et test ajoutés avant confirmation ; autorisation maintenant reçue pour finaliser, vérifier, documenter et ouvrir une PR vers `Nouvelle/Conception_de_sponsoring`.
+- Expiration : fusion ou fermeture de la PR dédiée.
