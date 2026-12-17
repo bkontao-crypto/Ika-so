@@ -544,6 +544,5 @@ export function createCampaignModeration({ db, accounts, orders, notify = null }
       }
       return result.length;
     },
-    createSponsorshipOrder,
   };
 }
