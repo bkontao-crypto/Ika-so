@@ -778,5 +778,5 @@ Branche cible : `main`
 - Fichiers autorisés : `server/services/campaign-moderation.js`, `server/services/economy-activators.js`, `server/services/index.js`, `server/routes/index.js`, `server/services/agency-subscriptions.js`, `public/js/pages/campaigns.js`, `public/js/pages/formules.js`, `public/css/campaigns.css`, tests et suivis TASK-052.
 - Branche dédiée : `feature/task-sponsored-campaign-payment-after-approval-2026-12-17`, basée sur le HEAD d'intégration `344a881741463a1edf5f7459b66fdde22ffe5124`.
 - Exclusions : aucune modification de `main`, aucune fusion par l'agent, aucune migration, aucun changement de prix ou activation des produits, aucun paiement réel, aucune opération Neon/Render/production et aucun déploiement.
-- État : implémentation en cours ; CI et revue finale du diff à contrôler avant ouverture/validation de la PR.
+- État : implémentation sur branche dédiée ; PR #328 ouverte en brouillon vers la branche d'intégration ; Docker et Service Worker réussis, tests CI #5996 encore en cours ; fusion réservée au propriétaire.
 - Expiration : fusion ou fermeture de la PR dédiée.
