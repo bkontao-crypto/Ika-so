@@ -267,6 +267,11 @@ test("TASK-050 : migration 135, cycle de revue, recours à 48 h, journal append-
     });
     assert.equal(order.productCode, "SPONSOR_CAMPAIGN_7D");
     assert.deepEqual(order.target, { type: "campaign", id: paymentSubmission.campaignId });
+    await assert.rejects(
+      service.resubmit("task050_owner", paymentSubmission.campaignId, {}),
+      /paiement en attente/,
+      "une révision créative ne doit pas invalider un paiement déjà initié",
+    );
     const repeatedOrder = await service.createSponsorshipOrder("task050_owner", paymentSubmission.campaignId, { durationDays: 3 });
     assert.equal(repeatedOrder.id, order.id, "une commande en attente existante doit être réutilisée");
     const beforePayment = await publicStats.publicSponsored({ placement: "HOMEPAGE" });
