@@ -274,8 +274,8 @@ test("TASK-016 : achat agence, prix mensuel × mois, avantages figés et transit
       const sponsorItems = await db.query("select * from ika_order_items where order_id = $1", [sponsorOrder.id]);
       await db.transaction((tx) => services.orders.activators.get("SPONSORED").activate(tx, sponsorRow, sponsorItems));
       await services.orders.transition(sponsorOrder.id, "ACTIVATED", null, "Activation de test");
-      assert.equal((await db.query("select status from ika_campaigns where id = $1", [campaign.id]))[0].status, "DRAFT");
-      await services.stats.setCampaignStatus(staff.id, campaign.id, "ACTIVE");
+      assert.equal((await db.query("select status from ika_campaigns where id = $1", [campaign.id]))[0].status, "ACTIVE",
+        "une campagne approuvée passe en diffusion automatiquement après confirmation du paiement");
     }
     // Pause sponsoring : le temps payé est gelé puis ajouté à la date de fin lors de la reprise.
     const pauseTarget = campaignIds[0];
