@@ -12,4 +12,4 @@
 - Migration : aucune prévue ; le schéma de commande et de modération existant suffit.
 - Exclusions : aucune activation des produits, paiement réel, migration réelle, opération Neon/Render/production, déploiement ou fusion par l'agent.
 - Tests : test PostgreSQL de parcours ajouté ; résultat CI final à vérifier sur le HEAD final.
-- Prochaine action : vérifier le diff, les tests et les trois jobs CI, puis ouvrir une PR vers `Nouvelle/Conception_de_sponsoring`.
+- PR #328 ouverte en brouillon vers `Nouvelle/Conception_de_sponsoring` : https://github.com/bkontao-crypto/Ika-so/pull/328. HEAD actuellement vérifié : `f26b1d7b7580532ae0398073a04ef2ba764ff5ed` ; run CI #5939 en file d'attente. Prochaine action : lire les jobs et journaux CI, corriger les éventuels échecs, puis demander la revue du propriétaire.
