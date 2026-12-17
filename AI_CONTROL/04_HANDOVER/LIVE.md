@@ -1,15 +1,12 @@
-# Relais IKA SÔ — 17/12/2026 — CORR-HEADER-001
+# Relais IKA SÔ — 17/12/2026 — CORR-PARTNER-LOGO-001
 
-- Dépôt : `bkontao-crypto/Ika-so`.
-- PR #324 fusionnée par le propriétaire ; CI post-fusion run `50128576327` réussie.
-- Intégration de départ : `Nouvelle/Conception_de_sponsoring`, commit `590545d7843514209ff81cb543eb05cac0efe210`. PR #266 reste ouverte vers `main`, hors de cette correction.
-- Problème : l’en-tête se reconstruisait plusieurs fois au démarrage ; `mount()` remplaçait tous ses enfants.
-- Branche dédiée : `fix/header-double-render-2026-12-17`.
-- Correction : premier rendu du chrome après bootstrap complet ; aucun rendu concurrent depuis `onSession`, `loadHeader()` ou les événements de connectivité pendant le démarrage ; mises à jour ultérieures conservées.
-- Test statique de non-régression ajouté dans `test/header-responsive.test.js`.
-- Le contrôle CI Service Worker a détecté une empreinte périmée ; `public/sw.js` est actualisé avec l’empreinte attendue `ika-so-a0aa81ab95`.
-- PR #326 ouverte en brouillon vers `Nouvelle/Conception_de_sponsoring` : https://github.com/bkontao-crypto/Ika-so/pull/326.
-- HEAD initial de la PR : `c73b585b89786a9ebbabb02b4f0a09f7967dda43`. Le commit de correction d’empreinte et les suivis déclenchent une nouvelle CI.
-- Prochaine action : contrôler les trois jobs sur le HEAD final, corriger tout échec éventuel, puis attendre la revue/fusion du propriétaire.
-- Tests locaux et recette visuelle navigateur : non exécutés. Aucun changement de `main`, aucune fusion, aucun déploiement ou accès production.
+- PR #326 (double rendu de l'en-tête) fusionnée par le propriétaire au commit `daaab5ec29a5b1d8ff305a1422be6b894cd35cea`.
+- PR #266 reste ouverte vers `main`, hors de cette correction.
+- Nouveau défaut signalé : le logo d'une carte partenaire ne s'affiche pas.
+- Diagnostic confirmé dans le code : `ika_partners.logo_url` référence `/api/media/:uuid`, mais `readPublicImage()` n'autorisait pas cette relation.
+- Branche dédiée : `fix/partner-logo-public-media-access-2026-12-17`.
+- Correction : logos de partenaires `ACTIVE` lisibles publiquement ; logos `HIDDEN` non publics, mais accessibles au personnel ; test ciblé ajouté.
+- Fichiers : `server/lib/file-storage.js`, `test/partner-logo-media.test.js`, suivis CURRENT_TASK/LIVE et registre APPROVALS.
+- Tests locaux non exécutés. Prochaine étape : vérifier le diff, ouvrir une PR vers `Nouvelle/Conception_de_sponsoring`, contrôler CI sur le HEAD final.
+- Aucun changement de `main`, aucune migration, aucune opération Render/Neon/production ni déploiement. Recette visuelle à effectuer après déploiement manuel par le propriétaire.
 
