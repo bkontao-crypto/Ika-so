@@ -801,6 +801,6 @@ Branche cible : `main`
 - Fichiers applicatifs autorisés : `public/js/pages/transactions.js`, `test/transactions-pg.test.js`, `test/transactions-ui-contract.test.js` ; suivi : `AI_CONTROL/03_TASKS/CURRENT_TASK.md`, `AI_CONTROL/04_HANDOVER/LIVE.md`, présent registre.
 - Base : branche d'intégration `Nouvelle/Conception_de_sponsoring`, HEAD `2b942655b6e49807b08d4d2be3e51418538250a8`.
 - Branche dédiée : `fix/task-015-open-transaction-case-button-2026-12-17`.
-- Exclusions : aucune modification de `main), aucune fusion par l'agent, aucune migration, donnée, permission, API métier, règle financière, dépendance, workflow, opération Neon/Render/production, déploiement ou paiement réel.
+- Exclusions : aucune modification de `main`, aucune fusion par l'agent, aucune migration, donnée, permission, API métier, règle financière, dépendance, workflow, opération Neon/Render/production, déploiement ou paiement réel.
 - État : correctif et assertions ajoutés ; tests locaux non exécutés ; CI à vérifier sur le HEAD final de la PR.
 - Expiration : fusion ou fermeture de la PR dédiée.
