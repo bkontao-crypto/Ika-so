@@ -264,8 +264,9 @@ test("TASK-016 : achat agence, prix mensuel × mois, avantages figés et transit
         content: "Campagne de test pour la rotation équitable.",
       });
       campaignIds.push(campaign.id);
+      await approveCampaignForSponsoring(campaign.id);
       const sponsorOrder = await services.agencySubscriptions.createSponsorshipOrder(agency.id, {
-        campaignId: campaign.id, durationDays: 7, termsVersion: 1,
+        campaignId: campaign.id, durationDays: 7, termsVersion: 1, acceptTerms: true,
       });
       assert.equal(sponsorOrder.total, 2000);
       await services.orders.transition(sponsorOrder.id, "PAID", null, "Paiement de test confirmé");
