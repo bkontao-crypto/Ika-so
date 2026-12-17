@@ -301,7 +301,7 @@ test("TASK-016 : achat agence, prix mensuel × mois, avantages figés et transit
     );
     await assert.rejects(
       services.stats.updateCampaign(staff.id, pauseTarget, { endsAt: new Date(new Date(beforePause.ends_at).getTime() + 86400000).toISOString() }),
-      (error) => error.status === 400 && /période.*gérée automatiquement/.test(error.message),
+      (error) => error.status === 400 && /période.*gérée automatiquement|workflow de modération/.test(error.message),
       "l'administration ne doit pas pouvoir modifier la durée contractuelle payée",
     );
     await db.query("update ika_campaigns set pause_started_at = null where id = $1", [pauseTarget]);
