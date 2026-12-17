@@ -103,23 +103,32 @@ export function registerEconomyActivators({ orders, payments, agencySubscription
           "select status from ika_campaign_moderation_cases where campaign_id = $1 order by revision desc limit 1",
           [order.target_id],
         );
-        if (!moderationCase || !["APPROVED", "APPEAL_ACCEPTED"].includes(moderationCase.status)) {
-          throw conflict("La campagne doit rester approuvée au moment de la confirmation du paiement.");
+        if (moderationCase) {
+          if (!["APPROVED", "APPEAL_ACCEPTED"].includes(moderationCase.status)) {
+            throw conflict("La campagne doit rester approuvée au moment de la confirmation du paiement.");
+          }
+          const days = daysOf(items);
+          const [campaign] = await tx.query(
+            `update ika_campaigns
+                set sponsorship_order_id = $2,
+                    status = 'ACTIVE',
+                    starts_at = clock_timestamp(),
+                    ends_at = clock_timestamp() + ($4 || ' days')::interval
+              where id = $1 and created_by = $3 and kind = 'SPONSORED'
+                and status = 'DRAFT' and sponsorship_order_id is null
+              returning ends_at`,
+            [order.target_id, order.id, order.user_id, String(days)],
+          );
+          if (!campaign) throw conflict("La campagne ne peut pas être activée avec cette commande.");
+          return { expiresAt: campaign.ends_at };
         }
-        const days = daysOf(items);
-        const [campaign] = await tx.query(
-          `update ika_campaigns
-              set sponsorship_order_id = $2,
-                  status = 'ACTIVE',
-                  starts_at = clock_timestamp(),
-                  ends_at = clock_timestamp() + ($4 || ' days')::interval
-            where id = $1 and created_by = $3 and kind = 'SPONSORED'
-              and status = 'DRAFT' and sponsorship_order_id is null
-            returning ends_at`,
-          [order.target_id, order.id, order.user_id, String(days)],
+        // Campagnes historiques sans dossier TASK-050 : conserver leur circuit de validation existant.
+        const [legacyCampaign] = await tx.query(
+          "update ika_campaigns set sponsorship_order_id = $2 where id = $1 and created_by = $3 and kind = 'SPONSORED' and status = 'DRAFT' and sponsorship_order_id is null returning id",
+          [order.target_id, order.id, order.user_id],
         );
-        if (!campaign) throw conflict("La campagne ne peut pas être activée avec cette commande.");
-        return { expiresAt: campaign.ends_at };
+        if (!legacyCampaign) throw conflict("La campagne ne peut pas être rattachée à cette commande.");
+        return {};
       }
       const [l] = await tx.query(
         `update ika_listings set featured_until = greatest(coalesce(featured_until, now()), now()) + ($2 || ' days')::interval, updated_at = now()
