@@ -798,7 +798,7 @@ Branche cible : `main`
 - Formulation exacte du propriétaire : « diagnostiquer et corriger ce bouton, puis à soumettre une PR ».
 - Niveau : A — diagnostic, correction frontend réversible, tests de contrat et PostgreSQL, documentation de suivi, ouverture de PR et contrôle CI ; fusion réservée au propriétaire.
 - Périmètre : fiabiliser le clic « Ouvrir le dossier » dans les cartes de transactions ; protéger le défilement contre les incompatibilités WebView ; fournir un état de chargement, une erreur visible et une possibilité de réessayer ; tester la lecture détaillée autorisée pour le propriétaire et la contrepartie.
-- Fichiers applicatifs autorisés : `public/js/pages/transactions.js`, `test/transactions-pg.test.js`, `test/transactions-ui-contract.test.js` ; suivi : `AI_CONTROL/03_TASKS/CURRENT_TASK.md`, `AI_CONTROL/04_HANDOVER/LIVE.md`, présent registre.
+- Fichiers applicatifs autorisés : `public/js/pages/transactions.js`, `public/sw.js` (constante VERSION générée uniquement), `test/transactions-pg.test.js`, `test/transactions-ui-contract.test.js` ; suivi : `AI_CONTROL/03_TASKS/CURRENT_TASK.md`, `AI_CONTROL/04_HANDOVER/LIVE.md`, présent registre.
 - Base : branche d'intégration `Nouvelle/Conception_de_sponsoring`, HEAD `2b942655b6e49807b08d4d2be3e51418538250a8`.
 - Branche dédiée : `fix/task-015-open-transaction-case-button-2026-12-17`.
 - Exclusions : aucune modification de `main`, aucune fusion par l'agent, aucune migration, donnée, permission, API métier, règle financière, dépendance, workflow, opération Neon/Render/production, déploiement ou paiement réel.
