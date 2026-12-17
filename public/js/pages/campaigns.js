@@ -199,28 +199,38 @@ export async function campaignsPage() {
         ...campaignProducts.map((product) => h("option", { value: product.durationDays },
           `${product.durationDays} jours · ${Number(product.amount).toLocaleString("fr-FR")} ${product.currency === "XOF" ? "FCFA" : product.currency}`)));
       const priceNote = h("p", { class: "cmp-muted" });
+      const conditionsNote = h("p", { class: "cmp-muted" });
+      const acceptTerms = h("input", { type: "checkbox" });
+      const termsLabel = h("label", { class: "cmp-terms" }, acceptTerms, " J'accepte les conditions de cette formule.");
       const selectedProduct = () => campaignProducts.find((product) => Number(product.durationDays) === Number(duration.value));
       const updatePrice = () => {
         const product = selectedProduct();
         priceNote.textContent = product
           ? `Montant calculé par le catalogue : ${Number(product.amount).toLocaleString("fr-FR")} ${product.currency === "XOF" ? "FCFA" : product.currency} pour ${product.durationDays} jours.`
           : "Aucune formule disponible.";
+        conditionsNote.textContent = product?.conditions || "";
+        termsLabel.hidden = !(Number(product?.termsVersion) > 0);
+        acceptTerms.checked = false;
       };
       duration.addEventListener("change", updatePrice);
       updatePrice();
       const orderButton = h("button", { class: "btn btn-primary", type: "button", onClick: async () => {
         const product = selectedProduct();
         if (!product) return;
+        if (Number(product.termsVersion) > 0 && !acceptTerms.checked) {
+          toast("Acceptez les conditions de cette formule pour continuer.", true);
+          return;
+        }
         orderButton.disabled = true;
         try {
           const order = await api(`/me/sponsored-campaigns/${encodeURIComponent(row.campaign_id)}/sponsorship-order`, {
-            method: "POST", body: { durationDays: Number(product.durationDays), termsVersion: product.termsVersion },
+            method: "POST", body: { durationDays: Number(product.durationDays), termsVersion: product.termsVersion, acceptTerms: acceptTerms.checked },
           });
           await refresh();
           await payCampaignOrder(order.id);
         } catch (error) { orderButton.disabled = false; fail(error); }
       } }, "Créer la commande et payer");
-      paymentPanel.append(h("strong", null, "Campagne approuvée — choisissez votre durée"), duration, priceNote, orderButton);
+      paymentPanel.append(h("strong", null, "Campagne approuvée — choisissez votre durée"), duration, priceNote, conditionsNote, termsLabel, orderButton);
     } else if (approved && !row.order_id && !campaignProducts.length) {
       paymentPanel.append(h("p", { class: "cmp-muted" }, "Votre campagne est approuvée. Les formules tarifaires ne sont pas encore ouvertes par l'administration ; aucun paiement ne peut être lancé pour le moment."));
     } else if (row.order_id && ["PENDING", "PAYMENT_INITIATED", "FAILED"].includes(row.order_status)) {
