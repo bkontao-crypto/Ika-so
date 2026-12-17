@@ -237,7 +237,7 @@ export function createCampaignModeration({ db, accounts, orders, notify = null }
       await activeAccount(userId);
       if (!orders) throw conflict("Le service de commandes n'est pas disponible.");
       const days = Number(durationDays);
-      if (![3, 7, 15, 30].includes(days)) throw badRequest("Choisissez une durée de 3, 7, 15 ou 30 jours.");
+      if (!Number.isInteger(days) || days < 1 || days > 3660) throw badRequest("Choisissez une durée valide proposée par le catalogue.");
       const [campaign] = await db.query(
         `select c.id, c.status as campaign_status, c.sponsorship_order_id, m.status as moderation_status
            from ika_campaigns c
