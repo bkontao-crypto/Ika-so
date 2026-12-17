@@ -13,11 +13,10 @@ const price = (n, currency) => (n === 0 ? "Gratuit" : `${Number(n).toLocaleStrin
 
 export async function formulesPage() {
   if (needLogin()) return;
-  const [catalogs, credits, orders, listings] = await Promise.all([
+  const [catalogs, credits, orders] = await Promise.all([
     Promise.all(SECTIONS.map((s) => api(`/orders/catalog/${s.module}`))),
     api("/me/publication-credits"),
     api("/me/orders"),
-    api("/me/listings"),
   ]);
   const [agencySubscription] = await Promise.all([
     api("/me/agency-subscription").catch(() => null),
