@@ -1,19 +1,22 @@
-# Tâche courante — TASK-025 : matrice de sécurité des routes staff
+# Tâche courante — CORR-HEADER-001 : rendu unique de l’en-tête au démarrage
 
-- Date : 16/12/2026.
-- Branche d'intégration : `Nouvelle/Conception_de_sponsoring`, HEAD confirmé après PR #323 : `366136e95d97739c5df99e4982e0d73605a4c301`.
-- PR #323 fusionnée par le propriétaire ; CI post-fusion run `49712902486` réussie sur les trois jobs : tests unitaires + intégration PostgreSQL, Docker et Service Worker.
-- PR #266 reste ouverte vers `main`, hors périmètre.
-- Couverture intégrée : pièces privées, délégations, rôles/sanctions, commissions, retraits, reset-link, permissions individuelles, offres/tarifs, paiements/remboursements, facturation notifications/crédit manuel, Monetization Manager, liste noire, Centre des activations et modération Découvrir.
-- Autorisation : EXEC-001 ACTIVE ; TASK-025 niveau A pour tests réversibles et documentation sur branche dédiée. Fusion réservée au propriétaire.
-- Lot actif : matrice HTTP de lecture de la localisation GPS exacte par le personnel — `GET /staff/listings/:id/geo`.
-- Constat : `server/services/geo.js#getForStaff` exige `accounts.requireStaff(userId)` (MODERATOR minimum) et vérifie l'existence de l'annonce ; la route est en lecture seule. Aucun test HTTP dédié n'a été trouvé dans `test/p0-security-http.test.js) ni dans les fichiers de test spécialisés.
-- Test ajouté dans `test/p0-security-http.test.js` : anonyme 401 ; USER 403 ; MODERATOR, ADMIN et SUPERADMIN 200 ; aucune invocation service après refus ; POST sur le même chemin refusé (404), sans appel service.
-- Portée : test HTTP avec service stubé et documentation uniquement ; aucune donnée de géolocalisation réelle lue ou modifiée, aucun code métier, SQL, permission, migration, Neon/Render/production ou déploiement.
-- Branche active : `test/task-025-staff-listing-geo-http-2026-12-16`, issue du HEAD d'intégration ci-dessus.
-- Commit de test : `bed6926e8f2331ff4ac7b435b31d37af38a4da96`. PR #324 ouverte en brouillon : https://github.com/bkontao-crypto/Ika-so/pull/324. Run push initial `49714828407` en cours ; la CI du HEAD final après mise à jour du relais reste à contrôler.
-- Restauration PostgreSQL : suspendue jusqu'à identification d'une base jetable et autorisation explicite.
+- Date : 17/12/2026.
+- Dépôt : `bkontao-crypto/Ika-so`.
+- Branche d’intégration : `Nouvelle/Conception_de_sponsoring`, HEAD de départ `590545d7843514209ff81cb543eb05cac0efe210` (après fusion de la PR #324).
+- PR #324 fusionnée par le propriétaire ; CI post-fusion run `50128576327` réussie.
+- PR #266 reste ouverte vers `main` ; elle n’est pas modifiée par cette tâche.
+- Autorisation : demande explicite du propriétaire le 17/12/2026 : « corrige ce problème maintenant traiter cela dans une branche GitHub dédiée, sans toucher à `main` ». Niveau A : correction frontend réversible, tests, branche dédiée et PR vers la branche d’intégration ; fusion réservée au propriétaire.
+- Branche de travail : `fix/header-double-render-2026-12-17`.
+- Diagnostic : le rendu initial appelait plusieurs fois `renderChrome()` pendant le démarrage. `mount()` utilise `replaceChildren()`, ce qui détruit puis recrée les liens et actions de l’en-tête ; les déclencheurs concurrents étaient le rendu de route, `onSession`, `loadHeader()` et les événements de connectivité.
+- Correction : différer le premier rendu du chrome jusqu’à la fin du chargement initial ; supprimer le rendu redondant dans `loadHeader()` ; ignorer les notifications de session/connectivité pendant ce bootstrap ; conserver les mises à jour ultérieures.
+- Empreinte Service Worker : CI a détecté l’empreinte périmée après modification de `app.js` ; `public/sw.js` a été actualisé à `ika-so-a0aa81ab95`, valeur attendue par le contrôle sur le code corrigé.
+- PR #326 ouverte en brouillon vers `Nouvelle/Conception_de_sponsoring` : https://github.com/bkontao-crypto/Ika-so/pull/326.
+- Fichiers modifiés : `public/js/app.js`, `public/js/components/chrome.js`, `public/sw.js`, `test/header-responsive.test.js`, `AI_CONTROL/03_TASKS/CURRENT_TASK.md`, `AI_CONTROL/04_HANDOVER/LIVE.md`, `AI_CONTROL/09_DECISIONS/APPROVALS.md`.
+- Test de non-régression ajouté pour vérifier le bootstrap unique et l’absence de rendu secondaire dans `loadHeader()` et les événements de connectivité.
+- Tests locaux : non exécutés dans cette session. Première CI run `50129702751` : test et Docker encore en cours au dernier relevé ; Service Worker échoué uniquement à cause de l’empreinte périmée, corrigée ensuite. Nouvelle CI sur le HEAD final à contrôler.
+- Recette visuelle navigateur : non effectuée ; à vérifier après intégration dans l’environnement de test.
+- Exclusions : aucun changement de `main`, aucune fusion par l’agent, aucun déploiement, aucune opération Render/Neon/production, aucune modification de données, API métier, migration ou dépendance.
 
 ## Garde-fous
 
-Un seul agent écrivain sur la tâche. Aucune fusion par l'agent, aucun déploiement, aucun paiement/SMS réel, aucun changement de `main). Distinguer tests simulés, tests PostgreSQL et validation opérationnelle.
+Un seul agent écrivain sur cette correction. PR destinée exclusivement à `Nouvelle/Conception_de_sponsoring`. Fusion réservée au propriétaire. Ne pas déclarer la correction visuellement validée avant une vérification navigateur après intégration.

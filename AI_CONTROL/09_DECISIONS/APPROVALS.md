@@ -745,3 +745,15 @@ Branche cible : `main`
 - Base : commit d'intégration après fusion PR #323 : `366136e95d97739c5df99e4982e0d73605a4c301`.
 - Branche de travail : `test/task-025-staff-listing-geo-http-2026-12-16`.
 - État : test HTTP ajouté dans `test/p0-security-http.test.js` ; CI à contrôler sur le HEAD final avant ouverture de PR.
+
+
+### CORR-HEADER-001 — correction du double rendu de l’en-tête
+- Date : 17/12/2026.
+- Formulation exacte du propriétaire : « corrige ce problème maintenant traiter cela dans une branche GitHub dédiée, sans toucher à `main` ».
+- Niveau : A — correction frontend réversible, test de non-régression, branche dédiée, PR et contrôle CI ; fusion réservée au propriétaire.
+- Périmètre : corriger les reconstructions successives de l’en-tête au chargement/actualisation ; coordonner le premier rendu avec le chargement de la configuration et de la session ; conserver les actualisations légitimes après le démarrage ; ajouter un test ciblé.
+- Fichiers autorisés : `public/js/app.js`, `public/js/components/chrome.js`, `test/header-responsive.test.js`, suivis CURRENT_TASK/LIVE et présent registre.
+- Branche de travail : `fix/header-double-render-2026-12-17`, créée depuis le HEAD d’intégration `590545d7843514209ff81cb543eb05cac0efe210`.
+- Exclusions : aucune modification de `main`, aucune fusion par l’agent, aucun déploiement, aucune action Render/Neon/production, aucune donnée, migration, dépendance, workflow, permission ou API métier modifiés.
+- État : correction et test ajoutés ; tests locaux non exécutés ; CI à contrôler sur le HEAD final ; recette visuelle navigateur en attente.
+- Expiration : à la fusion ou à la fermeture de la PR dédiée.

@@ -76,7 +76,7 @@ async function render() {
     history.replaceState(history.state, "", `${location.pathname}${location.search}#/profil${suffix}`);
     return render();
   }
-  renderChrome();
+  if (!bootstrapping) renderChrome();
   trackPageView(path, (pagePath) => api("/e", { method: "POST", body: { pagePath } })); // seulement avec l'accord « Statistiques »
   document.body.classList.remove("in-chat", "in-listing");
   const mine = ++sequence;
@@ -118,9 +118,9 @@ window.addEventListener("unhandledrejection", (e) => report(e.reason?.message ??
 
 // Hors connexion léger : le site garde ses fichiers et les dernières annonces vues (voir /sw.js).
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js").catch(() => undefined);
-loadHeader(); loadFooter(); // onglets, logo et couleurs choisis par le superadmin
-window.addEventListener("online", () => { renderChrome(); refreshUnread(); });
-window.addEventListener("offline", () => renderChrome());
+loadFooter(); // le pied de page conserve son cache local pendant le chargement
+window.addEventListener("online", () => { if (!bootstrapping) renderChrome(); refreshUnread(); });
+window.addEventListener("offline", () => { if (!bootstrapping) renderChrome(); });
 
 document.getElementById("year").textContent = String(new Date().getFullYear());
 
@@ -162,7 +162,8 @@ document.getElementById("quickSearch")?.addEventListener("submit", (e) => {
 });
  // icônes devant les libellés (voir decorate.js)
 // Fenêtre « Gestion de vos annonces » : à chaque connexion (et au chargement d'une session déjà ouverte), tant que des annonces sont à traiter.
-onSession(() => { renderChrome(); showExpiryAlert(); });
+let bootstrapping = true;
+onSession(() => { if (!bootstrapping) renderChrome(); showExpiryAlert(); });
 window.addEventListener("hashchange", render);
 // Mémoire de 30 secondes : si l'utilisateur quitte le site plus de 30 s, il retrouve l'accueil en haut ; sinon il reprend où il était.
 const checkSessionOnReturn = createSessionReturn({ S, api, refreshSession, currentRoute, rerender: render, go: (to) => { location.hash = `#${to}`; } });
@@ -180,5 +181,6 @@ document.addEventListener("visibilitychange", () => {
 });
 // Les listes de quartiers, de pays, de langues et de catégories sont lues avant le premier affichage
 // (les formulaires et filtres en dépendent).
-Promise.all([loadPlaces(), loadTaxonomy(), refreshSession().then(refreshUnread).catch(() => undefined), loadConsentServices()]).finally(render)
+Promise.all([loadHeader(), loadPlaces(), loadTaxonomy(), refreshSession().then(refreshUnread).catch(() => undefined), loadConsentServices()])
+  .finally(() => { bootstrapping = false; render(); })
   .then(() => showExpiryAlert()).catch(() => undefined);
