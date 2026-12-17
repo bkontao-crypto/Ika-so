@@ -186,6 +186,8 @@ test("TASK-050 : migration 135, cycle de revue, recours à 48 h, journal append-
     );
 
     const { registerEconomyActivators } = await import("../server/services/economy-activators.js");
+    const { createStats } = await import("../server/services/stats.js");
+    const publicStats = createStats({ db, accounts: {} });
     const activators = new Map();
     registerEconomyActivators({
       orders: { registerActivator: (module, hooks) => activators.set(module, hooks) },
@@ -260,7 +262,7 @@ test("TASK-050 : migration 135, cycle de revue, recours à 48 h, journal append-
     assert.deepEqual(order.target, { type: "campaign", id: paymentSubmission.campaignId });
     const repeatedOrder = await service.createSponsorshipOrder("task050_owner", paymentSubmission.campaignId, { durationDays: 3 });
     assert.equal(repeatedOrder.id, order.id, "une commande en attente existante doit être réutilisée");
-    const beforePayment = await services.stats.publicSponsored({ placement: "HOMEPAGE" });
+    const beforePayment = await publicStats.publicSponsored({ placement: "HOMEPAGE" });
     assert.ok(!beforePayment.some((campaign) => campaign.id === paymentSubmission.campaignId),
       "une campagne approuvée mais non payée ne doit pas être diffusée");
 
@@ -278,7 +280,7 @@ test("TASK-050 : migration 135, cycle de revue, recours à 48 h, journal append-
     assert.ok(Math.abs(
       new Date(activatedCampaign.ends_at).getTime() - new Date(activatedCampaign.starts_at).getTime() - 7 * 24 * 60 * 60 * 1000,
     ) < 5000, "la période payée doit commencer à la confirmation et durer exactement sept jours");
-    const afterPayment = await services.stats.publicSponsored({ placement: "HOMEPAGE" });
+    const afterPayment = await publicStats.publicSponsored({ placement: "HOMEPAGE" });
     assert.ok(afterPayment.some((campaign) => campaign.id === paymentSubmission.campaignId),
       "une campagne ne devient publique qu'après activation payée");
 
