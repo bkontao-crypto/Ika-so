@@ -769,3 +769,14 @@ Branche cible : `main`
 - Exclusions : aucune migration, modification de schéma, donnée, permission métier, dépendance, Render/Neon/production, déploiement ou modification de `main). Aucune fusion par l'agent.
 - État : correction et tests ajoutés ; tests locaux non exécutés ; CI à vérifier sur le HEAD final ; recette visuelle après déploiement manuel.
 - Expiration : fusion ou fermeture de la PR dédiée.
+
+### TASK-052 — paiement publicitaire après approbation et activation automatique
+- Date : 17/12/2026.
+- Formulation exacte du propriétaire : « implémenter ce parcours complet dans une nouvelle branche GitHub dédiée, en conservant le système de paiement existant et sans toucher à `main` ».
+- Niveau : A — intégration réversible sans migration, sans nouvelle dépendance ; fusion réservée au propriétaire.
+- Périmètre : réutiliser la soumission/modération TASK-050 ; autoriser la création d'une commande sponsoring uniquement après approbation (ou recours accepté) ; présenter les durées et tarifs du catalogue serveur ; créer la commande via le moteur commercial existant ; conserver le paiement existant ; après confirmation serveur du fournisseur, activer automatiquement la campagne et fixer sa période payée ; ne plus diffuser après son échéance.
+- Fichiers autorisés : `server/services/campaign-moderation.js`, `server/services/economy-activators.js`, `server/services/index.js`, `server/routes/index.js`, `public/js/pages/campaigns.js`, tests et suivis TASK-052.
+- Branche dédiée : `feature/task-sponsored-campaign-payment-after-approval-2026-12-17`, basée sur le HEAD d'intégration `344a881741463a1edf5f7459b66fdde22ffe5124`.
+- Exclusions : aucune modification de `main`, aucune fusion par l'agent, aucune migration, aucun changement de prix ou activation des produits, aucun paiement réel, aucune opération Neon/Render/production et aucun déploiement.
+- État : implémentation en cours ; CI et revue finale du diff à contrôler avant ouverture/validation de la PR.
+- Expiration : fusion ou fermeture de la PR dédiée.
