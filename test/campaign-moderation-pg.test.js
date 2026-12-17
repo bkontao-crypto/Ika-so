@@ -290,6 +290,12 @@ test("TASK-050 : migration 135, cycle de revue, recours à 48 h, journal append-
     const afterPayment = await publicStats.publicSponsored({ placement: "HOMEPAGE" });
     assert.ok(afterPayment.some((campaign) => campaign.id === paymentSubmission.campaignId),
       "une campagne ne devient publique qu'après activation payée");
+    await db.query("update ika_campaigns set ends_at = now() - interval '1 second' where id = $1", [paymentSubmission.campaignId]);
+    const afterExpiry = await publicStats.publicSponsored({ placement: "HOMEPAGE" });
+    assert.ok(!afterExpiry.some((campaign) => campaign.id === paymentSubmission.campaignId),
+      "la campagne cesse d'être diffusée dès que la période payée expire");
+    const mineAfterExpiry = await service.listMine("task050_owner");
+    assert.equal(mineAfterExpiry.find((row) => row.campaign_id === paymentSubmission.campaignId)?.campaign_status, "ENDED");
 
     // Le rollback doit refuser toute suppression dès qu'un historique métier existe.
     await assert.rejects(
