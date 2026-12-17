@@ -119,8 +119,8 @@ window.addEventListener("unhandledrejection", (e) => report(e.reason?.message ??
 // Hors connexion léger : le site garde ses fichiers et les dernières annonces vues (voir /sw.js).
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js").catch(() => undefined);
 loadFooter(); // le pied de page conserve son cache local pendant le chargement
-window.addEventListener("online", () => { renderChrome(); refreshUnread(); });
-window.addEventListener("offline", () => renderChrome());
+window.addEventListener("online", () => { if (!bootstrapping) renderChrome(); refreshUnread(); });
+window.addEventListener("offline", () => { if (!bootstrapping) renderChrome(); });
 
 document.getElementById("year").textContent = String(new Date().getFullYear());
 
