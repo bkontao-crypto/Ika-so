@@ -7,6 +7,6 @@
 - Tests ajoutés : PostgreSQL pour échéance, modération, nouvelle commande et activation ; contrat UI pour l'action manuelle.
 - Documents actualisés : `CAHIER_DES_CHARGES.md`, `APPROVALS.md`, `TASK-052`, fiche TASK-053, backlog et CURRENT_TASK.
 - Aucun schéma/migration, paiement réel, déploiement, opération production ou changement de `main`.
-- Tests locaux non exécutés ; CI à contrôler sur la PR.
-- PR #332 ouverte en brouillon vers `Nouvelle/Conception_de_sponsoring`. CI GitHub lancée ; relire les résultats sur le dernier HEAD avant clôture.
-- Prochaine action : contrôler tous les jobs CI, corriger les échecs éventuels, puis laisser la fusion au propriétaire.
+- Tests locaux non exécutés ; CI GitHub sur le HEAD final : tests PostgreSQL/unitaires, Docker et Service Worker tous réussis.
+- PR #332 fusionnée par squash vers `Nouvelle/Conception_de_sponsoring` (commit `9586942b430dee7c699836ba4cdbc09899d5dc22`) après autorisation explicite du propriétaire.
+- Prochaine action : contrôle fonctionnel intégré sur la branche de test ; aucune fusion vers `main` ni déploiement n'a été effectué.
