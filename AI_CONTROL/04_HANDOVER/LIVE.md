@@ -8,5 +8,5 @@
 - Documents actualisés : `CAHIER_DES_CHARGES.md`, `APPROVALS.md`, `TASK-052`, fiche TASK-053, backlog et CURRENT_TASK.
 - Aucun schéma/migration, paiement réel, déploiement, opération production ou changement de `main`.
 - Tests locaux non exécutés ; CI à contrôler sur la PR.
-- PR #332 ouverte en brouillon vers `Nouvelle/Conception_de_sponsoring` (HEAD `a8337e940d5e137fae615c130baf63db2e8ad735`). CI #50553492099 et #50553480058 en cours ; aucun résultat final à annoncer.
+- PR #332 ouverte en brouillon vers `Nouvelle/Conception_de_sponsoring`. CI GitHub lancée ; relire les résultats sur le dernier HEAD avant clôture.
 - Prochaine action : contrôler tous les jobs CI, corriger les échecs éventuels, puis laisser la fusion au propriétaire.
