@@ -25,7 +25,8 @@ export function registerEconomyActivators({ orders, payments, agencySubscription
         }
         const [campaign] = await q.query(
           `select c.id, c.created_by, c.kind, c.status, c.sponsorship_order_id, c.listing_id,
-                  c.image_url, c.link_url, l.status as listing_status, l.visibility as listing_visibility,
+                  c.image_url, c.link_url, c.ends_at <= clock_timestamp() as period_expired,
+                  l.status as listing_status, l.visibility as listing_visibility,
                   l.expires_at as listing_expires_at, l.owner_id as listing_owner_id
              from ika_campaigns c
              left join ika_listings l on l.id = c.listing_id
@@ -58,8 +59,11 @@ export function registerEconomyActivators({ orders, payments, agencySubscription
             throw conflict("Cette version attend l'intégration de son format, de sa destination ou de son ciblage avant toute commande.");
           }
         }
-        if (campaign.kind !== "SPONSORED" || campaign.status !== "DRAFT" || campaign.sponsorship_order_id) {
-          throw conflict("Cette campagne n'est plus disponible pour un nouvel achat.");
+        const firstPurchase = campaign.status === "DRAFT" && !campaign.sponsorship_order_id;
+        const expiredRenewal = ["ACTIVE", "ENDED"].includes(campaign.status) &&
+          campaign.period_expired === true && Boolean(campaign.sponsorship_order_id);
+        if (campaign.kind !== "SPONSORED" || (!firstPurchase && !expiredRenewal)) {
+          throw conflict("Une campagne ne peut être commandée qu'avant son premier achat ou après l'expiration de sa période payée.");
         }
         if (!campaign.listing_id && !(campaign.image_url && campaign.link_url)) {
           throw badRequest("La campagne doit comporter une annonce publiée ou un visuel et un lien valides.");
@@ -115,7 +119,10 @@ export function registerEconomyActivators({ orders, payments, agencySubscription
                     starts_at = clock_timestamp(),
                     ends_at = clock_timestamp() + ($4 || ' days')::interval
               where id = $1 and created_by = $3 and kind = 'SPONSORED'
-                and status = 'DRAFT' and sponsorship_order_id is null
+                and (
+                  (status = 'DRAFT' and sponsorship_order_id is null)
+                  or (status in ('ACTIVE', 'ENDED') and sponsorship_order_id is not null and ends_at <= clock_timestamp())
+                )
               returning ends_at`,
             [order.target_id, order.id, order.user_id, String(days)],
           );
