@@ -327,14 +327,18 @@ test("TASK-050 : migration 135, cycle de revue, recours à 48 h, journal append-
       /après l'expiration/i,
     );
 
-    // Le renouvellement reste bloqué si la dernière décision de modération n'est plus approuvée.
+    // Le renouvellement reste bloqué si une nouvelle révision de modération est en attente.
     await db.query("update ika_campaigns set ends_at = now() - interval '1 second' where id = $1", [paymentSubmission.campaignId]);
-    await db.query("update ika_campaign_moderation_cases set status = 'SUBMITTED' where id = $1", [paymentSubmission.caseId]);
+    const [pendingRevision] = await db.query(
+      "insert into ika_campaign_moderation_cases (campaign_id, revision, submitted_by) values ($1, 2, 'task050_owner') returning id",
+      [paymentSubmission.campaignId],
+    );
     await assert.rejects(
       service.createSponsorshipOrder("task050_owner", paymentSubmission.campaignId, { durationDays: 3 }),
       /approuvée/i,
     );
-    await db.query("update ika_campaign_moderation_cases set status = 'APPROVED' where id = $1", [paymentSubmission.caseId]);
+    await service.startReview("moderator-e", pendingRevision.id);
+    await service.decide("moderator-e", pendingRevision.id, { action: "APPROVED" });
 
     // La prolongation est une nouvelle commande manuelle, tarifée par le catalogue et payée séparément.
     await db.query("update ika_commercial_products set active = true where code = 'SPONSOR_CAMPAIGN_3D'");
