@@ -12,6 +12,7 @@
 - Documentation : décision Q41 ajoutée à `CAHIER_DES_CHARGES.md`, registre `APPROVALS.md`, fiche TASK-053, backlog ; TASK-052 renvoie vers TASK-053.
 - Migrations/dépendances : aucune. Produits de sponsoring inchangés ; aucun paiement réel.
 - Tests locaux : non exécutés (accès réseau GitHub indisponible depuis l'environnement d'exécution). CI requise sur le dernier HEAD de la PR.
-- PR : pas encore ouverte.
+- PR #332 ouverte en brouillon vers `Nouvelle/Conception_de_sponsoring` ; HEAD `a8337e940d5e137fae615c130baf63db2e8ad735`.
+- CI runs #50553492099 (pull_request) et #50553480058 (push) en cours ; tous les jobs ne sont pas encore terminés.
 - Exclusions : aucune modification de `main`, aucune fusion par l'agent, aucun déploiement, aucune opération Neon/Render/production.
 - Prochaine action : relire le diff complet et vérifier les contrats/tests, puis ouvrir une PR vers `Nouvelle/Conception_de_sponsoring` et contrôler tous les jobs CI.
