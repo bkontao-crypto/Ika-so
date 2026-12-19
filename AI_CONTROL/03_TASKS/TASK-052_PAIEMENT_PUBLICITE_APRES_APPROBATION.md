@@ -46,3 +46,7 @@ Respecter le parcours demandé par le propriétaire : soumission d'une campagne,
 - Les commandes historiques déjà créées restent dans le circuit de paiement existant ; les nouvelles commandes via l'ancien endpoint sont bloquées tant qu'une approbation TASK-050 n'existe pas.
 - Aucun paiement réel, aucune activation commerciale, aucune opération Neon/Render/production, aucun déploiement, aucune fusion par l'agent et aucun changement de `main`.
 - La PR cible uniquement `Nouvelle/Conception_de_sponsoring`.
+
+## Complément — prolongation manuelle (question 41, TASK-053)
+
+La prolongation après échéance n'était pas comprise dans le périmètre initial de TASK-052. Elle est désormais décidée comme une action manuelle de l'annonceur : nouvelle durée du catalogue, nouvelle commande et nouveau paiement ; aucune reconduction automatique. Voir `AI_CONTROL/03_TASKS/TASK-053_PROLONGATION_MANUELLE_PUBLICITE.md`.
