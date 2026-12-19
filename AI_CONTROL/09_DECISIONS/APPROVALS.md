@@ -804,3 +804,16 @@ Branche cible : `main`
 - Exclusions : aucune modification de `main`, aucune fusion par l'agent, aucune migration, donnée, permission, API métier, règle financière, dépendance, workflow, opération Neon/Render/production, déploiement ou paiement réel.
 - État : correctif et assertions ajoutés ; tests locaux non exécutés ; CI à vérifier sur le HEAD final de la PR.
 - Expiration : fusion ou fermeture de la PR dédiée.
+
+### TASK-053 — prolongation manuelle des campagnes publicitaires (question 41)
+- Date : 19/12/2026.
+- Formulation exacte du propriétaire : « Pour la question 41 du cahier des charges IKA SÔ, je valide l'option A — prolongation manuelle. Continuez. »
+- Niveau : A — correction applicative réversible sans migration, tests PostgreSQL et UI, documentation, branche dédiée, PR vers la branche de test et suivi CI ; fusion réservée au propriétaire.
+- Décision métier : aucune prolongation ou aucun prélèvement automatique. Après expiration, l'annonceur peut choisir manuellement une nouvelle durée et payer une nouvelle commande. La campagne reprend uniquement après confirmation serveur du paiement et recontrôle de la dernière approbation.
+- Périmètre : permettre une nouvelle commande sur la campagne existante uniquement après expiration effective ; réutiliser le catalogue et le paiement existants ; préserver les commandes antérieures ; empêcher une prolongation anticipée ou une activation si la dernière modération n'est plus approuvée ; afficher l'action depuis l'espace annonceur.
+- Fichiers applicatifs autorisés : `server/services/campaign-moderation.js`, `server/services/economy-activators.js`, `public/js/pages/campaigns.js`, `test/campaign-moderation-pg.test.js`, `test/campaign-moderation-ui.test.js` ; documentation : `CAHIER_DES_CHARGES.md`, `AI_CONTROL/03_TASKS/TASK-053_PROLONGATION_MANUELLE_PUBLICITE.md`, `AI_CONTROL/03_TASKS/TASK_BACKLOG.md`, `AI_CONTROL/03_TASKS/CURRENT_TASK.md`, `AI_CONTROL/04_HANDOVER/LIVE.md` et présent registre.
+- Base : branche d'intégration `Nouvelle/Conception_de_sponsoring`, HEAD vérifié `2ee07a282ee36f74da2c4b8d5a2ea759b3ba098a`.
+- Branche dédiée : `feat/task-053-manual-campaign-renewal-2026-12-19`.
+- Exclusions : aucune migration, nouvelle dépendance, modification de `main`, fusion par l'agent, activation de produits, paiement réel, opération Neon/Render/production ou déploiement.
+- État : correction et tests ajoutés sur la branche dédiée ; tests locaux non exécutés ; CI à vérifier sur le dernier HEAD de la PR.
+- Expiration : fusion ou fermeture de la PR dédiée.
