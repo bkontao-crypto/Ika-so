@@ -344,10 +344,10 @@ test("TASK-050 : migration 135, cycle de revue, recours à 48 h, journal append-
     });
     assert.equal(renewalOrder.productCode, "SPONSOR_CAMPAIGN_3D");
     assert.notEqual(renewalOrder.id, order.id, "la prolongation crée une nouvelle commande au lieu de réutiliser la commande historique");
-    await db.query("update ika_commercial_orders set status = 'ACTIVATED' where id = $1", [renewalOrder.id]);
     const renewalActivation = await sponsored.activate(db, {
       id: renewalOrder.id, target_id: paymentSubmission.campaignId, user_id: "task050_owner",
     }, [{ product_code: "SPONSOR_CAMPAIGN_3D", duration_days: 3, quantity: 1 }]);
+    await db.query("update ika_commercial_orders set status = 'ACTIVATED' where id = $1", [renewalOrder.id]);
     assert.ok(renewalActivation.expiresAt);
     const [renewedCampaign] = await db.query(
       "select status, sponsorship_order_id, starts_at, ends_at from ika_campaigns where id = $1",
