@@ -8,6 +8,8 @@ test("le parcours annonceur est relié aux routes de campagne existantes", async
   assert.match(page, /\/me\/sponsored-campaigns/);
   assert.match(page, /\/resubmit/);
   assert.match(page, /sponsored-campaign-cases/);
+  assert.match(page, /row\.can_renew === true/);
+  assert.match(page, /Campagne expirée — choisissez une nouvelle durée/);
   assert.match(page, /type: "file"/);
   assert.match(page, /imageData/);
   assert.match(page, /Options avancées/);
