@@ -194,7 +194,11 @@ export async function campaignsPage() {
     const revisionHost = h("div", { class: "cmp-revision-host" });
     const paymentPanel = h("div", { class: "cmp-payment-panel" });
     const approved = ["APPROVED", "APPEAL_ACCEPTED"].includes(row.status);
-    if (approved && row.campaign_status === "DRAFT" && !row.order_id && campaignProducts.length) {
+    const canPurchase = approved && (
+      (row.campaign_status === "DRAFT" && !row.order_id) ||
+      (row.can_renew === true && (!row.order_id || row.order_status === "ACTIVATED"))
+    );
+    if (canPurchase && campaignProducts.length) {
       const duration = h("select", { class: "input", "aria-label": "Durée de diffusion" },
         ...campaignProducts.map((product) => h("option", { value: product.durationDays },
           `${product.durationDays} jours · ${Number(product.amount).toLocaleString("fr-FR")} ${product.currency === "XOF" ? "FCFA" : product.currency}`)));
@@ -230,8 +234,8 @@ export async function campaignsPage() {
           await payCampaignOrder(order.id);
         } catch (error) { orderButton.disabled = false; fail(error); }
       } }, "Créer la commande et payer");
-      paymentPanel.append(h("strong", null, "Campagne approuvée — choisissez votre durée"), duration, priceNote, conditionsNote, termsLabel, orderButton);
-    } else if (approved && row.campaign_status === "DRAFT" && !row.order_id && !campaignProducts.length) {
+      paymentPanel.append(h("strong", null, row.can_renew === true ? "Campagne expirée — choisissez une nouvelle durée" : "Campagne approuvée — choisissez votre durée"), duration, priceNote, conditionsNote, termsLabel, orderButton);
+    } else if (canPurchase && !campaignProducts.length) {
       paymentPanel.append(h("p", { class: "cmp-muted" }, "Votre campagne est approuvée. Les formules tarifaires ne sont pas encore ouvertes par l'administration ; aucun paiement ne peut être lancé pour le moment."));
     } else if (row.order_id && ["PENDING", "PAYMENT_INITIATED"].includes(row.order_status)) {
       paymentPanel.append(
