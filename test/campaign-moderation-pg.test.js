@@ -344,6 +344,8 @@ test("TASK-050 : migration 135, cycle de revue, recours à 48 h, journal append-
     });
     assert.equal(renewalOrder.productCode, "SPONSOR_CAMPAIGN_3D");
     assert.notEqual(renewalOrder.id, order.id, "la prolongation crée une nouvelle commande au lieu de réutiliser la commande historique");
+    const repeatedRenewalOrder = await service.createSponsorshipOrder("task050_owner", paymentSubmission.campaignId, { durationDays: 7 });
+    assert.equal(repeatedRenewalOrder.id, renewalOrder.id, "une commande de prolongation en attente est réutilisée, sans doublon");
     const renewalActivation = await sponsored.activate(db, {
       id: renewalOrder.id, target_id: paymentSubmission.campaignId, user_id: "task050_owner",
     }, [{ product_code: "SPONSOR_CAMPAIGN_3D", duration_days: 3, quantity: 1 }]);
@@ -363,6 +365,13 @@ test("TASK-050 : migration 135, cycle de revue, recours à 48 h, journal append-
     const renewedRow = afterRenewal.find((row) => row.campaign_id === paymentSubmission.campaignId);
     assert.equal(renewedRow?.can_renew, false, "une campagne réactivée ne peut pas être renouvelée avant sa nouvelle échéance");
     assert.equal(renewedRow?.order_id, renewalOrder.id);
+    await sponsored.deactivate(db, { id: order.id }, [{ product_code: "SPONSOR_CAMPAIGN_7D", duration_days: 7, quantity: 1 }]);
+    const [stillRenewed] = await db.query(
+      "select status, sponsorship_order_id from ika_campaigns where id = $1",
+      [paymentSubmission.campaignId],
+    );
+    assert.equal(stillRenewed.status, "ACTIVE", "un remboursement tardif de l'ancienne commande ne doit pas couper la nouvelle période");
+    assert.equal(stillRenewed.sponsorship_order_id, renewalOrder.id);
 
     // Le rollback doit refuser toute suppression dès qu'un historique métier existe.
     await assert.rejects(
