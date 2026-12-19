@@ -311,7 +311,57 @@ test("TASK-050 : migration 135, cycle de revue, recours à 48 h, journal append-
     assert.ok(!afterExpiry.some((campaign) => campaign.id === paymentSubmission.campaignId),
       "la campagne cesse d'être diffusée dès que la période payée expire");
     const mineAfterExpiry = await service.listMine("task050_owner");
-    assert.equal(mineAfterExpiry.find((row) => row.campaign_id === paymentSubmission.campaignId)?.campaign_status, "ENDED");
+    const expiredRow = mineAfterExpiry.find((row) => row.campaign_id === paymentSubmission.campaignId);
+    assert.equal(expiredRow?.campaign_status, "ENDED");
+    assert.equal(expiredRow?.can_renew, true, "une campagne dont la période payée est échue expose la possibilité de renouvellement manuel");
+
+    // Une campagne ne peut pas être prolongée avant l'échéance de sa période payée.
+    await db.query("update ika_campaigns set ends_at = now() + interval '1 day' where id = $1", [paymentSubmission.campaignId]);
+    await assert.rejects(
+      service.createSponsorshipOrder("task050_owner", paymentSubmission.campaignId, { durationDays: 3 }),
+      /uniquement.*arrivée à échéance/i,
+    );
+    await assert.rejects(
+      sponsored.validate(db, "task050_owner", { type: "campaign", id: paymentSubmission.campaignId }, { code: "SPONSOR_CAMPAIGN_3D", durationDays: 3 }),
+      /après l'expiration/i,
+    );
+
+    // Le renouvellement reste bloqué si la dernière décision de modération n'est plus approuvée.
+    await db.query("update ika_campaigns set ends_at = now() - interval '1 second' where id = $1", [paymentSubmission.campaignId]);
+    await db.query("update ika_campaign_moderation_cases set status = 'SUBMITTED' where id = $1", [paymentSubmission.caseId]);
+    await assert.rejects(
+      service.createSponsorshipOrder("task050_owner", paymentSubmission.campaignId, { durationDays: 3 }),
+      /approuvée/i,
+    );
+    await db.query("update ika_campaign_moderation_cases set status = 'APPROVED' where id = $1", [paymentSubmission.caseId]);
+
+    // La prolongation est une nouvelle commande manuelle, tarifée par le catalogue et payée séparément.
+    await db.query("update ika_commercial_products set active = true where code = 'SPONSOR_CAMPAIGN_3D'");
+    await sponsored.validate(db, "task050_owner", { type: "campaign", id: paymentSubmission.campaignId }, { code: "SPONSOR_CAMPAIGN_3D", durationDays: 3 });
+    const renewalOrder = await service.createSponsorshipOrder("task050_owner", paymentSubmission.campaignId, {
+      durationDays: 3, termsVersion: 1, acceptTerms: true,
+    });
+    assert.equal(renewalOrder.productCode, "SPONSOR_CAMPAIGN_3D");
+    assert.notEqual(renewalOrder.id, order.id, "la prolongation crée une nouvelle commande au lieu de réutiliser la commande historique");
+    await db.query("update ika_commercial_orders set status = 'ACTIVATED' where id = $1", [renewalOrder.id]);
+    const renewalActivation = await sponsored.activate(db, {
+      id: renewalOrder.id, target_id: paymentSubmission.campaignId, user_id: "task050_owner",
+    }, [{ product_code: "SPONSOR_CAMPAIGN_3D", duration_days: 3, quantity: 1 }]);
+    assert.ok(renewalActivation.expiresAt);
+    const [renewedCampaign] = await db.query(
+      "select status, sponsorship_order_id, starts_at, ends_at from ika_campaigns where id = $1",
+      [paymentSubmission.campaignId],
+    );
+    assert.equal(renewedCampaign.status, "ACTIVE");
+    assert.equal(renewedCampaign.sponsorship_order_id, renewalOrder.id);
+    assert.ok(new Date(renewedCampaign.starts_at) <= new Date());
+    assert.ok(Math.abs(
+      new Date(renewedCampaign.ends_at).getTime() - new Date(renewedCampaign.starts_at).getTime() - 3 * 24 * 60 * 60 * 1000,
+    ) < 5000, "la nouvelle période commence à la confirmation du paiement et respecte la durée achetée");
+    const afterRenewal = await service.listMine("task050_owner");
+    const renewedRow = afterRenewal.find((row) => row.campaign_id === paymentSubmission.campaignId);
+    assert.equal(renewedRow?.can_renew, false, "une campagne réactivée ne peut pas être renouvelée avant sa nouvelle échéance");
+    assert.equal(renewedRow?.order_id, renewalOrder.id);
 
     // Le rollback doit refuser toute suppression dès qu'un historique métier existe.
     await assert.rejects(
