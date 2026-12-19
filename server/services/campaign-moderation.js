@@ -211,6 +211,7 @@ export function createCampaignModeration({ db, accounts, orders, notify = null }
       await activeAccount(userId);
       const rows = await db.query(
         `select c.id as campaign_id, c.name, c.image_url, case when c.status = 'ACTIVE' and c.ends_at <= now() then 'ENDED' else c.status end as campaign_status, c.created_at, c.starts_at, c.ends_at,
+                case when c.status in ('ACTIVE', 'ENDED') and c.sponsorship_order_id is not null and c.ends_at <= now() then true else false end as can_renew,
                 m.id as case_id, m.revision, m.status, m.decision, m.decision_reason, m.decided_at,
                 m.appeal_due_at, m.appeal_decision, m.appeal_decision_reason, m.appeal_decided_at,
                 latest_order.id as order_id, latest_order.reference as order_reference,
@@ -240,7 +241,7 @@ export function createCampaignModeration({ db, accounts, orders, notify = null }
       const days = Number(durationDays);
       if (!Number.isInteger(days) || days < 1 || days > 3660) throw badRequest("Choisissez une durée valide proposée par le catalogue.");
       const [campaign] = await db.query(
-        `select c.id, c.status as campaign_status, c.sponsorship_order_id, m.status as moderation_status
+        `select c.id, c.status as campaign_status, c.sponsorship_order_id, c.ends_at <= clock_timestamp() as period_expired, m.status as moderation_status
            from ika_campaigns c
            join lateral (
              select status from ika_campaign_moderation_cases
@@ -253,8 +254,11 @@ export function createCampaignModeration({ db, accounts, orders, notify = null }
       if (!["APPROVED", "APPEAL_ACCEPTED"].includes(campaign.moderation_status)) {
         throw conflict("La campagne doit être approuvée avant de choisir une formule et de payer.");
       }
-      if (campaign.campaign_status !== "DRAFT" || campaign.sponsorship_order_id) {
-        throw conflict("Cette campagne a déjà été commandée ou ne peut plus être achetée.");
+      const firstPurchase = campaign.campaign_status === "DRAFT" && !campaign.sponsorship_order_id;
+      const expiredRenewal = ["ACTIVE", "ENDED"].includes(campaign.campaign_status) &&
+        campaign.period_expired === true && Boolean(campaign.sponsorship_order_id);
+      if (!firstPurchase && !expiredRenewal) {
+        throw conflict("Une nouvelle commande est possible uniquement pour une campagne approuvée non encore commandée ou arrivée à échéance.");
       }
       const [pendingOrder] = await db.query(
         `select id from ika_commercial_orders

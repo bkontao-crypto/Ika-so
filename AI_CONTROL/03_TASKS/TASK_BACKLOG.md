@@ -214,3 +214,12 @@ Source : `ETAT_REPRISE_AGENT.md`, section 3 (points ouverts de la Phase 4, de la
 - Priorité suivante recommandée : TASK-025 (matrice des routes staff, tests HTTP par rôle, accès aux pièces privées, exports, sanctions, MFA et restauration sur base jetable). L'autorisation EXEC-001 et son périmètre doivent être relus avant reprise.
 - Ensuite : certification isolée du socle économique et recettes TASK-015, TASK-016, TASK-030 à TASK-032 ; puis reproduction des anomalies publiques du rapport 12/12 ; enfin recette responsive réelle/Android et points techniques A-01 à A-07.
 - Les détails, critères de sortie et limites sont dans le rapport TASK-049 ; ne pas recopier sa table dans les autres documents.
+
+## 19/12/2026 — TASK-053 : prolongation manuelle des campagnes publicitaires
+- Décision de la question 41 validée : option A, prolongation manuelle uniquement après expiration ; aucune reconduction ou aucun prélèvement automatique.
+- Niveau A accordé : code réversible, tests, documentation, PR vers `Nouvelle/Conception_de_sponsoring` ; fusion réservée au propriétaire.
+- Branche dédiée : `feat/task-053-manual-campaign-renewal-2026-12-19`.
+- Travail : contrôle d'éligibilité après échéance, nouvelle commande depuis le catalogue, réactivation seulement après confirmation serveur du paiement et nouvelle vérification de l'approbation ; conservation de l'historique.
+- Tests PostgreSQL et contrat UI ajoutés ; tests locaux non exécutés. CI de la PR à vérifier.
+- Aucun schéma/migration, paiement réel, déploiement, opération Render/Neon/production ou changement de `main`.
+- Fiche : `AI_CONTROL/03_TASKS/TASK-053_PROLONGATION_MANUELLE_PUBLICITE.md`.
