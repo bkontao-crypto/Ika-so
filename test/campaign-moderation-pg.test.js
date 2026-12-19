@@ -299,6 +299,7 @@ test("TASK-050 : migration 135, cycle de revue, recours à 48 h, journal append-
     );
     assert.equal(activatedCampaign.status, "ACTIVE");
     assert.equal(activatedCampaign.sponsorship_order_id, order.id);
+    await db.query("update ika_commercial_orders set status = 'ACTIVATED' where id = $1", [order.id]);
     assert.ok(new Date(activatedCampaign.ends_at) > new Date(activatedCampaign.starts_at));
     assert.ok(Math.abs(
       new Date(activatedCampaign.ends_at).getTime() - new Date(activatedCampaign.starts_at).getTime() - 7 * 24 * 60 * 60 * 1000,
