@@ -28,7 +28,6 @@ const SECONDARY_HREFS = new Set(["#/decouvrir", "#/annonceurs", "#/partenaires"]
 const isSecondary = (item) => SECONDARY_HREFS.has(item.href);
 // Onglets actuellement hors de l'en-tête (donc à afficher dans le menu). Au départ : tous, par sécurité.
 let overflowHrefs = new Set(SECONDARY_HREFS);
-let navObserver = null;
 let navFitFrame = 0;
 // Le sélecteur de langue est remplacé lors des rendus normaux de l'en-tête.
 // On désabonne ses écouteurs avant de le remonter pour éviter les abonnements orphelins.
@@ -64,6 +63,10 @@ function scheduleNavFit() {
   if (navFitFrame) return;
   navFitFrame = requestAnimationFrame(() => { navFitFrame = 0; fitHeaderNav(); });
 }
+// Ne pas observer nav-desktop : fitHeaderNav() modifie ses enfants (display:none),
+// ce qui redimensionne précisément l'élément observé et peut relancer le calcul en boucle.
+// La largeur utile change avec la fenêtre ; renderChrome() et fonts.ready couvrent les autres cas.
+if (typeof window !== "undefined") window.addEventListener("resize", scheduleNavFit, { passive: true });
 // Barre du bas (mobile, accessible au pouce) : 3 à 5 accès choisis par le superadmin (Accueil, Découvrir, Publier au centre, Carte, Compte par défaut).
 const MOBILE_CATALOG = {
   home: { href: "#/", label: "Accueil", icon: "home", match: (p) => p === "/" },
@@ -327,10 +330,5 @@ export function renderChrome() {
   applyHeaderStyle();
   applyFooter();
   fitHeaderNav();
-  const navEl = document.getElementById("nav-desktop");
-  if (navEl && !navObserver && typeof ResizeObserver === "function") {
-    navObserver = new ResizeObserver(scheduleNavFit);
-    navObserver.observe(navEl);
-  }
   if (document.fonts?.ready) document.fonts.ready.then(scheduleNavFit);
 }
