@@ -60,7 +60,7 @@ export function createListingExpiry({ db, accounts, settings, engagement = null,
         "insert into ika_campaign_automation_events (id, campaign_id, event, note) values ('cpa_' || md5(random()::text || clock_timestamp()::text), $1, $2, $3)",
         [row.id, event, row.pause_reason === "LISTING_EXPIRED"
           ? "Pause automatique : annonce expirée ; durée payée gelée jusqu'au renouvellement."
-          : "Pause automatique : annonce non publiable ou masquée ; validation Superadmin requise."],
+          : "Pause automatique : annonce non publiable ou masquée ; reprise après rétablissement validé de l'annonce."],
       );
     }
 
