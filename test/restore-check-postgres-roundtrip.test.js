@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { mkdtempSync, writeFileSync, chmodSync, rmSync } from "node:fs";
+import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, chmodSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { spawnSync } from "node:child_process";
@@ -25,10 +25,11 @@ function run(command, args, env) {
 
 test("restore-check.sh restaure réellement un dump PostgreSQL dans une base temporaire jetable", { skip }, () => {
   const root = mkdtempSync(join(tmpdir(), "ika-restore-postgres-roundtrip-"));
-  const bin = join(root, "bin");
+  const shimDir = join(root, "shim");
+  mkdirSync(shimDir);
   const archive = join(root, "fixture.dump.age");
   const identity = join(root, "age-identity.txt");
-  const sourceDb = \`ika_restore_source_\${process.pid}_\${Date.now()}\`;
+  const sourceDb = "ika_restore_source_" + process.pid + "_" + Date.now();
   const adminUrl = new URL(parsedDatabaseUrl);
   adminUrl.pathname = "/postgres";
   adminUrl.search = "";
@@ -47,8 +48,8 @@ test("restore-check.sh restaure réellement un dump PostgreSQL dans une base tem
   try {
     // Le test utilise uniquement le PostgreSQL local fourni par la CI.
     assert.ok(localHosts.has(adminUrl.hostname));
-    psql("postgres", \`COMMENT ON DATABASE postgres IS '\${marker}'\`);
-    psql("postgres", \`CREATE DATABASE "\${sourceDb}"\`);
+    psql("postgres", "COMMENT ON DATABASE postgres IS '" + marker + "'");
+    psql("postgres", 'CREATE DATABASE "' + sourceDb + '"');
 
     psql(sourceDb, [
       "CREATE TABLE ika_users (id integer PRIMARY KEY);",
@@ -65,42 +66,45 @@ test("restore-check.sh restaure réellement un dump PostgreSQL dans une base tem
 
     run("pg_dump", [
       "--format=custom", "--no-owner", "--no-privileges",
-      \`--file=\${archive}\`, sourceDb,
+      "--file=" + archive, sourceDb,
     ], { ...adminEnv, PGDATABASE: sourceDb });
 
     const checksum = run("sha256sum", [archive], process.env).split(/\s+/)[0];
-    writeFileSync(archive + ".sha256", \`\${checksum}  \${archive.split(/[\\/]/).pop()}\n\`);
+    writeFileSync(archive + ".sha256", checksum + "  " + archive.split(/[\\/]/).pop() + "\n");
     writeFileSync(identity, "test-only-age-identity");
 
-    // Le binaire age est simulé uniquement pour isoler la frontière de déchiffrement.
-    // pg_dump, pg_restore, psql et sha256sum restent les vrais outils PostgreSQL/système.
-    const fakeAge = join(root, "age");
-    writeFileSync(fakeAge, String.raw\`#!/bin/sh
-set -eu
-output=""
-input=""
-while [ "$#" -gt 0 ]; do
-  case "$1" in
-    --decrypt) ;;
-    --identity) shift ;;
-    --output) shift; output="$1" ;;
-    *) input="$1" ;;
-  esac
-  shift
-done
-test -n "$output"
-test -f "$input"
-cp "$input" "$output"
-\`);
-    chmodSync(fakeAge, 0o700);
-    const pathEnv = process.env.PATH || "";
+    // age est simulé uniquement pour isoler le déchiffrement.
+    // pg_dump, pg_restore, psql et sha256sum restent les vrais outils.
+    const fakeAge = [
+      "#!/bin/sh",
+      "set -eu",
+      'output=""',
+      'input=""',
+      'while [ "$#" -gt 0 ]; do',
+      '  case "$1" in',
+      "    --decrypt) ;;",
+      "    --identity) shift ;;",
+      '    --output) shift; output="$1" ;;',
+      '    *) input="$1" ;;',
+      "  esac",
+      "  shift",
+      "done",
+      'test -n "$output"',
+      'test -f "$input"',
+      'cp "$input" "$output"',
+      "",
+    ].join("\n");
+    const shimAge = join(shimDir, "age");
+    writeFileSync(shimAge, fakeAge);
+    chmodSync(shimAge, 0o700);
+
     const restoreEnv = { ...process.env };
     delete restoreEnv.DATABASE_URL_TEST;
     for (const key of ["PGHOST", "PGHOSTADDR", "PGPORT", "PGUSER", "PGPASSWORD", "PGDATABASE", "PGSSLMODE", "PGSSLROOTCERT", "PGSSLCERT", "PGSSLKEY", "PGPASSFILE"]) {
       delete restoreEnv[key];
     }
     Object.assign(restoreEnv, {
-      PATH: bin + ":" + pathEnv,
+      PATH: shimDir + ":" + (process.env.PATH || ""),
       RESTORE_TEST_ADMIN_URL: adminUrl.toString(),
       RESTORE_TEST_PRODUCTION_URL: "postgresql://127.0.0.2:5432/ika_so",
       RESTORE_TEST_EXPECTED_HOST: adminUrl.hostname,
@@ -109,15 +113,6 @@ cp "$input" "$output"
       RESTORE_TEST_ALLOW_CREATE_DATABASE: "YES_I_UNDERSTAND_THIS_IS_A_DISPOSABLE_TEST_SERVER",
       BACKUP_AGE_IDENTITY: identity,
     });
-    writeFileSync(join(bin, "age"), "");
-    // Place the shim ahead of system binaries without replacing PostgreSQL tools.
-    const shimDir = join(root, "shim");
-    const { mkdirSync } = await import("node:fs");
-    mkdirSync(shimDir);
-    const shimAge = join(shimDir, "age");
-    writeFileSync(shimAge, (await import("node:fs")).readFileSync(fakeAge));
-    chmodSync(shimAge, 0o700);
-    restoreEnv.PATH = shimDir + ":" + pathEnv;
 
     const out = run("bash", [restoreScript, archive], restoreEnv);
     assert.match(out, /Tables applicatives : 5/);
@@ -130,10 +125,10 @@ cp "$input" "$output"
 
     const restoredDb = out.match(/Base restaurée : ([A-Za-z0-9_]+)/)?.[1];
     assert.ok(restoredDb, "le nom de la base temporaire doit être annoncé");
-    const remaining = psql("postgres", \`SELECT count(*) FROM pg_database WHERE datname = '\${restoredDb}'\`);
+    const remaining = psql("postgres", "SELECT count(*) FROM pg_database WHERE datname = '" + restoredDb + "'");
     assert.equal(remaining, "0", "la base temporaire doit être supprimée par le trap de nettoyage");
   } finally {
-    try { psql("postgres", \`DROP DATABASE IF EXISTS "\${sourceDb}"\`); } catch {}
+    try { psql("postgres", 'DROP DATABASE IF EXISTS "' + sourceDb + '"'); } catch {}
     try { psql("postgres", "COMMENT ON DATABASE postgres IS NULL"); } catch {}
     rmSync(root, { recursive: true, force: true });
   }
