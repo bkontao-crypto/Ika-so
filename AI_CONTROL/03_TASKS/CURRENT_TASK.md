@@ -3,16 +3,17 @@
 - Date : 20/12/2026.
 - Dépôt : `bkontao-crypto/Ika-so`.
 - Branche de référence/intégration : `Nouvelle/Conception_de_sponsoring`.
-- Branche de travail : `audit/task-025-technical-closure-2026-12-20`.
+- Branche de travail : `test/task-025-postgres-restore-roundtrip-2026-12-20`.
 - Autorisation : EXEC-001 ACTIVE ; corrections réversibles, tests et documentation sur branche dédiée ; niveau A. Fusion réservée au propriétaire.
 - Objectif immédiat : poursuivre la matrice route → délégation Owner → permission métier → garde service → effets SQL → audit ; compléter les tests HTTP réellement manquants et les cas de compte restreint/banni/MFA ; traiter la preuve de restauration uniquement sur une base PostgreSQL jetable identifiée.
 - Priorité projet : développements et contrôles techniques d'abord. Les recettes visuelles et navigateur sont reportées à la phase finale, conformément à la nouvelle instruction du propriétaire.
-- État : PR #339 fusionnée dans la branche de test ; CI PR réussie. PR #340 ouverte en brouillon pour compléter les refus des comptes staff restreints/bannis ; CI à contrôler.
+- État : PR #339 et PR #340 fusionnées dans la branche de test ; les trois jobs CI de chacune sont réussis. PR #341 ouverte en brouillon pour ajouter un aller-retour réel pg_dump/pg_restore sur le PostgreSQL jetable de CI ; contrôles CI à vérifier.
 - Garde-fous : aucun changement sur `main`, aucune fusion vers `main`, aucun déploiement, aucune opération Render/Neon/production, aucune lecture de secret, aucun paiement/SMS réel et aucune restauration sur production. Toute migration reste préparée/testée uniquement sur base jetable, avec rollback.
 
 ## Avancement du lot
-- PR #339 — tests HTTP de GET/PUT `/staff/site-footer` — fusionnée dans la branche de test le 20/12/2026, merge commit `364d0c2bd2bd60bec1711ab87fb52d2b5de7786b` ; CI PR réussie sur test PostgreSQL, Docker et Service Worker. Le run post-fusion est encore en cours au dernier contrôle.
-- PR #340 — refus des acteurs staff `RESTRICTED`/`BANNED` — ouverte en brouillon ; CI à contrôler.
+- PR #339 — tests HTTP de GET/PUT `/staff/site-footer` — fusionnée dans la branche de test le 20/12/2026 ; CI PR et post-fusion réussies sur test PostgreSQL, Docker et Service Worker.
+- PR #340 — refus des acteurs staff `RESTRICTED`/`BANNED` — fusionnée dans la branche de test le 20/12/2026 ; CI `test`, `docker` et `service-worker` réussie.
+- PR #341 — test réel de restauration PostgreSQL : branche dédiée, PR ouverte en brouillon ; `pg_dump`, `pg_restore`, `psql` et `sha256sum` réels sur la base locale CI ; seule la frontière `age --decrypt` est simulée. CI à contrôler sur le HEAD final.
 - Tests locaux non exécutés dans cet environnement ; seules les conclusions CI explicitement vérifiées sont revendiquées.
 
 ## Contexte de reprise
