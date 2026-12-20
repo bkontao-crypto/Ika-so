@@ -40,8 +40,10 @@ test("les onglets adaptatifs restent dans la barre tant qu'ils tiennent, puis pa
   assert.match(js, /\[\.\.\.adaptive\]\.reverse\(\)/);
   // Le tiroir ne répète pas un onglet encore visible dans la barre.
   assert.match(js, /const nav = navItems\(\)\.filter\(\(item\) => !isSecondary\(item\) \|\| overflowHrefs\.has\(item\.href\)\);/);
-  // Recalcul à chaque changement de largeur.
-  assert.match(js, /new ResizeObserver\(scheduleNavFit\)/);
+  // Le recalcul suit le redimensionnement de la fenêtre sans observer le nœud qu'il modifie.
+  assert.match(js, /addEventListener\("resize", scheduleNavFit, \{ passive: true \}\)/);
+  assert.doesNotMatch(js, /new ResizeObserver\(scheduleNavFit\)/);
+  assert.doesNotMatch(js, /navObserver\.observe\(navEl\)/);
   const css = await read("../public/css/header-responsive.css");
   assert.match(css, /\.nav-link\.is-overflow\s*\{\s*display:\s*none\s*!important/);
   assert.match(css, /\.site-header \.main-nav \.nav-link\s*\{[^}]*flex:\s*none/);
