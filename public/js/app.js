@@ -69,6 +69,9 @@ let sequence = 0; // numéro de la navigation en cours : une page arrivée trop 
 if ("scrollRestoration" in history) history.scrollRestoration = "manual";
 
 async function render() {
+  // Pendant le bootstrap, les données nécessaires au chrome et aux pages sont encore en cours de chargement.
+  // Ignorer les hashchange précoces : le rendu unique sera lancé après Promise.all, avec la route la plus récente.
+  if (bootstrapping) return;
   const { path } = currentRoute();
   // Ancienne URL de compte : redirection sans entrée d’historique vers le profil canonique.
   if (path === "/profil-legacy") {
