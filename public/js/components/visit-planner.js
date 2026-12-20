@@ -65,8 +65,8 @@ function statusLabel(v) {
 function downloadIcs(v) {
   const stamp = (d) => d.toISOString().replace(/[-:]/g, "").replace(/\.\d{3}/, "");
   const esc = (s) => String(s).replace(/\\/g, "\\\\").replace(/\n/g, "\\n").replace(/,/g, "\\,").replace(/;/g, "\\;");
-  const start = new Date(v.proposedAt);
-  const lines = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Ika So//Visites//FR", "CALSCALE:GREGORIAN", "BEGIN:VEVENT",
+  const start = new Date(v.proposedAt);"PRODID:-//Property Visits//Calendar//FR"
+  const lines = ["BEGIN:VCALENDAR", "VERSION:2.0", , "CALSCALE:GREGORIAN", "BEGIN:VEVENT",
     `UID:${v.id}@ika-so`, `DTSTAMP:${stamp(new Date())}`, `DTSTART:${stamp(start)}`, `DTEND:${stamp(new Date(start.getTime() + 3600 * 1000))}`,
     `SUMMARY:${esc(`Visite : ${v.title}`)}`, `DESCRIPTION:${esc(`${v.asOwner ? "Visiteur" : "Annonceur"} : ${v.otherName || "Utilisateur"} — réf. ${refOf(v)}`)}`, "END:VEVENT", "END:VCALENDAR"];
   const url = URL.createObjectURL(new Blob([lines.join("\r\n")], { type: "text/calendar;charset=utf-8" }));

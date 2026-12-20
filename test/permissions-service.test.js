@@ -9,6 +9,7 @@ import { createPayments } from "../server/services/payments.js";
 import { ALL_PERMISSIONS } from "../server/lib/permissions.js";
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
+import { fileURLToPath } from "node:url";
 
 function fakeDb({ role = "USER", status = "ACTIVE", grants = [] } = {}) {
   const calls = [];
@@ -147,7 +148,7 @@ test("owner.stats : Superadmin seulement, jamais délégable", async () => {
 test("requirePermission : tous les codes utilisés dans server/ existent dans la matrice", () => {
   const files = [];
   const walk = (dir) => { for (const e of readdirSync(dir, { withFileTypes: true })) { const p = join(dir, e.name); if (e.isDirectory()) walk(p); else if (p.endsWith(".js")) files.push(p); } };
-  walk(new URL("../server", import.meta.url).pathname);
+ walk(fileURLToPath(new URL("../server/", import.meta.url)));
   const used = new Map();
   for (const f of files) {
     if (f.endsWith("/services/accounts.js")) continue; // définition

@@ -6,8 +6,9 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
+import { fileURLToPath } from "node:url";
 
-const pub = new URL("../public/", import.meta.url).pathname;
+const pub = fileURLToPath(new URL("../public/", import.meta.url));
 const walk = (d) => readdirSync(d).flatMap((f) => { const p = join(d, f); return statSync(p).isDirectory() ? walk(p) : [p]; });
 const sources = walk(pub).filter((f) => /\.(js|html)$/.test(f)).map((f) => readFileSync(f, "utf8"));
 const BASE = new Set(["btn", "pa-btn", "mp-btn"]); // boutons stylés par components.css

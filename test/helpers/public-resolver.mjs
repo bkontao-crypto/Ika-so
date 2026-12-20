@@ -1,7 +1,13 @@
-// Permet d'importer les modules du navigateur (« /js/... ») depuis Node, pour tester le rendu des pages sur un faux DOM.
-import { pathToFileURL } from "node:url";
-const root = new URL("../../public", import.meta.url).pathname;
+import { fileURLToPath, pathToFileURL } from "node:url";
+import { resolve as resolvePath } from "node:path";
+
+const root = fileURLToPath(new URL("../../public/", import.meta.url));
+
 export async function resolve(specifier, context, next) {
-  if (specifier.startsWith("/js/")) return next(pathToFileURL(root + specifier).href, context);
+  if (specifier.startsWith("/js/")) {
+    const filePath = resolvePath(root, `.${specifier}`);
+    return next(pathToFileURL(filePath).href, context);
+  }
+
   return next(specifier, context);
 }
