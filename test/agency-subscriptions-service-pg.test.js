@@ -233,7 +233,7 @@ test("TASK-016 : achat agence, prix mensuel × mois, avantages figés et transit
       "select event from ika_campaign_automation_events where campaign_id = $1 order by created_at",
       [autoExpiryCampaign],
     );
-    assert.deepEqual(autoEvents.map((row) => row.event), ["PAUSED_LISTING_EXPIRED", "RESUMED_LISTING_RENEWED"]);
+    assert.deepEqual(autoEvents.map((row) => row.event), ["PAUSED_LISTING_EXPIRED", "RESUMED_LISTING_RESTORED"]);
 
     // Modération : aucune reprise tant que l'annonce reste masquée ; reprise automatique après rétablissement publiable.
     await addListingForSponsoring("listing_auto_pause_review", expiresSoon);
