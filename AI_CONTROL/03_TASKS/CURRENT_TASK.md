@@ -5,10 +5,14 @@
 - Branche de référence/intégration : `Nouvelle/Conception_de_sponsoring`.
 - Branche de travail : `audit/task-025-technical-closure-2026-12-20`.
 - Autorisation : EXEC-001 ACTIVE ; corrections réversibles, tests et documentation sur branche dédiée ; niveau A. Fusion réservée au propriétaire.
-- Objectif immédiat : terminer la matrice route → délégation Owner → permission métier → garde service → effets SQL → audit ; compléter les tests HTTP par rôle et les cas de compte restreint/banni/MFA ; préparer la preuve de restauration uniquement sur une base PostgreSQL jetable identifiée.
+- Objectif immédiat : poursuivre la matrice route → délégation Owner → permission métier → garde service → effets SQL → audit ; compléter les tests HTTP réellement manquants et les cas de compte restreint/banni/MFA ; traiter la preuve de restauration uniquement sur une base PostgreSQL jetable identifiée.
 - Priorité projet : développements et contrôles techniques d'abord. Les recettes visuelles et navigateur sont reportées à la phase finale, conformément à la nouvelle instruction du propriétaire.
-- État : branche dédiée créée depuis la branche de référence. Audit de reprise effectué ; développement et tests du lot à poursuivre.
+- État : première lacune de couverture HTTP traitée dans la PR #339 (brouillon) ; CI GitHub en attente. Le lot reste ouvert.
 - Garde-fous : aucun changement sur `main`, aucune fusion, aucun déploiement, aucune opération Render/Neon/production, aucune lecture de secret, aucun paiement/SMS réel et aucune restauration sur production. Toute migration reste préparée/testée uniquement sur base jetable, avec rollback.
+
+## Avancement du lot
+- PR #339 — couverture HTTP de GET/PUT `/staff/site-footer` — ouverte en brouillon ; CI en attente au dernier contrôle.
+- Test local non exécuté ; aucune réussite locale revendiquée.
 
 ## Contexte de reprise
 - La recette navigateur TASK-015 est reportée, pas annulée.
