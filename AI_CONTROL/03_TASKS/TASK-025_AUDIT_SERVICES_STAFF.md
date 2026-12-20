@@ -326,3 +326,14 @@ Aucun test local n'a été exécuté pendant ce recalage documentaire. La CI pos
 - Nouvelle lacune de couverture ciblée : `test/staff-account-status-http.test.js` ne simulait pas le statut du compte acteur. PR #340 ajoute les cas ADMIN `RESTRICTED` et `BANNED`, même avec délégation `moderation`, et vérifie 403 sans SQL, transaction ni audit.
 - PR #340 : https://github.com/bkontao-crypto/Ika-so/pull/340 ; ouverte en brouillon, CI à contrôler. Tests locaux non exécutés dans cet environnement.
 - Aucun code de production, permission, migration, donnée réelle, Render, Neon, production ou déploiement modifié par PR #340.
+
+
+## Addendum — 20/12/2026 — PR #340 et test de restauration PostgreSQL réel
+
+- Contrôle post-fusion de PR #339 : les jobs `test`, `docker` et `service-worker` ont tous conclu `success`.
+- PR #340 a été fusionnée par le propriétaire dans `Nouvelle/Conception_de_sponsoring` ; son run CI #6155 a réussi sur les trois jobs `test`, `docker` et `service-worker`. La couverture vérifie désormais qu'un ADMIN dont le compte est `RESTRICTED` ou `BANNED` est refusé même avec délégation `moderation`, sans SQL, transaction ni audit.
+- Lacune technique identifiée : `test/restore-check-script.test.js` remplaçait `psql` et `pg_restore` par des faux exécutables ; il ne prouvait donc pas un aller-retour PostgreSQL réel.
+- PR #341 — `test/task-025-postgres-restore-roundtrip-2026-12-20` — ajoute `test/restore-check-postgres-roundtrip.test.js`. Le test est activé uniquement si `DATABASE_URL_TEST` pointe vers localhost et une base dont le nom contient `test`. Il crée une base source jetable, produit un dump avec le vrai `pg_dump`, exécute `restore-check.sh` avec les vrais `psql`, `pg_restore` et `sha256sum`, contrôle cinq tables et les volumes, puis vérifie la suppression de la base temporaire.
+- La commande `age --decrypt` est simulée ; le test ne valide donc pas le chiffrement/déchiffrement réel. Les tests de script existants restent complémentaires pour les arguments et variables de l'outil.
+- PR #341 est ouverte en brouillon vers la branche de test ; tests locaux non exécutés dans cet environnement ; CI à contrôler sur le HEAD final.
+- Aucun changement applicatif, migration, donnée de production, secret, Neon, Render, production ou déploiement. Aucune fusion par l'agent.
