@@ -5,8 +5,9 @@
 - Branche de référence : `Nouvelle/Conception_de_sponsoring`.
 - Branche de travail : `audit/task-025-technical-closure-2026-12-20`, créée depuis la branche de référence.
 - Autorisation : EXEC-001 ACTIVE, niveau A pour corrections réversibles, tests et documentation ; fusion réservée au propriétaire.
-- Première lacune traitée : PR #339 en brouillon couvre GET/PUT `/staff/site-footer` et la permission `contenu.gerer` ; CI en attente au dernier contrôle.
-- Prochaine action : vérifier les contrôles CI de #339, corriger si nécessaire, puis poursuivre les routes non couvertes par priorité de sensibilité.
+- PR #339 fusionnée dans la branche de test (merge commit `364d0c2bd2bd60bec1711ab87fb52d2b5de7786b`) ; CI PR réussie sur test PostgreSQL, Docker et Service Worker ; run post-fusion encore en cours au dernier contrôle.
+- PR #340 ouverte en brouillon : vérifie le refus HTTP des acteurs staff RESTRICTED/BANNED même avec délégation moderation ; CI à contrôler.
+- Prochaine action : vérifier les CI de #339 et #340, puis poursuivre la matrice route → délégation → permission métier → service → SQL → audit.
 - Priorité du propriétaire : terminer les développements et validations techniques avant les recettes visuelles/navigateur.
 - PR #266 vers `main` reste ouverte, non fusionnée et non modifiée. Aucun travail de cette tâche ne cible `main`.
 
