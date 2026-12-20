@@ -387,6 +387,17 @@ function harness({ roles, delegations = {}, permissions = {} }) {
         return { geo: null };
       },
     },
+    siteHeader: {
+      async getFooter() {
+        reached.push("site-footer-read");
+        return { intro: "Pied de page de test" };
+      },
+      async saveFooter(userId, input) {
+        await accounts.requirePermission(userId, "contenu.gerer");
+        reached.push("site-footer-save:" + userId);
+        return input;
+      },
+    },
     discover: {
       async dismissAccountReports() {},
       async reported(userId) {
@@ -1467,4 +1478,60 @@ test("HTTP P0 : la lecture de la localisation exacte d'une annonce est réservé
     "aucune route HTTP staff ne doit permettre de modifier la localisation");
   assert.equal(h.reached.filter((entry) => entry.startsWith("geo-staff:")).length, 3,
     "la tentative POST ne doit pas atteindre le service de lecture");
+});
+
+
+test("HTTP P0 : le pied de page staff exige contenu.gerer en lecture comme en écriture", async () => {
+  const h = harness({
+    roles: {
+      user: "USER",
+      moderator: "MODERATOR",
+      adminNoPermission: "ADMIN",
+      adminContent: "ADMIN",
+      super: "SUPERADMIN",
+    },
+    permissions: {
+      adminContent: ["contenu.gerer"],
+    },
+  });
+  const deniedActors = ["user", "moderator", "adminNoPermission"];
+  const payload = {
+    intro: "Pied de page autorisé",
+    copyright: "IKA SÔ",
+    columns: [],
+  };
+
+  for (const method of ["GET", "PUT"]) {
+    const anonymous = await call(h.router, method, "/staff/site-footer", undefined, payload);
+    assert.equal(anonymous.error?.status ?? anonymous.status, 401,
+      "une requête anonyme doit être refusée sur le pied de page staff");
+  }
+
+  for (const userId of deniedActors) {
+    const before = h.reached.length;
+    const read = await call(h.router, "GET", "/staff/site-footer", userId);
+    assert.equal(read.error?.status ?? read.status, 403,
+      userId + " ne doit pas lire le pied de page sans contenu.gerer");
+    assert.equal(h.reached.length, before,
+      "la lecture ne doit pas atteindre le service après un refus");
+
+    const write = await call(h.router, "PUT", "/staff/site-footer", userId, payload);
+    assert.equal(write.error?.status ?? write.status, 403,
+      userId + " ne doit pas modifier le pied de page sans contenu.gerer");
+    assert.equal(h.reached.length, before,
+      "l'écriture ne doit pas atteindre le service après un refus");
+  }
+
+  for (const userId of ["adminContent", "super"]) {
+    const read = await call(h.router, "GET", "/staff/site-footer", userId);
+    assert.equal(read.error?.status ?? read.status, 200,
+      userId + " doit lire le pied de page avec le droit attendu");
+    assert.ok(h.reached.includes("site-footer-read"));
+
+    const write = await call(h.router, "PUT", "/staff/site-footer", userId, payload);
+    assert.equal(write.error?.status ?? write.status, 200,
+      userId + " doit modifier le pied de page avec le droit attendu");
+    assert.ok(h.reached.includes("site-footer-save:" + userId));
+    assert.deepEqual(write.body, payload);
+  }
 });
