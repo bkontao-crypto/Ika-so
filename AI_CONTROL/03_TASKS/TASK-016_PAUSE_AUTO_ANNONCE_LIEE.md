@@ -22,6 +22,8 @@ Option A confirmée :
 ## Fichiers concernés
 
 - `migrations/116_sponsored_listing_auto_pause.sql`
+- `migrations/137_sponsored_listing_moderation_resume.sql`
+- `scripts/rollback/137_sponsored_listing_moderation_resume_down.sql`
 - `scripts/rollback/116_sponsored_listing_auto_pause_down.sql`
 - `server/services/listing-expiry.js`
 - `server/services/stats.js`
@@ -30,9 +32,28 @@ Option A confirmée :
 
 ## Vérifications et limites
 
-- Branche dédiée : `fix/task-016-pause-campaign-on-listing-expiry-v2`.
-- La correction de rejet des annonces expirées (PR 115) est déjà intégrée dans `main` ; cette branche repart de `main` à jour.
+- Branche historique de la première implémentation : `fix/task-016-pause-campaign-on-listing-expiry-v2` ; correction actuelle : `fix/task-016-auto-resume-moderation-2026-12-20`.
+- La correction actuelle est développée depuis `Nouvelle/Conception_de_sponsoring` ; aucune modification ni fusion vers `main`.
 - Tests non déclarés réussis tant que la CI de cette branche n'a pas terminé.
 - Migration 116 non exécutée sur la base de production.
 - Aucun réglage commercial, compte Neon, Render, déploiement ou donnée réelle modifié.
 - Aucune fusion effectuée.
+
+
+## Décision complémentaire du propriétaire — 20 décembre 2026
+
+Cette décision remplace uniquement l'exception de validation Superadmin du 2 décembre 2026 :
+- Après une suspension liée à la modération, la reprise est désormais automatique dès que l'annonce est rétablie et effectivement publiable : statut `PUBLISHED`, visibilité différente de `HIDDEN`, échéance absente ou future.
+- Aucune reprise n'est possible tant que l'annonce reste masquée, non publiée ou expirée.
+- La durée payée reste gelée pendant toute la suspension et la durée exacte est ajoutée à `ends_at` lors de la reprise.
+- La reprise automatique ne requiert aucune intervention supplémentaire du Superadmin.
+- Les pauses manuelles restent indépendantes ; la règle ne contourne ni la décision de modération ni les contrôles de publication.
+- Aucun remboursement ou remplacement automatique.
+
+## Correction en cours — branche dédiée vers l'intégration
+
+- Le cycle `listingExpiry.runDue()` reprend maintenant les campagnes payées suspendues pour `LISTING_EXPIRED` ou `LISTING_REVIEW`, uniquement lorsque l'annonce est publiée, visible et non expirée.
+- Un événement d'audit distinct `RESUMED_LISTING_RESTORED` identifie la reprise après renouvellement ou validation de modération.
+- Migration additive 137 et rollback conservateur préparés ; migration non exécutée sur une base réelle.
+- Test PostgreSQL étendu pour vérifier l'absence de reprise pendant le masquage, la reprise sans action Superadmin après rétablissement, et le gel du temps payé.
+- Aucun déploiement, aucune opération Neon/Render/production.
