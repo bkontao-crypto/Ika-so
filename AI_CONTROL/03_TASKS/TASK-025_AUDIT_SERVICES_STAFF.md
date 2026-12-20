@@ -317,3 +317,12 @@ Aucun test local n'a été exécuté pendant ce recalage documentaire. La CI pos
 - Commit du test : `d8af50ba113c5cd174fb32b44bf39f5a3f070523`. Le test local n'a pas été exécuté dans cet environnement ; les contrôles GitHub Actions étaient encore en attente lors de la mise à jour.
 - Aucun code applicatif, permission, migration, donnée, configuration, secret, Render, Neon ou production modifié.
 - La matrice exhaustive et la preuve de restauration sur base PostgreSQL jetable restent ouvertes.
+
+## Addendum — 20/12/2026 — réconciliation PR #339 et couverture des comptes staff sanctionnés
+
+- PR #339 a été fusionnée dans `Nouvelle/Conception_de_sponsoring` au commit `364d0c2bd2bd60bec1711ab87fb52d2b5de7786b` ; la fusion a été effectuée via GitHub par le propriétaire, pas par cet agent.
+- CI de la PR #339 : les jobs `test`, `docker` et `service-worker` ont tous conclu `success`. Le run post-fusion #6147 était encore en cours au dernier contrôle.
+- Correction de suivi : les anciennes lignes de ce document qui indiquaient PR #339 « ouverte en brouillon » et CI « en attente » décrivaient l'état avant fusion ; elles sont désormais remplacées par l'état vérifié.
+- Nouvelle lacune de couverture ciblée : `test/staff-account-status-http.test.js` ne simulait pas le statut du compte acteur. PR #340 ajoute les cas ADMIN `RESTRICTED` et `BANNED`, même avec délégation `moderation`, et vérifie 403 sans SQL, transaction ni audit.
+- PR #340 : https://github.com/bkontao-crypto/Ika-so/pull/340 ; ouverte en brouillon, CI à contrôler. Tests locaux non exécutés dans cet environnement.
+- Aucun code de production, permission, migration, donnée réelle, Render, Neon, production ou déploiement modifié par PR #340.
