@@ -7,10 +7,11 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join, relative } from "node:path";
+import { fileURLToPath } from "node:url";
 
-const pub = new URL("../public/", import.meta.url).pathname;
+const pub = fileURLToPath(new URL("../public/", import.meta.url));
 const walk = (d) => readdirSync(d).flatMap((f) => { const p = join(d, f); return statSync(p).isDirectory() ? walk(p) : [p]; });
-const files = walk(join(pub, "js")).map((p) => relative(join(pub, "js"), p)).filter((f) => f.endsWith(".js") && f !== "admin.js" && !f.startsWith("owner/") && !f.startsWith("vendor/") && !f.startsWith("i18n/dictionaries/"));
+const files = walk(join(pub, "js")).map((p) => relative(join(pub, "js"), p).replace(/\\/g, "/")).filter((f) => f.endsWith(".js") && f !== "admin.js" && !f.startsWith("owner/") && !f.startsWith("vendor/") && !f.startsWith("i18n/dictionaries/"));
 
 // [fichier, extrait de la ligne autorisée, raison]
 const AUTORISES = [
