@@ -841,3 +841,12 @@ Branche cible : `main`
 - Exclusions : aucune modification de `main`, aucune fusion, aucun déploiement, aucune opération Render/Neon/production, aucune migration, dépendance, donnée ou configuration modifiée.
 - État : correctifs poussés dans `test/i18n.test.js` et `public/sw.js` ; CI de confirmation en attente.
 - Expiration : fusion ou fermeture de la PR #336.
+
+
+### CORR-HEADER-FLICKER-001 — correction de la PR #337
+- Date : 20/12/2026.
+- Formulation du propriétaire : « oui », après présentation de l'échec CI de la PR #337.
+- Niveau : C (correction technique de la PR existante, sans migration ni opération de production).
+- Opérations autorisées : corriger l'empreinte du Service Worker sur la branche `fix/header-resize-observer-loop`, mettre à jour les fiches de suivi et relancer/vérifier la CI.
+- Exclusions : aucune fusion, aucun déploiement, aucune modification de `main`, aucune opération Render/Neon/production, aucune modification de données ou migration.
+- État : correction poussée (`f0d6bded98d49312978c5a34f8570f77f9bc8238`) ; CI finale à confirmer.
