@@ -129,7 +129,7 @@ test("restore-check.sh restaure réellement un dump PostgreSQL dans une base tem
 
     const restoredDb = out.match(/Base restaurée : ([A-Za-z0-9_]+)/)?.[1];
     assert.ok(restoredDb, "le nom de la base temporaire doit être annoncé");
-    const remaining = psql("postgres", "SELECT count(*) FROM pg_database WHERE datname = '" + restoredDb + "'");
+    const remaining = run("psql", ["-X", "-A", "-t", "-v", "ON_ERROR_STOP=1", "-d", "postgres", "-c", "SELECT count(*) FROM pg_database WHERE datname = '" + restoredDb + "'"], adminEnv);
     assert.equal(remaining, "0", "la base temporaire doit être supprimée par le trap de nettoyage");
   } finally {
     try { psql("postgres", 'DROP DATABASE IF EXISTS "' + sourceDb + '"'); } catch {}
