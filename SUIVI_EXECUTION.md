@@ -501,5 +501,5 @@ Lire la CI du HEAD `8569f86`, corriger les derniers écarts, puis effectuer une 
 - Service : `server/services/listing-expiry.js` ; les causes `LISTING_EXPIRED` et `LISTING_REVIEW` sont désormais reprises automatiquement lorsque l'annonce est publiée, visible et non expirée.
 - Audit : nouvel événement `RESUMED_LISTING_RESTORED`, autorisé par la migration additive 137 ; rollback conservateur préparé.
 - Test PostgreSQL : `test/agency-subscriptions-service-pg.test.js` vérifie qu'une annonce encore masquée ne relance pas la campagne, puis que le rétablissement entraîne la reprise sans action Superadmin et prolonge la date de fin de la durée de pause.
-- Aucune exécution de test local ou CI revendiquée à ce stade ; contrôle CI à effectuer sur le HEAD final.
+- PR #342 ouverte vers `Nouvelle/Conception_de_sponsoring` ; HEAD final à contrôler. Aucune exécution de test local ou CI revendiquée à ce stade.
 - Aucun changement sur `main`, aucune fusion, aucun déploiement, aucune opération Render/Neon/production, aucune migration réelle, aucune donnée ni paiement réel.
