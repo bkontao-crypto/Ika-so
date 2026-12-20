@@ -306,3 +306,14 @@ Aucun test local n'a été exécuté pendant ce recalage documentaire. La CI pos
 - Aucun défaut d'accès effectif n'est affirmé. Portée tests et suivi uniquement ; aucune donnée de géolocalisation réelle, code métier, SQL, permission, migration, Neon/Render/production ou déploiement modifié.
 - CI du HEAD final de la branche dédiée à contrôler avant ouverture de PR.
 - La restauration PostgreSQL reste suspendue jusqu'à identification d'une base jetable et autorisation explicite.
+
+
+## Addendum — 20/12/2026 — première lacune HTTP du lot de clôture
+
+- Reprise sur branche dédiée `audit/task-025-technical-closure-2026-12-20`, issue de `Nouvelle/Conception_de_sponsoring` au commit `c3842d77a69e44ec6c90d91a101a494f4ef5742b`.
+- Relecture des routes `GET /staff/site-footer` et `PUT /staff/site-footer` : les deux doivent exiger `contenu.gerer`. La lecture vérifie la permission dans la route ; l'écriture la vérifie dans `siteHeader.saveFooter`.
+- La matrice HTTP P0 ne couvrait pas ces deux routes. Ajout d'un scénario refusant USER, MODERATOR et ADMIN sans permission explicite, et autorisant ADMIN avec `contenu.gerer` ainsi que SUPERADMIN. Le test vérifie aussi qu'aucun service n'est atteint après refus.
+- PR #339 ouverte en brouillon vers la branche de test : https://github.com/bkontao-crypto/Ika-so/pull/339.
+- Commit du test : `d8af50ba113c5cd174fb32b44bf39f5a3f070523`. Le test local n'a pas été exécuté dans cet environnement ; les contrôles GitHub Actions étaient encore en attente lors de la mise à jour.
+- Aucun code applicatif, permission, migration, donnée, configuration, secret, Render, Neon ou production modifié.
+- La matrice exhaustive et la preuve de restauration sur base PostgreSQL jetable restent ouvertes.
