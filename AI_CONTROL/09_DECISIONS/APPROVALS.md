@@ -817,3 +817,16 @@ Branche cible : `main`
 - Exclusions : aucune migration, nouvelle dépendance, modification de `main`, fusion par l'agent, activation de produits, paiement réel, opération Neon/Render/production ou déploiement.
 - État : correction et tests ajoutés sur la branche dédiée ; tests locaux non exécutés ; CI à vérifier sur le dernier HEAD de la PR.
 - Expiration : fusion ou fermeture de la PR dédiée.
+
+
+### CORR-HEADER-I18N-002 — correction des vérifications de la PR #335
+- Date : 20/12/2026.
+- Formulation exacte du propriétaire : « corrigez PR n°335 et ses vérifications en échec avant de continuer ».
+- Niveau : A — correction réversible du test de contrat et de l'empreinte du Service Worker, vérifications CI et documentation ; fusion réservée au propriétaire.
+- Périmètre : corriger les deux échecs constatés sur le run CI `50582573764` de la PR #335 : assertion de `test/login-langue-selecteur.test.js` trop stricte sur les espaces de formatage et version du cache dans `public/sw.js` devenue périmée après les modifications JavaScript.
+- Branche de travail : `fix/sponsoring-language-header-flicker`, PR #335 vers `Nouvelle/Conception_de_sponsoring`.
+- Modifications autorisées : adapter les assertions à l'espacement JavaScript sans affaiblir le contrôle du comportement ; actualiser la constante VERSION à la valeur attendue par `scripts/stamp-sw.mjs --check` ; actualiser les suivis.
+- Exclusions : aucune modification de `main`, aucune fusion, aucun déploiement, aucune opération Render/Neon/production, aucune migration, donnée ou dépendance modifiée.
+- Diagnostic initial : job `test` en échec (1 échec sur 1 294 tests, 1 293 réussis) ; job `docker` réussi ; job `service-worker` en échec pour empreinte périmée.
+- État : corrections poussées sur la branche de la PR ; CI de confirmation à contrôler sur le HEAD final.
+- Expiration : fusion ou fermeture de la PR #335.
