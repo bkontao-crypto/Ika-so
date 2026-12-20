@@ -2,3 +2,5 @@ import test from"node:test";import assert from"node:assert/strict";import{readFi
 
 
 await import(pathToFileURL(join(ROOT, "public/js/i18n/dictionaries/en.js")).href)
+
+test("le bootstrap ignore les hashchange précoces et ne lance qu'un rendu initial",()=>{const app=read("public/js/app.js"),render=app.match(/async function render\(\)\s*\{([\s\S]*?)\n\}/);assert.ok(render,"fonction render absente");assert.match(render[1],/if\s*\(bootstrapping\)\s*return;/,"aucun rendu de page ne doit démarrer avant la fin du bootstrap");assert.match(app,/\.finally\(\(\)\s*=>\s*\{\s*bootstrapping\s*=\s*false;\s*render\(\);\s*\}\)/,"le rendu initial doit partir une seule fois après les chargements");});
