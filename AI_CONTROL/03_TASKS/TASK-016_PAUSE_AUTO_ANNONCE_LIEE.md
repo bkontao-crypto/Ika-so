@@ -6,7 +6,7 @@ Option A confirmée :
 - Une annonce liée expirée entraîne la mise en pause automatique de la campagne payée.
 - Le temps contractuel est gelé pendant cette pause.
 - Après renouvellement, la campagne reprend automatiquement uniquement si l'annonce est de nouveau publiée, visible et non expirée ; la durée exacte de pause est ajoutée à `ends_at`.
-- Une annonce masquée ou suspendue par modération entraîne une pause distincte qui ne reprend pas automatiquement. La reprise exige une validation Superadmin, après rétablissement de l'annonce dans un état publiable.
+- Décision historique du 2 décembre 2026 : une annonce masquée ou suspendue par modération entraînait une pause distincte soumise à validation Superadmin. Cette exception a été explicitement remplacée le 20 décembre 2026 (voir la décision complémentaire ci-dessous).
 - Aucune compensation ni aucun remboursement automatique n'est créé par cette règle.
 
 ## Implémentation préparée
@@ -14,9 +14,9 @@ Option A confirmée :
 - Migration additive 116 : cause de pause `MANUAL`, `LISTING_EXPIRED` ou `LISTING_REVIEW`, plus journal technique des transitions automatiques.
 - Le cycle existant `listingExpiry.runDue()`, exécuté périodiquement, détecte les campagnes payées actives dont l'annonce n'est plus diffusable.
 - Les campagnes arrêtées pour expiration reprennent automatiquement après renouvellement de l'annonce.
-- Les campagnes arrêtées pour modération restent en pause ; `setCampaignStatus(ACTIVE)` exige le rang SUPERADMIN pour cette cause et vérifie à nouveau la publication, la visibilité et l'échéance de l'annonce.
+- Comportement historique : les campagnes arrêtées pour modération restaient en pause et leur reprise manuelle via `setCampaignStatus(ACTIVE)` exigeait SUPERADMIN. Le cycle automatique prend désormais en charge leur reprise après rétablissement publiable ; le contrôle SUPERADMIN reste applicable aux reprises manuelles.
 - Les pauses manuelles restent indépendantes et ne sont pas reprises par le mécanisme automatique.
-- Tests PostgreSQL ajoutés : pause sur expiration, reprise après renouvellement avec prolongation du temps payé, pause sur masquage, refus de reprise par un ADMIN et reprise par SUPERADMIN.
+- Tests PostgreSQL : pause sur expiration et reprise après renouvellement ; pause sur masquage, absence de reprise tant que l'annonce reste masquée, puis reprise automatique après rétablissement avec prolongation du temps payé. Le parcours manuel protégé reste distinct.
 - Journalisation serveur des nombres de campagnes suspendues et reprises.
 
 ## Fichiers concernés
