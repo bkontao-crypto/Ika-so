@@ -7,13 +7,16 @@ register("./helpers/express-resolver.mjs", import.meta.url);
 const { buildRoutes } = await import("../server/routes/index.js");
 const { createModeration } = await import("../server/services/moderation.js");
 
-function harness({ actorRole = "USER", modules = [], targetRole = "USER" } = {}) {
+function harness({ actorRole = "USER", actorStatus = "ACTIVE", modules = [], targetRole = "USER" } = {}) {
   const calls = { db: [], tx: [], audits: [], moderationAudits: [], transactions: 0 };
   const accounts = {
     async requirePermission(userId, permission) {
       assert.equal(userId, "actor-1");
+      if (actorStatus === "BANNED" || actorStatus === "RESTRICTED") {
+        throw Object.assign(new Error("Compte sanctionné : droits staff suspendus."), { status: 403 });
+      }
       if (!can(actorRole, permission)) throw Object.assign(new Error("Permission refusée."), { status: 403 });
-      return { user_id: userId, staff_role: actorRole, account_status: "ACTIVE" };
+      return { user_id: userId, staff_role: actorRole, account_status: actorStatus };
     },
     async audit(...args) { calls.audits.push(args); calls.tx.push({ kind: "audit", args }); },
   };
@@ -120,4 +123,17 @@ test("sanction HTTP : auto-sanction et cible de rang égal sont refusées sans t
   const equalOut = await setStatus(equal, "target-1", "RESTRICTED");
   assert.equal(statusOf(equalOut), 403);
   assert.equal(equal.calls.transactions, 0);
+});
+
+
+test("sanction HTTP : un personnel restreint ou banni ne peut pas utiliser ses droits staff", async () => {
+  for (const actorStatus of ["RESTRICTED", "BANNED"]) {
+    const h = harness({ actorRole: "ADMIN", actorStatus, modules: ["moderation"], targetRole: "USER" });
+    const out = await setStatus(h, "target-1", "RESTRICTED");
+    assert.equal(statusOf(out), 403, actorStatus + " doit suspendre les droits staff");
+    assert.equal(h.calls.db.length, 0, "aucune requête SQL ne doit être exécutée après le refus");
+    assert.equal(h.calls.transactions, 0, "aucune transaction ne doit commencer après le refus");
+    assert.equal(h.calls.audits.length, 0);
+    assert.equal(h.calls.moderationAudits.length, 0);
+  }
 });
