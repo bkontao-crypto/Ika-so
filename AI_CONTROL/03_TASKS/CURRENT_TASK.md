@@ -8,7 +8,7 @@
 - Objectif : reprendre automatiquement une campagne payée suspendue pour `LISTING_REVIEW` lorsque son annonce est republiée, visible et non expirée, sans intervention Superadmin.
 - Changements : cycle de réconciliation étendu à `LISTING_EXPIRED` et `LISTING_REVIEW` ; événement d'audit `RESUMED_LISTING_RESTORED` ; test PostgreSQL couvrant l'attente tant que l'annonce est masquée, puis la reprise et le gel du temps payé ; migration 137 et rollback préparés.
 - Garde-fous : aucune modification de `main`, aucune fusion, aucun déploiement, aucune opération Render/Neon/production, aucune migration réelle, aucun paiement/SMS réel.
-- État : code et documentation poussés sur la branche de travail ; tests et CI à vérifier sur le HEAD final ; PR à ouvrir après revue du diff.
+- État : PR #342 ouverte vers la branche d'intégration ; HEAD à vérifier et CI à suivre ; fusion réservée au propriétaire.
 
 ## État de référence
 - La logique précédente ne reprenait automatiquement que `LISTING_EXPIRED` ; le cas `LISTING_REVIEW` était réservé au Superadmin.
