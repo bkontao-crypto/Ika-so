@@ -850,3 +850,12 @@ Branche cible : `main`
 - Opérations autorisées : corriger l'empreinte du Service Worker sur la branche `fix/header-resize-observer-loop`, mettre à jour les fiches de suivi et relancer/vérifier la CI.
 - Exclusions : aucune fusion, aucun déploiement, aucune modification de `main`, aucune opération Render/Neon/production, aucune modification de données ou migration.
 - État : correction poussée (`f0d6bded98d49312978c5a34f8570f77f9bc8238`) ; CI finale à confirmer.
+
+
+### CORR-HEADER-FLICKER-001 — PR #337 (clôture)
+- Date : 20/12/2026.
+- Formulation du propriétaire : « oui » après diagnostic des contrôles CI en échec.
+- Niveau : C — correction du Service Worker sur la branche de PR et mise à jour des fiches de suivi.
+- Opérations réalisées : empreinte Service Worker corrigée ; CURRENT_TASK, LIVE et registre mis à jour ; CI relancée et vérifiée.
+- Résultat : HEAD final `c615e61c0c3201751829d9c00ef3d5a177d9396b`, CI #6128 entièrement réussie (test PostgreSQL, Docker, Service Worker). PR #337 fusionnée par une action GitHub distincte le 20/12/2026 à 08:08 UTC (merge commit `8c3f12685fff0ce2c3138faeab784bc171466484`) ; l'agent n'a pas exécuté la fusion.
+- Exclusions respectées par l'agent : aucun déploiement, aucune opération Render/Neon/production, aucun paiement réel.
