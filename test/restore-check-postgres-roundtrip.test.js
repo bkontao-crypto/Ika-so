@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, chmodSync, rmSync } from "node:fs";
+import { mkdtempSync, mkdirSync, writeFileSync, chmodSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { spawnSync } from "node:child_process";
@@ -30,15 +30,16 @@ test("restore-check.sh restaure réellement un dump PostgreSQL dans une base tem
   const archive = join(root, "fixture.dump.age");
   const identity = join(root, "age-identity.txt");
   const sourceDb = "ika_restore_source_" + process.pid + "_" + Date.now();
-  const adminUrl = new URL(parsedDatabaseUrl);
-  adminUrl.pathname = "/postgres";
-  adminUrl.search = "";
+  const adminDb = "ika_restore_admin_" + process.pid + "_" + Date.now();
+  const baseAdminUrl = new URL(parsedDatabaseUrl);
+  baseAdminUrl.pathname = "/postgres";
+  baseAdminUrl.search = "";
   const adminEnv = {
     ...process.env,
-    PGHOST: adminUrl.hostname,
-    PGPORT: String(adminUrl.port || 5432),
-    PGUSER: decodeURIComponent(adminUrl.username),
-    PGPASSWORD: decodeURIComponent(adminUrl.password),
+    PGHOST: baseAdminUrl.hostname,
+    PGPORT: String(baseAdminUrl.port || 5432),
+    PGUSER: decodeURIComponent(baseAdminUrl.username),
+    PGPASSWORD: decodeURIComponent(baseAdminUrl.password),
     PGDATABASE: "postgres",
   };
   const psql = (database, sql) => run("psql", ["-X", "-v", "ON_ERROR_STOP=1", "-d", database, "-c", sql], {
@@ -47,8 +48,9 @@ test("restore-check.sh restaure réellement un dump PostgreSQL dans une base tem
 
   try {
     // Le test utilise uniquement le PostgreSQL local fourni par la CI.
-    assert.ok(localHosts.has(adminUrl.hostname));
-    psql("postgres", "COMMENT ON DATABASE postgres IS '" + marker + "'");
+    assert.ok(localHosts.has(baseAdminUrl.hostname));
+    psql("postgres", 'CREATE DATABASE "' + adminDb + '"');
+    psql(adminDb, "COMMENT ON DATABASE " + adminDb + " IS '" + marker + "'");
     psql("postgres", 'CREATE DATABASE "' + sourceDb + '"');
 
     psql(sourceDb, [
@@ -98,6 +100,8 @@ test("restore-check.sh restaure réellement un dump PostgreSQL dans une base tem
     writeFileSync(shimAge, fakeAge);
     chmodSync(shimAge, 0o700);
 
+    const adminUrl = new URL(baseAdminUrl);
+    adminUrl.pathname = "/" + adminDb;
     const restoreEnv = { ...process.env };
     delete restoreEnv.DATABASE_URL_TEST;
     for (const key of ["PGHOST", "PGHOSTADDR", "PGPORT", "PGUSER", "PGPASSWORD", "PGDATABASE", "PGSSLMODE", "PGSSLROOTCERT", "PGSSLCERT", "PGSSLKEY", "PGPASSFILE"]) {
@@ -108,7 +112,7 @@ test("restore-check.sh restaure réellement un dump PostgreSQL dans une base tem
       RESTORE_TEST_ADMIN_URL: adminUrl.toString(),
       RESTORE_TEST_PRODUCTION_URL: "postgresql://127.0.0.2:5432/ika_so",
       RESTORE_TEST_EXPECTED_HOST: adminUrl.hostname,
-      RESTORE_TEST_EXPECTED_DB: "postgres",
+      RESTORE_TEST_EXPECTED_DB: adminDb,
       RESTORE_TEST_EXPECTED_MARKER: marker,
       RESTORE_TEST_ALLOW_CREATE_DATABASE: "YES_I_UNDERSTAND_THIS_IS_A_DISPOSABLE_TEST_SERVER",
       BACKUP_AGE_IDENTITY: identity,
@@ -129,7 +133,7 @@ test("restore-check.sh restaure réellement un dump PostgreSQL dans une base tem
     assert.equal(remaining, "0", "la base temporaire doit être supprimée par le trap de nettoyage");
   } finally {
     try { psql("postgres", 'DROP DATABASE IF EXISTS "' + sourceDb + '"'); } catch {}
-    try { psql("postgres", "COMMENT ON DATABASE postgres IS NULL"); } catch {}
+    try { psql("postgres", 'DROP DATABASE IF EXISTS "' + adminDb + '"'); } catch {}
     rmSync(root, { recursive: true, force: true });
   }
 });
