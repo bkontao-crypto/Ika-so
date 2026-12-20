@@ -1,14 +1,13 @@
-# Tâche courante — CORR-HEADER-BOOTSTRAP-001 : correction de la PR #336
+# Tâche courante — CORR-HEADER-FLICKER-001 : correction de la PR #337
 
 - Date : 20/12/2026.
 - Dépôt : `bkontao-crypto/Ika-so`.
-- PR : [#336 — Éviter le double rendu initial de l’en-tête et de la page](https://github.com/bkontao-crypto/Ika-so/pull/336).
-- Branche de travail : `fix/header-single-bootstrap-and-i18n`.
-- Branche cible : `Nouvelle/Conception_de_sponsoring`.
-- Autorisation du propriétaire : « oui », après diagnostic des deux échecs CI ; correction autorisée sur la branche de la PR, suivi et relance CI. Aucune autorisation de fusion.
-- Diagnostic initial (run `50588404673`) : test `le bootstrap ignore les hashchange précoces et ne lance qu'un rendu initial` échoue car l'expression de test ne reconnaît que `async function render()`, alors que la fonction est `async function render(force = false)`. Service Worker échoue : empreinte actuelle `ika-so-62e7791f77`, attendue `ika-so-0b814503d4`. Docker réussi.
-- Corrections : expression du test élargie pour reconnaître les paramètres de `render` ; empreinte `public/sw.js` actualisée à `ika-so-0b814503d4`, valeur signalée par `scripts/stamp-sw.mjs --check` dans le contexte de fusion CI.
-- Commits de correction : `f6689117e94f5fdf406d465598c1e9911aa0e8be` (test), `d0ce361dcaed698bf43f6a35c87a12628968eeb6` (Service Worker).
-- Aucun changement de logique applicative, migration, dépendance, donnée, configuration, Render, Neon, production ou `main`.
-- État : correctifs poussés ; nouvelle CI à contrôler sur le HEAD final.
-- Prochaine action : vérifier tests, Docker et Service Worker. Ne pas fusionner sans autorisation distincte.
+- PR : [#337 — Stopper le clignotement continu de l’en-tête après connexion](https://github.com/bkontao-crypto/Ika-so/pull/337).
+- Branche : `fix/header-resize-observer-loop` → `Nouvelle/Conception_de_sponsoring`.
+- Autorisation du propriétaire : « oui », après diagnostic CI ; corrections du Service Worker, suivi et relance CI autorisés. Aucune autorisation de fusion.
+- Cause CI initiale : `scripts/stamp-sw.mjs --check` signale `ika-so-0b814503d4` périmée ; empreinte attendue par le contrôle sur la fusion PR : `ika-so-a5a27782b4`. Docker réussi ; tests PostgreSQL encore en cours lors du diagnostic.
+- Correction poussée : `public/sw.js` aligné sur `ika-so-a5a27782b4`, commit `f0d6bded98d49312978c5a34f8570f77f9bc8238`.
+- Portée applicative initiale de la PR : suppression de l'observation ResizeObserver auto-déclenchante sur `#nav-desktop`, recalcul sur resize et test de non-régression. Aucun changement de données, migration, dépendance ou configuration.
+- Aucune fusion, aucun déploiement, aucune opération Render/Neon/production et aucune modification de `main`.
+- État : correction Service Worker poussée ; CI du nouveau HEAD à vérifier.
+- Prochaine action : confirmer que les tests, Docker et Service Worker passent sur le HEAD final. Fusion réservée au propriétaire.
