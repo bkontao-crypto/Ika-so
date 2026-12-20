@@ -1,133 +1,326 @@
-// Étape 3 : deux emplacements Superadmin et MFA obligatoire, contre un VRAI PostgreSQL (ignoré sans DATABASE_URL_TEST).
+
+ // Étape 3 : deux emplacements Superadmin et MFA obligatoire,
+ // contre un vrai PostgreSQL (ignoré sans DATABASE_URL_TEST).
+
+import { pgSetup, skip } from "./helpers/pg-app.js";
 import test from "node:test";
 import assert from "node:assert/strict";
 
-const url = process.env.DATABASE_URL_TEST;
-const skip = url ? false : "DATABASE_URL_TEST absent : test PostgreSQL ignoré.";
-const outcome = async (p) => { try { return { ok: true, r: await p }; } catch (e) { return { ok: false, status: e.status, message: e.message }; } };
-
-test("Superadmin : deux emplacements, aucun troisième, aucun Admin ne promeut ; MFA obligatoire pour le personnel", { skip }, async () => {
-  const name = new URL(url).pathname.replace(/^\//, "");
-  assert.match(name, /test/i, "la base doit avoir « test » dans son nom");
-  const { createDb } = await import("../server/db.js");
-  const { migrate } = await import("../server/migrate.js");
-  const { getConfig } = await import("../server/config.js");
-  const { createServices } = await import("../server/services/index.js");
-  const { createMfa } = await import("../server/services/mfa.js");
-  const { parseKey, totpCode } = await import("../server/lib/totp.js");
-  const db = createDb(url);
-  await migrate(db, () => {});
-  const config = getConfig({ NODE_ENV: "test", DATABASE_URL: url, BOOTSTRAP_ADMIN: "false" });
-  const services = createServices({ db, config, sendSms: async () => ({}) });
-  const { accounts, moderation } = services;
-  const mfa = createMfa({ db, key: parseKey("e".repeat(64)) });
-  const mfaNoKey = createMfa({ db, key: null });
-  accounts.setStaffGate((p) => mfa.staffGate(p));
-  const tag = `sa${Date.now()}`;
-  const mk = async (label) => {
-    const email = `${tag}${label}@test.invalid`;
-    await accounts.register({ name: `Test ${label}`, email, password: "motdepasse1", acceptTerms: true });
-    const id = (await db.query("select id from ika_users where email = $1", [email]))[0].id;
-    await accounts.ensureProfile(id);
-    return id;
-  };
-  const setRole = (id, role) => db.query("update ika_profiles set staff_role = $2, superadmin_slot = case when $2 = 'SUPERADMIN' then superadmin_slot else null end where user_id = $1", [id, role]);
-  const slotOf = async (id) => (await db.query("select staff_role, superadmin_slot from ika_profiles where user_id = $1", [id]))[0];
-  const enable = async (id) => { const b = await mfa.begin(id); await mfa.confirm(id, totpCode(b.secret)); return b.secret; };
-  let ids = [];
-  const saved = await db.query("select user_id, superadmin_slot from ika_profiles where superadmin_slot is not null");
-  const savedSetting = await db.query("select key, value from ika_settings where key in ('mfa_required', 'mfa_required_since')");
+const outcome = async (p) => {
   try {
-    // Base de test partagée : on libère les emplacements le temps du test, puis on les rend.
-    await db.query("update ika_profiles set superadmin_slot = null where superadmin_slot is not null");
-    const [a, b, c, admin, mod, user] = await Promise.all(["a", "b", "c", "adm", "mod", "usr"].map(mk));
-    ids = [a, b, c, admin, mod, user];
+    return { ok: true, r: await p };
+  } catch (e) {
+    return { ok: false, status: e.status, message: e.message };
+  }
+};
+
+test(
+  "Superadmin : deux emplacements, aucun troisième, aucun Admin ne promeut ; MFA obligatoire pour le personnel",
+  { skip },
+  async (t) => {
+    const { db, services } = await pgSetup(t, { startServer: false });
+
+    const { createMfa } = await import("../server/services/mfa.js");
+    const { parseKey, totpCode } = await import("../server/lib/totp.js");
+
+    const { accounts, moderation } = services;
+
+    const mfa = createMfa({ db, key: parseKey("e".repeat(64)) });
+    const mfaNoKey = createMfa({ db, key: null });
+
+    accounts.setStaffGate((p) => mfa.staffGate(p));
+
+    const tag = `sa${Date.now()}`;
+
+    const mk = async (label) => {
+      const email = `${tag}${label}@test.invalid`;
+
+      await accounts.register({
+        name: `Test ${label}`,
+        email,
+        password: "motdepasse1",
+        acceptTerms: true,
+      });
+
+      const id = (
+        await db.query(
+          "select id from ika_users where email = $1",
+          [email],
+        )
+      )[0].id;
+
+      await accounts.ensureProfile(id);
+
+      return id;
+    };
+
+    const setRole = (id, role) =>
+      db.query(
+        `update ika_profiles
+         set staff_role = $2,
+             superadmin_slot = case
+               when $2 = 'SUPERADMIN' then superadmin_slot
+               else null
+             end
+         where user_id = $1`,
+        [id, role],
+      );
+
+    const slotOf = async (id) =>
+      (
+        await db.query(
+          "select staff_role, superadmin_slot from ika_profiles where user_id = $1",
+          [id],
+        )
+      )[0];
+
+    const enable = async (id) => {
+      const b = await mfa.begin(id);
+      await mfa.confirm(id, totpCode(b.secret));
+      return b.secret;
+    };
+
+    const [a, b, c, admin, mod, user] = await Promise.all(
+      ["a", "b", "c", "adm", "mod", "usr"].map(mk),
+    );
+
+    // Premier titulaire : emplacement PRINCIPAL.
     await setRole(a, "SUPERADMIN");
-    await db.query("update ika_profiles set superadmin_slot = 'PRINCIPAL' where user_id = $1", [a]);
+
+    await db.query(
+      "update ika_profiles set superadmin_slot = 'PRINCIPAL' where user_id = $1",
+      [a],
+    );
+
     await setRole(admin, "ADMIN");
     await setRole(mod, "MODERATOR");
 
-    // Un Admin ne peut ni créer ni promouvoir un Superadmin ; un utilisateur ordinaire non plus.
+    // Un Admin, un modérateur et un utilisateur ordinaire
+    // ne peuvent ni créer ni promouvoir un Superadmin.
     for (const actor of [admin, mod, user]) {
-      assert.equal((await outcome(moderation.setStaffRole(actor, user, "SUPERADMIN"))).status, 403);
-      assert.equal((await outcome(moderation.setStaffRole(actor, actor, "SUPERADMIN"))).status, 403, "pas d'auto-promotion");
+      assert.equal(
+        (await outcome(moderation.setStaffRole(actor, user, "SUPERADMIN"))).status,
+        403,
+      );
+
+      assert.equal(
+        (await outcome(moderation.setStaffRole(actor, actor, "SUPERADMIN"))).status,
+        403,
+        "pas d'auto-promotion",
+      );
     }
+
     assert.equal((await slotOf(user)).staff_role, "USER");
 
-    // Le Superadmin remplit le deuxième emplacement ; un troisième est refusé.
+    // Deuxième emplacement : SECONDARY.
     await moderation.setStaffRole(a, b, "SUPERADMIN");
-    assert.deepEqual(await slotOf(b), { staff_role: "SUPERADMIN", superadmin_slot: "SECONDARY" });
-    assert.equal((await outcome(moderation.setStaffRole(a, c, "SUPERADMIN"))).status, 403, "troisième Superadmin refusé");
+
+    assert.deepEqual(await slotOf(b), {
+      staff_role: "SUPERADMIN",
+      superadmin_slot: "SECONDARY",
+    });
+
+    // Aucun troisième Superadmin.
+    assert.equal(
+      (await outcome(moderation.setStaffRole(a, c, "SUPERADMIN"))).status,
+      403,
+      "troisième Superadmin refusé",
+    );
+
     assert.equal((await slotOf(c)).staff_role, "USER");
-    // La base elle-même refuse un doublon d'emplacement.
-    assert.equal((await outcome(db.query("update ika_profiles set staff_role = 'SUPERADMIN', superadmin_slot = 'PRINCIPAL' where user_id = $1", [c]))).ok, false);
-    // Rétrograder libère l'emplacement ; il est de nouveau attribuable.
+
+    // La contrainte PostgreSQL refuse un doublon d'emplacement.
+    assert.equal(
+      (
+        await outcome(
+          db.query(
+            `update ika_profiles
+             set staff_role = 'SUPERADMIN',
+                 superadmin_slot = 'PRINCIPAL'
+             where user_id = $1`,
+            [c],
+          ),
+        )
+      ).ok,
+      false,
+    );
+
+    // Rétrograder libère l'emplacement.
     await moderation.setStaffRole(a, b, "ADMIN");
+
     assert.equal((await slotOf(b)).superadmin_slot, null);
+
     await moderation.setStaffRole(a, c, "SUPERADMIN");
+
     assert.equal((await slotOf(c)).superadmin_slot, "SECONDARY");
 
-    // Simule un compte SUPERADMIN historique excédentaire, sans emplacement : aucun privilège ni capacité de rétrograder un titulaire.
+    // Simule un compte SUPERADMIN historique excédentaire,
+    // sans emplacement et sans privilèges effectifs.
     await setRole(b, "SUPERADMIN");
+
     assert.equal((await slotOf(b)).superadmin_slot, null);
-    assert.equal((await outcome(accounts.requireStaff(b, "SUPERADMIN"))).status, 403);
-    assert.equal((await outcome(accounts.requirePermission(b, "owner.stats"))).status, 403);
-    assert.equal((await outcome(moderation.setStaffRole(b, c, "ADMIN"))).status, 403);
-    await moderation.setStaffRole(a, b, "ADMIN"); // le titulaire légitime peut régulariser le surplus
+
+    assert.equal(
+      (await outcome(accounts.requireStaff(b, "SUPERADMIN"))).status,
+      403,
+    );
+
+    assert.equal(
+      (await outcome(accounts.requirePermission(b, "owner.stats"))).status,
+      403,
+    );
+
+    assert.equal(
+      (await outcome(moderation.setStaffRole(b, c, "ADMIN"))).status,
+      403,
+    );
+
+    // Le titulaire légitime peut régulariser le surplus.
+    await moderation.setStaffRole(a, b, "ADMIN");
+
     assert.equal((await slotOf(b)).staff_role, "ADMIN");
 
-    // MFA obligatoire : réglage réservé au Superadmin, qui doit d'abord avoir activé la sienne.
+    // MFA obligatoire : le Superadmin doit d'abord activer sa MFA.
     assert.equal((await outcome(mfa.setRequired(a, true))).status, 400);
-    const secretA = await enable(a);
-    await db.query("delete from ika_settings where key = 'mfa_required_since'");
-    assert.equal((await mfa.requirement()).required, false);
-    accounts.setStaffGate((p) => mfaNoKey.staffGate(p));
-    await accounts.requireStaff(c, "SUPERADMIN"); // obligation OFF : l'absence de clé ne bloque personne
-    accounts.setStaffGate((p) => mfa.staffGate(p));
-    const on = await mfa.setRequired(a, true);
-    assert.equal(on.required, true);
-    assert.ok(on.graceEndsAt > new Date(Date.now() + 13 * 86_400_000));
-    assert.equal((await outcome(accounts.requireStaff(c, "SUPERADMIN"))).status, 403, "Superadmin sans MFA bloqué dès l'activation");
-    await accounts.requireStaff(a, "SUPERADMIN"); // Superadmin avec MFA : accès normal
-    // Admin et Modérateur : tolérés pendant 14 jours, bloqués ensuite.
-    await accounts.requireStaff(admin, "ADMIN");
-    await accounts.requireStaff(mod, "MODERATOR");
-    // Si la clé disparaît alors que l'obligation est active, Superadmin est bloqué immédiatement.
-    // Les rôles ADMIN/MODERATOR conservent seulement leur délai de grâce de 14 jours.
-    accounts.setStaffGate((p) => mfaNoKey.staffGate(p));
-    assert.equal((await outcome(accounts.requireStaff(a, "SUPERADMIN"))).status, 403);
-    assert.equal((await outcome(accounts.requirePermission(a, "owner.stats"))).status, 403);
-    await accounts.requireStaff(admin, "ADMIN");
-    await accounts.requireStaff(mod, "MODERATOR");
-    await db.query("update ika_settings set value = $1 where key = 'mfa_required_since'", [new Date(Date.now() - 15 * 86_400_000).toISOString()]);
-    assert.equal((await outcome(accounts.requireStaff(admin, "ADMIN"))).status, 403);
-    assert.equal((await outcome(accounts.requireStaff(mod, "MODERATOR"))).status, 403);
-    accounts.setStaffGate((p) => mfa.staffGate(p));
-    // L'obligation ne touche pas un compte ordinaire, et la MFA du personnel ne peut plus être désactivée.
-    await accounts.requireActive?.(user);
-    const secretMod = await enable(mod);
-    await accounts.requireStaff(mod, "MODERATOR");
-    const r1 = await outcome(mfa.disable(mod, totpCode(secretMod, Date.now() + 30_000)));
-    assert.equal(r1.status, 403, "désactivation interdite quand la MFA est obligatoire");
-    assert.equal((await mfa.status(mod)).enabled, true);
-    // L'obligation levée, la désactivation redevient possible ; un compte ordinaire pouvait toujours la retirer.
-    await mfa.setRequired(a, false);
-    assert.equal((await mfa.requirement()).required, false);
-    assert.equal((await outcome(mfa.disable(mod, totpCode(secretMod, Date.now() + 30_000)))).ok, true);
-    void secretA;
-  } finally {
-    await db.query("update ika_profiles set staff_role = 'USER', superadmin_slot = null where user_id = any($1::text[])", [ids]).catch(() => {});
-    for (const s of ["mfa_required", "mfa_required_since"]) await db.query("delete from ika_settings where key = $1", [s]).catch(() => {});
-    for (const s of savedSetting) await db.query("insert into ika_settings (key, value) values ($1, $2) on conflict (key) do update set value = excluded.value", [s.key, s.value]).catch(() => {});
-    for (const s of saved) await db.query("update ika_profiles set superadmin_slot = $2 where user_id = $1", [s.user_id, s.superadmin_slot]).catch(() => {});
-  }
-});
 
-test("migration 093 : les Superadmin existants reçoivent principal puis secondaire, un surplus reste sans emplacement", { skip }, async () => {
-  const { createDb } = await import("../server/db.js");
-  const db = createDb(url);
-  const row = (await db.query("select count(*)::int as n from ika_profiles where superadmin_slot is not null and staff_role <> 'SUPERADMIN'"))[0];
-  assert.equal(row.n, 0, "un emplacement n'existe que pour un Superadmin (contrainte)");
-  const dup = await db.query("select superadmin_slot from ika_profiles where superadmin_slot is not null group by 1 having count(*) > 1");
-  assert.deepEqual(dup, []);
-});
+    const secretA = await enable(a);
+
+    await db.query(
+      "delete from ika_settings where key = 'mfa_required_since'",
+    );
+
+    assert.equal((await mfa.requirement()).required, false);
+
+    // Sans obligation active, l'absence de clé ne bloque personne.
+    accounts.setStaffGate((p) => mfaNoKey.staffGate(p));
+
+    await accounts.requireStaff(c, "SUPERADMIN");
+
+    accounts.setStaffGate((p) => mfa.staffGate(p));
+
+    // Activation de l'obligation.
+    const on = await mfa.setRequired(a, true);
+
+    assert.equal(on.required, true);
+
+    assert.ok(
+      on.graceEndsAt > new Date(Date.now() + 13 * 86_400_000),
+    );
+
+    // Superadmin sans MFA bloqué immédiatement.
+    assert.equal(
+      (await outcome(accounts.requireStaff(c, "SUPERADMIN"))).status,
+      403,
+      "Superadmin sans MFA bloqué dès l'activation",
+    );
+
+    // Superadmin avec MFA : accès normal.
+    await accounts.requireStaff(a, "SUPERADMIN");
+
+    // Admin et Modérateur : tolérés pendant 14 jours.
+    await accounts.requireStaff(admin, "ADMIN");
+    await accounts.requireStaff(mod, "MODERATOR");
+
+    // Si la clé disparaît, le Superadmin est bloqué immédiatement.
+    accounts.setStaffGate((p) => mfaNoKey.staffGate(p));
+
+    assert.equal(
+      (await outcome(accounts.requireStaff(a, "SUPERADMIN"))).status,
+      403,
+    );
+
+    assert.equal(
+      (await outcome(accounts.requirePermission(a, "owner.stats"))).status,
+      403,
+    );
+
+    // Admin et Modérateur conservent leur délai de grâce.
+    await accounts.requireStaff(admin, "ADMIN");
+    await accounts.requireStaff(mod, "MODERATOR");
+
+    await db.query(
+      "update ika_settings set value = $1 where key = 'mfa_required_since'",
+      [new Date(Date.now() - 15 * 86_400_000).toISOString()],
+    );
+
+    assert.equal(
+      (await outcome(accounts.requireStaff(admin, "ADMIN"))).status,
+      403,
+    );
+
+    assert.equal(
+      (await outcome(accounts.requireStaff(mod, "MODERATOR"))).status,
+      403,
+    );
+
+    accounts.setStaffGate((p) => mfa.staffGate(p));
+
+    // La MFA obligatoire ne concerne pas les comptes ordinaires.
+    await accounts.requireActive?.(user);
+
+    const secretMod = await enable(mod);
+
+    await accounts.requireStaff(mod, "MODERATOR");
+
+    const r1 = await outcome(
+      mfa.disable(mod, totpCode(secretMod, Date.now() + 30_000)),
+    );
+
+    assert.equal(
+      r1.status,
+      403,
+      "désactivation interdite quand la MFA est obligatoire",
+    );
+
+    assert.equal((await mfa.status(mod)).enabled, true);
+
+    // Une fois l'obligation levée, la désactivation redevient possible.
+    await mfa.setRequired(a, false);
+
+    assert.equal((await mfa.requirement()).required, false);
+
+    assert.equal(
+      (
+        await outcome(
+          mfa.disable(mod, totpCode(secretMod, Date.now() + 30_000)),
+        )
+      ).ok,
+      true,
+    );
+
+    void secretA;
+  },
+);
+
+test(
+  "migration 093 : les Superadmin existants reçoivent principal puis secondaire, un surplus reste sans emplacement",
+  { skip },
+  async (t) => {
+    const { db } = await pgSetup(t, { startServer: false });
+
+    const row = (
+      await db.query(
+        `select count(*)::int as n
+         from ika_profiles
+         where superadmin_slot is not null
+           and staff_role <> 'SUPERADMIN'`,
+      )
+    )[0];
+
+    assert.equal(
+      row.n,
+      0,
+      "un emplacement n'existe que pour un Superadmin (contrainte)",
+    );
+
+    const dup = await db.query(
+      `select superadmin_slot
+       from ika_profiles
+       where superadmin_slot is not null
+       group by 1
+       having count(*) > 1`,
+    );
+
+    assert.deepEqual(dup, []);
+  },
+);
