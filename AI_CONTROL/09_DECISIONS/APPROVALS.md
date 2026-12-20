@@ -859,3 +859,14 @@ Branche cible : `main`
 - Opérations réalisées : empreinte Service Worker corrigée ; CURRENT_TASK, LIVE et registre mis à jour ; CI relancée et vérifiée.
 - Résultat : HEAD final `c615e61c0c3201751829d9c00ef3d5a177d9396b`, CI #6128 entièrement réussie (test PostgreSQL, Docker, Service Worker). PR #337 fusionnée par une action GitHub distincte le 20/12/2026 à 08:08 UTC (merge commit `8c3f12685fff0ce2c3138faeab784bc171466484`) ; l'agent n'a pas exécuté la fusion.
 - Exclusions respectées par l'agent : aucun déploiement, aucune opération Render/Neon/production, aucun paiement réel.
+
+
+### TASK-016 — extension de la reprise automatique après modération
+- Date : 2026-12-20.
+- Formulation exacte du propriétaire : « la reprise soit automatique même après une suspension pour modération, dès que l'annonce est rétablie et validée comme publiable, sans intervention supplémentaire du Superadmin ».
+- Niveau : C en raison de la migration additive 137 ; préparation de code, tests, documentation et PR autorisée ; fusion réservée au propriétaire.
+- Périmètre : étendre le cycle existant `listingExpiry.runDue()` pour reprendre automatiquement les campagnes payées en pause `LISTING_REVIEW`, uniquement si l'annonce est republiée, visible et non expirée ; conserver le gel du temps payé ; journaliser avec l'événement `RESUMED_LISTING_RESTORED` ; tester le parcours PostgreSQL ; préparer migration 137 et rollback.
+- Décisions conservées : aucun remboursement/remplacement automatique ; aucune reprise tant que l'annonce n'est pas publiable ; les pauses manuelles ne sont pas concernées ; aucune décision de modération n'est contournée. La reprise manuelle reste soumise à la permission Superadmin prévue par le code existant.
+- Exclusions : aucune fusion vers `main`, aucune fusion de PR sans clic du propriétaire, aucun déploiement, aucune exécution de migration sur base réelle, aucun accès/changement Neon ou Render, aucune donnée réelle ni paiement/SMS réel.
+- Branche de travail : `fix/task-016-auto-resume-moderation-2026-12-20`, base `Nouvelle/Conception_de_sponsoring`.
+- État : code et test préparés ; CI à vérifier sur le HEAD final ; migration uniquement préparée.
