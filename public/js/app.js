@@ -64,14 +64,20 @@ const routes = [
 
 let mfaChecked = false; // une seule vérification par chargement : connexion Google ou ticket d'application = page rechargée
 let sequence = 0; // numéro de la navigation en cours : une page arrivée trop tard ne doit pas écraser la bonne
+let lastRenderedHash = null; // évite de traiter deux fois le même hash pendant le démarrage
 
 // Application Android / PWA : le navigateur ne doit pas restaurer une ancienne position de défilement (l'accueil s'ouvre toujours en haut).
 if ("scrollRestoration" in history) history.scrollRestoration = "manual";
 
-async function render() {
+async function render(force = false) {
   // Pendant le bootstrap, les données nécessaires au chrome et aux pages sont encore en cours de chargement.
   // Ignorer les hashchange précoces : le rendu unique sera lancé après Promise.all, avec la route la plus récente.
   if (bootstrapping) return;
+  const renderedHash = location.hash;
+  // Certains navigateurs émettent hashchange au démarrage après le rendu du bootstrap.
+  // Le même hash ne doit pas remonter le chrome et la page une seconde fois.
+  if (!force && renderedHash === lastRenderedHash) return;
+  lastRenderedHash = renderedHash;
   const { path } = currentRoute();
   // Ancienne URL de compte : redirection sans entrée d’historique vers le profil canonique.
   if (path === "/profil-legacy") {
@@ -168,7 +174,7 @@ let bootstrapping = true;
 onSession(() => { if (!bootstrapping) renderChrome(); showExpiryAlert(); });
 window.addEventListener("hashchange", render);
 // Mémoire de 30 secondes : si l'utilisateur quitte le site plus de 30 s, il retrouve l'accueil en haut ; sinon il reprend où il était.
-const checkSessionOnReturn = createSessionReturn({ S, api, refreshSession, currentRoute, rerender: render, go: (to) => { location.hash = `#${to}`; } });
+const checkSessionOnReturn = createSessionReturn({ S, api, refreshSession, currentRoute, rerender: () => render(true), go: (to) => { location.hash = `#${to}`; } });
 window.addEventListener("focus", checkSessionOnReturn);
 window.addEventListener("pageshow", (e) => { if (e.persisted) checkSessionOnReturn(); }); // retour arrière : page gardée en mémoire
 const MEMORY_MS = 30_000;
