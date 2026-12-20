@@ -830,3 +830,14 @@ Branche cible : `main`
 - Diagnostic initial : job `test` en échec (1 échec sur 1 294 tests, 1 293 réussis) ; job `docker` réussi ; job `service-worker` en échec pour empreinte périmée.
 - État : corrections poussées sur la branche de la PR ; CI de confirmation à contrôler sur le HEAD final.
 - Expiration : fusion ou fermeture de la PR #335.
+
+
+### CORR-HEADER-BOOTSTRAP-001 — correction des contrôles CI de la PR #336
+- Date : 20/12/2026.
+- Formulation du propriétaire : « oui », en réponse à la demande de corriger les deux échecs CI de la PR #336 sur sa branche, mettre à jour le suivi et relancer les vérifications.
+- Niveau : A — correction d'un test de contrat, actualisation de l'empreinte générée du Service Worker, suivi et CI ; fusion réservée au propriétaire.
+- Périmètre : corriger le motif de test qui ne reconnaissait pas `async function render(force = false)` ; mettre `public/sw.js` à l'empreinte attendue `ika-so-0b814503d4`.
+- Branche : `fix/header-single-bootstrap-and-i18n`, PR #336 vers `Nouvelle/Conception_de_sponsoring`.
+- Exclusions : aucune modification de `main`, aucune fusion, aucun déploiement, aucune opération Render/Neon/production, aucune migration, dépendance, donnée ou configuration modifiée.
+- État : correctifs poussés dans `test/i18n.test.js` et `public/sw.js` ; CI de confirmation en attente.
+- Expiration : fusion ou fermeture de la PR #336.
