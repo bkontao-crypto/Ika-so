@@ -30,6 +30,9 @@ const isSecondary = (item) => SECONDARY_HREFS.has(item.href);
 let overflowHrefs = new Set(SECONDARY_HREFS);
 let navObserver = null;
 let navFitFrame = 0;
+// Le sélecteur de langue est remplacé lors des rendus normaux de l'en-tête.
+// On désabonne ses écouteurs avant de le remonter pour éviter les abonnements orphelins.
+let activeLanguageSwitcher = null;
 
 // Mesure la place réelle de la barre : d'abord on masque les icônes, puis on retire les onglets adaptatifs qui ne tiennent pas.
 // Barre masquée (écran ≤ 1100 px) : largeur nulle, donc tous les onglets vont dans le menu.
@@ -318,7 +321,9 @@ export function renderChrome() {
     : h("a", { href: "#/connexion", class: "btn btn-small", id: "loginLink" }, "Connexion");
   // Menu complet sur mobile et tablette : toutes les entrées de navigation dans un tiroir latéral.
   const menuBtn = h("button", { class: "icon-btn rx-menu-btn", type: "button", "aria-label": "Ouvrir le menu", "aria-haspopup": "dialog", "aria-controls": "site-mobile-navigation", "aria-expanded": "false", onClick: (e) => openMenu(e.currentTarget) }, icon("list"));
-  mount(actions, publish, HEADER?.themeToggle === false ? null : themeBtn, languageSwitcher(), inbox, account, menuBtn);
+  activeLanguageSwitcher?.dispose?.();
+  activeLanguageSwitcher = languageSwitcher();
+  mount(actions, publish, HEADER?.themeToggle === false ? null : themeBtn, activeLanguageSwitcher, inbox, account, menuBtn);
   applyHeaderStyle();
   applyFooter();
   fitHeaderNav();

@@ -147,11 +147,10 @@ api("/platform-settings").then((s) => {
 startDecorating();
 translateDocument(document.body); // textes statiques de index.html (pied de page, etc.) dans la langue mémorisée
 
-// Changement de langue : on retraduit la page statique (en-tête, pied de page) puis on redessine
-// l'écran courant, sans rechargement du navigateur (aucune saisie perdue, aucune requête inutile).
+// Changement de langue : traduction sur place. Ne pas appeler render() ici :
+// cela remonte l'en-tête, remplace le sélecteur et relance le chargement de la page.
 onLocaleChange(() => {
   translateDocument(document.body);
-  render();
 });
 
 // Recherche rapide du header modernisé

@@ -8,8 +8,8 @@ const read = (p) => readFileSync(new URL(`../public/${p}`, import.meta.url), "ut
 
 test("languageButton accepte onClick et l'attache au bouton", () => {
   const src = read("js/components/language-selector.js");
-  assert.match(src, /export function languageButton\(\{[^}]*onClick=null/);
-  assert.match(src, /addEventListener\("click",onClick\)/);
+  assert.match(src, /export function languageButton\(\{[^}]*onClick\s*=\s*null/);
+  assert.match(src, /addEventListener\(\s*"click"\s*,\s*onClick\s*\)/);
 });
 
 test("login.js transmet onClick au bouton de langue", () => {
