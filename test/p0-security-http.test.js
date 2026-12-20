@@ -1501,6 +1501,12 @@ test("HTTP P0 : le pied de page staff exige contenu.gerer en lecture comme en é
     columns: [],
   };
 
+  for (const method of ["GET", "PUT"]) {
+    const anonymous = await call(h.router, method, "/staff/site-footer", undefined, payload);
+    assert.equal(anonymous.error?.status ?? anonymous.status, 401,
+      "une requête anonyme doit être refusée sur le pied de page staff");
+  }
+
   for (const userId of deniedActors) {
     const before = h.reached.length;
     const read = await call(h.router, "GET", "/staff/site-footer", userId);
