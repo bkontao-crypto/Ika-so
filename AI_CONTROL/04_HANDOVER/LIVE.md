@@ -14,5 +14,5 @@
 ## Garde-fous
 - Aucun changement sur `main`, aucune fusion vers `main`, aucun déploiement.
 - Aucune opération Render/Neon/production, aucun secret lu, aucun paiement/SMS réel.
-- Le test de restauration est strictement limité au PostgreSQL local jetable de CI ; aucune restauration réelle n'est lancée par l'agent.
+- Le test de restauration est strictement limité au PostgreSQL local jetable de CI ; aucune restauration sur données réelles ou production.
 - Fusion des PR réservée au propriétaire (niveau A).
