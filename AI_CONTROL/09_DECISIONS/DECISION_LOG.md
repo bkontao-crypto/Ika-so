@@ -18,3 +18,5 @@ Les décisions ci-dessous sont celles de l'utilisateur, énoncées dans la missi
 | 2026-11-29 | Souhait exprimé : après accord sur une tâche, les agents codent, testent, ouvrent la PR, fusionnent et suppriment la branche fusionnée | Utilisateur | Autonomie des agents |
 | 2026-11-29 | Autonomie cadrée en trois niveaux : A (PR, l'utilisateur fusionne), B `CORRIGER+FUSIONNER` (fusion après contrôle `test` réussi, suppression de la branche de la tâche), C (migrations, production, workflows, dépendances : clic personnel) ; carte de relais `LIVE.md` ; fiche de reprise allégée (TASK-006) | Utilisateur (choix du formulaire « Relais + niveaux A/B/C ») | Autonomie et relais |
 | 2026-11-29 | Désactiver le déploiement automatique sur Render ; l'utilisateur déploie lui-même (réglage non vérifié par un agent) | Utilisateur | Déploiement |
+
+| 2026-12-20 | Reprise automatique d'une campagne payée après suspension de modération, dès que l'annonce est republiée, visible et non expirée ; temps payé gelé et aucun remboursement automatique | Utilisateur | TASK-016 |
