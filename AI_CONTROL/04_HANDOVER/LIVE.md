@@ -5,7 +5,8 @@
 - Branche de référence : `Nouvelle/Conception_de_sponsoring`.
 - Branche de travail : `audit/task-025-technical-closure-2026-12-20`, créée depuis la branche de référence.
 - Autorisation : EXEC-001 ACTIVE, niveau A pour corrections réversibles, tests et documentation ; fusion réservée au propriétaire.
-- Prochaine action : réconcilier la matrice route → délégation → permission métier → service → SQL → audit, puis ajouter les tests HTTP réellement manquants et contrôler la restauration sur PostgreSQL jetable.
+- Première lacune traitée : PR #339 en brouillon couvre GET/PUT `/staff/site-footer` et la permission `contenu.gerer` ; CI en attente au dernier contrôle.
+- Prochaine action : vérifier les contrôles CI de #339, corriger si nécessaire, puis poursuivre les routes non couvertes par priorité de sensibilité.
 - Priorité du propriétaire : terminer les développements et validations techniques avant les recettes visuelles/navigateur.
 - PR #266 vers `main` reste ouverte, non fusionnée et non modifiée. Aucun travail de cette tâche ne cible `main`.
 
