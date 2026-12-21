@@ -5,6 +5,13 @@ Cette fiche ne garde que l'état durable. Le détail historique est dans Git : l
 
 **Objectif :** [Cahier d'ordonnance technique](https://github.com/bkontao-crypto/Ika-so/blob/main/CAHIER%20D'ORDONNANCE%20TECHNIQUE_Refonte%20complète%20du%20système%20économique%2C%20commercial%20et%20financier)
 
+## Mise à jour — 21/12/2026 — données de test sponsoring sur Supabase `Ika_So`
+- À la demande du propriétaire, écrites en SQL direct (les services et l'API n'ont pas été exercés) : `cp_test_01` à `cp_test_06` approuvées et actives 30 jours (accueil, recommandations, catégories Maison et Terrain, ville de Kati, quartier ACI 2000), `cp_test_07` en attente de validation, `cp_test_side_home` et `cp_test_side_ann` (latérales). Commandes `ord-test-01` à `06`, paiement simulé, aucune ligne dans `ika_payments`.
+- Module `SPONSORED` et produits `SPONSOR_CAMPAIGN_*` laissés coupés.
+- Retrait : le journal `ika_campaign_moderation_events` est en ajout seul ; les campagnes avec dossier ne se suppriment pas sans désactiver ce déclencheur. Pour les masquer : `update ika_campaigns set status='ENDED' where id like 'cp_test%';`
+- Sur la même base : 20 annonces `ik-test-001` à `020` (note sur la branche `docs/annonces-test-supabase-2026-12-21`).
+- Affichage non vérifié dans un navigateur.
+
 ## Mise à jour — 21/12/2026 — intégration de `main` dans la branche de sponsoring
 - Branche locale `integration/main-vers-sponsoring-2026-12-21` : `main` (`cc876c40`) fusionné dans `Nouvelle/Conception_de_sponsoring` (`ecdee95a`). Accord du propriétaire : préparer et tester, sans fusion. Niveau C (la migration 136 arrive avec `main`).
 - Conflits résolus : `listing.js` (les deux changements), `server/services/index.js` (union des services), `test/i18n.test.js` (version sponsoring), `SUIVI_EXECUTION.md` (les deux), `sw.js` (empreinte recalculée).
