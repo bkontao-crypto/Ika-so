@@ -228,7 +228,8 @@ export async function loginPage() {
     mount(app, root);
     mount(root,
       header(),
-      h("main", { class: "ika-auth-layout" },
+      h("div", { class: "ika-auth-layout" }, // #app est déjà l'élément <main>
+
         hero(),
         h("section", { class: "ika-auth-card-wrap" },
           step === "auth" ? drawAuthCard() : drawOtpCard(),

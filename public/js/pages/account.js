@@ -304,7 +304,9 @@ export async function accountSettings(refresh = () => {}, { embedded = false } =
           const f = new FormData(e.target);
           try { await api("/me/delete", { method: "POST", body: { password: f.get("password"), confirm: f.get("confirm") } }); clearSession(); toast("Compte supprimé."); go("/"); } catch (error) { fail(error); }
         } },
-          passwordField("Mot de passe", h("input", { class: "input", name: "password", type: "password", autocomplete: "current-password", required: true })),
+          m.authMethods?.password === false
+            ? h("p", { class: "small muted" }, "Compte Google : reconnectez-vous avec Google puis confirmez dans les 10 minutes.")
+            : passwordField("Mot de passe", h("input", { class: "input", name: "password", type: "password", autocomplete: "current-password", required: true })),
           field("Tapez SUPPRIMER pour confirmer", h("input", { class: "input", name: "confirm", autocomplete: "off", required: true })),
           h("button", { class: "btn btn-dark", type: "submit" }, "Supprimer définitivement")))),
     linkBar({ label: "Raccourcis du compte", items: [

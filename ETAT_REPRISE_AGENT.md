@@ -5,6 +5,17 @@ Cette fiche ne garde que l'état durable. Le détail historique est dans Git : l
 
 **Objectif :** [Cahier d'ordonnance technique](https://github.com/bkontao-crypto/Ika-so/blob/main/CAHIER%20D'ORDONNANCE%20TECHNIQUE_Refonte%20complète%20du%20système%20économique%2C%20commercial%20et%20financier)
 
+## Mise à jour — 21/12/2026 — intégration de `main` dans la branche de sponsoring
+- Branche locale `integration/main-vers-sponsoring-2026-12-21` : `main` (`cc876c40`) fusionné dans `Nouvelle/Conception_de_sponsoring` (`ecdee95a`). Accord du propriétaire : préparer et tester, sans fusion. Niveau C (la migration 136 arrive avec `main`).
+- Conflits résolus : `listing.js` (les deux changements), `server/services/index.js` (union des services), `test/i18n.test.js` (version sponsoring), `SUIVI_EXECUTION.md` (les deux), `sw.js` (empreinte recalculée).
+- Tests locaux (PostgreSQL 16) : 1313/1315. Les 2 échecs (`pre-commit-hook.test.js`) viennent du bac à sable, qui ignore les hooks Git.
+- Non fait : push, PR, CI GitHub, recette navigateur, déploiement.
+
+## Mise à jour — 14/12/2026 — corrections de l'audit du 13/12
+- Branche `Correction-audit-13-12-2026` (base `f84de2a`), poussée, non fusionnée, non déployée ; migration additive 136 (non appliquée sur base réelle). Détail et restes : `AI_CONTROL/03_TASKS/AUDIT_2026-12-13_CORRECTIONS.md`.
+- `npm test` 1187/1187 (PostgreSQL 16 jetable, base neuve). A-12 : purge automatique ajoutée, coupée par défaut. PR vers `main` ouverte, non fusionnée.
+- Prochaine action : revue et décision de fusion par le propriétaire ; résoudre les conflits avec la PR #266.
+
 ## Mise à jour — 05/12/2026 — PR n°151 : résolution de conflits
 - À la demande du propriétaire, `main` (`8be5de8`) intégré dans `audit/task-025-services-batch-5-2026-12-04`. Conflits résolus dans `CURRENT_TASK.md` et `Important/SUIVI.md` : les deux versions sont conservées. Les statuts datés du 04/12 sont de l'historique (la PR n°150 a depuis été fusionnée, le 05/12).
 - Documentation seulement ; PR n°151 non fusionnée. La branche `audit/task-025-services-batch-5-reprise-2026-12-05` vise à remplacer cette PR : n'en garder qu'une.

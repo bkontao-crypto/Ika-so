@@ -1,15 +1,55 @@
 /**
  * Droits des personnes (Loi n° 2013-015 : accès, rectification, suppression).
  * - exportData : copie de ce que le service garde sur le compte, en JSON (sans mot de passe ni contenu binaire).
- * - deleteAccount : suppression du compte après mot de passe + mot de confirmation.
+ * - deleteAccount : suppression du compte après mot de passe + mot de confirmation. Un compte sans mot de passe (Google) confirme
+ *   par une connexion de moins de 10 minutes.
  * Ce qui doit rester pour la comptabilité (paiements et factures) est conservé SANS identité : le compte est anonymisé.
  * Le journal ika_data_requests ne garde que le type, la date et l'issue : aucune donnée personnelle.
  */
 import { badRequest, conflict, forbidden } from "../lib/errors.js";
-import { newId, verifyPassword } from "../lib/security.js";
+import { newId, sha256, verifyPassword } from "../lib/security.js";
 import { brand } from "../lib/brand.js";
 
 export const DELETE_CONFIRM_WORD = "SUPPRIMER";
+export const REAUTH_MINUTES = 10;
+
+// Pièces à conserver : tant qu'une de ces lignes existe, le compte est anonymisé au lieu d'être effacé (les clés étrangères l'exigent aussi).
+const KEPT_RECORDS = [
+  ["ika_payments", "user_id = $1"],
+  ["ika_invoices", "user_id = $1"],
+  ["ika_commercial_orders", "user_id = $1"],
+  ["ika_transactions", "owner_id = $1 or counterparty_id = $1 or created_by = $1"],
+  ["ika_transaction_history", "actor_id = $1"],
+  ["ika_transaction_proofs", "uploaded_by = $1"],
+  ["ika_agency_subscriptions", "agency_user_id = $1"],
+  ["ika_premium_requests", "user_id = $1 and paid"],
+  ["ika_payout_requests", "user_id = $1"],
+  ["ika_referral_commissions", "partner_id in (select id from ika_referral_partners where user_id = $1)"],
+  // Traces laissées par un ancien membre de l'équipe.
+  ["ika_moderation_audit", "actor_id = $1"],
+  ["ika_owner_delegations", "granted_by = $1"],
+  ["ika_superadmin_settings", "updated_by = $1"],
+  ["ika_advertiser_applications", "reviewed_by = $1 and user_id <> $1"],
+  ["ika_publication_reports", "dismissed_by = $1"],
+];
+
+// Données personnelles effacées dans tous les cas (un compte anonymisé ne déclenche aucune suppression en cascade).
+const PERSONAL_DATA = [
+  ["ika_sessions", "user_id"], ["ika_login_history", "user_id"], ["ika_otp", "user_id"], ["ika_login_tickets", "user_id"], ["ika_password_resets", "user_id"],
+  ["ika_mfa_secrets", "user_id"], ["ika_mfa_otps", "user_id"], ["ika_mfa_backup_codes", "user_id"], ["ika_mfa_attempts", "user_id"],
+  ["ika_favorites", "user_id"], ["ika_saved_searches", "user_id"], ["ika_notifications", "user_id"], ["ika_comments", "user_id"],
+  ["ika_threads", "owner_id"], ["ika_threads", "visitor_id"], ["ika_visit_requests", "requester_id"], ["ika_visit_requests", "owner_id"],
+  ["ika_listing_drafts", "user_id"], ["ika_alert_prefs", "user_id"], ["ika_notify_prefs", "user_id"], ["ika_alert_pending", "user_id"],
+  ["ika_notification_outbox", "user_id"], ["ika_notification_rate_limits", "user_id"], ["ika_expiry_warnings", "owner_id"],
+  ["ika_user_blocks", "blocker_id"], ["ika_user_blocks", "blocked_id"], ["ika_profile_contact_events", "user_id"], ["ika_profile_contact_events", "advertiser_id"],
+  ["ika_analytics_events", "user_id"], ["ika_analytics_consent", "user_id"], ["ika_visit_sessions", "user_id"],
+  ["ika_reviews", "reviewer_id"], ["ika_reviews", "advertiser_id"], ["ika_review_reports", "reporter_id"], ["ika_user_reports", "reporter_id"],
+  ["ika_user_reports", "reported_id"], ["ika_comment_reports", "reporter_id"], ["ika_newsletter_optin", "user_id"], ["ika_newsletter_deliveries", "user_id"],
+  ["ika_publication_favorites", "user_id"], ["ika_publication_reports", "reporter_id"], ["ika_likes", "user_id"], ["ika_publications", "user_id"],
+  ["ika_services", "user_id"], ["ika_team_members", "user_id"], ["ika_team_links", "requester_id"], ["ika_team_links", "target_id"],
+  ["ika_follows", "follower_id"], ["ika_follows", "followee_id"], ["ika_properties", "owner_id"], ["ika_featured_requests", "requester_id"],
+  ["ika_crm_leads", "advertiser_id"], ["ika_rule_exceptions", "user_id"], ["ika_certification_acquise", "user_id"],
+];
 const MEDIA = /\/api\/media\/([0-9a-f-]{36})/i;
 
 export function createRights({ db }, accounts) {
@@ -62,11 +102,17 @@ export function createRights({ db }, accounts) {
       return data;
     },
 
-    async deleteAccount(userId, { password, confirm } = {}) {
+    async deleteAccount(userId, { password, confirm, sessionToken } = {}) {
       const profile = await accounts.requireActive(userId);
       if (String(confirm ?? "").trim() !== DELETE_CONFIRM_WORD) throw badRequest(`Tapez le mot ${DELETE_CONFIRM_WORD} pour confirmer.`);
-      const user = (await db.query("select password_hash from ika_users where id = $1", [userId]))[0];
-      if (!user || !(await verifyPassword(String(password ?? ""), user.password_hash))) throw forbidden("Mot de passe incorrect.");
+      const user = (await db.query("select password_hash, has_password from ika_users where id = $1", [userId]))[0];
+      if (user?.has_password === false) {
+        const [recent] = await db.query(
+          "select 1 from ika_sessions where token_hash = $1 and user_id = $2 and created_at > now() - make_interval(mins => $3)",
+          [sha256(String(sessionToken ?? "")), userId, REAUTH_MINUTES],
+        );
+        if (!recent) throw forbidden(`Pour confirmer, déconnectez-vous, reconnectez-vous avec Google, puis supprimez le compte dans les ${REAUTH_MINUTES} minutes.`);
+      } else if (!user || !(await verifyPassword(String(password ?? ""), user.password_hash))) throw forbidden("Mot de passe incorrect.");
       if (profile.staff_role !== "USER") {
         await log(db, "DELETE", "REFUSED", "équipe");
         throw conflict("Un compte de l'équipe ne peut pas être supprimé ici : demandez d'abord le retrait de votre rôle à un administrateur.");
@@ -79,15 +125,21 @@ export function createRights({ db }, accounts) {
           await log(tx, "DELETE", "REFUSED", "paiement en cours");
           throw conflict("Un paiement est en cours. Réessayez quand il sera terminé ou expiré.");
         }
-        const hasMoney = (await tx.query("select 1 from ika_payments where user_id = $1 limit 1", [userId]))[0] !== undefined;
-        // Le portefeuille et son journal sont des données financières : anonymiser le compte plutôt que
-        // déclencher ON DELETE CASCADE, qui détruirait les mouvements ou serait bloqué par le trigger append-only.
-        const hasWalletRecords = (await tx.query(
-          `select 1 from ika_notification_wallets where user_id = $1 and (balance_xof > 0 or reserved_xof > 0)
-           union all select 1 from ika_notification_wallet_ledger where user_id = $1
-           union all select 1 from ika_notification_reservations where user_id = $1 limit 1`, [userId],
-        ))[0] !== undefined;
-        const mustAnonymize = hasMoney || hasWalletRecords;
+        const openPayout = await tx.query("select 1 from ika_payout_requests where user_id = $1 and closed_at is null limit 1", [userId]);
+        if (openPayout[0]) {
+          await log(tx, "DELETE", "REFUSED", "retrait en cours");
+          throw conflict("Un retrait est en cours. Réessayez quand il sera terminé.");
+        }
+        // Les données financières et les traces d'équipe sont conservées : anonymiser le compte plutôt que
+        // déclencher ON DELETE CASCADE, qui détruirait les mouvements ou serait bloqué par un trigger ou une clé étrangère.
+        const kept = [...KEPT_RECORDS,
+          ["ika_notification_wallets", "user_id = $1 and (balance_xof > 0 or reserved_xof > 0)"],
+          ["ika_notification_wallet_ledger", "user_id = $1"],
+          ["ika_notification_reservations", "user_id = $1"]];
+        let mustAnonymize = false;
+        for (const [table, where] of kept) {
+          if ((await tx.query(`select 1 from ${table} where ${where} limit 1`, [userId]))[0]) { mustAnonymize = true; break; }
+        }
 
         // Fichiers à supprimer : justificatifs (privés) et images des annonces du compte.
         const fileIds = new Set();
@@ -110,27 +162,31 @@ export function createRights({ db }, accounts) {
         await tx.query("delete from ika_listing_photos where listing_id in (select id from ika_listings where owner_id = $1)", [userId]);
         await tx.query("delete from ika_proofs where owner_id = $1", [userId]);
         await tx.query("delete from ika_listing_geo where listing_id in (select id from ika_listings where owner_id = $1)", [userId]); // positions et parcelles : jamais conservées, même si l'annonce reste archivée pour la comptabilité
-        await tx.query("delete from ika_listings l where l.owner_id = $1 and not exists (select 1 from ika_payments p where p.listing_id = l.id)", [userId]);
+        // Publications du compte : leurs images sont effacées avec elles.
+        for (const r of await tx.query("select image_url as url from ika_publications where user_id = $1 union all select ph.url from ika_publication_photos ph join ika_publications p on p.id = ph.publication_id where p.user_id = $1", [userId])) {
+          const id = mediaId(r.url);
+          if (id) fileIds.add(id);
+        }
+        // Contacts CRM d'autres comptes (ou de la centrale) pointant sur une annonce effacée : le lien est retiré, la fiche reste.
+        await tx.query("update ika_crm_leads set listing_id = null where listing_id in (select id from ika_listings where owner_id = $1)", [userId]);
+        await tx.query("delete from ika_listings l where l.owner_id = $1 and not exists (select 1 from ika_payments p where p.listing_id = l.id) and not exists (select 1 from ika_transactions t where t.listing_id = l.id)", [userId]);
         await tx.query(
           `update ika_listings set status = 'ARCHIVED', visibility = 'HIDDEN', title = 'Annonce retirée', description = 'Annonce retirée à la demande du titulaire.',
              owner_name = 'Compte supprimé', owner_phone = '', image_url = '', declared_document = null, latitude = null, longitude = null, updated_at = now()
            where owner_id = $1`, [userId]);
+        for (const [table, col] of PERSONAL_DATA) await tx.query(`delete from ${table} where ${col} = $1`, [userId]);
         for (const id of fileIds) await tx.query("delete from stored_files where id = $1::uuid", [id]);
-
-        // Données d'usage.
-        for (const [table, col] of [["ika_sessions", "user_id"], ["ika_login_history", "user_id"], ["ika_otp", "user_id"], ["ika_favorites", "user_id"], ["ika_saved_searches", "user_id"],
-          ["ika_notifications", "user_id"], ["ika_comments", "user_id"], ["ika_threads", "owner_id"], ["ika_threads", "visitor_id"],
-          ["ika_visit_requests", "requester_id"], ["ika_visit_requests", "owner_id"], ["ika_listing_drafts", "user_id"], ["ika_alert_prefs", "user_id"], ["ika_notify_prefs", "user_id"],
-          ["ika_alert_pending", "user_id"], ["ika_user_blocks", "blocker_id"], ["ika_user_blocks", "blocked_id"], ["ika_profile_contact_events", "user_id"], ["ika_analytics_events", "user_id"], ["ika_analytics_consent", "user_id"], ["ika_visit_sessions", "user_id"], ["ika_profile_contact_events", "advertiser_id"],
-          ["ika_reviews", "reviewer_id"], ["ika_reviews", "advertiser_id"], ["ika_review_reports", "reporter_id"], ["ika_user_reports", "reporter_id"], ["ika_user_reports", "reported_id"], ["ika_comment_reports", "reporter_id"], ["ika_newsletter_optin", "user_id"]]) {
-          await tx.query(`delete from ${table} where ${col} = $1`, [userId]);
-        }
 
         // Réclamations et commentaires de réclamation : le dossier reste (suivi de la modération) mais sans la personne ni ses mots.
         await tx.query("update ika_complaint_comments set author_id = null, content = '[commentaire supprimé à la demande de son auteur]' where author_id = $1", [userId]);
         await tx.query("update ika_reports set reporter_id = null, details = null where reporter_id = $1", [userId]);
 
         if (mustAnonymize) {
+          // Identité présente dans les dossiers conservés : apporteur d'affaires, demandes Premium et étoile.
+          await tx.query("delete from ika_payout_methods m where partner_id in (select id from ika_referral_partners where user_id = $1) and not exists (select 1 from ika_payout_requests r where r.method_id = m.id)", [userId]);
+          await tx.query("update ika_referral_partners set full_name = 'Compte supprimé', phone = '000000', city = '-', address = '', status = 'SUSPENDED', updated_at = now() where user_id = $1", [userId]);
+          await tx.query("update ika_premium_requests set phone = '', message = '' where user_id = $1", [userId]);
+          await tx.query("update ika_star_requests set phone = '', message = '' where user_id = $1", [userId]);
           // Anonymisation : l'e-mail et le nom disparaissent, la ligne reste pour les paiements et factures.
           await tx.query("update ika_profiles set full_name = '', phone = null, phone_verified_at = null, phone_channel = null, agency_name = null, agency_verified_at = null, status_reason = null where user_id = $1", [userId]);
           await tx.query("update ika_users set email = $2, name = 'Compte supprimé', password_hash = $3, deleted_at = now() where id = $1", [userId, `supprime-${userId}@invalid`.toLowerCase(), `x:${newId("pw")}`]);

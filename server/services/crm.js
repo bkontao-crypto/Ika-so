@@ -1,3 +1,4 @@
+import { badRequest } from "../lib/errors.js";
 
 function computeScore(lead) {
   let score = 0;
@@ -35,6 +36,11 @@ function computeScore(lead) {
 }
 
 // Service CRM leads (E07)
+const LEAD_STATUSES = ["NEW", "CONTACTED", "VISIT", "NEGOTIATION", "WON", "LOST"];
+function assertStatus(status) {
+  if (status && !LEAD_STATUSES.includes(status)) throw badRequest("Statut de contact inconnu.");
+}
+
 export function createCrm({ db }) {
   return {
     /** Synthèse des leads d'un annonceur : total, répartition par statut, taux de conversion (WON / total, en %), leads créés par semaine sur 4 semaines. */
@@ -75,6 +81,7 @@ export function createCrm({ db }) {
     },
 
     async create(advertiserId, input) {
+      assertStatus(input.status);
       const rows = await db.query(
         `insert into ika_crm_leads
            (advertiser_id, listing_id, contact_name, contact_phone, contact_email, source, status, notes)
@@ -101,6 +108,7 @@ export function createCrm({ db }) {
     },
 
     async update(advertiserId, id, input) {
+      assertStatus(input.status);
       const rows = await db.query(
         `update ika_crm_leads
          set contact_name = coalesce($3, contact_name),
