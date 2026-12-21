@@ -1636,6 +1636,10 @@ export function createStats({ db, accounts, analytics = null, clock = () => new 
       // Plafond : trois impressions par campagne et par visiteur sur une fenêtre glissante de 24 h.
       const paid = await db.transaction(async (tx) => {
         if (visitor) await tx.query("select pg_advisory_xact_lock(hashtext($1))", [visitor]);
+        await tx.query(`delete from ika_campaign_visitor_impressions where id in (
+          select id from ika_campaign_visitor_impressions
+           where shown_at < now() - interval '48 hours' order by shown_at limit 500
+        )`);
         return tx.query(`with ranked as (
              select distinct on (c.created_by) c.id
                from ika_campaigns c
@@ -1647,7 +1651,8 @@ export function createStats({ db, accounts, analytics = null, clock = () => new 
                   order by m.revision desc, e.created_at desc, e.id desc limit 1
                ) target on true
               where c.kind = 'SPONSORED' and c.status = 'ACTIVE'
-                and c.sponsorship_order_id is not null and c.sponsored_placement = any($1::text[])
+                and ((c.sponsorship_order_id is not null and c.sponsored_placement = any($1::text[]))
+                  or ($9::boolean and c.sponsorship_order_id is null and c.sponsored_placement is null))
                 and (c.starts_at is null or c.starts_at <= now()) and (c.ends_at is null or c.ends_at > now())
                 and (c.sponsored_country is null or c.sponsored_country = $2)
                 and (c.sponsored_city is null or c.sponsored_city = $3)
@@ -1680,18 +1685,10 @@ export function createStats({ db, accounts, analytics = null, clock = () => new 
              insert into ika_campaign_visitor_impressions (campaign_id, visitor_hash)
              select id, $8 from updated where $8 is not null
            ) select * from updated order by id`,
-          [eligiblePlacements, countryKey || null, cityKey || null, communeKey || null, neighborhoodKey || null, categoryKey || null, contextKey, visitor],
+          [eligiblePlacements, countryKey || null, cityKey || null, communeKey || null, neighborhoodKey || null, categoryKey || null, contextKey, visitor, slot === "HOMEPAGE"],
         );
       });
-      const remaining = Math.max(0, 3 - paid.length);
-      const legacy = slot === "HOMEPAGE" && remaining ? await db.query(`select c.id, c.name, c.content, c.listing_id, c.image_url, c.link_url, c.cta_label
-          from ika_campaigns c where c.kind = 'SPONSORED' and c.status = 'ACTIVE'
-            and c.sponsorship_order_id is null and c.sponsored_placement is null
-            and (c.starts_at is null or c.starts_at <= now()) and (c.ends_at is null or c.ends_at > now())
-            and (c.listing_id is null or exists (select 1 from ika_listings l where l.id = c.listing_id
-              and l.status = 'PUBLISHED' and l.visibility <> 'HIDDEN' and (l.expires_at is null or l.expires_at > now())))
-          order by c.sort_order asc, c.created_at desc limit $1`, [remaining]) : [];
-      const campaigns = [...paid, ...legacy];
+      const campaigns = paid;
       const ids = [...new Set(campaigns.map((c) => c.listing_id).filter(Boolean))];
       const cards = new Map();
       if (ids.length) {
