@@ -1680,7 +1680,7 @@ export function createStats({ db, accounts, analytics = null, clock = () => new 
            ), ranked as (
              select e.id from eligible e cross join advertiser_count ac
               where e.advertiser_rank <= ceil(3.0 / greatest(1, ac.total))
-            chosen as (
+           ), chosen as (
              select c.id from ika_campaigns c join ranked r on r.id = c.id
               order by c.impressions_count asc, c.last_shown_at asc nulls first, c.id asc
               limit 3 for update of c skip locked
