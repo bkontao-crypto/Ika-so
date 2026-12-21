@@ -492,3 +492,14 @@ Lire la CI du HEAD `8569f86`, corriger les derniers écarts, puis effectuer une 
 - Le test d'accès dynamique confirme 401 sans session ; le contrôle statique n'est pas une recette exhaustive des permissions par rôle. Les tests HTTP ciblés de test/p0-security-http.test.js doivent être réutilisés.
 - Ancienne branche de reprise : 3 commits en avance, 903 en retard ; matrice identique à main, relais historique non repris.
 - Aucun code, SQL, migration, donnée, secret, environnement Render/Neon/production ou déploiement modifié. Tests locaux non exécutés dans ce lot documentaire.
+
+
+## 20/12/2026 — TASK-016 : reprise automatique après rétablissement d'une annonce modérée
+
+- Décision du propriétaire : une campagne payée suspendue pour modération doit reprendre automatiquement dès que l'annonce est rétablie et validée comme publiable, sans intervention Superadmin.
+- Branche de travail : `fix/task-016-auto-resume-moderation-2026-12-20`, issue de la branche d'intégration `Nouvelle/Conception_de_sponsoring`.
+- Service : `server/services/listing-expiry.js` ; les causes `LISTING_EXPIRED` et `LISTING_REVIEW` sont désormais reprises automatiquement lorsque l'annonce est publiée, visible et non expirée.
+- Audit : nouvel événement `RESUMED_LISTING_RESTORED`, autorisé par la migration additive 137 ; rollback conservateur préparé.
+- Test PostgreSQL : `test/agency-subscriptions-service-pg.test.js` vérifie qu'une annonce encore masquée ne relance pas la campagne, puis que le rétablissement entraîne la reprise sans action Superadmin et prolonge la date de fin de la durée de pause.
+- PR #342 ouverte vers `Nouvelle/Conception_de_sponsoring` ; HEAD final à contrôler. Aucune exécution de test local ou CI revendiquée à ce stade.
+- Aucun changement sur `main`, aucune fusion, aucun déploiement, aucune opération Render/Neon/production, aucune migration réelle, aucune donnée ni paiement réel.

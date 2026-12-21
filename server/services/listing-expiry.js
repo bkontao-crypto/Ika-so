@@ -31,8 +31,8 @@ export function createListingExpiry({ db, accounts, settings, engagement = null,
 
   /**
    * Synchronise les campagnes payées avec la disponibilité réelle de leur annonce.
-   * Les pauses dues à une expiration sont réversibles automatiquement après renouvellement.
-   * Les blocages de modération restent soumis à une validation Superadmin.
+   * Les pauses dues à une indisponibilité (expiration ou modération) reprennent automatiquement
+   * dès que l'annonce est de nouveau publiée, visible et non expirée.
    */
   async function reconcileSponsoredCampaigns(tx) {
     const paused = await tx.query(
@@ -60,7 +60,7 @@ export function createListingExpiry({ db, accounts, settings, engagement = null,
         "insert into ika_campaign_automation_events (id, campaign_id, event, note) values ('cpa_' || md5(random()::text || clock_timestamp()::text), $1, $2, $3)",
         [row.id, event, row.pause_reason === "LISTING_EXPIRED"
           ? "Pause automatique : annonce expirée ; durée payée gelée jusqu'au renouvellement."
-          : "Pause automatique : annonce non publiable ou masquée ; validation Superadmin requise."],
+          : "Pause automatique : annonce non publiable ou masquée ; reprise après rétablissement validé de l'annonce."],
       );
     }
 
@@ -77,18 +77,18 @@ export function createListingExpiry({ db, accounts, settings, engagement = null,
           and c.kind = 'SPONSORED'
           and c.sponsorship_order_id is not null
           and c.status = 'PAUSED'
-          and c.pause_reason = 'LISTING_EXPIRED'
+          and c.pause_reason in ('LISTING_EXPIRED', 'LISTING_REVIEW')
           and c.pause_started_at is not null
           and c.ends_at > c.pause_started_at
           and l.status = 'PUBLISHED'
           and l.visibility <> 'HIDDEN'
           and (l.expires_at is null or l.expires_at > resume.resumed_at)
-        returning c.id, c.ends_at, c.paused_duration_ms`,
+        returning c.id, c.pause_reason, c.ends_at, c.paused_duration_ms`,
     );
     for (const row of resumed) {
       await tx.query(
-        "insert into ika_campaign_automation_events (id, campaign_id, event, note) values ('cpa_' || md5(random()::text || clock_timestamp()::text), $1, 'RESUMED_LISTING_RENEWED', $2)",
-        [row.id, `Reprise automatique après renouvellement de l'annonce ; nouvelle fin contractuelle ${iso(row.ends_at)} ; pauses cumulées ${row.paused_duration_ms} ms.`],
+        "insert into ika_campaign_automation_events (id, campaign_id, event, note) values ('cpa_' || md5(random()::text || clock_timestamp()::text), $1, 'RESUMED_LISTING_RESTORED', $2)",
+        [row.id, `Reprise automatique après rétablissement de l'annonce (renouvellement ou validation de modération) ; nouvelle fin contractuelle ${iso(row.ends_at)} ; pauses cumulées ${row.paused_duration_ms} ms.`],
       );
     }
     return { paused: paused.length, resumed: resumed.length };

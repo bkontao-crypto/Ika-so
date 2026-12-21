@@ -1,18 +1,19 @@
-# Relais IKA SÔ — 20/12/2026 — TASK-025 / preuve de restauration PostgreSQL
+# Relais IKA SÔ — 20/12/2026 — TASK-016 / reprise automatique après modération
 
 ## État actuel
-- Tâche active : TASK-025 — clôture technique de l'audit des contrôles staff.
+- Tâche active : extension de la reprise automatique des campagnes payées après rétablissement d'une annonce suspendue par modération.
 - Branche d'intégration : `Nouvelle/Conception_de_sponsoring`.
-- Branche de travail : `test/task-025-postgres-restore-roundtrip-2026-12-20`.
-- PR #339 et #340 fusionnées dans la branche de test ; CI de chacune réussie sur tests PostgreSQL, Docker et Service Worker.
-- PR #341 ouverte en brouillon : ajoute un test d'intégration de restauration sur le PostgreSQL local jetable de CI. La base source est créée par le test, un dump custom réel est produit avec `pg_dump`, puis restauré avec `pg_restore`; les volumes métier et le nettoyage sont vérifiés. Seule la commande `age --decrypt` est simulée.
-- Prochaine action : vérifier les jobs CI de PR #341 sur son HEAD final ; corriger tout échec avant de déclarer la preuve réussie.
-- Après validation de cette preuve, reprendre la matrice route → délégation Owner → permission métier → garde service → SQL → audit et clôturer les écarts techniques restants de TASK-025.
-- Les recettes visuelles/navigateur sont reportées à la phase finale, conformément à la priorité du propriétaire.
-- PR #266 vers `main` reste ouverte, non fusionnée et non modifiée.
+- Branche de travail : `fix/task-016-auto-resume-moderation-2026-12-20`.
+- Le propriétaire a confirmé le 20/12/2026 que la reprise doit être automatique après rétablissement et validation de l'annonce comme publiable, sans intervention Superadmin.
+- Code modifié : `server/services/listing-expiry.js` ; le cycle automatique traite désormais les causes `LISTING_EXPIRED` et `LISTING_REVIEW`, seulement si l'annonce est publiée, visible et non expirée.
+- Test PostgreSQL modifié : `test/agency-subscriptions-service-pg.test.js` ; vérifie que l'annonce masquée ne déclenche aucune reprise, puis que la campagne reprend automatiquement après rétablissement et que le temps payé est prolongé.
+- Migration additive 137 et rollback conservateur préparés pour l'événement d'audit distinct `RESUMED_LISTING_RESTORED`.
+- PR #342 ouverte vers la branche d'intégration ; prochaine action : vérifier les jobs CI du HEAD final, corriger les échecs éventuels et remettre à jour le relais.
+- Aucun test local ni contrôle CI n'est revendiqué avant vérification du HEAD final.
+- La recette visuelle/navigateur reste reportée à la phase finale.
 
 ## Garde-fous
-- Aucun changement sur `main`, aucune fusion vers `main`, aucun déploiement.
-- Aucune opération Render/Neon/production, aucun secret lu, aucun paiement/SMS réel.
-- Le test de restauration est strictement limité au PostgreSQL local jetable de CI ; aucune restauration sur données réelles ou production.
-- Fusion des PR réservée au propriétaire (niveau A).
+- Aucun changement sur `main`, aucune fusion, aucun déploiement.
+- Aucune opération Render/Neon/production ; migration non exécutée sur base réelle.
+- Aucune donnée réelle, aucun secret, aucun paiement/SMS réel.
+- Niveau C : fusion réservée au propriétaire.
