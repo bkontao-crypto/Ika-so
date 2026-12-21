@@ -15,6 +15,9 @@ test("les pages publiques réutilisent la diffusion sponsorisée côté serveur"
   assert.match(backend, /impressions_count asc, c.last_shown_at asc/);
   assert.match(backend, /sponsored_commune/);
   assert.match(backend, /target.audience/);
+  assert.match(backend, /interval '24 hours'/);
+  assert.match(backend, /ceil\(3\.0 \/ greatest\(1, ac\.total\)\)/);
+  assert.match(backend, /ika_campaign_visitor_impressions/);
   const moderation = await read("server/services/campaign-moderation.js");
   assert.match(moderation, /normalizeAudience/);
   assert.match(moderation, /sponsored_country/);
