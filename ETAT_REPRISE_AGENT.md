@@ -5,6 +5,12 @@ Cette fiche ne garde que l'état durable. Le détail historique est dans Git : l
 
 **Objectif :** [Cahier d'ordonnance technique](https://github.com/bkontao-crypto/Ika-so/blob/main/CAHIER%20D'ORDONNANCE%20TECHNIQUE_Refonte%20complète%20du%20système%20économique%2C%20commercial%20et%20financier)
 
+## Mise à jour — 21/12/2026 — 20 annonces fictives sur Supabase
+- À la demande du propriétaire : 20 lignes insérées dans `ika_listings` du projet Supabase `Ika_So` (`hdfqfggiufsfuyxiyrcz`), statut PUBLISHED, expiration à 90 jours. Données seulement : aucun code, schéma ou migration modifié.
+- Repérage : identifiants `ik-test-001` à `ik-test-020`, titres préfixés `[TEST]`, annonceur et téléphones fictifs, rattachées au seul compte existant.
+- Retrait avant le lancement : `delete from public.ika_listings where id like 'ik-test-%';`
+- Affichage sur le site non vérifié dans un navigateur.
+
 ## Mise à jour — 14/12/2026 — corrections de l'audit du 13/12
 - Branche `Correction-audit-13-12-2026` (base `f84de2a`), poussée, non fusionnée, non déployée ; migration additive 136 (non appliquée sur base réelle). Détail et restes : `AI_CONTROL/03_TASKS/AUDIT_2026-12-13_CORRECTIONS.md`.
 - `npm test` 1187/1187 (PostgreSQL 16 jetable, base neuve). A-12 : purge automatique ajoutée, coupée par défaut. PR vers `main` ouverte, non fusionnée.
