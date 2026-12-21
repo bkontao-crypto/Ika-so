@@ -8,7 +8,7 @@ Développement du moteur de ciblage publicitaire autorisé le 21/12/2026. Branch
 - Catégorie : catégorie ciblée et catégorie consultée.
 - Audience : contexte de navigation et catégories consultées uniquement ; aucune donnée sensible ni profilage personnel.
 - Fréquence : trois impressions maximum par campagne et par visiteur sur 24 heures.
-- Équité : une campagne maximum par annonceur dans une réponse ; rotation selon impressions cumulées et dernière diffusion, sans priorité budgétaire.
+- Équité : un quota de campagnes par annonceur selon le nombre d'annonceurs éligibles : priorité à une diffusion par annonceur avant toute répétition ; rotation selon impressions cumulées et dernière diffusion, sans priorité budgétaire.
 
 ## État de l'étape
 - Code serveur modifié pour la sélection contextuelle, la fréquence et l'équité.
