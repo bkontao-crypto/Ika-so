@@ -1,4 +1,4 @@
-# Relais IKA SÔ — 20/12/2026 — TASK-016 / reprise automatique après modération
+# Relais IKA SÔ — 21/12/2026 — post-fusion TASK-016 et suite fonctionnelle
 
 ## État actuel
 - Tâche active : extension de la reprise automatique des campagnes payées après rétablissement d'une annonce suspendue par modération.
@@ -8,7 +8,7 @@
 - Code modifié : `server/services/listing-expiry.js` ; le cycle automatique traite désormais les causes `LISTING_EXPIRED` et `LISTING_REVIEW`, seulement si l'annonce est publiée, visible et non expirée.
 - Test PostgreSQL modifié : `test/agency-subscriptions-service-pg.test.js` ; vérifie que l'annonce masquée ne déclenche aucune reprise, puis que la campagne reprend automatiquement après rétablissement et que le temps payé est prolongé.
 - Migration additive 137 et rollback conservateur préparés pour l'événement d'audit distinct `RESUMED_LISTING_RESTORED`.
-- PR #342 ouverte vers la branche d'intégration ; prochaine action : vérifier les jobs CI du HEAD final, corriger les échecs éventuels et remettre à jour le relais.
+- PR #342 fusionnée par le propriétaire le 21/12/2026, commit `62b460ba8f3b1b719905082ea8d89b61349bc4bb`. CI de PR verte sur `test`, `docker`, `service-worker`. CI post-fusion run `50920277534` : Docker et Service Worker verts ; job `test` encore en cours au dernier contrôle.
 - Aucun test local ni contrôle CI n'est revendiqué avant vérification du HEAD final.
 - La recette visuelle/navigateur reste reportée à la phase finale.
 
@@ -17,3 +17,9 @@
 - Aucune opération Render/Neon/production ; migration non exécutée sur base réelle.
 - Aucune donnée réelle, aucun secret, aucun paiement/SMS réel.
 - Niveau C : fusion réservée au propriétaire.
+
+
+## Suite
+- Le prochain lot fonctionnel repéré est le ciblage d'audience TASK-050. Les autorisations TASK-050 déjà consignées couvrent le workflow, les interfaces et le téléversement, mais pas encore la politique détaillée du moteur de ciblage.
+- Le cahier publicitaire prévoit des critères non sensibles de territoire, catégorie, audience et fréquence. Obtenir la validation de ces critères et des exclusions avant d'implémenter des règles de diffusion.
+- TASK-015 étape 4 reste une recette navigateur/mobile reportée à la phase de validation finale ; les commissions restent bloquées jusqu'à avis juridique professionnel au Mali et décision explicite.
