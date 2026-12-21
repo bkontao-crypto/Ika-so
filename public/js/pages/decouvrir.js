@@ -106,7 +106,7 @@ export async function decouvrirPage() {
     } catch (error) { fail(error); } finally { loading = false; }
   }
 
-  const sponsored = await sponsoredPlacement({ title: "Publicités" });
+  const sponsored = await sponsoredPlacement({ country: "Mali", title: "Publicités" });
   mount(app,
     h("div", null, h("p", { class: "rx-kicker" }, "Communauté"), h("h1", { class: "title" }, "Découvrir")),
     h("p", { class: "muted" }, "Actualités, informations et demandes de la communauté : vœux de maison ou de terrain, conseils, nouvelles. Ce ne sont pas des annonces professionnelles : écrivez à l'auteur pour en discuter."),
