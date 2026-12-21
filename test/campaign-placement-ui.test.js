@@ -9,6 +9,18 @@ test("les pages publiques réutilisent la diffusion sponsorisée côté serveur"
   const helper = await read("public/js/components/sponsored-placement.js");
   assert.match(helper, /\/campaigns\/sponsored/); assert.match(helper, /RECOMMENDATIONS/);
   assert.match(helper, /noopener noreferrer sponsored/); assert.match(helper, /PUBLICITÉ SPONSORISÉE/);
+  assert.match(helper, /country, city, commune, neighborhood, category/);
+  const backend = await read("server/services/stats.js");
+  assert.match(backend, /ika_campaign_visitor_impressions/);
+  assert.match(backend, /impressions_count asc, c.last_shown_at asc/);
+  assert.match(backend, /sponsored_commune/);
+  assert.match(backend, /target.audience/);
+  const moderation = await read("server/services/campaign-moderation.js");
+  assert.match(moderation, /normalizeAudience/);
+  assert.match(moderation, /sponsored_country/);
+  const advertiserForm = await read("public/js/pages/campaigns.js");
+  assert.match(advertiserForm, /audienceContexts/);
+  assert.match(advertiserForm, /audienceCategories/);
 });
 
 test("les accès annonceur personnel et professionnel ouvrent le même espace de campagnes", async () => {
