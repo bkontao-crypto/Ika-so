@@ -6,6 +6,7 @@ import { POLICY_KEY, normalizePolicy } from "../lib/payment-policy.js";
 import { STAR_POLICY_KEY, normalizeStarPolicy } from "../lib/star-badge-policy.js";
 import { CONSENT_SERVICES_KEY, normalizeConsentServices, publicConsentServices } from "../lib/consent-services.js";
 import { Router } from "express";
+import { randomUUID } from "node:crypto";
 import { AppError, forbidden } from "../lib/errors.js";
 import { sha256 } from "../lib/security.js";
 import { normalizePhone } from "../lib/rules.js";
@@ -1221,12 +1222,22 @@ router.get("/listings/:id", async (req, res) => {
 
   // ---------- Campagnes sponsorisées (public, sans compte) ----------
   router.get("/campaigns/sponsored", async (req, res) => {
-    // Pas de cache HTTP : chaque réponse correspond à une diffusion comptabilisée dans la rotation.
+    // Cookie aléatoire sans identité : seul son hash est conservé pour plafonner l'exposition.
     res.setHeader("Cache-Control", "no-store");
+    const cookies = Object.fromEntries(String(req.headers.cookie || "").split(";").map((part) => {
+      const at = part.indexOf("="); return at < 0 ? ["", ""] : [part.slice(0, at).trim(), part.slice(at + 1).trim()];
+    }).filter(([key]) => key));
+    let visitorId = cookies.ika_ad_visitor || "";
+    if (!/^[0-9a-f-]{36}$/i.test(visitorId)) {
+      visitorId = randomUUID();
+      res.append("Set-Cookie", `ika_ad_visitor=${visitorId}; Max-Age=31536000; Path=/; SameSite=Lax; HttpOnly${req.secure ? "; Secure" : ""}`);
+    }
     res.json(await stats.publicSponsored({
       placement: clean(req.query.placement, 30) || "HOMEPAGE",
-      city: clean(req.query.city, 120), neighborhood: clean(req.query.neighborhood, 120),
-      category: clean(req.query.category, 80),
+      country: clean(req.query.country, 80), city: clean(req.query.city, 120),
+      commune: clean(req.query.commune, 120), neighborhood: clean(req.query.neighborhood, 120),
+      category: clean(req.query.category, 80), context: clean(req.query.context, 30),
+      visitorHash: sha256(visitorId),
     }));
   });
   router.get("/campaigns/sidebar", async (req, res) => {
