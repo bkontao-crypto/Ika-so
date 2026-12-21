@@ -1632,7 +1632,7 @@ export function createStats({ db, accounts, analytics = null, clock = () => new 
       if (slot === "NEIGHBORHOOD" && (!cityKey || !neighborhoodKey)) return [];
       if (slot === "CATEGORY" && !categoryKey) return [];
       const eligiblePlacements = slot === "NEIGHBORHOOD" ? [slot, "CITY"] : [slot];
-      // Une campagne maximum par annonceur dans chaque réponse ; les moins exposées passent d'abord.
+      // Quota par annonceur selon le nombre d'annonceurs éligibles : les slots sont répartis avant de répéter un annonceur.
       // Plafond : trois impressions par campagne et par visiteur sur une fenêtre glissante de 24 h.
       const paid = await db.transaction(async (tx) => {
         if (visitor) await tx.query("select pg_advisory_xact_lock(hashtext($1))", [visitor]);
@@ -1640,8 +1640,12 @@ export function createStats({ db, accounts, analytics = null, clock = () => new 
           select id from ika_campaign_visitor_impressions
            where shown_at < now() - interval '48 hours' order by shown_at limit 500
         )`);
-        return tx.query(`with ranked as (
-             select distinct on (c.created_by) c.id
+        return tx.query(`with eligible as (
+             select c.id, c.created_by, c.impressions_count, c.last_shown_at,
+                    row_number() over (
+                      partition by c.created_by
+                      order by c.impressions_count asc, c.last_shown_at asc nulls first, c.id asc
+                    ) as advertiser_rank
                from ika_campaigns c
                left join lateral (
                  select e.details->'audience' as audience
@@ -1671,8 +1675,12 @@ export function createStats({ db, accounts, analytics = null, clock = () => new 
                    where vi.campaign_id = c.id and vi.visitor_hash = $8
                      and vi.shown_at > now() - interval '24 hours'
                 ) < 3)
-              order by c.created_by, c.impressions_count asc, c.last_shown_at asc nulls first, c.id asc
-           ), chosen as (
+           ), advertiser_count as (
+             select count(distinct created_by)::int as total from eligible
+           ), ranked as (
+             select e.id from eligible e cross join advertiser_count ac
+              where e.advertiser_rank <= ceil(3.0 / greatest(1, ac.total))
+            chosen as (
              select c.id from ika_campaigns c join ranked r on r.id = c.id
               order by c.impressions_count asc, c.last_shown_at asc nulls first, c.id asc
               limit 3 for update of c skip locked
