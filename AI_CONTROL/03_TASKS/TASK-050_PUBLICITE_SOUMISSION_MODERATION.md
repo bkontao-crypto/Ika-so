@@ -49,3 +49,14 @@ Cette section actualise et remplace les mentions antérieures indiquant que la P
 4. Conserver Q41 (prolongation de campagne) comme décision métier indécidée ; aucune règle ne doit être supposée.
 
 Aucune opération Render/Neon/production, aucun déploiement, aucun paiement réel et aucune fusion vers `main` n'ont été effectués dans cette réconciliation.
+
+
+### TASK-050 — moteur de ciblage publicitaire
+- Date : 21/12/2026. Formulation du propriétaire : « applique ces cinq règles pour développer le moteur de ciblage publicitaire de TASK-050 ».
+- Niveau : C, car le plafonnement de fréquence nécessite la migration additive 138 ; fusion réservée au propriétaire.
+- Règles validées : territoire pays/ville/commune/quartier ; catégorie ; audience limitée au contexte de navigation et aux catégories consultées ; limitation de fréquence ; équité entre annonceurs sans priorité budgétaire.
+- Périmètre : champs territoriaux complémentaires, validation stricte de l'audience, sélection serveur tenant compte des contextes et catégories, cookie visiteur aléatoire HTTP-only avec stockage du seul hash SHA-256, plafond initial de trois impressions par campagne et par visiteur sur 24 heures, une campagne maximum par annonceur dans une réponse et rotation selon les impressions/dernière diffusion.
+- Fichiers : `server/services/stats.js`, `server/routes/index.js`, `server/services/campaign-moderation.js`, `public/js/pages/campaigns.js`, `public/js/components/sponsored-placement.js`, `test/campaign-placement-ui.test.js`, migration 138 et son rollback, suivis de tâche.
+- Exclusions : aucune donnée sensible, aucun profilage personnel, aucune tarification/budget/paiement supplémentaire, aucune modification de `main`, aucune fusion sans clic du propriétaire, aucun déploiement, aucune migration réelle ni opération Render/Neon/production.
+- Branche de travail : `feat/task-050-audience-targeting-engine-2026-12-21`, issue de `Nouvelle/Conception_de_sponsoring`.
+- État : développement en cours ; tests et CI à vérifier sur le HEAD final.
