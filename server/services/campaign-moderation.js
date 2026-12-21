@@ -48,6 +48,26 @@ const objectOnly = (value, label) => {
   return safe;
 };
 
+function normalizeAudience(value) {
+  const raw = objectOnly(value, "Audience");
+  const allowed = new Set(["contexts", "categories"]);
+  if (Object.keys(raw).some((key) => !allowed.has(key))) throw badRequest("L'audience doit uniquement préciser des contextes de navigation et des catégories consultées.");
+  const list = (items, label, upper = false) => {
+    if (items == null) return [];
+    if (!Array.isArray(items) || items.length > 20) throw badRequest(`${label} doit être une liste de 20 valeurs maximum.`);
+    return [...new Set(items.map((item) => {
+      const value = str(item, 80);
+      if (!value) throw badRequest(`${label} contient une valeur vide.`);
+      return upper ? value.toUpperCase() : value;
+    }))];
+  };
+  const contexts = list(raw.contexts, "Les contextes", true);
+  const categories = list(raw.categories, "Les catégories");
+  const allowedContexts = new Set(["HOMEPAGE", "CITY", "NEIGHBORHOOD", "CATEGORY", "RECOMMENDATIONS"]);
+  if (contexts.some((item) => !allowedContexts.has(item))) throw badRequest("Contexte de navigation non reconnu.");
+  return { contexts, categories };
+}
+
 function normalizeInput(input = {}, previous = null) {
   const source = { ...(previous ?? {}), ...input };
   const name = str(source.name, 80);
@@ -81,7 +101,9 @@ function normalizeInput(input = {}, previous = null) {
 
   const placement = str(source.placement ?? "HOMEPAGE", 30).toUpperCase();
   if (!PLACEMENTS.has(placement)) throw badRequest("Emplacement publicitaire invalide.");
+  const country = str(source.country, 80) || null;
   const city = str(source.city, 120) || null;
+  const commune = str(source.commune, 120) || null;
   const neighborhood = str(source.neighborhood, 120) || null;
   const category = str(source.category, 80) || null;
   if (placement === "CITY" && !city) throw badRequest("La ville est obligatoire pour cet emplacement.");
@@ -91,7 +113,7 @@ function normalizeInput(input = {}, previous = null) {
   const startsAt = isoDate(source.startsAt, "Date de début");
   const endsAt = isoDate(source.endsAt, "Date de fin");
   if (startsAt && endsAt && new Date(endsAt) <= new Date(startsAt)) throw badRequest("La date de fin doit suivre la date de début.");
-  const audience = objectOnly(source.audience, "Audience");
+  const audience = normalizeAudience(source.audience);
 
   if (Array.isArray(source.creativeAssets) && source.creativeAssets.length > 10) throw badRequest("Dix éléments créatifs au maximum sont autorisés.");
   const creativeAssets = Array.isArray(source.creativeAssets) ? source.creativeAssets.map((v) => str(v, 300)) : [];
@@ -112,7 +134,7 @@ function normalizeInput(input = {}, previous = null) {
     audience,
     creativeAssets,
   };
-  return { name, content, listingId, imageUrl, linkUrl, ctaLabel, sortOrder, startsAt, endsAt, placement, city, neighborhood, category, details };
+  return { name, content, listingId, imageUrl, linkUrl, ctaLabel, sortOrder, startsAt, endsAt, placement, country, city, commune, neighborhood, category, details };
 }
 
 function assertRenderableFields(fields) {
@@ -165,10 +187,10 @@ export function createCampaignModeration({ db, accounts, orders, notify = null }
     await tx.query(
       `insert into ika_campaigns
         (id, name, kind, status, content, listing_id, image_url, link_url, cta_label, sort_order,
-         starts_at, ends_at, created_by, sponsored_placement, sponsored_city, sponsored_neighborhood, sponsored_category)
-       values ($1, $2, 'SPONSORED', 'DRAFT', $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15)`,
+         starts_at, ends_at, created_by, sponsored_placement, sponsored_country, sponsored_city, sponsored_commune, sponsored_neighborhood, sponsored_category)
+       values ($1, $2, 'SPONSORED', 'DRAFT', $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17)`,
       [campaignId, fields.name, fields.content, fields.listingId, fields.imageUrl, fields.linkUrl, fields.ctaLabel,
-        fields.sortOrder, fields.startsAt, fields.endsAt, userId, fields.placement, fields.city, fields.neighborhood, fields.category],
+        fields.sortOrder, fields.startsAt, fields.endsAt, userId, fields.placement, fields.country, fields.city, fields.commune, fields.neighborhood, fields.category],
     );
   }
 
@@ -363,7 +385,8 @@ export function createCampaignModeration({ db, accounts, orders, notify = null }
           content: campaign.content, listingId: campaign.listing_id,
           imageUrl: campaign.image_url, ctaLabel: campaign.cta_label,
           sortOrder: campaign.sort_order, startsAt: campaign.starts_at, endsAt: campaign.ends_at,
-          placement: campaign.sponsored_placement ?? "HOMEPAGE", city: campaign.sponsored_city,
+          placement: campaign.sponsored_placement ?? "HOMEPAGE", country: campaign.sponsored_country,
+          city: campaign.sponsored_city, commune: campaign.sponsored_commune,
           neighborhood: campaign.sponsored_neighborhood, category: campaign.sponsored_category,
         };
         const fields = normalizeInput(cleanInput, previous);
@@ -383,10 +406,11 @@ export function createCampaignModeration({ db, accounts, orders, notify = null }
           `update ika_campaigns
               set name = $2, content = $3, listing_id = $4, image_url = $5, link_url = $6, cta_label = $7,
                   sort_order = $8, starts_at = $9, ends_at = $10, sponsored_placement = $11,
-                  sponsored_city = $12, sponsored_neighborhood = $13, sponsored_category = $14
+                  sponsored_country = $12, sponsored_city = $13, sponsored_commune = $14,
+                  sponsored_neighborhood = $15, sponsored_category = $16
             where id = $1`,
           [campaign.id, fields.name, fields.content, fields.listingId, fields.imageUrl, fields.linkUrl, fields.ctaLabel,
-            fields.sortOrder, fields.startsAt, fields.endsAt, fields.placement, fields.city, fields.neighborhood, fields.category],
+            fields.sortOrder, fields.startsAt, fields.endsAt, fields.placement, fields.country, fields.city, fields.commune, fields.neighborhood, fields.category],
         );
         const next = await insertCase(tx, campaign.id, userId, Number(latest.revision) + 1, fields, "RESUBMITTED");
         return { campaignId: campaign.id, caseId: next.id, revision: next.revision, status: next.status, campaignStatus: "DRAFT" };
