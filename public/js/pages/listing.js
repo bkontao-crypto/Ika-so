@@ -11,7 +11,7 @@ import { moduleNotice } from "/js/components/module-notice.js";
 import { sponsoredPlacement } from "/js/components/sponsored-placement.js";
 
 export async function listingPage(id) {
-  const [item, comments, similar] = await Promise.all([api(`/listings/${encodeURIComponent(id)}`), api(`/listings/${encodeURIComponent(id)}/comments`), api(`/listings/${encodeURIComponent(id)}/similar`).catch(() => [])]);
+  const [item, comments, similar] = await Promise.all([api(`/listings/${encodeURIComponent(id)}`), api(`/listings/${encodeURIComponent(id)}/comments`).catch(() => []), api(`/listings/${encodeURIComponent(id)}/similar`).catch(() => [])]);
   const sponsored = await sponsoredPlacement({ placement: "CATEGORY", category: item.category, title: "Publicité liée à cette catégorie" });
   watchDwell(item.id ?? id); // durée de visionnage, envoyée à la sortie de la fiche
   const ownerSummary = h("div", { class: "card owner-card", style: "margin-top:16px" },

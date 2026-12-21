@@ -4,6 +4,7 @@
 import { api, h, mount, toast } from "/js/dom.js";
 import { app } from "/js/core/state.js";
 import { icon } from "/js/icons.js";
+import { needLogin } from "/js/core/router.js";
 
 const POLL_MS = 8000;
 const NS = "http://www.w3.org/2000/svg";
@@ -48,6 +49,7 @@ const avatar = (phone, name) => {
 };
 
 export async function whatsappPage() {
+  if (needLogin()) return; // visiteur : aucun appel refusé, direction la connexion
   loadCss();
   let messages = [];
   let selected = "";

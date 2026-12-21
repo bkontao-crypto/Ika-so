@@ -1,5 +1,11 @@
 # Relais IKA SÔ — 21/12/2026 — post-fusion TASK-016 et suite fonctionnelle
 
+## Mise à jour — 21/12/2026 — intégration de `main` dans la branche de sponsoring
+- Branche locale `integration/main-vers-sponsoring-2026-12-21` : `main` (`cc876c40`) fusionné dans `Nouvelle/Conception_de_sponsoring` (`ecdee95a`). Accord du propriétaire : préparer et tester, sans fusion. Niveau C (la migration 136 arrive avec `main`).
+- Conflits résolus : `listing.js` (les deux changements), `server/services/index.js` (union des services), `test/i18n.test.js` (version sponsoring), `SUIVI_EXECUTION.md` (les deux), `sw.js` (empreinte recalculée).
+- Tests locaux (PostgreSQL 16) : 1313/1315. Les 2 échecs (`pre-commit-hook.test.js`) viennent du bac à sable, qui ignore les hooks Git.
+- Non fait : push, PR, CI GitHub, recette navigateur, déploiement.
+
 ## État actuel
 - Tâche active : extension de la reprise automatique des campagnes payées après rétablissement d'une annonce suspendue par modération.
 - Branche d'intégration : `Nouvelle/Conception_de_sponsoring`.

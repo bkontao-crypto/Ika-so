@@ -23,7 +23,7 @@ function setup() {
   const accounts = {
     loginWithGoogle: async (profile, opts) => { calls.login.push({ profile, opts }); return { token: "T1", user: { id: "u1", email: profile.email, name: profile.name } }; },
   };
-  const config = { production: false, publicUrl: "https://ika.example", google: { clientId: "cid", clientSecret: "sec", enabled: true, redirectUri: "https://ika.example/api/auth/google/callback" } };
+  const config = { production: false, publicUrl: "https://ika.example", google: { clientId: "cid", clientSecret: "sec", enabled: true, appBrowserLogin: true, redirectUri: "https://ika.example/api/auth/google/callback" } };
   const router = buildRoutes({
     services: { accounts, db: {} }, config, limiter: { hit() {}, check() {}, record() {}, forget() {} }, logger: { info() {}, warn() {}, error() {} }, counters: {},
     requireUser: () => { throw new Error("non"); }, setSession: (res, t) => res.setHeader("Set-Cookie", `ika_session=${t}`), clearSession() {},

@@ -428,6 +428,11 @@ export function createAccounts(ctx) {
         "insert into ika_password_resets (token_hash, user_id, expires_at) values ($1, $2, now() + ($3 || ' minutes')::interval)",
         [sha256(token), user.id, String(RESET_MINUTES)],
       );
+      // En production sans PUBLIC_URL, le lien serait relatif, donc inutilisable par e-mail ou SMS : on n'envoie rien et on le signale.
+      if (!config.publicUrl && config.production) {
+        logger?.warn("reinitialisation_sans_public_url");
+        return { sent: true };
+      }
       const link = `${config.publicUrl || ""}/#/mot-de-passe-oublie?token=${token}`;
       try {
         if (canEmail) {

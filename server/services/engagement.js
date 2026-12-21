@@ -419,15 +419,19 @@ export function createEngagement(ctx, accounts, hooks = {}) {
       if (Number.isNaN(when.getTime())) throw badRequest("Date de visite invalide.");
       if (when.getTime() < Date.now() + 3600 * 1000) throw badRequest("Proposez une date dans le futur (au moins une heure).");
       if (when.getTime() > Date.now() + 60 * DAY) throw badRequest("Proposez une date dans les 60 prochains jours.");
-      const pending = await db.query("select count(*)::int as n from ika_visit_requests where requester_id = $1 and status = 'PENDING'", [userId]);
-      if (pending[0].n >= MAX_PENDING_VISITS) throw conflict(`Vous avez déjà ${MAX_PENDING_VISITS} demandes de visite en attente.`);
-      const same = await db.query("select 1 from ika_visit_requests where requester_id = $1 and listing_id = $2 and status = 'PENDING'", [userId, l.id]);
-      if (same[0]) throw conflict("Une demande de visite est déjà en attente pour cette annonce.");
       const id = newId("vr");
-      await db.query(
-        "insert into ika_visit_requests (id, listing_id, requester_id, owner_id, proposed_at, note) values ($1,$2,$3,$4,$5,$6)",
-        [id, l.id, userId, l.owner_id, when.toISOString(), String(note ?? "").trim().slice(0, 300)],
-      );
+      // Verrou par demandeur : des demandes simultanées ne créent ni doublon ni dépassement du plafond.
+      await db.transaction(async (tx) => {
+        await tx.query("select pg_advisory_xact_lock(hashtext($1))", [`visit:${userId}`]);
+        const pending = await tx.query("select count(*)::int as n from ika_visit_requests where requester_id = $1 and status = 'PENDING'", [userId]);
+        if (pending[0].n >= MAX_PENDING_VISITS) throw conflict(`Vous avez déjà ${MAX_PENDING_VISITS} demandes de visite en attente.`);
+        const same = await tx.query("select 1 from ika_visit_requests where requester_id = $1 and listing_id = $2 and status = 'PENDING'", [userId, l.id]);
+        if (same[0]) throw conflict("Une demande de visite est déjà en attente pour cette annonce.");
+        await tx.query(
+          "insert into ika_visit_requests (id, listing_id, requester_id, owner_id, proposed_at, note) values ($1,$2,$3,$4,$5,$6)",
+          [id, l.id, userId, l.owner_id, when.toISOString(), String(note ?? "").trim().slice(0, 300)],
+        );
+      });
       await notify(l.owner_id, { kind: "VISIT_REQUEST", title: `Demande de visite : ${l.title}`, body: `Proposée le ${when.toISOString().slice(0, 16).replace("T", " ")} (heure du Mali)`, link: "#/boite?onglet=visites" });
       return { id };
     },

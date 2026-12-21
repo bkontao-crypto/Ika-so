@@ -503,3 +503,19 @@ Lire la CI du HEAD `8569f86`, corriger les derniers écarts, puis effectuer une 
 - Test PostgreSQL : `test/agency-subscriptions-service-pg.test.js` vérifie qu'une annonce encore masquée ne relance pas la campagne, puis que le rétablissement entraîne la reprise sans action Superadmin et prolonge la date de fin de la durée de pause.
 - PR #342 ouverte vers `Nouvelle/Conception_de_sponsoring` ; HEAD final à contrôler. Aucune exécution de test local ou CI revendiquée à ce stade.
 - Aucun changement sur `main`, aucune fusion, aucun déploiement, aucune opération Render/Neon/production, aucune migration réelle, aucune donnée ni paiement réel.
+
+## 14/12/2026 — Corrections de l'audit du 13/12
+
+- Statut : TERMINÉ ET VÉRIFIÉ en local pour A-01 à A-11, A-14 à A-22, A-26 à A-34 ; `npm test` 1183/1183.
+- Restent : A-12, A-13, A-23 (partiel), A-24, A-25 (voir `AI_CONTROL/03_TASKS/AUDIT_2026-12-13_CORRECTIONS.md`).
+- Branche `Correction-audit-13-12-2026` ; aucune fusion, aucun déploiement, aucune migration.
+
+## 14/12/2026 (soir) — Second lot de l'audit
+
+- TERMINÉ ET VÉRIFIÉ : A-08, A-13 (connexion), A-14 (base), A-23, A-24 ; migration 136 et retour arrière testés ; `npm test` 1186/1186.
+- Reste : A-12 (décision du propriétaire).
+
+## 14/12/2026 (soir) — A-12 et demande de fusion
+
+- TERMINÉ ET VÉRIFIÉ : purge automatique coupée par défaut, annonces exclues ; `npm test` 1187/1187 ; démarrage serveur vérifié avec et sans activation.
+- PR de `Correction-audit-13-12-2026` vers `main` : fusion réservée au propriétaire.

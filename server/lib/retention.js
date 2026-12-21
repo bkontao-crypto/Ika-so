@@ -1,6 +1,8 @@
 /**
  * Durées de conservation PAR DÉFAUT (décision prise pour le propriétaire le 03/11/2026, révisable ; à faire valider par un juriste malien).
- * Commande MANUELLE uniquement (jamais de minuterie) : simulation par défaut, suppression avec --apply --confirm=PURGER.
+ * Commande manuelle : simulation par défaut, suppression avec --apply --confirm=PURGER.
+ * Purge automatique (décision du propriétaire, 14/12/2026) : COUPÉE par défaut, activée seulement par RETENTION_AUTO=PURGER ;
+ * elle ne touche jamais aux annonces (« aucune suppression définitive »), qui restent à la commande manuelle.
  * Jamais supprimés ici : factures et paiements (obligation comptable, 10 ans proposés), liste noire, journal des demandes de droits,
  * annonces vendues ou louées (elles nourrissent l'« expérience » du profil), comptes.
  */
@@ -65,7 +67,7 @@ export async function planRetention(db, r = RETENTION) {
 }
 
 /** Suppression réelle, dans une seule transaction, avec trace dans le journal. */
-export async function applyRetention(db, { actor = "cli", r = RETENTION } = {}) {
+export async function applyRetention(db, { actor = "cli", r = RETENTION, except = [] } = {}) {
   return db.transaction(async (tx) => {
     const done = [];
     // Les fichiers des pièces d'abord (la référence passe à NULL), puis les anciennes copies d'origine.
@@ -82,7 +84,7 @@ export async function applyRetention(db, { actor = "cli", r = RETENTION } = {}) 
       await tx.query("update ika_advertiser_applications set documents = '[]'::jsonb, documents_expire_at = null, updated_at = now() where id = $1", [a.id]);
     }
     done.push({ key: "application_documents", count: appFiles });
-    for (const rule of rules(r)) {
+    for (const rule of rules(r).filter((x) => !except.includes(x.key))) {
       const alias = rule.from.split(" ")[1];
       const rows = await tx.query(`with d as (delete from ${rule.from} where ${rule.where} returning 1) select count(*)::int as n from d`);
       done.push({ key: rule.key, count: rows[0].n });
@@ -92,6 +94,37 @@ export async function applyRetention(db, { actor = "cli", r = RETENTION } = {}) 
       [`aud-ret-${Date.now()}`, actor, done.map((d) => `${d.key}:${d.count}`).join(" ").slice(0, 480)]);
     return done;
   });
+}
+
+/** Règles réservées à la commande manuelle : la purge automatique ne les exécute jamais. */
+export const MANUAL_ONLY = ["listings"];
+
+/**
+ * Purge quotidienne, seulement si RETENTION_AUTO vaut exactement « PURGER » (sinon rien n'est programmé, renvoie null).
+ * Premier passage 10 minutes après le démarrage. Une erreur est journalisée et n'arrête pas le serveur.
+ */
+export function startScheduledRetention(db, { env = process.env, logger = null, delayMs = 10 * 60_000, everyMs = 24 * 60 * 60_000 } = {}) {
+  if (env.RETENTION_AUTO !== RETENTION_CONFIRM_WORD) return null;
+  let running = false;
+  const run = async () => {
+    if (running) return null;
+    running = true;
+    try {
+      const done = await applyRetention(db, { actor: "auto", except: MANUAL_ONLY });
+      logger?.info("conservation_purge", Object.fromEntries(done.map((d) => [d.key, d.count])));
+      return done;
+    } catch (error) {
+      logger?.error("conservation_purge_echec", { error: String(error?.message ?? error) });
+      return null;
+    } finally {
+      running = false;
+    }
+  };
+  const first = setTimeout(run, delayMs);
+  const timer = setInterval(run, everyMs);
+  first.unref();
+  timer.unref();
+  return { run, stop: () => { clearTimeout(first); clearInterval(timer); } };
 }
 
 const ANALYTICS_OLD = "from ika_analytics_events where occurred_at < now() - make_interval(months => $1::int)";

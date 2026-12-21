@@ -19,8 +19,14 @@ function setup() {
     get: async (_u, leadId) => (leadId === "l1" ? { id: "l1", contact_phone: "22370000000", notes: "" } : null),
     update: async (_u, _id, patch) => { calls.notes.push(patch.notes); return {}; },
   };
+  // La politique d'envoi est testée sur PostgreSQL (test/audit-whatsapp-pg.test.js) ; ici, seules les routes le sont.
+  const crmWhatsapp = {
+    listTemplates: async () => (await whatsapp.listTemplates()).data,
+    sendText: async (_u, lead, text) => (await whatsapp.sendText(lead.contact_phone, text)).messages[0].id,
+    sendTemplate: async (_u, lead, name, lang) => (await whatsapp.sendTemplate(lead.contact_phone, name, lang)).messages[0].id,
+  };
   const requireUser = (req) => { if (!req.user?.id) throw unauthorized("Connexion requise."); return req.user.id; };
-  const router = buildRoutes({ services: { whatsapp, crm }, config: {}, limiter: () => {}, logger: { info() {}, error() {} }, counters: {}, requireUser, setSession() {}, clearSession() {} });
+  const router = buildRoutes({ services: { whatsapp, crm, crmWhatsapp }, config: {}, limiter: () => {}, logger: { info() {}, error() {} }, counters: {}, requireUser, setSession() {}, clearSession() {} });
   return { router, calls };
 }
 const count = (router, method, path) => router.routes.filter((r) => r.method === method && r.path === path).length;

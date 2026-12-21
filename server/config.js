@@ -66,7 +66,9 @@ export function getConfig(env = process.env) {
       const clientId = get("GOOGLE_CLIENT_ID");
       const clientSecret = get("GOOGLE_CLIENT_SECRET");
       const publicUrl = get("PUBLIC_URL").replace(/\/+$/, "");
-      return { clientId, clientSecret, enabled: Boolean(clientId && clientSecret && publicUrl.startsWith("https://")), redirectUri: publicUrl ? `${publicUrl}/api/auth/google/callback` : "" };
+      // Ancien retour Android par le navigateur (ticket) : coupé par défaut ; l'application actuelle utilise le sélecteur de compte natif.
+      const appBrowserLogin = get("GOOGLE_APP_BROWSER_LOGIN") === "true";
+      return { clientId, clientSecret, appBrowserLogin, enabled: Boolean(clientId && clientSecret && publicUrl.startsWith("https://")), redirectUri: publicUrl ? `${publicUrl}/api/auth/google/callback` : "" };
     })(),
     // WhatsApp Business (Meta Cloud API) : secrets lus dans l'environnement, jamais dans le code. Vide = désactivé.
     whatsapp: {

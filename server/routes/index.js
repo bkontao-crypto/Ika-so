@@ -1,4 +1,5 @@
 import { CRITERIA } from "../lib/certification-criteria.js";
+import { createLoginGuard } from "../lib/login-guard.js";
 import { createDedupe, premiumOrigin } from "../lib/analytics-events.js";
 import { leadsToPdf, moderationAuditToPdf } from "../lib/table-pdfs.js";
 import { POLICY_KEY, normalizePolicy } from "../lib/payment-policy.js";
@@ -17,6 +18,14 @@ import { brand, brandSlug } from "../lib/brand.js";
 const LOGIN_FAIL_WINDOW_MS = 15 * 60_000;
 
 export function buildRoutes({ services, config, limiter, logger, counters, requireUser, setSession, clearSession }) {
+
+  /** Vrai la première fois en 24 heures pour cette clé (mémoire du serveur). */
+  const firstToday = (key) => { try { limiter.hit(key, 1, 24 * 60 * 60_000); return true; } catch { return false; } };
+
+  /** Lecture d'un écran commun : un compte non concerné reçoit une valeur vide plutôt qu'un refus dans la console. */
+  const notForThisAccount = (empty) => (error) => { if (error?.status === 403) return empty; throw error; };
+
+  const loginGuard = createLoginGuard({ db: services.db, limiter, windowMs: LOGIN_FAIL_WINDOW_MS });
 
   // Garde par module : SUPERADMIN global, ADMIN sur délégation explicite, MODERATOR limité au module moderation.
   async function requireOwnerGate(req, module) {
@@ -51,6 +60,7 @@ export function buildRoutes({ services, config, limiter, logger, counters, requi
   const id = (req) => clean(req.params.id, 80);
 
   // Coupures de modules (CRM, Premium) : contrôle côté serveur, pour tous les comptes, Super Administrateur compris.
+  const crmWhatsapp = services.crmWhatsapp;
   const moduleGate = (key) => async (_req, _res, next) => { await services.modules.assertOpen(key); next(); };
   router.use(["/me/crm", "/me/whatsapp"], moduleGate("crm"));
   const premiumGate = moduleGate("premium"); // placé sur chaque route concernée
@@ -110,20 +120,19 @@ export function buildRoutes({ services, config, limiter, logger, counters, requi
 
   router.post("/auth/login", async (req, res) => {
     limiter.hit(`auth:${req.ip}`, 10, 10 * 60_000);
-    // Frein par compte (en plus du frein par adresse) : 5 échecs en 15 minutes sur un même identifiant normalisé,
-    // même si les essais viennent d'adresses différentes. L'e-mail inconnu compte pareil : rien ne révèle si le compte existe.
+    // Frein par compte (en plus du frein par adresse) : voir lib/login-guard.js. L'e-mail inconnu compte pareil : rien ne révèle si le compte existe.
     const loginIdentifier = String(req.body?.identifier ?? req.body?.email ?? "").trim();
     const normalizedLoginIdentifier = normalizePhone(loginIdentifier) ?? loginIdentifier.replace(/^@/, "").toLowerCase();
-    const failKey = `loginfail:${sha256(normalizedLoginIdentifier.slice(0, 200))}`;
-    limiter.check(failKey, 5, LOGIN_FAIL_WINDOW_MS);
+    const attempt = await loginGuard.reserve(`loginfail:${sha256(normalizedLoginIdentifier.slice(0, 200))}`, req.ip);
     let result;
     try {
       result = await accounts.login(req.body ?? {});
     } catch (error) {
-      if (error instanceof AppError && error.status === 401) { limiter.record(failKey); ownerCenter?.recordSecurity("LOGIN_FAILED", {}, req); }
+      if (error instanceof AppError && error.status === 401) { await attempt.failed(); ownerCenter?.recordSecurity("LOGIN_FAILED", {}, req); }
+      else await attempt.cancel();
       throw error;
     }
-    limiter.forget(failKey);
+    await attempt.succeeded();
     const { token, user } = result;
     track(req, "user_login", { userId: user.id });
     ownerCenter?.recordSecurity("LOGIN", { userId: user.id }, req);
@@ -146,6 +155,10 @@ export function buildRoutes({ services, config, limiter, logger, counters, requi
       return res.redirect(302, authorizationUrl({ clientId: config.google.clientId, redirectUri: config.google.redirectUri, state }));
     }
     if (!["1", "all"].includes(req.query.terms)) return res.redirect(302, googleBack("/connexion?google=conditions"));
+    if (req.query.app === "1" && !config.google.appBrowserLogin) {
+      res.setHeader("Content-Type", "text/html; charset=utf-8");
+      return res.send(appFailPage("indisponible"));
+    }
     const state = newState();
     // a = 1 : connexion lancée depuis l'application Android (retour par ticket, voir /auth/app-handoff).
     res.setHeader("Set-Cookie", stateCookie(packState({ s: state, n: safeNext(req.query.next), t: req.query.terms === "all" || req.query.consent === "all" ? 2 : 1, l: 0, a: req.query.app === "1" ? 1 : 0 }), config));
@@ -239,6 +252,11 @@ export function buildRoutes({ services, config, limiter, logger, counters, requi
     limiter.hit(`handoff:${req.ip}`, 20, 10 * 60_000);
     res.setHeader("Cache-Control", "no-store");
     try {
+      // Seule la WebView de l'application (agent « IkaSoApp/… ») échange un ticket, et jamais par-dessus une session ouverte :
+      // un lien envoyé par un tiers ne doit pas connecter quelqu'un au compte de ce tiers.
+      if (!config.google?.appBrowserLogin) return res.redirect(302, "/");
+      if (!/\bIkaSoApp\//.test(String(req.headers?.["user-agent"] ?? ""))) throw forbidden("Lien réservé à l'application.");
+      if (req.user) return res.redirect(302, "/");
       const { token } = await accounts.consumeLoginTicket(req.query.ticket);
       setSession(res, token);
       res.redirect(302, "/");
@@ -417,6 +435,8 @@ router.get("/listings/:id", async (req, res) => {
     const userId = requireUser(req);
     const leads = await crm.list(userId, { status: "NEW", limit: 50 });
     const hot = leads.filter(l => (l.score || 0) >= 80);
+    // Un rappel par jour au plus : sinon les notifications et les e-mails se répètent à volonté.
+    if (hot.length && !firstToday(`remindhot:${userId}`)) return res.json({ reminded: 0 });
     if (hot.length) {
       // Notification dans l'application, puis e-mail si la personne l'a activé (jamais de SMS ni de WhatsApp : payants).
       await engagement.notify(userId, {
@@ -494,20 +514,7 @@ router.get("/listings/:id", async (req, res) => {
       for (const msg of messages) {
         logger?.info?.("WhatsApp incoming", { from: msg.from, type: msg.type });
         if (!msg.from || !msg.text) continue;
-        // Association automatique : chercher un lead avec ce numéro
-        const phone = msg.from.replace(/\D/g, "");
-        const rows = await services.db.query(
-          `select id, advertiser_id, notes from ika_crm_leads
-           where regexp_replace(contact_phone, '\\D', '', 'g') = $1
-           order by updated_at desc limit 1`,
-          [phone]
-        ).catch(() => []);
-        if (rows[0]) {
-          const lead = rows[0];
-          const note = (lead.notes ? lead.notes + "\n" : "") +
-            `[WhatsApp reçu] ${msg.text.slice(0, 300)}`;
-          await crm.update(lead.advertiser_id, lead.id, { notes: note, status: "CONTACTED" }).catch(() => {});
-        }
+        await crmWhatsapp.receive(msg.from, msg.text);
       }
     } catch (e) {
       logger?.error?.("WhatsApp webhook error", e);
@@ -521,23 +528,18 @@ router.get("/listings/:id", async (req, res) => {
     if (!lead.contact_phone) return res.status(400).json({ error: "Pas de téléphone sur ce lead" });
     if (!whatsapp.isConfigured()) return res.status(503).json({ error: "WhatsApp Business non configuré" });
     const text = clean(req.body?.text, 1000) || "Bonjour, suite à votre intérêt sur " + brand() + ".";
-    const out = await whatsapp.sendText(lead.contact_phone, text);
+    const messageId = await crmWhatsapp.sendText(userId, lead, text);
     // Journaliser dans les notes du lead
     await crm.update(userId, id(req), {
       notes: (lead.notes ? lead.notes + "\n" : "") + `[WhatsApp envoyé] ${text.slice(0, 200)}`,
     }).catch(() => {});
-    res.json({ ok: true, messageId: out.messages?.[0]?.id });
+    res.json({ ok: true, messageId });
   });
 
   router.get("/me/whatsapp/templates", async (req, res) => {
-    requireUser(req);
+    const userId = requireUser(req);
     if (!whatsapp.isConfigured()) return res.status(503).json({ error: "WhatsApp non configuré" });
-    try {
-      const data = await whatsapp.listTemplates();
-      res.json(data.data || data);
-    } catch (e) {
-      res.status(e.status || 500).json({ error: e.message });
-    }
+    res.json(await crmWhatsapp.listTemplates(userId));
   });
 
   router.post("/me/crm/leads/:id/whatsapp-template", async (req, res) => {
@@ -548,11 +550,11 @@ router.get("/listings/:id", async (req, res) => {
     if (!whatsapp.isConfigured()) return res.status(503).json({ error: "WhatsApp non configuré" });
     const name = clean(req.body?.template, 80);
     if (!name) return res.status(400).json({ error: "Nom de template requis" });
-    const out = await whatsapp.sendTemplate(lead.contact_phone, name, clean(req.body?.language, 10) || "fr", req.body?.components || []);
+    const messageId = await crmWhatsapp.sendTemplate(userId, lead, name, clean(req.body?.language, 10) || "fr", req.body?.components || []);
     await crm.update(userId, id(req), {
       notes: (lead.notes ? lead.notes + "\n" : "") + `[Template WhatsApp] ${name}`,
     }).catch(() => {});
-    res.json({ ok: true, messageId: out.messages?.[0]?.id });
+    res.json({ ok: true, messageId });
   });
 
   // ---------- Biens (DEC-004) ----------
@@ -907,8 +909,8 @@ router.get("/listings/:id", async (req, res) => {
     const out = await advertiserProfiles.recordContact(userId, id(req), source);
     track(req, "contact_clicked", { userId, advertiserId: id(req), metadata: { from: "profile" } });
     track(req, whatsapp ? "whatsapp_clicked" : "phone_clicked", { userId, advertiserId: id(req), metadata: { from: "profile" } });
-    // Création automatique d'un lead CRM pour l'annonceur contacté
-    await crm.create(id(req), {
+    // Création automatique d'un lead CRM pour l'annonceur contacté : un par visiteur, par moyen et par jour.
+    if (firstToday(`plead:${userId}:${id(req)}:${source}`)) await crm.create(id(req), {
       source,
       status: "NEW",
       notes: `Contact depuis le profil public (${source})`,
@@ -968,7 +970,7 @@ router.get("/listings/:id", async (req, res) => {
   router.post("/me/delete", async (req, res) => {
     const userId = requireUser(req);
     limiter.hit(`delacct:${userId}`, 5, 60 * 60_000);
-    const result = await rights.deleteAccount(userId, { password: req.body?.password, confirm: req.body?.confirm });
+    const result = await rights.deleteAccount(userId, { password: req.body?.password, confirm: req.body?.confirm, sessionToken: req.sessionToken });
     clearSession(res);
     res.json(result);
   });
@@ -1094,7 +1096,7 @@ router.get("/listings/:id", async (req, res) => {
   router.get("/staff/superadmin-settings/:key", async (req, res) => {
     await accounts.requireStaff(requireUser(req), "SUPERADMIN");
     const value = await superadminSettings.get(req.params.key);
-    if (value == null) return res.status(404).json({ error: "Réglage introuvable" });
+    if (value == null) return res.json({ key: req.params.key, value: null }); // réglage jamais enregistré : valeur vide, pas une erreur
     res.json({ key: req.params.key, value });
   });
   router.put("/staff/superadmin-settings/:key", async (req, res) => {
@@ -1242,7 +1244,7 @@ router.get("/listings/:id", async (req, res) => {
   // Formulaire de l'accueil : dépôt public (limité par adresse et par bloc), lecture/traitement réservés à « contenu.gerer ».
   router.post("/home-forms/:blockId", async (req, res) => {
     limiter.hit(`hform:${req.ip}`, 5, 60 * 60_000);
-    limiter.hit(`hform:${req.params.blockId}`, 60, 60 * 60_000);
+    limiter.hit(`hform:${req.params.blockId}`, 300, 60 * 60_000); // large : ne doit pas pouvoir être épuisé par quelques adresses
     res.status(201).json(await homeForms.submit({ ...(req.body ?? {}), blockId: req.params.blockId }));
   });
   router.get("/staff/home-forms", async (req, res) => res.json({ items: await homeForms.list(requireUser(req), req.query.status), newCount: await homeForms.count(requireUser(req)) }));
@@ -1444,11 +1446,11 @@ router.get("/staff/owner/places", async (req, res) => { res.setHeader("Cache-Con
   router.get("/me/orders", async (req, res) => { res.setHeader("Cache-Control", "no-store"); res.json(await services.orders.mine(requireUser(req), { page: req.query.page })); });
   // Abonnements agences : le serveur contrôle le statut d'agence, les avantages et la durée facturée.
   router.get("/me/agency-plans", async (req, res) => { res.setHeader("Cache-Control", "no-store"); res.json(await services.agencySubscriptions.availablePlans(requireUser(req))); });
-  router.get("/me/agency-subscription", async (req, res) => { res.setHeader("Cache-Control", "no-store"); res.json(await services.agencySubscriptions.mine(requireUser(req))); });
+  router.get("/me/agency-subscription", async (req, res) => { res.setHeader("Cache-Control", "no-store"); res.json(await services.agencySubscriptions.mine(requireUser(req)).catch(notForThisAccount(null))); });
   router.post("/me/agency-subscription/orders", async (req, res) => res.status(201).json(await services.agencySubscriptions.createOrder(requireUser(req), {
     planCode: clean(req.body?.planCode, 30), months: req.body?.months, termsVersion: req.body?.termsVersion ?? null,
   })));
-  router.get("/me/campaigns", async (req, res) => { res.setHeader("Cache-Control", "no-store"); res.json(await services.agencySubscriptions.myCampaigns(requireUser(req))); });
+  router.get("/me/campaigns", async (req, res) => { res.setHeader("Cache-Control", "no-store"); res.json(await services.agencySubscriptions.myCampaigns(requireUser(req)).catch(notForThisAccount([]))); });
   router.post("/me/campaigns", async (req, res) => res.status(201).json(await services.agencySubscriptions.createCampaign(requireUser(req), {
     name: clean(req.body?.name, 80), content: clean(req.body?.content, 500), placement: clean(req.body?.placement, 30),
     city: clean(req.body?.city, 120), neighborhood: clean(req.body?.neighborhood, 120), category: clean(req.body?.category, 80),
