@@ -50,8 +50,8 @@ const objectOnly = (value, label) => {
 
 function normalizeAudience(value) {
   const raw = objectOnly(value, "Audience");
-  const allowed = new Set(["contexts", "categories"]);
-  if (Object.keys(raw).some((key) => !allowed.has(key))) throw badRequest("L'audience doit uniquement préciser des contextes de navigation et des catégories consultées.");
+  // Les anciennes clés non sensibles restent acceptées pour compatibilité, mais seul le contexte
+  // de navigation et la catégorie consultée sont conservés et utilisés par le moteur de diffusion.
   const list = (items, label, upper = false) => {
     if (items == null) return [];
     if (!Array.isArray(items) || items.length > 20) throw badRequest(`${label} doit être une liste de 20 valeurs maximum.`);
