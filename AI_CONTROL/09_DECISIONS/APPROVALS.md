@@ -890,7 +890,11 @@ Branche cible : `main`
 - La PR de remplacement est soumise pour revue ; fusion réservée au propriétaire.
 
 
-### Résolution documentaire des conflits — 22/12/2026
-- PR #350 est devenue non fusionnable après fusion de PR #349, qui avait modifié simultanément `LIVE.md`, `ETAT_REPRISE_AGENT.md` et `SUIVI_EXECUTION.md`.
-- Résolution : nouvelle branche créée depuis le HEAD actuel de `Nouvelle/Conception_de_sponsoring` (`a8f3929c414f9895fb522a1022123de821b108e7`) et réapplication des mises à jour sur les versions récentes des documents.
-- Autorisation limitée à la documentation ; fusion réservée au propriétaire.
+
+
+### Réconciliation documentaire — clôture post-fusion — 22/12/2026
+- PR #350 : fermée sans fusion.
+- PR #351 : fusionnée dans `Nouvelle/Conception_de_sponsoring`, commit `65ac6db71446ad89a5bf318c2e6bfa5e1d08fd17`.
+- CI PR #351 : run #6328 réussie ; jobs `test`, `docker` et `service-worker` réussis.
+- Portée exécutée : documentation uniquement, 11 fichiers Markdown ; aucun code applicatif, migration, donnée, configuration ou environnement de production.
+- La fusion documentaire clôt cette réconciliation ; elle n'autorise aucune tâche applicative supplémentaire, migration, déploiement ou intervention Neon/Render.
