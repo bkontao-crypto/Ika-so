@@ -1,3 +1,11 @@
+## État consolidé — 22/12/2026
+
+- PR #332 est fusionnée dans `Nouvelle/Conception_de_sponsoring`.
+- CI run #6072 : réussie selon le suivi de la livraison.
+- La décision métier reste : prolongation manuelle uniquement après expiration, par nouvelle commande et nouveau paiement ; aucune reconduction ni aucun prélèvement automatique.
+- Recette authentifiée desktop/mobile et validation d'un paiement auprès d'un fournisseur : non confirmées.
+- Aucun produit n'est activé par cette réconciliation ; aucun paiement réel, déploiement ou opération de production n'est revendiqué.
+
 # TASK-053 — Prolongation manuelle des campagnes publicitaires arrivées à échéance
 
 - Date : 19/12/2026.
