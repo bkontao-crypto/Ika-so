@@ -4,11 +4,7 @@
 - Le raccordement applicatif est intégré ; essais authentifiés desktop/mobile et validation visuelle du propriétaire restent à effectuer.
 - Aucun déploiement ou validation de production n'est déclaré.
 
-## État consolidé — 22/12/2026
 
-- PR #271 fusionnée ; CI run #5406 réussie.
-- Le raccordement applicatif est intégré ; essais authentifiés desktop/mobile et validation visuelle du propriétaire restent à effectuer.
-- Aucun déploiement ou validation de production n'est déclaré.
 
 # TASK-051 — Raccordement des campagnes aux interfaces et accès professionnels
 
