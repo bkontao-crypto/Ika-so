@@ -1,3 +1,10 @@
+## État consolidé — 22/12/2026
+
+- TASK-050 intégrée par les PR #268, #269, #270 et #344 ; CI ciblage #6256 réussie.
+- Ciblage territoire, catégorie et contexte de navigation ; plafond de 3 impressions par campagne et visiteur sur 24 h ; aucun profilage sensible.
+- Recette authentifiée exhaustive et validation fonctionnelle du propriétaire non confirmées.
+- Migration 138 présente dans le dépôt ; application sur Neon non vérifiée. Aucune opération de base dans cette réconciliation.
+
 
 
 ## Correction de statut après fusion UI — 13/12/2026
