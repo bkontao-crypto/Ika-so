@@ -182,6 +182,7 @@ export const zonesOf = (country) => ZONES.filter((z) => !country || z.country ==
 export async function loadTaxonomy() {
   try {
     const data = await api("/config/taxonomy");
+    applyFamilies(data?.categories ?? []);
     const labels = (data?.categories ?? []).map((c) => c.label).filter((l) => CATEGORIES.includes(l));
     if (labels.length) CATEGORIES.splice(0, CATEGORIES.length, ...labels);
     const codes = (data?.languages ?? []).map((l) => l.code).filter(Boolean);
@@ -201,9 +202,21 @@ export const CATEGORIES = ["Terrain", "Maison", "Appartement", "Studio", "Local 
 export const SUPPORTED_LANGUAGES = ["fr", "en"];
 /** Langues actives réglées dans l'Owner Control (remplies par loadTaxonomy). */
 export const ACTIVE_LANGUAGES = [];
-export const isLand = (c) => ["Terrain", "Propriété agricole"].includes(c);
-export const isDwelling = (c) => ["Maison", "Appartement", "Studio", "Villa", "Chambre", "Résidence"].includes(c);
-export const isProfessional = (c) => ["Local commercial", "Bureau", "Magasin", "Entrepôt", "Immeuble", "Hôtel", "Autre"].includes(c);
+const FAMILIES = {
+  LAND: ["Terrain", "Propriété agricole"],
+  DWELLING: ["Maison", "Appartement", "Studio", "Villa", "Chambre", "Résidence"],
+  PROFESSIONAL: ["Local commercial", "Bureau", "Magasin", "Entrepôt", "Immeuble", "Hôtel", "Autre"],
+};
+export const isLand = (c) => FAMILIES.LAND.includes(c);
+export const isDwelling = (c) => FAMILIES.DWELLING.includes(c);
+export const isProfessional = (c) => FAMILIES.PROFESSIONAL.includes(c);
+function applyFamilies(rows) {
+  for (const { label, family } of rows) {
+    if (!FAMILIES[family]) continue;
+    for (const list of Object.values(FAMILIES)) if (list.includes(label)) list.splice(list.indexOf(label), 1);
+    FAMILIES[family].push(label);
+  }
+}
 export const TRANSACTIONS = ["Vente", "Location"];
 export const DOCUMENTS = ["Titre Foncier", "Lettre d'attribution", "Permis d'occuper", "Bail", "En cours de régularisation"];
 export const ROAD_ACCESS = ["Goudronné", "Piste", "Enclavé"];

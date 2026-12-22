@@ -1299,6 +1299,11 @@ export const i18nView = (ctx) => page(ctx, {
     // Une langue active que le moteur bilingue ne sert pas encore : on le dit, au lieu de laisser croire qu'elle est affichée.
     const unsupported = (l ?? []).filter((x) => x.active && !SUPPORTED_LANGUAGES.includes(x.code));
     return [h("div", { class: "cols2" }, panel("Langues", "Les langues actives sont proposées dans le sélecteur du site public.", toggles(l, "/staff/owner/languages/toggle")), panel("Catégories", "Les catégories actives alimentent les filtres et le formulaire d'annonce du site public.", toggles(c, "/staff/owner/categories/toggle"))),
+      panel("Champs demandés par catégorie", "Choisissez la famille de chaque catégorie : elle décide des champs exigés à la publication.", table([{ label: "Catégorie", key: "label" }, { label: "Famille", render: (x) => {
+        const select = h("select", { class: "input", "aria-label": `Famille de ${x.label}`, onChange: () => act(() => api("/staff/owner/categories/family", { method: "POST", body: { code: x.code, family: select.value } }), "Mis à jour.", reload) },
+          [["LAND", "Terrain (accès routier, superficie, document)"], ["DWELLING", "Logement (chambres, salles de bain, meublé, document)"], ["PROFESSIONAL", "Professionnel (superficie, document)"]].map(([v, t]) => h("option", { value: v, selected: x.family === v || null }, t)));
+        return select;
+      } }], c, { emptyText: "Aucune catégorie." })),
       unsupported.length ? panel("Langues actives sans traduction", "Ces langues sont enregistrées et proposées, mais le moteur bilingue n'a pas encore de dictionnaire pour elles : les textes restent en français.", h("p", { class: "note warn" }, unsupported.map((x) => `${x.label} (${x.code})`).join(", "))) : null,
       panel("Redirections", null, table([{ label: "De", key: "from_path" }, { label: "Vers", key: "to_path" }, { label: "Active", render: (x) => (x.active ? pill("ok", "Oui") : pill("neutral", "Non")) }], r, { emptyText: "Aucune redirection." }))];
   },

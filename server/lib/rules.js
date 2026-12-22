@@ -4,6 +4,15 @@ export const CATEGORIES = ["Terrain", "Maison", "Appartement", "Studio", "Local 
 export const LAND_CATEGORIES = ["Terrain", "Propriété agricole"];
 export const DWELLING_CATEGORIES = ["Maison", "Appartement", "Studio", "Villa", "Chambre", "Résidence"];
 export const PROFESSIONAL_CATEGORIES = ["Local commercial", "Bureau", "Magasin", "Entrepôt", "Immeuble", "Hôtel", "Autre"];
+/** Applique les familles choisies dans l'Owner Control ; une catégorie sans choix garde son classement d'origine. */
+export function applyFamilies(rows) {
+  const lists = { LAND: LAND_CATEGORIES, DWELLING: DWELLING_CATEGORIES, PROFESSIONAL: PROFESSIONAL_CATEGORIES };
+  for (const { label, family } of rows ?? []) {
+    if (!CATEGORIES.includes(label) || !lists[family]) continue;
+    for (const list of Object.values(lists)) if (list.includes(label)) list.splice(list.indexOf(label), 1);
+    lists[family].push(label);
+  }
+}
 export const isLand = (category) => LAND_CATEGORIES.includes(category);
 export const isDwelling = (category) => DWELLING_CATEGORIES.includes(category);
 export const isProfessional = (category) => PROFESSIONAL_CATEGORIES.includes(category);

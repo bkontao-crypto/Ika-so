@@ -9,6 +9,7 @@ import {
   statusAfterOwnerEdit,
   validateListing,
 } from "../lib/rules.js";
+import { refreshFamilies } from "../lib/families.js";
 import { readSearch } from "../lib/search.js";
 import { newId } from "../lib/security.js";
 import { needsCredit } from "../lib/publication-credits.js";
@@ -129,6 +130,7 @@ export function createListings(ctx, accounts, trust, listingCap = async () => 0,
     async create(userId, input, { bulk = false } = {}) {
       const profile = await accounts.assertCanPublishListing(userId);
       if (!profile.phone_verified_at) throw badRequest("Vérifiez votre numéro avant de soumettre l'annonce.");
+      await refreshFamilies(db);
       const errors = validateListing(input);
       if (errors.length) throw badRequest(errors[0]);
       const photos = asBadRequest(() =>
@@ -259,6 +261,7 @@ export function createListings(ctx, accounts, trust, listingCap = async () => 0,
       // même sans demande annonceur approuvée ; seule la création d'annonce exige l'approbation.
       const profile = await accounts.ensureProfile(userId);
       accounts.assertCanPublish(profile);
+      await refreshFamilies(db);
       const errors = validateListing(input);
       if (errors.length) throw badRequest(errors[0]);
       const photos = asBadRequest(() =>
