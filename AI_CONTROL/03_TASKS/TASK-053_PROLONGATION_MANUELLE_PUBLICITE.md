@@ -1,3 +1,10 @@
+## État consolidé — 22/12/2026
+
+- PR #332 fusionnée ; CI run #6072 réussie.
+- Prolongation manuelle uniquement après échéance, par nouvelle commande et nouveau paiement ; aucune reconduction automatique.
+- Recette annonceur desktop/mobile et paiement fournisseur non confirmés.
+- Aucun paiement réel ou déploiement revendiqué.
+
 # TASK-053 — Prolongation manuelle des campagnes publicitaires arrivées à échéance
 
 - Date : 19/12/2026.
