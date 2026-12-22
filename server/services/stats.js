@@ -1617,80 +1617,97 @@ export function createStats({ db, accounts, analytics = null, clock = () => new 
      * PUBLIC (sans compte) : campagnes SPONSORED actives dans leur fenêtre de dates.
      * Une campagne liée à une annonce n'est servie que si l'annonce est encore publiée et visible ; sinon elle est ignorée.
      */
-    async publicSponsored({ placement = "HOMEPAGE", city = "", neighborhood = "", category = "" } = {}) {
+    async publicSponsored({ placement = "HOMEPAGE", country = "", city = "", commune = "", neighborhood = "", category = "", context = "", visitorHash = null } = {}) {
       const allowed = ["HOMEPAGE", "CITY", "NEIGHBORHOOD", "CATEGORY", "RECOMMENDATIONS"];
       const slot = String(placement || "HOMEPAGE").trim().toUpperCase();
+      const countryKey = String(country || "").trim().slice(0, 80);
       const cityKey = String(city || "").trim().slice(0, 120);
+      const communeKey = String(commune || "").trim().slice(0, 120);
       const neighborhoodKey = String(neighborhood || "").trim().slice(0, 120);
       const categoryKey = String(category || "").trim().slice(0, 80);
+      const contextKey = String(context || slot).trim().toUpperCase().slice(0, 30);
+      const visitor = /^[a-f0-9]{64}$/.test(String(visitorHash || "")) ? visitorHash : null;
       if (!allowed.includes(slot)) return [];
       if (slot === "CITY" && !cityKey) return [];
       if (slot === "NEIGHBORHOOD" && (!cityKey || !neighborhoodKey)) return [];
       if (slot === "CATEGORY" && !categoryKey) return [];
-
-      // Une campagne CITY peut aussi être visible sur une page de quartier de cette ville.
       const eligiblePlacements = slot === "NEIGHBORHOOD" ? [slot, "CITY"] : [slot];
-      // Les nouvelles campagnes payées tournent dans le même contexte :
-      // moins d'impressions d'abord, puis dernière diffusion la plus ancienne, puis identifiant stable.
-      // La sélection et l'incrément sont atomiques ; seuls les trois éléments retournés sont comptés.
+      // Quota par annonceur selon le nombre d'annonceurs éligibles : les slots sont répartis avant de répéter un annonceur.
+      // Plafond : trois impressions par campagne et par visiteur sur une fenêtre glissante de 24 h.
       const paid = await db.transaction(async (tx) => {
-        const rows = await tx.query(
-          "select c.id, c.name, c.content, c.listing_id, c.image_url, c.link_url, c.cta_label " +
-          "from ika_campaigns c where c.kind = 'SPONSORED' and c.status = 'ACTIVE' " +
-          "and c.sponsorship_order_id is not null and c.sponsored_placement = any($1::text[]) " +
-          "and (c.starts_at is null or c.starts_at <= now()) and (c.ends_at is null or c.ends_at > now()) " +
-          "and (c.sponsored_city is null or c.sponsored_city = $2) " +
-          "and (c.sponsored_neighborhood is null or c.sponsored_neighborhood = $3) " +
-          "and (c.sponsored_category is null or c.sponsored_category = $4) " +
-          "and (c.listing_id is null or exists (select 1 from ika_listings l where l.id = c.listing_id " +
-          "and l.status = 'PUBLISHED' and l.visibility <> 'HIDDEN' and (l.expires_at is null or l.expires_at > now()))) " +
-          "order by c.impressions_count asc, c.last_shown_at asc nulls first, c.id asc limit 3 for update skip locked",
-          [eligiblePlacements, cityKey || null, neighborhoodKey || null, categoryKey || null],
+        if (visitor) await tx.query("select pg_advisory_xact_lock(hashtext($1))", [visitor]);
+        await tx.query(`delete from ika_campaign_visitor_impressions where id in (
+          select id from ika_campaign_visitor_impressions
+           where shown_at < now() - interval '48 hours' order by shown_at limit 500
+        )`);
+        return tx.query(`with eligible as (
+             select c.id, c.created_by, c.impressions_count, c.last_shown_at,
+                    row_number() over (
+                      partition by c.created_by
+                      order by c.impressions_count asc, c.last_shown_at asc nulls first, c.id asc
+                    ) as advertiser_rank
+               from ika_campaigns c
+               left join lateral (
+                 select e.details->'audience' as audience
+                   from ika_campaign_moderation_cases m
+                   join ika_campaign_moderation_events e on e.case_id = m.id
+                  where m.campaign_id = c.id and e.event_type in ('SUBMITTED', 'RESUBMITTED')
+                  order by m.revision desc, e.created_at desc, e.id desc limit 1
+               ) target on true
+              where c.kind = 'SPONSORED' and c.status = 'ACTIVE'
+                and ((c.sponsorship_order_id is not null and c.sponsored_placement = any($1::text[]))
+                  or ($9::boolean and c.sponsorship_order_id is null and c.sponsored_placement is null))
+                and (c.starts_at is null or c.starts_at <= now()) and (c.ends_at is null or c.ends_at > now())
+                and (c.sponsored_country is null or c.sponsored_country = $2)
+                and (c.sponsored_city is null or c.sponsored_city = $3)
+                and (c.sponsored_commune is null or c.sponsored_commune = $4)
+                and (c.sponsored_neighborhood is null or c.sponsored_neighborhood = $5)
+                and (c.sponsored_category is null or c.sponsored_category = $6)
+                and (coalesce(target.audience->'contexts', '[]'::jsonb) = '[]'::jsonb or target.audience->'contexts' ? $7)
+                and (coalesce(target.audience->'categories', '[]'::jsonb) = '[]'::jsonb or target.audience->'categories' ? $6)
+                and (c.listing_id is null or exists (
+                  select 1 from ika_listings l where l.id = c.listing_id
+                    and l.status = 'PUBLISHED' and l.visibility <> 'HIDDEN'
+                    and (l.expires_at is null or l.expires_at > now())
+                ))
+                and ($8::text is null or (
+                  select count(*) from ika_campaign_visitor_impressions vi
+                   where vi.campaign_id = c.id and vi.visitor_hash = $8
+                     and vi.shown_at > now() - interval '24 hours'
+                ) < 3)
+           ), advertiser_count as (
+             select count(distinct created_by)::int as total from eligible
+           ), ranked as (
+             select e.id from eligible e cross join advertiser_count ac
+              where e.advertiser_rank <= ceil(3.0 / greatest(1, ac.total))
+           ), chosen as (
+             select c.id from ika_campaigns c join ranked r on r.id = c.id
+              order by c.impressions_count asc, c.last_shown_at asc nulls first, c.id asc
+              limit 3 for update of c skip locked
+           ), updated as (
+             update ika_campaigns c
+                set impressions_count = c.impressions_count + 1, last_shown_at = now()
+               from chosen where c.id = chosen.id
+             returning c.id, c.name, c.content, c.listing_id, c.image_url, c.link_url, c.cta_label
+           ), logged as (
+             insert into ika_campaign_visitor_impressions (campaign_id, visitor_hash)
+             select id, $8 from updated where $8 is not null
+           ) select * from updated order by id`,
+          [eligiblePlacements, countryKey || null, cityKey || null, communeKey || null, neighborhoodKey || null, categoryKey || null, contextKey, visitor, slot === "HOMEPAGE"],
         );
-        if (rows.length) {
-          await tx.query(
-            "update ika_campaigns set impressions_count = impressions_count + 1, last_shown_at = now() where id = any($1::text[])",
-            [rows.map((c) => c.id)],
-          );
-        }
-        return rows;
       });
-
-      // Les campagnes historiques administrées avant TASK-016 restent visibles sur l'accueil, sans être
-      // mélangées au compteur de rotation des nouvelles campagnes payées.
-      const remaining = Math.max(0, 3 - paid.length);
-      const legacy = slot === "HOMEPAGE" && remaining
-        ? await db.query(
-          "select c.id, c.name, c.content, c.listing_id, c.image_url, c.link_url, c.cta_label " +
-          "from ika_campaigns c where c.kind = 'SPONSORED' and c.status = 'ACTIVE' " +
-          "and c.sponsorship_order_id is null and c.sponsored_placement is null " +
-          "and (c.starts_at is null or c.starts_at <= now()) and (c.ends_at is null or c.ends_at > now()) " +
-          "and (c.listing_id is null or exists (select 1 from ika_listings l where l.id = c.listing_id " +
-          "and l.status = 'PUBLISHED' and l.visibility <> 'HIDDEN' and (l.expires_at is null or l.expires_at > now()))) " +
-          "order by c.sort_order asc, c.created_at desc limit $1",
-          [remaining],
-        )
-        : [];
-      const campaigns = [...paid, ...legacy];
+      const campaigns = paid;
       const ids = [...new Set(campaigns.map((c) => c.listing_id).filter(Boolean))];
       const cards = new Map();
       if (ids.length) {
-        const rows = await db.query(
-          "select " + LISTING_COLUMNS + " from ika_listings " +
-          "where id = any($1::text[]) and status = 'PUBLISHED' and visibility <> 'HIDDEN' and (expires_at is null or expires_at > now())",
-          [ids],
-        );
+        const rows = await db.query("select " + LISTING_COLUMNS + " from ika_listings where id = any($1::text[]) and status = 'PUBLISHED' and visibility <> 'HIDDEN' and (expires_at is null or expires_at > now())", [ids]);
         for (const row of rows) cards.set(row.id, toCard(row));
       }
       return campaigns.flatMap((c) => {
         const listing = c.listing_id ? cards.get(c.listing_id) ?? null : null;
         if (c.listing_id && !listing) return [];
-        return [{
-          id: c.id, name: c.name, text: c.content || "",
-          imageUrl: c.image_url || listing?.imageUrl || "",
-          linkUrl: c.link_url || (listing ? "#/annonce/" + encodeURIComponent(listing.id) : ""),
-          ctaLabel: c.cta_label || "Découvrir", listing,
-        }];
+        return [{ id: c.id, name: c.name, text: c.content || "", imageUrl: c.image_url || listing?.imageUrl || "",
+          linkUrl: c.link_url || (listing ? "#/annonce/" + encodeURIComponent(listing.id) : ""), ctaLabel: c.cta_label || "Découvrir", listing }];
       });
     },
     /** PUBLIC : nom de la plateforme et coordonnées de contact (trois réglages, rien d'autre). */

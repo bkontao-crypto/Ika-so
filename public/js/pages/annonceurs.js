@@ -55,7 +55,7 @@ export async function annonceursPage() {
     } catch (error) { fail(error); }
   }
 
-  const sponsored = await sponsoredPlacement({ title: "Publicités pour les visiteurs de l’annuaire" });
+  const sponsored = await sponsoredPlacement({ country: "Mali", title: "Publicités pour les visiteurs de l’annuaire" });
   mount(app,
     h("div", { class: "row-between" }, h("div", null, h("p", { class: "rx-kicker" }, "Annuaire"), h("h1", { class: "title" }, "Annonceurs")),
       h("a", { class: "text-link", href: "#/confiance" }, "Comment on vous protège →")),

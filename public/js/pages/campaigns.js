@@ -72,8 +72,12 @@ function campaignForm({ listings, initial = {}, mode = "create", onSave, onCance
     h("option", { value: "" }, "Aucune annonce liée"),
     ...listings.map((item) => h("option", { value: item.id }, (item.title || "Annonce sans titre") + " · " + (item.neighborhood || item.city || item.id))));
   const placement = select("placement", PLACEMENTS, resubmitting ? "" : "HOMEPAGE", resubmitting ? "Conserver l'emplacement actuel" : null, !resubmitting);
-  const city = h("input", { class: "input", name: "city", maxlength: "120", placeholder: "Ville" });
-  const neighborhood = h("input", { class: "input", name: "neighborhood", maxlength: "120", placeholder: "Quartier" });
+  const country = h("input", { class: "input", name: "country", maxlength: "80", value: initial.country || "", placeholder: "Mali" });
+  const city = h("input", { class: "input", name: "city", maxlength: "120", value: initial.city || "", placeholder: "Ville" });
+  const commune = h("input", { class: "input", name: "commune", maxlength: "120", value: initial.commune || "", placeholder: "Commune" });
+  const neighborhood = h("input", { class: "input", name: "neighborhood", maxlength: "120", value: initial.neighborhood || "", placeholder: "Quartier" });
+  const audienceContexts = h("input", { class: "input", name: "audienceContexts", maxlength: "180", value: (initial.audience?.contexts || []).join(", "), placeholder: "HOMEPAGE, CATEGORY, RECOMMENDATIONS" });
+  const audienceCategories = h("input", { class: "input", name: "audienceCategories", maxlength: "180", value: (initial.audience?.categories || []).join(", "), placeholder: "Vente, Location, Terrain" });
   const category = h("input", { class: "input", name: "category", maxlength: "80", placeholder: "Catégorie immobilière" });
   const startsAt = h("input", { class: "input", name: "startsAt", type: "date", value: dateValue(initial.startsAt) });
   const endsAt = h("input", { class: "input", name: "endsAt", type: "date", value: dateValue(initial.endsAt) });
@@ -93,9 +97,13 @@ function campaignForm({ listings, initial = {}, mode = "create", onSave, onCance
         field("Format publicitaire", format),
         field("Annonce immobilière à mettre en avant", listing, "Utilisez cette option si vous souhaitez lier une annonce déjà publiée."),
         field("Emplacement souhaité", placement),
+        field("Pays", country),
         field("Ville", city),
+        field("Commune", commune),
         field("Quartier", neighborhood),
         field("Catégorie", category),
+        field("Contextes de navigation", audienceContexts, "Facultatif : HOMEPAGE, CITY, NEIGHBORHOOD, CATEGORY, RECOMMENDATIONS."),
+        field("Catégories consultées", audienceCategories, "Facultatif : ciblage selon la catégorie consultée, sans profilage personnel."),
         field("Début souhaité", startsAt),
         field("Fin souhaitée", endsAt),
         field("Libellé du bouton", ctaLabel))),
@@ -121,16 +129,21 @@ function campaignForm({ listings, initial = {}, mode = "create", onSave, onCance
     if (!resubmitting) {
       body.name = value("name"); body.objective = value("objective"); body.format = value("format") || "IMAGE"; body.content = value("content");
       body.listingId = value("listingId") || null; body.placement = value("placement") || "HOMEPAGE";
-      body.city = value("city") || null; body.neighborhood = value("neighborhood") || null; body.category = value("category") || null;
+      body.country = value("country") || null; body.city = value("city") || null; body.commune = value("commune") || null;
+      body.neighborhood = value("neighborhood") || null; body.category = value("category") || null;
+      body.audience = { contexts: value("audienceContexts").split(",").map((item) => item.trim().toUpperCase()).filter(Boolean),
+        categories: value("audienceCategories").split(",").map((item) => item.trim()).filter(Boolean) };
       body.startsAt = value("startsAt") ? new Date(value("startsAt") + "T00:00:00.000Z").toISOString() : null;
       body.endsAt = value("endsAt") ? new Date(value("endsAt") + "T00:00:00.000Z").toISOString() : null;
       body.ctaLabel = value("ctaLabel") || null;
     } else {
-      ["name", "objective", "format", "content", "listingId", "placement", "city", "neighborhood", "category", "ctaLabel"].forEach((key) => {
+      ["name", "objective", "format", "content", "listingId", "placement", "country", "city", "commune", "neighborhood", "category", "ctaLabel"].forEach((key) => {
         const v = value(key); if (v) body[key] = v;
       });
       if (value("startsAt")) body.startsAt = new Date(value("startsAt") + "T00:00:00.000Z").toISOString();
       if (value("endsAt")) body.endsAt = new Date(value("endsAt") + "T00:00:00.000Z").toISOString();
+      body.audience = { contexts: value("audienceContexts").split(",").map((item) => item.trim().toUpperCase()).filter(Boolean),
+        categories: value("audienceCategories").split(",").map((item) => item.trim()).filter(Boolean) };
     }
     body.destination = { type: value("destinationType"), value: value("destinationValue") };
     if (!resubmitting && !body.listingId && !body.imageData) {
