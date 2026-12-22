@@ -1,16 +1,18 @@
 # Backlog et tableau de bord
 
-État de réconciliation documentaire au 22/12/2026, sur la branche `Nouvelle/Conception_de_sponsoring`, HEAD `a8f3929c414f9895fb522a1022123de821b108e7`. Statuts rapprochés des PR et runs CI consultés. Une CI verte ne vaut ni recette visuelle complète, ni validation fonctionnelle en production, ni preuve d'exécution d'une migration réelle.
+## État de référence post-fusion — 22/12/2026
 
-## État consolidé — 22/12/2026 après fusion PR #349
+- Branche : `Nouvelle/Conception_de_sponsoring`.
+- HEAD vérifié : `65ac6db71446ad89a5bf318c2e6bfa5e1d08fd17`, identique au commit de fusion de PR #351.
+- PR #351 : fusionnée ; CI #6328 réussie sur les jobs `test`, `docker` et `service-worker`.
+- PR #350 : fermée sans fusion ; remplacée par PR #351.
+- PR #266 reste ouverte vers `main` ; aucune fusion effectuée.
+- TASK-050 (#344), TASK-051 (#271), TASK-052 (#328), TASK-053 (#332), TASK-016 (#342), PR #346, #348 et #349 : intégrées selon l'état GitHub consulté ; leurs CI historiques sont consignées dans les fiches.
+- Recette authentifiée complète, validation visuelle du propriétaire, paiements réels et certification de production : non attestés.
+- Migration 139 : dernière numérotation précédemment observée ; état Neon non vérifié. Aucune migration ni opération de base n'a été effectuée.
+- Périmètre de PR #351 : 11 fichiers Markdown seulement ; aucun code, migration, donnée ou configuration.
 
-- HEAD d'intégration vérifié : `a8f3929c414f9895fb522a1022123de821b108e7`.
-- PR #349 fusionnée ; CI #6305 réussie. PR #348 fusionnée ; CI #6278 et #6280 réussies.
-- PR #346, TASK-051 (#271), TASK-052 (#328), TASK-053 (#332), TASK-016 (#342) et TASK-050 (#344) intégrées ; CI #6260, #5406, #6001, #6072, #6193 et #6256 réussies.
-- PR #350, première PR documentaire, devenue non fusionnable après la modification concurrente de trois fichiers de suivi par PR #349. La présente réconciliation v2 est créée depuis le nouveau HEAD pour préserver les modifications de PR #349.
-- PR #266 reste ouverte vers `main` ; aucune fusion autorisée.
-- Recette authentifiée et validation visuelle propriétaire restent à effectuer ; les CI ne constituent pas une certification de production.
-- Migration 139 dernière numérotation précédemment observée ; état Neon non vérifié.
+Le backlog décrit les tâches et leur état connu ; il ne vaut pas autorisation implicite de développer, fusionner ou intervenir en production.
 
 ## Tâches
 | ID | Tâche | Statut | Autorisation | Branche / PR | Source et notes |
