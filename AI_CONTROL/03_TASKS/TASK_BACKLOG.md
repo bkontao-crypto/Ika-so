@@ -1,6 +1,17 @@
-# Backlog et tableau de bord
+| TASK-052 | Paiement publicitaire après approbation et activation automatique | CODE INTÉGRÉ — PR #328 fusionnée ; CI run #6001 réussie. Paiement réel et recette fournisseur non vérifiés. | Niveau A — autorisation explicite du propriétaire le 17/12/2026 ; fusion effectuée par le propriétaire. | PR #328 fusionnée dans `Nouvelle/Conception_de_sponsoring`. | Commande uniquement après approbation, prix catalogue serveur, activation après confirmation serveur du paiement ; aucun paiement réel ni déploiement certifié. |
+| TASK-053 | Prolongation manuelle des campagnes publicitaires après expiration | CODE INTÉGRÉ — PR #332 fusionnée ; CI run #6072 réussie. Recette annonceur desktop/mobile et paiement fournisseur non vérifiés. | Décision question 41 : option A validée le 19/12/2026 ; niveau A, fusion par le propriétaire. | PR #332 fusionnée dans `Nouvelle/Conception_de_sponsoring`. | Renouvellement uniquement à l'initiative de l'annonceur après échéance, nouvelle commande et paiement ; aucune reconduction automatique. |
 
-État de réconciliation documentaire au 12/12/2026, sur la base de main au commit `fab02ab1788dfd00d1ffe805ad2237c19ecdecf8`. Les statuts ci-dessous sont rapprochés des PR GitHub et des exécutions CI consultées. Une CI verte ne vaut ni recette visuelle, ni validation fonctionnelle en production, ni exécution d'une migration réelle. Les tests visuels/mobile reportés restent à certifier.
+État de réconciliation documentaire au 22/12/2026, sur la branche `Nouvelle/Conception_de_sponsoring`, HEAD `149c621b2951c228e27116f2cc19fa35c0107322`. Les statuts sont rapprochés des PR GitHub et des runs CI consultés. Une CI verte ne vaut ni recette visuelle complète, ni validation fonctionnelle en production, ni preuve d'exécution d'une migration réelle.
+
+## État consolidé — 22/12/2026
+
+- HEAD d'intégration vérifié : `149c621b2951c228e27116f2cc19fa35c0107322` (fusion PR #348).
+- PR #348 : fusionnée ; run push #6278 encore en cours au dernier contrôle.
+- PR #349 : ouverte vers la branche d'intégration ; hors du présent lot documentaire.
+- PR #266 : toujours ouverte vers `main` ; aucune fusion autorisée.
+- TASK-051 (#271), TASK-052 (#328), TASK-053 (#332), TASK-016 (#342), TASK-050 (#344) et publicités latérales initiales (#346) sont intégrées ; leurs runs CI respectifs #5406, #6001, #6072, #6193, #6256 et #6260 sont réussis.
+- Recette authentifiée, validation visuelle propriétaire et validation production restent distinctes et non revendiquées ici.
+- Migration 139 dernière numérotation précédemment observée ; aucune migration ni opération de base effectuée dans cette réconciliation.
 
 ## Tâches
 | ID | Tâche | Statut | Autorisation | Branche / PR | Source et notes |
