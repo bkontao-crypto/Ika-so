@@ -1,28 +1,18 @@
-## 22/12/2026 — résolution du conflit documentaire après fusion PR #349
+# Suivi d'exécution — état post-fusion documentaire
 
-- PR #350 est devenue non fusionnable après la fusion de PR #349, qui a modifié `AI_CONTROL/04_HANDOVER/LIVE.md`, `ETAT_REPRISE_AGENT.md` et `SUIVI_EXECUTION.md` en parallèle de la PR documentaire.
-- Résolution effectuée sans écraser ces changements : nouvelle branche créée depuis le HEAD d'intégration `a8f3929c414f9895fb522a1022123de821b108e7`, puis réapplication des mises à jour sur les versions les plus récentes des documents.
-- PR #349 : fusionnée ; CI push #6305 réussie. PR #348 : fusionnée ; runs push #6278 et #6280 réussis.
-- PR #350 reste non fusionnée et non fusionnable ; une PR de remplacement sera soumise pour revue. Aucun merge n'est effectué par l'agent.
+## État de référence post-fusion — 22/12/2026
 
-## 22/12/2026 — état des livraisons intégrées
+- Branche : `Nouvelle/Conception_de_sponsoring`.
+- HEAD vérifié : `65ac6db71446ad89a5bf318c2e6bfa5e1d08fd17`, identique au commit de fusion de PR #351.
+- PR #351 : fusionnée ; CI #6328 réussie sur les jobs `test`, `docker` et `service-worker`.
+- PR #350 : fermée sans fusion ; remplacée par PR #351.
+- PR #266 reste ouverte vers `main` ; aucune fusion effectuée.
+- TASK-050 (#344), TASK-051 (#271), TASK-052 (#328), TASK-053 (#332), TASK-016 (#342), PR #346, #348 et #349 : intégrées selon l'état GitHub consulté ; leurs CI historiques sont consignées dans les fiches.
+- Recette authentifiée complète, validation visuelle du propriétaire, paiements réels et certification de production : non attestés.
+- Migration 139 : dernière numérotation précédemment observée ; état Neon non vérifié. Aucune migration ni opération de base n'a été effectuée.
+- Périmètre de PR #351 : 11 fichiers Markdown seulement ; aucun code, migration, donnée ou configuration.
 
-- TASK-051 (#271), TASK-052 (#328), TASK-053 (#332), TASK-016 (#342), TASK-050 (#344) et publicités latérales initiales (#346) sont intégrées ; CI historiques #5406, #6001, #6072, #6193, #6256 et #6260 réussies.
-- Aucun code applicatif, aucune migration, donnée, configuration ou opération de production n'est modifié dans la présente réconciliation documentaire.
-
-## 22/12/2026 — résolution du conflit documentaire après fusion PR #349
-
-- PR #350 est devenue non fusionnable après la fusion de PR #349, qui a modifié `AI_CONTROL/04_HANDOVER/LIVE.md`, `ETAT_REPRISE_AGENT.md` et `SUIVI_EXECUTION.md` en parallèle de la PR documentaire.
-- La résolution est effectuée sans écraser ces changements : nouvelle branche documentaire créée depuis le HEAD d'intégration `a8f3929c414f9895fb522a1022123de821b108e7`, puis réapplication des mises à jour de suivi sur les versions les plus récentes des documents.
-- PR #349 : fusionnée ; CI push #6305 réussie.
-- PR #348 : fusionnée ; runs push #6278 et #6280 réussis.
-- La PR documentaire initiale #350 reste non fusionnée ; une PR de remplacement sera soumise pour revue. Aucun merge n'est effectué par l'agent.
-
-## 22/12/2026 — état des livraisons intégrées
-
-- TASK-051 (#271), TASK-052 (#328), TASK-053 (#332), TASK-016 (#342), TASK-050 (#344) et publicités latérales initiales (#346) sont intégrées ; leurs CI historiques #5406, #6001, #6072, #6193, #6256 et #6260 sont réussies.
-- Aucun code applicatif, aucune migration, donnée, configuration ou opération de production n'est modifié dans la présente réconciliation documentaire.
-
+## Historique d'exécution
 ## Mise à jour — 22/12/2026 — publicités latérales sur toutes les pages, saut de mise en page
 - Demande du propriétaire. Branche `fix/pub-laterale-pages-et-saut-2026-12-22`, PR #349 vers `Nouvelle/Conception_de_sponsoring` ; fusion demandée par le propriétaire le 22/12. Déploiement non vérifié.
 - Découvrir, Annonceurs, Partenaires, Carte : publicités latérales (« accueil » et « annonces ») en plus des campagnes sponsorisées. Colonne réservée dès le premier affichage (le contenu ne rétrécit plus). Nouveau composant `public/js/components/sidebar-ads.js`. Aucun serveur, base ni migration.
