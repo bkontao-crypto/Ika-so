@@ -1,3 +1,12 @@
+## État consolidé — 22/12/2026
+
+Cette mise à jour remplace les mentions de recette « à exécuter » comme statut de livraison de code, sans prétendre que la recette utilisateur est terminée.
+
+- PR #271 est fusionnée dans `Nouvelle/Conception_de_sponsoring`.
+- CI run #5406 : tests 1 187/1 187, Docker et Service Worker réussis selon le suivi de la PR.
+- Le raccordement applicatif est intégré ; les essais authentifiés desktop/mobile et la validation visuelle du propriétaire restent à effectuer.
+- Aucun déploiement ou validation de production n'est déclaré.
+
 # TASK-051 — Raccordement des campagnes aux interfaces et accès professionnels
 
 - Date : 13/12/2026.
