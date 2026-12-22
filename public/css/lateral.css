@@ -53,3 +53,8 @@
 .lateral-rail .rx-guide > * { grid-column: 2; margin: 0; }
 .lateral-rail .rx-guide > img { grid-column: 1; grid-row: 1 / span 3; width: 112px; height: 112px; object-fit: cover; border-radius: 9px; }
 .lateral-rail #annonces-sponsorisees { margin: 0; padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none; }
+
+/* Fiche d'annonce : sur petit écran, la publicité vient après le contenu (la photo reste en premier). */
+@media (max-width: 1099.98px) {
+  .lateral-layout.lateral-apres:has(> .lateral-rail .cmp-placement-card) { padding-bottom: 110px; > .lateral-rail { order: 1; } > .lateral-main > .ld { padding-bottom: 0; } }
+}

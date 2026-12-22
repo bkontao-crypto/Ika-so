@@ -8,6 +8,7 @@ import { openFullscreen, socialBar } from "/js/components/social.js";
 import { brand } from "../core/brand.js";
 import { icon } from "/js/icons.js";
 import { moduleNotice } from "/js/components/module-notice.js";
+import { withRail } from "/js/components/lateral.js";
 import { sponsoredPlacement } from "/js/components/sponsored-placement.js";
 
 export async function listingPage(id) {
@@ -198,7 +199,7 @@ export async function listingPage(id) {
 
   document.body.classList.add("in-listing"); // barre de prix fixe : la barre de navigation mobile est masquée sur cette page
   mount(app,
-    h("article", { class: "ld" },
+    withRail(h("article", { class: "ld" },
       h("header", { class: "ld-top" },
         h("span", { "aria-hidden": "true" }), // pas de bouton de retour à l'écran (décision du 16/11) : retour du téléphone / navigateur
         h("p", { class: "ld-top-title" }, "Détails du bien"),
@@ -212,14 +213,13 @@ export async function listingPage(id) {
         h("button", { class: "ld-round", type: "button", "aria-label": "Écrire à l'annonceur", onClick: () => { if (!needLogin()) msgDialog.showModal(); } }, icon("message"))),
       h("div", { class: "ld-tabs", role: "tablist", "aria-label": "Sections de l'annonce" }, tabBtns),
       panels.details, panels.location, panels.gallery,
-      sponsored,
       similar.length ? h("section", { class: "stack ld-similar" }, h("h2", null, "Annonces similaires"),
         h("div", { class: "listing-grid" }, similar.map((i) => h("article", { class: "card pad" },
           h("p", { class: "small muted" }, `${i.neighborhood} · ${i.surfaceLabel}`), h("h3", null, h("a", { href: `#/annonce/${encodeURIComponent(i.id)}` }, i.title)), h("p", { class: "price" }, formatPrice(i.price, i.transactionType)))))) : null,
       h("div", { class: "ld-bar" },
         h("div", null, h("small", null, "Prix"), h("p", { class: "ld-price" }, `${new Intl.NumberFormat("fr-FR").format(item.price)} FCFA`, item.transactionType === "Location" ? h("span", null, "/mois") : null),
           item.pricePerM2 ? h("small", null, `${new Intl.NumberFormat("fr-FR").format(item.pricePerM2)} FCFA / m²`) : null),
-        h("button", { class: "ld-cta", type: "button", onClick: () => { if (!needLogin()) visitDialog.showModal(); } }, "Programmer une visite"))),
+        h("button", { class: "ld-cta", type: "button", onClick: () => { if (!needLogin()) visitDialog.showModal(); } }, "Programmer une visite"))), sponsored, { apres: true }),
     dialog, msgDialog, visitDialog);
 }
 
