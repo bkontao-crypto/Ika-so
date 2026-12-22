@@ -113,6 +113,8 @@ function normalizeInput(input = {}, previous = null) {
   const startsAt = isoDate(source.startsAt, "Date de début");
   const endsAt = isoDate(source.endsAt, "Date de fin");
   if (startsAt && endsAt && new Date(endsAt) <= new Date(startsAt)) throw badRequest("La date de fin doit suivre la date de début.");
+  const rawAudience = objectOnly(source.audience, "Audience");
+  const unsupportedAudienceKeys = Object.keys(rawAudience).filter((key) => !["contexts", "categories"].includes(key));
   const audience = normalizeAudience(source.audience);
 
   if (Array.isArray(source.creativeAssets) && source.creativeAssets.length > 10) throw badRequest("Dix éléments créatifs au maximum sont autorisés.");
@@ -132,6 +134,7 @@ function normalizeInput(input = {}, previous = null) {
     format,
     destination: { type: destinationType, value: destinationValue },
     audience,
+    unsupportedAudienceKeys,
     creativeAssets,
   };
   return { name, content, listingId, imageUrl, linkUrl, ctaLabel, sortOrder, startsAt, endsAt, placement, country, city, commune, neighborhood, category, details };
