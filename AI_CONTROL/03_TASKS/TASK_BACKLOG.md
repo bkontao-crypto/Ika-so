@@ -223,3 +223,18 @@ Source : `ETAT_REPRISE_AGENT.md`, section 3 (points ouverts de la Phase 4, de la
 - Tests PostgreSQL et contrat UI ajoutés ; tests locaux non exécutés. CI de la PR à vérifier.
 - Aucun schéma/migration, paiement réel, déploiement, opération Render/Neon/production ou changement de `main`.
 - Fiche : `AI_CONTROL/03_TASKS/TASK-053_PROLONGATION_MANUELLE_PUBLICITE.md`.
+
+
+## Réconciliation du 22/12/2026 — livraisons publicitaires sur la branche de test
+
+- État rapproché de GitHub sur `Nouvelle/Conception_de_sponsoring`, HEAD `473c0e584f8b42bf6f723dcfa1a4b757b20972e8`.
+- TASK-051 : PR #271 fusionnée dans la branche de test ; CI run #5406 réussie.
+- TASK-052 : PR #328 fusionnée ; CI run #6001 réussie.
+- TASK-053 : PR #332 fusionnée ; CI run #6072 réussie.
+- TASK-016 — reprise automatique après rétablissement d'une annonce modérée : PR #342 fusionnée ; CI run #6193 réussie.
+- TASK-050 — moteur de ciblage publicitaire : PR #344 fusionnée ; CI run #6256 réussie.
+- Affichage des publicités en colonne latérale : PR #346 fusionnée ; CI run #6260 réussie. Les captures Chromium 1366 px et 390 px sont rapportées dans la PR ; recette du propriétaire non déclarée.
+- Ces résultats ne certifient ni une recette authentifiée exhaustive ni un déploiement en production.
+- Migrations présentes : 138 et 139 ; 139 est la dernière numérotation observée. Aucune migration 140 créée. État d'application sur Neon non vérifié.
+- PR #266 demeure ouverte vers `main` ; aucune fusion n'est autorisée par cette réconciliation.
+- Prochaine étape : le propriétaire doit désigner/autoriser le prochain lot ; le backlog ne vaut pas autorisation.
