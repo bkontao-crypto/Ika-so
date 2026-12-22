@@ -1,8 +1,9 @@
 # TASK-016 — reprise automatique après rétablissement d'une annonce modérée
 
 - Date de consolidation : 22/12/2026.
-- Branche d'intégration : `Nouvelle/Conception_de_sponsoring`, HEAD `a8f3929c414f9895fb522a1022123de821b108e7`.
+- Branche d'intégration : `Nouvelle/Conception_de_sponsoring`, HEAD `65ac6db71446ad89a5bf318c2e6bfa5e1d08fd17`.
 - Livraison : PR #342 fusionnée ; CI run #6193 réussie.
+- Suivi documentaire consolidé par PR #351, fusionnée ; CI #6328 réussie (cette CI valide la documentation, pas la recette fonctionnelle TASK-016).
 - Cette fiche isole le périmètre précis de reprise automatique après modération ; elle complète, sans remplacer, `TASK-016_ABONNEMENTS_SPONSORING.md`.
 
 ## Décision métier validée
