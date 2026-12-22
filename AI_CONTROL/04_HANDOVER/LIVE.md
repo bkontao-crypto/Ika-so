@@ -3,7 +3,7 @@
 ## État de la branche
 - Branche d'intégration : `Nouvelle/Conception_de_sponsoring`.
 - HEAD vérifié : `149c621b2951c228e27116f2cc19fa35c0107322` — merge commit de la PR #348.
-- Cette réconciliation est documentaire ; sa branche de travail est `docs/reconciliation-complete-suivi-2026-12-22` et sa PR cible uniquement `Nouvelle/Conception_de_sponsoring`.
+- Cette réconciliation est documentaire ; sa branche de travail est `docs/reconciliation-complete-suivi-2026-12-22` et sa PR #350, ouverte, cible uniquement `Nouvelle/Conception_de_sponsoring`.
 
 ## Livraisons intégrées
 - TASK-051 : PR #271 intégrée ; CI run #5406 réussie.
