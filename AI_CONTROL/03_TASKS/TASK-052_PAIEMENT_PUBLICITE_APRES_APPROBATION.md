@@ -1,3 +1,11 @@
+## État consolidé — 22/12/2026
+
+- PR #328 est fusionnée dans `Nouvelle/Conception_de_sponsoring`.
+- CI run #6001 : réussie selon le suivi de la livraison.
+- Le parcours intégré exige l'approbation avant commande et la confirmation serveur du paiement avant activation. Cette intégration ne prouve pas qu'un paiement réel ou un fournisseur a été testé.
+- Recette annonceur authentifiée desktop/mobile et validation des fournisseurs de paiement : non confirmées.
+- Aucun paiement réel, déploiement ou opération de production n'est revendiqué.
+
 # TASK-052 — Paiement publicitaire après approbation
 
 ## Objectif
