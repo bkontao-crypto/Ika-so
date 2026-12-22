@@ -1,3 +1,28 @@
+## État durable consolidé — 22/12/2026, après PR #349
+
+- Branche d'intégration : `Nouvelle/Conception_de_sponsoring`, HEAD `a8f3929c414f9895fb522a1022123de821b108e7`.
+- PR #349 fusionnée ; CI push #6305 réussie. Détails et limites de recette dans `AI_CONTROL/04_HANDOVER/LIVE.md`.
+- PR #348 fusionnée ; CI #6278 et #6280 réussies. PR #346 fusionnée ; CI #6260 réussie.
+- TASK-051 / #271, TASK-052 / #328, TASK-053 / #332, TASK-016 / #342 et TASK-050 / #344 intégrées ; CI #5406, #6001, #6072, #6193 et #6256 réussies.
+- PR #350 devenue non fusionnable à la suite de PR #349, car trois documents de suivi ont été modifiés des deux côtés. La présente branche documentaire v2 est créée depuis le HEAD actuel et conserve les ajouts de PR #349.
+- PR #266 reste ouverte vers `main` ; aucune fusion sans autorisation explicite.
+- Recette authentifiée complète et validation visuelle du propriétaire restent à effectuer.
+- Migration 139 : dernière numérotation précédemment observée ; état Neon non vérifié, aucune migration effectuée ici.
+- Pour TASK-016, consulter `AI_CONTROL/03_TASKS/TASK-016_REPRISE_AUTOMATIQUE_MODERATION.md`.
+
+## État durable consolidé — 22/12/2026, après PR #349
+
+- Branche d'intégration : `Nouvelle/Conception_de_sponsoring`, HEAD `a8f3929c414f9895fb522a1022123de821b108e7`.
+- PR #349 fusionnée ; CI push #6305 réussie. Les détails de son contrôle desktop/mobile restent dans le relais `AI_CONTROL/04_HANDOVER/LIVE.md`.
+- PR #348 fusionnée ; CI #6278 et #6280 réussies.
+- PR #346 fusionnée ; CI #6260 réussie.
+- TASK-051 / #271, TASK-052 / #328, TASK-053 / #332, TASK-016 / #342 et TASK-050 / #344 intégrées ; CI respectives #5406, #6001, #6072, #6193 et #6256 réussies.
+- PR #350 est devenue non fusionnable à la suite de PR #349, car cette dernière a aussi modifié trois documents de suivi. La présente branche documentaire v2 est créée depuis le HEAD actuel et conserve les ajouts de PR #349.
+- PR #266 reste ouverte vers `main` ; aucune fusion sans autorisation explicite.
+- La recette authentifiée complète et la validation visuelle du propriétaire restent à effectuer.
+- Migration 139 : dernière numérotation précédemment observée ; état Neon non vérifié, aucune migration effectuée ici.
+- Pour la reprise automatique TASK-016, consulter `AI_CONTROL/03_TASKS/TASK-016_REPRISE_AUTOMATIQUE_MODERATION.md`.
+
 # ÉTAT DE REPRISE AGENT — IKA SÔ
 
 Démarrage : `AI_CONTROL/00_START_HERE.md`. Tâche interrompue : `AI_CONTROL/04_HANDOVER/LIVE.md`. Verrou : `AI_CONTROL/03_TASKS/CURRENT_TASK.md`.
