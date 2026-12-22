@@ -2,6 +2,7 @@
 // Ignoré tant que DATABASE_URL_TEST est absent ; la base doit avoir « test » dans son nom.
 import test from "node:test";
 import assert from "node:assert/strict";
+import { ownDatabase } from "./helpers/pg-app.js";
 import { ALL_PERMISSIONS, NON_DELEGABLE, assertCanGrant } from "../server/lib/permissions.js";
 
 const url = process.env.DATABASE_URL_TEST;
@@ -15,7 +16,7 @@ async function scene() {
   const { migrate } = await import("../server/migrate.js");
   const { createAccounts } = await import("../server/services/accounts.js");
   const { createPermissionGrants } = await import("../server/services/permission-grants.js");
-  const db = createDb(url);
+  const db = createDb(await ownDatabase());
   await migrate(db, () => {});
   // Le test porte sur les octrois SQL ; il simule un slot valide pour l'acteur SUPERADMIN,
   // tandis que le refus des profils sans slot est vérifié séparément dans superadmin-mfa-db.test.js.
@@ -37,7 +38,8 @@ async function scene() {
   const roles = { boss: "SUPERADMIN", boss2: "SUPERADMIN", adm: "ADMIN", mod: "MODERATOR", usr: "USER" };
   for (const [k, id] of Object.entries(ids)) {
     await db.query("insert into ika_users (id, email, name, password_hash) values ($1, $2, $3, 'x')", [id, `${id}@test.invalid`, `Nom ${k}`]);
-    await db.query("insert into ika_profiles (user_id, staff_role) values ($1, $2)", [id, roles[k]]);
+    const slot = { boss: "PRINCIPAL", boss2: "SECONDARY" }[k] ?? null;
+    await db.query("insert into ika_profiles (user_id, staff_role, superadmin_slot) values ($1, $2, $3)", [id, roles[k], slot]);
   }
   const cleanup = async () => { for (const id of Object.values(ids)) await db.query("delete from ika_users where id = $1", [id]); await db.close(); };
   return { db, accounts, grants, ids, cleanup };

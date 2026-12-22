@@ -2,6 +2,7 @@
 // (tableau de bord annonceur, export de ses données, actions sur le fil). Le visiteur, lui, la garde. Ignoré sans DATABASE_URL_TEST.
 import test from "node:test";
 import assert from "node:assert/strict";
+import { ownDatabase } from "./helpers/pg-app.js";
 
 const url = process.env.DATABASE_URL_TEST;
 const skip = url ? false : "DATABASE_URL_TEST absent.";
@@ -12,7 +13,7 @@ test("PostgreSQL : une conversation centralisée reste invisible pour le propri�
   const { migrate } = await import("../server/migrate.js");
   const { getConfig } = await import("../server/config.js");
   const { createServices } = await import("../server/services/index.js");
-  const db = createDb(url);
+  const db = createDb(await ownDatabase());
   const stamp = Date.now(), owner = `u-cc-o-${stamp}`, visitor = `u-cc-v-${stamp}`, id = `ik-cc-${stamp}`, thread = `th-cc-${stamp}`;
   const SECRET = `message-central-${stamp}`;
   try {
@@ -29,7 +30,7 @@ test("PostgreSQL : une conversation centralisée reste invisible pour le propri�
     await db.query("insert into ika_messages (id, thread_id, sender_id, body) values ($1,$2,$3,$4)", [`ms-${stamp}`, thread, visitor, SECRET]);
 
     // Le tableau de bord complet est réservé aux comptes Premium ; le Super Administrateur y accède aussi : cela permet de contrôler ses requêtes.
-    await db.query("update ika_profiles set staff_role = 'SUPERADMIN' where user_id = $1", [owner]);
+    await db.query("update ika_profiles set staff_role = 'SUPERADMIN', superadmin_slot = 'PRINCIPAL' where user_id = $1", [owner]);
     const seenBy = async (user) => JSON.stringify([
       await services.advertiserCenter.overview(user, { days: 7 }),
       await services.advertiserCenter.standardOverview(user),

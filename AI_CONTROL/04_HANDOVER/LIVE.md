@@ -1,7 +1,19 @@
 # Relais IKA SÔ — 21/12/2026 — TASK-050 ciblage publicitaire
 
+feat/task-050-audience-targeting-engine-2026-12-21
 ## Tâche active
 Développement du moteur de ciblage publicitaire autorisé le 21/12/2026. Branche de travail : `feat/task-050-audience-targeting-engine-2026-12-21`, issue de `Nouvelle/Conception_de_sponsoring`.
+## Mise à jour — 22/12/2026 — limite des deux Superadmin
+- Branche `securite/limite-deux-superadmin` (depuis `13cc81f2`). Migration additive 138 : la base refuse un Superadmin sans emplacement ; retour arrière dans `scripts/rollback/`.
+- Tests : 1314/1316 (les 2 échecs viennent du bac à sable, hooks Git ignorés). Des jeux d'essai ont été adaptés à la règle.
+- Non fait : push, PR, CI, fusion, déploiement.
+
+## Mise à jour — 21/12/2026 — intégration de `main` dans la branche de sponsoring
+- Branche locale `integration/main-vers-sponsoring-2026-12-21` : `main` (`cc876c40`) fusionné dans `Nouvelle/Conception_de_sponsoring` (`ecdee95a`). Accord du propriétaire : préparer et tester, sans fusion. Niveau C (la migration 136 arrive avec `main`).
+- Conflits résolus : `listing.js` (les deux changements), `server/services/index.js` (union des services), `test/i18n.test.js` (version sponsoring), `SUIVI_EXECUTION.md` (les deux), `sw.js` (empreinte recalculée).
+- Tests locaux (PostgreSQL 16) : 1313/1315. Les 2 échecs (`pre-commit-hook.test.js`) viennent du bac à sable, qui ignore les hooks Git.
+- Non fait : push, PR, CI GitHub, recette navigateur, déploiement.
+Nouvelle/Conception_de_sponsoring
 
 ## Règles validées
 - Territoire : pays, ville, commune et quartier.

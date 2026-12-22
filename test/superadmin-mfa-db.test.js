@@ -85,10 +85,8 @@ test(
     );
 
     // Premier titulaire : emplacement PRINCIPAL.
-    await setRole(a, "SUPERADMIN");
-
     await db.query(
-      "update ika_profiles set superadmin_slot = 'PRINCIPAL' where user_id = $1",
+      "update ika_profiles set staff_role = 'SUPERADMIN', superadmin_slot = 'PRINCIPAL' where user_id = $1",
       [a],
     );
 
@@ -156,7 +154,10 @@ test(
 
     // Simule un compte SUPERADMIN historique excédentaire,
     // sans emplacement et sans privilèges effectifs.
+    // Surplus antérieur à la migration 138 : impossible à créer sans couper la protection.
+    await db.query("alter table ika_profiles disable trigger ika_profiles_superadmin_limite");
     await setRole(b, "SUPERADMIN");
+    await db.query("alter table ika_profiles enable trigger ika_profiles_superadmin_limite");
 
     assert.equal((await slotOf(b)).superadmin_slot, null);
 
