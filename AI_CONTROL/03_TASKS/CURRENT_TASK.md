@@ -1,15 +1,20 @@
-# Tâche courante — suivi documentaire consolidé
+# Tâche courante — état réel post-fusion
 
-- Contrôle post-fusion : 22/12/2026.
+- Contrôle : 22/12/2026.
 - Dépôt : `bkontao-crypto/Ika-so`.
-- Branche d'intégration : `Nouvelle/Conception_de_sponsoring`.
-- HEAD vérifié après fusion documentaire : `65ac6db71446ad89a5bf318c2e6bfa5e1d08fd17` (PR #351).
-- PR #351 — réconciliation complète des suivis : FUSIONNÉE le 22/12/2026.
-- CI PR #351 : run #6328 terminée avec succès ; jobs `test`, `docker` et `service-worker` tous réussis.
-- PR #350 : fermée sans fusion, remplacée par PR #351.
-- PR #266 : toujours ouverte vers `main` ; aucune fusion effectuée ici ni autorisée par ce suivi.
-- Livraisons publicitaires intégrées : TASK-050 (#344), TASK-051 (#271), TASK-052 (#328), TASK-053 (#332), reprise automatique TASK-016 (#342), publicités latérales (#346, #349) et correction « Voir l'annonce » (#348). Leurs CI historiques restent référencées dans les fiches.
-- Les CI vertes ne valent pas recette authentifiée complète, validation visuelle du propriétaire, validation commerciale réelle ni certification de production.
-- Migrations : 139 reste la dernière numérotation observée dans l'audit antérieur ; état d'application Neon non vérifié. Aucune migration créée ou exécutée dans cette réconciliation.
-- Garde-fous : aucun changement de `main`, aucun code applicatif, aucune migration, aucune donnée, aucune configuration, aucun déploiement, aucune opération Render/Neon/production et aucun paiement réel.
-- Prochaine étape : poursuivre les tâches fonctionnelles ouvertes à partir du backlog et des autorisations enregistrées ; ne pas considérer la fusion documentaire comme une autorisation de développement ou de production.
+- Branche de référence actuelle : `main`.
+- HEAD observé : `677a9f0917b356e0c54d26c1636e247629cca083`.
+## État réel du dépôt — 22/12/2026
+
+- Branche de référence vérifiée : `main`.
+- HEAD observé : `677a9f0917b356e0c54d26c1636e247629cca083` (fusion de la PR #354).
+- PR #266 : GitHub la signale fermée et fusionnée vers `main` ; elle a intégré la branche de sponsoring (121 fichiers), dont les migrations 135, 137, 138 et 139.
+- PR #353 : GitHub la signale fermée et fusionnée ; son périmètre est documentaire (11 fichiers Markdown). CI #6345 et #6346 réussies.
+- PR #354 : publicité dans la fiche d'annonce, fusionnée dans `main` ; CI #6351 réussie sur `test`, `docker` et `service-worker`.
+- PR #350 : fermée sans fusion ; remplacée par la réconciliation documentaire ultérieure.
+- Dernière migration observée dans le dépôt : 139. L'état d'application sur Neon n'est pas vérifié ; aucune exécution réelle n'est attestée.
+- Aucun déploiement Render/production, aucune recette authentifiée complète, aucun paiement réel et aucune certification de production ne sont attestés par ces fusions/CI.
+- Les fusions observées sur GitHub sont consignées comme des faits d'état ; cette mise à jour documentaire ne constitue pas une autorisation de nouvelles fusions ou d'opérations de production.
+
+- Garde-fous : avant toute nouvelle migration, inspecter la migration 139, l'ordre/numérotation, les migrations concurrentes et l'état Neon si accessible. Ne jamais déduire l'application Neon de la seule présence du fichier.
+- Prochaine étape : reprendre le backlog fonctionnel après lecture des autorisations et du relais ; ne pas multiplier les tests sans objectif fonctionnel. Aucun développement, migration, déploiement ou paiement réel n'est autorisé par cette simple mise à jour.
