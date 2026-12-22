@@ -5,6 +5,11 @@ Cette fiche ne garde que l'état durable. Le détail historique est dans Git : l
 
 **Objectif :** [Cahier d'ordonnance technique](https://github.com/bkontao-crypto/Ika-so/blob/main/CAHIER%20D'ORDONNANCE%20TECHNIQUE_Refonte%20complète%20du%20système%20économique%2C%20commercial%20et%20financier)
 
+## Mise à jour — 22/12/2026 — publicités latérales sur toutes les pages, saut de mise en page
+- Demande du propriétaire. Branche `fix/pub-laterale-pages-et-saut-2026-12-22`, PR vers `Nouvelle/Conception_de_sponsoring` ; non fusionnée, non déployée.
+- Découvrir, Annonceurs, Partenaires, Carte : publicités latérales (« accueil » et « annonces ») en plus des campagnes sponsorisées. Colonne réservée dès le premier affichage (le contenu ne rétrécit plus). Nouveau composant `public/js/components/sidebar-ads.js`. Aucun serveur, base ni migration.
+- Tests locaux (PostgreSQL 16 jetable) : 1315/1316 (échec `restore-check` déjà connu). Chromium 1366 et 390 px, publicités retardées : largeur du contenu constante sur les six pages. Recette du propriétaire à faire.
+
 ## Mise à jour — 22/12/2026 — publicités en colonne de droite
 - Demande du propriétaire (référence : colonne « Sponsorisé » de Facebook). Branche `fix/pub-laterale-2026-12-22`, PR vers `Nouvelle/Conception_de_sponsoring` ; non fusionnée, non déployée.
 - Accueil, Acheter/Louer/Terrains, Carte, Découvrir, Annonceurs, Partenaires : publicités en petites cartes dans une colonne à droite (≥ 1100 px), au-dessus du contenu en dessous. À l'accueil la colonne commence sous la bannière. Aucun changement serveur ni base.

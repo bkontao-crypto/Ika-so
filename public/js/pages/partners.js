@@ -1,6 +1,7 @@
 // Onglet « Partenaires » : visibilité, sponsoring et espaces professionnels.
 // Chaque carte mène à une fonction réelle du projet (mise à la une payante, annuaire des agences, espace agence).
 import { withRail } from "/js/components/lateral.js";
+import { sidebarAds } from "/js/components/sidebar-ads.js";
 import { h, mount, api } from "/js/dom.js";
 import { app, S } from "/js/core/state.js";
 import { brand } from "../core/brand.js";
@@ -128,5 +129,5 @@ export async function partnersPage() {
       h("div", { class: "sponsor-copy", }, h("h3", null, c.title), h("p", null, c.text),
         h("a", { class: "sponsor-link", href: c.href }, c.cta, h("span", null, "→")))))),
     h("p", { class: "sponsor-note" }, "Les campagnes publicitaires SPONSORED sont distinctes des annonces mises à la une et des partenaires présentés dans l'annuaire.")),
-    directory], sponsored));
+    directory], [sponsored, sidebarAds()]));
 }

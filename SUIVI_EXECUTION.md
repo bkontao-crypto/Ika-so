@@ -1,3 +1,8 @@
+## Mise à jour — 22/12/2026 — publicités latérales sur toutes les pages, saut de mise en page
+- Demande du propriétaire. Branche `fix/pub-laterale-pages-et-saut-2026-12-22`, PR vers `Nouvelle/Conception_de_sponsoring` ; non fusionnée, non déployée.
+- Découvrir, Annonceurs, Partenaires, Carte : publicités latérales (« accueil » et « annonces ») en plus des campagnes sponsorisées. Colonne réservée dès le premier affichage (le contenu ne rétrécit plus). Nouveau composant `public/js/components/sidebar-ads.js`. Aucun serveur, base ni migration.
+- Tests locaux (PostgreSQL 16 jetable) : 1315/1316 (échec `restore-check` déjà connu). Chromium 1366 et 390 px, publicités retardées : largeur du contenu constante sur les six pages. Recette du propriétaire à faire.
+
 ## 10/12/2026 — actualisation du diagnostic CI de la PR documentaire #232
 
 - PR #232 : https://github.com/bkontao-crypto/Ika-so/pull/232 ; ouverte, non fusionnée.
