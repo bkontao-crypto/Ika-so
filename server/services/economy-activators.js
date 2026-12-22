@@ -25,7 +25,8 @@ export function registerEconomyActivators({ orders, payments, agencySubscription
         }
         const [campaign] = await q.query(
           `select c.id, c.created_by, c.kind, c.status, c.sponsorship_order_id, c.listing_id,
-                  c.image_url, c.link_url, l.status as listing_status, l.visibility as listing_visibility,
+                  c.image_url, c.link_url, c.ends_at <= clock_timestamp() as period_expired,
+                  l.status as listing_status, l.visibility as listing_visibility,
                   l.expires_at as listing_expires_at, l.owner_id as listing_owner_id
              from ika_campaigns c
              left join ika_listings l on l.id = c.listing_id
@@ -33,8 +34,37 @@ export function registerEconomyActivators({ orders, payments, agencySubscription
           [target.id],
         );
         if (!campaign || campaign.created_by !== userId) throw notFound("Campagne introuvable.");
-        if (campaign.kind !== "SPONSORED" || campaign.status !== "DRAFT" || campaign.sponsorship_order_id) {
-          throw conflict("Cette campagne n'est plus disponible pour un nouvel achat.");
+        // Une campagne soumise au nouveau workflow ne peut être commandée qu'après approbation explicite.
+        // Les anciennes campagnes administrées (sans dossier de workflow) conservent leur comportement historique.
+        const [moderationCase] = await q.query(
+          `select m.status, latest.details
+             from ika_campaign_moderation_cases m
+             left join lateral (
+               select e.details from ika_campaign_moderation_events e
+                where e.case_id = m.id and e.event_type in ('SUBMITTED', 'RESUBMITTED')
+                order by e.created_at desc, e.id desc limit 1
+             ) latest on true
+            where m.campaign_id = $1 order by m.revision desc limit 1`,
+          [campaign.id],
+        );
+        if (moderationCase) {
+          if (!["APPROVED", "APPEAL_ACCEPTED"].includes(moderationCase.status)) {
+            throw conflict("La campagne doit être approuvée par la modération avant toute commande ou paiement.");
+          }
+          const details = moderationCase.details ?? {};
+          const audience = details.audience && typeof details.audience === "object" ? details.audience : {};
+          const unsupportedAudience = (Array.isArray(details.unsupportedAudienceKeys) && details.unsupportedAudienceKeys.length > 0) ||
+            Object.keys(audience).some((key) => !["contexts", "categories"].includes(key));
+          if (["VIDEO", "CAROUSEL"].includes(details.format) ||
+              ["PHONE", "WHATSAPP"].includes(details.destination?.type) || unsupportedAudience) {
+            throw conflict("Cette version attend l'intégration de son format, de sa destination ou de son ciblage avant toute commande.");
+          }
+        }
+        const firstPurchase = campaign.status === "DRAFT" && !campaign.sponsorship_order_id;
+        const expiredRenewal = ["ACTIVE", "ENDED"].includes(campaign.status) &&
+          campaign.period_expired === true && Boolean(campaign.sponsorship_order_id);
+        if (campaign.kind !== "SPONSORED" || (!firstPurchase && !expiredRenewal)) {
+          throw conflict("Une campagne ne peut être commandée qu'avant son premier achat ou après l'expiration de sa période payée.");
         }
         if (!campaign.listing_id && !(campaign.image_url && campaign.link_url)) {
           throw badRequest("La campagne doit comporter une annonce publiée ou un visuel et un lien valides.");
@@ -74,12 +104,38 @@ export function registerEconomyActivators({ orders, payments, agencySubscription
     },
     async activate(tx, order, items) {
       if (items.some((item) => String(item.product_code).startsWith("SPONSOR_CAMPAIGN_"))) {
-        const [campaign] = await tx.query(
+        const [moderationCase] = await tx.query(
+          "select status from ika_campaign_moderation_cases where campaign_id = $1 order by revision desc limit 1",
+          [order.target_id],
+        );
+        if (moderationCase) {
+          if (!["APPROVED", "APPEAL_ACCEPTED"].includes(moderationCase.status)) {
+            throw conflict("La campagne doit rester approuvée au moment de la confirmation du paiement.");
+          }
+          const days = daysOf(items);
+          const [campaign] = await tx.query(
+            `update ika_campaigns
+                set sponsorship_order_id = $2,
+                    status = 'ACTIVE',
+                    starts_at = clock_timestamp(),
+                    ends_at = clock_timestamp() + ($4 || ' days')::interval
+              where id = $1 and created_by = $3 and kind = 'SPONSORED'
+                and (
+                  (status = 'DRAFT' and sponsorship_order_id is null)
+                  or (status in ('ACTIVE', 'ENDED') and sponsorship_order_id is not null and ends_at <= clock_timestamp())
+                )
+              returning ends_at`,
+            [order.target_id, order.id, order.user_id, String(days)],
+          );
+          if (!campaign) throw conflict("La campagne ne peut pas être activée avec cette commande.");
+          return { expiresAt: campaign.ends_at };
+        }
+        // Campagnes historiques sans dossier TASK-050 : conserver leur circuit de validation existant.
+        const [legacyCampaign] = await tx.query(
           "update ika_campaigns set sponsorship_order_id = $2 where id = $1 and created_by = $3 and kind = 'SPONSORED' and status = 'DRAFT' and sponsorship_order_id is null returning id",
           [order.target_id, order.id, order.user_id],
         );
-        if (!campaign) throw conflict("La campagne ne peut pas être rattachée à cette commande.");
-        // Paiement confirmé = commande activée ; la campagne reste en brouillon jusqu'à la validation du Superadmin.
+        if (!legacyCampaign) throw conflict("La campagne ne peut pas être rattachée à cette commande.");
         return {};
       }
       const [l] = await tx.query(

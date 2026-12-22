@@ -583,3 +583,318 @@ Branche cible : `main`
 - Exclusions : aucun code applicatif, API, permission, SQL, migration, donnée, secret, fournisseur, Render, Neon, production, fusion, déploiement, suppression de fichier ou d'historique. Les autres tâches gardent leur niveau et leur autorisation propres.
 - Branche : `docs/task-049-plan-directeur-reconciliation-2026-12-12`, créée depuis `main` au commit `8544db02feecdad188d2370f2195457c8c4f8fb9`.
 - Expiration : à la fusion ou fermeture de la PR TASK-049.
+
+
+### TASK-050 — autorisation de migration additive 135 et tests PostgreSQL isolés
+- Date : 2026-12-13.
+- Formulation exacte du propriétaire : « Je vous Autorise explicitement TASK-050 à créer cette migration additive et à effectuer ses tests sur une base PostgreSQL isolée, exclusivement sur la branche de test, sans toucher à la production ».
+- Niveau : C (migration SQL).
+- Opérations autorisées : créer `migrations/135_campaign_moderation_workflow.sql`, son retour arrière protégé `scripts/rollback/135_campaign_moderation_workflow_down.sql`, et les tests d'intégration PostgreSQL dédiés ; exécuter ces tests uniquement sur une base jetable créée à partir de `DATABASE_URL_TEST` dont le nom comporte `test` ; ouvrir une PR vers `Nouvelle/Conception_de_sponsoring` ; consulter les contrôles CI.
+- Exclusions : aucun déploiement ; aucune connexion, migration, lecture ou écriture sur Neon/Render/production ; aucune modification de données ou de configuration de production ; aucune activation commerciale ; aucun paiement réel ; aucune fusion de PR par l'agent ; aucun travail sur `main`.
+- Garde-fous : migration strictement additive ; retour arrière refusant toute suppression si un dossier ou événement de modération existe ; les produits et campagnes restent dans leurs états actuels.
+- État : autorisation accordée ; valable uniquement pour TASK-050 et le périmètre ci-dessus.
+
+### TASK-050 — autorisation du sous-lot applicatif service/API
+- Date : 13/12/2026.
+- Formulation exacte du propriétaire, en réponse à la proposition de poursuivre l'intégration des services et routes sans nouvelle migration SQL : « ok c'est fait continuons ».
+- Niveau : A — modifications applicatives réversibles, tests, documentation et PR brouillon.
+- Opérations autorisées : créer une branche dédiée depuis `Nouvelle/Conception_de_sponsoring` ; intégrer le service de soumission/modération des campagnes SPONSORED ; exposer les routes annonceur et personnel ; assurer les corrections/révisions, recours et séparation des modérateurs ; planifier l'escalade des recours au-delà de 48 h ; bloquer commande/paiement avant approbation et activation avant paiement confirmé ; ajouter les tests unitaires et PostgreSQL isolés ; mettre à jour le suivi et ouvrir une PR brouillon vers la branche de test.
+- Exclusions : aucune nouvelle migration SQL ; aucune modification des tarifs, produits ou prestataires de paiement ; aucune interface annonceur ou Super Admin dans ce sous-lot ; aucune activation commerciale ; aucun paiement réel ; aucune opération Neon/Render/production ; aucune fusion par l'agent ; aucun travail sur `main`.
+- État : autorisation accordée ; exécution en cours sur `task/task-050-publicite-workflow-api-2026-12-13`.
+
+
+### TASK-050 — interfaces annonceur et Super Admin
+
+- Date : 13/12/2026.
+- Formulation exacte du propriétaire : « Oui vous etes autorsé ».
+- Niveau : A.
+- Périmètre autorisé : créer une interface annonceur pour soumettre et suivre les campagnes, voir l'historique, corriger/resoumettre et exercer un recours ; créer la file de modération Super Admin/personnel dans le Owner Control Center ; ajouter les liens de navigation et le mapping de l'écran vers la permission `moderation` ; ajouter les tests et mettre à jour le suivi.
+- Sans nouvelle migration SQL ni nouveau tarif, produit, prestataire de paiement ou fonctionnalité commerciale. Aucun paiement réel, aucune activation/diffusion, aucune opération Neon/Render/production, aucun déploiement.
+- Fusion : non autorisée ; PR vers `Nouvelle/Conception_de_sponsoring` uniquement. La PR #266 vers `main` reste hors intervention.
+
+
+### TASK-050 — simplification du formulaire annonceur et téléversement direct d'image
+- Date : 13/12/2026.
+- Formulation exacte du propriétaire : « Je veux que l'image soit telechargeable et non un lien, la formulaire est trop compliqué », puis « continuez ».
+- Niveau : A — amélioration applicative réversible, sans migration.
+- Périmètre : remplacer la saisie manuelle d'un chemin média par un sélecteur de fichier image sur appareil ; contrôler côté navigateur et serveur les formats JPEG/PNG/WebP et la limite existante de 2 Mo ; enregistrer le fichier dans le stockage PostgreSQL existant au sein de la transaction de soumission/révision ; permettre à l'annonceur et à la modération de prévisualiser le visuel selon leurs droits ; simplifier le formulaire et placer les paramètres secondaires dans une section avancée repliée ; ajouter tests et mettre à jour le suivi.
+- Exclusions : aucune migration SQL, aucun nouveau fournisseur de stockage, aucun tarif/budget/paiement, aucune activation/diffusion commerciale, aucune opération Render/Neon/production, aucun déploiement, aucune fusion vers main ni fusion de PR par l'agent. PR cible exclusivement Nouvelle/Conception_de_sponsoring ; PR #266 vers main hors intervention.
+- Base : commit 250e4b79525de3551a716bbea92acd582382a089 de la branche de test ; branche de travail dédiée fix/task-050-upload-image-formulaire-simple-2026-12-13.
+- État : autorisation niveau A accordée pour ce seul correctif.
+
+
+### TASK-050 — correctif du lien de validation des campagnes publicitaires
+- Date : 13/12/2026.
+- Formulation exacte du propriétaire : « corrigez ».
+- Niveau : A — correction applicative réversible, tests, documentation et PR ; fusion réservée au propriétaire.
+- Opérations autorisées : créer une branche dédiée depuis Nouvelle/Conception_de_sponsoring ; corriger les liens des notifications de soumission, recours et escalade vers Owner Control Center > Campagnes publicitaires ; faire traiter les anciennes notifications par la destination canonique ; ajouter les tests ; mettre à jour CURRENT_TASK et LIVE ; ouvrir une PR vers la branche de test et vérifier la CI.
+- Exclusions : aucune fusion par l'agent, aucun déploiement, aucune opération Render/Neon/production, aucune migration, aucune modification tarifaire ou paiement réel.
+- Branche : fix/campaign-moderation-notification-route-2026-12-13 ; base : Nouvelle/Conception_de_sponsoring au commit 5d1992c5331484a70273d85fb1126706ef68c5a7.
+- État : autorisation niveau A accordée ; PR #270 ouverte vers la branche de test ; CI du dernier commit en attente.
+
+
+### TASK-051 — raccordement des campagnes aux interfaces et accès professionnels
+- Date : 13/12/2026.
+- Formulation exacte du propriétaire : « raccorder les campagnes aux interfaces manquantes, de compléter les accès annonceurs et professionnels, puis d’effectuer les essais réels sur ordinateur et téléphone. »
+- Niveau : A — code applicatif réversible, tests ciblés, documentation et PR ; fusion réservée au propriétaire.
+- Opérations autorisées : créer une branche dédiée depuis Nouvelle/Conception_de_sponsoring ; raccorder les campagnes aux interfaces publiques manquantes en réutilisant les placements et API existants ; ajouter l'accès depuis l'espace agence au même espace de campagnes que le profil personnel ; ajouter les tests ciblés et mettre à jour les suivis.
+- Exclusions : aucune migration SQL ni nouveau placement en base ; aucun tarif, produit, budget, paiement, remboursement ou changement de règle métier ; aucune activation commerciale ; aucune opération Render/Neon/production ; aucun déploiement ; aucune fusion par l'agent ; aucun travail sur main.
+- Recette : CI et tests automatisés à vérifier sur le HEAD final. Les essais réels desktop/mobile sont demandés, mais ne seront déclarés exécutés qu'après accès effectif à la préproduction et aux comptes de test.
+- Branche de travail : feat/task-051-campaign-placement-access-responsive-2026-12-13 ; base : 042bf775dd995ca8c43ac714a9b38aa544c721f8.
+- État : autorisation A accordée pour ce seul périmètre.
+
+
+### TASK-025 — parcours PostgreSQL des validations et retraits (poursuite)
+
+- Date : 15/12/2026.
+- Formulation du propriétaire : « continuez » (poursuite explicite de TASK-025).
+- Niveau : A — tests réversibles et documentation sur branche dédiée ; fusion réservée au propriétaire.
+- Périmètre autorisé : compléter les tests PostgreSQL isolés du cycle de retrait, couvrant vérification du moyen, première validation, seconde validation par un autre SUPERADMIN, exécution manuelle simulée, écritures au journal, régularisation après échec et absence de doublons ; mettre à jour les suivis ; ouvrir une PR vers la branche de test et vérifier la CI.
+- Exclusions : aucun code de production, migration, changement de permission ou règle métier ; aucun paiement/transfert réel, aucun fournisseur réel, aucun accès/changement Neon/Render/production, aucun déploiement, aucune fusion par l'agent, aucun changement de main.
+- Base : branche de test au commit 2e8b1d0e16b7264f83624b080871d6c4d451f05f.
+- Branche de travail : audit/task-025-payout-approval-execution-pg-2026-12-15.
+- État : PR #285 ouverte en brouillon ; CI push #49453296834 et pull_request #49453301947 vertes sur les trois jobs ; 1 204 tests réussis, 0 échec. Fusion réservée au propriétaire.
+
+
+
+### TASK-025 — matrice HTTP du lien de réinitialisation staff
+
+- Date : 15/12/2026.
+- Formulation du propriétaire : « continuons avec les tests ».
+- Niveau : A — ajout de tests HTTP réversibles et mise à jour de la documentation sur branche dédiée ; fusion réservée au propriétaire.
+- Périmètre : tester `POST /staff/accounts/:id/reset-link`, la délégation `users`, les rôles et rangs autorisés, le refus des cibles de rang égal/supérieur et l'en-tête `Cache-Control: no-store) ; vérifier la CI ; ouvrir une PR vers `Nouvelle/Conception_de_sponsoring`.
+- Exclusions : aucun code de production, migration, permission ou règle métier modifiés ; aucun lien réel généré, e-mail/SMS envoyé, aucune opération Neon/Render/production, aucun déploiement, aucune fusion par l'agent, aucun changement de `main`.
+- Base : HEAD de la branche de test `55cd97dfaa84418ee5309c1cc45a9222d42290a2`.
+- Branche : `audit/task-025-staff-reset-link-http-2026-12-15`.
+- État : PR #286 ouverte en brouillon ; CI en attente de vérification.
+
+### TASK-025 — atomicité PostgreSQL des sanctions de comptes
+
+- Date : 15/12/2026.
+- Formulation du propriétaire : « continuez », après proposition d'un test PostgreSQL réel des sanctions.
+- Niveau : A — ajout de tests réversibles et documentation sur branche dédiée ; fusion réservée au propriétaire.
+- Périmètre : vérifier sur une base PostgreSQL jetable la transaction de bannissement (compte, annonces, sessions et deux audits), le rollback intégral si l'audit de modération échoue, puis la restauration de visibilité à la levée.
+- Exclusions : aucun code applicatif, migration, permission ou règle métier modifiés ; aucune base de production, Neon ou Render ; aucun déploiement, paiement, SMS ou fournisseur réel ; aucune fusion par l'agent ; aucun changement de `main`.
+- Base : branche d'intégration `Nouvelle/Conception_de_sponsoring`, HEAD `d25aac315140ec18ab9b955034c279245ebb324d`.
+- Branche de travail : `test/task-025-sanctions-postgres-atomicity-2026-12-15`.
+- État : test ajouté dans `test/staff-account-status-pg.test.js` ; CI push #49490979758 en cours. La CI doit confirmer l'exécution PostgreSQL avant ouverture de la PR.
+
+### TASK-025 — couverture HTTP de la facturation des notifications
+
+- Date : 16/12/2026.
+- Formulation du propriétaire : « reprendre l'audit pour identifier précisément la prochaine opération sensible non couverte, puis poursuivre dans le respect des règles du dépôt. »
+- Niveau : A — tests HTTP réversibles et documentation ; fusion réservée au propriétaire.
+- Périmètre : couvrir les routes staff de consultation de la facturation des notifications, rapprochement des réservations, modification des tarifs et crédit manuel ; vérifier les refus USER, MODERATOR, ADMIN sans délégation et ADMIN délégué, ainsi que l'accès SUPERADMIN ; mettre à jour LIVE/CURRENT_TASK et ouvrir une PR vers la branche d'intégration.
+- Exclusions : aucun code applicatif, permission, migration, donnée persistante, configuration ou opération réelle de facturation/crédit ; aucune opération Neon/Render/production, aucun déploiement, aucune fusion par l'agent, aucun changement de main.
+- Branche de travail : `test/task-025-notification-billing-http-2026-12-16`, basée sur le commit d'intégration `6b3e66377ffdbc6f9ec414fbec4ce2974d5c0336`.
+- État : PR #318 fusionnée au commit `47c9ab80d8bc1fba03a38a240a0e7d86aa4ea416` ; CI run `49704148317` réussie sur tests/PostgreSQL, Docker et Service Worker.
+
+### TASK-025 — matrice HTTP du Monetization Manager
+
+- Date : 16/12/2026.
+- Formulation du propriétaire : « CONTINUEZ » (poursuite explicite de TASK-025).
+- Niveau : A — tests HTTP réversibles et documentation ; fusion réservée au propriétaire.
+- Périmètre : couvrir par tests HTTP la lecture de configuration, l'interrupteur global, les interrupteurs de module, catégorie et pays, ainsi que la simulation ; vérifier les refus USER, MODERATOR, ADMIN sans droit, ADMIN avec tentative d'octroi individuel non délégable et ADMIN délégué `payments`, puis l'accès SUPERADMIN ; vérifier qu'aucun service n'est appelé après refus ; mettre à jour LIVE/CURRENT_TASK et ouvrir une PR vers la branche d'intégration.
+- Exclusions : aucun code applicatif, permission, migration, donnée persistante, configuration, activation réelle de monétisation ou de produit, achat/paiement, opération Neon/Render/production, déploiement, fusion par l'agent ou changement de `main`.
+- Base : branche d'intégration `Nouvelle/Conception_de_sponsoring`, commit `47c9ab80d8bc1fba03a38a240a0e7d86aa4ea416`.
+- Branche de travail : `test/task-025-monetization-manager-http-2026-12-16`.
+- État : PR #319 ouverte vers `Nouvelle/Conception_de_sponsoring` ; run push `49705291476` en cours sur le HEAD `8d99bad82525ca1c42b8ce2262a4c1d47966b87c`.
+
+### TASK-025 — matrice HTTP des mutations de la liste noire
+
+- Date : 16/12/2026.
+- Formulation du propriétaire : « CONTINUEZ » (poursuite explicite de TASK-025).
+- Niveau : A — tests HTTP réversibles et documentation sur branche dédiée ; fusion réservée au propriétaire.
+- Périmètre : compléter la couverture HTTP de `POST /staff/blacklist` et `POST /staff/blacklist/:id/remove`, vérifier le double contrôle délégation Owner `trust` + permission métier `trust.blacklist`, les refus USER/MODERATOR/ADMIN sans délégation/ADMIN délégué sans permission, et l'accès ADMIN autorisé/SUPERADMIN ; mettre à jour la fiche d'audit et les suivis ; ouvrir une PR vers `Nouvelle/Conception_de_sponsoring`.
+- Exclusions : aucun code métier, permission, migration, donnée persistante, entrée de liste noire, bannissement ou suppression de session réelle ; aucune opération Neon/Render/production, aucun déploiement, aucune fusion par l'agent, aucun changement de `main`.
+- Branche : `test/task-025-blacklist-http-matrix-2026-12-16`, créée depuis le HEAD d'intégration vérifié après PR #320 (`6970772b01f0b26fa1f0cb91e309f36f76fd79a8`).
+- État : tests et documentation en cours ; CI à vérifier avant validation.
+
+
+### TASK-025 — matrice HTTP du Centre des activations
+
+- Date : 16/12/2026.
+- Formulation du propriétaire : « c'est fait », confirmant la fusion de la PR #321 et la poursuite de TASK-025 déjà autorisée sous EXEC-001.
+- Niveau : A — tests HTTP réversibles et documentation sur branche dédiée ; fusion réservée au propriétaire.
+- Périmètre : compléter la matrice HTTP des cinq routes `GET /staff/owner/activations`, `PUT /staff/owner/activations/:key`, `POST /staff/owner/activations/:key/verify`, `GET /staff/owner/activations/:key/guide` et `POST /staff/owner/activations/:key/activate` ; vérifier refus anonyme/USER/MODERATOR/ADMIN et accès SUPERADMIN ; vérifier qu'aucune opération privilégiée n'est exécutée après refus ; mettre à jour la fiche TASK-025 et les suivis ; ouvrir une PR vers `Nouvelle/Conception_de_sponsoring`.
+- Exclusions : aucun code métier, permission, configuration, migration, réglage d'activation ou donnée persistante modifiés ; aucune vérification réelle, aucun interrupteur actionné, aucune activation commerciale/financière, aucune opération Neon/Render/production, aucun déploiement, aucune fusion par l'agent, aucun changement de `main`.
+- Base : commit d'intégration confirmé après fusion PR #321 : `2c53873663da034cbbca8f92deeed10020ce7a2a`.
+- Branche de travail : `test/task-025-activations-http-matrix-2026-12-16`.
+- État : matrice HTTP ajoutée dans `test/p0-security-http.test.js` ; CI à exécuter et contrôler sur le HEAD final.
+
+
+### TASK-025 — matrice HTTP de la modération Découvrir
+
+- Date : 16/12/2026.
+- Formulation du propriétaire : « contrinuez » / « continuez » (poursuite de TASK-025).
+- Niveau : A — tests HTTP réversibles et documentation sur branche dédiée ; fusion réservée au propriétaire.
+- Périmètre autorisé : couvrir `GET /staff/discover/reports`, `POST /staff/discover/:id/hide`, `POST /staff/discover/:id/dismiss` et `POST /staff/discover/:id/restore` ; vérifier refus anonyme/USER/ADMIN sans délégation/ADMIN délégué au mauvais module, accès MODERATOR/ADMIN délégué `moderation`/SUPERADMIN, et absence d'appel service après refus ; mettre à jour la fiche TASK-025 et les suivis ; ouvrir une PR vers `Nouvelle/Conception_de_sponsoring`.
+- Exclusions : aucun code métier, permission, migration, donnée persistante, publication, signalement, masquage/rétablissement ou audit réel modifié ; aucune opération Neon/Render/production, aucun déploiement, aucune fusion par l'agent, aucun changement de `main`.
+- Base : commit d'intégration après fusion PR #322 : `60d5db7614611f13059b495f8b46fe514611f096`.
+- Branche de travail : `test/task-025-discover-moderation-http-2026-12-16`.
+- État : test HTTP ajouté dans `test/p0-security-http.test.js` ; CI à contrôler sur le HEAD final avant ouverture de PR.
+
+
+### TASK-025 — matrice HTTP de lecture de la géolocalisation staff
+
+- Date : 16/12/2026.
+- Formulation du propriétaire : « continuez » (poursuite de TASK-025).
+- Niveau : A — tests HTTP réversibles et documentation sur branche dédiée ; fusion réservée au propriétaire.
+- Périmètre autorisé : couvrir `GET /staff/listings/:id/geo` ; vérifier refus anonyme et USER, accès MODERATOR/ADMIN/SUPERADMIN, absence d'appel service après refus et absence de route POST staff ; mettre à jour la fiche TASK-025 et les suivis ; ouvrir une PR vers `Nouvelle/Conception_de_sponsoring`.
+- Exclusions : aucune lecture/modification de localisation réelle, aucun code métier, SQL, permission, migration, donnée persistante, opération Neon/Render/production, déploiement ou fusion par l'agent ; aucun travail sur `main`.
+- Base : commit d'intégration après fusion PR #323 : `366136e95d97739c5df99e4982e0d73605a4c301`.
+- Branche de travail : `test/task-025-staff-listing-geo-http-2026-12-16`.
+- État : test HTTP ajouté dans `test/p0-security-http.test.js` ; CI à contrôler sur le HEAD final avant ouverture de PR.
+
+
+### CORR-HEADER-001 — correction du double rendu de l’en-tête
+- Date : 17/12/2026.
+- Formulation exacte du propriétaire : « corrige ce problème maintenant traiter cela dans une branche GitHub dédiée, sans toucher à `main` ».
+- Niveau : A — correction frontend réversible, test de non-régression, branche dédiée, PR et contrôle CI ; fusion réservée au propriétaire.
+- Périmètre : corriger les reconstructions successives de l’en-tête au chargement/actualisation ; coordonner le premier rendu avec le chargement de la configuration et de la session ; conserver les actualisations légitimes après le démarrage ; ajouter un test ciblé.
+- Fichiers autorisés : `public/js/app.js`, `public/js/components/chrome.js`, `test/header-responsive.test.js`, suivis CURRENT_TASK/LIVE et présent registre.
+- Branche de travail : `fix/header-double-render-2026-12-17`, créée depuis le HEAD d’intégration `590545d7843514209ff81cb543eb05cac0efe210`.
+- Exclusions : aucune modification de `main`, aucune fusion par l’agent, aucun déploiement, aucune action Render/Neon/production, aucune donnée, migration, dépendance, workflow, permission ou API métier modifiés.
+- État : correction et test ajoutés ; tests locaux non exécutés ; CI à contrôler sur le HEAD final ; recette visuelle navigateur en attente.
+- Expiration : à la fusion ou à la fermeture de la PR dédiée.
+
+
+### CORR-PARTNER-LOGO-001 — affichage des logos des partenaires
+- Date : 17/12/2026.
+- Formulation du propriétaire : « je vous autorise », en réponse à la proposition de corriger les autorisations de lecture des logos partenaires.
+- Niveau : A — correction applicative réversible, tests, branche dédiée, PR et suivi CI ; fusion réservée au propriétaire.
+- Périmètre : inclure les logos de `ika_partners` dans `readPublicImage()` ; rendre public le logo uniquement si le partenaire est `ACTIVE` ; conserver l'accès du personnel aux logos masqués pour prévisualisation/modération ; ajouter les tests de visibilité publique, d'accès personnel et d'identifiant invalide.
+- Fichiers autorisés : `server/lib/file-storage.js`, nouveau test `test/partner-logo-media.test.js`, suivis CURRENT_TASK/LIVE et présent registre.
+- Branche : `fix/partner-logo-public-media-access-2026-12-17`, créée depuis le HEAD d'intégration `daaab5ec29a5b1d8ff305a1422be6b894cd35cea`.
+- Exclusions : aucune migration, modification de schéma, donnée, permission métier, dépendance, Render/Neon/production, déploiement ou modification de `main). Aucune fusion par l'agent.
+- État : correction et tests ajoutés ; tests locaux non exécutés ; CI à vérifier sur le HEAD final ; recette visuelle après déploiement manuel.
+- Expiration : fusion ou fermeture de la PR dédiée.
+
+### TASK-052 — paiement publicitaire après approbation et activation automatique
+- Date : 17/12/2026.
+- Formulation exacte du propriétaire : « implémenter ce parcours complet dans une nouvelle branche GitHub dédiée, en conservant le système de paiement existant et sans toucher à `main` ».
+- Niveau : A — intégration réversible sans migration, sans nouvelle dépendance ; fusion réservée au propriétaire.
+- Périmètre : réutiliser la soumission/modération TASK-050 ; autoriser la création d'une commande sponsoring uniquement après approbation (ou recours accepté) ; présenter les durées et tarifs du catalogue serveur ; créer la commande via le moteur commercial existant ; conserver le paiement existant ; après confirmation serveur du fournisseur, activer automatiquement la campagne et fixer sa période payée ; ne plus diffuser après son échéance.
+- Fichiers autorisés : `server/services/campaign-moderation.js`, `server/services/economy-activators.js`, `server/services/index.js`, `server/routes/index.js`, `server/services/agency-subscriptions.js`, `public/js/pages/campaigns.js`, `public/js/pages/formules.js`, `public/css/campaigns.css`, tests et suivis TASK-052.
+- Branche dédiée : `feature/task-sponsored-campaign-payment-after-approval-2026-12-17`, basée sur le HEAD d'intégration `344a881741463a1edf5f7459b66fdde22ffe5124`.
+- Exclusions : aucune modification de `main`, aucune fusion par l'agent, aucune migration, aucun changement de prix ou activation des produits, aucun paiement réel, aucune opération Neon/Render/production et aucun déploiement.
+- État : implémentation sur branche dédiée ; PR #328 ouverte en brouillon vers la branche d'intégration ; Docker et Service Worker réussis, tests CI #5996 encore en cours ; fusion réservée au propriétaire.
+- Expiration : fusion ou fermeture de la PR dédiée.
+
+### CORR-OWNER-CAMPAIGN-FILTER-001 — filtres réels des dossiers publicitaires Owner Center
+- Date : 17/12/2026.
+- Formulation exacte du propriétaire : « oui vous etes autorisé », en réponse à la demande de finaliser la correction, ajouter les tests PostgreSQL et ouvrir une PR vers la branche d'intégration.
+- Niveau : A — correction applicative réversible, test PostgreSQL ciblé, documentation de suivi, PR et contrôle CI ; fusion réservée au propriétaire.
+- Périmètre : rendre « Tous les dossiers » réellement exhaustif ; filtrer sur le statut réel de `ika_campaign_moderation_cases.status` ; proposer tous les statuts métier présents dans le flux de modération ; conserver la priorité d'affichage des dossiers actifs ; ajouter une vérification PostgreSQL de la liste complète et des filtres individuels.
+- Fichiers de code autorisés : `server/services/campaign-moderation.js`, `public/js/owner/v-modules.js`, `test/campaign-moderation-pg.test.js` ; suivi : `AI_CONTROL/04_HANDOVER/LIVE.md`, `AI_CONTROL/03_TASKS/CURRENT_TASK.md`, présent registre.
+- Branche dédiée : `fix/owner-center-campaign-moderation-status-filters-2026-12-17`, basée sur le HEAD d'intégration vérifié `9710bb62558a16f30ae2cf3d70bd620ec1c3f362`.
+- Exclusions : aucune modification de `main`, aucune fusion par l'agent, aucune migration, permission, règle métier, dépendance, donnée, opération Neon/Render/production ou déploiement.
+- État : correction et test ajoutés avant confirmation ; autorisation maintenant reçue pour finaliser, vérifier, documenter et ouvrir une PR vers `Nouvelle/Conception_de_sponsoring`.
+- Expiration : fusion ou fermeture de la PR dédiée.
+
+
+### CORR-TASK015-OPEN-CASE-001 — bouton « Ouvrir le dossier » des transactions
+- Date : 17/12/2026.
+- Formulation exacte du propriétaire : « diagnostiquer et corriger ce bouton, puis à soumettre une PR ».
+- Niveau : A — diagnostic, correction frontend réversible, tests de contrat et PostgreSQL, documentation de suivi, ouverture de PR et contrôle CI ; fusion réservée au propriétaire.
+- Périmètre : fiabiliser le clic « Ouvrir le dossier » dans les cartes de transactions ; protéger le défilement contre les incompatibilités WebView ; fournir un état de chargement, une erreur visible et une possibilité de réessayer ; tester la lecture détaillée autorisée pour le propriétaire et la contrepartie.
+- Fichiers applicatifs autorisés : `public/js/pages/transactions.js`, `public/sw.js` (constante VERSION générée uniquement), `test/transactions-pg.test.js`, `test/transactions-ui-contract.test.js` ; suivi : `AI_CONTROL/03_TASKS/CURRENT_TASK.md`, `AI_CONTROL/04_HANDOVER/LIVE.md`, présent registre.
+- Base : branche d'intégration `Nouvelle/Conception_de_sponsoring`, HEAD `2b942655b6e49807b08d4d2be3e51418538250a8`.
+- Branche dédiée : `fix/task-015-open-transaction-case-button-2026-12-17`.
+- Exclusions : aucune modification de `main`, aucune fusion par l'agent, aucune migration, donnée, permission, API métier, règle financière, dépendance, workflow, opération Neon/Render/production, déploiement ou paiement réel.
+- État : correctif et assertions ajoutés ; tests locaux non exécutés ; CI à vérifier sur le HEAD final de la PR.
+- Expiration : fusion ou fermeture de la PR dédiée.
+
+### TASK-053 — prolongation manuelle des campagnes publicitaires (question 41)
+- Date : 19/12/2026.
+- Formulation exacte du propriétaire : « Pour la question 41 du cahier des charges IKA SÔ, je valide l'option A — prolongation manuelle. Continuez. »
+- Niveau : A — correction applicative réversible sans migration, tests PostgreSQL et UI, documentation, branche dédiée, PR vers la branche de test et suivi CI ; fusion réservée au propriétaire.
+- Décision métier : aucune prolongation ou aucun prélèvement automatique. Après expiration, l'annonceur peut choisir manuellement une nouvelle durée et payer une nouvelle commande. La campagne reprend uniquement après confirmation serveur du paiement et recontrôle de la dernière approbation.
+- Périmètre : permettre une nouvelle commande sur la campagne existante uniquement après expiration effective ; réutiliser le catalogue et le paiement existants ; préserver les commandes antérieures ; empêcher une prolongation anticipée ou une activation si la dernière modération n'est plus approuvée ; afficher l'action depuis l'espace annonceur.
+- Fichiers applicatifs autorisés : `server/services/campaign-moderation.js`, `server/services/economy-activators.js`, `public/js/pages/campaigns.js`, `test/campaign-moderation-pg.test.js`, `test/campaign-moderation-ui.test.js` ; documentation : `CAHIER_DES_CHARGES.md`, `AI_CONTROL/03_TASKS/TASK-053_PROLONGATION_MANUELLE_PUBLICITE.md`, `AI_CONTROL/03_TASKS/TASK_BACKLOG.md`, `AI_CONTROL/03_TASKS/CURRENT_TASK.md`, `AI_CONTROL/04_HANDOVER/LIVE.md` et présent registre.
+- Base : branche d'intégration `Nouvelle/Conception_de_sponsoring`, HEAD vérifié `2ee07a282ee36f74da2c4b8d5a2ea759b3ba098a`.
+- Branche dédiée : `feat/task-053-manual-campaign-renewal-2026-12-19`.
+- Exclusions : aucune migration, nouvelle dépendance, modification de `main`, fusion par l'agent, activation de produits, paiement réel, opération Neon/Render/production ou déploiement.
+- État : correction et tests ajoutés sur la branche dédiée ; tests locaux non exécutés ; CI à vérifier sur le dernier HEAD de la PR.
+- Expiration : fusion ou fermeture de la PR dédiée.
+
+
+### CORR-HEADER-I18N-002 — correction des vérifications de la PR #335
+- Date : 20/12/2026.
+- Formulation exacte du propriétaire : « corrigez PR n°335 et ses vérifications en échec avant de continuer ».
+- Niveau : A — correction réversible du test de contrat et de l'empreinte du Service Worker, vérifications CI et documentation ; fusion réservée au propriétaire.
+- Périmètre : corriger les deux échecs constatés sur le run CI `50582573764` de la PR #335 : assertion de `test/login-langue-selecteur.test.js` trop stricte sur les espaces de formatage et version du cache dans `public/sw.js` devenue périmée après les modifications JavaScript.
+- Branche de travail : `fix/sponsoring-language-header-flicker`, PR #335 vers `Nouvelle/Conception_de_sponsoring`.
+- Modifications autorisées : adapter les assertions à l'espacement JavaScript sans affaiblir le contrôle du comportement ; actualiser la constante VERSION à la valeur attendue par `scripts/stamp-sw.mjs --check` ; actualiser les suivis.
+- Exclusions : aucune modification de `main`, aucune fusion, aucun déploiement, aucune opération Render/Neon/production, aucune migration, donnée ou dépendance modifiée.
+- Diagnostic initial : job `test` en échec (1 échec sur 1 294 tests, 1 293 réussis) ; job `docker` réussi ; job `service-worker` en échec pour empreinte périmée.
+- État : corrections poussées sur la branche de la PR ; CI de confirmation à contrôler sur le HEAD final.
+- Expiration : fusion ou fermeture de la PR #335.
+
+
+### CORR-HEADER-BOOTSTRAP-001 — correction des contrôles CI de la PR #336
+- Date : 20/12/2026.
+- Formulation du propriétaire : « oui », en réponse à la demande de corriger les deux échecs CI de la PR #336 sur sa branche, mettre à jour le suivi et relancer les vérifications.
+- Niveau : A — correction d'un test de contrat, actualisation de l'empreinte générée du Service Worker, suivi et CI ; fusion réservée au propriétaire.
+- Périmètre : corriger le motif de test qui ne reconnaissait pas `async function render(force = false)` ; mettre `public/sw.js` à l'empreinte attendue `ika-so-0b814503d4`.
+- Branche : `fix/header-single-bootstrap-and-i18n`, PR #336 vers `Nouvelle/Conception_de_sponsoring`.
+- Exclusions : aucune modification de `main`, aucune fusion, aucun déploiement, aucune opération Render/Neon/production, aucune migration, dépendance, donnée ou configuration modifiée.
+- État : correctifs poussés dans `test/i18n.test.js` et `public/sw.js` ; CI de confirmation en attente.
+- Expiration : fusion ou fermeture de la PR #336.
+
+
+### CORR-HEADER-FLICKER-001 — correction de la PR #337
+- Date : 20/12/2026.
+- Formulation du propriétaire : « oui », après présentation de l'échec CI de la PR #337.
+- Niveau : C (correction technique de la PR existante, sans migration ni opération de production).
+- Opérations autorisées : corriger l'empreinte du Service Worker sur la branche `fix/header-resize-observer-loop`, mettre à jour les fiches de suivi et relancer/vérifier la CI.
+- Exclusions : aucune fusion, aucun déploiement, aucune modification de `main`, aucune opération Render/Neon/production, aucune modification de données ou migration.
+- État : correction poussée (`f0d6bded98d49312978c5a34f8570f77f9bc8238`) ; CI finale à confirmer.
+
+
+### CORR-HEADER-FLICKER-001 — PR #337 (clôture)
+- Date : 20/12/2026.
+- Formulation du propriétaire : « oui » après diagnostic des contrôles CI en échec.
+- Niveau : C — correction du Service Worker sur la branche de PR et mise à jour des fiches de suivi.
+- Opérations réalisées : empreinte Service Worker corrigée ; CURRENT_TASK, LIVE et registre mis à jour ; CI relancée et vérifiée.
+- Résultat : HEAD final `c615e61c0c3201751829d9c00ef3d5a177d9396b`, CI #6128 entièrement réussie (test PostgreSQL, Docker, Service Worker). PR #337 fusionnée par une action GitHub distincte le 20/12/2026 à 08:08 UTC (merge commit `8c3f12685fff0ce2c3138faeab784bc171466484`) ; l'agent n'a pas exécuté la fusion.
+- Exclusions respectées par l'agent : aucun déploiement, aucune opération Render/Neon/production, aucun paiement réel.
+
+
+### TASK-016 — extension de la reprise automatique après modération
+- Date : 2026-12-20.
+- Formulation exacte du propriétaire : « la reprise soit automatique même après une suspension pour modération, dès que l'annonce est rétablie et validée comme publiable, sans intervention supplémentaire du Superadmin ».
+- Niveau : C en raison de la migration additive 137 ; préparation de code, tests, documentation et PR autorisée ; fusion réservée au propriétaire.
+- Périmètre : étendre le cycle existant `listingExpiry.runDue()` pour reprendre automatiquement les campagnes payées en pause `LISTING_REVIEW`, uniquement si l'annonce est republiée, visible et non expirée ; conserver le gel du temps payé ; journaliser avec l'événement `RESUMED_LISTING_RESTORED` ; tester le parcours PostgreSQL ; préparer migration 137 et rollback.
+- Décisions conservées : aucun remboursement/remplacement automatique ; aucune reprise tant que l'annonce n'est pas publiable ; les pauses manuelles ne sont pas concernées ; aucune décision de modération n'est contournée. La reprise manuelle reste soumise à la permission Superadmin prévue par le code existant.
+- Exclusions : aucune fusion vers `main`, aucune fusion de PR sans clic du propriétaire, aucun déploiement, aucune exécution de migration sur base réelle, aucun accès/changement Neon ou Render, aucune donnée réelle ni paiement/SMS réel.
+- Branche de travail : `fix/task-016-auto-resume-moderation-2026-12-20`, base `Nouvelle/Conception_de_sponsoring`.
+- État : code et test préparés ; CI à vérifier sur le HEAD final ; migration uniquement préparée.
+
+
+### TASK-050 — moteur de ciblage publicitaire
+- Date : 21/12/2026. Formulation du propriétaire : « applique ces cinq règles pour développer le moteur de ciblage publicitaire de TASK-050 ».
+- Niveau : C, car le plafonnement de fréquence nécessite la migration additive 138 ; fusion réservée au propriétaire.
+- Règles validées : territoire pays/ville/commune/quartier ; catégorie ; audience limitée au contexte de navigation et aux catégories consultées ; limitation de fréquence ; équité entre annonceurs sans priorité budgétaire.
+- Périmètre : champs territoriaux complémentaires, validation stricte de l'audience, sélection serveur tenant compte des contextes et catégories, cookie visiteur aléatoire HTTP-only avec stockage du seul hash SHA-256, plafond initial de trois impressions par campagne et par visiteur sur 24 heures, un quota de campagnes par annonceur selon le nombre d'annonceurs éligibles : priorité à une diffusion par annonceur avant toute répétition et rotation selon les impressions/dernière diffusion.
+- Fichiers : `server/services/stats.js`, `server/routes/index.js`, `server/services/campaign-moderation.js`, `public/js/pages/campaigns.js`, `public/js/components/sponsored-placement.js`, `test/campaign-placement-ui.test.js`, migration 138 et son rollback, suivis de tâche.
+- Exclusions : aucune donnée sensible, aucun profilage personnel, aucune tarification/budget/paiement supplémentaire, aucune modification de `main`, aucune fusion sans clic du propriétaire, aucun déploiement, aucune migration réelle ni opération Render/Neon/production.
+- Branche de travail : `feat/task-050-audience-targeting-engine-2026-12-21`, issue de `Nouvelle/Conception_de_sponsoring`.
+- État : développement en cours ; tests et CI à vérifier sur le HEAD final.
+
+
+### Résolution documentaire des conflits — 22/12/2026
+- PR #350 est devenue non fusionnable après fusion de PR #349, qui avait modifié simultanément `LIVE.md`, `ETAT_REPRISE_AGENT.md` et `SUIVI_EXECUTION.md`.
+- Autorisation documentaire initiale : mise à jour des suivis uniquement, sans code, migration, donnée, production, déploiement, modification de `main` ni fusion.
+- Résolution retenue : nouvelle branche créée depuis le HEAD actuel de `Nouvelle/Conception_de_sponsoring` (`a8f3929c414f9895fb522a1022123de821b108e7`) et réapplication des mises à jour sur les versions récentes des documents afin de préserver les ajouts de PR #349.
+- La PR de remplacement est soumise pour revue ; fusion réservée au propriétaire.
+
+
+
+
+### Réconciliation documentaire — clôture post-fusion — 22/12/2026
+- PR #350 : fermée sans fusion.
+- PR #351 : fusionnée dans `Nouvelle/Conception_de_sponsoring`, commit `65ac6db71446ad89a5bf318c2e6bfa5e1d08fd17`.
+- CI PR #351 : run #6328 réussie ; jobs `test`, `docker` et `service-worker` réussis.
+- Portée exécutée : documentation uniquement, 11 fichiers Markdown ; aucun code applicatif, migration, donnée, configuration ou environnement de production.
+- La fusion documentaire clôt cette réconciliation ; elle n'autorise aucune tâche applicative supplémentaire, migration, déploiement ou intervention Neon/Render.

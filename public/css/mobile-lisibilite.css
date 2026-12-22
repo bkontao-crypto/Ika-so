@@ -1,0 +1,12 @@
+/* IKA SO — lisibilité mobile de l'accueil (16/12/2026). Fichier additif, chargé en dernier.
+   Relève les textes de 9 à 11 px à 12 px minimum sur téléphone. Aucun effet sur ordinateur.
+   Les champs de saisie sont déjà à 16 px (components.css, audit du 26/11/2026). */
+@media (max-width: 760px) {
+  .bottom-nav a, .bottom-nav .mobile-nav-link { font-size: .75rem; }
+  .nav-link { font-size: .75rem; }
+  .listing-tag { font-size: 12px; }
+  .section-kicker { font-size: 12px; letter-spacing: 1.2px; }
+  .sponsored-media-label { font-size: .75rem; }
+  label.field { font-size: 13px; }
+  .header-search input { font-size: 16px; }
+}

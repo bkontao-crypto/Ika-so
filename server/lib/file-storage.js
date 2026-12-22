@@ -109,6 +109,18 @@ const PUBLICATION_IMAGE_ALLOWED = `${PUBLICATION_IMAGE_PUBLIC}
     select 1 from ika_publication_photos pp join ika_publications pb on pb.id = pp.publication_id
     where pp.url = $3 and (pb.user_id = $2 or exists (select 1 from ika_profiles s where s.user_id = $2 and s.staff_role in ('MODERATOR','ADMIN','SUPERADMIN'))))`;
 
+// Une campagne non activée reste privée au propriétaire et au personnel.
+// Le public ne reçoit l’image qu’après activation effective de la campagne.
+const CAMPAIGN_IMAGE_PUBLIC = `exists (
+  select 1 from ika_campaigns c
+  where c.image_url = $3 and c.kind = 'SPONSORED' and c.status = 'ACTIVE')`;
+const CAMPAIGN_IMAGE_ALLOWED = `${CAMPAIGN_IMAGE_PUBLIC}
+  or exists (
+    select 1 from ika_campaigns c
+    where c.image_url = $3 and c.kind = 'SPONSORED'
+      and (c.created_by = $2 or exists (
+        select 1 from ika_profiles s where s.user_id = $2 and s.staff_role in ('MODERATOR','ADMIN','SUPERADMIN'))))`;
+
 export async function readPublicImage(db, id, viewerId = null, { metaOnly = false } = {}) {
   if (!UUID_RE.test(String(id ?? ""))) return null;
   const url = `/api/media/${id}`;
@@ -118,6 +130,8 @@ export async function readPublicImage(db, id, viewerId = null, { metaOnly = fals
             (
               ${PROFILE_IMAGE_PUBLIC}
               or ${PUBLICATION_IMAGE_PUBLIC}
+              or ${CAMPAIGN_IMAGE_PUBLIC}
+              or exists (select 1 from ika_partners pt where pt.logo_url = $3 and pt.status = 'ACTIVE')
               or exists (select 1 from ika_homepage_settings hs where hs.config->>'image' = $3)
               or exists (select 1 from ika_settings st where st.key = 'platform_logo' and st.value = $3)
               or exists (select 1 from ika_settings st where st.key = 'home_published_images' and position('"' || $3 || '"' in st.value) > 0)
@@ -133,6 +147,15 @@ export async function readPublicImage(db, id, viewerId = null, { metaOnly = fals
        and (
          ${PROFILE_IMAGE_ALLOWED}
          or ${PUBLICATION_IMAGE_ALLOWED}
+         or ${CAMPAIGN_IMAGE_ALLOWED}
+         or exists (
+           select 1 from ika_partners pt
+           where pt.logo_url = $3
+             and (pt.status = 'ACTIVE' or exists (
+               select 1 from ika_profiles s
+               where s.user_id = $2 and s.staff_role in ('MODERATOR','ADMIN','SUPERADMIN')
+             ))
+         )
          or exists (select 1 from ika_homepage_settings hs where hs.config->>'image' = $3)
               or exists (select 1 from ika_settings st where st.key = 'platform_logo' and st.value = $3)
               or exists (select 1 from ika_settings st where st.key = 'home_published_images' and position('"' || $3 || '"' in st.value) > 0)

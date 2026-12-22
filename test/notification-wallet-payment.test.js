@@ -27,6 +27,7 @@ function setup() {
     if (/select \* from ika_payments where id/.test(sql)) return payment ? [payment] : [];
     if (/insert into ika_payment_events/.test(sql)) { if (events.has(params[1])) return []; events.add(params[1]); return [{ event_id: params[1] }]; }
     if (/select \* from ika_payments where provider =/.test(sql)) return payment ? [payment] : [];
+    if (/update ika_payments set status = 'MISMATCH'/.test(sql)) { payment.status = "MISMATCH"; return [{ id: payment.id }]; }
     if (/update ika_payments set status = 'PAID'/.test(sql)) { payment.status = "PAID"; return [{ id: payment.id }]; }
     if (/update ika_payments set applied_at = now\(\)/.test(sql)) { payment.applied_at = new Date(); return [payment]; }
     if (/insert into ika_invoices/.test(sql)) return [];
@@ -76,4 +77,31 @@ test("webhook signé : le portefeuille est crédité une seule fois après paiem
   assert.equal(h.credits[0].amount, 5000);
   assert.equal(h.credits[0].reference, h.payment.id);
   assert.ok(h.log.some((entry) => /insert into ika_invoices/.test(entry.sql)));
+});
+
+
+test("webhook signé : un montant incohérent place le paiement en MISMATCH sans crédit ni facture", async () => {
+  const h = setup();
+  await h.payments.checkoutNotificationCredits("u1", 5000);
+  const raw = JSON.stringify({ eventId: "wallet-mismatch-1", providerRef: h.payment.provider_ref, status: "PAID", amountXof: 4500 });
+  assert.deepEqual(await h.payments.webhook(raw, { "x-ika-signature": sign("wallet-secret", raw) }), { ok: true, mismatch: true });
+  assert.equal(h.payment.status, "MISMATCH");
+  assert.equal(h.payment.applied_at, null);
+  assert.equal(h.credits.length, 0);
+  assert.equal(h.log.some((entry) => /insert into ika_invoices/.test(entry.sql)), false);
+});
+
+test("webhook signé : un remboursement partiel est journalisé, conserve PAID et son rejeu ne double pas l'audit", async () => {
+  const h = setup();
+  await h.payments.checkoutNotificationCredits("u1", 5000);
+  const paidRaw = JSON.stringify({ eventId: "wallet-paid-partial", providerRef: h.payment.provider_ref, status: "PAID", amountXof: 5000 });
+  await h.payments.webhook(paidRaw, { "x-ika-signature": sign("wallet-secret", paidRaw) });
+  const partialRaw = JSON.stringify({ eventId: "wallet-partial-refund-1", providerRef: h.payment.provider_ref, status: "REFUNDED", amountXof: 2000, refundRef: "partial-ref-1" });
+  const headers = { "x-ika-signature": sign("wallet-secret", partialRaw) };
+  assert.deepEqual(await h.payments.webhook(partialRaw, headers), { ok: true, ignored: "partial" });
+  assert.equal(h.payment.status, "PAID");
+  assert.equal(h.audits.filter((entry) => entry[1] === "PAYMENT_REFUND_PARTIAL").length, 1);
+  assert.match(h.audits.find((entry) => entry[1] === "PAYMENT_REFUND_PARTIAL")[3], /2000 sur 5000 FCFA/);
+  assert.deepEqual(await h.payments.webhook(partialRaw, headers), { ok: true, duplicate: true });
+  assert.equal(h.audits.filter((entry) => entry[1] === "PAYMENT_REFUND_PARTIAL").length, 1);
 });

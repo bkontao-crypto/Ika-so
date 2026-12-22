@@ -1,3 +1,5 @@
+import { withRail } from "/js/components/lateral.js";
+import { sidebarAdCard, sidebarEmpty } from "/js/components/sidebar-ads.js";
 import { CATEGORIES, TRANSACTIONS, ZONES, api, digits, fail, formatPrice, h, mount, toast } from "/js/dom.js";
 import { S, app } from "/js/core/state.js";
 import { currentRoute, needLogin } from "/js/core/router.js";
@@ -188,10 +190,10 @@ async function listingsPage(mode) {
       h("div", { class: "sponsored-post-top" },
         h("div", { class: "sponsored-avatar", "aria-hidden": "true" }, initials(who)),
         h("div", { class: "sponsored-identity" }, h("strong", null, who + (l?.agencyVerified ? " · Agence vérifiée" : "")),
-          h("small", null, "Sponsorisé", h("span", null, "·"), l?.neighborhood || "Bamako"))),
+          h("small", null, "Publicité", h("span", null, "·"), l?.neighborhood || "Bamako"))),
       h("div", { class: "sponsored-caption" }, caption),
       c.imageUrl ? h("a", { class: "sponsored-media", href: c.linkUrl, ...linkAttrs, "aria-label": l?.title || c.name, style: { "background-image": `url("${c.imageUrl}")` } },
-        h("span", { class: "sponsored-media-label" }, "Sponsorisé")) : null,
+        h("span", { class: "sponsored-media-label" }, "Publicité")) : null,
       h("div", { class: "sponsored-destination" },
         h("div", null, h("strong", null, l?.title || c.name), l ? h("small", null, formatPrice(l.price, l.transactionType)) : null),
         h("a", { class: "sponsored-cta", href: c.linkUrl, ...linkAttrs }, c.ctaLabel || "Découvrir")));
@@ -210,10 +212,10 @@ async function listingsPage(mode) {
           h("div", { class: "sponsored-post-top" },
             h("div", { class: "sponsored-avatar", "aria-hidden": "true" }, initials(who)),
             h("div", { class: "sponsored-identity" }, h("strong", null, who + (item.agencyVerified ? " · Agence vérifiée" : "")),
-              h("small", null, "Sponsorisé", h("span", null, "·"), item.neighborhood || "Bamako"))),
+              h("small", null, "À la une", h("span", null, "·"), item.neighborhood || "Bamako"))),
           h("div", { class: "sponsored-caption" }, `${item.category} ${item.transactionType === "Location" ? "à louer" : "à vendre"} à ${item.neighborhood || "Bamako"} — ${item.title}`),
           h("a", { class: "sponsored-media", href, "aria-label": item.title, style: { "background-image": `url("${item.imageUrl}")` } },
-            h("span", { class: "sponsored-media-label" }, "Sponsorisé")),
+            h("span", { class: "sponsored-media-label" }, "À la une")),
           h("div", { class: "sponsored-destination" },
             h("div", null, h("strong", null, item.title), h("small", null, formatPrice(item.price, item.transactionType))),
             h("a", { class: "sponsored-cta", href }, "Découvrir")));
@@ -221,27 +223,13 @@ async function listingsPage(mode) {
     ].slice(0, 3);
     mount(sponsoredHost, posts.length
       ? h("div", { class: "sponsored-feed-list" }, posts)
-      : h("div", { class: "empty-state" }, h("strong", null, "Aucune annonce sponsorisée pour le moment."),
+      : h("div", { class: "empty-state" }, h("strong", null, "Aucune publicité ni annonce à la une pour le moment."),
         "Propriétaires et agences : mettez une annonce à la une pour qu'elle apparaisse ici, avant les annonces classiques.",
         h("p", null, h("a", { class: "btn btn-small btn-outline", href: "#/mes-annonces" }, "Mettre mon annonce à la une"))));
   }
 
   function drawSidebar() {
-    if (!sidebarAds.length) {
-      mount(sidebarHost, h("div", { class: "sidebar-empty" }, "Espace publicitaire disponible. Contactez-nous pour promouvoir votre produit."));
-      return;
-    }
-    mount(sidebarHost, sidebarAds.map((ad) => {
-      const external = /^https:/i.test(ad.linkUrl);
-      const linkAttrs = external ? { target: "_blank", rel: "noopener noreferrer sponsored" } : {};
-      return h("article", { class: "sidebar-ad" },
-        ad.imageUrl ? h("a", { href: ad.linkUrl, ...linkAttrs }, h("img", { src: ad.imageUrl, alt: ad.name, loading: "lazy" })) : null,
-        h("div", { class: "sidebar-ad-body" },
-          h("div", { class: "sponsored" }, "Sponsorisé"),
-          h("strong", null, ad.name),
-          ad.text ? h("p", null, ad.text) : null,
-          h("a", { class: "btn btn-small btn-primary", href: ad.linkUrl, ...linkAttrs }, ad.ctaLabel)));
-    }));
+    mount(sidebarHost, sidebarAds.length ? sidebarAds.map(sidebarAdCard) : sidebarEmpty());
   }
 
   function drawContextSponsored() {
@@ -343,7 +331,7 @@ async function listingsPage(mode) {
       const b = h("button", { type: "button", "aria-pressed": String(view === v), onClick: () => { view = v; if (!isHome) setPref("view", v); viewBar.querySelectorAll("button").forEach((x, i) => x.setAttribute("aria-pressed", String(["grid", "list", "map"][i] === v))); draw(); } }, icon(ic), label);
       return b;
     }));
-  mount(app, h("section", { class: "section container", id: "annonces" },
+  mount(app, withRail(h("section", { class: "section container", id: "annonces" },
     h("div", { class: "section-head" }, h("div", null, h("span", { class: "section-kicker" }, "Sélection " + brand()), pageTitle,
       h("p", { class: "section-desc" }, "Consultez, filtrez et enregistrez vos recherches."))),
     searchCard,
@@ -351,7 +339,7 @@ async function listingsPage(mode) {
       h("div", { class: "row" }, chip("Terrains à vendre", { transaction: "Vente", category: "Terrain" }), chip("Appartements à louer", { transaction: "Location", category: "Appartement" }),
         h("button", { class: "btn btn-small", type: "button", onClick: saveSearch }, "Enregistrer cette recherche"), S.user ? favButton : null),
       h("div", { class: "row" }, viewBar, filtersButton)),
-    savedHost, activeHost, count, sponsoredHost, h("div", { class: "with-sidebar" }, sidebarHost, results)));
+    savedHost, activeHost, count, results), [sponsoredHost, sidebarHost]));
   sync();
   load();
   loadSaved();

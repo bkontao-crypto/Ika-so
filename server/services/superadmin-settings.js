@@ -36,9 +36,9 @@ export function createSuperadminSettings({ db }, moderationAudit = null) {
       return Object.fromEntries(rows.map(r => [r.key, r.value]));
     },
 
-    async set(actorId, key, value, { audit = false } = {}) {
-      return db.transaction(async (tx) => {
-        const rows = await tx.query(
+    async set(actorId, key, value, { audit = false, tx: transaction = null } = {}) {
+      const write = async (client) => {
+        const rows = await client.query(
           `insert into ika_superadmin_settings (key, value, updated_by)
            values ($1, $2, $3)
            on conflict (key) do update
@@ -54,10 +54,11 @@ export function createSuperadminSettings({ db }, moderationAudit = null) {
             targetType: "settings",
             targetId: null,
             details: { key, value },
-          }, tx);
+          }, client);
         }
         return rows[0];
-      });
+      };
+      return transaction ? write(transaction) : db.transaction(write);
     },
   };
 }

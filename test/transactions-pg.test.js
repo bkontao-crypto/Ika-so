@@ -83,6 +83,15 @@ test("TASK-015 : création, confirmations, preuve privée, validation staff et c
     assert.equal(created.status, 201, JSON.stringify(created.body));
     const id = created.body.id;
     assert.equal(created.body.status, "DECLARED");
+
+    // Le bouton « Ouvrir le dossier » utilise cette lecture détaillée :
+    // les deux participants doivent pouvoir ouvrir le même dossier.
+    const ownerOpened = await call(owner.cookie, `/me/transactions/${id}`);
+    assert.equal(ownerOpened.status, 200, JSON.stringify(ownerOpened.body));
+    assert.equal(ownerOpened.body.id, id);
+    const counterpartyOpened = await call(counterparty.cookie, `/me/transactions/${id}`);
+    assert.equal(counterpartyOpened.status, 200, JSON.stringify(counterpartyOpened.body));
+    assert.equal(counterpartyOpened.body.id, id);
     assert.equal(created.body.commission.rate, null);
     assert.equal(created.body.commission.amount, null);
     assert.equal(created.body.commission.due, false);

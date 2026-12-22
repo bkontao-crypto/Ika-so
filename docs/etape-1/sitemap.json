@@ -482,5 +482,27 @@
   "source": "public/js/owner/v-transactions.js · GET/POST /staff/transactions ; permission trust.proof_review",
   "rights": "Personnel autorisé avec trust.proof_review ; vérification obligatoire côté serveur",
   "step": "E06"
+ },
+ {
+  "id": "S51",
+  "title": "Campagnes publicitaires (annonceur)",
+  "route": "#/mes-campagnes-publicitaires",
+  "status": "Existant",
+  "need": "Soumettre et suivre une campagne publicitaire, consulter la modération, corriger une version ou contester un refus.",
+  "journey": "Compte connecté → Profil → Mes campagnes → soumission → modération → historique, correction ou recours.",
+  "source": "public/js/pages/campaigns.js, public/css/campaigns.css · GET/POST /me/sponsored-campaigns, GET /history, POST /resubmit et /appeal",
+  "rights": "Compte actif et téléphone vérifié pour soumettre ; propriétaire des campagnes pour lecture, correction et recours.",
+  "step": "E09"
+ },
+ {
+  "id": "S52",
+  "title": "Owner Center · Modération des campagnes publicitaires",
+  "route": "/owner#/campaigns",
+  "status": "Existant",
+  "need": "Examiner les campagnes, attribuer la revue initiale et traiter les recours avec séparation des modérateurs.",
+  "journey": "Personnel habilité → file de campagnes → prise en revue → décision motivée ou attribution distincte du recours.",
+  "source": "public/js/owner/main.js, public/js/owner/v-modules.js · GET/POST /staff/sponsored-campaigns ; permission moderation.review",
+  "rights": "Superadmin ou personnel habilité au module moderation ; vérification côté serveur à chaque action.",
+  "step": "E09"
  }
 ]

@@ -17,7 +17,7 @@ export const SCREEN_MODULE = Object.freeze({
   overview: "overview", activity: "activity", audit: "activity",
   stats: "report", charts: "charts", regions: "regions", reports: "report",
   users: "users", agencies: "agencies", transactions: "transactions",
-  requests: "moderation", listings: "moderation", discover: "moderation", alerts: "alerts",
+  requests: "moderation", listings: "moderation", discover: "moderation", campaigns: "moderation", alerts: "alerts",
   reviews: "reviews",
   complaints: "complaints", trust: "trust", "star-requests": "trust", "star-settings": "trust",
   payments: "payments", subscriptions: "subscriptions", "premium-funnel": "premium-funnel",
@@ -43,16 +43,27 @@ export function createOwnerDelegations({ db, accounts }) {
     async grant(actorId, targetUserId, module) {
       await requireSuper(actorId);
       if (!DELEGABLE_MODULES.has(module)) throw badRequest("Module non délégable.");
-      await db.query(`insert into ika_owner_delegations (user_id, module, granted_by)
-                      values ($1, $2, $3) on conflict (user_id, module) do nothing`,
-                     [targetUserId, module, actorId]);
+      await db.transaction(async (tx) => {
+        const inserted = await tx.query(`insert into ika_owner_delegations (user_id, module, granted_by)
+                                          values ($1, $2, $3) on conflict (user_id, module) do nothing
+                                          returning user_id`,
+                                         [targetUserId, module, actorId]);
+        // Journaliser dans la même transaction : une délégation et sa trace réussissent ou échouent ensemble.
+        if (inserted[0]) await accounts.audit(actorId, "OWNER_DELEGATION_GRANT", null, `${module} ${targetUserId}`, tx);
+      });
       return { ok: true };
     },
 
     async revoke(actorId, targetUserId, module) {
       await requireSuper(actorId);
-      await db.query("delete from ika_owner_delegations where user_id = $1 and module = $2",
-                     [targetUserId, module]);
+      await db.transaction(async (tx) => {
+        const removed = await tx.query(
+          "delete from ika_owner_delegations where user_id = $1 and module = $2 returning user_id",
+          [targetUserId, module],
+        );
+        // Conserver le contrat idempotent ; tracer uniquement un retrait réellement effectué.
+        if (removed[0]) await accounts.audit(actorId, "OWNER_DELEGATION_REVOKE", null, `${module} ${targetUserId}`, tx);
+      });
       return { ok: true };
     },
 

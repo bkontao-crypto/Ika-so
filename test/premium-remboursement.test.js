@@ -2,10 +2,11 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { createPremiumRequests, REFUND_STEPS } from "../server/services/premium-requests.js";
 
-function setup({ paid = true, refundStatus = "OPEN" } = {}) {
+function setup({ paid = true, refundStatus = "OPEN", failAudit = false } = {}) {
   const steps = [], audit = [], notes = [], refunds = [];
   let refund = { id: "rf1", request_id: "r1", user_id: "u1", status: refundStatus };
   const request = { id: "r1", user_id: "u1", status: "PENDING", paid, months: 1, created_at: new Date("2026-11-20T10:00:00Z") };
+  const transactions = [];
   const q = async (sql, args = []) => {
     if (/select \* from ika_premium_requests where id/.test(sql)) return [request];
     if (/insert into ika_premium_refunds/.test(sql)) { refunds.push(args); return []; }
@@ -17,11 +18,11 @@ function setup({ paid = true, refundStatus = "OPEN" } = {}) {
     if (/update ika_premium_refunds set status = 'DONE'/.test(sql)) { refund = { ...refund, status: "DONE" }; return []; }
     return [];
   };
-  const db = { query: q, transaction: async (fn) => fn({ query: q }) };
+  const db = { query: q, transaction: async (fn) => { const tx = { query: q }; transactions.push(tx); return fn(tx); } };
   const refundCalls = [];
   const payments = { refundForRejectedPremium: async (tx, args) => { refundCalls.push({ tx, ...args }); return { refunded: true, paymentId: "pay1" }; } };
-  const svc = createPremiumRequests({ db, accounts: { requireStaff: async (_u, minimum) => { if (minimum !== "SUPERADMIN") throw new Error("ROLE"); } }, notify: async (u, n) => notes.push({ u, ...n }), superadminSettings: null, moderationAudit: { log: async (who, e) => audit.push({ who, ...e }) }, payments });
-  return { svc, steps, audit, notes, refunds, refundCalls };
+  const svc = createPremiumRequests({ db, accounts: { requireStaff: async (_u, minimum) => { if (minimum !== "SUPERADMIN") throw new Error("ROLE"); } }, notify: async (u, n) => notes.push({ u, ...n }), superadminSettings: null, moderationAudit: { log: async (who, e, tx) => { assert.ok(tx, "audit must use the business transaction"); if (failAudit) throw new Error("audit indisponible"); audit.push({ who, ...e, tx }); } }, payments });
+  return { svc, steps, audit, notes, refunds, refundCalls, transactions };
 }
 
 test("refus d'un dossier payé : un suivi de remboursement est ouvert ; refus d'un dossier non payé : aucun", async () => {
@@ -72,4 +73,9 @@ test("remboursement Premium : seul le passage de l'étape 2 rapproche le paiemen
   assert.equal(refundCalls[0].requestCreatedAt.toISOString(), "2026-11-20T10:00:00.000Z");
   assert.equal(refundCalls[0].by, "a1");
   assert.equal(typeof refundCalls[0].tx.query, "function");
+});
+
+test("audit de remboursement : une panne du journal remonte et bloque la validation", async () => {
+  const { svc } = setup({ failAudit: true });
+  await assert.rejects(svc.completeRefundStep("a1", "rf1", 1), /audit indisponible/);
 });

@@ -1,6 +1,7 @@
 import { api, fail, formatDate, h, mount, toast } from "/js/dom.js";
 import { S, app, refreshUnread } from "/js/core/state.js";
 import { currentRoute, needLogin } from "/js/core/router.js";
+import { notificationTarget } from "/js/core/notification-target.js";
 import { field, select } from "/js/components/ui.js";
 import { avatar, clock, dayLabel, listTime, ticks } from "/js/components/chat.js";
 import { icon } from "/js/icons.js";
@@ -91,6 +92,7 @@ export async function inboxPage() {
       const glyph = n.kind === "TEAM_REQUEST" ? "users" : n.kind === "MESSAGE" ? "message" : "info";
       const inv = n.kind === "TEAM_REQUEST" ? (team.received ?? []).find((r) => r.name && String(n.title).startsWith(r.name)) : null;
       const tid = n.kind === "MESSAGE" ? threadIdOf(n.link) : null;
+      const target = notificationTarget(n, { staffRole: S.meta?.staffRole ?? null });
       let action = null;
       let go = null; // même effet que le bouton, déclenché par le clic sur toute la ligne
       if (inv) {
@@ -99,10 +101,10 @@ export async function inboxPage() {
       } else if (tid) {
         go = () => { markRead(n); tab = "messages"; activeId = tid; active = null; draw(); };
         action = h("button", { type: "button", class: "bx-a is-mint", onClick: (e) => { e.stopPropagation(); go(); } }, h("span", null, "Répondre"), icon("arrow-right"));
-      } else if (n.link && n.link !== "#/boite") {
+      } else if (target && target !== "#/boite") {
         const visit = n.kind === "VISIT_REQUEST" || n.kind === "VISIT_ANSWER";
-        go = () => { markRead(n); if (visit) { tab = "visites"; draw(); } else if (n.link.startsWith("/")) location.assign(n.link); else location.hash = n.link; };
-        action = h("button", { type: "button", class: "bx-a is-line", onClick: (e) => { e.stopPropagation(); go(); } }, icon("sparkles"), h("span", null, n.kind === "TEAM_REQUEST" ? "Voir l'équipe" : visit ? "Voir la visite" : n.kind === "SEARCH_MATCH" || n.kind === "SEARCH_DIGEST" || n.kind.startsWith("LISTING") ? "Voir l'annonce" : n.link.startsWith("/owner") ? "Traiter la demande" : "Ouvrir"));
+        go = () => { markRead(n); if (visit) { tab = "visites"; draw(); } else if (target.startsWith("/")) location.assign(target); else location.hash = target; };
+        action = h("button", { type: "button", class: "bx-a is-line", onClick: (e) => { e.stopPropagation(); go(); } }, icon("sparkles"), h("span", null, n.kind === "TEAM_REQUEST" ? "Voir l'équipe" : visit ? "Voir la visite" : n.kind === "SEARCH_MATCH" || n.kind === "SEARCH_DIGEST" || n.kind.startsWith("LISTING") ? "Voir l'annonce" : target.startsWith("/owner") ? "Traiter la demande" : n.kind.startsWith("CAMPAIGN_") ? "Suivre ma campagne" : "Ouvrir"));
       }
       return h("li", null, h("article", { class: `bx-card ${n.read ? "" : "is-new"}${go ? " is-click" : ""}`, onClick: () => { if (go) go(); else markRead(n); } },
         h("div", { class: "bx-bar-l" }),

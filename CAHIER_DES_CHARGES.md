@@ -220,3 +220,18 @@ Toute modification d'une exigence validée doit comporter : décision, date, aut
 6. Tentative d'accès direct aux API professionnelles avant validation : HTTP 403, sans fuite d'informations.
 
 Cette décision précise les exigences existantes de contrôle des statuts et justificatifs ; elle ne constitue pas une validation juridique du RCCM ni une preuve de recette en production.
+
+## Addendum métier — question 41 : prolongation manuelle des campagnes (décision du propriétaire du 19 décembre 2026)
+
+**Option A retenue : prolongation manuelle.**
+
+- Une campagne cesse d'être diffusée lorsque sa période payée arrive à échéance.
+- Aucun renouvellement automatique, prélèvement programmé ou prolongement gratuit n'est autorisé.
+- L'annonceur peut demander une nouvelle période depuis son espace, après l'expiration effective de la campagne.
+- Il choisit une durée disponible dans le catalogue commercial actif ; le tarif, la devise et les conditions sont fournis par le serveur.
+- Une nouvelle commande et un nouveau paiement sont nécessaires pour chaque prolongation.
+- La campagne ne reprend qu'après confirmation fiable du paiement côté serveur et vérification que la dernière décision de modération est toujours `APPROVED` ou `APPEAL_ACCEPTED`.
+- Une prolongation anticipée est refusée. Une modification du contenu ou du ciblage reste soumise à la modération existante.
+- Les commandes et paiements antérieurs restent historisés ; un événement tardif d'une ancienne commande ne doit pas désactiver une prolongation plus récente.
+
+Cette décision complète le parcours de paiement après approbation de TASK-052. Elle ne vaut ni activation des produits de sponsoring, ni paiement réel, ni autorisation de mise en production. L'implémentation est suivie dans `AI_CONTROL/03_TASKS/TASK-053_PROLONGATION_MANUELLE_PUBLICITE.md`.

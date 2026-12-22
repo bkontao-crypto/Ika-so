@@ -1,6 +1,7 @@
 // Accueil de la refonte : héros, recherche avancée, sections éditoriales.
 // Toutes les données viennent des API existantes (/listings, /campaigns/*, /advertisers, /homepage-settings) :
 // une section sans donnée réelle est simplement masquée — aucune annonce, statistique ou avis n'est inventé.
+import { withRail } from "/js/components/lateral.js";
 import { CATEGORIES, ZONES, api, digits, formatPrice, h, mount } from "/js/dom.js";
 import { S, app } from "/js/core/state.js";
 import { field, select } from "/js/components/ui.js";
@@ -286,7 +287,12 @@ export async function renderHome() {
     partners, guides, download: downloadApp,
   };
   const order = layout ?? Object.keys(blocks).map((id) => ({ id, visible: true }));
-  mount(app, preview ? h("div", { class: "rx-preview-bar", role: "status" }, "Aperçu du brouillon : non publié, visible de vous seulement.") : null, heroEl, searchEl, ...order.filter((x) => x.visible !== false).map((x) => (x.custom && x.block ? customBlock(x.block, x.id) : blocks[x.id])));
+  // Les publicités vont dans la colonne de droite ; leur visibilité et leur ordre restent ceux choisis par le superadmin.
+  const RAIL = ["sponsored", "ads"];
+  const shown = order.filter((x) => x.visible !== false);
+  mount(app, preview ? h("div", { class: "rx-preview-bar", role: "status" }, "Aperçu du brouillon : non publié, visible de vous seulement.") : null, heroEl, searchEl, withRail(
+    shown.filter((x) => !RAIL.includes(x.id)).map((x) => (x.custom && x.block ? customBlock(x.block, x.id) : blocks[x.id])),
+    shown.filter((x) => RAIL.includes(x.id)).map((x) => hosts[x.id])));
 
   reveal(app);
 
@@ -306,11 +312,11 @@ export async function renderHome() {
   const campaigns = (Array.isArray(camps) ? camps : []).filter((c) => c.linkUrl);
   const campaignIds = new Set(campaigns.map((c) => c.listing?.id).filter(Boolean));
   const featured = items.filter((i) => i.featured && !campaignIds.has(i.id));
-  const post = (who, verified, caption, href, image, title, price, cta, external) => h("article", { class: "card sponsored-post" },
+  const post = (who, verified, caption, href, image, title, price, cta, external, badgeLabel = "Publicité") => h("article", { class: "card sponsored-post" },
     h("div", { class: "sponsored-post-top" }, h("div", { class: "sponsored-avatar", "aria-hidden": "true" }, initials(who)),
-      h("div", { class: "sponsored-identity" }, h("strong", null, who + (verified ? " · Agence vérifiée" : "")), h("small", null, "Sponsorisé"))),
+      h("div", { class: "sponsored-identity" }, h("strong", null, who + (verified ? " · Agence vérifiée" : "")), h("small", null, badgeLabel))),
     h("div", { class: "sponsored-caption" }, caption),
-    image ? h("a", { class: "sponsored-media", href, ...(external ? { target: "_blank", rel: "noopener noreferrer sponsored" } : {}), "aria-label": title, style: { "background-image": `url("${image}")` } }, h("span", { class: "sponsored-media-label" }, "Sponsorisé")) : null,
+    image ? h("a", { class: "sponsored-media", href, ...(external ? { target: "_blank", rel: "noopener noreferrer sponsored" } : {}), "aria-label": title, style: { "background-image": `url("${image}")` } }, h("span", { class: "sponsored-media-label" }, badgeLabel)) : null,
     h("div", { class: "sponsored-destination" }, h("div", null, h("strong", null, title), price ? h("small", null, price) : null),
       h("a", { class: "sponsored-cta", href, ...(external ? { target: "_blank", rel: "noopener noreferrer sponsored" } : {}) }, cta)));
   const posts = [
@@ -319,9 +325,9 @@ export async function renderHome() {
       return post(l ? (l.agencyName || l.ownerName || "Annonceur") : c.name, l?.agencyVerified, c.text || (l ? l.title : c.name), c.linkUrl, c.imageUrl, l?.title || c.name, l ? formatPrice(l.price, l.transactionType) : "", c.ctaLabel || "Découvrir", ext);
     }),
     ...featured.map((i) => post(i.agencyName || i.ownerName || "Annonceur", i.agencyVerified, `${i.category} ${i.transactionType === "Location" ? "à louer" : "à vendre"} à ${i.neighborhood || "Bamako"} — ${i.title}`,
-      `#/annonce/${encodeURIComponent(i.id)}`, i.imageUrl, i.title, formatPrice(i.price, i.transactionType), "Découvrir", false)),
+      `#/annonce/${encodeURIComponent(i.id)}`, i.imageUrl, i.title, formatPrice(i.price, i.transactionType), "Découvrir", false, "À la une")),
   ].slice(0, 3);
-  mount(hosts.sponsored, sectionHead("À la une", "Biens mis en avant", "Les annonces mises à la une par leurs annonceurs.", ["#/partenaires", "Mettre mon annonce à la une"], "sponsored"),
+  mount(hosts.sponsored, sectionHead("Visibilité", "Publicités et biens à la une", "Les campagnes publicitaires et les annonces mises à la une sont affichées avec des libellés distincts.", ["#/partenaires", "Mettre mon annonce à la une"], "sponsored"),
     posts.length ? h("div", { class: "sponsored-feed-list" }, posts)
       : h("div", { class: "empty-state" }, h("strong", null, "Aucune annonce à la une pour le moment."), "Propriétaires et agences : mettez une annonce à la une pour qu'elle apparaisse ici, avant les annonces classiques.",
         h("p", null, h("a", { class: "btn btn-small btn-outline", href: "#/mes-annonces" }, "Mettre mon annonce à la une"))));

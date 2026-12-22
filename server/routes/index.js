@@ -6,6 +6,7 @@ import { POLICY_KEY, normalizePolicy } from "../lib/payment-policy.js";
 import { STAR_POLICY_KEY, normalizeStarPolicy } from "../lib/star-badge-policy.js";
 import { CONSENT_SERVICES_KEY, normalizeConsentServices, publicConsentServices } from "../lib/consent-services.js";
 import { Router } from "express";
+import { randomUUID } from "node:crypto";
 import { AppError, forbidden } from "../lib/errors.js";
 import { sha256 } from "../lib/security.js";
 import { normalizePhone } from "../lib/rules.js";
@@ -52,7 +53,7 @@ export function buildRoutes({ services, config, limiter, logger, counters, requi
     return userId;
   }
 
-  const { userCenter, featuredRequests, premiumRequests, starBadge, accounts, listings, moderation, moderationAudit, crm, whatsapp, superadminSettings, trust, engagement, imports, seo, payments, rights, reviews, notifier, notificationBilling, geo, advertiserProfiles, analytics, stats, homepageSettings, siteHeader, homeForms, partners, places, ownerCenter, observatory, advertiserCenter, advertiserApplications } = services;
+  const { userCenter, featuredRequests, premiumRequests, starBadge, accounts, listings, moderation, moderationAudit, crm, whatsapp, superadminSettings, trust, engagement, imports, seo, payments, rights, reviews, notifier, notificationBilling, geo, advertiserProfiles, analytics, stats, homepageSettings, siteHeader, homeForms, partners, places, ownerCenter, observatory, advertiserCenter, advertiserApplications, campaignModeration } = services;
   // Événement d'usage : meilleur effort, jamais bloquant, éteint par défaut (voir services/analytics.js).
   const track = (req, type, fields) => analytics?.emit(type, fields, req);
   const router = Router();
@@ -724,6 +725,60 @@ router.get("/listings/:id", async (req, res) => {
   });
   router.get("/staff/advertiser-applications", async (req, res) => { res.setHeader("Cache-Control", "no-store"); res.json(await advertiserApplications.listForStaff(await requireOwnerGate(req, "agencies"), { status: req.query.status || "PENDING" })); });
   router.post("/staff/advertiser-applications/:id/decide", async (req, res) => res.json(await advertiserApplications.decide(await requireOwnerGate(req, "agencies"), req.params.id, req.body ?? {})));
+  // Campagnes publicitaires SPONSORED : soumission, historique, corrections et recours.
+  router.get("/me/sponsored-campaigns", async (req, res) => {
+    res.setHeader("Cache-Control", "no-store");
+    res.json(await campaignModeration.listMine(requireUser(req)));
+  });
+  router.post("/me/sponsored-campaigns", async (req, res) => {
+    const userId = requireUser(req);
+    limiter.hit(`campaign-submit:${userId}`, 10, 60 * 60_000);
+    res.status(201).json(await campaignModeration.submit(userId, req.body ?? {}));
+  });
+  router.post("/me/sponsored-campaigns/:id/sponsorship-order", async (req, res) => {
+    const userId = requireUser(req);
+    limiter.hit(`campaign-order:${userId}`, 5, 10 * 60_000);
+    res.status(201).json(await campaignModeration.createSponsorshipOrder(userId, id(req), {
+      durationDays: req.body?.durationDays, termsVersion: req.body?.termsVersion ?? null, acceptTerms: req.body?.acceptTerms === true,
+    }));
+  });
+  router.get("/me/sponsored-campaigns/:id/history", async (req, res) => {
+    res.setHeader("Cache-Control", "no-store");
+    res.json(await campaignModeration.historyMine(requireUser(req), id(req)));
+  });
+  router.post("/me/sponsored-campaigns/:id/resubmit", async (req, res) => {
+    const userId = requireUser(req);
+    limiter.hit(`campaign-resubmit:${userId}`, 10, 60 * 60_000);
+    res.json(await campaignModeration.resubmit(userId, id(req), req.body ?? {}));
+  });
+  router.post("/me/sponsored-campaign-cases/:caseId/appeal", async (req, res) => {
+    const userId = requireUser(req);
+    limiter.hit(`campaign-appeal:${userId}`, 5, 60 * 60_000);
+    res.json(await campaignModeration.appeal(userId, clean(req.params.caseId, 80), clean(req.body?.reason, 2000)));
+  });
+  // File de revue réservée au module de modération ; l'ouverture de la file déclenche l'escalade des recours échus.
+  router.get("/staff/sponsored-campaigns", async (req, res) => {
+    const staffId = await requireOwnerGate(req, "moderation");
+    await campaignModeration.escalateOverdueAppeals();
+    res.setHeader("Cache-Control", "no-store");
+    res.json(await campaignModeration.listForStaff(staffId, { status: req.query.status, limit: req.query.limit }));
+  });
+  router.post("/staff/sponsored-campaign-cases/:caseId/review", async (req, res) => {
+    const staffId = await requireOwnerGate(req, "moderation");
+    res.json(await campaignModeration.startReview(staffId, clean(req.params.caseId, 80), req.body?.phase ?? "INITIAL"));
+  });
+  router.post("/staff/sponsored-campaign-cases/:caseId/decision", async (req, res) => {
+    const staffId = await requireOwnerGate(req, "moderation");
+    res.json(await campaignModeration.decide(staffId, clean(req.params.caseId, 80), {
+      action: clean(req.body?.action, 30), reason: clean(req.body?.reason, 2000),
+    }));
+  });
+  router.post("/staff/sponsored-campaign-cases/:caseId/appeal/decision", async (req, res) => {
+    const staffId = await requireOwnerGate(req, "moderation");
+    res.json(await campaignModeration.decideAppeal(staffId, clean(req.params.caseId, 80), {
+      action: clean(req.body?.action, 30), reason: clean(req.body?.reason, 2000),
+    }));
+  });
   router.get("/me/center/map", premiumGate, async (req, res) => { res.setHeader("Cache-Control", "no-store"); res.json(await advertiserCenter.mapPins(requireUser(req))); });
   router.post("/staff/premium/:id", async (req, res) => res.json(await advertiserCenter.grantPremium(requireUser(req), id(req), { days: req.body?.days, reason: clean(req.body?.reason, 300) })));
 
@@ -1167,12 +1222,22 @@ router.get("/listings/:id", async (req, res) => {
 
   // ---------- Campagnes sponsorisées (public, sans compte) ----------
   router.get("/campaigns/sponsored", async (req, res) => {
-    // Pas de cache HTTP : chaque réponse correspond à une diffusion comptabilisée dans la rotation.
+    // Cookie aléatoire sans identité : seul son hash est conservé pour plafonner l'exposition.
     res.setHeader("Cache-Control", "no-store");
+    const cookies = Object.fromEntries(String(req.headers.cookie || "").split(";").map((part) => {
+      const at = part.indexOf("="); return at < 0 ? ["", ""] : [part.slice(0, at).trim(), part.slice(at + 1).trim()];
+    }).filter(([key]) => key));
+    let visitorId = cookies.ika_ad_visitor || "";
+    if (!/^[0-9a-f-]{36}$/i.test(visitorId)) {
+      visitorId = randomUUID();
+      res.append("Set-Cookie", `ika_ad_visitor=${visitorId}; Max-Age=31536000; Path=/; SameSite=Lax; HttpOnly${req.secure ? "; Secure" : ""}`);
+    }
     res.json(await stats.publicSponsored({
       placement: clean(req.query.placement, 30) || "HOMEPAGE",
-      city: clean(req.query.city, 120), neighborhood: clean(req.query.neighborhood, 120),
-      category: clean(req.query.category, 80),
+      country: clean(req.query.country, 80), city: clean(req.query.city, 120),
+      commune: clean(req.query.commune, 120), neighborhood: clean(req.query.neighborhood, 120),
+      category: clean(req.query.category, 80), context: clean(req.query.context, 30),
+      visitorHash: sha256(visitorId),
     }));
   });
   router.get("/campaigns/sidebar", async (req, res) => {
@@ -1404,7 +1469,7 @@ router.get("/staff/owner/places", async (req, res) => { res.setHeader("Cache-Con
     ctaLabel: clean(req.body?.ctaLabel, 40),
   })));
   router.post("/me/campaigns/:id/sponsorship-order", async (req, res) => res.status(201).json(await services.agencySubscriptions.createSponsorshipOrder(requireUser(req), {
-    campaignId: id(req), durationDays: req.body?.durationDays, termsVersion: req.body?.termsVersion ?? null,
+    campaignId: id(req), durationDays: req.body?.durationDays, termsVersion: req.body?.termsVersion ?? null, acceptTerms: req.body?.acceptTerms === true,
   })));
   router.get("/staff/economy/agency-plans", async (req, res) => { res.setHeader("Cache-Control", "no-store"); res.json(await services.agencySubscriptions.adminPlans(requireUser(req))); });
   router.put("/staff/economy/agency-plans/:code", async (req, res) => res.json(await services.agencySubscriptions.updatePlan(requireUser(req), clean(req.params.code, 30), req.body ?? {})));

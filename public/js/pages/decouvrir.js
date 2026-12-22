@@ -1,4 +1,6 @@
 // Onglet « Découvrir » (#/decouvrir) : actualités, informations et demandes de la communauté, séparées des annonces professionnelles.
+import { withRail } from "/js/components/lateral.js";
+import { sidebarAds } from "/js/components/sidebar-ads.js";
 import { CATEGORIES, api, fail, h, mount, toast } from "/js/dom.js";
 import { app } from "/js/core/state.js";
 import { needLogin } from "/js/core/router.js";
@@ -8,6 +10,7 @@ import { ago, avatar } from "/js/components/espace.js";
 import { KIND_LABELS, loadDiscoverCss, photoGrid, postComposer, sharedCard, videoCard } from "/js/components/post-composer.js";
 import { openLightbox, socialBar } from "/js/components/social.js";
 import { getPref, setPref } from "/js/core/prefs.js";
+import { sponsoredPlacement } from "/js/components/sponsored-placement.js";
 
 const REASONS = ["Annonce déguisée ou publicité", "Arnaque ou demande d'argent", "Contenu choquant ou insultant", "Numéro de téléphone ou contact direct", "Autre"];
 
@@ -105,12 +108,13 @@ export async function decouvrirPage() {
     } catch (error) { fail(error); } finally { loading = false; }
   }
 
-  mount(app,
+  const sponsored = await sponsoredPlacement({ country: "Mali", title: "Publicités" });
+  mount(app, withRail([
     h("div", null, h("p", { class: "rx-kicker" }, "Communauté"), h("h1", { class: "title" }, "Découvrir")),
     h("p", { class: "muted" }, "Actualités, informations et demandes de la communauté : vœux de maison ou de terrain, conseils, nouvelles. Ce ne sont pas des annonces professionnelles : écrivez à l'auteur pour en discuter."),
     postComposer({ onPosted: () => load(true) }),
     h("section", { class: "card pad stack" }, chips, cat),
-    list, h("div", { class: "row" }, more));
+    list, h("div", { class: "row" }, more)], [sponsored, sidebarAds()]));
   drawChips();
   await load(true);
 }

@@ -1,9 +1,52 @@
+# État de reprise — référence post-fusion
+
+## État de référence post-fusion — 22/12/2026
+
+- Branche : `Nouvelle/Conception_de_sponsoring`.
+- HEAD vérifié : `65ac6db71446ad89a5bf318c2e6bfa5e1d08fd17`, identique au commit de fusion de PR #351.
+- PR #351 : fusionnée ; CI #6328 réussie sur les jobs `test`, `docker` et `service-worker`.
+- PR #350 : fermée sans fusion ; remplacée par PR #351.
+- PR #266 reste ouverte vers `main` ; aucune fusion effectuée.
+- TASK-050 (#344), TASK-051 (#271), TASK-052 (#328), TASK-053 (#332), TASK-016 (#342), PR #346, #348 et #349 : intégrées selon l'état GitHub consulté ; leurs CI historiques sont consignées dans les fiches.
+- Recette authentifiée complète, validation visuelle du propriétaire, paiements réels et certification de production : non attestés.
+- Migration 139 : dernière numérotation précédemment observée ; état Neon non vérifié. Aucune migration ni opération de base n'a été effectuée.
+- Périmètre de PR #351 : 11 fichiers Markdown seulement ; aucun code, migration, donnée ou configuration.
+
+Démarrage : `AI_CONTROL/00_START_HERE.md`. Tâche interrompue : `AI_CONTROL/04_HANDOVER/LIVE.md`. Verrou : `AI_CONTROL/03_TASKS/CURRENT_TASK.md`.
+
 # ÉTAT DE REPRISE AGENT — IKA SÔ
 
 Démarrage : `AI_CONTROL/00_START_HERE.md`. Tâche interrompue : `AI_CONTROL/04_HANDOVER/LIVE.md`. Verrou : `AI_CONTROL/03_TASKS/CURRENT_TASK.md`.
 Cette fiche ne garde que l'état durable. Le détail historique est dans Git : la version complète d'avant l'allègement est celle du commit `99b6fc3` (ne pas le recopier ici).
 
 **Objectif :** [Cahier d'ordonnance technique](https://github.com/bkontao-crypto/Ika-so/blob/main/CAHIER%20D'ORDONNANCE%20TECHNIQUE_Refonte%20complète%20du%20système%20économique%2C%20commercial%20et%20financier)
+
+## Mise à jour — 22/12/2026 — publicités latérales sur toutes les pages, saut de mise en page
+- Demande du propriétaire. Branche `fix/pub-laterale-pages-et-saut-2026-12-22`, PR #349 vers `Nouvelle/Conception_de_sponsoring` ; fusion demandée par le propriétaire le 22/12. Déploiement non vérifié.
+- Découvrir, Annonceurs, Partenaires, Carte : publicités latérales (« accueil » et « annonces ») en plus des campagnes sponsorisées. Colonne réservée dès le premier affichage (le contenu ne rétrécit plus). Nouveau composant `public/js/components/sidebar-ads.js`. Aucun serveur, base ni migration.
+- Tests locaux (PostgreSQL 16 jetable) : 1315/1316 (échec `restore-check` déjà connu). Chromium 1366 et 390 px, publicités retardées : largeur du contenu constante sur les six pages. Recette du propriétaire à faire.
+
+## Mise à jour — 22/12/2026 — bouton « Voir l'annonce » sans effet sur la fiche
+- PR #346 (colonne de droite) fusionnée par le propriétaire. Branche `fix/bouton-pub-fiche-2026-12-22`, PR vers `Nouvelle/Conception_de_sponsoring`, non fusionnée.
+- Cause : la fiche affichait une publicité renvoyant vers elle-même. Elle n'y est plus affichée.
+- Tests locaux : 1316/1317 (échec `restore-check-postgres-roundtrip`, déjà présent) ; clic vérifié dans Chromium.
+
+## Mise à jour — 22/12/2026 — publicités en colonne de droite
+- Demande du propriétaire (référence : colonne « Sponsorisé » de Facebook). Branche `fix/pub-laterale-2026-12-22`, PR #346 fusionnée par le propriétaire le 22/12.
+- Accueil, Acheter/Louer/Terrains, Carte, Découvrir, Annonceurs, Partenaires : publicités en petites cartes dans une colonne à droite (≥ 1100 px), au-dessus du contenu en dessous. À l'accueil la colonne commence sous la bannière. Aucun changement serveur ni base.
+- Tests locaux (PostgreSQL 16, base jetable) : 1315/1316 ; l'échec `restore-check-postgres-roundtrip` se produit aussi sans ce changement. Captures vérifiées à 1366 et 390 px.
+- À savoir (TASK-050, PR #344) : une campagne sponsorisée est montrée au plus 3 fois par visiteur et par 24 h.
+
+## Mise à jour — 22/12/2026 — limite des deux Superadmin
+- Branche `securite/limite-deux-superadmin` (depuis `13cc81f2`). Migration additive 138 : la base refuse un Superadmin sans emplacement ; retour arrière dans `scripts/rollback/`.
+- Tests : 1314/1316 (les 2 échecs viennent du bac à sable, hooks Git ignorés). Des jeux d'essai ont été adaptés à la règle.
+- Non fait : push, PR, CI, fusion, déploiement.
+
+## Mise à jour — 21/12/2026 — intégration de `main` dans la branche de sponsoring
+- Branche locale `integration/main-vers-sponsoring-2026-12-21` : `main` (`cc876c40`) fusionné dans `Nouvelle/Conception_de_sponsoring` (`ecdee95a`). Accord du propriétaire : préparer et tester, sans fusion. Niveau C (la migration 136 arrive avec `main`).
+- Conflits résolus : `listing.js` (les deux changements), `server/services/index.js` (union des services), `test/i18n.test.js` (version sponsoring), `SUIVI_EXECUTION.md` (les deux), `sw.js` (empreinte recalculée).
+- Tests locaux (PostgreSQL 16) : 1313/1315. Les 2 échecs (`pre-commit-hook.test.js`) viennent du bac à sable, qui ignore les hooks Git.
+- Non fait : push, PR, CI GitHub, recette navigateur, déploiement.
 
 ## Mise à jour — 14/12/2026 — corrections de l'audit du 13/12
 - Branche `Correction-audit-13-12-2026` (base `f84de2a`), poussée, non fusionnée, non déployée ; migration additive 136 (non appliquée sur base réelle). Détail et restes : `AI_CONTROL/03_TASKS/AUDIT_2026-12-13_CORRECTIONS.md`.

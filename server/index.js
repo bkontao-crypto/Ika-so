@@ -188,6 +188,21 @@ const orderExpiryTimer = setInterval(() => {
 }, 5 * 60_000);
 orderExpiryTimer.unref();
 
+// Recours publicitaires : escalade des dossiers dont le délai cible de 48 h est dépassé.
+// Le verrou de ligne SKIP LOCKED évite les doubles traitements entre plusieurs instances.
+let campaignAppealEscalationRunning = false;
+const runCampaignAppealEscalation = () => {
+  if (campaignAppealEscalationRunning) return;
+  campaignAppealEscalationRunning = true;
+  services.campaignModeration.escalateOverdueAppeals()
+    .then((n) => { if (n) logger.warn("recours_publicitaires_escalades", { nombre: n }); })
+    .catch((error) => logger.error("recours_publicitaires_escalade_echec", { error: String(error?.message ?? error) }))
+    .finally(() => { campaignAppealEscalationRunning = false; });
+};
+runCampaignAppealEscalation();
+const campaignAppealEscalationTimer = setInterval(runCampaignAppealEscalation, 60_000);
+campaignAppealEscalationTimer.unref();
+
 // Une erreur non prévue est journalisée avant l'arrêt ; l'hébergeur relance le processus.
 process.on("unhandledRejection", (reason) => logger.error("rejet_non_gere", { error: String(reason?.message ?? reason) }));
 process.on("uncaughtException", (error) => {

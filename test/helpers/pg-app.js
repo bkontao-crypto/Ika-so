@@ -1,3 +1,4 @@
+import { after } from "node:test";
 import assert from "node:assert/strict";
 import { once } from "node:events";
 
@@ -124,7 +125,10 @@ export async function pgSetup(t, {
 
     if (role) {
       await db.query(
-        "update ika_profiles set staff_role = $2 where user_id = $1",
+        `update ika_profiles set staff_role = $2, superadmin_slot = case when $2 = 'SUPERADMIN' then
+           (select s from unnest(array['PRINCIPAL','SECONDARY']) s
+             where not exists (select 1 from ika_profiles x where x.superadmin_slot = s) limit 1) end
+         where user_id = $1`,
         [id, role],
       );
     }
@@ -196,4 +200,27 @@ export async function pgSetup(t, {
     publish,
     close,
   };
+}
+// Base propre au fichier de test : les emplacements Superadmin sont uniques (migration 138),
+// des fichiers exécutés en parallèle ne peuvent donc pas partager la même base.
+let own = null;
+if (url) after(async () => {
+  if (!own) return;
+  const { createDb } = await import("../../server/db.js");
+  const admin = createDb(url);
+  await admin.query(`drop database if exists ${own} with (force)`);
+  await admin.close();
+});
+export async function ownDatabase() {
+  const target = new URL(url);
+  if (!own) {
+    const { createDb } = await import("../../server/db.js");
+    const admin = createDb(url);
+    const name = `ika_test_own_${process.pid}_${Date.now()}`;
+    await admin.query(`create database ${name}`);
+    await admin.close();
+    own = name;
+  }
+  target.pathname = `/${own}`;
+  return target.href;
 }

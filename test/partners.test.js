@@ -10,6 +10,7 @@ function setup(rowsFor = {}) {
     for (const [re, fn] of Object.entries(rowsFor)) if (new RegExp(re).test(sql)) return fn(params);
     return [];
   } };
+  db.transaction = async (callback) => callback({ query: db.query });
   const accounts = {
     requireStaff: async (id, min) => { if (id !== "admin") { const e = new Error("Réservé aux administrateurs."); e.status = 403; throw e; } },
     // Le service demande désormais la permission nommée « contenu.gerer » (BUG-004, lot 4) : même simulation, même refus.

@@ -6,7 +6,9 @@ import { createSiteHeader } from "../server/services/site-header.js";
 
 const make = ({ deny = false, visible = true, type = "form" } = {}) => {
   const rows = []; const kv = new Map();
-  const db = { async query(sql, p = []) {
+  const db = {
+    async transaction(callback) { return callback(this); },
+    async query(sql, p = []) {
     if (/^select value from ika_settings/.test(sql)) return kv.has(p[0]) ? [{ value: kv.get(p[0]) }] : [];
     if (/^insert into ika_settings/.test(sql)) { kv.set(p[0], p[1]); return []; }
     if (/^insert into ika_home_form_messages/.test(sql)) { rows.push({ id: p[0], block_id: p[1], block_title: p[2], name: p[3], contact: p[4], message: p[5], status: "NEW" }); return []; }

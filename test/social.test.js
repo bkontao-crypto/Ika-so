@@ -12,7 +12,8 @@ function mk({ target = true, liked = false } = {}) {
     return [];
   } };
   const accounts = { ensureProfile: async () => ({ full_name: "Awa", account_status: "ACTIVE" }), assertCanPublish: () => {} };
-  return { svc: createSocial({ db, accounts, notify: async (u, n) => notes.push([u, n.kind]) }), calls, notes };
+  const links = [];
+  return { svc: createSocial({ db, accounts, notify: async (u, n) => { notes.push([u, n.kind]); links.push(n.link); } }), calls, notes, links };
 }
 test("j'aime : ajoute puis retire ; cible inconnue refusée ; type inconnu refusé", async () => {
   assert.deepEqual(await mk().svc.toggleLike("u1", "PUBLICATION", "p1"), { liked: true, likes: 1 });
@@ -29,4 +30,12 @@ test("commentaire : trop court refusé, on ne commente pas un commentaire, l'aut
   assert.deepEqual(notes, [["author", "COMMENT"]]);
   await svc.addComment("u1", "LISTING", "l1", "Prix négociable ?");
   assert.ok(calls.some((s) => /insert into ika_comments \(id, listing_id/.test(s)));
+});
+
+test("l'alerte de commentaire pointe vers le commentaire précis (publication et annonce)", async () => {
+  const { svc, links } = mk();
+  const pub = await svc.addComment("u1", "PUBLICATION", "p1", "Très belle maison");
+  assert.equal(links[0], `#/decouvrir?p=p1&c=${pub.id}`);
+  const lst = await svc.addComment("u1", "LISTING", "l1", "Prix négociable ?");
+  assert.equal(links[1], `#/annonce/l1?c=${lst.id}`);
 });

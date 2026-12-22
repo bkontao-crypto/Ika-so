@@ -40,8 +40,10 @@ test("les onglets adaptatifs restent dans la barre tant qu'ils tiennent, puis pa
   assert.match(js, /\[\.\.\.adaptive\]\.reverse\(\)/);
   // Le tiroir ne répète pas un onglet encore visible dans la barre.
   assert.match(js, /const nav = navItems\(\)\.filter\(\(item\) => !isSecondary\(item\) \|\| overflowHrefs\.has\(item\.href\)\);/);
-  // Recalcul à chaque changement de largeur.
-  assert.match(js, /new ResizeObserver\(scheduleNavFit\)/);
+  // Le recalcul suit le redimensionnement de la fenêtre sans observer le nœud qu'il modifie.
+  assert.match(js, /addEventListener\("resize", scheduleNavFit, \{ passive: true \}\)/);
+  assert.doesNotMatch(js, /new ResizeObserver\(scheduleNavFit\)/);
+  assert.doesNotMatch(js, /navObserver\.observe\(navEl\)/);
   const css = await read("../public/css/header-responsive.css");
   assert.match(css, /\.nav-link\.is-overflow\s*\{\s*display:\s*none\s*!important/);
   assert.match(css, /\.site-header \.main-nav \.nav-link\s*\{[^}]*flex:\s*none/);
@@ -81,4 +83,19 @@ test("la marque de l'écran de connexion ne chevauche plus les actions", async (
   assert.match(css, /@media \(max-width: 400px\)[\s\S]*?\.ika-auth-brand-text small\s*\{\s*display:\s*none/);
   // Le menu long reste défilable.
   assert.match(css, /\.ika-auth-main-menu\s*\{[^}]*overflow-y:\s*auto/);
+});
+
+test("le rendu initial de l'en-tête est regroupé pour éviter les clignotements", async () => {
+  const app = await read("../public/js/app.js");
+  const chrome = await read("../public/js/components/chrome.js");
+  assert.match(app, /let bootstrapping = true;/);
+  assert.match(app, /if \(!bootstrapping\) renderChrome\(\);/);
+  assert.match(app, /online", \(\) => \{ if \(!bootstrapping\) renderChrome\(\); refreshUnread\(\); \}\)/);
+  assert.match(app, /offline", \(\) => \{ if \(!bootstrapping\) renderChrome\(\); \}\)/);
+  assert.match(app, /onSession\(\(\) => \{ if \(!bootstrapping\) renderChrome\(\); showExpiryAlert\(\); \}\);/);
+  assert.match(app, /Promise\.all\(\[loadHeader\(\), loadPlaces\(\),/);
+  assert.match(app, /\.finally\(\(\) => \{ bootstrapping = false; render\(\); \}\)/);
+  const loadHeader = chrome.slice(chrome.indexOf("export async function loadHeader()"), chrome.indexOf("// Icônes absentes"));
+  assert.ok(loadHeader.length > 0, "fonction loadHeader introuvable");
+  assert.doesNotMatch(loadHeader, /renderChrome\(\)/, "loadHeader ne doit pas reconstruire l'en-tête en parallèle du rendu initial");
 });

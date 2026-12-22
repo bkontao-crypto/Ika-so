@@ -2,11 +2,12 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { createPremiumRequests, STEPS } from "../server/services/premium-requests.js";
 
-function setup({ paid = false, status = "PENDING" } = {}) {
+function setup({ paid = false, status = "PENDING", failAudit = false } = {}) {
   const steps = [];
   const audit = [];
   const notes = [];
   let request = { id: "r1", user_id: "u1", status, paid, months: 1 };
+  const transactions = [];
   const q = async (sql, args = []) => {
     if (/select \* from ika_premium_requests where id/.test(sql)) return [request];
     if (/insert into ika_premium_request_steps/.test(sql)) { if (steps.some((s) => s.step === args[1])) return []; steps.push({ step: args[1], done_by: args[2], note: args[3] }); return [{ step: args[1] }]; }
@@ -18,9 +19,9 @@ function setup({ paid = false, status = "PENDING" } = {}) {
     if (/update ika_profiles set premium_until/.test(sql)) return [{ premium_until: new Date(Date.now() + 30 * 864e5) }];
     return [];
   };
-  const db = { query: q, transaction: async (fn) => fn({ query: q }) };
-  const svc = createPremiumRequests({ db, accounts: { requireStaff: async (_u, minimum) => { if (!["ADMIN", "SUPERADMIN"].includes(minimum)) throw new Error("ROLE"); } }, notify: async (u, n) => notes.push(n), superadminSettings: null, moderationAudit: { log: async (who, e) => audit.push({ who, ...e }) }, payments: {} });
-  return { svc, steps, audit, notes };
+  const db = { query: q, transaction: async (fn) => { const tx = { query: q }; transactions.push(tx); return fn(tx); } };
+  const svc = createPremiumRequests({ db, accounts: { requireStaff: async (_u, minimum) => { if (!["ADMIN", "SUPERADMIN"].includes(minimum)) throw new Error("ROLE"); } }, notify: async (u, n) => notes.push(n), superadminSettings: null, moderationAudit: { log: async (who, e, tx) => { assert.ok(tx, "audit must use the business transaction"); if (failAudit) throw new Error("audit indisponible"); audit.push({ who, ...e, tx }); } }, payments: {} });
+  return { svc, steps, audit, notes, transactions };
 }
 
 test("étapes : indépendantes, tracées à la personne, déjà validée refusée", async () => {
@@ -82,4 +83,9 @@ test("création : paiement ouvert sans Premium actif → refus ; Premium payé �
   assert.equal(out.reviewDelayDays, 5);
   assert.equal(inserts[0][6], true);
   assert.equal(inserts[0][7], "5");
+});
+
+test("audit d'étape : une panne du journal remonte et bloque la validation", async () => {
+  const { svc } = setup({ failAudit: true });
+  await assert.rejects(svc.completeStep("a1", "r1", 1), /audit indisponible/);
 });

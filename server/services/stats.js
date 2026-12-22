@@ -398,11 +398,13 @@ export function createStats({ db, accounts, analytics = null, clock = () => new 
     async logRestore(userId, backupId, note = "Restauration manuelle") {
       await accounts.requirePermission(userId, "owner.stats");
       const id = "rs_" + Date.now().toString(36);
-      await db.query(
-        "insert into ika_restore_log (id, backup_id, note, created_by) values ($1, $2, $3, $4)",
-        [id, backupId || null, String(note).slice(0, 200), userId]
-      );
-      await accounts.audit(userId, "RESTORE_LOG", null, note);
+      await db.transaction(async (tx) => {
+        await tx.query(
+          "insert into ika_restore_log (id, backup_id, note, created_by) values ($1, $2, $3, $4)",
+          [id, backupId || null, String(note).slice(0, 200), userId]
+        );
+        await accounts.audit(userId, "RESTORE_LOG", null, note, tx);
+      });
       return { id, note };
     },
     async listRestores(userId) {
@@ -1139,13 +1141,15 @@ export function createStats({ db, accounts, analytics = null, clock = () => new 
     },
     async assignComplaint(userId, reportId, assigneeId) {
       await accounts.requirePermission(userId, "moderation.review");
-      const rows = await db.query(
-        "update ika_reports set assigned_to = $2, status = case when status = 'OPEN' then 'IN_PROGRESS' else status end where id = $1 returning id, assigned_to, status",
-        [reportId, assigneeId || null]
-      );
-      if (!rows.length) throw notFound("Réclamation introuvable.");
-      await accounts.audit(userId, "COMPLAINT_ASSIGN", null, `${reportId} → ${assigneeId}`);
-      return rows[0];
+      return db.transaction(async (tx) => {
+        const rows = await tx.query(
+          "update ika_reports set assigned_to = $2, status = case when status = 'OPEN' then 'IN_PROGRESS' else status end where id = $1 returning id, assigned_to, status",
+          [reportId, assigneeId || null]
+        );
+        if (!rows.length) throw notFound("Réclamation introuvable.");
+        await accounts.audit(userId, "COMPLAINT_ASSIGN", null, `${reportId} → ${assigneeId}`, tx);
+        return rows[0];
+      });
     },
     /** Note interne par défaut. Elle n'est visible du plaignant que si l'équipe le demande explicitement (visibleToComplainant === true). */
     async addComplaintComment(userId, reportId, content, visibleToComplainant = false) {
@@ -1154,34 +1158,40 @@ export function createStats({ db, accounts, analytics = null, clock = () => new 
       const visible = visibleToComplainant === true;
       const text = String(content || "").trim().slice(0, 1000);
       if (!text) throw badRequest("Commentaire vide.");
-      await db.query(
-        "insert into ika_complaint_comments (id, report_id, author_id, content, visible_to_complainant) values ($1, $2, $3, $4, $5)",
-        [id, reportId, userId, text, visible]
-      );
-      await accounts.audit(userId, "COMPLAINT_COMMENT", null, `${reportId} ${visible ? "visible du plaignant" : "note interne"}`);
+      await db.transaction(async (tx) => {
+        await tx.query(
+          "insert into ika_complaint_comments (id, report_id, author_id, content, visible_to_complainant) values ($1, $2, $3, $4, $5)",
+          [id, reportId, userId, text, visible]
+        );
+        await accounts.audit(userId, "COMPLAINT_COMMENT", null, `${reportId} ${visible ? "visible du plaignant" : "note interne"}`, tx);
+      });
       return { id, content: text, visibleToComplainant: visible };
     },
     async closeComplaint(userId, reportId) {
       await accounts.requirePermission(userId, "moderation.review");
-      const rows = await db.query(
-        "update ika_reports set status = 'CLOSED', closed_at = now() where id = $1 and status in ('RESOLVED', 'DISMISSED') returning id, status",
-        [reportId]
-      );
-      if (!rows.length) throw notFound("Réclamation non résolue ou introuvable.");
-      await accounts.audit(userId, "COMPLAINT_CLOSE", null, reportId);
-      return rows[0];
+      return db.transaction(async (tx) => {
+        const rows = await tx.query(
+          "update ika_reports set status = 'CLOSED', closed_at = now() where id = $1 and status in ('RESOLVED', 'DISMISSED') returning id, status",
+          [reportId]
+        );
+        if (!rows.length) throw notFound("Réclamation non résolue ou introuvable.");
+        await accounts.audit(userId, "COMPLAINT_CLOSE", null, reportId, tx);
+        return rows[0];
+      });
     },
     /** Workflow des réclamations. */
     async resolveComplaint(userId, reportId, resolution) {
       await accounts.requirePermission(userId, "moderation.review");
-      const rows = await db.query(
-        `update ika_reports set status = 'RESOLVED', resolution = $2, resolved_at = now(), assigned_to = $3
-         where id = $1 returning id, status`,
-        [reportId, String(resolution || "").slice(0, 500), userId]
-      );
-      if (!rows.length) throw notFound("Réclamation introuvable.");
-      await accounts.audit(userId, "COMPLAINT_RESOLVE", null, reportId);
-      return rows[0];
+      return db.transaction(async (tx) => {
+        const rows = await tx.query(
+          `update ika_reports set status = 'RESOLVED', resolution = $2, resolved_at = now(), assigned_to = $3
+           where id = $1 returning id, status`,
+          [reportId, String(resolution || "").slice(0, 500), userId]
+        );
+        if (!rows.length) throw notFound("Réclamation introuvable.");
+        await accounts.audit(userId, "COMPLAINT_RESOLVE", null, reportId, tx);
+        return rows[0];
+      });
     },
     /** Alertes d'incident. Lecture alignée sur l'écriture (P1) : même permission que createIncident/resolveIncident. */
     async listIncidents(userId) {
@@ -1198,18 +1208,25 @@ export function createStats({ db, accounts, analytics = null, clock = () => new 
       const severity = ["INFO","WARNING","CRITICAL"].includes(input.severity) ? input.severity : "WARNING";
       const message = String(input.message || "").trim().slice(0, 300);
       if (!message) throw badRequest("Message obligatoire.");
-      await db.query(
-        "insert into ika_incidents (id, kind, severity, message) values ($1, $2, $3, $4)",
-        [id, kind, severity, message]
-      );
-      await accounts.audit(userId, "INCIDENT_CREATE", null, id);
+      await db.transaction(async (tx) => {
+        await tx.query(
+          "insert into ika_incidents (id, kind, severity, message) values ($1, $2, $3, $4)",
+          [id, kind, severity, message]
+        );
+        await accounts.audit(userId, "INCIDENT_CREATE", null, id, tx);
+      });
       return { id, kind, severity };
     },
     async resolveIncident(userId, incidentId) {
       await accounts.requirePermission(userId, "moderation.review");
-      await db.query("update ika_incidents set resolved = true where id = $1", [incidentId]);
-      await accounts.audit(userId, "INCIDENT_RESOLVE", null, incidentId);
-      return { id: incidentId, resolved: true };
+      return db.transaction(async (tx) => {
+        const changed = await tx.query(
+          "update ika_incidents set resolved = true where id = $1 and resolved = false returning id",
+          [incidentId]
+        );
+        if (changed.length) await accounts.audit(userId, "INCIDENT_RESOLVE", null, incidentId, tx);
+        return { id: incidentId, resolved: true };
+      });
     },
     /** Vue des réclamations / signalements. Lecture alignée sur l'écriture (P1). */
     async complaintsOverview(userId) {
@@ -1234,7 +1251,7 @@ export function createStats({ db, accounts, analytics = null, clock = () => new 
      * Un échec est journalisé (FAILED) ET ouvre un incident CRITICAL : plus jamais de « sauvegarde » qui n'a rien sauvegardé.
      * `force` : déclenchement manuel, sans la protection contre les doublons (plusieurs instances / redémarrages).
      */
-    async autoBackup({ force = false } = {}) {
+    async autoBackup({ force = false, actorId = null } = {}) {
       if (!force) {
         const recent = await db.query("select id from ika_backup_log where auto = true and status = 'OK' and created_at > now() - interval '20 hours' limit 1");
         if (recent.length) return { skipped: true, reason: "Une sauvegarde automatique réussie date de moins de 20 heures." };
@@ -1244,32 +1261,36 @@ export function createStats({ db, accounts, analytics = null, clock = () => new 
       if (!backup) failure = "Sauvegarde non configurée sur ce serveur.";
       else { try { result = await backup.backup(); } catch (error) { failure = String(error?.message ?? error).slice(0, 300); } }
       if (result) {
-        await db.query(
-          "insert into ika_backup_log (id, kind, note, auto, status, file_name, size_bytes, sha256, verified_at) values ($1, 'AUTO', 'Sauvegarde automatique', true, 'OK', $2, $3, $4, now())",
-          [id, result.fileName, result.sizeBytes, result.sha256]
-        );
+        await db.transaction(async (tx) => {
+          await tx.query(
+            "insert into ika_backup_log (id, kind, note, auto, status, file_name, size_bytes, sha256, verified_at) values ($1, 'AUTO', 'Sauvegarde automatique', true, 'OK', $2, $3, $4, now())",
+            [id, result.fileName, result.sizeBytes, result.sha256]
+          );
+          if (actorId) await accounts.audit(actorId, "BACKUP_AUTO_MANUAL", null, `${id} OK`, tx);
+        });
         return { id, kind: "AUTO", status: "OK", fileName: result.fileName, sizeBytes: result.sizeBytes, sha256: result.sha256 };
       }
-      await db.query(
-        "insert into ika_backup_log (id, kind, note, auto, status, error) values ($1, 'AUTO', 'Sauvegarde automatique en échec', true, 'FAILED', $2)",
-        [id, failure]
-      );
-      const message = "Sauvegarde automatique en échec";
-      const open = await db.query("select id from ika_incidents where kind = 'DB' and message = $1 and resolved = false limit 1", [message]);
-      if (!open.length) {
-        await db.query(
-          "insert into ika_incidents (id, kind, severity, message, auto) values ($1, 'DB', 'CRITICAL', $2, true)",
-          ["inc_auto_" + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), message]
+      await db.transaction(async (tx) => {
+        await tx.query(
+          "insert into ika_backup_log (id, kind, note, auto, status, error) values ($1, 'AUTO', 'Sauvegarde automatique en échec', true, 'FAILED', $2)",
+          [id, failure]
         );
-      }
+        const message = "Sauvegarde automatique en échec";
+        const open = await tx.query("select id from ika_incidents where kind = 'DB' and message = $1 and resolved = false limit 1", [message]);
+        if (!open.length) {
+          await tx.query(
+            "insert into ika_incidents (id, kind, severity, message, auto) values ($1, 'DB', 'CRITICAL', $2, true)",
+            ["inc_auto_" + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), message]
+          );
+        }
+        if (actorId) await accounts.audit(actorId, "BACKUP_AUTO_MANUAL", null, `${id} FAILED`, tx);
+      });
       return { id, kind: "AUTO", status: "FAILED", error: failure };
     },
     /** Déclenchement manuel (route HTTP) : SUPERADMIN uniquement, journalisé. */
     async autoBackupNow(userId) {
       await accounts.requirePermission(userId, "owner.stats");
-      const out = await this.autoBackup({ force: true });
-      await accounts.audit(userId, "BACKUP_AUTO_MANUAL", null, `${out.id} ${out.status}`);
-      return out;
+      return this.autoBackup({ force: true, actorId: userId });
     },
     /** Contrôle d'intégrité d'une sauvegarde déjà faite (fichier présent, empreinte inchangée, archive lisible). Ce n'est PAS une restauration. */
     async verifyBackup(userId, backupId) {
@@ -1279,19 +1300,19 @@ export function createStats({ db, accounts, analytics = null, clock = () => new 
       if (!rows[0].file_name) throw badRequest("Cette ligne est une simple note : aucun fichier à vérifier.");
       if (!backup) throw badRequest("Vérification indisponible : sauvegarde non configurée sur ce serveur.");
       const check = await backup.verify(rows[0].file_name);
-      if (check.ok) await db.query("update ika_backup_log set verified_at = now(), status = 'OK', error = null where id = $1", [backupId]);
-      else await db.query("update ika_backup_log set status = 'FAILED', error = $2 where id = $1", [backupId, String(check.reason).slice(0, 300)]);
-      await accounts.audit(userId, "BACKUP_VERIFY", null, `${backupId} ${check.ok ? "ok" : "échec"}`);
+      await db.transaction(async (tx) => {
+        if (check.ok) await tx.query("update ika_backup_log set verified_at = now(), status = 'OK', error = null where id = $1", [backupId]);
+        else await tx.query("update ika_backup_log set status = 'FAILED', error = $2 where id = $1", [backupId, String(check.reason).slice(0, 300)]);
+        await accounts.audit(userId, "BACKUP_VERIFY", null, `${backupId} ${check.ok ? "ok" : "échec"}`, tx);
+      });
       return { id: backupId, ok: check.ok, reason: check.reason ?? null };
     },
     async autoCheckIncidentsNow(userId) {
       await accounts.requirePermission(userId, "owner.stats");
-      const out = await this.autoCheckIncidents();
-      await accounts.audit(userId, "INCIDENTS_CHECK_MANUAL", null, String(out.created));
-      return out;
+      return this.autoCheckIncidents({ actorId: userId });
     },
     /** Vérification automatique des incidents. */
-    async autoCheckIncidents() {
+    async autoCheckIncidents({ actorId = null } = {}) {
       const incidents = [];
       // Base de données
       const dbOk = await db.query("select 1 as ok").then(() => true).catch(() => false);
@@ -1310,21 +1331,26 @@ export function createStats({ db, accounts, analytics = null, clock = () => new 
       if ((reports[0]?.n ?? 0) > 10) {
         incidents.push({ kind: "OTHER", severity: "WARNING", message: `${reports[0].n} signalements ouverts` });
       }
-      // Créer les incidents qui n'existent pas déjà (non résolus)
-      for (const inc of incidents) {
-        const exists = await db.query(
-          "select id from ika_incidents where kind = $1 and message = $2 and resolved = false limit 1",
-          [inc.kind, inc.message]
-        );
-        if (!exists.length) {
-          const id = "inc_auto_" + Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
-          await db.query(
-            "insert into ika_incidents (id, kind, severity, message, auto) values ($1, $2, $3, $4, true)",
-            [id, inc.kind, inc.severity, inc.message]
+      // Les insertions et, pour un contrôle manuel, la trace d'audit sont atomiques.
+      return db.transaction(async (tx) => {
+        let created = 0;
+        for (const inc of incidents) {
+          const exists = await tx.query(
+            "select id from ika_incidents where kind = $1 and message = $2 and resolved = false limit 1",
+            [inc.kind, inc.message]
           );
+          if (!exists.length) {
+            const id = "inc_auto_" + Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
+            const inserted = await tx.query(
+              "insert into ika_incidents (id, kind, severity, message, auto) values ($1, $2, $3, $4, true) returning id",
+              [id, inc.kind, inc.severity, inc.message]
+            );
+            if (inserted.length) created += 1;
+          }
         }
-      }
-      return { checked: true, created: incidents.length };
+        if (actorId) await accounts.audit(actorId, "INCIDENTS_CHECK_MANUAL", null, String(created), tx);
+        return { checked: true, created };
+      });
     },
     /** Démarre le scheduler (sauvegarde toutes les 24 h, vérification toutes les 15 min). Minuteries « unref » : elles n'empêchent pas l'arrêt du processus. */
     startScheduler() {
@@ -1346,11 +1372,13 @@ export function createStats({ db, accounts, analytics = null, clock = () => new 
     async logBackup(userId, note = "Sauvegarde manuelle") {
       await accounts.requirePermission(userId, "owner.stats");
       const id = "bk_" + Date.now().toString(36);
-      await db.query(
-        "insert into ika_backup_log (id, kind, note, created_by) values ($1, 'MANUAL', $2, $3)",
-        [id, String(note).slice(0, 200), userId]
-      );
-      await accounts.audit(userId, "BACKUP_LOG", null, note);
+      await db.transaction(async (tx) => {
+        await tx.query(
+          "insert into ika_backup_log (id, kind, note, created_by) values ($1, 'MANUAL', $2, $3)",
+          [id, String(note).slice(0, 200), userId]
+        );
+        await accounts.audit(userId, "BACKUP_LOG", null, note, tx);
+      });
       return { id, note };
     },
     /** Paramètres généraux de la plateforme (lecture / écriture SUPERADMIN). */
@@ -1430,6 +1458,13 @@ export function createStats({ db, accounts, analytics = null, clock = () => new 
           [campaignId],
         );
         if (!campaign) throw notFound("Campagne introuvable.");
+        const [managedWorkflow] = await tx.query(
+          "select 1 from ika_campaign_moderation_cases where campaign_id = $1 limit 1",
+          [campaignId],
+        );
+        if (managedWorkflow) {
+          throw badRequest("Cette campagne suit le workflow de modération ; toute modification doit passer par une nouvelle révision soumise par l'annonceur.");
+        }
         if (campaign.status === "ENDED") throw badRequest("Une campagne terminée ne peut plus être modifiée.");
         const name = input.name === undefined ? campaign.name : String(input.name || "").trim().slice(0, 80);
         if (!name) throw badRequest("Nom de campagne obligatoire.");
@@ -1482,6 +1517,36 @@ export function createStats({ db, accounts, analytics = null, clock = () => new 
           if (!listing || listing.status !== "PUBLISHED" || listing.visibility === "HIDDEN" ||
               (listing.expires_at && new Date(listing.expires_at) <= new Date())) {
             throw badRequest("L'annonce liée doit être publiée, visible et non expirée avant la reprise de la campagne.");
+          }
+        }
+
+        if (status === "ACTIVE" && c.kind === "SPONSORED") {
+          const [workflow] = await tx.query(
+            `select m.status, o.status as order_status, latest.details
+               from ika_campaign_moderation_cases m
+               join ika_campaigns campaign on campaign.id = m.campaign_id
+               left join ika_commercial_orders o on o.id = campaign.sponsorship_order_id
+               left join lateral (
+                 select e.details from ika_campaign_moderation_events e
+                  where e.case_id = m.id and e.event_type in ('SUBMITTED', 'RESUBMITTED')
+                  order by e.created_at desc, e.id desc limit 1
+               ) latest on true
+              where m.campaign_id = $1 order by m.revision desc limit 1`,
+            [campaignId],
+          );
+          if (workflow) {
+            if (!["APPROVED", "APPEAL_ACCEPTED"].includes(workflow.status)) {
+              throw badRequest("Une campagne soumise au workflow doit être approuvée avant activation.");
+            }
+            if (!c.sponsorship_order_id || !["PAID", "ACTIVATED"].includes(workflow.order_status)) {
+              throw badRequest("Le paiement doit être confirmé côté serveur avant activation de la campagne.");
+            }
+            const format = workflow.details?.format;
+            const destinationType = workflow.details?.destination?.type;
+            const audience = workflow.details?.audience && typeof workflow.details.audience === "object" ? workflow.details.audience : {};
+            if (["VIDEO", "CAROUSEL"].includes(format) || ["PHONE", "WHATSAPP"].includes(destinationType) || Object.keys(audience).length > 0) {
+              throw badRequest("Ce format ou cette destination attend l'intégration du moteur de diffusion correspondant.");
+            }
           }
         }
         if (status === "ACTIVE") assertDiffusable(c.kind, { listingId: c.listing_id, imageUrl: c.image_url, linkUrl: c.link_url });
@@ -1552,80 +1617,97 @@ export function createStats({ db, accounts, analytics = null, clock = () => new 
      * PUBLIC (sans compte) : campagnes SPONSORED actives dans leur fenêtre de dates.
      * Une campagne liée à une annonce n'est servie que si l'annonce est encore publiée et visible ; sinon elle est ignorée.
      */
-    async publicSponsored({ placement = "HOMEPAGE", city = "", neighborhood = "", category = "" } = {}) {
+    async publicSponsored({ placement = "HOMEPAGE", country = "", city = "", commune = "", neighborhood = "", category = "", context = "", visitorHash = null } = {}) {
       const allowed = ["HOMEPAGE", "CITY", "NEIGHBORHOOD", "CATEGORY", "RECOMMENDATIONS"];
       const slot = String(placement || "HOMEPAGE").trim().toUpperCase();
+      const countryKey = String(country || "").trim().slice(0, 80);
       const cityKey = String(city || "").trim().slice(0, 120);
+      const communeKey = String(commune || "").trim().slice(0, 120);
       const neighborhoodKey = String(neighborhood || "").trim().slice(0, 120);
       const categoryKey = String(category || "").trim().slice(0, 80);
+      const contextKey = String(context || slot).trim().toUpperCase().slice(0, 30);
+      const visitor = /^[a-f0-9]{64}$/.test(String(visitorHash || "")) ? visitorHash : null;
       if (!allowed.includes(slot)) return [];
       if (slot === "CITY" && !cityKey) return [];
       if (slot === "NEIGHBORHOOD" && (!cityKey || !neighborhoodKey)) return [];
       if (slot === "CATEGORY" && !categoryKey) return [];
-
-      // Une campagne CITY peut aussi être visible sur une page de quartier de cette ville.
       const eligiblePlacements = slot === "NEIGHBORHOOD" ? [slot, "CITY"] : [slot];
-      // Les nouvelles campagnes payées tournent dans le même contexte :
-      // moins d'impressions d'abord, puis dernière diffusion la plus ancienne, puis identifiant stable.
-      // La sélection et l'incrément sont atomiques ; seuls les trois éléments retournés sont comptés.
+      // Quota par annonceur selon le nombre d'annonceurs éligibles : les slots sont répartis avant de répéter un annonceur.
+      // Plafond : trois impressions par campagne et par visiteur sur une fenêtre glissante de 24 h.
       const paid = await db.transaction(async (tx) => {
-        const rows = await tx.query(
-          "select c.id, c.name, c.content, c.listing_id, c.image_url, c.link_url, c.cta_label " +
-          "from ika_campaigns c where c.kind = 'SPONSORED' and c.status = 'ACTIVE' " +
-          "and c.sponsorship_order_id is not null and c.sponsored_placement = any($1::text[]) " +
-          "and (c.starts_at is null or c.starts_at <= now()) and (c.ends_at is null or c.ends_at > now()) " +
-          "and (c.sponsored_city is null or c.sponsored_city = $2) " +
-          "and (c.sponsored_neighborhood is null or c.sponsored_neighborhood = $3) " +
-          "and (c.sponsored_category is null or c.sponsored_category = $4) " +
-          "and (c.listing_id is null or exists (select 1 from ika_listings l where l.id = c.listing_id " +
-          "and l.status = 'PUBLISHED' and l.visibility <> 'HIDDEN' and (l.expires_at is null or l.expires_at > now()))) " +
-          "order by c.impressions_count asc, c.last_shown_at asc nulls first, c.id asc limit 3 for update skip locked",
-          [eligiblePlacements, cityKey || null, neighborhoodKey || null, categoryKey || null],
+        if (visitor) await tx.query("select pg_advisory_xact_lock(hashtext($1))", [visitor]);
+        await tx.query(`delete from ika_campaign_visitor_impressions where id in (
+          select id from ika_campaign_visitor_impressions
+           where shown_at < now() - interval '48 hours' order by shown_at limit 500
+        )`);
+        return tx.query(`with eligible as (
+             select c.id, c.created_by, c.impressions_count, c.last_shown_at,
+                    row_number() over (
+                      partition by c.created_by
+                      order by c.impressions_count asc, c.last_shown_at asc nulls first, c.id asc
+                    ) as advertiser_rank
+               from ika_campaigns c
+               left join lateral (
+                 select e.details->'audience' as audience
+                   from ika_campaign_moderation_cases m
+                   join ika_campaign_moderation_events e on e.case_id = m.id
+                  where m.campaign_id = c.id and e.event_type in ('SUBMITTED', 'RESUBMITTED')
+                  order by m.revision desc, e.created_at desc, e.id desc limit 1
+               ) target on true
+              where c.kind = 'SPONSORED' and c.status = 'ACTIVE'
+                and ((c.sponsorship_order_id is not null and c.sponsored_placement = any($1::text[]))
+                  or ($9::boolean and c.sponsorship_order_id is null and c.sponsored_placement is null))
+                and (c.starts_at is null or c.starts_at <= now()) and (c.ends_at is null or c.ends_at > now())
+                and (c.sponsored_country is null or c.sponsored_country = $2)
+                and (c.sponsored_city is null or c.sponsored_city = $3)
+                and (c.sponsored_commune is null or c.sponsored_commune = $4)
+                and (c.sponsored_neighborhood is null or c.sponsored_neighborhood = $5)
+                and (c.sponsored_category is null or c.sponsored_category = $6)
+                and (coalesce(target.audience->'contexts', '[]'::jsonb) = '[]'::jsonb or target.audience->'contexts' ? $7)
+                and (coalesce(target.audience->'categories', '[]'::jsonb) = '[]'::jsonb or target.audience->'categories' ? $6)
+                and (c.listing_id is null or exists (
+                  select 1 from ika_listings l where l.id = c.listing_id
+                    and l.status = 'PUBLISHED' and l.visibility <> 'HIDDEN'
+                    and (l.expires_at is null or l.expires_at > now())
+                ))
+                and ($8::text is null or (
+                  select count(*) from ika_campaign_visitor_impressions vi
+                   where vi.campaign_id = c.id and vi.visitor_hash = $8
+                     and vi.shown_at > now() - interval '24 hours'
+                ) < 3)
+           ), advertiser_count as (
+             select count(distinct created_by)::int as total from eligible
+           ), ranked as (
+             select e.id from eligible e cross join advertiser_count ac
+              where e.advertiser_rank <= ceil(3.0 / greatest(1, ac.total))
+           ), chosen as (
+             select c.id from ika_campaigns c join ranked r on r.id = c.id
+              order by c.impressions_count asc, c.last_shown_at asc nulls first, c.id asc
+              limit 3 for update of c skip locked
+           ), updated as (
+             update ika_campaigns c
+                set impressions_count = c.impressions_count + 1, last_shown_at = now()
+               from chosen where c.id = chosen.id
+             returning c.id, c.name, c.content, c.listing_id, c.image_url, c.link_url, c.cta_label
+           ), logged as (
+             insert into ika_campaign_visitor_impressions (campaign_id, visitor_hash)
+             select id, $8 from updated where $8 is not null
+           ) select * from updated order by id`,
+          [eligiblePlacements, countryKey || null, cityKey || null, communeKey || null, neighborhoodKey || null, categoryKey || null, contextKey, visitor, slot === "HOMEPAGE"],
         );
-        if (rows.length) {
-          await tx.query(
-            "update ika_campaigns set impressions_count = impressions_count + 1, last_shown_at = now() where id = any($1::text[])",
-            [rows.map((c) => c.id)],
-          );
-        }
-        return rows;
       });
-
-      // Les campagnes historiques administrées avant TASK-016 restent visibles sur l'accueil, sans être
-      // mélangées au compteur de rotation des nouvelles campagnes payées.
-      const remaining = Math.max(0, 3 - paid.length);
-      const legacy = slot === "HOMEPAGE" && remaining
-        ? await db.query(
-          "select c.id, c.name, c.content, c.listing_id, c.image_url, c.link_url, c.cta_label " +
-          "from ika_campaigns c where c.kind = 'SPONSORED' and c.status = 'ACTIVE' " +
-          "and c.sponsorship_order_id is null and c.sponsored_placement is null " +
-          "and (c.starts_at is null or c.starts_at <= now()) and (c.ends_at is null or c.ends_at > now()) " +
-          "and (c.listing_id is null or exists (select 1 from ika_listings l where l.id = c.listing_id " +
-          "and l.status = 'PUBLISHED' and l.visibility <> 'HIDDEN' and (l.expires_at is null or l.expires_at > now()))) " +
-          "order by c.sort_order asc, c.created_at desc limit $1",
-          [remaining],
-        )
-        : [];
-      const campaigns = [...paid, ...legacy];
+      const campaigns = paid;
       const ids = [...new Set(campaigns.map((c) => c.listing_id).filter(Boolean))];
       const cards = new Map();
       if (ids.length) {
-        const rows = await db.query(
-          "select " + LISTING_COLUMNS + " from ika_listings " +
-          "where id = any($1::text[]) and status = 'PUBLISHED' and visibility <> 'HIDDEN' and (expires_at is null or expires_at > now())",
-          [ids],
-        );
+        const rows = await db.query("select " + LISTING_COLUMNS + " from ika_listings where id = any($1::text[]) and status = 'PUBLISHED' and visibility <> 'HIDDEN' and (expires_at is null or expires_at > now())", [ids]);
         for (const row of rows) cards.set(row.id, toCard(row));
       }
       return campaigns.flatMap((c) => {
         const listing = c.listing_id ? cards.get(c.listing_id) ?? null : null;
         if (c.listing_id && !listing) return [];
-        return [{
-          id: c.id, name: c.name, text: c.content || "",
-          imageUrl: c.image_url || listing?.imageUrl || "",
-          linkUrl: c.link_url || (listing ? "#/annonce/" + encodeURIComponent(listing.id) : ""),
-          ctaLabel: c.cta_label || "Découvrir", listing,
-        }];
+        return [{ id: c.id, name: c.name, text: c.content || "", imageUrl: c.image_url || listing?.imageUrl || "",
+          linkUrl: c.link_url || (listing ? "#/annonce/" + encodeURIComponent(listing.id) : ""), ctaLabel: c.cta_label || "Découvrir", listing }];
       });
     },
     /** PUBLIC : nom de la plateforme et coordonnées de contact (trois réglages, rien d'autre). */

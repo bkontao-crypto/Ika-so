@@ -28,8 +28,10 @@ const SECONDARY_HREFS = new Set(["#/decouvrir", "#/annonceurs", "#/partenaires"]
 const isSecondary = (item) => SECONDARY_HREFS.has(item.href);
 // Onglets actuellement hors de l'en-tête (donc à afficher dans le menu). Au départ : tous, par sécurité.
 let overflowHrefs = new Set(SECONDARY_HREFS);
-let navObserver = null;
 let navFitFrame = 0;
+// Le sélecteur de langue est remplacé lors des rendus normaux de l'en-tête.
+// On désabonne ses écouteurs avant de le remonter pour éviter les abonnements orphelins.
+let activeLanguageSwitcher = null;
 
 // Mesure la place réelle de la barre : d'abord on masque les icônes, puis on retire les onglets adaptatifs qui ne tiennent pas.
 // Barre masquée (écran ≤ 1100 px) : largeur nulle, donc tous les onglets vont dans le menu.
@@ -61,6 +63,10 @@ function scheduleNavFit() {
   if (navFitFrame) return;
   navFitFrame = requestAnimationFrame(() => { navFitFrame = 0; fitHeaderNav(); });
 }
+// Ne pas observer nav-desktop : fitHeaderNav() modifie ses enfants (display:none),
+// ce qui redimensionne précisément l'élément observé et peut relancer le calcul en boucle.
+// La largeur utile change avec la fenêtre ; renderChrome() et fonts.ready couvrent les autres cas.
+if (typeof window !== "undefined") window.addEventListener("resize", scheduleNavFit, { passive: true });
 // Barre du bas (mobile, accessible au pouce) : 3 à 5 accès choisis par le superadmin (Accueil, Découvrir, Publier au centre, Carte, Compte par défaut).
 const MOBILE_CATALOG = {
   home: { href: "#/", label: "Accueil", icon: "home", match: (p) => p === "/" },
@@ -151,7 +157,8 @@ export async function loadHeader() {
   try {
     HEADER = await api("/site-header");
     try { localStorage.setItem("ika_header", JSON.stringify(HEADER)); } catch { /* stockage indisponible */ }
-    renderChrome();
+    // Le rendu initial est déclenché une seule fois par app.js après le chargement
+    // de la configuration et de la session ; éviter de remplacer le DOM une seconde fois.
   } catch { /* on garde la dernière version connue */ }
 }
 
@@ -317,14 +324,11 @@ export function renderChrome() {
     : h("a", { href: "#/connexion", class: "btn btn-small", id: "loginLink" }, "Connexion");
   // Menu complet sur mobile et tablette : toutes les entrées de navigation dans un tiroir latéral.
   const menuBtn = h("button", { class: "icon-btn rx-menu-btn", type: "button", "aria-label": "Ouvrir le menu", "aria-haspopup": "dialog", "aria-controls": "site-mobile-navigation", "aria-expanded": "false", onClick: (e) => openMenu(e.currentTarget) }, icon("list"));
-  mount(actions, publish, HEADER?.themeToggle === false ? null : themeBtn, languageSwitcher(), inbox, account, menuBtn);
+  activeLanguageSwitcher?.dispose?.();
+  activeLanguageSwitcher = languageSwitcher();
+  mount(actions, publish, HEADER?.themeToggle === false ? null : themeBtn, activeLanguageSwitcher, inbox, account, menuBtn);
   applyHeaderStyle();
   applyFooter();
   fitHeaderNav();
-  const navEl = document.getElementById("nav-desktop");
-  if (navEl && !navObserver && typeof ResizeObserver === "function") {
-    navObserver = new ResizeObserver(scheduleNavFit);
-    navObserver.observe(navEl);
-  }
   if (document.fonts?.ready) document.fonts.ready.then(scheduleNavFit);
 }

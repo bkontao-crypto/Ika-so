@@ -20,6 +20,15 @@ function harness({ roles, delegations = {}, permissions = {} }) {
       }
       return { user_id: userId, staff_role: role, account_status: "ACTIVE" };
     },
+    async staffResetLink(staffId, targetUserId) {
+      const actor = await accounts.requireStaff(staffId, "ADMIN");
+      const targetRole = roles[targetUserId] ?? "USER";
+      if ((RANK[targetRole] ?? -1) >= (RANK[actor.staff_role] ?? 99)) {
+        throw Object.assign(new Error("Rang égal ou supérieur."), { status: 403 });
+      }
+      reached.push("staff-reset-link:" + staffId + ":" + targetUserId);
+      return { link: "https://example.test/#/mot-de-passe-oublie?token=fake", validMinutes: 30 };
+    },
     async requirePermission(userId, permission) {
       const role = roles[userId] ?? "USER";
       if (["moderation.review", "moderation.restrict", "trust.proof_review"].includes(permission) && ["MODERATOR", "ADMIN", "SUPERADMIN"].includes(role)) {
@@ -66,14 +75,153 @@ function harness({ roles, delegations = {}, permissions = {} }) {
     ownerDelegations,
     requestsHub,
     notifier: { async getPrefs() { return {}; } },
-    notificationBilling: { async wallet() { return {}; } },
+    monetization: {
+      async overview(userId) {
+        await accounts.requirePermission(userId, "economie.modules");
+        reached.push("monetization-overview:" + userId);
+        return {};
+      },
+      async setGlobal(userId) {
+        await accounts.requirePermission(userId, "economie.modules");
+        reached.push("monetization-global:" + userId);
+        return { changed: true };
+      },
+      async setModule(userId, code) {
+        await accounts.requirePermission(userId, "economie.modules");
+        reached.push("monetization-module:" + userId + ":" + code);
+        return { changed: true };
+      },
+      async setCategory(userId, code, category) {
+        await accounts.requirePermission(userId, "economie.modules");
+        reached.push("monetization-category:" + userId + ":" + code + ":" + category);
+        return { changed: true };
+      },
+      async setCountry(userId, code, country) {
+        await accounts.requirePermission(userId, "economie.modules");
+        reached.push("monetization-country:" + userId + ":" + code + ":" + country);
+        return { changed: true };
+      },
+      async simulate(userId) {
+        await accounts.requirePermission(userId, "economie.modules");
+        reached.push("monetization-simulate:" + userId);
+        return { allowed: false, reason: "MODULE_OFF" };
+      },
+    },
+    notificationBilling: {
+      async wallet() { return {}; },
+      async adminOverview(userId) {
+        await accounts.requireStaff(userId, "SUPERADMIN");
+        reached.push("notification-overview:" + userId);
+        return {};
+      },
+      async reconcileReservation(userId, reservationId) {
+        await accounts.requireStaff(userId, "SUPERADMIN");
+        reached.push("notification-reconcile:" + userId + ":" + reservationId);
+        return { ok: true };
+      },
+      async setPrice(userId, channel) {
+        await accounts.requireStaff(userId, "SUPERADMIN");
+        reached.push("notification-price:" + userId + ":" + channel);
+        return { ok: true };
+      },
+      async creditManually(userId, targetUserId) {
+        await accounts.requireStaff(userId, "SUPERADMIN");
+        reached.push("notification-credit:" + userId + ":" + targetUserId);
+        return {};
+      },
+    },
     premiumRequests: {
-      async listForStaff(userId) { reached.push("premium:" + userId); return { requests: [] }; },
+      async listForStaff(userId) { await accounts.requireStaff(userId, "ADMIN"); reached.push("premium:" + userId); return { requests: [] }; },
+      async completeStep(userId, requestId, step) { await accounts.requireStaff(userId, "ADMIN"); reached.push("premium-step:" + userId + ":" + requestId + ":" + step); return { ok: true }; },
+      async undoStep(userId, requestId, step) { await accounts.requireStaff(userId, "ADMIN"); reached.push("premium-step-undo:" + userId + ":" + requestId + ":" + step); return { ok: true }; },
+      async completeRefundStep(userId, refundId, step) { await accounts.requireStaff(userId, "SUPERADMIN"); reached.push("premium-refund-step:" + userId + ":" + refundId + ":" + step); return { ok: true }; },
+      async undoRefundStep(userId, refundId, step) { await accounts.requireStaff(userId, "SUPERADMIN"); reached.push("premium-refund-step-undo:" + userId + ":" + refundId + ":" + step); return { ok: true }; },
+      async decide(userId, requestId, input) { await accounts.requireStaff(userId, "SUPERADMIN"); reached.push("premium-decision:" + userId + ":" + requestId + ":" + input.action); return { ok: true }; },
     },
     starBadge: {
       async listForStaff(userId) { reached.push("badge:" + userId); return { requests: [] }; },
+      async completeStep(userId, requestId, step) {
+        await accounts.requireStaff(userId, "ADMIN");
+        await accounts.requirePermission(userId, "trust.agency_badge");
+        reached.push("badge-step:" + userId + ":" + requestId + ":" + step);
+        return { ok: true };
+      },
+      async undoStep(userId, requestId, step) {
+        await accounts.requireStaff(userId, "ADMIN");
+        await accounts.requirePermission(userId, "trust.agency_badge");
+        reached.push("badge-step-undo:" + userId + ":" + requestId + ":" + step);
+        return { ok: true };
+      },
+      async viewDocument(userId, requestId, documentId) {
+        await accounts.requireStaff(userId, "ADMIN");
+        await accounts.requirePermission(userId, "trust.agency_badge");
+        reached.push("badge-document:" + userId + ":" + requestId + ":" + documentId);
+        return { fileType: "application/pdf", fileData: "data:application/pdf;base64,AA==" };
+      },
+      async decide(userId, requestId, input) {
+        await accounts.requireStaff(userId, "SUPERADMIN");
+        reached.push("badge-decision:" + userId + ":" + requestId + ":" + input.action);
+        return { ok: true };
+      },
+      async revoke(userId, requestId) {
+        await accounts.requireStaff(userId, "SUPERADMIN");
+        reached.push("badge-revoke:" + userId + ":" + requestId);
+        return { ok: true };
+      },
+      async sweep(userId) {
+        await accounts.requireStaff(userId, "SUPERADMIN");
+        reached.push("badge-sweep:" + userId);
+        return { ok: true };
+      },
+    },
+    activations: {
+      async overview(userId) {
+        await accounts.requireStaff(userId, "SUPERADMIN");
+        reached.push("activations-overview:" + userId);
+        return {};
+      },
+      async set(userId, key, enabled) {
+        await accounts.requireStaff(userId, "SUPERADMIN");
+        reached.push("activations-set:" + userId + ":" + key + ":" + enabled);
+        return { key, enabled, changed: true };
+      },
+      async verify(userId, key) {
+        await accounts.requireStaff(userId, "SUPERADMIN");
+        reached.push("activations-verify:" + userId + ":" + key);
+        return { key, state: "ready", checks: [] };
+      },
+      async guide(userId, key) {
+        await accounts.requireStaff(userId, "SUPERADMIN");
+        reached.push("activations-guide:" + userId + ":" + key);
+        return { key, ready: true };
+      },
+      async activate(userId, key, options) {
+        await accounts.requireStaff(userId, "SUPERADMIN");
+        reached.push("activations-activate:" + userId + ":" + key + ":" + (options.confirm === true));
+        return { key, changed: true, state: "ready" };
+      },
     },
     payments: {
+      async adminOffers(userId) {
+        await accounts.requirePermission(userId, "payments.manage");
+        reached.push("offers-list:" + userId);
+        return [];
+      },
+      async createOffer(userId) {
+        await accounts.requirePermission(userId, "offres.tarifs");
+        reached.push("offer-create:" + userId);
+        return { code: "TEST", label: "Offre de test" };
+      },
+      async toggleOffer(userId) {
+        await accounts.requirePermission(userId, "offres.tarifs");
+        reached.push("offer-toggle:" + userId);
+        return { code: "TEST", active: true };
+      },
+      async setOffer(userId) {
+        await accounts.requirePermission(userId, "offres.tarifs");
+        reached.push("offer-set:" + userId);
+        return { ok: true };
+      },
       async reconcile(userId) {
         await accounts.requirePermission(userId, "payments.manage");
         reached.push("reconcile:" + userId);
@@ -121,6 +269,8 @@ function harness({ roles, delegations = {}, permissions = {} }) {
       async commentReportsOpen(userId) { await accounts.requirePermission(userId, "moderation.review"); reached.push("comment-reports:" + userId); return []; },
       async dismissCommentReports(userId) { await accounts.requirePermission(userId, "moderation.review"); reached.push("comment-reports-dismiss:" + userId); return {}; },
       async blacklistList(userId) { await accounts.requirePermission(userId, "trust.blacklist"); reached.push("blacklist:" + userId); return []; },
+      async blacklistAdd(userId, payload) { await accounts.requirePermission(userId, "trust.blacklist"); reached.push("blacklist-add:" + userId + ":" + payload.kind); return { id: "blacklist-1" }; },
+      async blacklistRemove(userId, targetId) { await accounts.requirePermission(userId, "trust.blacklist"); reached.push("blacklist-remove:" + userId + ":" + targetId); return { ok: true }; },
       async revokeBadge(userId) { await accounts.requirePermission(userId, "trust.badge_remove"); reached.push("badge-revoke:" + userId); return {}; },
     },
     engagement: {
@@ -130,7 +280,35 @@ function harness({ roles, delegations = {}, permissions = {} }) {
       async thread() { return { messages: [] }; }, async visits() { return []; }, async listSearches() { return []; },
       async getAlertPrefs() { return { mode: "INSTANT" }; },
     },
-    reviews: { async reportsOpen(userId) { await accounts.requirePermission(userId, "moderation.review"); reached.push("review-reports:" + userId); return []; } },
+    reviews: {
+      async reportsOpen(userId) { await accounts.requirePermission(userId, "moderation.review"); reached.push("review-reports:" + userId); return []; },
+      async hide(userId) { await accounts.requirePermission(userId, "moderation.review"); reached.push("review-hide:" + userId); return { ok: true }; },
+      async dismissReports(userId) { await accounts.requirePermission(userId, "moderation.review"); reached.push("review-dismiss:" + userId); return { ok: true }; },
+    },
+    featuredRequests: {
+      async decide(userId, requestId, input) {
+        await accounts.requirePermission(userId, "moderation.review");
+        reached.push("featured-decision:" + userId + ":" + requestId + ":" + input.action);
+        return { ok: true };
+      },
+    },
+    campaignModeration: {
+      async startReview(userId, caseId, phase) {
+        await accounts.requirePermission(userId, "moderation.review");
+        reached.push("campaign-review:" + userId + ":" + caseId + ":" + phase);
+        return { ok: true };
+      },
+      async decide(userId, caseId, input) {
+        await accounts.requirePermission(userId, "moderation.review");
+        reached.push("campaign-decision:" + userId + ":" + caseId + ":" + input.action);
+        return { ok: true };
+      },
+      async decideAppeal(userId, caseId, input) {
+        await accounts.requirePermission(userId, "moderation.review");
+        reached.push("campaign-appeal:" + userId + ":" + caseId + ":" + input.action);
+        return { ok: true };
+      },
+    },
     advertiserProfiles: { async setImagesHidden(userId) { await accounts.requirePermission(userId, "moderation.review"); reached.push("profile-images:" + userId); return {}; } },
     advertiserApplications: {
       async listForStaff(userId) { await accounts.requirePermission(userId, "moderation.review"); reached.push("applications-list:" + userId); return []; },
@@ -139,6 +317,12 @@ function harness({ roles, delegations = {}, permissions = {} }) {
         if (documentId === "agency-doc") await accounts.requirePermission(userId, "trust.agency_badge");
         reached.push("application-document:" + userId + ":" + documentId);
         return { fileType: "application/pdf", fileData: "data:application/pdf;base64,AA==" };
+      },
+      async decide(userId, applicationId, input) {
+        await accounts.requirePermission(userId, "moderation.review");
+        if (input.action === "APPROVE") await accounts.requirePermission(userId, "trust.agency_badge");
+        reached.push("application-decision:" + userId + ":" + applicationId + ":" + input.action);
+        return { ok: true };
       },
     },
     ruleExceptions: {
@@ -160,9 +344,12 @@ function harness({ roles, delegations = {}, permissions = {} }) {
       async summary(userId) { await accounts.requirePermission(userId, "audit.read"); return {}; },
       async connections(userId) { await accounts.requirePermission(userId, "audit.read"); return {}; },
       async trace(userId) { await accounts.requirePermission(userId, "audit.read"); return {}; },
-      async exportCsv(userId) { await accounts.requirePermission(userId, "audit.read"); return { body: "csv" }; },
-      async exportPdf(userId) { await accounts.requirePermission(userId, "audit.read"); return { body: Buffer.from("pdf") }; },
+      async exportCsv(userId) { await accounts.requirePermission(userId, "audit.read"); reached.push("activity-export-csv:" + userId); return "csv"; },
+      async exportPdf(userId) { await accounts.requirePermission(userId, "audit.read"); reached.push("activity-export-pdf:" + userId); return Buffer.from("pdf"); },
       async exportConnections(userId) { await accounts.requirePermission(userId, "audit.read"); return { body: Buffer.from("csv") }; },
+    },
+    userCenter: {
+      async exportCsv(userId) { await accounts.requireStaff(userId, "ADMIN"); reached.push("users-export:" + userId); return "csv"; },
     },
     stats: {
       async setWeights(userId) { await accounts.requirePermission(userId, "owner.stats"); reached.push("stats-weights:" + userId); return {}; },
@@ -193,7 +380,47 @@ function harness({ roles, delegations = {}, permissions = {} }) {
       async sendNewsletter(userId) { await accounts.requirePermission(userId, "owner.stats"); reached.push("newsletter-send:" + userId); return { status: "SENT" }; },
     },
     moderationAudit: { async log() {}, async list() { reached.push("audit-list"); return []; } },
-    discover: { async dismissAccountReports() {} },
+    geo: {
+      async getForStaff(userId, listingId) {
+        await accounts.requireStaff(userId);
+        reached.push("geo-staff:" + userId + ":" + listingId);
+        return { geo: null };
+      },
+    },
+    siteHeader: {
+      async getFooter() {
+        reached.push("site-footer-read");
+        return { intro: "Pied de page de test" };
+      },
+      async saveFooter(userId, input) {
+        await accounts.requirePermission(userId, "contenu.gerer");
+        reached.push("site-footer-save:" + userId);
+        return input;
+      },
+    },
+    discover: {
+      async dismissAccountReports() {},
+      async reported(userId) {
+        await accounts.requireStaff(userId, "MODERATOR");
+        reached.push("discover-reported:" + userId);
+        return [];
+      },
+      async hide(userId, publicationId, reason) {
+        await accounts.requireStaff(userId, "MODERATOR");
+        reached.push("discover-hide:" + userId + ":" + publicationId + ":" + reason);
+        return { ok: true };
+      },
+      async dismiss(userId, publicationId) {
+        await accounts.requireStaff(userId, "MODERATOR");
+        reached.push("discover-dismiss:" + userId + ":" + publicationId);
+        return { ok: true };
+      },
+      async restore(userId, publicationId) {
+        await accounts.requireStaff(userId, "MODERATOR");
+        reached.push("discover-restore:" + userId + ":" + publicationId);
+        return { ok: true };
+      },
+    },
   }, {
     get(target, key) {
       if (key in target) return target[key];
@@ -562,6 +789,36 @@ test("HTTP P0 : les routes de modération et de confiance exigent le bon module 
   assert.equal(blacklist.error?.status ?? blacklist.status, 200);
 });
 
+test("HTTP P0 : ajout et retrait de la liste noire exigent délégation trust et permission trust.blacklist", async () => {
+  const h = harness({
+    roles: {
+      user: "USER", moderator: "MODERATOR", adminNoModule: "ADMIN",
+      adminTrustNoPermission: "ADMIN", adminTrust: "ADMIN", super: "SUPERADMIN",
+    },
+    delegations: {
+      moderator: ["trust"], adminTrustNoPermission: ["trust"], adminTrust: ["trust"],
+    },
+    permissions: { adminTrust: ["trust.blacklist"] },
+  });
+  const mutations = [
+    ["POST", "/staff/blacklist", { kind: "EMAIL", value: "fraude@example.test", reason: "Fraude confirmée." }, "blacklist-add:"],
+    ["POST", "/staff/blacklist/blacklist-1/remove", {}, "blacklist-remove:"],
+  ];
+  for (const [method, path, body, marker] of mutations) {
+    for (const userId of ["user", "moderator", "adminNoModule", "adminTrustNoPermission"]) {
+      const denied = await call(h.router, method, path, userId, body);
+      assert.equal(denied.error?.status ?? denied.status, 403, userId + " doit être refusé");
+    }
+    assert.equal(h.reached.some((entry) => entry.startsWith(marker)), false,
+      "aucune mutation de liste noire ne doit atteindre le service après refus");
+    for (const userId of ["adminTrust", "super"]) {
+      const allowed = await call(h.router, method, path, userId, body);
+      assert.equal(allowed.error?.status ?? allowed.status, method === "POST" && path === "/staff/blacklist" ? 201 : 200);
+      assert.ok(h.reached.some((entry) => entry.startsWith(marker + userId + ":")));
+    }
+  }
+});
+
 
 test("HTTP P0 : les modules Owner Center exigent délégation et permission explicite", async () => {
   const h = harness({
@@ -594,6 +851,24 @@ test("HTTP P0 : les modules Owner Center exigent délégation et permission expl
   assert.equal((await call(h.router, "GET", "/staff/owner/dashboard", "super")).status, 200);
 });
 
+
+test("HTTP P0 : la mise à jour des visites exige la délégation visits", async () => {
+  const h = harness({
+    roles: {
+      user: "USER", moderator: "MODERATOR", adminNoModule: "ADMIN",
+      adminAnalyticsOnly: "ADMIN", adminVisits: "ADMIN", super: "SUPERADMIN",
+    },
+    delegations: { adminVisits: ["visits"] },
+    permissions: { adminAnalyticsOnly: ["analytics.read"] },
+  });
+
+  assert.equal((await call(h.router, "POST", "/staff/owner/visits/visit-1/status", "user", { status: "ACCEPTED" })).error?.status, 403);
+  assert.equal((await call(h.router, "POST", "/staff/owner/visits/visit-1/status", "moderator", { status: "ACCEPTED" })).error?.status, 403);
+  assert.equal((await call(h.router, "POST", "/staff/owner/visits/visit-1/status", "adminNoModule", { status: "ACCEPTED" })).error?.status, 403);
+  assert.equal((await call(h.router, "POST", "/staff/owner/visits/visit-1/status", "adminAnalyticsOnly", { status: "ACCEPTED" })).error?.status, 403);
+  assert.equal((await call(h.router, "POST", "/staff/owner/visits/visit-1/status", "adminVisits", { status: "ACCEPTED" })).status, 200);
+  assert.equal((await call(h.router, "POST", "/staff/owner/visits/visit-1/status", "super", { status: "ACCEPTED" })).status, 200);
+});
 
 test("HTTP P0 : les dossiers et fichiers privés ne sont pas mis en cache et exigent le module approprié", async () => {
   const h = harness({
@@ -682,6 +957,43 @@ test("HTTP P0 : notifications, messagerie, visites et préférences personnelles
   }
 });
 
+test("HTTP P0 : le lien de réinitialisation staff exige users et ne cible qu'un rang inférieur", async () => {
+  const h = harness({
+    roles: {
+      ordinary: "USER", moderator: "MODERATOR", admin: "ADMIN",
+      usersAdmin: "ADMIN", super: "SUPERADMIN",
+      targetUser: "USER", targetModerator: "MODERATOR",
+      targetAdmin: "ADMIN", targetSuper: "SUPERADMIN",
+    },
+    delegations: { usersAdmin: ["users"] },
+  });
+
+  for (const userId of ["ordinary", "moderator", "admin"]) {
+    const denied = await call(h.router, "POST", "/staff/accounts/targetUser/reset-link", userId);
+    assert.equal(denied.error?.status ?? denied.status, 403, userId + " doit être refusé sans le module users");
+  }
+  assert.equal(h.reached.some((entry) => entry.startsWith("staff-reset-link:")), false,
+    "aucun lien ne doit être généré avant validation du module users");
+
+  const delegated = await call(h.router, "POST", "/staff/accounts/targetUser/reset-link", "usersAdmin");
+  assert.equal(delegated.status, 200);
+  assert.equal(delegated.headers["cache-control"], "no-store");
+  assert.ok(h.reached.includes("staff-reset-link:usersAdmin:targetUser"));
+
+  for (const targetId of ["targetAdmin", "targetSuper", "super"]) {
+    const denied = await call(h.router, "POST", `/staff/accounts/${targetId}/reset-link`, "usersAdmin");
+    assert.equal(denied.error?.status ?? denied.status, 403,
+      "ADMIN ne doit pas générer de lien pour un compte de rang égal ou supérieur");
+  }
+
+  const superForAdmin = await call(h.router, "POST", "/staff/accounts/targetAdmin/reset-link", "super");
+  assert.equal(superForAdmin.status, 200, "SUPERADMIN peut générer un lien pour un ADMIN");
+  assert.ok(h.reached.includes("staff-reset-link:super:targetAdmin"));
+  const superForSuper = await call(h.router, "POST", "/staff/accounts/targetSuper/reset-link", "super");
+  assert.equal(superForSuper.error?.status ?? superForSuper.status, 403,
+    "même SUPERADMIN ne peut pas générer un lien pour un rang égal");
+});
+
 test("HTTP P0 : le changement de rôle staff est réservé au SUPERADMIN", async () => {
   const h = harness({
     roles: { user: "USER", moderator: "MODERATOR", admin: "ADMIN", super: "SUPERADMIN" },
@@ -696,4 +1008,530 @@ test("HTTP P0 : le changement de rôle staff est réservé au SUPERADMIN", async
   const allowed = await call(h.router, "POST", "/staff/accounts/target-1/role", "super", { role: "MODERATOR" });
   assert.equal(allowed.status, 200);
   assert.ok(h.reached.includes("staff-role:super:target-1:MODERATOR"));
+});
+
+
+test("HTTP P0 : les actions de modération des avis exigent la permission moderation.review", async () => {
+  const h = harness({
+    roles: { user: "USER", moderator: "MODERATOR", admin: "ADMIN", super: "SUPERADMIN" },
+  });
+  const routes = [
+    ["POST", "/staff/reviews/review-1/hide", "review-hide:"],
+    ["POST", "/staff/reviews/review-1/dismiss-reports", "review-dismiss:"],
+  ];
+  for (const [method, path, marker] of routes) {
+    const denied = await call(h.router, method, path, "user");
+    assert.equal(denied.error?.status ?? denied.status, 403, "un compte USER ne doit pas modérer les avis");
+    for (const userId of ["moderator", "admin", "super"]) {
+      const allowed = await call(h.router, method, path, userId);
+      assert.equal(allowed.status, 200, userId + " doit accéder à l'action de modération autorisée");
+      assert.ok(h.reached.includes(marker + userId));
+    }
+  }
+});
+
+test("HTTP P0 : les décisions de campagnes sponsorisées exigent le module moderation et la permission métier", async () => {
+  const h = harness({
+    roles: {
+      user: "USER", moderator: "MODERATOR", adminNoModule: "ADMIN",
+      adminTrust: "ADMIN", adminModeration: "ADMIN", super: "SUPERADMIN",
+    },
+    delegations: { adminTrust: ["trust"], adminModeration: ["moderation"] },
+  });
+  const routes = [
+    ["POST", "/staff/sponsored-campaign-cases/case-1/review", "campaign-review:", { phase: "INITIAL" }],
+    ["POST", "/staff/sponsored-campaign-cases/case-1/decision", "campaign-decision:", { action: "REJECTED", reason: "Motif de test suffisamment détaillé." }],
+    ["POST", "/staff/sponsored-campaign-cases/case-1/appeal/decision", "campaign-appeal:", { action: "REJECTED", reason: "Motif de recours de test suffisamment détaillé." }],
+    ["POST", "/staff/featured-requests/request-1/decision", "featured-decision:", { action: "REJECT", note: "Motif de test." }],
+  ];
+  for (const [method, path, marker, body] of routes) {
+    for (const userId of ["user", "adminNoModule", "adminTrust"]) {
+      const denied = await call(h.router, method, path, userId, body);
+      assert.equal(denied.error?.status ?? denied.status, 403, userId + " doit être refusé sur " + path);
+    }
+    for (const userId of ["moderator", "adminModeration", "super"]) {
+      const allowed = await call(h.router, method, path, userId, body);
+      assert.equal(allowed.status, 200, userId + " doit accéder à " + path);
+      assert.ok(h.reached.some((entry) => entry.startsWith(marker + userId)));
+    }
+  }
+});
+
+
+test("HTTP P0 : les décisions des dossiers annonceur exigent agencies et trust.agency_badge pour approuver une agence", async () => {
+  const h = harness({
+    roles: {
+      user: "USER", moderator: "MODERATOR", adminNoModule: "ADMIN",
+      agenciesNoTrust: "ADMIN", agenciesTrust: "ADMIN", super: "SUPERADMIN",
+    },
+    delegations: { agenciesNoTrust: ["agencies"], agenciesTrust: ["agencies"] },
+    permissions: { agenciesTrust: ["trust.agency_badge"] },
+  });
+  const path = "/staff/advertiser-applications/app-1/decide";
+
+  for (const userId of ["user", "moderator", "adminNoModule"]) {
+    const out = await call(h.router, "POST", path, userId, { action: "REJECT", note: "Motif de test suffisamment détaillé." });
+    assert.equal(out.error?.status ?? out.status, 403, userId + " doit être refusé sans le module agencies");
+  }
+
+  const reject = await call(h.router, "POST", path, "agenciesNoTrust", { action: "REJECT", note: "Motif de test suffisamment détaillé." });
+  assert.equal(reject.status, 200, "l'ADMIN délégué à agencies peut traiter un refus");
+  assert.ok(h.reached.includes("application-decision:agenciesNoTrust:app-1:REJECT"));
+
+  const approveDenied = await call(h.router, "POST", path, "agenciesNoTrust", { action: "APPROVE" });
+  assert.equal(approveDenied.error?.status ?? approveDenied.status, 403, "l'approbation d'une agence exige trust.agency_badge en plus de agencies");
+
+  const approve = await call(h.router, "POST", path, "agenciesTrust", { action: "APPROVE" });
+  assert.equal(approve.status, 200);
+  assert.ok(h.reached.includes("application-decision:agenciesTrust:app-1:APPROVE"));
+
+  const superApprove = await call(h.router, "POST", path, "super", { action: "APPROVE" });
+  assert.equal(superApprove.status, 200);
+  assert.ok(h.reached.includes("application-decision:super:app-1:APPROVE"));
+});
+
+test("HTTP P0 : les pièces et étapes Badge Étoile sont réservées aux ADMIN trust habilités ; décision, retrait et purge au SUPERADMIN", async () => {
+  const h = harness({
+    roles: {
+      user: "USER", moderator: "MODERATOR", adminNoModule: "ADMIN",
+      trustNoPermission: "ADMIN", trustReviewer: "ADMIN", super: "SUPERADMIN",
+    },
+    delegations: { trustNoPermission: ["trust"], trustReviewer: ["trust"] },
+    permissions: { trustReviewer: ["trust.agency_badge"] },
+  });
+  const reviewRoutes = [
+    ["POST", "/staff/star-badge-requests/star-1/steps/1", { note: "Contrôle effectué." }, "badge-step:trustReviewer:star-1:1"],
+    ["POST", "/staff/star-badge-requests/star-1/steps/1/undo", { note: "Correction nécessaire." }, "badge-step-undo:trustReviewer:star-1:1"],
+    ["GET", "/staff/star-badge-requests/star-1/documents/doc-1", {}, "badge-document:trustReviewer:star-1:doc-1"],
+  ];
+  for (const [method, path, body] of reviewRoutes) {
+    for (const userId of ["user", "moderator", "adminNoModule", "trustNoPermission"]) {
+      const out = await call(h.router, method, path, userId, body);
+      assert.equal(out.error?.status ?? out.status, 403, userId + " doit être refusé sur " + path);
+    }
+    for (const userId of ["trustReviewer", "super"]) {
+      const out = await call(h.router, method, path, userId, body);
+      assert.equal(out.status, 200, userId + " doit accéder à " + path);
+      assert.ok(h.reached.some((entry) => entry.startsWith("badge-" + (path.includes("/documents/") ? "document" : path.endsWith("/undo") ? "step-undo" : "step") + ":" + userId)));
+      if (path.includes("/documents/")) assert.equal(out.headers["cache-control"], "no-store");
+    }
+  }
+
+  const ownerRoutes = [
+    ["POST", "/staff/star-badge-requests/star-1/decision", { action: "REJECT", note: "Motif de retrait suffisamment détaillé." }, "badge-decision:"],
+    ["POST", "/staff/star-badge-requests/star-1/revoke", { note: "Motif de retrait suffisamment détaillé." }, "badge-revoke:"],
+    ["POST", "/staff/star-badge-sweep", {}, "badge-sweep:"],
+  ];
+  for (const [method, path, body, marker] of ownerRoutes) {
+    for (const userId of ["user", "moderator", "adminNoModule", "trustNoPermission", "trustReviewer"]) {
+      const out = await call(h.router, method, path, userId, body);
+      assert.equal(out.error?.status ?? out.status, 403, userId + " doit être refusé sur " + path);
+    }
+    const allowed = await call(h.router, method, path, "super", body);
+    assert.equal(allowed.status, 200, "SUPERADMIN doit accéder à " + path);
+    assert.ok(h.reached.some((entry) => entry.startsWith(marker + "super")));
+  }
+});
+
+
+test("HTTP P0 : les demandes Premium exigent le module payments ; les décisions et étapes de remboursement sont SUPERADMIN-only", async () => {
+  const h = harness({
+    roles: {
+      user: "USER", moderator: "MODERATOR", adminNoModule: "ADMIN",
+      adminPayments: "ADMIN", super: "SUPERADMIN",
+    },
+    delegations: { adminPayments: ["payments"] },
+  });
+  const reviewRoutes = [
+    ["GET", "/staff/premium-requests", undefined, "premium:adminPayments"],
+    ["POST", "/staff/premium-requests/premium-1/steps/1", { note: "Dossier étudié." }, "premium-step:adminPayments:premium-1:1"],
+    ["POST", "/staff/premium-requests/premium-1/steps/1/undo", { note: "Correction de revue." }, "premium-step-undo:adminPayments:premium-1:1"],
+  ];
+  for (const [method, path, body] of reviewRoutes) {
+    for (const userId of ["user", "moderator", "adminNoModule"]) {
+      const denied = await call(h.router, method, path, userId, body);
+      assert.equal(denied.error?.status ?? denied.status, 403, userId + " doit être refusé sur " + path);
+    }
+    for (const userId of ["adminPayments", "super"]) {
+      const allowed = await call(h.router, method, path, userId, body);
+      assert.equal(allowed.error?.status ?? allowed.status, 200, userId + " doit accéder à " + path);
+    }
+  }
+  for (const [method, path, body, marker] of [
+    ["POST", "/staff/premium-refunds/refund-1/steps/1", { note: "Remboursement contrôlé." }, "premium-refund-step:super:refund-1:1"],
+    ["POST", "/staff/premium-refunds/refund-1/steps/1/undo", { note: "Correction de contrôle." }, "premium-refund-step-undo:super:refund-1:1"],
+    ["POST", "/staff/premium-requests/premium-1/decision", { action: "REJECT", note: "Motif de refus détaillé." }, "premium-decision:super:premium-1:REJECT"],
+  ]) {
+    for (const userId of ["user", "moderator", "adminNoModule", "adminPayments"]) {
+      const denied = await call(h.router, method, path, userId, body);
+      assert.equal(denied.error?.status ?? denied.status, 403, userId + " ne doit pas accéder à " + path);
+    }
+    const allowed = await call(h.router, method, path, "super", body);
+    assert.equal(allowed.error?.status ?? allowed.status, 200, "SUPERADMIN doit accéder à " + path);
+    assert.ok(h.reached.includes(marker));
+  }
+});
+
+test("HTTP P0 : les exports du répertoire utilisateurs et du journal d'activité sont délégués, protégés et no-store", async () => {
+  const h = harness({
+    roles: {
+      user: "USER", moderator: "MODERATOR", adminNoModule: "ADMIN",
+      adminUsers: "ADMIN", adminActivityNoAudit: "ADMIN",
+      adminActivityAudit: "ADMIN", super: "SUPERADMIN",
+    },
+    delegations: {
+      adminUsers: ["users"],
+      adminActivityNoAudit: ["activity"],
+      adminActivityAudit: ["activity"],
+    },
+    permissions: { adminActivityAudit: ["audit.read"] },
+  });
+  const userExport = "/staff/owner/users/export.csv";
+  for (const userId of ["user", "moderator", "adminNoModule"]) {
+    const denied = await call(h.router, "GET", userExport, userId);
+    assert.equal(denied.error?.status ?? denied.status, 403, userId + " ne doit pas exporter le répertoire utilisateurs");
+  }
+  for (const userId of ["adminUsers", "super"]) {
+    const out = await call(h.router, "GET", userExport, userId);
+    assert.equal(out.status, 200);
+    assert.equal(out.headers["cache-control"], "no-store");
+    assert.ok(h.reached.includes("users-export:" + userId));
+  }
+
+  for (const [path, marker] of [
+    ["/staff/owner/activity/export.csv", "activity-export-csv:"],
+    ["/staff/owner/activity/export.pdf", "activity-export-pdf:"],
+  ]) {
+    for (const userId of ["user", "moderator", "adminNoModule", "adminActivityNoAudit"]) {
+      const denied = await call(h.router, "GET", path, userId);
+      assert.equal(denied.error?.status ?? denied.status, 403, userId + " doit être refusé sur " + path);
+    }
+    for (const userId of ["adminActivityAudit", "super"]) {
+      const out = await call(h.router, "GET", path, userId);
+      assert.equal(out.status, 200);
+      assert.equal(out.headers["cache-control"], "no-store");
+      assert.ok(h.reached.includes(marker + userId));
+    }
+  }
+});
+
+
+test("HTTP P0 : la lecture des offres et toute modification tarifaire restent réservées au SUPERADMIN", async () => {
+  const h = harness({
+    roles: {
+      user: "USER", moderator: "MODERATOR", admin: "ADMIN",
+      adminPayments: "ADMIN", super: "SUPERADMIN",
+    },
+    delegations: { adminPayments: ["payments"] },
+  });
+  const routes = [
+    ["GET", "/staff/offers", undefined, "offers-list:super"],
+    ["GET", "/staff/owner/offers", undefined, "offers-list:super"],
+    ["POST", "/staff/offers/offer-1", { priceXof: 5000, active: true }, "offer-set:super"],
+    ["POST", "/staff/owner/offers", { code: "TEST", label: "Offre de test", days: 30, priceXof: 5000 }, "offer-create:super"],
+    ["POST", "/staff/owner/offers/toggle", { code: "TEST" }, "offer-toggle:super"],
+  ];
+  for (const [method, path, body, marker] of routes) {
+    for (const userId of ["user", "moderator", "admin", "adminPayments"]) {
+      const denied = await call(h.router, method, path, userId, body);
+      assert.equal(denied.error?.status ?? denied.status, 403, userId + " ne doit pas accéder à " + path);
+    }
+    const allowed = await call(h.router, method, path, "super", body);
+    assert.equal(allowed.error?.status ?? allowed.status, method === "POST" && path === "/staff/owner/offers" ? 201 : 200);
+    assert.ok(h.reached.includes(marker), "l'appel de service attendu doit être exécuté pour " + path);
+  }
+});
+
+
+test("HTTP P0 : le rapprochement et le marquage d'un remboursement de paiement sont réservés au SUPERADMIN", async () => {
+  const h = harness({
+    roles: {
+      user: "USER",
+      moderator: "MODERATOR",
+      adminNoModule: "ADMIN",
+      adminPayments: "ADMIN",
+      super: "SUPERADMIN",
+    },
+    delegations: { adminPayments: ["payments"] },
+  });
+  const routes = [
+    ["GET", "/staff/payments/reconcile", undefined, "reconcile:"],
+    ["POST", "/staff/payments/payment-1/refund", { reason: "Remboursement de test suffisamment justifié.", refundRef: "REF-TEST-1" }, "refund:"],
+  ];
+  for (const [method, path, body, marker] of routes) {
+    for (const userId of ["user", "moderator", "adminNoModule", "adminPayments"]) {
+      const denied = await call(h.router, method, path, userId, body);
+      assert.equal(denied.error?.status ?? denied.status, 403,
+        userId + " ne doit pas accéder à " + path + " ; la délégation payments ne confère pas payments.manage");
+    }
+    assert.equal(h.reached.some((entry) => entry.startsWith(marker)), false,
+      "aucune opération de rapprochement/remboursement ne doit être appelée avant l'autorisation");
+    const allowed = await call(h.router, method, path, "super", body);
+    assert.equal(allowed.status, 200, "SUPERADMIN doit accéder à " + path);
+    assert.ok(h.reached.includes(marker + "super"), "le service doit être atteint pour SUPERADMIN");
+  }
+});
+
+
+test("HTTP P0 : facturation des notifications et crédits manuels réservés au SUPERADMIN", async () => {
+  const h = harness({
+    roles: {
+      user: "USER",
+      moderator: "MODERATOR",
+      adminNoModule: "ADMIN",
+      adminPayments: "ADMIN",
+      super: "SUPERADMIN",
+    },
+    delegations: { adminPayments: ["payments"] },
+  });
+  const routes = [
+    ["GET", "/staff/notification-billing", undefined, "notification-overview:super", 200],
+    ["POST", "/staff/notification-billing/reservations/reservation-1/reconcile",
+      { sent: true, reason: "Confirmation fournisseur vérifiée." },
+      "notification-reconcile:super:reservation-1", 200],
+    ["PUT", "/staff/notification-billing/prices/SMS",
+      { priceXof: 25, enabled: true }, "notification-price:super:SMS", 200],
+    ["POST", "/staff/notification-wallet/user-1/credit",
+      { amountXof: 500, reason: "Geste commercial validé." },
+      "notification-credit:super:user-1", 201],
+  ];
+  for (const [method, path, body, marker, expectedStatus] of routes) {
+    for (const userId of ["user", "moderator", "adminNoModule", "adminPayments"]) {
+      const reachedBefore = h.reached.length;
+      const denied = await call(h.router, method, path, userId, body);
+      assert.equal(denied.error?.status ?? denied.status, 403,
+        userId + " ne doit pas accéder à " + path + " ; ces opérations exigent SUPERADMIN");
+      assert.equal(h.reached.length, reachedBefore,
+        "le service ne doit pas être appelé après le refus de " + userId);
+    }
+    const allowed = await call(h.router, method, path, "super", body);
+    assert.equal(allowed.status, expectedStatus, "SUPERADMIN doit accéder à " + path);
+    assert.ok(h.reached.includes(marker), "le service doit être atteint pour " + path);
+  }
+});
+
+
+test("HTTP P0 : les commandes du Monetization Manager exigent economie.modules (SUPERADMIN seulement)", async () => {
+  const h = harness({
+    roles: {
+      user: "USER",
+      moderator: "MODERATOR",
+      admin: "ADMIN",
+      adminGranted: "ADMIN",
+      adminPayments: "ADMIN",
+      super: "SUPERADMIN",
+    },
+    permissions: { adminGranted: ["economie.modules"] },
+    delegations: { adminPayments: ["payments"] },
+  });
+  const routes = [
+    ["GET", "/staff/economy/monetization", undefined, "monetization-overview:super"],
+    ["PUT", "/staff/economy/monetization/global", { enabled: false, confirm: false }, "monetization-global:super"],
+    ["PUT", "/staff/economy/monetization/modules/SPONSORED", { enabled: false, confirm: false }, "monetization-module:super:SPONSORED"],
+    ["PUT", "/staff/economy/monetization/modules/SPONSORED/categories/STANDARD",
+      { enabled: false, confirm: false }, "monetization-category:super:SPONSORED:STANDARD"],
+    ["PUT", "/staff/economy/monetization/modules/SPONSORED/countries/ML",
+      { enabled: false, confirm: false }, "monetization-country:super:SPONSORED:ML"],
+    ["POST", "/staff/economy/monetization/simulate",
+      { userId: "target-user", module: "SPONSORED", country: "ML" }, "monetization-simulate:super"],
+  ];
+  for (const [method, path, body, marker] of routes) {
+    for (const userId of ["user", "moderator", "admin", "adminGranted", "adminPayments"]) {
+      const reachedBefore = h.reached.length;
+      const denied = await call(h.router, method, path, userId, body);
+      assert.equal(denied.error?.status ?? denied.status, 403,
+        userId + " ne doit pas accéder à " + path + " ; economie.modules est SUPERADMIN-only et non délégable");
+      assert.equal(h.reached.length, reachedBefore,
+        "le service de monétisation ne doit pas être appelé après refus");
+    }
+    const allowed = await call(h.router, method, path, "super", body);
+    assert.equal(allowed.error?.status ?? allowed.status, 200,
+      "SUPERADMIN doit accéder à " + path);
+    assert.ok(h.reached.includes(marker), "le service doit être atteint pour " + path);
+  }
+});
+
+
+test("HTTP P0 : toutes les routes du Centre des activations sont réservées au SUPERADMIN", async () => {
+  const h = harness({
+    roles: {
+      user: "USER",
+      moderator: "MODERATOR",
+      admin: "ADMIN",
+      super: "SUPERADMIN",
+    },
+  });
+  const routes = [
+    ["GET", "/staff/owner/activations", undefined, "activations-overview:super"],
+    ["PUT", "/staff/owner/activations/comments", { enabled: false, expected: true, reason: "Contrôle HTTP" },
+      "activations-set:super:comments:false"],
+    ["POST", "/staff/owner/activations/comments/verify", {}, "activations-verify:super:comments"],
+    ["GET", "/staff/owner/activations/comments/guide", undefined, "activations-guide:super:comments"],
+    ["POST", "/staff/owner/activations/comments/activate", { confirm: true, reason: "Contrôle HTTP" },
+      "activations-activate:super:comments:true"],
+  ];
+  for (const [method, path, body, marker] of routes) {
+    const before = h.reached.length;
+    const anonymous = await call(h.router, method, path, undefined, body);
+    assert.equal(anonymous.error?.status ?? anonymous.status, 401,
+      "une requête anonyme doit être refusée sur " + path);
+    assert.equal(h.reached.length, before, "aucune opération privilégiée ne doit être exécutée sans session");
+
+    for (const userId of ["user", "moderator", "admin"]) {
+      const denied = await call(h.router, method, path, userId, body);
+      assert.equal(denied.error?.status ?? denied.status, 403,
+        userId + " doit être refusé sur " + path + " ; le Centre des activations est SUPERADMIN-only");
+      assert.equal(h.reached.length, before,
+        "aucune opération privilégiée ne doit être exécutée après le refus de " + userId);
+    }
+
+    const allowed = await call(h.router, method, path, "super", body);
+    assert.equal(allowed.error?.status ?? allowed.status, 200,
+      "SUPERADMIN doit accéder à " + path);
+    assert.ok(h.reached.includes(marker), "l'opération attendue doit être atteinte pour " + path);
+  }
+});
+
+
+test("HTTP P0 : la modération Découvrir exige le module moderation et une session d'équipe", async () => {
+  const h = harness({
+    roles: {
+      user: "USER",
+      moderator: "MODERATOR",
+      adminNoModule: "ADMIN",
+      adminOtherModule: "ADMIN",
+      adminModeration: "ADMIN",
+      super: "SUPERADMIN",
+    },
+    delegations: {
+      adminOtherModule: ["trust"],
+      adminModeration: ["moderation"],
+    },
+  });
+  const routes = [
+    ["GET", "/staff/discover/reports", undefined, "discover-reported:"],
+    ["POST", "/staff/discover/publication-1/hide", { reason: "Publication non conforme." }, "discover-hide:"],
+    ["POST", "/staff/discover/publication-1/dismiss", {}, "discover-dismiss:"],
+    ["POST", "/staff/discover/publication-1/restore", {}, "discover-restore:"],
+  ];
+  for (const [method, path, body, marker] of routes) {
+    const before = h.reached.length;
+    const anonymous = await call(h.router, method, path, undefined, body);
+    assert.equal(anonymous.error?.status ?? anonymous.status, 401,
+      "une requête anonyme doit être refusée sur " + path);
+    assert.equal(h.reached.length, before,
+      "aucun service Découvrir ne doit être atteint sans session");
+
+    for (const userId of ["user", "adminNoModule", "adminOtherModule"]) {
+      const denied = await call(h.router, method, path, userId, body);
+      assert.equal(denied.error?.status ?? denied.status, 403,
+        userId + " doit être refusé sur " + path + " sans le module moderation");
+      assert.equal(h.reached.length, before,
+        "le service Découvrir ne doit pas être appelé après refus de " + userId);
+    }
+
+    for (const userId of ["moderator", "adminModeration", "super"]) {
+      const allowed = await call(h.router, method, path, userId, body);
+      assert.equal(allowed.error?.status ?? allowed.status, 200,
+        userId + " doit accéder à " + path + " dans son périmètre moderation");
+      assert.ok(h.reached.some((entry) => entry.startsWith(marker + userId)),
+        "le service attendu doit être atteint pour " + userId);
+    }
+  }
+});
+
+
+test("HTTP P0 : la lecture de la localisation exacte d'une annonce est réservée au personnel", async () => {
+  const h = harness({
+    roles: {
+      user: "USER",
+      moderator: "MODERATOR",
+      admin: "ADMIN",
+      super: "SUPERADMIN",
+    },
+  });
+  const path = "/staff/listings/listing-geo-1/geo";
+  const before = h.reached.length;
+
+  const anonymous = await call(h.router, "GET", path, undefined);
+  assert.equal(anonymous.error?.status ?? anonymous.status, 401,
+    "une requête anonyme doit être refusée");
+  assert.equal(h.reached.length, before,
+    "le service de géolocalisation ne doit pas être atteint sans session");
+
+  const denied = await call(h.router, "GET", path, "user");
+  assert.equal(denied.error?.status ?? denied.status, 403,
+    "un compte USER ne doit pas lire la localisation exacte du bien");
+  assert.equal(h.reached.length, before,
+    "le service de géolocalisation ne doit pas être atteint après refus");
+
+  for (const userId of ["moderator", "admin", "super"]) {
+    const allowed = await call(h.router, "GET", path, userId);
+    assert.equal(allowed.error?.status ?? allowed.status, 200,
+      userId + " doit pouvoir consulter la localisation dans le cadre de ses fonctions");
+    assert.ok(h.reached.includes("geo-staff:" + userId + ":listing-geo-1"),
+      "le service de lecture staff doit être atteint pour " + userId);
+  }
+
+  const writeAttempt = await call(h.router, "POST", path, "super", { point: { lat: 0, lng: 0 } });
+  assert.equal(writeAttempt.error?.status ?? writeAttempt.status, 404,
+    "aucune route HTTP staff ne doit permettre de modifier la localisation");
+  assert.equal(h.reached.filter((entry) => entry.startsWith("geo-staff:")).length, 3,
+    "la tentative POST ne doit pas atteindre le service de lecture");
+});
+
+
+test("HTTP P0 : le pied de page staff exige contenu.gerer en lecture comme en écriture", async () => {
+  const h = harness({
+    roles: {
+      user: "USER",
+      moderator: "MODERATOR",
+      adminNoPermission: "ADMIN",
+      adminContent: "ADMIN",
+      super: "SUPERADMIN",
+    },
+    permissions: {
+      adminContent: ["contenu.gerer"],
+    },
+  });
+  const deniedActors = ["user", "moderator", "adminNoPermission"];
+  const payload = {
+    intro: "Pied de page autorisé",
+    copyright: "IKA SÔ",
+    columns: [],
+  };
+
+  for (const method of ["GET", "PUT"]) {
+    const anonymous = await call(h.router, method, "/staff/site-footer", undefined, payload);
+    assert.equal(anonymous.error?.status ?? anonymous.status, 401,
+      "une requête anonyme doit être refusée sur le pied de page staff");
+  }
+
+  for (const userId of deniedActors) {
+    const before = h.reached.length;
+    const read = await call(h.router, "GET", "/staff/site-footer", userId);
+    assert.equal(read.error?.status ?? read.status, 403,
+      userId + " ne doit pas lire le pied de page sans contenu.gerer");
+    assert.equal(h.reached.length, before,
+      "la lecture ne doit pas atteindre le service après un refus");
+
+    const write = await call(h.router, "PUT", "/staff/site-footer", userId, payload);
+    assert.equal(write.error?.status ?? write.status, 403,
+      userId + " ne doit pas modifier le pied de page sans contenu.gerer");
+    assert.equal(h.reached.length, before,
+      "l'écriture ne doit pas atteindre le service après un refus");
+  }
+
+  for (const userId of ["adminContent", "super"]) {
+    const read = await call(h.router, "GET", "/staff/site-footer", userId);
+    assert.equal(read.error?.status ?? read.status, 200,
+      userId + " doit lire le pied de page avec le droit attendu");
+    assert.ok(h.reached.includes("site-footer-read"));
+
+    const write = await call(h.router, "PUT", "/staff/site-footer", userId, payload);
+    assert.equal(write.error?.status ?? write.status, 200,
+      userId + " doit modifier le pied de page avec le droit attendu");
+    assert.ok(h.reached.includes("site-footer-save:" + userId));
+    assert.deepEqual(write.body, payload);
+  }
 });

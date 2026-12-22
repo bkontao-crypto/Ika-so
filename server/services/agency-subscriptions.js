@@ -371,7 +371,7 @@ export function createAgencySubscriptions({ db, accounts, monetization, orders, 
     return { id, name, kind: "SPONSORED", status: "DRAFT", placement };
   }
 
-  async function createSponsorshipOrder(userId, { campaignId, durationDays, termsVersion = null } = {}) {
+  async function createSponsorshipOrder(userId, { campaignId, durationDays, termsVersion = null, acceptTerms = false } = {}) {
     const categories = await monetization.categoriesOf(userId);
     if (!categories.includes("AGENCY") && !categories.includes("ADVERTISER")) {
       throw forbidden("Le sponsoring est réservé aux comptes agence ou annonceur autorisés.");
@@ -399,6 +399,13 @@ export function createAgencySubscriptions({ db, accounts, monetization, orders, 
         throw badRequest("L'annonce liée est expirée ; renouvelez-la avant de commander le sponsoring.");
       }
     }
+    const [moderationCase] = await db.query(
+      "select status from ika_campaign_moderation_cases where campaign_id = $1 order by revision desc limit 1",
+      [campaign.id],
+    );
+    if (!moderationCase || !["APPROVED", "APPEAL_ACCEPTED"].includes(moderationCase.status)) {
+      throw conflict("La campagne doit être soumise et approuvée dans l'espace publicitaire avant toute commande.");
+    }
     const [pending] = await db.query(
       "select id from ika_commercial_orders where target_type = 'campaign' and target_id = $1 and status in ('PENDING','PAYMENT_INITIATED') order by created_at desc limit 1",
       [campaign.id],
@@ -410,6 +417,12 @@ export function createAgencySubscriptions({ db, accounts, monetization, orders, 
       [productCode],
     );
     if (!product || !product.active) throw conflict("Cette durée de sponsoring n'est pas disponible à l'achat.");
+    if (Number(product.terms_version) > 0 && acceptTerms !== true) {
+      throw badRequest("Vous devez accepter les conditions de cette formule avant de créer la commande.");
+    }
+    if (termsVersion != null && Number(termsVersion) !== Number(product.terms_version)) {
+      throw conflict("La version des conditions a changé ; rechargez les tarifs avant de continuer.");
+    }
     try {
       return await orders.createOrder(userId, {
         productCode, country: product.country_code, quantity: 1,

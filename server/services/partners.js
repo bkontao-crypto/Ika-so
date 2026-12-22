@@ -35,19 +35,19 @@ const view = (r, withStatus = false) => ({
 });
 
 export function createPartners({ db, accounts }) {
-  async function logoOf(value, current = null) {
+  async function logoOf(value, current = null, q = db) {
     const logo = String(value ?? "").trim();
     if (!logo) return null;
     if (STATIC_LOGO.test(logo)) return logo;
     const m = STORED_LOGO.exec(logo);
     if (!m) throw badRequest("Logo invalide : importez une image JPEG, PNG ou WebP.");
     if (logo === current) return logo;
-    const rows = await db.query("select 1 from stored_files where id = $1 and mime_type like 'image/%'", [m[1].toLowerCase()]);
+    const rows = await q.query("select 1 from stored_files where id = $1 and mime_type like 'image/%'", [m[1].toLowerCase()]);
     if (!rows.length) throw badRequest("Logo introuvable : importez-le de nouveau.");
     return logo;
   }
 
-  async function fields(input, current = {}) {
+  async function fields(input, current = {}, q = db) {
     if (!input || typeof input !== "object" || Array.isArray(input)) throw badRequest("Partenaire invalide.");
     const name = oneLine(input.name, 80);
     if (name.length < 2 || name.length > 80) throw badRequest("Le nom du partenaire est obligatoire (2 à 80 caractères).");
@@ -55,7 +55,7 @@ export function createPartners({ db, accounts }) {
     if (!PARTNER_CATEGORIES.includes(category)) throw badRequest("Choisissez une catégorie de la liste.");
     const description = oneLine(input.description, 300);
     if (description.length > 300) throw badRequest("La description est limitée à 300 caractères.");
-    return { name, category, description, website: cleanWebsite(input.websiteUrl), logo: await logoOf(input.logoUrl, current.logo_url) };
+    return { name, category, description, website: cleanWebsite(input.websiteUrl), logo: await logoOf(input.logoUrl, current.logo_url, q) };
   }
 
   return {
@@ -76,51 +76,60 @@ export function createPartners({ db, accounts }) {
 
     async create(userId, input) {
       await accounts.requirePermission(userId, "contenu.gerer");
-      const f = await fields(input);
-      const [{ n, next }] = await db.query("select count(*)::int as n, coalesce(max(position), 0) + 1 as next from ika_partners");
-      if (n >= PARTNERS_MAX) throw badRequest(`Limite atteinte : ${PARTNERS_MAX} partenaires au maximum.`);
-      const id = `par-${randomUUID()}`;
-      const rows = await db.query(
-        `insert into ika_partners (id, name, category, description, website_url, logo_url, position, created_by)
-         values ($1, $2, $3, $4, $5, $6, $7, $8) returning *`,
-        [id, f.name, f.category, f.description, f.website, f.logo, next, userId],
-      );
-      await accounts.audit(userId, "PARTNER_CREATE", null, `${id} · ${f.name}`);
-      return view(rows[0], true);
+      return db.transaction(async (tx) => {
+        const f = await fields(input, {}, tx);
+        const [{ n, next }] = await tx.query("select count(*)::int as n, coalesce(max(position), 0) + 1 as next from ika_partners");
+        if (n >= PARTNERS_MAX) throw badRequest(`Limite atteinte : ${PARTNERS_MAX} partenaires au maximum.`);
+        const id = `par-${randomUUID()}`;
+        const rows = await tx.query(
+          `insert into ika_partners (id, name, category, description, website_url, logo_url, position, created_by)
+           values ($1, $2, $3, $4, $5, $6, $7, $8) returning *`,
+          [id, f.name, f.category, f.description, f.website, f.logo, next, userId],
+        );
+        await accounts.audit(userId, "PARTNER_CREATE", null, `${id} · ${f.name}`, tx);
+        return view(rows[0], true);
+      });
     },
 
     async update(userId, id, input) {
       await accounts.requirePermission(userId, "contenu.gerer");
-      const current = (await db.query("select * from ika_partners where id = $1", [id]))[0];
-      if (!current) throw notFound("Partenaire introuvable.");
-      const f = await fields(input, current);
-      const status = input.status === undefined ? current.status : input.status;
-      if (!["ACTIVE", "HIDDEN"].includes(status)) throw badRequest("Statut invalide.");
-      const rows = await db.query(
-        `update ika_partners set name = $2, category = $3, description = $4, website_url = $5, logo_url = $6, status = $7, updated_at = now()
-         where id = $1 returning *`,
-        [id, f.name, f.category, f.description, f.website, f.logo, status],
-      );
-      await accounts.audit(userId, "PARTNER_UPDATE", null, `${id} · ${f.name}${status !== current.status ? ` · ${status}` : ""}`);
-      return view(rows[0], true);
+      return db.transaction(async (tx) => {
+        const current = (await tx.query("select * from ika_partners where id = $1", [id]))[0];
+        if (!current) throw notFound("Partenaire introuvable.");
+        const f = await fields(input, current, tx);
+        const status = input.status === undefined ? current.status : input.status;
+        if (!["ACTIVE", "HIDDEN"].includes(status)) throw badRequest("Statut invalide.");
+        const rows = await tx.query(
+          `update ika_partners set name = $2, category = $3, description = $4, website_url = $5, logo_url = $6, status = $7, updated_at = now()
+           where id = $1 returning *`,
+          [id, f.name, f.category, f.description, f.website, f.logo, status],
+        );
+        if (!rows.length) throw notFound("Partenaire introuvable.");
+        await accounts.audit(userId, "PARTNER_UPDATE", null, `${id} · ${f.name}${status !== current.status ? ` · ${status}` : ""}`, tx);
+        return view(rows[0], true);
+      });
     },
 
     /** Masquer (reste en base, invisible du public) ou réafficher. */
     async setStatus(userId, id, status) {
       await accounts.requirePermission(userId, "contenu.gerer");
       if (!["ACTIVE", "HIDDEN"].includes(status)) throw badRequest("Statut invalide.");
-      const rows = await db.query("update ika_partners set status = $2, updated_at = now() where id = $1 returning *", [id, status]);
-      if (!rows.length) throw notFound("Partenaire introuvable.");
-      await accounts.audit(userId, "PARTNER_STATUS", null, `${id} · ${status}`);
-      return view(rows[0], true);
+      return db.transaction(async (tx) => {
+        const rows = await tx.query("update ika_partners set status = $2, updated_at = now() where id = $1 returning *", [id, status]);
+        if (!rows.length) throw notFound("Partenaire introuvable.");
+        await accounts.audit(userId, "PARTNER_STATUS", null, `${id} · ${status}`, tx);
+        return view(rows[0], true);
+      });
     },
 
     async remove(userId, id) {
       await accounts.requirePermission(userId, "contenu.gerer");
-      const rows = await db.query("delete from ika_partners where id = $1 returning name", [id]);
-      if (!rows.length) throw notFound("Partenaire introuvable.");
-      await accounts.audit(userId, "PARTNER_DELETE", null, `${id} · ${rows[0].name}`);
-      return { ok: true };
+      return db.transaction(async (tx) => {
+        const rows = await tx.query("delete from ika_partners where id = $1 returning name", [id]);
+        if (!rows.length) throw notFound("Partenaire introuvable.");
+        await accounts.audit(userId, "PARTNER_DELETE", null, `${id} · ${rows[0].name}`, tx);
+        return { ok: true };
+      });
     },
 
     /** Logo importé : stocké en base, utilisable seulement ensuite par « create » / « update ». */
