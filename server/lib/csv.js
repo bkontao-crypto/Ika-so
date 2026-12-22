@@ -1,5 +1,5 @@
 // Lecture de fichiers CSV (Excel français : séparateur « ; », ou « , »), sans dépendance.
-import { CATEGORIES, DOCUMENTS, ROAD_ACCESS, TRANSACTIONS, isDwelling } from "./rules.js";
+import { CATEGORIES, DOCUMENTS, ROAD_ACCESS, TRANSACTIONS, isDwelling, isLand } from "./rules.js";
 import { PHOTO_PRESETS, ZONES } from "./places.js";
 import { normalizeText } from "./search.js";
 
@@ -45,11 +45,15 @@ const pick = (list, value) => list.find((x) => normalizeText(x) === normalizeTex
 // catégories du modèle, mais les laisser échouer (ou retomber sur un défaut) classait des
 // maisons en Terrains (constat DATA-01). On les ramène explicitement à la bonne catégorie.
 const CATEGORY_ALIASES = {
-  villa: "Maison", villas: "Maison", maison: "Maison", maisons: "Maison",
+  villa: "Villa", villas: "Villa", maison: "Maison", maisons: "Maison",
   appartement: "Appartement", appartements: "Appartement", studio: "Studio", studios: "Studio",
   terrain: "Terrain", terrains: "Terrain",
   "local commercial": "Local commercial", commerce: "Local commercial", commerces: "Local commercial", boutique: "Local commercial",
   bureau: "Bureau", bureaux: "Bureau",
+  chambre: "Chambre", chambres: "Chambre", immeuble: "Immeuble", immeubles: "Immeuble",
+  magasin: "Magasin", magasins: "Magasin", entrepot: "Entrepôt", entrepots: "Entrepôt",
+  hotel: "Hôtel", hotels: "Hôtel", residence: "Résidence", residences: "Résidence",
+  "propriete agricole": "Propriété agricole", autre: "Autre",
 };
 const intOrNull = (v) => (String(v ?? "").trim() === "" ? null : Number(String(v).replace(/[\s. ]/g, "")));
 
@@ -76,7 +80,7 @@ export function rowsToListings(allRows, { fullName = "Annonceur", ownerRole = "A
     const raw = {};
     map.forEach((key, i) => { if (key) raw[key] = (cells[i] ?? "").trim(); });
     const category = pick(CATEGORIES, CATEGORY_ALIASES[normalizeText(raw.category)] ?? raw.category);
-    const land = category === "Terrain";
+    const land = isLand(category);
     const dwelling = isDwelling(category);
     const zone = ZONES.find((z) => normalizeText(z.name) === normalizeText(raw.neighborhood));
     const furnishedText = normalizeText(raw.furnished);

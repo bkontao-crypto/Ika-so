@@ -194,16 +194,16 @@ export const PHOTO_PRESETS = [
   { label: "Appartement", url: "/media/appart-hamdallaye.jpg" },
   { label: "Parcelle de quartier", url: "/media/terrain-yiri.jpg" },
 ];
-export const CATEGORIES = ["Terrain", "Maison", "Appartement", "Studio", "Local commercial", "Bureau"];
+export const CATEGORIES = ["Terrain", "Maison", "Appartement", "Studio", "Local commercial", "Bureau", "Villa", "Chambre", "Immeuble", "Magasin", "Entrepôt", "Hôtel", "Résidence", "Propriété agricole", "Autre"];
 // Langues que le moteur bilingue sait réellement afficher (voir /js/i18n/index.js).
 // Une langue activée dans l'Owner Control mais absente d'ici est enregistrée sans effet visible :
 // l'écran d'administration le signale au lieu de laisser croire qu'elle est servie.
 export const SUPPORTED_LANGUAGES = ["fr", "en"];
 /** Langues actives réglées dans l'Owner Control (remplies par loadTaxonomy). */
 export const ACTIVE_LANGUAGES = [];
-export const isLand = (c) => c === "Terrain";
-export const isDwelling = (c) => ["Maison", "Appartement", "Studio"].includes(c);
-export const isProfessional = (c) => c === "Local commercial" || c === "Bureau";
+export const isLand = (c) => ["Terrain", "Propriété agricole"].includes(c);
+export const isDwelling = (c) => ["Maison", "Appartement", "Studio", "Villa", "Chambre", "Résidence"].includes(c);
+export const isProfessional = (c) => ["Local commercial", "Bureau", "Magasin", "Entrepôt", "Immeuble", "Hôtel", "Autre"].includes(c);
 export const TRANSACTIONS = ["Vente", "Location"];
 export const DOCUMENTS = ["Titre Foncier", "Lettre d'attribution", "Permis d'occuper", "Bail", "En cours de régularisation"];
 export const ROAD_ACCESS = ["Goudronné", "Piste", "Enclavé"];

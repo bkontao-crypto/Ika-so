@@ -1,6 +1,6 @@
 // « Découvrir » : publications de la communauté (actualité, information, demande), distinctes des annonces professionnelles.
 export const KINDS = Object.freeze({ ACTUALITE: "Actualité", RECHERCHE: "Je cherche", INFORMATION: "Information" });
-export const CATEGORIES = Object.freeze(["Terrain", "Maison", "Appartement", "Studio", "Local commercial", "Bureau"]);
+export const CATEGORIES = Object.freeze(["Terrain", "Maison", "Appartement", "Studio", "Local commercial", "Bureau", "Villa", "Chambre", "Immeuble", "Magasin", "Entrepôt", "Hôtel", "Résidence", "Propriété agricole", "Autre"]);
 export const REPORT_REASONS = Object.freeze(["Annonce déguisée ou publicité", "Arnaque ou demande d'argent", "Contenu choquant ou insultant", "Numéro de téléphone ou contact direct", "Autre"]);
 export const TEXT_MIN = 5;
 export const TEXT_MAX = 2000;
