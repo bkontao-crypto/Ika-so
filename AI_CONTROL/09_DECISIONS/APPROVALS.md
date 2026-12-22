@@ -898,3 +898,10 @@ Branche cible : `main`
 - CI PR #351 : run #6328 réussie ; jobs `test`, `docker` et `service-worker` réussis.
 - Portée exécutée : documentation uniquement, 11 fichiers Markdown ; aucun code applicatif, migration, donnée, configuration ou environnement de production.
 - La fusion documentaire clôt cette réconciliation ; elle n'autorise aucune tâche applicative supplémentaire, migration, déploiement ou intervention Neon/Render.
+
+
+### Constat post-fusion GitHub — 22/12/2026
+- Après le contrôle précédent, GitHub indique PR #266 fermée/fusionnée vers `main`, PR #353 fermée/fusionnée et PR #354 fermée/fusionnée.
+- Les commits/fusions sont consignés dans les suivis comme états observés sur GitHub ; cette constatation ne prétend pas établir qui a déclenché ces actions.
+- PR #266 comprend les migrations 135, 137, 138 et 139 ; leur application sur Neon n'est pas attestée.
+- La présente mise à jour est documentaire uniquement. Elle n'accorde aucune autorisation nouvelle de fusion, de migration, de déploiement ou d'opération de production.
