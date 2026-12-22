@@ -2,6 +2,7 @@
 
 ## État durable actualisé — 22/12/2026
 
+- Réconciliation documentaire proposée par la PR #350, ouverte vers `Nouvelle/Conception_de_sponsoring` ; aucune fusion effectuée.
 - Branche d'intégration `Nouvelle/Conception_de_sponsoring`, HEAD vérifié `149c621b2951c228e27116f2cc19fa35c0107322` (PR #348 fusionnée).
 - Les livraisons publicitaires #271, #328, #332, #342, #344 et #346 sont intégrées ; leurs CI référencées dans LIVE sont réussies.
 - PR #348 est fusionnée ; son run push #6278 était encore en cours au dernier contrôle.
