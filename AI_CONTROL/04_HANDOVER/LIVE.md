@@ -1,5 +1,10 @@
 # Relais IKA SÔ — état vivant post-fusion
 
+## Mise à jour — 22/12/2026 — publicité de la fiche d'annonce en colonne de droite
+- Branche `fix/pub-fiche-laterale-2026-12-22`, PR vers `main` (PR #266 déjà fusionnée). Fusion réservée au propriétaire.
+- Ordinateur : petite carte à droite de la fiche ; petit écran : après le contenu. Aucun changement serveur ni base.
+- Tests locaux : voir la PR ; rendu vérifié à 1366, 1130 et 390 px.
+
 ## État de référence post-fusion — 22/12/2026
 
 - Branche : `Nouvelle/Conception_de_sponsoring`.
