@@ -1,3 +1,7 @@
+## 22/12/2026 — réconciliation des suivis et PR documentaire #350 (ouverte)
+
+- PR #350 : `https://github.com/bkontao-crypto/Ika-so/pull/350`, ouverte vers `Nouvelle/Conception_de_sponsoring`, non fusionnée ; 7 fichiers Markdown uniquement. Aucun code applicatif ni fichier de migration dans le diff.
+
 ## 22/12/2026 — réconciliation des suivis et intégration PR #348
 
 - Contrôle GitHub : branche `Nouvelle/Conception_de_sponsoring`, HEAD `149c621b2951c228e27116f2cc19fa35c0107322`, merge commit de la PR #348.
