@@ -1,6 +1,18 @@
 ## État consolidé après fusion de PR #349 — 22/12/2026
 
 - Branche d'intégration : `Nouvelle/Conception_de_sponsoring`, HEAD `a8f3929c414f9895fb522a1022123de821b108e7` (merge commit de PR #349).
+- PR #349 fusionnée ; CI push #6305 réussie. Les détails et limites de recette restent conservés dans l'historique ci-dessous.
+- PR #348 fusionnée ; runs push #6278 et #6280 réussis.
+- PR #346 fusionnée ; CI #6260 réussie.
+- TASK-051 (#271), TASK-052 (#328), TASK-053 (#332), TASK-016 (#342), TASK-050 (#344) intégrées ; CI #5406, #6001, #6072, #6193 et #6256 réussies.
+- PR #350 est devenue non fusionnable après les modifications simultanées de trois documents de suivi par PR #349. Cette version préserve les ajouts de PR #349 et réapplique la réconciliation.
+- PR #266 reste ouverte vers `main` ; ne pas fusionner sans autorisation explicite.
+- CI/Chromium ne valent pas recette authentifiée complète ni validation visuelle du propriétaire.
+- Aucune migration, donnée, configuration, opération Render/Neon/production ou déploiement n'est effectué ici.
+
+## État consolidé après fusion de PR #349 — 22/12/2026
+
+- Branche d'intégration : `Nouvelle/Conception_de_sponsoring`, HEAD `a8f3929c414f9895fb522a1022123de821b108e7` (merge commit de PR #349).
 - PR #349 — publicités latérales sur toutes les pages et suppression du saut de mise en page : fusionnée ; CI push #6305 réussie. Les détails et limites de recette ci-dessous restent conservés dans l'historique.
 - PR #348 — correction du bouton « Voir l'annonce » : fusionnée ; runs push #6278 et #6280 réussis.
 - PR #346 — publicités en colonne de droite : fusionnée ; CI #6260 réussie.
