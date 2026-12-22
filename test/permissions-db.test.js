@@ -2,6 +2,7 @@
 // Ignoré tant que DATABASE_URL_TEST est absent ; la base doit avoir « test » dans son nom (même garde-fou que integration-pg).
 import test from "node:test";
 import assert from "node:assert/strict";
+import { ownDatabase } from "./helpers/pg-app.js";
 import { readFile } from "node:fs/promises";
 import { ROLE_PERMISSIONS, ALL_PERMISSIONS, NON_DELEGABLE } from "../server/lib/permissions.js";
 
@@ -16,7 +17,7 @@ async function open() {
   guard();
   const { createDb } = await import("../server/db.js");
   const { migrate } = await import("../server/migrate.js");
-  const db = createDb(url);
+  const db = createDb(await ownDatabase());
   await migrate(db, () => {});
   return { db, migrate };
 }
@@ -59,7 +60,7 @@ test("PostgreSQL : requirePermission avec de vraies lignes (accordée, expirée,
     for (const [k, id] of Object.entries(ids)) {
       await db.query("insert into ika_users (id, email, password_hash) values ($1, $2, 'x')", [id, `${id}@test.invalid`]);
       const role = { mod: "MODERATOR", adm: "ADMIN", usr: "USER", boss: "SUPERADMIN" }[k];
-      await db.query("insert into ika_profiles (user_id, staff_role) values ($1, $2)", [id, role]);
+      await db.query("insert into ika_profiles (user_id, staff_role, superadmin_slot) values ($1, $2, $3)", [id, role, role === "SUPERADMIN" ? "PRINCIPAL" : null]);
     }
     const grant = (userId, code, expiresSql = "null") =>
       db.query(`insert into ika_user_permissions (user_id, permission_code, granted_by, reason, expires_at) values ($1, $2, $3, 'test', ${expiresSql})`, [userId, code, ids.boss]);
