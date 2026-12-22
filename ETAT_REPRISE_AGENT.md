@@ -1,5 +1,17 @@
 # ÉTAT DE REPRISE AGENT — IKA SÔ
 
+## État durable actualisé — 22/12/2026
+
+- Branche d'intégration `Nouvelle/Conception_de_sponsoring`, HEAD vérifié `149c621b2951c228e27116f2cc19fa35c0107322` (PR #348 fusionnée).
+- Les livraisons publicitaires #271, #328, #332, #342, #344 et #346 sont intégrées ; leurs CI référencées dans LIVE sont réussies.
+- PR #348 est fusionnée ; son run push #6278 était encore en cours au dernier contrôle.
+- PR #349 reste ouverte vers la branche d'intégration. Elle comporte des modifications applicatives et ne fait pas partie de la réconciliation documentaire.
+- PR #266 reste ouverte vers `main` ; aucune fusion sans accord explicite.
+- La recette authentifiée complète et la validation visuelle du propriétaire restent à effectuer. Les résultats CI/Chromium rapportés ne sont pas une certification de production.
+- Migration 139 reste la dernière numérotation précédemment observée ; aucune migration exécutée ni vérification de l'état Neon dans cette intervention.
+- Pour les décisions de reprise automatique TASK-016, consulter désormais `AI_CONTROL/03_TASKS/TASK-016_REPRISE_AUTOMATIQUE_MODERATION.md`. Les historiques détaillés restent dans Git et `SUIVI_EXECUTION.md`.
+
+
 Démarrage : `AI_CONTROL/00_START_HERE.md`. Tâche interrompue : `AI_CONTROL/04_HANDOVER/LIVE.md`. Verrou : `AI_CONTROL/03_TASKS/CURRENT_TASK.md`.
 Cette fiche ne garde que l'état durable. Le détail historique est dans Git : la version complète d'avant l'allègement est celle du commit `99b6fc3` (ne pas le recopier ici).
 
