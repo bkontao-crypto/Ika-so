@@ -1,3 +1,12 @@
+## 22/12/2026 — réconciliation des suivis et intégration PR #348
+
+- Contrôle GitHub : branche `Nouvelle/Conception_de_sponsoring`, HEAD `149c621b2951c228e27116f2cc19fa35c0107322`, merge commit de la PR #348.
+- PR #348 — correction du bouton « Voir l'annonce » sur une fiche : fusionnée ; le run push #6278 était encore `in_progress` au dernier contrôle. Résultats de PR consignés par son auteur : `npm test` 1316/1317 (échec `restore-check-postgres-roundtrip` signalé comme préexistant), `stamp-sw:check` réussi et clic Chromium réussi. Ne pas convertir ces résultats en validation complète.
+- PR #349 — publicités latérales sur toutes les pages et suppression du saut de mise en page : ouverte vers la branche d'intégration, non fusionnée. Son diff contient du code applicatif ; il reste hors du périmètre de cette réconciliation.
+- PR #266 : toujours ouverte vers `main` ; ne pas fusionner sans autorisation explicite.
+- Les PR #271, #328, #332, #342, #344 et #346 restent confirmées intégrées, avec CI #5406, #6001, #6072, #6193, #6256 et #6260 réussies.
+- Aucun code applicatif, aucune migration, aucune donnée, aucun environnement Render/Neon/production et aucun déploiement modifiés dans cette opération documentaire.
+
 ## 10/12/2026 — actualisation du diagnostic CI de la PR documentaire #232
 
 - PR #232 : https://github.com/bkontao-crypto/Ika-so/pull/232 ; ouverte, non fusionnée.
