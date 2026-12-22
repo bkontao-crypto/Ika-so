@@ -1,3 +1,13 @@
+## État consolidé — 22/12/2026
+
+Cette mise à jour remplace les statuts antérieurs « développement en cours » de la présente fiche.
+
+- TASK-050 est intégrée à la branche `Nouvelle/Conception_de_sponsoring` par les PR #268, #269, #270 et #344.
+- PR #344 — moteur de ciblage : CI run #6256 réussie.
+- La règle de fréquence intégrée limite l'affichage à 3 impressions par campagne et visiteur sur une fenêtre glissante de 24 heures ; le ciblage utilise le territoire, la catégorie et le contexte de navigation, sans profilage sensible.
+- La recette authentifiée exhaustive et la validation fonctionnelle du propriétaire restent à effectuer ; aucune validation de production n'est revendiquée.
+- La migration 138 est présente dans le dépôt ; son application sur Neon n'a pas été vérifiée ici. Aucun changement de migration ou de base dans cette réconciliation.
+
 
 
 ## Correction de statut après fusion UI — 13/12/2026
