@@ -1,6 +1,18 @@
 ## 22/12/2026 — résolution du conflit documentaire après fusion PR #349
 
 - PR #350 est devenue non fusionnable après la fusion de PR #349, qui a modifié `AI_CONTROL/04_HANDOVER/LIVE.md`, `ETAT_REPRISE_AGENT.md` et `SUIVI_EXECUTION.md` en parallèle de la PR documentaire.
+- Résolution effectuée sans écraser ces changements : nouvelle branche créée depuis le HEAD d'intégration `a8f3929c414f9895fb522a1022123de821b108e7`, puis réapplication des mises à jour sur les versions les plus récentes des documents.
+- PR #349 : fusionnée ; CI push #6305 réussie. PR #348 : fusionnée ; runs push #6278 et #6280 réussis.
+- PR #350 reste non fusionnée et non fusionnable ; une PR de remplacement sera soumise pour revue. Aucun merge n'est effectué par l'agent.
+
+## 22/12/2026 — état des livraisons intégrées
+
+- TASK-051 (#271), TASK-052 (#328), TASK-053 (#332), TASK-016 (#342), TASK-050 (#344) et publicités latérales initiales (#346) sont intégrées ; CI historiques #5406, #6001, #6072, #6193, #6256 et #6260 réussies.
+- Aucun code applicatif, aucune migration, donnée, configuration ou opération de production n'est modifié dans la présente réconciliation documentaire.
+
+## 22/12/2026 — résolution du conflit documentaire après fusion PR #349
+
+- PR #350 est devenue non fusionnable après la fusion de PR #349, qui a modifié `AI_CONTROL/04_HANDOVER/LIVE.md`, `ETAT_REPRISE_AGENT.md` et `SUIVI_EXECUTION.md` en parallèle de la PR documentaire.
 - La résolution est effectuée sans écraser ces changements : nouvelle branche documentaire créée depuis le HEAD d'intégration `a8f3929c414f9895fb522a1022123de821b108e7`, puis réapplication des mises à jour de suivi sur les versions les plus récentes des documents.
 - PR #349 : fusionnée ; CI push #6305 réussie.
 - PR #348 : fusionnée ; runs push #6278 et #6280 réussis.
