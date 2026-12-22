@@ -1,27 +1,18 @@
-## État consolidé après fusion de PR #349 — 22/12/2026
+# Relais IKA SÔ — état vivant post-fusion
 
-- Branche d'intégration : `Nouvelle/Conception_de_sponsoring`, HEAD `a8f3929c414f9895fb522a1022123de821b108e7` (merge commit de PR #349).
-- PR #349 fusionnée ; CI push #6305 réussie. Les détails et limites de recette restent conservés dans l'historique ci-dessous.
-- PR #348 fusionnée ; runs push #6278 et #6280 réussis.
-- PR #346 fusionnée ; CI #6260 réussie.
-- TASK-051 (#271), TASK-052 (#328), TASK-053 (#332), TASK-016 (#342), TASK-050 (#344) intégrées ; CI #5406, #6001, #6072, #6193 et #6256 réussies.
-- PR #350 est devenue non fusionnable après les modifications simultanées de trois documents de suivi par PR #349. Cette version préserve les ajouts de PR #349 et réapplique la réconciliation.
-- PR #266 reste ouverte vers `main` ; ne pas fusionner sans autorisation explicite.
-- CI/Chromium ne valent pas recette authentifiée complète ni validation visuelle du propriétaire.
-- Aucune migration, donnée, configuration, opération Render/Neon/production ou déploiement n'est effectué ici.
+## État de référence post-fusion — 22/12/2026
 
-## État consolidé après fusion de PR #349 — 22/12/2026
+- Branche : `Nouvelle/Conception_de_sponsoring`.
+- HEAD vérifié : `65ac6db71446ad89a5bf318c2e6bfa5e1d08fd17`, identique au commit de fusion de PR #351.
+- PR #351 : fusionnée ; CI #6328 réussie sur les jobs `test`, `docker` et `service-worker`.
+- PR #350 : fermée sans fusion ; remplacée par PR #351.
+- PR #266 reste ouverte vers `main` ; aucune fusion effectuée.
+- TASK-050 (#344), TASK-051 (#271), TASK-052 (#328), TASK-053 (#332), TASK-016 (#342), PR #346, #348 et #349 : intégrées selon l'état GitHub consulté ; leurs CI historiques sont consignées dans les fiches.
+- Recette authentifiée complète, validation visuelle du propriétaire, paiements réels et certification de production : non attestés.
+- Migration 139 : dernière numérotation précédemment observée ; état Neon non vérifié. Aucune migration ni opération de base n'a été effectuée.
+- Périmètre de PR #351 : 11 fichiers Markdown seulement ; aucun code, migration, donnée ou configuration.
 
-- Branche d'intégration : `Nouvelle/Conception_de_sponsoring`, HEAD `a8f3929c414f9895fb522a1022123de821b108e7` (merge commit de PR #349).
-- PR #349 — publicités latérales sur toutes les pages et suppression du saut de mise en page : fusionnée ; CI push #6305 réussie. Les détails et limites de recette ci-dessous restent conservés dans l'historique.
-- PR #348 — correction du bouton « Voir l'annonce » : fusionnée ; runs push #6278 et #6280 réussis.
-- PR #346 — publicités en colonne de droite : fusionnée ; CI #6260 réussie.
-- TASK-051 (#271), TASK-052 (#328), TASK-053 (#332), TASK-016 (#342), TASK-050 (#344) : intégrées ; CI #5406, #6001, #6072, #6193 et #6256 réussies.
-- PR #350 : PR documentaire initiale, non fusionnable après la fusion de PR #349, qui a modifié simultanément `LIVE.md`, `ETAT_REPRISE_AGENT.md` et `SUIVI_EXECUTION.md`. La présente réconciliation reprend ces fichiers depuis la version la plus récente de la branche d'intégration afin de préserver les informations ajoutées par PR #349.
-- PR #266 reste ouverte vers `main` ; ne pas fusionner sans autorisation explicite.
-- Les validations CI/Chromium ne valent pas recette authentifiée complète ni validation visuelle du propriétaire.
-- Aucune migration, donnée, configuration, opération Render/Neon/production ou déploiement n'est effectué par la réconciliation documentaire.
-
+## Historique détaillé
 # Relais IKA SÔ — 22/12/2026 — réconciliation après livraisons publicitaires
 
 ## Mise à jour — 22/12/2026 — publicités latérales sur toutes les pages, saut de mise en page
