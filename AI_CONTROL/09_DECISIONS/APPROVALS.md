@@ -881,3 +881,13 @@ Branche cible : `main`
 - Exclusions : aucune donnée sensible, aucun profilage personnel, aucune tarification/budget/paiement supplémentaire, aucune modification de `main`, aucune fusion sans clic du propriétaire, aucun déploiement, aucune migration réelle ni opération Render/Neon/production.
 - Branche de travail : `feat/task-050-audience-targeting-engine-2026-12-21`, issue de `Nouvelle/Conception_de_sponsoring`.
 - État : développement en cours ; tests et CI à vérifier sur le HEAD final.
+
+
+### Réconciliation documentaire complète des suivis — 22/12/2026
+- Formulation du propriétaire : « continuez », après recommandation d'une réconciliation complète des suivis sans toucher au code applicatif.
+- Niveau : A — documentation uniquement.
+- Opérations autorisées : créer une branche documentaire depuis `Nouvelle/Conception_de_sponsoring`, mettre à jour les documents de référence de suivi, corriger les statuts établis par les PR/CI vérifiées, ajouter une fiche documentaire manquante si nécessaire et ouvrir une PR vers la branche d'intégration.
+- Exclusions : aucun code applicatif, aucune migration SQL créée/exécutée, aucune donnée, aucun secret, aucune configuration de production, aucune opération Render/Neon, aucun déploiement, aucune fusion de PR et aucune modification de `main`.
+- Branche documentaire : `docs/reconciliation-complete-suivi-2026-12-22`, créée depuis le HEAD d'intégration `149c621b2951c228e27116f2cc19fa35c0107322`.
+- État : réconciliation documentaire préparée ; fusion réservée au propriétaire.
+- Point de contrôle : PR #348 déjà fusionnée au début de l'intervention documentaire ; CI push #6278 encore en cours lors du dernier contrôle. PR #349 et PR #266 restent ouvertes et hors de cette autorisation documentaire.
