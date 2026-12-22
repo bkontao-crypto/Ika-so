@@ -1,6 +1,7 @@
 // TASK-025 : prouve le rollback PostgreSQL réel des octrois/retraits si leur audit échoue.
 import test from "node:test";
 import assert from "node:assert/strict";
+import { ownDatabase } from "./helpers/pg-app.js";
 
 const url = process.env.DATABASE_URL_TEST;
 const skip = url ? false : "DATABASE_URL_TEST absent : test PostgreSQL ignoré.";
@@ -13,7 +14,7 @@ test("permissions individuelles : l'échec de l'audit annule l'octroi et le retr
   const { migrate } = await import("../server/migrate.js");
   const { createAccounts } = await import("../server/services/accounts.js");
   const { createPermissionGrants } = await import("../server/services/permission-grants.js");
-  const db = createDb(url);
+  const db = createDb(await ownDatabase());
   await migrate(db, () => {});
 
   const tag = `tgrantrollback${Date.now()}`;
@@ -66,7 +67,7 @@ test("permissions individuelles : l'échec de l'audit annule l'octroi et le retr
       [actorId, `${actorId}@test.invalid`, "Superadmin test", targetId, `${targetId}@test.invalid`, "Modérateur test"],
     );
     await db.query(
-      "insert into ika_profiles (user_id, staff_role) values ($1, 'SUPERADMIN'), ($2, 'MODERATOR')",
+      "insert into ika_profiles (user_id, staff_role, superadmin_slot) values ($1, 'SUPERADMIN', 'PRINCIPAL'), ($2, 'MODERATOR', null)",
       [actorId, targetId],
     );
 
