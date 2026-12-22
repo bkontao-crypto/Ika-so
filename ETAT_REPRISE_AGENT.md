@@ -5,6 +5,12 @@ Cette fiche ne garde que l'état durable. Le détail historique est dans Git : l
 
 **Objectif :** [Cahier d'ordonnance technique](https://github.com/bkontao-crypto/Ika-so/blob/main/CAHIER%20D'ORDONNANCE%20TECHNIQUE_Refonte%20complète%20du%20système%20économique%2C%20commercial%20et%20financier)
 
+## Mise à jour — 22/12/2026 — publicités en colonne de droite
+- Demande du propriétaire (référence : colonne « Sponsorisé » de Facebook). Branche `fix/pub-laterale-2026-12-22`, PR vers `Nouvelle/Conception_de_sponsoring` ; non fusionnée, non déployée.
+- Accueil, Acheter/Louer/Terrains, Carte, Découvrir, Annonceurs, Partenaires : publicités en petites cartes dans une colonne à droite (≥ 1100 px), au-dessus du contenu en dessous. À l'accueil la colonne commence sous la bannière. Aucun changement serveur ni base.
+- Tests locaux (PostgreSQL 16, base jetable) : 1315/1316 ; l'échec `restore-check-postgres-roundtrip` se produit aussi sans ce changement. Captures vérifiées à 1366 et 390 px.
+- À savoir (TASK-050, PR #344) : une campagne sponsorisée est montrée au plus 3 fois par visiteur et par 24 h.
+
 ## Mise à jour — 22/12/2026 — limite des deux Superadmin
 - Branche `securite/limite-deux-superadmin` (depuis `13cc81f2`). Migration additive 138 : la base refuse un Superadmin sans emplacement ; retour arrière dans `scripts/rollback/`.
 - Tests : 1314/1316 (les 2 échecs viennent du bac à sable, hooks Git ignorés). Des jeux d'essai ont été adaptés à la règle.

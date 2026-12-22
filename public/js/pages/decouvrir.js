@@ -1,4 +1,5 @@
 // Onglet « Découvrir » (#/decouvrir) : actualités, informations et demandes de la communauté, séparées des annonces professionnelles.
+import { withRail } from "/js/components/lateral.js";
 import { CATEGORIES, api, fail, h, mount, toast } from "/js/dom.js";
 import { app } from "/js/core/state.js";
 import { needLogin } from "/js/core/router.js";
@@ -107,13 +108,12 @@ export async function decouvrirPage() {
   }
 
   const sponsored = await sponsoredPlacement({ country: "Mali", title: "Publicités" });
-  mount(app,
+  mount(app, withRail([
     h("div", null, h("p", { class: "rx-kicker" }, "Communauté"), h("h1", { class: "title" }, "Découvrir")),
     h("p", { class: "muted" }, "Actualités, informations et demandes de la communauté : vœux de maison ou de terrain, conseils, nouvelles. Ce ne sont pas des annonces professionnelles : écrivez à l'auteur pour en discuter."),
-    sponsored,
     postComposer({ onPosted: () => load(true) }),
     h("section", { class: "card pad stack" }, chips, cat),
-    list, h("div", { class: "row" }, more));
+    list, h("div", { class: "row" }, more)], sponsored));
   drawChips();
   await load(true);
 }
