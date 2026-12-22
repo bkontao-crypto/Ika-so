@@ -1,3 +1,4 @@
+import { withRail } from "/js/components/lateral.js";
 import { CATEGORIES, TRANSACTIONS, ZONES, api, digits, fail, formatPrice, h, mount, toast } from "/js/dom.js";
 import { S, app } from "/js/core/state.js";
 import { currentRoute, needLogin } from "/js/core/router.js";
@@ -343,7 +344,7 @@ async function listingsPage(mode) {
       const b = h("button", { type: "button", "aria-pressed": String(view === v), onClick: () => { view = v; if (!isHome) setPref("view", v); viewBar.querySelectorAll("button").forEach((x, i) => x.setAttribute("aria-pressed", String(["grid", "list", "map"][i] === v))); draw(); } }, icon(ic), label);
       return b;
     }));
-  mount(app, h("section", { class: "section container", id: "annonces" },
+  mount(app, withRail(h("section", { class: "section container", id: "annonces" },
     h("div", { class: "section-head" }, h("div", null, h("span", { class: "section-kicker" }, "Sélection " + brand()), pageTitle,
       h("p", { class: "section-desc" }, "Consultez, filtrez et enregistrez vos recherches."))),
     searchCard,
@@ -351,7 +352,7 @@ async function listingsPage(mode) {
       h("div", { class: "row" }, chip("Terrains à vendre", { transaction: "Vente", category: "Terrain" }), chip("Appartements à louer", { transaction: "Location", category: "Appartement" }),
         h("button", { class: "btn btn-small", type: "button", onClick: saveSearch }, "Enregistrer cette recherche"), S.user ? favButton : null),
       h("div", { class: "row" }, viewBar, filtersButton)),
-    savedHost, activeHost, count, sponsoredHost, h("div", { class: "with-sidebar" }, sidebarHost, results)));
+    savedHost, activeHost, count, results), [sponsoredHost, sidebarHost]));
   sync();
   load();
   loadSaved();

@@ -1,6 +1,7 @@
 // Accueil de la refonte : héros, recherche avancée, sections éditoriales.
 // Toutes les données viennent des API existantes (/listings, /campaigns/*, /advertisers, /homepage-settings) :
 // une section sans donnée réelle est simplement masquée — aucune annonce, statistique ou avis n'est inventé.
+import { withRail } from "/js/components/lateral.js";
 import { CATEGORIES, ZONES, api, digits, formatPrice, h, mount } from "/js/dom.js";
 import { S, app } from "/js/core/state.js";
 import { field, select } from "/js/components/ui.js";
@@ -286,7 +287,12 @@ export async function renderHome() {
     partners, guides, download: downloadApp,
   };
   const order = layout ?? Object.keys(blocks).map((id) => ({ id, visible: true }));
-  mount(app, preview ? h("div", { class: "rx-preview-bar", role: "status" }, "Aperçu du brouillon : non publié, visible de vous seulement.") : null, heroEl, searchEl, ...order.filter((x) => x.visible !== false).map((x) => (x.custom && x.block ? customBlock(x.block, x.id) : blocks[x.id])));
+  // Les publicités vont dans la colonne de droite ; leur visibilité et leur ordre restent ceux choisis par le superadmin.
+  const RAIL = ["sponsored", "ads"];
+  const shown = order.filter((x) => x.visible !== false);
+  mount(app, preview ? h("div", { class: "rx-preview-bar", role: "status" }, "Aperçu du brouillon : non publié, visible de vous seulement.") : null, heroEl, searchEl, withRail(
+    shown.filter((x) => !RAIL.includes(x.id)).map((x) => (x.custom && x.block ? customBlock(x.block, x.id) : blocks[x.id])),
+    shown.filter((x) => RAIL.includes(x.id)).map((x) => hosts[x.id])));
 
   reveal(app);
 
