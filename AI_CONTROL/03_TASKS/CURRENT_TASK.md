@@ -1,11 +1,14 @@
-# Tâche courante — aucune tâche de développement active
+# Tâche courante — réconciliation documentaire terminée, aucun verrou de développement repris
 
-- Date de réconciliation : 22/12/2026.
+- Date du contrôle : 22/12/2026 — état GitHub contrôlé après fusion de la PR #348.
 - Dépôt : `bkontao-crypto/Ika-so`.
-- Branche d'intégration de référence : `Nouvelle/Conception_de_sponsoring`, HEAD `473c0e584f8b42bf6f723dcfa1a4b757b20972e8`.
-- État : les livraisons publicitaires TASK-050, TASK-051, TASK-052, TASK-053, TASK-016 et l'affichage latéral de la publicité sont intégrées à la branche de test par les PR #344, #271, #328, #332, #342 et #346.
-- Vérifications CI relues : PR #271 (run #5406), #328 (#6001), #332 (#6072), #342 (#6193), #344 (#6256) et #346 (#6260) : succès.
-- Limites : la CI ne prouve pas la recette authentifiée complète ni la validation visuelle sur appareils réels. La PR #346 rapporte des captures Chromium à 1366 px et 390 px ; cela ne remplace pas la recette du propriétaire.
-- Migrations présentes dans la branche : 138 (ciblage publicitaire) et 139 (limite des deux Superadmin). La migration 139 est la dernière numérotation présente ; aucune migration 140 n'est créée. L'état des migrations réellement appliquées sur Neon n'est pas accessible dans cette vérification.
-- Garde-fous : aucune modification de `main`, aucune fusion de la PR #266, aucun déploiement, aucune opération Render/Neon/production, aucune migration réelle, aucun paiement réel.
-- Prochaine action : attendre la désignation/autorisation explicite du prochain lot de développement ; le backlog propose des priorités mais ne vaut pas autorisation.
+- Branche d'intégration de référence : `Nouvelle/Conception_de_sponsoring`, HEAD `149c621b2951c228e27116f2cc19fa35c0107322` (merge commit de la PR #348).
+- Périmètre de cette intervention : documentation et suivi uniquement. Aucun code applicatif, aucune migration, aucune donnée, configuration ou opération de production modifiés.
+- Livraisons intégrées confirmées : TASK-051 / PR #271 ; TASK-052 / PR #328 ; TASK-053 / PR #332 ; TASK-016 / PR #342 ; TASK-050 / PR #344 ; publicités latérales initiales / PR #346 ; correction du bouton « Voir l'annonce » / PR #348.
+- Preuves CI historiques relues pour les PR #271, #328, #332, #342, #344 et #346 : runs #5406, #6001, #6072, #6193, #6256 et #6260 réussis. Pour le commit de fusion #348, le run push #6278 était encore `in_progress` au moment du contrôle ; ne pas le déclarer réussi avant son achèvement.
+- PR #349 est ouverte vers la branche d'intégration, avec modifications applicatives et suivi de cette évolution ; elle n'est pas fusionnée. Elle reste hors du périmètre de la présente PR documentaire.
+- PR #266 reste ouverte et cible `main`. Aucune action de fusion autorisée ou effectuée.
+- Limites de validation : les CI réussies ne remplacent pas une recette authentifiée complète, la validation du propriétaire sur desktop/mobile, ni une validation de production. Les résultats Chromium cités dans les PR sont des vérifications rapportées par leurs auteurs.
+- Migrations : 139 reste la dernière migration numérotée observée dans le dépôt lors de l'audit antérieur ; aucune migration créée ou exécutée dans cette intervention. L'état réel d'application sur Neon n'a pas été vérifié.
+- Garde-fous : aucune modification de `main`, aucun déploiement, aucune opération Render/Neon/production, aucun paiement réel.
+- Prochaine action : laisser le propriétaire examiner les PR ouvertes et désigner explicitement le prochain lot fonctionnel. Le backlog ne vaut pas autorisation de développement.
