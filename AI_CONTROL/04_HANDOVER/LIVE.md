@@ -1,6 +1,11 @@
 # Relais IKA SÔ — 21/12/2026 — TASK-050 ciblage publicitaire
 
 feat/task-050-audience-targeting-engine-2026-12-21
+## Mise à jour — 22/12/2026 — bouton « Voir l'annonce » sans effet sur la fiche
+- PR #346 (colonne de droite) fusionnée par le propriétaire. Branche `fix/bouton-pub-fiche-2026-12-22`, PR vers `Nouvelle/Conception_de_sponsoring`, non fusionnée.
+- Cause : la fiche affichait une publicité renvoyant vers elle-même. Elle n'y est plus affichée.
+- Tests locaux : 1316/1317 (échec `restore-check-postgres-roundtrip`, déjà présent) ; clic vérifié dans Chromium.
+
 ## Mise à jour — 22/12/2026 — publicités en colonne de droite
 - Demande du propriétaire (référence : colonne « Sponsorisé » de Facebook). Branche `fix/pub-laterale-2026-12-22`, PR vers `Nouvelle/Conception_de_sponsoring` ; non fusionnée, non déployée.
 - Accueil, Acheter/Louer/Terrains, Carte, Découvrir, Annonceurs, Partenaires : publicités en petites cartes dans une colonne à droite (≥ 1100 px), au-dessus du contenu en dessous. À l'accueil la colonne commence sous la bannière. Aucun changement serveur ni base.
