@@ -1,5 +1,6 @@
 // Onglet « Découvrir » (#/decouvrir) : actualités, informations et demandes de la communauté, séparées des annonces professionnelles.
 import { withRail } from "/js/components/lateral.js";
+import { sidebarAds } from "/js/components/sidebar-ads.js";
 import { CATEGORIES, api, fail, h, mount, toast } from "/js/dom.js";
 import { app } from "/js/core/state.js";
 import { needLogin } from "/js/core/router.js";
@@ -113,7 +114,7 @@ export async function decouvrirPage() {
     h("p", { class: "muted" }, "Actualités, informations et demandes de la communauté : vœux de maison ou de terrain, conseils, nouvelles. Ce ne sont pas des annonces professionnelles : écrivez à l'auteur pour en discuter."),
     postComposer({ onPosted: () => load(true) }),
     h("section", { class: "card pad stack" }, chips, cat),
-    list, h("div", { class: "row" }, more)], sponsored));
+    list, h("div", { class: "row" }, more)], [sponsored, sidebarAds()]));
   drawChips();
   await load(true);
 }
