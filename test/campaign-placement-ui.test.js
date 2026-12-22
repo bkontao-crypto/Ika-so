@@ -26,6 +26,11 @@ test("les pages publiques réutilisent la diffusion sponsorisée côté serveur"
   assert.match(advertiserForm, /audienceCategories/);
 });
 
+test("une fiche n’affiche pas de publicité qui renvoie vers elle-même", async () => {
+  assert.match(await read("public/js/pages/listing.js"), /excludeListing: item\.id/);
+  assert.match(await read("public/js/components/sponsored-placement.js"), /row\.linkUrl === `#\/annonce\/\$\{encodeURIComponent\(excludeListing\)\}`/);
+});
+
 test("les accès annonceur personnel et professionnel ouvrent le même espace de campagnes", async () => {
   const [profile, agency, campaigns] = await Promise.all([read("public/js/pages/mon-profil.js"), read("public/js/pages/agency.js"), read("public/js/pages/campaigns.js")]);
   assert.match(profile, /#\/mes-campagnes-publicitaires/); assert.match(agency, /#\/mes-campagnes-publicitaires/);

@@ -12,7 +12,7 @@ import { sponsoredPlacement } from "/js/components/sponsored-placement.js";
 
 export async function listingPage(id) {
   const [item, comments, similar] = await Promise.all([api(`/listings/${encodeURIComponent(id)}`), api(`/listings/${encodeURIComponent(id)}/comments`).catch(() => []), api(`/listings/${encodeURIComponent(id)}/similar`).catch(() => [])]);
-  const sponsored = await sponsoredPlacement({ placement: "CATEGORY", country: item.country || "Mali", city: item.city, commune: item.commune, neighborhood: item.neighborhood, category: item.category, title: "Publicité liée à cette catégorie" });
+  const sponsored = await sponsoredPlacement({ placement: "CATEGORY", country: item.country || "Mali", city: item.city, commune: item.commune, neighborhood: item.neighborhood, category: item.category, title: "Publicité liée à cette catégorie", excludeListing: item.id });
   watchDwell(item.id ?? id); // durée de visionnage, envoyée à la sortie de la fiche
   const ownerSummary = h("div", { class: "card owner-card", style: "margin-top:16px" },
     h("div", { class: "owner-body" }, h("h3", { style: "margin:0 0 8px" }, "Annonceur"),
