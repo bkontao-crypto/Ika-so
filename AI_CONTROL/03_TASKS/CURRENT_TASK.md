@@ -3,6 +3,7 @@
 - Date du contrôle : 22/12/2026 — état GitHub contrôlé après fusion de la PR #348.
 - Dépôt : `bkontao-crypto/Ika-so`.
 - Branche d'intégration de référence : `Nouvelle/Conception_de_sponsoring`, HEAD `149c621b2951c228e27116f2cc19fa35c0107322` (merge commit de la PR #348).
+- PR documentaire : #350, ouverte vers `Nouvelle/Conception_de_sponsoring` ; aucune fusion effectuée.
 - Périmètre de cette intervention : documentation et suivi uniquement. Aucun code applicatif, aucune migration, aucune donnée, configuration ou opération de production modifiés.
 - Livraisons intégrées confirmées : TASK-051 / PR #271 ; TASK-052 / PR #328 ; TASK-053 / PR #332 ; TASK-016 / PR #342 ; TASK-050 / PR #344 ; publicités latérales initiales / PR #346 ; correction du bouton « Voir l'annonce » / PR #348.
 - Preuves CI historiques relues pour les PR #271, #328, #332, #342, #344 et #346 : runs #5406, #6001, #6072, #6193, #6256 et #6260 réussis. Pour le commit de fusion #348, le run push #6278 était encore `in_progress` au moment du contrôle ; ne pas le déclarer réussi avant son achèvement.
