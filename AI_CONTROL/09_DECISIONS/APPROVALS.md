@@ -888,3 +888,9 @@ Branche cible : `main`
 - Autorisation documentaire initiale : mise à jour des suivis uniquement, sans code, migration, donnée, production, déploiement, modification de `main` ni fusion.
 - Résolution retenue : nouvelle branche créée depuis le HEAD actuel de `Nouvelle/Conception_de_sponsoring` (`a8f3929c414f9895fb522a1022123de821b108e7`) et réapplication des mises à jour sur les versions récentes des documents afin de préserver les ajouts de PR #349.
 - La PR de remplacement est soumise pour revue ; fusion réservée au propriétaire.
+
+
+### Résolution documentaire des conflits — 22/12/2026
+- PR #350 est devenue non fusionnable après fusion de PR #349, qui avait modifié simultanément `LIVE.md`, `ETAT_REPRISE_AGENT.md` et `SUIVI_EXECUTION.md`.
+- Résolution : nouvelle branche créée depuis le HEAD actuel de `Nouvelle/Conception_de_sponsoring` (`a8f3929c414f9895fb522a1022123de821b108e7`) et réapplication des mises à jour sur les versions récentes des documents.
+- Autorisation limitée à la documentation ; fusion réservée au propriétaire.
