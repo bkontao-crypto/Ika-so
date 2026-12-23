@@ -26,7 +26,6 @@ const APPEARANCE = "#/customize?tab=appearance";
 const SECURITY = "#/customize?tab=security";
 const SERVICES = "#/customize?tab=services";
 const RULES = "#/rules";
-const CUSTOMIZE = "#/customize";
 const iso = (d) => (d instanceof Date ? d.toISOString() : d ?? null);
 
 /**
@@ -199,7 +198,7 @@ export function createActivations({ db, config, accounts, superadminSettings, ru
       elsewhere: [
         { label: "Offres Premium et mise à la une", value: `${offers.active} active(s) sur ${offers.total}`, screen: "#/payments" },
         { label: "Formules de boost", value: `${boosts.active} active(s) sur ${boosts.total}`, screen: "#/alerts" },
-        { label: "Pixels marketing (Meta, Google, TikTok)", value: `${pixels} actif(s) — envoient des données à un tiers`, screen: CUSTOMIZE },
+        { label: "Pixels marketing (Meta, Google, TikTok)", value: `${pixels} actif(s) — envoient des données à un tiers`, screen: SERVICES },
         { label: "Double authentification obligatoire", value: mfaSetting?.value === "true" ? "Activée" : "Désactivée", screen: "#/mfa" },
       ],
       providers: [

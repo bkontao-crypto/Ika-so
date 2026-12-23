@@ -1,5 +1,12 @@
 # État de reprise — référence courante
 
+## Mise à jour — 23/12/2026 — Centre des activations : interface et lien GitHub
+- Demande du propriétaire. Branche `ui/centre-activations-coherent-2026-12-23`, PR vers `main`, non fusionnée.
+- Écran refait : compteurs-filtres (leur somme = total), recherche, cartes par famille, onglets, « Tout vérifier ». Lien GitHub retiré (seul lien vers le dépôt trouvé dans `public/` et `server/`) ; test ajouté. Corrigés : texte « null » dans la fiche et l'assistant, lien « Pixels marketing » vers le mauvais onglet. Aucune migration ; règles d'activation inchangées.
+- Services externes fonctionnels (Mapbox, paiements, Google, pixels sous consentement, e-mail/SMS) conservés.
+- Tests locaux (PostgreSQL 16 jetable) : 1320/1321 (échec `restore-check` déjà connu). Chromium 1366 et 390 px, clair et sombre : aucune erreur, aucune requête externe.
+- Reste : recette visuelle du propriétaire ; déploiement non vérifié.
+
 ## État réel du dépôt — 22/12/2026
 
 - Branche de référence : `main`, HEAD observé `677a9f0917b356e0c54d26c1636e247629cca083`.
