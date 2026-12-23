@@ -1,5 +1,6 @@
 import { badRequest, forbidden } from "../lib/errors.js";
 import { IMPORT_MAX_BYTES, csvTemplate, csvToListings, parseCsv, rowsToListings } from "../lib/csv.js";
+import { refreshFamilies } from "../lib/families.js";
 import { buildXlsx, readXlsxRows } from "../lib/xlsx.js";
 import { CATEGORIES, DOCUMENTS, ROAD_ACCESS, TRANSACTIONS, validateListing } from "../lib/rules.js";
 import { ZONES } from "../lib/places.js";
@@ -36,6 +37,7 @@ export function createImports(ctx, accounts, listings, getMonetization = null) {
       // Contrôle du statut annonceur dès le contrôle à blanc (dryRun), pas seulement à la création.
       const profile = await this.assertCanImport(userId);
       if (String(text ?? "").length > IMPORT_MAX_BYTES) throw badRequest("Fichier trop volumineux (400 Ko au plus).");
+      await refreshFamilies(db);
       return this.importParsed(userId, profile, csvToListings(text, { fullName: profile.full_name || "Annonceur", ownerRole: profile.display_role }), { dryRun });
     },
 
@@ -43,6 +45,7 @@ export function createImports(ctx, accounts, listings, getMonetization = null) {
     async importXlsx(userId, buffer, { dryRun = false } = {}) {
       const profile = await this.assertCanImport(userId);
       const rows = readXlsxRows(buffer);
+      await refreshFamilies(db);
       return this.importParsed(userId, profile, rowsToListings(rows, { fullName: profile.full_name || "Annonceur", ownerRole: profile.display_role }), { dryRun });
     },
 

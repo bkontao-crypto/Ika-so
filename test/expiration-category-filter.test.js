@@ -19,6 +19,15 @@ test("le filtre Superadmin des expirations reprend toutes les catégories partag
     "Studio",
     "Local commercial",
     "Bureau",
+    "Villa",
+    "Chambre",
+    "Immeuble",
+    "Magasin",
+    "Entrepôt",
+    "Hôtel",
+    "Résidence",
+    "Propriété agricole",
+    "Autre",
   ]);
   assert.match(expirations, /import \{ CATEGORIES \} from "\/js\/dom\.js";/);
   assert.match(expirations, /select\("category", \[\["", "Tous types de bien"\], \.\.\.CATEGORIES\.map\(\(category\) => \[category, category\]\)\]\)/);

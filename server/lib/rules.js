@@ -1,9 +1,18 @@
 import { brand } from "./brand.js";
-export const CATEGORIES = ["Terrain", "Maison", "Appartement", "Studio", "Local commercial", "Bureau"];
+export const CATEGORIES = ["Terrain", "Maison", "Appartement", "Studio", "Local commercial", "Bureau", "Villa", "Chambre", "Immeuble", "Magasin", "Entrepôt", "Hôtel", "Résidence", "Propriété agricole", "Autre"];
 /** Familles de biens : le terrain, les logements (chambres, sanitaires, meublé) et l'immobilier professionnel. */
-export const LAND_CATEGORIES = ["Terrain"];
-export const DWELLING_CATEGORIES = ["Maison", "Appartement", "Studio"];
-export const PROFESSIONAL_CATEGORIES = ["Local commercial", "Bureau"];
+export const LAND_CATEGORIES = ["Terrain", "Propriété agricole"];
+export const DWELLING_CATEGORIES = ["Maison", "Appartement", "Studio", "Villa", "Chambre", "Résidence"];
+export const PROFESSIONAL_CATEGORIES = ["Local commercial", "Bureau", "Magasin", "Entrepôt", "Immeuble", "Hôtel", "Autre"];
+/** Applique les familles choisies dans l'Owner Control ; une catégorie sans choix garde son classement d'origine. */
+export function applyFamilies(rows) {
+  const lists = { LAND: LAND_CATEGORIES, DWELLING: DWELLING_CATEGORIES, PROFESSIONAL: PROFESSIONAL_CATEGORIES };
+  for (const { label, family } of rows ?? []) {
+    if (!CATEGORIES.includes(label) || !lists[family]) continue;
+    for (const list of Object.values(lists)) if (list.includes(label)) list.splice(list.indexOf(label), 1);
+    lists[family].push(label);
+  }
+}
 export const isLand = (category) => LAND_CATEGORIES.includes(category);
 export const isDwelling = (category) => DWELLING_CATEGORIES.includes(category);
 export const isProfessional = (category) => PROFESSIONAL_CATEGORIES.includes(category);
@@ -153,7 +162,7 @@ export function validateListing(input) {
         !DOCUMENTS.includes(input.declaredDocument)) {
         errors.push("Document déclaré inconnu.");
     }
-    if (input.category === "Terrain") {
+    if (isLand(input.category)) {
         if (!input.roadAccess || !ROAD_ACCESS.includes(input.roadAccess)) {
             errors.push("L'accès routier est obligatoire pour un terrain.");
         }

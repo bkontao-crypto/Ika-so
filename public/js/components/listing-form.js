@@ -1,4 +1,4 @@
-import { CATEGORIES, COUNTRIES, DOCUMENTS, isDwelling, OWNER_ROLES, PHOTO_PRESETS, ROAD_ACCESS, TRANSACTIONS, ZONES, zonesOf, api, compressPhoto, digits, fail, h, mount, toast } from "/js/dom.js";
+import { CATEGORIES, COUNTRIES, DOCUMENTS, isDwelling, isLand, OWNER_ROLES, PHOTO_PRESETS, ROAD_ACCESS, TRANSACTIONS, ZONES, zonesOf, api, compressPhoto, digits, fail, h, mount, toast } from "/js/dom.js";
 import { S, refreshSession } from "/js/core/state.js";
 import { go } from "/js/core/router.js";
 import { field, select } from "/js/components/ui.js";
@@ -11,7 +11,7 @@ export function emptyForm() {
 }
 
 export function formToBody(f, role, fullName) {
-  const land = f.category === "Terrain";
+  const land = isLand(f.category);
   const dwelling = isDwelling(f.category);
   return {
     title: f.title, description: f.description, category: f.category, transactionType: f.transaction, neighborhood: f.zone, countryCode: f.country,
@@ -85,7 +85,7 @@ export function listingForm({ f, title, submitLabel, onSubmit, withPhone, saveDr
     const priceLabel = h("span", null, f.transaction === "Location" ? "Loyer mensuel (FCFA)" : "Prix (FCFA)");
     const dyn = h("div", { class: "pub-grid" });
     function drawDyn() {
-      const land = f.category === "Terrain";
+      const land = isLand(f.category);
       const dwelling = isDwelling(f.category);
       mount(dyn,
         land ? field("Accès routier", pick("road", ROAD_ACCESS)) : null,

@@ -973,7 +973,7 @@ export function createStats({ db, accounts, analytics = null, clock = () => new 
     /** Gestion des catégories. */
     async getCategories(userId) {
       await accounts.requirePermission(userId, "owner.stats");
-      const rows = await db.query("select code, label, active from ika_categories order by label").catch(() => []);
+      const rows = await db.query("select code, label, active, family from ika_categories order by label").catch(() => []);
       return rows;
     },
     async toggleCategory(userId, code) {
@@ -982,6 +982,15 @@ export function createStats({ db, accounts, analytics = null, clock = () => new 
       await accounts.audit(userId, "CATEGORY_TOGGLE", null, code);
       onSettingsChanged();
       return { code, toggled: true };
+    },
+    async setCategoryFamily(userId, code, family) {
+      await accounts.requirePermission(userId, "owner.stats");
+      if (!["LAND", "DWELLING", "PROFESSIONAL"].includes(family)) throw badRequest("Famille inconnue.");
+      const rows = await db.query("update ika_categories set family = $2 where code = $1 returning code", [code, family]);
+      if (!rows.length) throw badRequest("Catégorie inconnue.");
+      await accounts.audit(userId, "CATEGORY_FAMILY", null, `${code}:${family}`);
+      onSettingsChanged();
+      return { code, family };
     },
     /** Analyse des tendances (prix médians, volumes). */
     async trends(userId, { days = 90 } = {}) {
@@ -1727,11 +1736,11 @@ export function createStats({ db, accounts, analytics = null, clock = () => new 
     async publicTaxonomy() {
       const [languages, categories] = await Promise.all([
         db.query("select code, label from ika_languages where active order by label").catch(() => []),
-        db.query("select code, label from ika_categories where active order by label").catch(() => []),
+        db.query("select code, label, family from ika_categories where active order by label").catch(() => []),
       ]);
       return {
         languages: languages.map((r) => ({ code: r.code, label: r.label })),
-        categories: categories.map((r) => ({ code: r.code, label: r.label })),
+        categories: categories.map((r) => ({ code: r.code, label: r.label, family: r.family })),
       };
     },
     /** PUBLIC : publicités latérales actives pour un placement (home | annonces | both). */
