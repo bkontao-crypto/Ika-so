@@ -1,6 +1,7 @@
 // Onglet « Annonceurs » : agences, particuliers et démarcheurs, classés par confiance, visibilité, fidélité et réactivité.
 // Les annonceurs « boostés » (annonce à la une en cours) passent toujours devant. Un appui sur une ligne ouvre le profil.
 import { withRail } from "/js/components/lateral.js";
+import { sidebarAds } from "/js/components/sidebar-ads.js";
 import { api, fail, h, mount } from "/js/dom.js";
 import { app } from "/js/core/state.js";
 import { sponsoredPlacement } from "/js/components/sponsored-placement.js";
@@ -65,7 +66,7 @@ export async function annonceursPage() {
     h("details", { class: "card pad dir-how" }, h("summary", null, "Comment est fait le classement ?"),
       h("p", { class: "small" }, "Les annonceurs boostés (annonce mise à la une en cours) passent d'abord, quel que soit leur statut. Les autres sont classés par un score sur 100 : confiance (avis, vérifications) 40 %, visibilité 20 %, fidélité (ancienneté, biens conclus) 20 %, réactivité aux clients (réponses aux messages et aux avis) 20 %."),
       h("p", { class: "small muted" }, "Le score ne garantit rien : visitez le bien et faites contrôler les documents avant tout paiement.")),
-    list, h("div", { class: "row" }, more)], sponsored));
+    list, h("div", { class: "row" }, more)], [sponsored, sidebarAds()]));
   drawChips();
   await load(true);
 }

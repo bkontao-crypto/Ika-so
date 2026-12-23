@@ -1,4 +1,5 @@
 import { withRail } from "/js/components/lateral.js";
+import { sidebarAdCard, sidebarEmpty } from "/js/components/sidebar-ads.js";
 import { CATEGORIES, TRANSACTIONS, ZONES, api, digits, fail, formatPrice, h, mount, toast } from "/js/dom.js";
 import { S, app } from "/js/core/state.js";
 import { currentRoute, needLogin } from "/js/core/router.js";
@@ -228,21 +229,7 @@ async function listingsPage(mode) {
   }
 
   function drawSidebar() {
-    if (!sidebarAds.length) {
-      mount(sidebarHost, h("div", { class: "sidebar-empty" }, "Espace publicitaire disponible. Contactez-nous pour promouvoir votre produit."));
-      return;
-    }
-    mount(sidebarHost, sidebarAds.map((ad) => {
-      const external = /^https:/i.test(ad.linkUrl);
-      const linkAttrs = external ? { target: "_blank", rel: "noopener noreferrer sponsored" } : {};
-      return h("article", { class: "sidebar-ad" },
-        ad.imageUrl ? h("a", { href: ad.linkUrl, ...linkAttrs }, h("img", { src: ad.imageUrl, alt: ad.name, loading: "lazy" })) : null,
-        h("div", { class: "sidebar-ad-body" },
-          h("div", { class: "sponsored" }, "Sponsorisé"),
-          h("strong", null, ad.name),
-          ad.text ? h("p", null, ad.text) : null,
-          h("a", { class: "btn btn-small btn-primary", href: ad.linkUrl, ...linkAttrs }, ad.ctaLabel)));
-    }));
+    mount(sidebarHost, sidebarAds.length ? sidebarAds.map(sidebarAdCard) : sidebarEmpty());
   }
 
   function drawContextSponsored() {

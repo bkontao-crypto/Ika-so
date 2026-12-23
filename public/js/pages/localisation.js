@@ -1,6 +1,7 @@
 // Localisation d'un bien (position GPS + contour de parcelle) et carte d'ensemble des biens localisés.
 // La superficie affichée pendant le dessin est un APERÇU ; la mesure officielle est calculée par le serveur à l'enregistrement.
 import { withRail } from "/js/components/lateral.js";
+import { sidebarAds } from "/js/components/sidebar-ads.js";
 import { CATEGORIES, ZONES, api, digits, fail, h, mount, toast } from "/js/dom.js";
 import { S, app } from "/js/core/state.js";
 import { field, select } from "/js/components/ui.js";
@@ -234,7 +235,7 @@ export async function cartePage() {
   } else {
     mount(mine, h("p", { class: "muted small" }, "Connectez-vous pour voir et gérer vos propres biens localisés. ", h("a", { class: "text-link", href: "#/connexion?next=%2Fcarte" }, "Connexion →")));
   }
-  mount(app, withRail([searchCard, explorer, mine], sponsored));
+  mount(app, withRail([searchCard, explorer, mine], [sponsored, sidebarAds()]));
   search();
   if (S.user) await loadMine().catch(fail);
 }

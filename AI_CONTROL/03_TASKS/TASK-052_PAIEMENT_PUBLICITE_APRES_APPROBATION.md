@@ -1,3 +1,11 @@
+## État consolidé — 22/12/2026
+
+- PR #328 fusionnée ; CI run #6001 réussie.
+- Le parcours exige l'approbation avant commande et la confirmation serveur du paiement avant activation.
+- Paiement réel et recette fournisseur non confirmés ; aucune activation commerciale réelle ni validation de production revendiquée.
+
+
+
 # TASK-052 — Paiement publicitaire après approbation
 
 ## Objectif

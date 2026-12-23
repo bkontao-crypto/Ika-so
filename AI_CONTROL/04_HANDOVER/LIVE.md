@@ -1,39 +1,59 @@
-# Relais IKA SÔ — 21/12/2026 — TASK-050 ciblage publicitaire
+# Relais IKA SÔ — état vivant post-fusion
 
-feat/task-050-audience-targeting-engine-2026-12-21
+## Mise à jour — 22/12/2026 — publicité de la fiche d'annonce en colonne de droite
+- Branche `fix/pub-fiche-laterale-2026-12-22`, PR vers `main` (PR #266 déjà fusionnée). Fusion réservée au propriétaire.
+- Ordinateur : petite carte à droite de la fiche ; petit écran : après le contenu. Aucun changement serveur ni base.
+- Tests locaux : voir la PR ; rendu vérifié à 1366, 1130 et 390 px.
+
+## État de référence post-fusion — 22/12/2026
+
+- Branche : `Nouvelle/Conception_de_sponsoring`.
+- HEAD vérifié : `65ac6db71446ad89a5bf318c2e6bfa5e1d08fd17`, identique au commit de fusion de PR #351.
+- PR #351 : fusionnée ; CI #6328 réussie sur les jobs `test`, `docker` et `service-worker`.
+- PR #350 : fermée sans fusion ; remplacée par PR #351.
+- PR #266 reste ouverte vers `main` ; aucune fusion effectuée.
+- TASK-050 (#344), TASK-051 (#271), TASK-052 (#328), TASK-053 (#332), TASK-016 (#342), PR #346, #348 et #349 : intégrées selon l'état GitHub consulté ; leurs CI historiques sont consignées dans les fiches.
+- Recette authentifiée complète, validation visuelle du propriétaire, paiements réels et certification de production : non attestés.
+- Migration 139 : dernière numérotation précédemment observée ; état Neon non vérifié. Aucune migration ni opération de base n'a été effectuée.
+- Périmètre de PR #351 : 11 fichiers Markdown seulement ; aucun code, migration, donnée ou configuration.
+
+## Historique détaillé
+# Relais IKA SÔ — 22/12/2026 — réconciliation après livraisons publicitaires
+
+## Mise à jour — 22/12/2026 — publicités latérales sur toutes les pages, saut de mise en page
+- Demande du propriétaire. Branche `fix/pub-laterale-pages-et-saut-2026-12-22`, PR #349 vers `Nouvelle/Conception_de_sponsoring` ; fusion demandée par le propriétaire le 22/12. Déploiement non vérifié.
+- Découvrir, Annonceurs, Partenaires, Carte : publicités latérales (« accueil » et « annonces ») en plus des campagnes sponsorisées. Colonne réservée dès le premier affichage (le contenu ne rétrécit plus). Nouveau composant `public/js/components/sidebar-ads.js`. Aucun serveur, base ni migration.
+- Tests locaux (PostgreSQL 16 jetable) : 1315/1316 (échec `restore-check` déjà connu). Chromium 1366 et 390 px, publicités retardées : largeur du contenu constante sur les six pages. Recette du propriétaire à faire.
+
+## Mise à jour — 22/12/2026 — bouton « Voir l'annonce » sans effet sur la fiche
+- PR #346 (colonne de droite) fusionnée par le propriétaire. Branche `fix/bouton-pub-fiche-2026-12-22`, PR vers `Nouvelle/Conception_de_sponsoring`, non fusionnée.
+- Cause : la fiche affichait une publicité renvoyant vers elle-même. Elle n'y est plus affichée.
+- Tests locaux : 1316/1317 (échec `restore-check-postgres-roundtrip`, déjà présent) ; clic vérifié dans Chromium.
+
 ## Mise à jour — 22/12/2026 — publicités en colonne de droite
-- Demande du propriétaire (référence : colonne « Sponsorisé » de Facebook). Branche `fix/pub-laterale-2026-12-22`, PR vers `Nouvelle/Conception_de_sponsoring` ; non fusionnée, non déployée.
+- Demande du propriétaire (référence : colonne « Sponsorisé » de Facebook). Branche `fix/pub-laterale-2026-12-22`, PR #346 fusionnée par le propriétaire le 22/12.
 - Accueil, Acheter/Louer/Terrains, Carte, Découvrir, Annonceurs, Partenaires : publicités en petites cartes dans une colonne à droite (≥ 1100 px), au-dessus du contenu en dessous. À l'accueil la colonne commence sous la bannière. Aucun changement serveur ni base.
 - Tests locaux (PostgreSQL 16, base jetable) : 1315/1316 ; l'échec `restore-check-postgres-roundtrip` se produit aussi sans ce changement. Captures vérifiées à 1366 et 390 px.
 - À savoir (TASK-050, PR #344) : une campagne sponsorisée est montrée au plus 3 fois par visiteur et par 24 h.
 
-## Tâche active
-Développement du moteur de ciblage publicitaire autorisé le 21/12/2026. Branche de travail : `feat/task-050-audience-targeting-engine-2026-12-21`, issue de `Nouvelle/Conception_de_sponsoring`.
-## Mise à jour — 22/12/2026 — limite des deux Superadmin
-- Branche `securite/limite-deux-superadmin` (depuis `13cc81f2`). Migration additive 138 : la base refuse un Superadmin sans emplacement ; retour arrière dans `scripts/rollback/`.
-- Tests : 1314/1316 (les 2 échecs viennent du bac à sable, hooks Git ignorés). Des jeux d'essai ont été adaptés à la règle.
-- Non fait : push, PR, CI, fusion, déploiement.
+## État confirmé
+- Branche d'intégration : `Nouvelle/Conception_de_sponsoring`, HEAD `473c0e584f8b42bf6f723dcfa1a4b757b20972e8`.
+- TASK-051 : PR #271 intégrée.
+- TASK-052 : PR #328 intégrée.
+- TASK-053 : PR #332 intégrée.
+- TASK-016 (reprise automatique après rétablissement d'une annonce modérée) : PR #342 intégrée.
+- TASK-050 (moteur de ciblage publicitaire) : PR #344 intégrée.
+- Publicités en colonne latérale : PR #346 intégrée.
+- CI relue sur les HEAD des six PR : runs #5406, #6001, #6072, #6193, #6256 et #6260, tous réussis.
+- La recette authentifiée complète et la validation visuelle du propriétaire restent distinctes de la CI. La PR #346 mentionne des captures Chromium à 1366 px et 390 px.
+- PR #266 reste ouverte, de `Nouvelle/Conception_de_sponsoring` vers `main` (HEAD de branche `473c0e584f8b42bf6f723dcfa1a4b757b20972e8`). Ne pas fusionner sans autorisation explicite.
 
-## Mise à jour — 21/12/2026 — intégration de `main` dans la branche de sponsoring
-- Branche locale `integration/main-vers-sponsoring-2026-12-21` : `main` (`cc876c40`) fusionné dans `Nouvelle/Conception_de_sponsoring` (`ecdee95a`). Accord du propriétaire : préparer et tester, sans fusion. Niveau C (la migration 136 arrive avec `main`).
-- Conflits résolus : `listing.js` (les deux changements), `server/services/index.js` (union des services), `test/i18n.test.js` (version sponsoring), `SUIVI_EXECUTION.md` (les deux), `sw.js` (empreinte recalculée).
-- Tests locaux (PostgreSQL 16) : 1313/1315. Les 2 échecs (`pre-commit-hook.test.js`) viennent du bac à sable, qui ignore les hooks Git.
-- Non fait : push, PR, CI GitHub, recette navigateur, déploiement.
-Nouvelle/Conception_de_sponsoring
+## Migrations
+- Dernière migration présente : `139_superadmin_limite_deux.sql`.
+- Migration 138 : ciblage publicitaire TASK-050.
+- Migration 139 : contrainte d'emplacement Superadmin.
+- Aucune migration 140 présente ou nécessaire à cette réconciliation.
+- Historique des migrations appliquées sur Neon non consulté / non accessible ; aucune migration réelle exécutée.
 
-## Règles validées
-- Territoire : pays, ville, commune et quartier.
-- Catégorie : catégorie ciblée et catégorie consultée.
-- Audience : contexte de navigation et catégories consultées uniquement ; aucune donnée sensible ni profilage personnel.
-- Fréquence : trois impressions maximum par campagne et par visiteur sur 24 heures.
-- Équité : un quota de campagnes par annonceur selon le nombre d'annonceurs éligibles : priorité à une diffusion par annonceur avant toute répétition ; rotation selon impressions cumulées et dernière diffusion, sans priorité budgétaire.
-
-## État de l'étape
-- Code serveur modifié pour la sélection contextuelle, la fréquence et l'équité.
-- Formulaire annonceur étendu aux champs territoriaux et critères d'audience.
-- Migration additive 138 et rollback transactionnel préparés.
-- Tests de contrat ajustés ; exécution locale et CI non encore confirmées.
-- Contrôle du Service Worker à effectuer avant PR.
-
-## Garde-fous
-Niveau C : fusion réservée au propriétaire. Aucune migration réelle, aucune opération Render/Neon/production, aucun déploiement et aucune modification de `main`. La PR #266 vers `main` reste hors périmètre.
+## Garde-fous et reprise
+Aucune modification de `main`, aucune fusion, aucun déploiement, aucune opération Render/Neon/production et aucun paiement réel. Aucune tâche de code active n'est verrouillée. Prochaine étape : choisir et autoriser le prochain lot à partir du backlog à jour, sans recommencer les livraisons déjà intégrées.
