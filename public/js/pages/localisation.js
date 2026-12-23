@@ -1,5 +1,6 @@
 // Localisation d'un bien (position GPS + contour de parcelle) et carte d'ensemble des biens localisés.
 // La superficie affichée pendant le dessin est un APERÇU ; la mesure officielle est calculée par le serveur à l'enregistrement.
+import { withRail } from "/js/components/lateral.js";
 import { CATEGORIES, ZONES, api, digits, fail, h, mount, toast } from "/js/dom.js";
 import { S, app } from "/js/core/state.js";
 import { field, select } from "/js/components/ui.js";
@@ -196,7 +197,7 @@ export async function cartePage() {
   const explorer = h("section", { class: "section container" },
     h("div", { class: "section-head" }, h("div", null, h("span", { class: "section-kicker" }, "Géolocalisation"), h("h1", { class: "section-title" }, "Explorer les biens sur la carte"),
       h("p", { class: "section-desc" }, "Repérez les biens par ville et par quartier."))),
-    sponsored, count, mapHost, mapLegend, h("div", { class: "section-head mt-22" }, h("div", null, h("h2", { class: "section-title" }, "Résultats"))), resultsHost);
+    count, mapHost, mapLegend, h("div", { class: "section-head mt-22" }, h("div", null, h("h2", { class: "section-title" }, "Résultats"))), resultsHost);
 
   // --- Mes biens localisés (compte connecté) : fonctions d'origine conservées ---
   const mine = h("section", { class: "section container" });
@@ -233,7 +234,7 @@ export async function cartePage() {
   } else {
     mount(mine, h("p", { class: "muted small" }, "Connectez-vous pour voir et gérer vos propres biens localisés. ", h("a", { class: "text-link", href: "#/connexion?next=%2Fcarte" }, "Connexion →")));
   }
-  mount(app, searchCard, explorer, mine);
+  mount(app, withRail([searchCard, explorer, mine], sponsored));
   search();
   if (S.user) await loadMine().catch(fail);
 }
