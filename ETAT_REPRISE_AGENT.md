@@ -1,24 +1,19 @@
-# État de reprise — référence post-fusion
+# État de reprise — référence courante
 
-## Mise à jour — 22/12/2026 — publicité de la fiche d'annonce en colonne de droite
-- Branche `fix/pub-fiche-laterale-2026-12-22`, PR vers `main` (PR #266 déjà fusionnée). Fusion réservée au propriétaire.
-- Ordinateur : petite carte à droite de la fiche ; petit écran : après le contenu. Aucun changement serveur ni base.
-- Tests locaux : voir la PR ; rendu vérifié à 1366, 1130 et 390 px.
+## État réel du dépôt — 22/12/2026
 
-## État de référence post-fusion — 22/12/2026
-
-- Branche : `Nouvelle/Conception_de_sponsoring`.
-- HEAD vérifié : `65ac6db71446ad89a5bf318c2e6bfa5e1d08fd17`, identique au commit de fusion de PR #351.
-- PR #351 : fusionnée ; CI #6328 réussie sur les jobs `test`, `docker` et `service-worker`.
-- PR #350 : fermée sans fusion ; remplacée par PR #351.
-- PR #266 reste ouverte vers `main` ; aucune fusion effectuée.
-- TASK-050 (#344), TASK-051 (#271), TASK-052 (#328), TASK-053 (#332), TASK-016 (#342), PR #346, #348 et #349 : intégrées selon l'état GitHub consulté ; leurs CI historiques sont consignées dans les fiches.
-- Recette authentifiée complète, validation visuelle du propriétaire, paiements réels et certification de production : non attestés.
-- Migration 139 : dernière numérotation précédemment observée ; état Neon non vérifié. Aucune migration ni opération de base n'a été effectuée.
-- Périmètre de PR #351 : 11 fichiers Markdown seulement ; aucun code, migration, donnée ou configuration.
+- Branche de référence : `main`, HEAD observé `677a9f0917b356e0c54d26c1636e247629cca083`.
+- PR #266 : GitHub la signale fermée et fusionnée vers `main` ; 121 fichiers intégrés, dont migrations 135, 137, 138 et 139.
+- PR #353 : fermée et fusionnée selon GitHub ; 11 fichiers Markdown, CI #6345 et #6346 réussies.
+- PR #354 : publicité dans la fiche d'annonce, fusionnée ; CI #6351 réussie sur `test`, `docker` et `service-worker`.
+- PR #350 : fermée sans fusion.
+- Migration 139 : dernière numérotation observée dans le dépôt ; exécution sur Neon non vérifiée.
+- Aucune recette authentifiée complète, validation visuelle du propriétaire, paiement réel, certification de production ou déploiement Render n'est attesté ici.
+- Avant toute nouvelle migration : vérifier la dernière migration, l'ordre, les conflits et l'état réellement appliqué sur Neon si accessible.
 
 Démarrage : `AI_CONTROL/00_START_HERE.md`. Tâche interrompue : `AI_CONTROL/04_HANDOVER/LIVE.md`. Verrou : `AI_CONTROL/03_TASKS/CURRENT_TASK.md`.
 
+# ÉTAT DE REPRISE AGENT
 # ÉTAT DE REPRISE AGENT — IKA SÔ
 
 Démarrage : `AI_CONTROL/00_START_HERE.md`. Tâche interrompue : `AI_CONTROL/04_HANDOVER/LIVE.md`. Verrou : `AI_CONTROL/03_TASKS/CURRENT_TASK.md`.
