@@ -40,6 +40,8 @@ Un admin n'accède à un module « delegable » que si le Superadmin le lui a at
 | `report` | Rapports | Délégable à un admin | Lecture de chiffres ; aucune action sensible. |
 | `report.pdf` | Rapport PDF | Délégable à un admin | Lecture de chiffres ; aucune action sensible. |
 | `activations` | Centre des activations | Réservé au Superadmin | Allume ou coupe des fonctions du site (paiement, collecte, modules) ; réservé au Superadmin. |
+| `insights` | Statistiques par écran (lecture) | Délégable | Chaque administrateur ne reçoit que les chiffres des écrans qui lui sont délégués ; aucun nom. |
+| `audience` | Clients & prospects (lecture) | Réservé au Superadmin | Classe des membres nommés selon leur intérêt ; réservé au Superadmin. |
 | `observatory` | Observatoire du site (lecture) | Réservé au Superadmin | Réunit audience, sécurité et revenus sur une seule page ; réservé au Superadmin. |
 | `premium-funnel` | Entonnoir Premium (lecture) | Délégable à un admin | Lecture de chiffres ; aucune action sensible. |
 | `subscriptions` | Abonnements (lecture) | Délégable à un admin | Lecture de chiffres ; aucune action sensible. |
@@ -75,7 +77,7 @@ Un admin n'accède à un module « delegable » que si le Superadmin le lui a at
 | `security-log` | Journal de sécurité | **Superadmin seul** | Contient des traces de sécurité sensibles. |
 | `countries` | Pays | **Superadmin seul** | Active un pays entier de la plateforme. |
 
-**32 segments de routes délégables, 14 réservés au Superadmin** (total 46 = inventaire des segments Owner Center). **Référence des clés de délégation :** DEC-003 conserve 28 modules Owner Center dans `DELEGABLE_MODULES`. Les deux clés `alerts` (alertes programmées) et `rules` (lecture des conditions officielles) sont des modules de pages staff hors Owner Center ajoutés sous EXEC-001 ; le jeu partagé de délégation contient donc 30 clés. Le JSON `matrice-owner-center.json` est un inventaire de segments de routes (46 entrées), pas une liste exhaustive de droits accordables.
+**33 segments de routes délégables, 15 réservés au Superadmin** (total 48 = inventaire des segments Owner Center). **Référence des clés de délégation :** DEC-003 conserve 28 modules Owner Center dans `DELEGABLE_MODULES`. Les deux clés `alerts` (alertes programmées) et `rules` (lecture des conditions officielles) sont des modules de pages staff hors Owner Center ajoutés sous EXEC-001 ; le jeu partagé de délégation contient donc 30 clés. Le JSON `matrice-owner-center.json` est un inventaire de segments de routes (48 entrées), pas une liste exhaustive de droits accordables.
 
 ### Permissions ADMIN : octroi explicite obligatoire (Option A)
 Le rôle ADMIN hérite uniquement des permissions de modération de base. Les permissions suivantes ne sont plus implicites et doivent être accordées individuellement par SUPERADMIN au personnel autorisé, en plus du module requis lorsque la route en possède un : `trust.agency_badge`, `trust.badge_remove`, `trust.blacklist`, `account.ban`, `audit.read`, `analytics.read`, `contenu.gerer`. Les permissions financières non délégables, `owner.stats` et les décisions Premium restent SUPERADMIN-only. Migration 118 préparée avec rollback ; non exécutée sur une base réelle.

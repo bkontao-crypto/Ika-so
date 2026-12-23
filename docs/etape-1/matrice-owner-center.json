@@ -65,6 +65,18 @@
       "why": "Allume ou coupe des fonctions du site (paiement, collecte, modules) ; réservé au Superadmin."
     },
     {
+      "segment": "insights",
+      "label": "Statistiques par écran (lecture)",
+      "access": "delegable",
+      "why": "Chaque administrateur ne reçoit que les chiffres des écrans qui lui sont délégués ; aucun nom."
+    },
+    {
+      "segment": "audience",
+      "label": "Clients & prospects (lecture)",
+      "access": "superadmin",
+      "why": "Classe des membres nommés selon leur intérêt ; réservé au Superadmin."
+    },
+    {
       "segment": "observatory",
       "label": "Observatoire du site (lecture)",
       "access": "superadmin",

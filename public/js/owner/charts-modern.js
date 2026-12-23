@@ -79,3 +79,31 @@ export function funnelChart({ steps }) {
     return h("div", { class: "fn-row" }, h("div", { class: "fn-head" }, h("b", null, x.label), h("span", null, nf(x.value))), h("div", { class: "fn-track" }, fill), h("small", null, note));
   }));
 }
+/** Carte de chaleur jour × heure (UTC = heure du Mali). cells : [{ dow 1-7, hour 0-23, n }]. */
+export function heatmap(cells) {
+  if (!cells.length) return h("p", { class: "dn-empty" }, "Rien à afficher pour le moment.");
+  const at = new Map(cells.map((c) => [`${c.dow}-${c.hour}`, c.n]));
+  const max = Math.max(...cells.map((c) => c.n));
+  const days = ["Lun", "Mar", "Mer", "Jeu", "Ven", "Sam", "Dim"];
+  const grid = h("div", { class: "hm", role: "img", "aria-label": "Activité par jour et par heure" }, h("span"),
+    Array.from({ length: 24 }, (_, hour) => h("small", null, hour % 3 ? "" : `${hour}h`)));
+  days.forEach((day, d) => {
+    grid.append(h("small", null, day));
+    for (let hour = 0; hour < 24; hour++) {
+      const n = at.get(`${d + 1}-${hour}`) ?? 0;
+      const cell = h("i", { title: `${day} ${hour}h : ${nf(n)}` });
+      if (n) cell.style.setProperty("--v", String(0.18 + (n / max) * 0.82));
+      grid.append(cell);
+    }
+  });
+  return h("div", { class: "hm-wrap" }, grid);
+}
+
+/** Deux barres par ligne (ex. demande face à l'offre). rows : [{ label, a, b }]. */
+export function pairBars(rows, { a, b }) {
+  if (!rows.length) return h("p", { class: "dn-empty" }, "Rien à afficher pour le moment.");
+  const max = Math.max(1, ...rows.flatMap((r) => [r.a, r.b]));
+  const bar = (cls, v) => { const i = h("i", { class: cls }); i.style.setProperty("width", `${(v / max) * 100}%`); return h("div", { class: "pb-line" }, h("div", null, i), h("b", null, nf(v))); };
+  return h("div", { class: "pb" }, h("div", { class: "pb-key" }, h("span", { class: "pb-a" }, a), h("span", { class: "pb-b" }, b)),
+    rows.map((r) => h("div", { class: "pb-row" }, h("span", null, r.label), h("div", null, bar("pb-a", r.a), bar("pb-b", r.b)))));
+}

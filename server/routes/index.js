@@ -1514,6 +1514,9 @@ router.get("/staff/owner/places", async (req, res) => { res.setHeader("Cache-Con
     confirm: req.body?.confirm === true, reason: clean(req.body?.reason, 300) || null,
   })));
   router.get("/staff/owner/observatory", async (req, res) => { res.setHeader("Cache-Control", "no-store"); await requireOwnerModule(req, "observatory"); res.json(await observatory.report({ from: clean(req.query.from, 10), to: clean(req.query.to, 10) })); });
+  // Statistiques en lecture seule : bandeau par écran (droits de l'écran) et connaissance des membres (Superadmin).
+  router.get("/staff/owner/insights/:screen", async (req, res) => { res.setHeader("Cache-Control", "no-store"); res.json(await services.insights.screen(requireUser(req), clean(req.params.screen, 40), { days: clean(req.query.days, 4) })); });
+  router.get("/staff/owner/audience", async (req, res) => { res.setHeader("Cache-Control", "no-store"); res.json(await services.insights.audience(requireUser(req), { days: clean(req.query.days, 4) })); });
   router.get("/staff/owner/overview", async (req, res) => res.json(await stats.ownerOverview(await requireOwnerModule(req, "overview"))));
   router.get("/staff/owner/crm", async (req, res) => res.json(await stats.crmOverview(await requireOwnerModule(req, "crm"), { limit: Number(req.query.limit) || 50 })));
   router.get("/staff/owner/report.pdf", async (req, res) => {

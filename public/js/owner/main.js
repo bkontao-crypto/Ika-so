@@ -11,6 +11,8 @@ import { mfaView } from "./v-mfa.js";
 import { observatoryView } from "./v-observatory.js";
 import { expirationsView } from "./v-expirations.js";
 import { activationsView } from "./v-activations.js";
+import { audienceView } from "./v-audience.js";
+import { attachBand } from "./insight-band.js";
 import { agencyPlansView, catalogView, monetizationView, ordersView, referralView } from "./v-economy.js";
 import { journalView } from "./v-journal.js";
 import { splitView } from "./v-split.js";
@@ -33,7 +35,7 @@ const NAV = [
   ["Commerce & finances", "wallet", [
     ["economy", "gear", "Configuration de la monétisation", { tag: "NOUVEAU" }], ["catalog", "list", "Catalogue commercial", { tag: "NOUVEAU" }], ["agency-plans", "users", "Formules agences", { tag: "NOUVEAU" }], ["orders", "wallet", "Commandes", { tag: "NOUVEAU" }], ["payments", "wallet", "Paiements", { count: "pendingPayments" }], ["subscriptions", "clock", "Abonnements & formules"], ["premium-funnel", "funnel", "Entonnoir Premium"], ["payment-settings", "gear", "Réglages paiement"], ["referral", "users", "Apporteurs d'affaires", { tag: "NOUVEAU" }], ["journal", "scroll", "Journal financier", { tag: "NOUVEAU" }], ["split", "swap", "Règles de répartition", { tag: "NOUVEAU" }], ["wallets", "wallet", "Portefeuilles", { tag: "NOUVEAU" }], ["payouts", "wallet", "Retraits", { tag: "NOUVEAU" }], ["notification-billing", "bell", "Facturation des notifications", { tag: "NOUVEAU" }]]],
   ["Clients & croissance", "funnel", [
-    ["crm", "funnel", "CRM & pipeline"], ["contacts", "mail", "Contacts & visites"], ["marketing", "megaphone", "Marketing & campagnes"], ["newsletters", "news", "Newsletters"], ["whatsapp", "mail", "WhatsApp"]]],
+    ["audience", "users", "Clients & prospects", { tag: "NOUVEAU" }], ["crm", "funnel", "CRM & pipeline"], ["contacts", "mail", "Contacts & visites"], ["marketing", "megaphone", "Marketing & campagnes"], ["newsletters", "news", "Newsletters"], ["whatsapp", "mail", "WhatsApp"]]],
   ["Paramètres du site", "gear", [
     ["activations", "gear", "Centre des activations", { tag: "NOUVEAU" }], ["rules", "gear", "Conditions & exceptions"], ["customize", "gear", "Personnalisation du site"], ["places", "pin", "Quartiers & pays"], ["i18n", "swap", "Langues, catégories & redirections"], ["ai", "sparkles", "Règles automatiques"]]],
   ["Système & sécurité", "database", [
@@ -47,7 +49,7 @@ const whatsappView = () => h("div", { class: "view" }, panel("WhatsApp", "Messag
     h("p", null, "Ouvrez la boîte WhatsApp pour lire les messages reçus, répondre et écrire à un numéro. L'adresse du webhook et le jeton à saisir chez Meta s'y trouvent aussi (bloc « Configuration Meta »)."),
     h("div", null, h("a", { class: "btn primary", href: "/#/whatsapp" }, "Ouvrir la boîte WhatsApp")))));
 
-const VIEWS = { "notification-billing": notificationBillingView, economy: monetizationView, catalog: catalogView, "agency-plans": agencyPlansView, orders: ordersView, referral: referralView, journal: journalView, split: splitView, wallets: walletsView, payouts: payoutsView, activations: activationsView, observatory: observatoryView, whatsapp: whatsappView, expirations: expirationsView, charts: chartsView, health: healthView, "premium-funnel": premiumFunnelView, overview: overviewView, requests: M.requestsView, activity: (c) => activityView(c), audit: (c) => activityView(c, { preset: "audit" }), "payment-settings": M.paymentSettingsView, "star-settings": M.starBadgeSettingsView, "star-requests": M.starBadgeRequestsView, rules: M.rulesView, discover: M.discoverView, alerts: M.alertsView, listings: M.listingsView, users: usersView, permissions: M.permissionsView, delegations: M.delegationsView, agencies: M.agenciesView, trust: M.trustView, transactions: transactionsView, complaints: M.complaintsView, campaigns: M.campaignsView, payments: M.paymentsView,
+const VIEWS = { audience: audienceView, "notification-billing": notificationBillingView, economy: monetizationView, catalog: catalogView, "agency-plans": agencyPlansView, orders: ordersView, referral: referralView, journal: journalView, split: splitView, wallets: walletsView, payouts: payoutsView, activations: activationsView, observatory: observatoryView, whatsapp: whatsappView, expirations: expirationsView, charts: chartsView, health: healthView, "premium-funnel": premiumFunnelView, overview: overviewView, requests: M.requestsView, activity: (c) => activityView(c), audit: (c) => activityView(c, { preset: "audit" }), "payment-settings": M.paymentSettingsView, "star-settings": M.starBadgeSettingsView, "star-requests": M.starBadgeRequestsView, rules: M.rulesView, discover: M.discoverView, alerts: M.alertsView, listings: M.listingsView, users: usersView, permissions: M.permissionsView, delegations: M.delegationsView, agencies: M.agenciesView, trust: M.trustView, transactions: transactionsView, complaints: M.complaintsView, campaigns: M.campaignsView, payments: M.paymentsView,
   stats: M.statsView, subscriptions: M.subscriptionsView, crm: M.crmView, contacts: M.contactsView, marketing: M.marketingView, newsletters: M.newslettersView, regions: M.regionsView, ai: M.aiView, reports: M.reportsView, monitoring: M.monitoringView,
   backups: M.backupsView, customize: (c) => customizeView(c, new URLSearchParams(location.hash.split("?")[1] || "").get("tab") || "identity"), settings: (c) => customizeView(c, "identity"), homepage: (c) => customizeView(c, "homepage"), seo: (c) => customizeView(c, "seo"), i18n: M.i18nView, places: M.placesView, mfa: mfaView, reviews: M.reviewsView };
 
@@ -258,7 +260,7 @@ function route() {
   if (id === "trace" && ["listing", "user"].includes(parts[1]) && parts[2]) { node = traceView(ctx, parts[1], decodeURIComponent(parts[2])); title = "Dossier de traçage"; }
   else if (id === "users" && parts[1] && allowed("users")) { node = userCenterView(ctx, decodeURIComponent(parts[1])); title = "Centre d'analyse du compte"; }
   else if (VIEWS[id] && !allowed(id)) { node = h("div", { class: "view" }, empty("Ce module ne vous est pas attribué. Demandez l'accès au propriétaire.", "shield")); title = "Accès réservé"; }
-  else if (VIEWS[id]) { node = VIEWS[id](ctx); title = FLAT.find((m) => m.id === id)?.label ?? (id === "audit" ? "Activité & audit" : undefined); }
+  else if (VIEWS[id]) { node = VIEWS[id](ctx); leaveHooks.push(attachBand(node, id)); title = FLAT.find((m) => m.id === id)?.label ?? (id === "audit" ? "Activité & audit" : undefined); }
   else { node = h("div", { class: "view" }, empty("Module introuvable.", "search")); title = "Introuvable"; }
   crumb.textContent = title ?? "Owner Control";
   document.title = `${title ?? "Owner Control"} · ${brand()} Owner Control`;
