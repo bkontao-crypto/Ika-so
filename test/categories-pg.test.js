@@ -16,3 +16,11 @@ test("catégories : code et base alignés sur 15 valeurs", { skip }, async (t) =
   }
   assert.ok(isDwelling("Villa") && isProfessional("Entrepôt") && !isDwelling("Hôtel"));
 });
+
+test("catégories : aucun libellé en double (migration 142)", { skip }, async (t) => {
+  const { db } = await pgSetup(t, { startServer: false });
+  const doubles = await db.query("select label from ika_categories group by label having count(*) > 1");
+  assert.deepEqual(doubles, []);
+  const [{ n }] = await db.query("select count(*)::int as n from ika_categories");
+  assert.equal(n, 15);
+});
