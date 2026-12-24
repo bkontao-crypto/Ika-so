@@ -69,3 +69,14 @@ Les statuts du cahier d'ordonnance sont conservés pour le suivi (déclarée, en
 - Limite de vérification : aucun navigateur graphique/Playwright n'est disponible dans cet environnement de travail ; l'affichage réel ordinateur/mobile et le thème sombre ne sont donc pas certifiés. Recette visuelle à effectuer séparément avant clôture de TASK-015.
 - Sécurité environnement : aucune connexion à Render/Neon de production, aucun déploiement, aucune migration sur base réelle, aucune donnée réelle utilisée.
 - PR de renforcement des tests : PR #100 (tests + synchronisation de suivi), en attente de revue/fusion par le propriétaire.
+
+
+## Renforcement fonctionnel — 24/12/2026
+- Autorisation du propriétaire : « continuez », en réponse à la demande de poursuivre les corrections fonctionnelles TASK-015 sans migration, notamment l'historisation des confirmations et les contrôles anti-doublons serveur.
+- PR #361 : https://github.com/bkontao-crypto/Ika-so/pull/361 — ouverte, non fusionnée.
+- Branche : `fix/task-015-confirmation-history-dedup-2026-12-24`, basée sur `main` au commit `2c87d8dffce636503db553fa5897d5dc53511596`.
+- Changements : verrouillage de l'annonce pendant la création ; refus HTTP 409 d'un dossier non annulé existant pour la même annonce et la même contrepartie ; journalisation des confirmations avec acteur et statut inchangé ; répétition d'une confirmation sans doublon d'historique.
+- Test PostgreSQL étendu pour deux créations simultanées, les confirmations des deux parties et l'idempotence.
+- Aucun schéma, migration, journal financier, commission, permission, environnement Neon/Render ou production modifié.
+- CI sur le HEAD final `636175713bfe15f4c852cdc6aa3f506b0957ee86` : en cours au moment de la mise à jour ; aucun résultat final revendiqué.
+- Fusion réservée au propriétaire. Recette visuelle et permissions transversales d'agence non incluses dans cette correction.
