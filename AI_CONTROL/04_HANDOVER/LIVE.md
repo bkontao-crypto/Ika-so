@@ -8,7 +8,7 @@
 - Branche documentaire actuelle : `docs/owner-center-reconciliation-recette-2026-12-24`. PR #359 ne doit pas être rouverte ni modifiée.
 - Recette préparée dans `AI_CONTROL/03_TASKS/RECETTE_OWNER_CENTER_CLIENTS_PROSPECTS.md` : accès par rôle, périodes, cohérence des métriques, score, confidentialité, lecture seule, responsive et preuves.
 - Non fait : déploiement Render, recette authentifiée sur environnement déployé, vérification de données réelles et validation du propriétaire.
-- Prochaine action : revue du diff documentaire, CI de la branche, puis ouverture d'une PR documentaire. Ne pas fusionner ni déployer sans autorisation.
+- PR documentaire #362 ouverte vers `main`, non fusionnée. Contrôles de statut interrogés : aucun check publié à cet instant. Attendre/contrôler la CI avant toute décision. Ne pas fusionner ni déployer sans autorisation.
 
 ## Garde-fous
 Aucun changement applicatif, aucune migration, aucune opération Neon/Render, aucune donnée de production et aucun paiement réel dans cette étape.
