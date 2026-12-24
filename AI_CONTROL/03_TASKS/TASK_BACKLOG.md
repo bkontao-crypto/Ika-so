@@ -1,26 +1,14 @@
 # Backlog et tableau de bord
 
-## État réel du dépôt — 22/12/2026
+## Mise à jour — 24/12/2026 — Owner Center PR #359
 
-- Branche de référence vérifiée : `main`.
-- HEAD observé : `677a9f0917b356e0c54d26c1636e247629cca083` (fusion de la PR #354).
-- PR #266 : GitHub la signale fermée et fusionnée vers `main` ; elle a intégré la branche de sponsoring (121 fichiers), dont les migrations 135, 137, 138 et 139.
-- PR #353 : GitHub la signale fermée et fusionnée ; son périmètre est documentaire (11 fichiers Markdown). CI #6345 et #6346 réussies.
-- PR #354 : publicité dans la fiche d'annonce, fusionnée dans `main` ; CI #6351 réussie sur `test`, `docker` et `service-worker`.
-- PR #350 : fermée sans fusion ; remplacée par la réconciliation documentaire ultérieure.
-- Dernière migration observée dans le dépôt : 139. L'état d'application sur Neon n'est pas vérifié ; aucune exécution réelle n'est attestée.
-- Aucun déploiement Render/production, aucune recette authentifiée complète, aucun paiement réel et aucune certification de production ne sont attestés par ces fusions/CI.
-- Les fusions observées sur GitHub sont consignées comme des faits d'état ; cette mise à jour documentaire ne constitue pas une autorisation de nouvelles fusions ou d'opérations de production.
+- PR #359 : FUSIONNÉE dans `main` au commit `b6d6b6994e7ced3139c7e11562b32603ed3101bc`.
+- CI post-fusion #6396 : succès ; 1 324/1 324 tests, 0 échec, jobs Docker et Service Worker réussis.
+- Aucun changement de migration dans cette PR ; dernière migration repérée dans les suivis : 139, application sur Neon non vérifiée.
+- Recette fonctionnelle préparée : `AI_CONTROL/03_TASKS/RECETTE_OWNER_CENTER_CLIENTS_PROSPECTS.md`. Statut : À EXÉCUTER après confirmation du déploiement ; pas encore validée par le propriétaire.
+- Le statut fusionné ne vaut pas validation de production.
 
-Le backlog décrit les tâches et leur état connu ; il ne vaut pas autorisation implicite de développer, fusionner, migrer ou intervenir en production.
-
-## Tâches
-## Tâches
-| ID | Tâche | Statut | Autorisation | Branche / PR | Source et notes |
-|---|---|---|---|---|---|
-| TASK-049 | Réconciliation du plan directeur, des suivis et des priorités sans doublons | FUSIONNÉE par le propriétaire dans `main` via PR #256 ; CI post-fusion #48962221363 réussie | Accord du propriétaire le 12/12/2026 ; niveau A documentaire | PR #256 fusionnée ; commit `87b726fbfdbcd1329a42e9112a0e01fb71dd944f` | Rapport `AI_CONTROL/08_REPORTS/TASK-049_PLAN_DIRECTEUR_RECONCILIATION_2026-12-12.md`. Le suivi de la branche de test n'a pas encore reçu cette promotion documentaire. |
-| TASK-048 | Position de la petite maison verte dans les bandeaux des interfaces | CODE ET TESTS FUSIONNÉS — PR #255 fusionnée le 12/12/2026 ; commit de fusion `8544db02feecdad188d2370f2195457c8c4f8fb9` ; CI post-fusion #48924883192 réussie sur `main` | Niveau A — autorisation ciblée du propriétaire le 12/12/2026 | Branche `fix/hero-house-top-right-mobile` ; PR #255 fusionnée | Correctif responsive `.welcome > .hero-art` et test ciblé intégrés. La fusion ne prouve pas une recette visuelle sur appareil réel ; conserver ce point dans la recette responsive globale. |
-| TASK-047 | Observatoire mobile : axes des mini-courbes KPI et bouton global de retour au site | CODE ET TESTS FUSIONNÉS — PR #254 fusionnée le 12/12/2026, commit `ed543101052176b2537a8367172897012882cc97` | Niveau A — demande explicite du propriétaire le 12/12/2026 | PR #254 fusionnée | Axes KPI ajoutés ; le correctif de bouton global ne répondait pas à la demande de la petite maison décorative, désormais traitée séparément par TASK-048. |\n| TASK-046 | Découplage du hook Git, empreinte Service Worker et CI indépendante | FUSIONNÉE par le propriétaire ; commit `b1a3da1d23a396880422fb1f96610c469bb13009` ; CI #48819208128 et #48819222057 réussies | Niveau C — accord explicite du propriétaire | PR #249 fusionnée | 1 134/1 134 tests ; empreinte Service Worker et Docker réussis sur le HEAD documentaire avant fusion. |
+n| TASK-046 | Découplage du hook Git, empreinte Service Worker et CI indépendante | FUSIONNÉE par le propriétaire ; commit `b1a3da1d23a396880422fb1f96610c469bb13009` ; CI #48819208128 et #48819222057 réussies | Niveau C — accord explicite du propriétaire | PR #249 fusionnée | 1 134/1 134 tests ; empreinte Service Worker et Docker réussis sur le HEAD documentaire avant fusion. |
 | TASK-045 | Présentation professionnelle de l'accès Owner et du résumé de compte | FUSIONNÉE par le propriétaire dans `main` le 11/12/2026 ; commit `d5f752f34bfa2954161a2915f447a800ad30a492` (PR #251) | Niveau A — accord explicite du propriétaire | PR #251 fusionnée | Bouton Owner principal ; résumé État/Équipe/Compte ; aucun changement API, permission ou abonnement. |
 | TASK-034 | Consolidation complète IKA SÔ — Phase 0 : audit actualisé et architecture cible | VALIDÉE PAR LE PROPRIÉTAIRE le 09/12/2026 ; PR #201 fusionnée le 08/12/2026 | Niveau A : audit/documentation uniquement ; validation du rapport confirmée | PR #201 fusionnée dans main | Rapport `AI_CONTROL/08_REPORTS/2026-12-06_AUDIT_CONSOLIDATION_IKA_SO.md` ; fiche `AI_CONTROL/03_TASKS/TASK-034_CONSOLIDATION_PHASE0.md`. Aucun code ni changement de production dans TASK-034. |
 | TASK-036 | Développement du Lot 1 TASK-035 — paramètres canoniques | FUSIONNÉE — PR #220 fusionnée par le propriétaire le 09/12/2026 à 19:43:47 UTC ; commit `1de5304dece9039fa4f9d5ce210af4b66dfb72ef` | Autorisation explicite du propriétaire le 09/12/2026 : Lot 1 uniquement | Branche `feat/task-036-lot1-parametres-canoniques-2026-12-09` ; PR #220 fusionnée | Fiche `AI_CONTROL/03_TASKS/TASK-036_LOT1_PARAMETRES_CANONIQUES.md` ; CI code/test #48381018358 réussie ; aucun déploiement ou test production revendiqué. |
