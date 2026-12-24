@@ -22,7 +22,8 @@ const UNREFERENCED = `
   and not exists (select 1 from ika_homepage_settings hs where lower(hs.config->>'image') = '/api/media/' || f.id::text or lower(hs.config->>'pending_image') = '/api/media/' || f.id::text)
   and not exists (select 1 from ika_partners pt where lower(pt.logo_url) = '/api/media/' || f.id::text)
   and not exists (select 1 from ika_publication_photos pp where lower(pp.url) = '/api/media/' || f.id::text)
-  and not exists (select 1 from ika_star_documents sd where sd.file_id = f.id)`;
+  and not exists (select 1 from ika_star_documents sd where sd.file_id = f.id)
+  and not exists (select 1 from ika_message_attachments ma where ma.file_id = f.id)`;
 
 export function parseCleanupArgs(argv) {
   const opts = { apply: false, confirm: "", minAgeHours: ORPHAN_DEFAULT_MIN_AGE_HOURS, limit: ORPHAN_DEFAULT_LIMIT };
