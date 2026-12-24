@@ -1,6 +1,5 @@
 # Relais IKA SÔ — état vivant
 
-ui/owner-center-statistiques-2026-12-23
 ## Mise à jour — 23/12/2026 — Owner Center : bandeaux d'analyse et « Clients & prospects »
 - Demande du propriétaire. Branche `ui/owner-center-statistiques-2026-12-23` (depuis `main` après fusion de la PR #358), PR vers `main`, non fusionnée.
 - Bandeau commun sur 48 écrans (7/30/90 j/1 an, comparaison, courbe, répartition) ; nouvel écran Superadmin « Clients & prospects » (prospects notés, parcours, demande/offre, budgets, activité, fidélité). Lecture seule, aucune migration, aucun e-mail ni téléphone renvoyé.
@@ -11,7 +10,7 @@ ui/owner-center-statistiques-2026-12-23
 ## Mise à jour — 23/12/2026 — pièces jointes de la messagerie
 - Branche `feat/pieces-jointes-messagerie` (depuis `main` `8bfcbcc3`). Migration 143 : une pièce jointe par message (JPEG, PNG, WebP, PDF ; 2 Mo ; 10 par heure), lisible par les deux participants seulement. Pas encore pour les échanges avec l'équipe de la plateforme.
 - Tests locaux : voir la PR. Écran non essayé dans un navigateur. Non fait : PR, CI, fusion, déploiement.
-main
+
 ## Mise à jour — 23/12/2026 — Centre des activations : interface et lien GitHub
 - Demande du propriétaire. Branche `ui/centre-activations-coherent-2026-12-23`, PR #358, fusionnée le 23/12/2026.
 - Écran refait : compteurs-filtres (leur somme = total), recherche, cartes par famille, onglets, « Tout vérifier ». Lien GitHub retiré (seul lien vers le dépôt trouvé dans `public/` et `server/`) ; test ajouté. Corrigés : texte « null » dans la fiche et l'assistant, lien « Pixels marketing » vers le mauvais onglet. Aucune migration ; règles d'activation inchangées.
