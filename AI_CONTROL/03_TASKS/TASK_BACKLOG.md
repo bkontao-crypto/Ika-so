@@ -6,6 +6,7 @@
 - CI post-fusion #6396 : succès ; 1 324/1 324 tests, 0 échec, jobs Docker et Service Worker réussis.
 - Aucun changement de migration dans cette PR ; dernière migration repérée dans les suivis : 139, application sur Neon non vérifiée.
 - Recette fonctionnelle préparée : `AI_CONTROL/03_TASKS/RECETTE_OWNER_CENTER_CLIENTS_PROSPECTS.md`. Statut : À EXÉCUTER après confirmation du déploiement ; pas encore validée par le propriétaire.
+- PR documentaire #362 ouverte vers `main`, non fusionnée ; CI à confirmer.
 - Le statut fusionné ne vaut pas validation de production.
 
 Le backlog décrit les tâches et leur état connu ; il ne vaut pas autorisation implicite de développer, fusionner, migrer ou intervenir en production.
