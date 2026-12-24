@@ -77,18 +77,20 @@ test("TASK-015 : création, confirmations, preuve privée, validation staff et c
     });
     assert.equal(invalidAmount.status, 400);
 
-    const created = await call(owner.cookie, "/me/transactions", "POST", {
+    // Deux créations simultanées sur la même annonce ne doivent produire qu'un seul dossier.
+    const createInput = {
       type: "LOCATION", listingId, counterpartyId: counterparty.id, declaredAmount: 100000, currency: "XOF",
-    });
-    assert.equal(created.status, 201, JSON.stringify(created.body));
+    };
+    const [firstAttempt, secondAttempt] = await Promise.all([
+      call(owner.cookie, "/me/transactions", "POST", createInput),
+      call(owner.cookie, "/me/transactions", "POST", createInput),
+    ]);
+    const created = [firstAttempt, secondAttempt].find((response) => response.status === 201);
+    const duplicate = [firstAttempt, secondAttempt].find((response) => response.status === 409);
+    assert.ok(created, JSON.stringify([firstAttempt, secondAttempt]));
+    assert.ok(duplicate, JSON.stringify([firstAttempt, secondAttempt]));
     const id = created.body.id;
     assert.equal(created.body.status, "DECLARED");
-
-    // Une seconde déclaration identique doit être refusée côté serveur, sans créer un autre dossier.
-    const duplicate = await call(owner.cookie, "/me/transactions", "POST", {
-      type: "LOCATION", listingId, counterpartyId: counterparty.id, declaredAmount: 100000, currency: "XOF",
-    });
-    assert.equal(duplicate.status, 409, JSON.stringify(duplicate.body));
     assert.equal((await db.query("select count(*)::int as n from ika_transactions where listing_id = $1", [listingId]))[0].n, 1);
 
     // Le bouton « Ouvrir le dossier » utilise cette lecture détaillée :
