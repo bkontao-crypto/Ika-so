@@ -1,16 +1,13 @@
 # Backlog et tableau de bord
 
-## État réel du dépôt — 22/12/2026
+## Mise à jour — 24/12/2026 — Owner Center PR #359
 
-- Branche de référence vérifiée : `main`.
-- HEAD observé : `677a9f0917b356e0c54d26c1636e247629cca083` (fusion de la PR #354).
-- PR #266 : GitHub la signale fermée et fusionnée vers `main` ; elle a intégré la branche de sponsoring (121 fichiers), dont les migrations 135, 137, 138 et 139.
-- PR #353 : GitHub la signale fermée et fusionnée ; son périmètre est documentaire (11 fichiers Markdown). CI #6345 et #6346 réussies.
-- PR #354 : publicité dans la fiche d'annonce, fusionnée dans `main` ; CI #6351 réussie sur `test`, `docker` et `service-worker`.
-- PR #350 : fermée sans fusion ; remplacée par la réconciliation documentaire ultérieure.
-- Dernière migration observée dans le dépôt : 139. L'état d'application sur Neon n'est pas vérifié ; aucune exécution réelle n'est attestée.
-- Aucun déploiement Render/production, aucune recette authentifiée complète, aucun paiement réel et aucune certification de production ne sont attestés par ces fusions/CI.
-- Les fusions observées sur GitHub sont consignées comme des faits d'état ; cette mise à jour documentaire ne constitue pas une autorisation de nouvelles fusions ou d'opérations de production.
+- PR #359 : FUSIONNÉE dans `main` au commit `b6d6b6994e7ced3139c7e11562b32603ed3101bc`.
+- CI post-fusion #6396 : succès ; 1 324/1 324 tests, 0 échec, jobs Docker et Service Worker réussis.
+- Aucun changement de migration dans cette PR ; dernière migration repérée dans les suivis : 139, application sur Neon non vérifiée.
+- Recette fonctionnelle préparée : `AI_CONTROL/03_TASKS/RECETTE_OWNER_CENTER_CLIENTS_PROSPECTS.md`. Statut : À EXÉCUTER après confirmation du déploiement ; pas encore validée par le propriétaire.
+- PR documentaire #362 ouverte vers `main`, non fusionnée ; CI à confirmer.
+- Le statut fusionné ne vaut pas validation de production.
 
 Le backlog décrit les tâches et leur état connu ; il ne vaut pas autorisation implicite de développer, fusionner, migrer ou intervenir en production.
 

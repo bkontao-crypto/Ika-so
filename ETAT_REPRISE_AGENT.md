@@ -1,12 +1,17 @@
 # État de reprise — référence courante
 
-Branche de cette mise à jour : `ui/owner-center-statistiques-2026-12-23`.
-## Mise à jour — 23/12/2026 — Owner Center : bandeaux d'analyse et « Clients & prospects »
-- Demande du propriétaire. Branche `ui/owner-center-statistiques-2026-12-23` (depuis `main` après fusion de la PR #358), PR vers `main`, non fusionnée.
-- Bandeau commun sur 48 écrans (7/30/90 j/1 an, comparaison, courbe, répartition) ; nouvel écran Superadmin « Clients & prospects » (prospects notés, parcours, demande/offre, budgets, activité, fidélité). Lecture seule, aucune migration, aucun e-mail ni téléphone renvoyé.
-- Routes `GET /staff/owner/insights/:screen` (droits de l'écran) et `GET /staff/owner/audience` (Superadmin) ; matrice des droits : 33 délégables, 15 réservés.
-- Tests locaux : 1321/1322 (échec `restore-check` déjà connu). Chromium 1366 et 390 px, 53 écrans : aucune erreur serveur ni de script, aucun débordement de page. Données de démonstration seulement.
-- Reste : recette du propriétaire ; performance non mesurée sur gros volume ; déploiement non vérifié.
+Branche de cette mise à jour : `docs/owner-center-reconciliation-recette-2026-12-24`.
+
+## Mise à jour — 24/12/2026 — Owner Center : bandeaux d'analyse et « Clients & prospects »
+
+- PR #359 fusionnée dans `main` le 24/12/2026 ; commit de fusion `b6d6b6994e7ced3139c7e11562b32603ed3101bc`.
+- CI post-fusion #6396 : succès ; jobs `test`, `docker`, `service-worker` réussis ; 1 324 tests réussis, 0 échec, 0 ignoré.
+- Périmètre : bandeaux analytiques Owner Center et écran Superadmin « Clients & prospects » en lecture seule ; routes `GET /staff/owner/insights/:screen` et `GET /staff/owner/audience`.
+- Sécurité documentée : audience nominative réservée au Superadmin ; aucun e-mail ni téléphone renvoyé par cette vue ; réponses `no-store`.
+- Aucun changement de migration dans la PR #359. Dernière migration repérée : 139 ; application sur Neon non vérifiée.
+- Recette préparée dans `AI_CONTROL/03_TASKS/RECETTE_OWNER_CENTER_CLIENTS_PROSPECTS.md`. Elle reste non exécutée sur un environnement déployé.
+- Déploiement Render, données réelles, performance sur gros volumes et validation du propriétaire : non vérifiés.
+- La recette doit distinguer PASS, FAIL et BLOCKED ; un cas non exécuté ne vaut pas validation.
 
 ## Mise à jour — 23/12/2026 — pièces jointes de la messagerie
 - Branche `feat/pieces-jointes-messagerie` (depuis `main` `8bfcbcc3`). Migration 143 : une pièce jointe par message (JPEG, PNG, WebP, PDF ; 2 Mo ; 10 par heure), lisible par les deux participants seulement. Pas encore pour les échanges avec l'équipe de la plateforme.

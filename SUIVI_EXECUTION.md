@@ -1,5 +1,14 @@
 # Suivi d'exécution — référence courante
 
+## Mise à jour — 24/12/2026 — PR #359 Owner Center
+
+- GitHub confirme la fusion de la PR #359 au commit `b6d6b6994e7ced3139c7e11562b32603ed3101bc`.
+- CI post-fusion sur ce commit : run #6396 terminé avec succès ; jobs `test`, `docker`, `service-worker` réussis. Journal du job de tests : 1 324 réussis, 0 échec, 0 ignoré.
+- La PR #359 ne contient aucun fichier de migration et ne modifie pas le schéma de base.
+- La recette fonctionnelle « Clients & prospects » est préparée dans `AI_CONTROL/03_TASKS/RECETTE_OWNER_CENTER_CLIENTS_PROSPECTS.md`.
+- PR documentaire #362 ouverte vers `main`, non fusionnée ; CI de cette PR à confirmer.
+- Aucun déploiement Render ni test authentifié en production n'est attesté. La validation fonctionnelle sur données réelles reste à faire après confirmation du déploiement.
+
 ## État réel du dépôt — 22/12/2026
 
 - Branche de référence : `main`, HEAD observé `677a9f0917b356e0c54d26c1636e247629cca083`.
