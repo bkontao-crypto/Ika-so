@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { badRequest, forbidden, notFound } from "../lib/errors.js";
+import { badRequest, conflict, forbidden, notFound } from "../lib/errors.js";
 import { parseStoredDataUrl } from "../lib/file-storage.js";
 import {
   TRANSACTION_STATUS, transactionDraftErrors, checkTransactionTransition, commissionSnapshot,
@@ -54,30 +54,38 @@ export function createTransactions({ db, accounts }) {
     async create(userId, input = {}) {
       await accounts.requireActive(userId);
       const listingId = clean(input.listingId, 200);
-      const listing = (await db.query(
-        "select id, owner_id, transaction_type, status from ika_listings where id = $1",
-        [listingId],
-      ))[0];
-      if (!listing || listing.owner_id !== userId) throw forbidden("Seul le propriétaire de l’annonce peut ouvrir ce dossier.");
-      if (!["PUBLISHED", "SOLD", "RENTED", "ARCHIVED"].includes(listing.status)) {
-        throw badRequest("Le dossier doit provenir d’une annonce publiée ou clôturée.");
-      }
-      const expectedType = listing.transaction_type === "Location" ? "LOCATION" : listing.transaction_type === "Vente" ? "VENTE" : null;
-      const draft = {
-        type: input.type, listingId, ownerId: listing.owner_id,
-        counterpartyId: clean(input.counterpartyId, 200),
-        declaredAmount: input.declaredAmount, currency: clean(input.currency, 8).toUpperCase(),
-        concludedAt: input.concludedAt || null,
-      };
-      const errors = transactionDraftErrors(draft);
-      if (errors.length) throw badRequest(errors[0]);
-      if (draft.type !== expectedType) throw badRequest("Le type de transaction ne correspond pas à l’annonce.");
-      if (draft.counterpartyId === userId) throw badRequest("Le propriétaire ne peut pas être sa propre contrepartie.");
-      if (!(await db.query("select 1 from ika_users where id = $1 and deleted_at is null", [draft.counterpartyId])).length) {
-        throw badRequest("Le compte du locataire ou de l’acheteur est introuvable.");
-      }
       const id = randomUUID();
       const result = await db.transaction(async (tx) => {
+        // Verrouiller l'annonce sérialise les créations concurrentes pour cette même annonce.
+        // Le contrôle anti-doublon et l'insertion se font sous ce verrou, dans la même transaction.
+        const listingRows = await tx.query(
+          "select id, owner_id, transaction_type, status from ika_listings where id = $1 for update",
+          [listingId],
+        );
+        const listing = listingRows[0];
+        if (!listing || listing.owner_id !== userId) throw forbidden("Seul le propriétaire de l’annonce peut ouvrir ce dossier.");
+        if (!["PUBLISHED", "SOLD", "RENTED", "ARCHIVED"].includes(listing.status)) {
+          throw badRequest("Le dossier doit provenir d’une annonce publiée ou clôturée.");
+        }
+        const expectedType = listing.transaction_type === "Location" ? "LOCATION" : listing.transaction_type === "Vente" ? "VENTE" : null;
+        const draft = {
+          type: input.type, listingId, ownerId: listing.owner_id,
+          counterpartyId: clean(input.counterpartyId, 200),
+          declaredAmount: input.declaredAmount, currency: clean(input.currency, 8).toUpperCase(),
+          concludedAt: input.concludedAt || null,
+        };
+        const errors = transactionDraftErrors(draft);
+        if (errors.length) throw badRequest(errors[0]);
+        if (draft.type !== expectedType) throw badRequest("Le type de transaction ne correspond pas à l’annonce.");
+        if (draft.counterpartyId === userId) throw badRequest("Le propriétaire ne peut pas être sa propre contrepartie.");
+        const duplicate = await tx.query(
+          "select id from ika_transactions where listing_id = $1 and counterparty_id = $2 and status <> 'CANCELLED' limit 1",
+          [listing.id, draft.counterpartyId],
+        );
+        if (duplicate.length) throw conflict("Un dossier existe déjà pour cette annonce et cette contrepartie. Ouvrez le dossier existant.");
+        if (!(await tx.query("select 1 from ika_users where id = $1 and deleted_at is null", [draft.counterpartyId])).length) {
+          throw badRequest("Le compte du locataire ou de l’acheteur est introuvable.");
+        }
         const rows = await tx.query(
           `insert into ika_transactions
             (id, type, listing_id, owner_id, counterparty_id, created_by, declared_amount, currency, concluded_at)
@@ -115,16 +123,33 @@ export function createTransactions({ db, accounts }) {
 
     async confirm(userId, id) {
       await accounts.requireActive(userId);
-      const row = await rowForParticipant(userId, id);
-      if (!row) throw notFound("Dossier introuvable.");
-      const column = row.owner_id === userId ? "owner_confirmed_at" : "counterparty_confirmed_at";
-      const updated = await db.query(
-        `update ika_transactions set ${column} = coalesce(${column}, now()), updated_at = now()
-         where id = $1 and status not in ('VALIDATED','CANCELLED') returning *`,
-        [id],
-      );
-      if (!updated[0]) throw badRequest("Ce dossier est déjà clôturé.");
-      return view(updated[0], userId);
+      const updatedRow = await db.transaction(async (tx) => {
+        const rows = await tx.query(
+          "select * from ika_transactions where id = $1 and (owner_id = $2 or counterparty_id = $2) for update",
+          [id, userId],
+        );
+        const row = rows[0];
+        if (!row) throw notFound("Dossier introuvable.");
+        if (["VALIDATED", "CANCELLED"].includes(row.status)) throw badRequest("Ce dossier est déjà clôturé.");
+        const isOwner = row.owner_id === userId;
+        const column = isOwner ? "owner_confirmed_at" : "counterparty_confirmed_at";
+        // Une confirmation répétée est idempotente : elle ne crée pas un second événement d'historique.
+        if (row[column]) return row;
+        const updated = await tx.query(
+          `update ika_transactions set ${column} = now(), updated_at = now() where id = $1 returning *`,
+          [id],
+        );
+        const note = isOwner
+          ? "Confirmation du propriétaire / vendeur"
+          : "Confirmation du locataire / acheteur";
+        // L'événement est historisé sans inventer une transition de statut.
+        await tx.query(
+          "insert into ika_transaction_history (transaction_id, actor_id, from_status, to_status, note) values ($1,$2,$3,$3,$4)",
+          [id, userId, row.status, note],
+        );
+        return updated[0];
+      });
+      return view(updatedRow, userId);
     },
 
     async addProof(userId, id, input = {}) {

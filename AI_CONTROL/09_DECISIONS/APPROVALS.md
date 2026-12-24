@@ -905,3 +905,14 @@ Branche cible : `main`
 - Les commits/fusions sont consignés dans les suivis comme états observés sur GitHub ; cette constatation ne prétend pas établir qui a déclenché ces actions.
 - PR #266 comprend les migrations 135, 137, 138 et 139 ; leur application sur Neon n'est pas attestée.
 - La présente mise à jour est documentaire uniquement. Elle n'accorde aucune autorisation nouvelle de fusion, de migration, de déploiement ou d'opération de production.
+
+
+### TASK-015 — historique des confirmations et anti-doublons — 24/12/2026
+- Formulation du propriétaire : « continuez », en réponse à la demande explicite de poursuivre ces deux corrections fonctionnelles sans migration.
+- Niveau A : correction applicative réversible, test PostgreSQL ciblé, branche dédiée, PR et suivi CI ; fusion réservée au propriétaire.
+- Périmètre autorisé : historiser les confirmations des deux parties dans `ika_transaction_history` sans transition fictive ; rendre chaque confirmation idempotente ; empêcher la création concurrente de dossiers non annulés pour la même annonce et la même contrepartie avec verrouillage transactionnel de l'annonce et réponse HTTP 409.
+- Fichiers : `server/services/transactions.js`, `test/transactions-pg.test.js`, `AI_CONTROL/03_TASKS/TASK-015_TRANSACTIONS.md`, présent registre.
+- Branche : `fix/task-015-confirmation-history-dedup-2026-12-24`, base `main` vérifiée au commit `2c87d8dffce636503db553fa5897d5dc53511596`, PR #361.
+- Exclusions : aucune migration, aucun changement de schéma, permission, commission, journal financier, donnée existante, fusion, déploiement, opération Neon/Render/production ou paiement réel. Les accès transversaux des agences restent hors périmètre.
+- État : implémentation et test ajoutés ; CI du HEAD final à confirmer.
+- Expiration : fusion ou fermeture de la PR #361.

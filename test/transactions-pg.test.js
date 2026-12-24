@@ -77,12 +77,21 @@ test("TASK-015 : création, confirmations, preuve privée, validation staff et c
     });
     assert.equal(invalidAmount.status, 400);
 
-    const created = await call(owner.cookie, "/me/transactions", "POST", {
+    // Deux créations simultanées sur la même annonce ne doivent produire qu'un seul dossier.
+    const createInput = {
       type: "LOCATION", listingId, counterpartyId: counterparty.id, declaredAmount: 100000, currency: "XOF",
-    });
-    assert.equal(created.status, 201, JSON.stringify(created.body));
+    };
+    const [firstAttempt, secondAttempt] = await Promise.all([
+      call(owner.cookie, "/me/transactions", "POST", createInput),
+      call(owner.cookie, "/me/transactions", "POST", createInput),
+    ]);
+    const created = [firstAttempt, secondAttempt].find((response) => response.status === 201);
+    const duplicate = [firstAttempt, secondAttempt].find((response) => response.status === 409);
+    assert.ok(created, JSON.stringify([firstAttempt, secondAttempt]));
+    assert.ok(duplicate, JSON.stringify([firstAttempt, secondAttempt]));
     const id = created.body.id;
     assert.equal(created.body.status, "DECLARED");
+    assert.equal((await db.query("select count(*)::int as n from ika_transactions where listing_id = $1", [listingId]))[0].n, 1);
 
     // Le bouton « Ouvrir le dossier » utilise cette lecture détaillée :
     // les deux participants doivent pouvoir ouvrir le même dossier.
@@ -107,7 +116,13 @@ test("TASK-015 : création, confirmations, preuve privée, validation staff et c
     assert.equal(premature.status, 400);
 
     assert.equal((await call(owner.cookie, `/me/transactions/${id}/confirm`, "POST", {})).status, 200);
+    const repeatedOwnerConfirmation = await call(owner.cookie, `/me/transactions/${id}/confirm`, "POST", {});
+    assert.equal(repeatedOwnerConfirmation.status, 200);
+    const afterOwnerConfirmation = await call(owner.cookie, `/me/transactions/${id}`);
+    assert.equal(afterOwnerConfirmation.body.history.filter((event) => event.note === "Confirmation du propriétaire / vendeur").length, 1);
     assert.equal((await call(counterparty.cookie, `/me/transactions/${id}/confirm`, "POST", {})).status, 200);
+    const afterBothConfirmations = await call(counterparty.cookie, `/me/transactions/${id}`);
+    assert.equal(afterBothConfirmations.body.history.filter((event) => /Confirmation du/.test(event.note)).length, 2);
     const rejectedProof = await call(counterparty.cookie, `/me/transactions/${id}/proofs`, "POST", {
       kind: "CONTRACT", originalName: "note.txt", dataUrl: "data:text/plain;base64,SGVsbG8=",
     });
@@ -127,7 +142,14 @@ test("TASK-015 : création, confirmations, preuve privée, validation staff et c
     });
     assert.equal(validated.status, 200, JSON.stringify(validated.body));
     assert.equal(validated.body.status, "VALIDATED");
-    assert.equal(validated.body.history.length, 3);
+    assert.equal(validated.body.history.length, 5);
+    assert.deepEqual(validated.body.history.map((event) => event.note), [
+      "Dossier créé",
+      "",
+      "Confirmation du propriétaire / vendeur",
+      "Confirmation du locataire / acheteur",
+      "Pièces contrôlées",
+    ]);
     assert.equal(validated.body.commission.status, "PENDING");
     assert.equal(validated.body.commission.amount, null);
     assert.equal(validated.body.commission.due, false);
