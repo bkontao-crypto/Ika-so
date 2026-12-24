@@ -8,8 +8,6 @@
 - La recette fonctionnelle « Clients & prospects » est préparée dans `AI_CONTROL/03_TASKS/RECETTE_OWNER_CENTER_CLIENTS_PROSPECTS.md`.
 - Aucun déploiement Render ni test authentifié en production n'est attesté. La validation fonctionnelle sur données réelles reste à faire après confirmation du déploiement.
 
-# Suivi d'exécution — référence courante
-
 ## État réel du dépôt — 22/12/2026
 
 - Branche de référence : `main`, HEAD observé `677a9f0917b356e0c54d26c1636e247629cca083`.
