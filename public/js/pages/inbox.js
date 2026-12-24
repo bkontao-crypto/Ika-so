@@ -3,7 +3,7 @@ import { S, app, refreshUnread } from "/js/core/state.js";
 import { currentRoute, needLogin } from "/js/core/router.js";
 import { notificationTarget } from "/js/core/notification-target.js";
 import { field, select } from "/js/components/ui.js";
-import { avatar, clock, dayLabel, listTime, ticks } from "/js/components/chat.js";
+import { avatar, clock, dayLabel, listTime, ticks, attachmentPicker, attachmentView } from "/js/components/chat.js";
 import { icon } from "/js/icons.js";
 import { moduleNotice } from "/js/components/module-notice.js";
 import { createVisitPlanner, isActiveVisit, loadBoiteCss } from "/js/components/visit-planner.js";
@@ -158,19 +158,19 @@ export async function inboxPage() {
         h("span", { class: "bx-cl" }, h("span", { class: "bx-cn" }, t.otherName || "Utilisateur"), h("span", { class: "bx-ctm" }, listTime(t.lastMessageAt))),
         h("span", { class: "bx-cp" }, `${t.asOwner ? "Intéressé par" : "Annonce :"} ${t.title}`),
         h("span", { class: "bx-cl" }, h("span", { class: "bx-cx" }, t.blockedByMe ? "Personne bloquée" : (t.lastBody ?? "")), t.unreadCount ? h("span", { class: "bx-ub" }, String(t.unreadCount)) : null))));
-    const input = h("input", { type: "text", maxlength: "1000", "aria-label": "Votre message", placeholder: `Écrivez votre réponse à ${(cur.otherName || "cette personne").split(" ")[0]}...`, required: true });
+    const input = h("input", { type: "text", maxlength: "1000", "aria-label": "Votre message", placeholder: `Écrivez votre réponse à ${(cur.otherName || "cette personne").split(" ")[0]}...` });
+    const picker2 = attachmentPicker();
     const area = h("div", { class: "bx-msgs", "aria-live": "polite", "aria-label": "Messages" });
     const drawMsgs = () => {
       if (!active) { mount(area, h("p", { class: "bx-mt" }, "Chargement…")); return; }
-      mount(area, active.messages.length ? active.messages.map((m) => h("div", { class: `bx-m ${m.mine ? "is-me" : ""}` }, h("div", { class: "bx-bub" }, m.body), h("span", { class: "bx-mt" }, `${dayLabel(m.createdAt)} • ${clock(m.createdAt)}`))) : h("p", { class: "bx-mt" }, "Aucun message"));
+      mount(area, active.messages.length ? active.messages.map((m) => h("div", { class: `bx-m ${m.mine ? "is-me" : ""}` }, h("div", { class: "bx-bub" }, m.body, attachmentView(m.attachment)), h("span", { class: "bx-mt" }, `${dayLabel(m.createdAt)} • ${clock(m.createdAt)}`))) : h("p", { class: "bx-mt" }, "Aucun message"));
       area.scrollTop = area.scrollHeight;
     };
     drawMsgs();
     const send = async (e) => {
       e.preventDefault();
       const text = input.value.trim();
-      if (text.length < 2) return;
-      try { await api(`/me/threads/${encodeURIComponent(activeId)}/messages`, { method: "POST", body: { body: text } }); input.value = ""; active = await api(`/me/threads/${encodeURIComponent(activeId)}`); drawMsgs(); } catch (error) { fail(error); }
+      try { const attachment = await picker2.read(); if (text.length < 2 && !attachment) return; await api(`/me/threads/${encodeURIComponent(activeId)}/messages`, { method: "POST", body: { body: text, attachment } }); input.value = ""; picker2.clear(); active = await api(`/me/threads/${encodeURIComponent(activeId)}`); drawMsgs(); } catch (error) { fail(error); }
     };
     if (bxPoll) clearInterval(bxPoll);
     bxPoll = setInterval(async () => {
@@ -191,7 +191,7 @@ export async function inboxPage() {
             h("a", { class: "bx-ghost", href: `#/boite/${encodeURIComponent(cur.id)}` }, icon("sliders"), h("span", null, "Options")))),
         area,
         cur.blockedByMe ? h("p", { class: "bx-blocked" }, "Vous avez bloqué cette personne. Débloquez-la depuis « Options » pour lui écrire.")
-          : h("form", { class: "bx-form", "data-module": "messaging", onSubmit: send }, input, h("button", { type: "submit", class: "bx-send" }, h("span", null, "Envoyer"), icon("send"))),
+          : h("form", { class: "bx-form", "data-module": "messaging", onSubmit: send }, picker2.el, input, h("button", { type: "submit", class: "bx-send" }, h("span", null, "Envoyer"), icon("send"))),
         moduleNotice("messaging")))];
   };
 
@@ -239,7 +239,7 @@ export async function threadPage(id) {
       const day = dayLabel(m.createdAt);
       if (day !== last) { items.push(h("li", { class: "chat-day" }, h("span", null, day))); last = day; }
       items.push(h("li", { class: `bubble-row ${m.mine ? "mine" : ""}` }, h("div", { class: `bubble ${m.mine ? "bubble-mine" : "bubble-their"}` },
-        h("p", null, m.body), h("span", { class: "bubble-meta" }, h("time", { datetime: m.createdAt }, clock(m.createdAt)), m.mine ? ticks(m.read) : null))));
+        h("p", null, m.body), attachmentView(m.attachment), h("span", { class: "bubble-meta" }, h("time", { datetime: m.createdAt }, clock(m.createdAt)), m.mine ? ticks(m.read) : null))));
     }
     mount(list, items.length ? items : h("li", { class: "chat-day" }, h("span", null, "Aucun message")));
     if (stick) list.scrollTop = list.scrollHeight;
@@ -252,12 +252,14 @@ export async function threadPage(id) {
       if (changed) { const atBottom = list.scrollHeight - list.scrollTop - list.clientHeight < 80; t.messages = fresh.messages; count = fresh.messages.length; drawMessages(fresh.messages, atBottom); refreshUnread(); }
     } catch { /* hors connexion : on réessaie au prochain passage */ }
   }
+  const picker = attachmentPicker();
   const send = async () => {
     const text = body.value.trim();
-    if (text.length < 2) return;
     try {
-      await api(`/me/threads/${encodeURIComponent(id)}/messages`, { method: "POST", body: { body: text } });
-      body.value = ""; grow();
+      const attachment = await picker.read();
+      if (text.length < 2 && !attachment) return;
+      await api(`/me/threads/${encodeURIComponent(id)}/messages`, { method: "POST", body: { body: text, attachment } });
+      body.value = ""; picker.clear(); grow();
       const fresh = await api(`/me/threads/${encodeURIComponent(id)}`);
       t.messages = fresh.messages; count = fresh.messages.length; drawMessages(fresh.messages, true);
     } catch (error) { fail(error); }
@@ -291,7 +293,7 @@ export async function threadPage(id) {
       list,
       t.blockedByMe
         ? h("p", { class: "notice chat-blocked" }, "Vous avez bloqué cette personne. Débloquez-la pour lui écrire.")
-        : h("form", { class: "chat-composer", "data-module": "messaging", onSubmit: (e) => { e.preventDefault(); send(); } }, body,
+        : h("form", { class: "chat-composer", "data-module": "messaging", onSubmit: (e) => { e.preventDefault(); send(); } }, picker.el, body,
             h("button", { class: "chat-send", type: "submit", "aria-label": "Envoyer le message" }, icon("send"))),
       moduleNotice("messaging")),
     dialog);

@@ -162,6 +162,8 @@ export function createRights({ db }, accounts) {
         await tx.query("delete from ika_listing_photos where listing_id in (select id from ika_listings where owner_id = $1)", [userId]);
         await tx.query("delete from ika_proofs where owner_id = $1", [userId]);
         await tx.query("delete from ika_listing_geo where listing_id in (select id from ika_listings where owner_id = $1)", [userId]); // positions et parcelles : jamais conservées, même si l'annonce reste archivée pour la comptabilité
+        // Pièces jointes envoyées dans la messagerie : supprimées avec le compte.
+        for (const r of await tx.query("select a.file_id::text as id from ika_message_attachments a join ika_messages m on m.id = a.message_id where m.sender_id = $1", [userId])) fileIds.add(r.id);
         // Publications du compte : leurs images sont effacées avec elles.
         for (const r of await tx.query("select image_url as url from ika_publications where user_id = $1 union all select ph.url from ika_publication_photos ph join ika_publications p on p.id = ph.publication_id where p.user_id = $1", [userId])) {
           const id = mediaId(r.url);

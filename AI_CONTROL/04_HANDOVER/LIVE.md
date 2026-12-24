@@ -1,5 +1,8 @@
 # Relais IKA SÔ — état vivant
 
+## Mise à jour — 23/12/2026 — pièces jointes de la messagerie
+- Branche `feat/pieces-jointes-messagerie` (depuis `main` `8bfcbcc3`). Migration 143 : une pièce jointe par message (JPEG, PNG, WebP, PDF ; 2 Mo ; 10 par heure), lisible par les deux participants seulement. Pas encore pour les échanges avec l'équipe de la plateforme.
+- Tests locaux : voir la PR. Écran non essayé dans un navigateur. Non fait : PR, CI, fusion, déploiement.
 ## Mise à jour — 23/12/2026 — Centre des activations : interface et lien GitHub
 - Demande du propriétaire. Branche `ui/centre-activations-coherent-2026-12-23`, PR vers `main`, non fusionnée.
 - Écran refait : compteurs-filtres (leur somme = total), recherche, cartes par famille, onglets, « Tout vérifier ». Lien GitHub retiré (seul lien vers le dépôt trouvé dans `public/` et `server/`) ; test ajouté. Corrigés : texte « null » dans la fiche et l'assistant, lien « Pixels marketing » vers le mauvais onglet. Aucune migration ; règles d'activation inchangées.
