@@ -41,3 +41,33 @@ export function ticks(read) {
   return h("span", { class: `ticks ${read ? "read" : ""}`, role: "img", "aria-label": read ? "Lu" : "Envoyé" },
     icon("check"), read ? icon("check") : null);
 }
+
+const ATTACHMENT_TYPES = "image/jpeg,image/png,image/webp,application/pdf";
+
+/** Bouton « joindre » : une image ou un PDF de 2 Mo au plus (le serveur revérifie). */
+export function attachmentPicker() {
+  const input = h("input", { type: "file", accept: ATTACHMENT_TYPES, hidden: true });
+  const label = h("span", { class: "attach-name" });
+  const button = h("button", { type: "button", class: "attach-btn", "aria-label": "Joindre une image ou un PDF", onClick: () => input.click() }, "📎");
+  const clear = () => { input.value = ""; label.textContent = ""; };
+  input.addEventListener("change", () => {
+    const file = input.files?.[0];
+    if (file && file.size > 2 * 1024 * 1024) { clear(); label.textContent = "Fichier trop lourd (2 Mo au plus)."; return; }
+    label.textContent = file?.name ?? "";
+  });
+  const read = () => new Promise((resolve, reject) => {
+    const file = input.files?.[0];
+    if (!file) return resolve(null);
+    const reader = new FileReader();
+    reader.onload = () => resolve({ name: file.name, dataUrl: reader.result });
+    reader.onerror = () => reject(new Error("Fichier illisible."));
+    reader.readAsDataURL(file);
+  });
+  return { el: h("span", { class: "attach" }, button, input, label), read, clear };
+}
+
+export function attachmentView(a) {
+  if (!a) return null;
+  return h("a", { class: "attach-file", href: a.url, target: "_blank", rel: "noopener" },
+    a.mime.startsWith("image/") ? h("img", { src: a.url, alt: a.name, loading: "lazy" }) : `📄 ${a.name}`);
+}

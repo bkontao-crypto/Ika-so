@@ -1035,9 +1035,19 @@ router.get("/listings/:id", async (req, res) => {
   router.post("/me/threads/:id/messages", messagingGate, async (req, res) => {
     const userId = requireUser(req);
     limiter.hit(`msg:${userId}`, 30, 60 * 60_000);
-    const sent = await engagement.reply(userId, id(req), clean(req.body?.body, 1000));
+    const attachment = req.body?.attachment ?? null;
+    if (attachment) limiter.hit(`att:${userId}`, 10, 60 * 60_000);
+    const sent = await engagement.reply(userId, id(req), clean(req.body?.body, 1000), attachment);
     track(req, "message_sent", { userId, metadata: { from: "thread" } });
     res.status(201).json(sent);
+  });
+  router.get("/me/threads/:id/attachments/:messageId", async (req, res) => {
+    const file = await engagement.attachment(requireUser(req), id(req), req.params.messageId);
+    res.setHeader("Cache-Control", "private, no-store");
+    res.setHeader("X-Content-Type-Options", "nosniff");
+    res.setHeader("Content-Type", file.mime_type);
+    res.setHeader("Content-Disposition", `${file.mime_type.startsWith("image/") ? "inline" : "attachment"}; filename*=UTF-8''${encodeURIComponent(file.file_name)}`);
+    res.end(file.content);
   });
   router.post("/me/threads/:id/block", async (req, res) => {
     const userId = requireUser(req);

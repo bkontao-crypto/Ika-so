@@ -567,3 +567,10 @@ body:not(:has(> #root)) :is(h1.title, h1.section-title, .wa-title h1, .bx-h1, .p
 body:not(:has(> #root)) :is(.pm-keycard, .sponsor-card, .mpt-card) { border-radius: var(--radius, 20px); }
 /* Boîte de réception : police du site au lieu d'Inter. */
 body .bx { --bx-sans: var(--font, "Plus Jakarta Sans", system-ui, sans-serif); }
+
+/* Pièces jointes de la messagerie */
+.attach { display: inline-flex; align-items: center; gap: .25rem; min-width: 0; }
+.attach-btn { border: 0; background: transparent; font-size: 1.25rem; min-width: 44px; min-height: 44px; cursor: pointer; }
+.attach-name { font-size: .75rem; max-width: 9rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.attach-file { display: block; margin-top: .25rem; color: inherit; overflow-wrap: anywhere; }
+.attach-file img { display: block; max-width: min(220px, 100%); border-radius: 8px; }

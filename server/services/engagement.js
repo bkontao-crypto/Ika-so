@@ -1,6 +1,7 @@
 import { badRequest, conflict, forbidden, notFound, tooMany } from "../lib/errors.js";
 import { cleanSearchFilters, matchesSearch } from "../lib/search.js";
 import { newId } from "../lib/security.js";
+import { parseStoredDataUrl, storeDataUrl } from "../lib/file-storage.js";
 import { USER_REPORT_REASONS, buildExcerpt } from "../lib/user-reports.js";
 import { ALERT_MODES, DIGEST_MIN_GAP_MS, buildDigest } from "../lib/digest.js";
 import { LISTING_COLUMNS, toCard } from "./cards.js";
@@ -264,15 +265,36 @@ export function createEngagement(ctx, accounts, hooks = {}) {
       return this.post(userId, null, text, { id: null, publicationId: pub.id, owner_id: pub.owner_id, title: pub.title });
     },
 
-    async reply(userId, threadId, body) {
+    async reply(userId, threadId, body, attachment = null) {
       const profile = await accounts.ensureProfile(userId);
       accounts.assertCanPublish(profile);
-      const text = String(body ?? "").trim().slice(0, 1000);
+      let text = String(body ?? "").trim().slice(0, 1000);
+      let file = null;
+      if (attachment) {
+        // Format et contenu réel vérifiés avant toute écriture.
+        try { parseStoredDataUrl(attachment.dataUrl); } catch (error) { throw badRequest(error.message); }
+        const name = String(attachment.name ?? "").replace(/[\u0000-\u001f\u007f"\\/]+/g, "_").trim().slice(-120) || "fichier";
+        file = { name, dataUrl: attachment.dataUrl };
+        if (text.length < 2) text = `📎 ${name}`;
+      }
       if (text.length < 2) throw badRequest("Le message est trop court.");
-      return this.post(userId, await threadFor(userId, threadId), text);
+      const thread = await threadFor(userId, threadId);
+      if (file && thread.central) throw badRequest("Les pièces jointes ne sont pas encore disponibles avec l'équipe de la plateforme.");
+      return this.post(userId, thread, text, null, file);
     },
 
-    async post(userId, thread, text, listing = null) {
+    /** Fichier d'un message : réservé aux deux participants de la conversation. */
+    async attachment(userId, threadId, messageId) {
+      const t = await threadFor(userId, threadId);
+      const rows = await db.query(
+        `select f.mime_type, f.content, a.file_name from ika_message_attachments a
+           join ika_messages m on m.id = a.message_id join stored_files f on f.id = a.file_id
+          where m.thread_id = $1 and m.id = $2`, [t.id, String(messageId).slice(0, 80)]);
+      if (!rows[0]) throw notFound("Pièce jointe introuvable.");
+      return rows[0];
+    },
+
+    async post(userId, thread, text, listing = null, file = null) {
       await assertNotBlocked(userId, thread ? (thread.owner_id === userId ? thread.visitor_id : thread.owner_id) : listing.owner_id);
       const recent = await db.query("select count(*)::int as n from ika_messages where sender_id = $1 and created_at > now() - interval '1 hour'", [userId]);
       if (recent[0].n >= MAX_MESSAGES_PER_HOUR) throw tooMany("Trop de messages envoyés. Réessayez plus tard.");
@@ -293,7 +315,12 @@ export function createEngagement(ctx, accounts, hooks = {}) {
             );
           t = { ...rows[0], title: listing.title };
         }
-        await tx.query("insert into ika_messages (id, thread_id, sender_id, body) values ($1,$2,$3,$4)", [newId("ms"), t.id, userId, text]);
+        const messageId = newId("ms");
+        await tx.query("insert into ika_messages (id, thread_id, sender_id, body) values ($1,$2,$3,$4)", [messageId, t.id, userId, text]);
+        if (file) {
+          const stored = await storeDataUrl(tx, file.dataUrl);
+          await tx.query("insert into ika_message_attachments (message_id, file_id, file_name) values ($1,$2,$3)", [messageId, stored.id, file.name]);
+        }
         const mine = t.owner_id === userId ? "owner_read_at" : "visitor_read_at";
         await tx.query(`update ika_threads set last_message_at = now(), ${mine} = now() where id = $1`, [t.id]);
       });
@@ -331,7 +358,9 @@ export function createEngagement(ctx, accounts, hooks = {}) {
     async thread(userId, threadId) {
       const t = await threadFor(userId, threadId);
       const messages = await db.query(
-        "select id, sender_id, body, created_at from ika_messages where thread_id = $1 order by created_at asc limit 200",
+        `select m.id, m.sender_id, m.body, m.created_at, a.file_name, f.mime_type, f.file_size from ika_messages m
+           left join ika_message_attachments a on a.message_id = m.id left join stored_files f on f.id = a.file_id
+          where m.thread_id = $1 order by m.created_at asc limit 200`,
         [t.id],
       );
       const col = t.owner_id === userId ? "owner_read_at" : "visitor_read_at";
@@ -346,6 +375,7 @@ export function createEngagement(ctx, accounts, hooks = {}) {
         id: t.id, listingId: t.listing_id, publicationId: t.publication_id, title: t.title, imageUrl: img[0]?.image_url ?? "", blockedByMe: Boolean(blocked[0]),
         otherId: other, otherName: who[0]?.name ?? "", otherIsAdvertiser: t.owner_id === other,
         messages: messages.map((m) => ({ id: m.id, mine: m.sender_id === userId, body: m.body, createdAt: m.created_at,
+          attachment: m.file_name ? { name: m.file_name, mime: m.mime_type, size: Number(m.file_size), url: `/api/me/threads/${encodeURIComponent(t.id)}/attachments/${encodeURIComponent(m.id)}` } : null,
           read: m.sender_id === userId && otherReadAt != null && new Date(otherReadAt) >= new Date(m.created_at) })),
       };
     },

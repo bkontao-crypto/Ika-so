@@ -1,5 +1,9 @@
 # État de reprise — référence courante
 
+## Mise à jour — 23/12/2026 — pièces jointes de la messagerie
+- Branche `feat/pieces-jointes-messagerie` (depuis `main` `8bfcbcc3`). Migration 143 : une pièce jointe par message (JPEG, PNG, WebP, PDF ; 2 Mo ; 10 par heure), lisible par les deux participants seulement. Pas encore pour les échanges avec l'équipe de la plateforme.
+- Tests locaux : voir la PR. Écran non essayé dans un navigateur. Non fait : PR, CI, fusion, déploiement.
+
 ## État réel du dépôt — 22/12/2026
 
 - Branche de référence : `main`, HEAD observé `677a9f0917b356e0c54d26c1636e247629cca083`.
