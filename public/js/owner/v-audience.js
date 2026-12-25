@@ -1,6 +1,7 @@
 // Clients & prospects (Super Administrateur) : qui sont les membres, ce qu'ils cherchent et qui relancer.
 // Données réelles en lecture seule ; aucun e-mail ni téléphone ici (la fiche du compte reste la référence).
 import { api, h, ico, panel, table, nf, fcfa, ago, shortDay, areaChart, bars, skeletons, errorBox, empty } from "./ui.js";
+import { prefs } from "./controls.js";
 import { donut, funnelChart, heatmap, pairBars } from "./charts-modern.js";
 import { periodPicker, trendPill, word, PALETTE } from "./insight-band.js";
 
@@ -8,7 +9,7 @@ const slices = (rows) => rows.map((x, i) => ({ label: word(x.label), value: x.va
 
 export function audienceView(ctx) {
   const root = h("div", { class: "view" });
-  let days = 30;
+  let days = prefs.period;
   const head = () => h("div", { class: "welcome" }, h("div", null, h("div", { class: "eyebrow" }, "CLIENTS & CROISSANCE"), h("h1", null, "Clients & prospects"),
     h("p", null, "Qui sont vos membres, ce qu’ils cherchent, et qui relancer en priorité.")),
   h("div", { class: "actions" }, periodPicker(days, (v) => { days = v; load(); })));

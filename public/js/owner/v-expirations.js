@@ -37,7 +37,7 @@ export function expirationsView(ctx) {
       h("div", null, save));
   }
 
-  function statCard(label, value) { return h("div", { class: "card panel" }, h("small", { class: "tiny muted" }, label), h("strong", { style: "font-size:1.6rem" }, String(value ?? 0))); }
+  function statCard(label, value) { return h("div", { class: "card mini" }, h("small", null, label), h("strong", null, String(value ?? 0))); }
 
   async function showHistory(id, holder) {
     if (holder.childElementCount) { holder.replaceChildren(); return; }
@@ -86,7 +86,7 @@ export function expirationsView(ctx) {
       const d = await api(`/superadmin/expirations${qs ? `?${qs}` : ""}`);
       settingsBox.replaceChildren(settingsForm(d.settings));
       const s = d.stats;
-      statsBox.replaceChildren(h("div", { class: "grid" }, statCard("Proches de l'expiration", s.expiringSoon), statCard("Expirées", s.expired), statCard("Vendues", s.sold), statCard("Louées", s.rented),
+      statsBox.replaceChildren(h("div", { class: "mini-stats" }, statCard("Proches de l'expiration", s.expiringSoon), statCard("Expirées", s.expired), statCard("Vendues", s.sold), statCard("Louées", s.rented),
         statCard("Archivées manuellement", s.archivedManual), statCard("Archivées automatiquement", s.archivedAuto), statCard("Prolongations", s.extensions)));
       listBox.replaceChildren(table(d.items));
     } catch (e) { listBox.replaceChildren(empty(e.message || "Chargement impossible.", "shield")); }

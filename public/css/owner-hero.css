@@ -67,3 +67,5 @@ html{scroll-padding-top:calc(var(--topbar-h) + 14px)}
   .welcome{margin-bottom:16px}
   .panelhead{margin-bottom:14px}
 }
+/* La maison reste ancrée à droite, même si une règle générale de .welcome la repositionne. */
+.welcome>.hero-art{position:absolute}

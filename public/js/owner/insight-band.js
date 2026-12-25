@@ -2,6 +2,7 @@
 // Lecture seule ; inséré sous l'en-tête de l'écran et conservé quand celui-ci se redessine.
 import { api, h, ico, nf, areaChart, shortDay, skeletons } from "./ui.js";
 import { donut } from "./charts-modern.js";
+import { prefs } from "./controls.js";
 
 export const PERIOD_CHOICES = [[7, "7 j"], [30, "30 j"], [90, "90 j"], [365, "1 an"]];
 export const PALETTE = ["#087448", "#c6a35c", "#477eaa", "#7b5ea7", "#c94f4f", "#4b8f83"];
@@ -26,8 +27,8 @@ export function trendPill(deltaPct, total, previous) {
   return h("span", { class: `delta ${deltaPct < 0 ? "bad" : ""}` }, `${deltaPct >= 0 ? "↗ +" : "↘ "}${String(deltaPct).replace(".", ",")} % vs période précédente`);
 }
 
-let chosen = 30;
 function band(screen) {
+  let chosen = prefs.period;
   const root = h("section", { class: "ib", "aria-label": "Analyse de l’écran" }, skeletons(1, 150));
   let asked = 0;
   async function load() {
@@ -64,7 +65,7 @@ function band(screen) {
 
 /** Place le bandeau sous l'en-tête de la vue ; la vue peut se redessiner, le bandeau est remis en place. */
 export function attachBand(node, screen) {
-  if (!screen || OWN_CHARTS.has(screen)) return () => {};
+  if (!screen || !prefs.band || OWN_CHARTS.has(screen)) return () => {};
   const el = band(screen);
   let alive = true;
   const place = () => {
