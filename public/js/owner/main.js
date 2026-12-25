@@ -13,7 +13,8 @@ import { expirationsView } from "./v-expirations.js";
 import { activationsView } from "./v-activations.js";
 import { audienceView } from "./v-audience.js";
 import { attachBand } from "./insight-band.js";
-import { applyDensity, enhanceTables, groupBar, groupSlug, groupView, openPrefs, prefs } from "./controls.js";
+import { applyDensity, enhanceTables, groupBar, groupSlug, groupView, openPrefs, prefs, syncPrefs } from "./controls.js";
+import { todayPanel } from "./v-today.js";
 import { agencyPlansView, catalogView, monetizationView, ordersView, referralView } from "./v-economy.js";
 import { journalView } from "./v-journal.js";
 import { splitView } from "./v-split.js";
@@ -208,7 +209,7 @@ function shell() {
     h("div", { class: "row" }, (menuButton = h("button", { class: "iconbtn menu-btn", type: "button", "aria-label": "Menu", "aria-controls": "owner-navigation", "aria-expanded": "false", onClick: openMenu }, ico("menu"))), h("div", { class: "crumb" }, "Administration /", crumb)),
     h("div", { class: "topright" }, h("button", { class: "search", type: "button", onClick: openPalette }, ico("search"), h("span", null, "Rechercher un module, un compte…"), h("kbd", null, "Ctrl K")),
       h("a", { class: "site-back", href: "/", title: "Retour au site " + brand() }, ico("home"), h("span", null, "Retour au site")),
-      h("button", { class: "iconbtn", type: "button", title: "Affichage et préférences", "aria-label": "Affichage et préférences", onClick: () => openPrefs(() => { paintNav(); route(); }) }, ico("gear")),
+      h("button", { class: "iconbtn", type: "button", title: "Affichage et préférences", "aria-label": "Affichage et préférences", onClick: () => openPrefs(() => { paintNav(); route(); }, { superadmin: access.all }) }, ico("gear")),
       h("button", { class: "iconbtn", type: "button", title: "Thème clair / sombre", "aria-label": "Changer de thème", onClick: toggleTheme }, ico("sun")), bell, avatarNode()));
   content = h("div", { class: "content", id: "content", tabindex: "-1", "aria-live": "polite", "aria-busy": "false" });
   mainArea = h("main", null, top, content);
@@ -281,7 +282,7 @@ function route() {
   content.setAttribute("aria-busy", "false");
   const group = groupOf(id) ?? groupOf(id, true);
   const bar = group && parts.length < 2 ? groupBar({ ...group, current: id, badges, onFavorite: () => { paintNav(); route(); }, onRefresh: () => route() }) : null;
-  content.replaceChildren(...[bar, node].filter(Boolean));
+  content.replaceChildren(...[bar, id === "overview" && allowed("overview") ? todayPanel(ctx) : null, node].filter(Boolean));
   leaveHooks.push(enhanceTables(node, { screen: id, canExport: access.all }));
   bar?.querySelector('[aria-current="page"]')?.scrollIntoView({ block: "nearest", inline: "center" });
   window.scrollTo({ top: 0 });
@@ -298,6 +299,7 @@ async function start() {
     // Photo du compte : celle du profil public (même source que « Mon profil »). Absente = initiales.
     const pub = await api("/me/public-profile").catch(() => null);
     me.avatarUrl = pub?.profile?.avatarUrl || null;
+    await syncPrefs();
     applyDensity(); shell(); window.addEventListener("hashchange", () => { closeMenu(); route(); }); route();
   } catch (e) { gate("Chargement impossible", e.message || "Réessayez dans un instant.", h("button", { class: "btn", type: "button", onClick: () => location.reload() }, "Réessayer")); }
 }

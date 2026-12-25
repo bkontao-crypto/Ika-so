@@ -3,6 +3,7 @@ import { createAnalytics } from "./analytics.js";
 import { createStats } from "./stats.js";
 import { createObservatory } from "./observatory.js";
 import { createInsights } from "./insights.js";
+import { createOwnerActions } from "./owner-actions.js";
 import { createOwnerCenter } from "./owner-center.js";
 import { createOwnerDelegations } from "./owner-delegations.js";
 import { createPermissionGrants } from "./permission-grants.js";
@@ -189,7 +190,8 @@ export function createServices({ db, config, sendSms, paymentProvider, notifiers
   const activations = createActivations({ db, config, accounts, superadminSettings, ruleExceptions, ownerCenter, starBadge, analytics, consentServices, moderationAudit });
 
   const insights = createInsights({ db, accounts, ownerDelegations });
-  return { insights, monetization, orders, agencySubscriptions, revenueSplit, referrals, referralJournal, publicationCredits, activations, social, alerts, discover, ruleExceptions, userCenter, requestsHub, featuredRequests, premiumRequests, starBadge, superadminSettings, consentServices, modules, db, whatsapp, crmWhatsapp, crm, moderationAudit, notificationBilling, accounts, listings, listingExpiry, properties, transactions, moderation, trust, engagement, imports, seo, payments, rights, reviews, notifier, geo, advertiserProfiles, analytics, stats, homepageSettings, siteHeader, homeForms, partners, places, ownerCenter, observatory, ownerDelegations, permissionGrants, advertiserCenter, advertiserApplications, campaignModeration, contactCentral, centralDesk };
+  const ownerActions = createOwnerActions({ db, accounts, ownerDelegations, insights, superadminSettings, sendEmail, logger });
+  return { ownerActions, insights, monetization, orders, agencySubscriptions, revenueSplit, referrals, referralJournal, publicationCredits, activations, social, alerts, discover, ruleExceptions, userCenter, requestsHub, featuredRequests, premiumRequests, starBadge, superadminSettings, consentServices, modules, db, whatsapp, crmWhatsapp, crm, moderationAudit, notificationBilling, accounts, listings, listingExpiry, properties, transactions, moderation, trust, engagement, imports, seo, payments, rights, reviews, notifier, geo, advertiserProfiles, analytics, stats, homepageSettings, siteHeader, homeForms, partners, places, ownerCenter, observatory, ownerDelegations, permissionGrants, advertiserCenter, advertiserApplications, campaignModeration, contactCentral, centralDesk };
 }
 
 export { createTwilioSender } from "../lib/sms.js";

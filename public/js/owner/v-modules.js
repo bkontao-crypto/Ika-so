@@ -844,12 +844,19 @@ export const subscriptionsView = (ctx) => page(ctx, {
 
 // ---------- Croissance ----------
 const STAGES = [["NEW", "Nouveau"], ["CONTACTED", "Contacté"], ["VISIT_PLANNED", "Visite planifiée"], ["VISIT_DONE", "Visite faite"], ["NEGOTIATION", "Négociation"], ["WON", "Gagné"], ["LOST", "Perdu"]];
+function followUpField(item, reload) {
+  const late = item.followUpAt && item.followUpAt <= new Date().toISOString().slice(0, 10) && !["WON", "LOST"].includes(item.stage);
+  const input = h("input", { class: "input", type: "date", value: item.followUpAt ?? "", "aria-label": `Date de relance de ${item.name || "ce contact"}` });
+  input.addEventListener("change", () => act(() => api(`/staff/owner/pipeline/${encodeURIComponent(item.id)}/follow-up`, { method: "POST", body: { date: input.value || null } }), "Relance enregistrée.", reload));
+  return h("label", { class: `kdue${late ? " late" : ""}` }, late ? "Relance à faire" : "Relancer le", input);
+}
 export const crmView = (ctx) => page(ctx, {
   eyebrow: "CROISSANCE", title: "CRM & pipeline", desc: "7 étapes commerciales. Changez l'étape d'un contact depuis sa carte.", load: () => api("/staff/owner/pipeline"),
   actions: (_, reload) => h("button", { class: "btn primary", type: "button", onClick: async () => { const v = await formDialog("Nouveau contact", [{ name: "name", label: "Nom", required: true, max: 80 }, { name: "phone", label: "Téléphone", max: 30 }, { name: "note", label: "Note", type: "textarea", max: 500 }]); if (v) act(() => api("/staff/owner/pipeline", { method: "POST", body: v }), "Contact ajouté.", reload); } }, ico("plus"), "Nouveau contact"),
   build: (d, reload) => h("div", { class: "kanban" }, STAGES.map(([k, l]) => h("section", { class: "col" }, h("h3", null, l, pill("neutral", String(d.counts[k] ?? 0))),
     ...d.items.filter((i) => i.stage === k).map((i) => { const sel = h("select", { class: "select", "aria-label": "Étape" }, STAGES.map(([v, t]) => h("option", { value: v, selected: v === i.stage }, t))); sel.addEventListener("change", () => act(() => api(`/staff/owner/pipeline/${encodeURIComponent(i.id)}/stage`, { method: "POST", body: { stage: sel.value } }), "Étape mise à jour.", reload));
-      return h("div", { class: "kcard" }, h("b", null, i.name || "Sans nom"), i.title ? h("span", { class: "muted" }, i.title) : null, i.note ? h("span", { class: "muted" }, i.note) : null, h("small", { class: "muted" }, ago(i.updatedAt)), sel); })))),
+      return h("div", { class: "kcard" }, h("b", null, i.name || "Sans nom"), i.title ? h("span", { class: "muted" }, i.title) : null, i.note ? h("span", { class: "muted" }, i.note) : null, h("small", { class: "muted" }, ago(i.updatedAt)), followUpField(i, reload), sel,
+        i.userId ? h("a", { class: "btn sm", href: `#/users/${encodeURIComponent(i.userId)}` }, "Voir le compte") : null); })))),
 });
 
 export const contactsView = (ctx) => page(ctx, {

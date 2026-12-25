@@ -1,7 +1,7 @@
 // Contrôles communs à tous les écrans : préférences d'affichage, favoris, tableaux (recherche, tri, pages,
 // colonnes, export), navigation entre écrans d'un même groupe et vue d'ensemble d'un groupe.
 // Les préférences sont propres à ce navigateur ; elles ne changent aucune donnée ni aucun droit.
-import { api, h, ico, nf, openDrawer, closeDrawer, sparkline, skeletons } from "./ui.js";
+import { api, h, ico, nf, openDrawer, closeDrawer, sparkline, skeletons, toast, fail } from "./ui.js";
 import { plain, sortValue, toCsv } from "./table-utils.js";
 
 const KEY = "ikaOwnerPrefs";
@@ -14,6 +14,20 @@ export function savePrefs(patch) {
   Object.assign(prefs, patch);
   try { localStorage.setItem(KEY, JSON.stringify(prefs)); } catch { /* stockage indisponible : réglage valable pour la session */ }
   applyDensity();
+  // Copie sur le compte, pour retrouver les mêmes réglages sur un autre appareil.
+  clearTimeout(pending);
+  pending = setTimeout(() => { api("/staff/owner/preferences", { method: "PUT", body: { prefs } }).catch(() => undefined); }, 600);
+}
+let pending = null;
+/** Au démarrage : les réglages du compte priment ; s'il n'y en a pas encore, ceux de ce navigateur y sont copiés. */
+export async function syncPrefs() {
+  try {
+    const { prefs: saved } = await api("/staff/owner/preferences");
+    if (!saved) return savePrefs({});
+    Object.assign(prefs, saved);
+    try { localStorage.setItem(KEY, JSON.stringify(prefs)); } catch { /* session seulement */ }
+    applyDensity();
+  } catch { /* hors ligne : les réglages du navigateur restent */ }
 }
 export function applyDensity() { document.documentElement.dataset.density = prefs.density; }
 
@@ -88,17 +102,33 @@ function enhance(wrap, { screen, index, canExport }) {
     return h("label", null, box, label);
   })));
 
-  const exportButton = canExport ? h("button", { class: "btn sm", type: "button", title: "Exporte les lignes filtrées affichées dans cet écran", onClick: () => {
-    const cols = labels.map((_, i) => i).filter((i) => labels[i] && !hidden.has(i));
-    const csv = toCsv([cols.map((i) => labels[i]), ...ordered(matches()).map((r) => cols.map((i) => textOf(r.cells[i])))]);
+  const exportButton = canExport ? h("button", { class: "btn sm", type: "button", title: "Exporte les lignes filtrées affichées dans cet écran (inscrit au journal)", onClick: async () => {
+    const cols = labels.map((_, i) => i).filter((i) => labels[i] && !hidden.has(i) && original.some((r) => textOf(r.cells[i])));
+    const exported = ordered(matches());
+    const csv = toCsv([cols.map((i) => labels[i]), ...exported.map((r) => cols.map((i) => textOf(r.cells[i])))]);
+    // Pas de fichier sans trace : l'export est d'abord inscrit au journal d'audit.
+    try { await api("/staff/owner/exports", { method: "POST", body: { screen, rows: exported.length, columns: cols.map((i) => labels[i]) } }); }
+    catch (error) { fail(error); return; }
     const url = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));
     const link = h("a", { href: url, download: `ika-so-${screen}-${new Date().toISOString().slice(0, 10)}.csv` });
     document.body.append(link); link.click(); link.remove(); setTimeout(() => URL.revokeObjectURL(url), 1000);
   } }, "Exporter CSV") : null;
 
+  const sorter = h("select", { class: "select tc-mobile-sort", "aria-label": "Trier les lignes" }, h("option", { value: "" }, "Trier par…"));
+  heads.forEach((th, col) => {
+    if (!th.querySelector(".tc-sort")) return;
+    sorter.append(h("option", { value: `${col}:1` }, `${labels[col]} ↑`), h("option", { value: `${col}:-1` }, `${labels[col]} ↓`));
+  });
+  sorter.addEventListener("change", () => {
+    const [col, dir] = sorter.value.split(":").map(Number);
+    sort = sorter.value ? { col, dir } : null;
+    heads.forEach((x, i) => x.setAttribute("aria-sort", !sort || i !== col ? "none" : dir > 0 ? "ascending" : "descending"));
+    page = 0; draw();
+  });
+
   const search = h("input", { class: "input tc-search", type: "search", placeholder: "Filtrer ces lignes…", "aria-label": "Filtrer les lignes du tableau",
     onInput: (e) => { query = plain(e.target.value); page = 0; draw(); } });
-  wrap.before(h("div", { class: "tc-bar" }, search, count, columns, exportButton));
+  wrap.before(h("div", { class: "tc-bar" }, search, sorter, count, columns, exportButton));
   wrap.after(pager);
   draw();
 }
@@ -117,7 +147,22 @@ export function enhanceTables(root, options) {
 }
 
 // ---------- Préférences ----------
-export function openPrefs(onChange) {
+function digestSection() {
+  const box = h("fieldset", { class: "pf" }, h("legend", null, "Résumé hebdomadaire par e-mail"));
+  const paint = (d) => {
+    const toggle = h("div", { class: "cc-seg" }, [[false, "Désactivé"], [true, "Chaque lundi"]].map(([value, label]) => h("button", { type: "button", "aria-pressed": String(d.enabled === value), disabled: value && !d.emailReady, onClick: async () => {
+      try { paint(await api("/staff/owner/digest", { method: "PUT", body: { enabled: value } })); toast(value ? "Résumé activé : premier envoi lundi prochain." : "Résumé désactivé."); } catch (e) { fail(e); }
+    } }, label)));
+    const test = d.emailReady ? h("button", { class: "btn sm", type: "button", onClick: async () => {
+      try { await api("/staff/owner/digest/test", { method: "POST", body: {} }); toast("E-mail d’essai envoyé à votre adresse."); } catch (e) { fail(e); }
+    } }, "M’envoyer un essai") : h("p", { class: "small muted" }, "L’envoi d’e-mails n’est pas encore configuré sur le serveur (Activations).");
+    box.replaceChildren(box.firstChild, toggle, test);
+  };
+  api("/staff/owner/digest").then(paint).catch(() => box.append(h("p", { class: "small muted" }, "Réglage indisponible.")));
+  return box;
+}
+
+export function openPrefs(onChange, { superadmin = false } = {}) {
   const group = (title, key, options) => h("fieldset", { class: "pf" }, h("legend", null, title),
     h("div", { class: "cc-seg" }, options.map(([value, label]) => h("button", { type: "button", "aria-pressed": String(prefs[key] === value), onClick: (e) => {
       savePrefs({ [key]: value });
@@ -130,7 +175,8 @@ export function openPrefs(onChange) {
       group("Analyse en tête d’écran", "band", [[true, "Affichée"], [false, "Masquée"]]),
       group("Période par défaut", "period", [[7, "7 jours"], [30, "30 jours"], [90, "90 jours"], [365, "1 an"]]),
       group("Lignes par page dans les tableaux", "pageSize", [[10, "10"], [25, "25"], [50, "50"], [0, "Toutes"]]),
-      h("p", { class: "small muted" }, "Ces choix restent dans ce navigateur. Les favoris se choisissent avec l’étoile en haut de chaque écran."),
+      h("p", { class: "small muted" }, "Ces choix suivent votre compte sur vos appareils. Les favoris se choisissent avec l’étoile en haut de chaque écran."),
+      superadmin ? digestSection() : null,
       h("div", null, h("button", { class: "btn", type: "button", onClick: () => { savePrefs({ ...DEFAULTS, favorites: [], hidden: {} }); closeDrawer(); onChange(); } }, "Tout réinitialiser"))));
 }
 

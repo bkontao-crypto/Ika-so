@@ -1527,6 +1527,15 @@ router.get("/staff/owner/places", async (req, res) => { res.setHeader("Cache-Con
   // Statistiques en lecture seule : bandeau par écran (droits de l'écran) et connaissance des membres (Superadmin).
   router.get("/staff/owner/insights/:screen", async (req, res) => { res.setHeader("Cache-Control", "no-store"); res.json(await services.insights.screen(requireUser(req), clean(req.params.screen, 40), { days: clean(req.query.days, 4) })); });
   router.get("/staff/owner/audience", async (req, res) => { res.setHeader("Cache-Control", "no-store"); res.json(await services.insights.audience(requireUser(req), { days: clean(req.query.days, 4) })); });
+  // Actions de l'Owner Center : préférences, journal des exports, suivi des prospects, liste du jour, résumé hebdomadaire.
+  router.get("/staff/owner/preferences", async (req, res) => { res.setHeader("Cache-Control", "no-store"); res.json(await services.ownerActions.getPreferences(requireUser(req))); });
+  router.put("/staff/owner/preferences", async (req, res) => res.json(await services.ownerActions.setPreferences(requireUser(req), req.body?.prefs)));
+  router.post("/staff/owner/exports", async (req, res) => res.json(await services.ownerActions.logExport(requireUser(req), { screen: req.body?.screen, rows: req.body?.rows, columns: req.body?.columns })));
+  router.post("/staff/owner/audience/:id/follow", async (req, res) => res.json(await services.ownerActions.followProspect(requireUser(req), id(req), { days: req.body?.days })));
+  router.get("/staff/owner/today", async (req, res) => { res.setHeader("Cache-Control", "no-store"); res.json(await services.ownerActions.today(requireUser(req))); });
+  router.get("/staff/owner/digest", async (req, res) => { res.setHeader("Cache-Control", "no-store"); res.json(await services.ownerActions.getDigest(requireUser(req))); });
+  router.put("/staff/owner/digest", async (req, res) => res.json(await services.ownerActions.setDigest(requireUser(req), req.body?.enabled)));
+  router.post("/staff/owner/digest/test", async (req, res) => res.json(await services.ownerActions.testDigest(requireUser(req))));
   router.get("/staff/owner/overview", async (req, res) => res.json(await stats.ownerOverview(await requireOwnerModule(req, "overview"))));
   router.get("/staff/owner/crm", async (req, res) => res.json(await stats.crmOverview(await requireOwnerModule(req, "crm"), { limit: Number(req.query.limit) || 50 })));
   router.get("/staff/owner/report.pdf", async (req, res) => {
@@ -1570,6 +1579,7 @@ router.get("/staff/owner/places", async (req, res) => { res.setHeader("Cache-Con
   });
   router.get("/staff/owner/pipeline", async (req, res) => res.json(await stats.crmPipeline(await requireOwnerModule(req, "pipeline"))));
   router.post("/staff/owner/pipeline", async (req, res) => res.status(201).json(await stats.createPipelineItem(await requireOwnerModule(req, "pipeline"), req.body ?? {})));
+  router.post("/staff/owner/pipeline/:id/follow-up", async (req, res) => res.json(await services.ownerActions.setFollowUp(await requireOwnerModule(req, "pipeline"), id(req), req.body?.date)));
   router.post("/staff/owner/pipeline/:id/stage", async (req, res) => res.json(await stats.updatePipelineStage(await requireOwnerModule(req, "pipeline"), id(req), String(req.body?.stage || ""))));
   router.get("/staff/owner/languages", async (req, res) => res.json(await stats.getLanguages(requireUser(req))));
   router.post("/staff/owner/languages/toggle", async (req, res) => res.json(await stats.toggleLanguage(requireUser(req), req.body?.code)));

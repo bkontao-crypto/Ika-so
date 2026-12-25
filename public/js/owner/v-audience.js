@@ -1,11 +1,23 @@
 // Clients & prospects (Super Administrateur) : qui sont les membres, ce qu'ils cherchent et qui relancer.
 // Données réelles en lecture seule ; aucun e-mail ni téléphone ici (la fiche du compte reste la référence).
-import { api, h, ico, panel, table, nf, fcfa, ago, shortDay, areaChart, bars, skeletons, errorBox, empty } from "./ui.js";
+import { api, h, ico, panel, table, nf, fcfa, ago, shortDay, areaChart, bars, skeletons, errorBox, empty, toast, fail } from "./ui.js";
 import { prefs } from "./controls.js";
 import { donut, funnelChart, heatmap, pairBars } from "./charts-modern.js";
 import { periodPicker, trendPill, word, PALETTE } from "./insight-band.js";
 
 const slices = (rows) => rows.map((x, i) => ({ label: word(x.label), value: x.value, color: PALETTE[i % PALETTE.length] }));
+
+function followButton(r) {
+  const button = h("button", { class: "btn sm", type: "button", title: "Ajouter au pipeline avec une relance dans 2 jours", onClick: async () => {
+    button.disabled = true;
+    try {
+      const out = await api(`/staff/owner/audience/${encodeURIComponent(r.id)}/follow`, { method: "POST", body: { days: 2 } });
+      button.textContent = "Suivi ✓";
+      toast(`${r.name} : ${out.created ? "ajouté au pipeline" : "relance mise à jour"}, à relancer le ${out.followUpAt.split("-").reverse().join("/")}.`);
+    } catch (e) { button.disabled = false; fail(e); }
+  } }, "Suivre");
+  return button;
+}
 
 export function audienceView(ctx) {
   const root = h("div", { class: "view" });
@@ -46,6 +58,7 @@ export function audienceView(ctx) {
           { label: "Alertes", num: true, key: "searches" }, { label: "Favoris", num: true, key: "favorites" },
           { label: "S’intéresse à", render: (r) => [r.category, r.neighborhood].filter(Boolean).join(" · ") || "—" },
           { label: "Dernier signe", render: (r) => ago(r.lastSignal) },
+          { label: "Suivi", render: (r) => followButton(r) },
         ], d.prospects, { emptyText: "Aucun membre n’a encore montré d’intérêt sur cette période." })),
       h("section", { class: "au-grid" },
         panel("Demande face à l’offre, par quartier", "Signaux d’intérêt et annonces publiées", pairBars(d.demandPlaces.map((x) => ({ label: x.label, a: x.demand, b: x.supply })), { a: "Demande", b: "Offre" })),
