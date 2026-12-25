@@ -77,6 +77,30 @@
       "why": "Classe des membres nommés selon leur intérêt ; réservé au Superadmin."
     },
     {
+      "segment": "preferences",
+      "label": "Préférences d’affichage",
+      "access": "delegable",
+      "why": "Chacun ne lit et n’écrit que ses propres réglages d’écran."
+    },
+    {
+      "segment": "today",
+      "label": "À faire aujourd’hui (lecture)",
+      "access": "delegable",
+      "why": "Chaque bloc n’apparaît que si son module est attribué."
+    },
+    {
+      "segment": "exports",
+      "label": "Journal des exports de tableaux",
+      "access": "superadmin",
+      "why": "L’export CSV est réservé au Superadmin et inscrit au journal."
+    },
+    {
+      "segment": "digest",
+      "label": "Résumé hebdomadaire par e-mail",
+      "access": "superadmin",
+      "why": "Règle un envoi d’e-mail avec les chiffres de toute la plateforme."
+    },
+    {
       "segment": "observatory",
       "label": "Observatoire du site (lecture)",
       "access": "superadmin",

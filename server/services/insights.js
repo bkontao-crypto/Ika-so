@@ -128,7 +128,7 @@ export function createInsights({ db, accounts, ownerDelegations, clock = () => n
                 (select count(*) from members where last_login_at >= $1)::int as active,
                 (select count(distinct m.id) from members m join signals s on s.user_id = m.id)::int as interested,
                 (select count(*) from members where last_login_at is null or last_login_at < $1)::int as dormant,
-                (select count(distinct visitor_id) from ika_analytics_events where occurred_at >= $1 and occurred_at < $2 and not is_bot and visitor_id is not null)::int as visitors`,
+                (select count(*) from (select distinct visitor_id from ika_analytics_events where occurred_at >= $1 and occurred_at < $2 and not is_bot and visitor_id is not null) v)::int as visitors`,
         [p.startAt, p.endAt, p.previousAt]),
       q(`with ${MEMBERS} select to_char(created_at at time zone 'UTC', 'YYYY-MM-DD') as d, count(*)::int as n from members
           where created_at >= $1 and created_at < $2 group by 1`),

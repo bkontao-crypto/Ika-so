@@ -121,3 +121,19 @@ th[aria-sort="descending"] .tc-sort::after{content:"↓";opacity:1}
 .crumb b{overflow:hidden;text-overflow:ellipsis}
 @media(max-width:1500px){.crumb{font-size:0}}
 .mini-stats .mini strong{display:block}
+/* À faire aujourd'hui, relances et tri sur téléphone. */
+.td{margin:0 0 16px}
+.td h2{display:flex;gap:10px;align-items:center;margin:0 0 10px;font-size:1.05rem}
+.td-grid{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}
+.td-card{display:flex;flex-direction:column;align-items:flex-start;gap:4px;text-align:left;padding:14px;cursor:pointer;font:inherit;color:inherit;min-width:0}
+.td-card strong{font-size:1.8rem;line-height:1}
+.td-card small{font-weight:600}
+.td-card:not(.on) strong{opacity:.4}
+.td-card ul{list-style:none;margin:6px 0 0;padding:0;width:100%;font-size:.8rem}
+.td-card li{display:flex;justify-content:space-between;gap:8px;min-width:0}
+.td-card li span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.td-card li em{font-style:normal;opacity:.65;flex:none}
+.kdue{display:grid;gap:3px;font-size:.78rem}
+.kdue.late{color:#b42318;font-weight:700}
+.tc-mobile-sort{display:none}
+@media(max-width:720px){.tc-mobile-sort{display:block}}

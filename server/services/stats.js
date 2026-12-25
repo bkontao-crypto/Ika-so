@@ -888,7 +888,7 @@ export function createStats({ db, accounts, analytics = null, clock = () => new 
     async crmPipeline(userId) {
       await accounts.requirePermission(userId, "contenu.gerer");
       const rows = await db.query(
-        `select p.id, p.listing_id, p.contact_name, p.contact_phone, p.stage, p.note, p.updated_at, l.title
+        `select p.id, p.listing_id, p.contact_name, p.contact_phone, p.stage, p.note, p.updated_at, p.user_id, to_char(p.follow_up_at, 'YYYY-MM-DD') as follow_up_at, l.title
          from ika_crm_pipeline p
          left join ika_listings l on l.id = p.listing_id
          order by p.updated_at desc limit 100`
@@ -900,7 +900,7 @@ export function createStats({ db, accounts, analytics = null, clock = () => new 
         items: rows.map(r => ({
           id: r.id, listingId: r.listing_id, title: r.title, name: r.contact_name,
           phone: r.contact_phone, stage: r.stage, note: r.note,
-          updatedAt: r.updated_at?.toISOString?.()
+          updatedAt: r.updated_at?.toISOString?.(), userId: r.user_id, followUpAt: r.follow_up_at
         })),
         counts: Object.fromEntries(counts.map(r => [r.stage, r.n])),
       };

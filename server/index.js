@@ -130,6 +130,13 @@ const digestTimer = setInterval(() => {
 }, 15 * 60_000);
 digestTimer.unref();
 
+// Résumé hebdomadaire du Super Administrateur (désactivé par défaut) : vérifié toutes les heures, envoyé au plus une fois par semaine.
+const weeklyDigestTimer = setInterval(() => {
+  services.ownerActions.runWeeklyDigest().then((r) => { if (r.sent) logger.info("resume_hebdo_envoye", { nombre: r.sent }); })
+    .catch((error) => logger.error("resume_hebdo_echec", { error: String(error?.message ?? error) }));
+}, 60 * 60_000);
+weeklyDigestTimer.unref();
+
 // Durée de publication : chaque minute (et dès le démarrage, pour rattraper une période d'arrêt), on démarre les annonces programmées,
 // on expire les annonces échues, on envoie les avertissements dus et on archive celles non traitées après le délai réglé par le Superadmin.
 // Aucun état en mémoire : tout se déduit des dates en base, donc un redémarrage ne perd rien. Verrou en base contre les lancements simultanés.
