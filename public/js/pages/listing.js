@@ -4,7 +4,7 @@ import { watchDwell } from "/js/core/analytics.js";
 import { needLogin } from "/js/core/router.js";
 import { field, select } from "/js/components/ui.js";
 import { initials } from "/js/components/espace.js";
-import { openFullscreen, socialBar } from "/js/components/social.js";
+import { openFullscreen, shareUrl, socialBar } from "/js/components/social.js";
 import { brand } from "../core/brand.js";
 import { icon } from "/js/icons.js";
 import { moduleNotice } from "/js/components/module-notice.js";
@@ -81,7 +81,7 @@ export async function listingPage(id) {
   }
 
   async function share() {
-    const url = location.href;
+    const url = shareUrl("LISTING", id);
     try {
       if (navigator.share) await navigator.share({ title: item.title, url });
       else { await navigator.clipboard.writeText(url); toast("Lien copié."); }

@@ -13,7 +13,8 @@ import { brand } from "../lib/brand.js";
 /** Pages publiques rendues côté serveur, plan du site et robots. */
 export function buildSeoRoutes({ seo, config }) {
   const router = Router();
-  const baseOf = (req) => config.publicUrl || `http://${req.get("host") ?? "localhost"}`;
+  // Sans PUBLIC_URL : on suit le protocole annoncé par l'hébergeur, pour que l'image de l'aperçu soit bien en https.
+  const baseOf = (req) => config.publicUrl || `${String(req.get("x-forwarded-proto") ?? "").split(",")[0].trim() === "https" ? "https" : "http"}://${req.get("host") ?? "localhost"}`;
   const html = (res, body, status = 200) => {
     res.status(status).setHeader("Content-Type", "text/html; charset=utf-8");
     res.setHeader("Cache-Control", status === 200 ? "public, max-age=300" : "no-store");
