@@ -13,6 +13,7 @@ import { expirationsView } from "./v-expirations.js";
 import { activationsView } from "./v-activations.js";
 import { audienceView } from "./v-audience.js";
 import { attachBand } from "./insight-band.js";
+import { applyDensity, enhanceTables, groupBar, groupSlug, groupView, openPrefs, prefs } from "./controls.js";
 import { agencyPlansView, catalogView, monetizationView, ordersView, referralView } from "./v-economy.js";
 import { journalView } from "./v-journal.js";
 import { splitView } from "./v-split.js";
@@ -108,7 +109,10 @@ function paintNav() {
   const groups = NAV.map(([title, icon, all]) => [title, icon, all.filter(([id]) => allowed(id))]).filter(([, , items]) => items.length);
   // à l'arrivée sur une page, son groupe s'ouvre ; ensuite chacun reste comme l'utilisateur l'a laissé
   if (current !== lastCurrent) { lastCurrent = current; const g = groups.find(([, , items]) => items.some(([id]) => id === current)); if (g) openGroups.add(g[0]); }
-  navEl.replaceChildren(...groups.map(([title, icon, items]) => {
+  const favorites = prefs.favorites.map((id) => FLAT.find((m) => m.id === id)).filter((m) => m && allowed(m.id));
+  const pinned = favorites.length ? h("div", { class: "navgroup open favs" }, h("div", { class: "navhead" }, ico("star"), h("span", { class: "navhead-t" }, "Favoris")),
+    h("nav", { class: "nav", "aria-label": "Favoris" }, favorites.map((m) => h("a", { href: `#/${m.id}`, onClick: () => closeMenu() }, ico(m.icon), m.label)))) : null;
+  navEl.replaceChildren(...[pinned, ...groups.map(([title, icon, items]) => {
     const open = openGroups.has(title);
     const total = items.reduce((n, [, , , o]) => n + (o?.count ? Number(badges[o.count]) || 0 : 0), 0);
     const head = h("button", { class: "navhead", type: "button", "aria-expanded": String(open), onClick: () => { if (openGroups.has(title)) openGroups.delete(title); else openGroups.add(title); saveGroups(); paintNav(); } },
@@ -117,7 +121,7 @@ function paintNav() {
       const n = o?.count ? badges[o.count] : null;
       return h("a", { href: `#/${id}`, "aria-current": current === id ? "page" : null, onClick: () => closeMenu() }, ico(ic), label, o?.tag ? h("span", { class: "new" }, o.tag) : null, n ? h("span", { class: "count" }, n > 99 ? "99+" : n) : null);
     })) : null);
-  }));
+  })].filter(Boolean));
 }
 function paintBell() {
   if (!bellBadge) return;
@@ -204,6 +208,7 @@ function shell() {
     h("div", { class: "row" }, (menuButton = h("button", { class: "iconbtn menu-btn", type: "button", "aria-label": "Menu", "aria-controls": "owner-navigation", "aria-expanded": "false", onClick: openMenu }, ico("menu"))), h("div", { class: "crumb" }, "Administration /", crumb)),
     h("div", { class: "topright" }, h("button", { class: "search", type: "button", onClick: openPalette }, ico("search"), h("span", null, "Rechercher un module, un compte…"), h("kbd", null, "Ctrl K")),
       h("a", { class: "site-back", href: "/", title: "Retour au site " + brand() }, ico("home"), h("span", null, "Retour au site")),
+      h("button", { class: "iconbtn", type: "button", title: "Affichage et préférences", "aria-label": "Affichage et préférences", onClick: () => openPrefs(() => { paintNav(); route(); }) }, ico("gear")),
       h("button", { class: "iconbtn", type: "button", title: "Thème clair / sombre", "aria-label": "Changer de thème", onClick: toggleTheme }, ico("sun")), bell, avatarNode()));
   content = h("div", { class: "content", id: "content", tabindex: "-1", "aria-live": "polite", "aria-busy": "false" });
   mainArea = h("main", null, top, content);
@@ -251,6 +256,14 @@ function openPalette() {
 document.addEventListener("keydown", (e) => { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") { e.preventDefault(); openPalette(); } });
 
 // ---------- Routeur ----------
+/** Groupe d'un écran (ou de sa « vue du groupe »), limité aux écrans autorisés. */
+function groupOf(id, bySlug = false) {
+  for (const [title, , all] of NAV) {
+    const items = all.filter(([x]) => allowed(x));
+    if (items.length && (bySlug ? groupSlug(title) === id : items.some(([x]) => x === id))) return { title, items };
+  }
+  return null;
+}
 function route() {
   leaveHooks.splice(0).forEach((fn) => { try { fn(); } catch { /* nettoyage best effort */ } });
   const parts = location.hash.replace(/^#\/?/, "").split("?")[0].split("/").filter(Boolean);
@@ -261,11 +274,16 @@ function route() {
   else if (id === "users" && parts[1] && allowed("users")) { node = userCenterView(ctx, decodeURIComponent(parts[1])); title = "Centre d'analyse du compte"; }
   else if (VIEWS[id] && !allowed(id)) { node = h("div", { class: "view" }, empty("Ce module ne vous est pas attribué. Demandez l'accès au propriétaire.", "shield")); title = "Accès réservé"; }
   else if (VIEWS[id]) { node = VIEWS[id](ctx); leaveHooks.push(attachBand(node, id)); title = FLAT.find((m) => m.id === id)?.label ?? (id === "audit" ? "Activité & audit" : undefined); }
+  else if (groupOf(id, true)) { const g = groupOf(id, true); node = groupView({ title: g.title, items: g.items, badges }); title = g.title; }
   else { node = h("div", { class: "view" }, empty("Module introuvable.", "search")); title = "Introuvable"; }
   crumb.textContent = title ?? "Owner Control";
   document.title = `${title ?? "Owner Control"} · ${brand()} Owner Control`;
   content.setAttribute("aria-busy", "false");
-  content.replaceChildren(node);
+  const group = groupOf(id) ?? groupOf(id, true);
+  const bar = group && parts.length < 2 ? groupBar({ ...group, current: id, badges, onFavorite: () => { paintNav(); route(); }, onRefresh: () => route() }) : null;
+  content.replaceChildren(...[bar, node].filter(Boolean));
+  leaveHooks.push(enhanceTables(node, { screen: id, canExport: access.all }));
+  bar?.querySelector('[aria-current="page"]')?.scrollIntoView({ block: "nearest", inline: "center" });
   window.scrollTo({ top: 0 });
 }
 
@@ -280,7 +298,7 @@ async function start() {
     // Photo du compte : celle du profil public (même source que « Mon profil »). Absente = initiales.
     const pub = await api("/me/public-profile").catch(() => null);
     me.avatarUrl = pub?.profile?.avatarUrl || null;
-    shell(); window.addEventListener("hashchange", () => { closeMenu(); route(); }); route();
+    applyDensity(); shell(); window.addEventListener("hashchange", () => { closeMenu(); route(); }); route();
   } catch (e) { gate("Chargement impossible", e.message || "Réessayez dans un instant.", h("button", { class: "btn", type: "button", onClick: () => location.reload() }, "Réessayer")); }
 }
 function gate(title, text, action) {
