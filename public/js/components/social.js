@@ -28,7 +28,9 @@ function statsFor(type, id) {
 }
 
 const plural = (n, one, many) => `${n} ${n > 1 ? many : one}`;
-export const shareUrl = (type, id) => `${location.origin}/#/${type === "LISTING" ? `annonce/${encodeURIComponent(id)}` : `decouvrir?p=${encodeURIComponent(id)}`}`;
+// Annonce : page /a/:id rendue par le serveur, avec photo, titre et prix pour l'aperçu WhatsApp
+// (une adresse « #/… » n'est jamais transmise au serveur, l'aperçu montrait donc l'accueil).
+export const shareUrl = (type, id) => (type === "LISTING" ? `${location.origin}/a/${encodeURIComponent(id)}` : `${location.origin}/#/decouvrir?p=${encodeURIComponent(id)}`);
 
 async function repostDialog(type, id, onDone) {
   const msg = h("textarea", { class: "input", rows: "3", maxlength: "2000", "aria-label": "Votre commentaire (facultatif)", placeholder: "Ajoutez un commentaire (facultatif)…" });
