@@ -5,12 +5,15 @@
 - Q41 : la décision validée est la prolongation **manuelle uniquement après échéance**, conformément à `TASK-053_PROLONGATION_MANUELLE_PUBLICITE.md`. Le cahier de travail qui indique encore « en attente » doit être réconcilié.
 - Corrections effectuées sur cette branche :
   - les anciennes routes `POST /me/campaigns` et `POST /me/campaigns/:id/sponsorship-order` délèguent désormais au workflow unique `campaignModeration`, au lieu de créer des campagnes sans dossier de modération ;
-  - les formats vidéo/carrousel et destinations téléphone/WhatsApp sont masqués et refusés à la soumission tant que leur stockage, diffusion et suivi ne sont pas intégrés de bout en bout ; cela évite de créer de nouvelles campagnes impossibles à activer ;
+  - les formats vidéo/carrousel restent masqués et refusés à la soumission ; les destinations téléphone/WhatsApp sont maintenant acceptées, validées et diffusées via redirection suivie ;
   - un onglet Superadmin « Emplacements publicitaires » permet de couper séparément les cinq placements sponsorisés existants et les deux placements latéraux existants ;
-  - le moteur public respecte ces interrupteurs, y compris le fallback Ville sur Quartier.
+  - le moteur public respecte ces interrupteurs, y compris le fallback Ville sur Quartier ;
+  - migration additive 147 préparée après lecture de 146 et de son rollback : journal des clics (lien/téléphone/WhatsApp), clics de contact attribués à une annonce liée, dimensions géographiques des impressions ;
+  - statistiques annonceur par période : impressions, portée pseudonymisée, clics, contacts initiés attribués, géographie et évolution quotidienne ; exports CSV, XLSX et PDF disponibles. Les conversions ne signifient pas qu'un appel ou message a abouti.
 - Migrations : aucune migration ajoutée à ce stade. Migration 146 et son rollback ont été relus ; 147 est libre dans le dépôt, mais l'état des migrations appliquées sur la nouvelle Supabase n'est pas accessible/vérifié. Aucune base n'a été modifiée.
 - CI : les workflows GitHub sont déclenchés sur les commits de la branche ; le dernier contrôle est encore en cours au moment de cette mise à jour. Ne pas déclarer la validation complète avant le résultat du SHA courant.
-- Prochaines corrections dans l'ordre : finaliser les formats/destinations avec stockage et rendu adaptés ; enrichir les événements et statistiques campagne (clics, contacts, géographie, conversions) et les exports ; compléter la couverture des emplacements de chaque page ; recette fonctionnelle desktop/mobile et réconciliation documentaire.
+- Prochaines corrections : couvrir individuellement les neuf pages du cahier (Accueil, Acheter, Louer, Terrains, Carte, Découvrir, Annonceurs, Partenaires, Détail annonce) ; ajouter les messages réellement envoyés et réconcilier les montants payés/remboursés ; intégrer vidéo/carrousel et stockage adapté ; terminer les règles tarifaires et les notifications ; recette desktop/mobile.
+- Limites connues : les interrupteurs actuels couvrent les cinq placements sponsorisés déjà présents et deux placements latéraux, pas encore les neuf pages ; les statistiques financières et messages réellement envoyés ne sont pas encore calculés.
 - Aucun déploiement, aucune fusion, aucune opération Render/Neon/Supabase et aucun paiement réel n'ont été effectués.
 
 ---
