@@ -272,7 +272,7 @@ export function createCampaignModeration({ db, accounts, orders, notify = null }
       const day = (value, fallback) => {
         if (!value) return fallback;
         const raw = String(value).trim();
-        const parsed = /^\\d{4}-\\d{2}-\\d{2}$/.test(raw) ? new Date(raw + "T00:00:00.000Z") : new Date(raw);
+        const parsed = /^\d{4}-\d{2}-\d{2}$/.test(raw) ? new Date(raw + "T00:00:00.000Z") : new Date(raw);
         if (Number.isNaN(parsed.getTime())) throw badRequest("Période de statistiques invalide.");
         return parsed;
       };
@@ -281,7 +281,7 @@ export function createCampaignModeration({ db, accounts, orders, notify = null }
       const defaultFrom = new Date(defaultTo.getTime() - 30 * 24 * 60 * 60_000);
       const start = day(from, defaultFrom);
       const endBase = day(to, defaultTo);
-      const end = /^\\d{4}-\\d{2}-\\d{2}$/.test(String(to ?? "")) ? new Date(endBase.getTime() + 24 * 60 * 60_000) : endBase;
+      const end = /^\d{4}-\d{2}-\d{2}$/.test(String(to ?? "")) ? new Date(endBase.getTime() + 24 * 60 * 60_000) : endBase;
       if (start >= end || end.getTime() - start.getTime() > 366 * 24 * 60 * 60_000) {
         throw badRequest("Choisissez une période valide de 366 jours maximum.");
       }
