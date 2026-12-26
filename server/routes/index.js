@@ -1362,7 +1362,8 @@ router.get("/listings/:id", async (req, res) => {
     res.setHeader("Cache-Control", "no-store");
     const placement = (clean(req.query.placement, 30) || "HOMEPAGE").toUpperCase();
     const placementSettings = await superadminSettings.get("sponsored_placements").catch(() => null);
-    if (placementSettings?.sponsored?.[placement] === false) return res.json([]);
+    const surface = (clean(req.query.context, 30) || placement).toUpperCase();
+    if (placementSettings?.sponsored?.[placement] === false || placementSettings?.surfaces?.[surface] === false) return res.json([]);
     const enabledPlacements = ["HOMEPAGE", "CITY", "NEIGHBORHOOD", "CATEGORY", "RECOMMENDATIONS"]
       .filter((slot) => placementSettings?.sponsored?.[slot] !== false);
     const cookies = Object.fromEntries(String(req.headers.cookie || "").split(";").map((part) => {
