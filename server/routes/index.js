@@ -1669,6 +1669,27 @@ router.get("/staff/owner/places", async (req, res) => { res.setHeader("Cache-Con
   router.post("/orders/:id/cancel", async (req, res) => res.json(await services.orders.cancel(requireUser(req), id(req))));
   router.post("/orders/:id/refund-request", async (req, res) => res.json(await services.orders.requestRefund(requireUser(req), id(req), clean(req.body?.reason, 300))));
   router.get("/me/orders", async (req, res) => { res.setHeader("Cache-Control", "no-store"); res.json(await services.orders.mine(requireUser(req), { page: req.query.page })); });
+  // Mise en avant professionnelle : produit distinct de la mise à la une d'une annonce.
+  router.get("/me/partner-boost/products", async (req, res) => {
+    const userId = requireUser(req);
+    res.setHeader("Cache-Control", "no-store");
+    const profile = (await advertiserCenter.directory({ onlyId: userId })).items?.[0] ?? null;
+    const products = profile?.certified
+      ? await services.monetization.availableProducts(userId, { module: "SPONSORED", country: "ML", prefix: "PARTNER_BOOST_" })
+      : [];
+    res.json({ eligible: profile?.certified === true, currentUntil: profile?.partnerBoostUntil ?? null, products });
+  });
+  router.post("/me/partner-boost/orders", async (req, res) => {
+    const userId = requireUser(req);
+    limiter.hit(`partner-boost:${userId}`, 5, 60 * 60_000);
+    const productCode = clean(req.body?.productCode, 40).toUpperCase();
+    if (!productCode.startsWith("PARTNER_BOOST_")) throw forbidden("Produit de mise en avant professionnelle invalide.");
+    res.status(201).json(await services.orders.createOrder(userId, {
+      productCode, country: "ML", quantity: 1, termsVersion: req.body?.termsVersion ?? null,
+      target: { type: "professional", id: userId },
+    }));
+  });
+
   // Abonnements agences : le serveur contrôle le statut d'agence, les avantages et la durée facturée.
   router.get("/me/agency-plans", async (req, res) => { res.setHeader("Cache-Control", "no-store"); res.json(await services.agencySubscriptions.availablePlans(requireUser(req))); });
   router.get("/me/agency-subscription", async (req, res) => { res.setHeader("Cache-Control", "no-store"); res.json(await services.agencySubscriptions.mine(requireUser(req)).catch(notForThisAccount(null))); });
