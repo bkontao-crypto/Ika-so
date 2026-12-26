@@ -8,6 +8,7 @@ function fakeDb() {
   const query = async (sql, params = []) => {
     calls.push({ sql, params });
     if (/select c\.id from ika_campaigns/.test(sql)) return [{ id: "campaign-1" }];
+    if (/event_type = 'CLICK'/.test(sql)) return [{ id: 1 }];
     return [];
   };
   return { calls, query, transaction: async (fn) => fn({ query }) };
@@ -26,6 +27,7 @@ test("un message interne réellement enregistré est attribué sans stocker son 
   assert.equal(insert.params[1], "MESSAGE_SENT");
   assert.equal(insert.params[2], visitorHash);
   assert.deepEqual(JSON.parse(insert.params[3]), { channel: "MESSAGE" });
+  assert.ok(db.calls.some(({ sql, params }) => /event_type = 'CLICK'/.test(sql) && params[0] === "campaign-1" && params[1] === visitorHash), "l'attribution exige un clic antérieur du même navigateur");
   assert.equal(db.calls.some(({ sql }) => /pg_advisory_xact_lock/.test(sql)), false, "un message réel ne doit pas être dédupliqué comme un clic");
 });
 
