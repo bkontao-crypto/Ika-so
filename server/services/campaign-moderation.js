@@ -235,6 +235,31 @@ export function createCampaignModeration({ db, accounts, orders, notify = null }
     return true;
   }
 
+  /** État explicite après approbation : évite d'annoncer un nouveau paiement quand la commande est déjà payée. */
+  async function resumeNotificationState(tx, campaignId) {
+    const [state] = await tx.query(
+      `select c.status, c.pause_reason, o.status as order_status
+         from ika_campaigns c
+         left join ika_commercial_orders o on o.id = c.sponsorship_order_id
+        where c.id = $1`,
+      [campaignId],
+    );
+    const paid = ["PAID", "ACTIVATED", "EXPIRED"].includes(state?.order_status);
+    return {
+      waitingForListing: paid && state?.status === "PAUSED" && ["LISTING_REVIEW", "LISTING_EXPIRED"].includes(state.pause_reason),
+      manuallyPaused: paid && state?.status === "PAUSED" && state.pause_reason === "MANUAL",
+      ended: paid && state?.status === "ENDED",
+    };
+  }
+
+  function approvalNotice(result) {
+    if (result.resumed) return "Votre campagne a été approuvée et sa diffusion a repris automatiquement.";
+    if (result.resumeState?.waitingForListing) return "Votre campagne est approuvée et déjà payée. La diffusion reprendra automatiquement dès que l'annonce liée sera de nouveau publiable.";
+    if (result.resumeState?.manuallyPaused) return "Votre campagne est approuvée et payée, mais reste en pause conformément à votre choix manuel.";
+    if (result.resumeState?.ended) return "Votre campagne est approuvée, mais sa période payée est terminée. Une nouvelle commande sera nécessaire pour une nouvelle période.";
+    return "Votre campagne est approuvée. Le tarif sera présenté avant tout paiement.";
+  }
+
   async function saveCampaign(tx, userId, campaignId, fields) {
     if (fields.listingId) {
       const [listing] = await tx.query("select id, owner_id, status, visibility, expires_at from ika_listings where id = $1", [fields.listingId]);
@@ -721,13 +746,14 @@ export function createCampaignModeration({ db, accounts, orders, notify = null }
         await event(tx, row.id, staffId, decision, why);
         const [campaign] = await tx.query("select created_by, name from ika_campaigns where id = $1", [row.campaign_id]);
         const resumed = decision === "APPROVED" ? await resumeAfterModeration(tx, row.campaign_id) : false;
-        return { caseId: row.id, campaignId: row.campaign_id, status: decision, advertiserId: campaign?.created_by, name: campaign?.name, resumed };
+        const resumeState = decision === "APPROVED" ? await resumeNotificationState(tx, row.campaign_id) : null;
+        return { caseId: row.id, campaignId: row.campaign_id, status: decision, advertiserId: campaign?.created_by, name: campaign?.name, resumed, resumeState };
       });
       if (result.advertiserId) {
         await notifyUser(result.advertiserId, {
           kind: "CAMPAIGN_DECISION",
           title: decision === "APPROVED" ? "Campagne approuvée" : decision === "REJECTED" ? "Campagne refusée" : "Corrections demandées",
-          body: result.resumed ? "Votre campagne a été approuvée et sa diffusion a repris automatiquement." : why || "Votre campagne est approuvée. Le tarif sera présenté avant tout paiement.",
+          body: decision === "APPROVED" ? approvalNotice(result) : why,
           link: advertiserCampaignLink(result.caseId),
         });
       }
@@ -756,13 +782,14 @@ export function createCampaignModeration({ db, accounts, orders, notify = null }
         await event(tx, row.id, staffId, next, why);
         const [campaign] = await tx.query("select created_by from ika_campaigns where id = $1", [row.campaign_id]);
         const resumed = decision === "ACCEPTED" ? await resumeAfterModeration(tx, row.campaign_id) : false;
-        return { caseId: row.id, status: next, advertiserId: campaign?.created_by, resumed };
+        const resumeState = decision === "ACCEPTED" ? await resumeNotificationState(tx, row.campaign_id) : null;
+        return { caseId: row.id, status: next, advertiserId: campaign?.created_by, resumed, resumeState };
       });
       if (result.advertiserId) {
         await notifyUser(result.advertiserId, {
           kind: "CAMPAIGN_APPEAL_DECISION",
           title: "Décision sur votre recours",
-          body: result.resumed ? "Votre recours a été accepté et la diffusion de la campagne a repris automatiquement." : why,
+          body: decision === "ACCEPTED" ? approvalNotice(result).replace("Votre campagne", "Votre recours a été accepté : votre campagne") : why,
           link: advertiserCampaignLink(result.caseId),
         });
       }
