@@ -258,6 +258,98 @@ export function createCampaignModeration({ db, accounts, orders, notify = null }
       return rows;
     },
 
+    async metricsMine(userId, campaignId, { from = null, to = null } = {}) {
+      await activeAccount(userId);
+      const campaignKey = str(campaignId, 80);
+      const [campaign] = await db.query(
+        `select id, name, status, impressions_count, starts_at, ends_at
+           from ika_campaigns
+          where id = $1 and created_by = $2 and kind = 'SPONSORED'`,
+        [campaignKey, userId],
+      );
+      if (!campaign) throw notFound("Campagne introuvable.");
+
+      const day = (value, fallback) => {
+        if (!value) return fallback;
+        const raw = String(value).trim();
+        const parsed = /^\\d{4}-\\d{2}-\\d{2}$/.test(raw) ? new Date(raw + "T00:00:00.000Z") : new Date(raw);
+        if (Number.isNaN(parsed.getTime())) throw badRequest("Période de statistiques invalide.");
+        return parsed;
+      };
+      const now = new Date();
+      const defaultTo = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() + 1));
+      const defaultFrom = new Date(defaultTo.getTime() - 30 * 24 * 60 * 60_000);
+      const start = day(from, defaultFrom);
+      const endBase = day(to, defaultTo);
+      const end = /^\\d{4}-\\d{2}-\\d{2}$/.test(String(to ?? "")) ? new Date(endBase.getTime() + 24 * 60 * 60_000) : endBase;
+      if (start >= end || end.getTime() - start.getTime() > 366 * 24 * 60 * 60_000) {
+        throw badRequest("Choisissez une période valide de 366 jours maximum.");
+      }
+      const params = [campaignKey, start.toISOString(), end.toISOString()];
+      const [impressions] = await db.query(
+        `select count(*)::int as total, count(distinct visitor_hash)::int as reach
+           from ika_campaign_visitor_impressions
+          where campaign_id = $1 and shown_at >= $2 and shown_at < $3`,
+        params,
+      );
+      const [clicks] = await db.query(
+        `select count(*)::int as total,
+                count(*) filter (where event_type = 'CLICK')::int as link_clicks,
+                count(*) filter (where event_type = 'CLICK' and metadata->>'destinationType' = 'EXTERNAL')::int as external_clicks,
+                count(*) filter (where event_type = 'PHONE_CLICK')::int as phone_clicks,
+                count(*) filter (where event_type = 'WHATSAPP_CLICK')::int as whatsapp_clicks,
+                count(distinct visitor_hash)::int as unique_clickers
+           from ika_campaign_events
+          where campaign_id = $1 and created_at >= $2 and created_at < $3`,
+        params,
+      );
+      const geography = await db.query(
+        `select country, city, commune, neighborhood, count(*)::int as impressions,
+                count(distinct visitor_hash)::int as reach
+           from ika_campaign_visitor_impressions
+          where campaign_id = $1 and shown_at >= $2 and shown_at < $3
+          group by country, city, commune, neighborhood
+          order by count(*) desc limit 30`,
+        params,
+      );
+      const daily = await db.query(
+        `select day, sum(impressions)::int as impressions, sum(clicks)::int as clicks
+           from (
+             select date_trunc('day', shown_at) as day, count(*) as impressions, 0::bigint as clicks
+               from ika_campaign_visitor_impressions
+              where campaign_id = $1 and shown_at >= $2 and shown_at < $3
+              group by date_trunc('day', shown_at)
+             union all
+             select date_trunc('day', created_at) as day, 0::bigint as impressions, count(*) as clicks
+               from ika_campaign_events
+              where campaign_id = $1 and created_at >= $2 and created_at < $3
+              group by date_trunc('day', created_at)
+           ) events
+          group by day order by day`,
+        params,
+      );
+      return {
+        campaign: { id: campaign.id, name: campaign.name, status: campaign.status, lifetimeImpressions: Number(campaign.impressions_count || 0) },
+        period: { from: start.toISOString(), to: new Date(end.getTime() - 1).toISOString() },
+        impressions: { total: Number(impressions?.total || 0), uniqueReach: Number(impressions?.reach || 0) },
+        clicks: {
+          total: Number(clicks?.total || 0), link: Number(clicks?.link_clicks || 0),
+          external: Number(clicks?.external_clicks || 0), phone: Number(clicks?.phone_clicks || 0),
+          whatsapp: Number(clicks?.whatsapp_clicks || 0), uniqueClickers: Number(clicks?.unique_clickers || 0),
+        },
+        geography,
+        daily,
+        conversions: null,
+        financials: null,
+        definitions: {
+          reach: "Nombre de navigateurs pseudonymisés distincts ayant reçu au moins une impression sur la période.",
+          clicks: "Clics enregistrés côté serveur avant redirection ; un clic WhatsApp ou téléphone ne prouve pas une conversation ou un appel établi.",
+          conversions: "Non mesurées à ce stade : aucune conversion n'est attribuée à une campagne.",
+          financials: "Budget consommé et solde restant non calculés ici tant que la réconciliation des paiements et remboursements n'est pas intégrée.",
+        },
+      };
+    },
+
     async createSponsorshipOrder(userId, campaignId, { durationDays, termsVersion = null, acceptTerms = false } = {}) {
       await activeAccount(userId);
       if (!orders) throw conflict("Le service de commandes n'est pas disponible.");
