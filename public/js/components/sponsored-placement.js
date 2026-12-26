@@ -7,7 +7,7 @@ export async function sponsoredPlacement({ placement = "RECOMMENDATIONS", countr
   let rows; try { rows = await api("/campaigns/sponsored?" + query.toString()); } catch { return null; }
   const campaigns = Array.isArray(rows) ? rows.filter((row) => row && typeof row.linkUrl === "string" && row.linkUrl
     // Sur une fiche, une publicité vers cette même fiche donnerait un bouton sans effet.
-    && !(excludeListing && row.linkUrl === `#/annonce/${encodeURIComponent(excludeListing)}`)) : [];
+    && !(excludeListing && (row.listing?.id === excludeListing || row.destinationUrl === `#/annonce/${encodeURIComponent(excludeListing)}`))) : [];
   if (!campaigns.length) return null;
   return h("section", { class: "cmp-placement", "aria-label": "Publicités sponsorisées" },
     h("div", { class: "cmp-placement-head" }, h("div", null, h("p", { class: "cmp-eyebrow" }, "PUBLICITÉ SPONSORISÉE"), h("h2", null, title))),
