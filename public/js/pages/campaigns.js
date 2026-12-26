@@ -102,7 +102,7 @@ function campaignForm({ listings, initial = {}, mode = "create", onSave, onCance
         field("Commune", commune),
         field("Quartier", neighborhood),
         field("Catégorie", category),
-        field("Contextes de navigation", audienceContexts, "Facultatif : HOMEPAGE, CITY, NEIGHBORHOOD, CATEGORY, RECOMMENDATIONS."),
+        field("Contextes de navigation", audienceContexts, "Facultatif : HOMEPAGE, BUY, RENT, LAND, MAP, DISCOVER, ADVERTISERS, PARTNERS, LISTING_DETAIL, CITY, NEIGHBORHOOD, CATEGORY, RECOMMENDATIONS."),
         field("Catégories consultées", audienceCategories, "Facultatif : ciblage selon la catégorie consultée, sans profilage personnel."),
         field("Début souhaité", startsAt),
         field("Fin souhaitée", endsAt),
