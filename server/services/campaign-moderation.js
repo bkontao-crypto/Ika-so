@@ -343,6 +343,24 @@ export function createCampaignModeration({ db, accounts, orders, notify = null }
           group by day order by day`,
         params,
       );
+      const financialRows = await db.query(
+        `select currency,
+                coalesce(sum(total_amount) filter (where paid_at is not null), 0)::numeric as paid_amount,
+                coalesce(sum(total_amount) filter (where paid_at is not null and status = 'REFUNDED'), 0)::numeric as refunded_amount,
+                count(*) filter (where paid_at is not null)::int as paid_orders
+           from ika_commercial_orders
+          where target_type = 'campaign' and target_id = $1 and module_code = 'SPONSORED'
+          group by currency order by currency`,
+        [campaignKey],
+      );
+      const financials = financialRows.map((row) => ({
+        currency: row.currency,
+        paid: Number(row.paid_amount || 0),
+        refunded: Number(row.refunded_amount || 0),
+        net: Number(row.paid_amount || 0) - Number(row.refunded_amount || 0),
+        paidOrders: Number(row.paid_orders || 0),
+        remainingBudget: null,
+      }));
       return {
         campaign: { id: campaign.id, name: campaign.name, status: campaign.status, lifetimeImpressions: Number(campaign.impressions_count || 0) },
         period: { from: start.toISOString(), to: new Date(end.getTime() - 1).toISOString() },
@@ -360,12 +378,12 @@ export function createCampaignModeration({ db, accounts, orders, notify = null }
           whatsapp: Number(clicks?.attributed_whatsapp_contacts || 0),
           rate: impressions?.total ? Number(((Number(clicks?.attributed_contacts || 0) / Number(impressions.total)) * 100).toFixed(2)) : 0,
         },
-        financials: null,
+        financials,
         definitions: {
           reach: "Nombre de navigateurs pseudonymisés distincts ayant reçu au moins une impression sur la période.",
           clicks: "Clics enregistrés côté serveur avant redirection ; un clic WhatsApp ou téléphone ne prouve pas une conversation ou un appel établi.",
           conversions: "Contacts initiés attribués : clics Appeler ou WhatsApp sur une annonce liée après passage par cette campagne. Cela ne prouve pas qu'un appel ou une conversation a réellement abouti.",
-          financials: "Budget consommé et solde restant non calculés ici tant que la réconciliation des paiements et remboursements n'est pas intégrée.",
+          financials: "Les montants payés, remboursés et nets proviennent des commandes SPONSORED liées. Aucun budget prévisionnel ou solde restant n'est enregistré par campagne : ces deux valeurs ne sont donc pas inventées."
         },
       };
     },
