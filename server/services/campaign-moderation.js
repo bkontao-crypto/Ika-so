@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import { badRequest, conflict, forbidden, notFound } from "../lib/errors.js";
 import { storeDataUrl } from "../lib/file-storage.js";
 
-const FORMATS = new Set(["IMAGE", "BANNER", "VIDEO", "CAROUSEL", "SPONSORED_POST"]);
+const FORMATS = new Set(["IMAGE", "BANNER", "SPONSORED_POST"]);
 const PLACEMENTS = new Set(["HOMEPAGE", "CITY", "NEIGHBORHOOD", "CATEGORY", "RECOMMENDATIONS"]);
 const CASE_STATUSES = new Set(["SUBMITTED", "IN_REVIEW", "APPROVED", "REJECTED", "CHANGES_REQUESTED", "APPEALED", "ESCALATED", "APPEAL_ACCEPTED", "APPEAL_REJECTED", "APPEAL_CHANGES_REQUESTED"]);
 const STAFF_CAMPAIGN_MODERATION_LINK = "/owner.html#/campaigns";
@@ -86,16 +86,14 @@ function normalizeInput(input = {}, previous = null) {
     ? source.destination : { type: "INTERNAL", value: source.linkUrl ?? "" };
   const destinationType = str(destination.type, 20).toUpperCase();
   const destinationValue = str(destination.value, 300);
-  if (!["INTERNAL", "EXTERNAL", "PHONE", "WHATSAPP"].includes(destinationType)) {
-    throw badRequest("Type de destination invalide.");
+  if (!["INTERNAL", "EXTERNAL"].includes(destinationType)) {
+    throw badRequest("Cette destination n’est pas encore disponible pour la diffusion publicitaire.");
   }
   let linkUrl = null;
   if (destinationType === "INTERNAL" || destinationType === "EXTERNAL") {
     if (!LINK_REF.test(destinationValue)) throw badRequest("Destination invalide : utilisez une page interne ou un lien HTTPS.");
     if (destinationType === "EXTERNAL" && !/^https:\/\//i.test(destinationValue)) throw badRequest("La destination externe doit utiliser HTTPS.");
     linkUrl = destinationValue;
-  } else if (!/^\+?[0-9][0-9 ()-]{6,24}$/.test(destinationValue)) {
-    throw badRequest("Numéro de téléphone de destination invalide.");
   }
   if (listingId && !/^[A-Za-z0-9_-]{1,80}$/.test(listingId)) throw badRequest("Identifiant d'annonce invalide.");
 
