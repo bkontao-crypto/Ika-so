@@ -8,7 +8,7 @@ import { brand } from "../core/brand.js";
 
 const TABS = [
   ["identity", "Identité & contact", "Nom du site, e-mail, téléphone et devise affichés au public."],
-  ["advertising", "Emplacements publicitaires", "Activez ou désactivez séparément les campagnes sponsorisées et les colonnes latérales actuellement intégrées."],
+  ["advertising", "Emplacements publicitaires", "Activez ou désactivez séparément les campagnes sponsorisées, la colonne gauche et la colonne droite des professionnels boostés."],
   ["appearance", "Apparence & modules", "Couleurs du site et modules visibles (CRM, Premium)."],
   ["services", "Services et consentement", "Préférences des visiteurs et pixels marketing (jamais actifs sans leur accord)."],
   ["homepage", "Page d’accueil", "Photo, titre, textes et couleurs du haut de l’accueil."],
@@ -24,7 +24,7 @@ const IDS = TABS.map(([id]) => id);
 
 const PLACEMENT_DEFAULTS = {
   sponsored: { HOMEPAGE: true, CITY: true, NEIGHBORHOOD: true, CATEGORY: true, RECOMMENDATIONS: true },
-  sidebar: { home: true, annonces: true },
+  sidebar: { home: true, annonces: true, left: true, right: true },
   surfaces: { HOMEPAGE: true, BUY: true, RENT: true, LAND: true, MAP: true, DISCOVER: true, ADVERTISERS: true, PARTNERS: true, LISTING_DETAIL: true },
 };
 
@@ -42,6 +42,8 @@ function advertisingPlacementsSection({ placementSettings }, reload) {
     ["sponsored", "RECOMMENDATIONS", "Campagnes sponsorisées — Recommandations"],
     ["sidebar", "home", "Colonne latérale — Accueil"],
     ["sidebar", "annonces", "Colonne latérale — Annonces"],
+    ["sidebar", "left", "Colonne gauche — Publicités sponsorisées"],
+    ["sidebar", "right", "Colonne droite — Partenaires boostés certifiés"],
     ["surfaces", "HOMEPAGE", "Page — Accueil"],
     ["surfaces", "BUY", "Page — Acheter"],
     ["surfaces", "RENT", "Page — Louer"],
