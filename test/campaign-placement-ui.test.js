@@ -88,6 +88,7 @@ test("les annonceurs consultent leurs statistiques et téléchargent des rapport
   assert.match(service, /external_clicks/);
   assert.match(page, /Voir les statistiques/);
   assert.match(page, /Exporter CSV/);
+  assert.match(page, /Exporter Excel/);
   assert.match(page, /Rapport PDF/);
   assert.match(page, /data\.definitions\.conversions/);
 });
