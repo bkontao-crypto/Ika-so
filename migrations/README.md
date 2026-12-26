@@ -89,3 +89,12 @@ manuellement, du plus récent au plus ancien, après sauvegarde. Détails et dé
 - Si l'annonce liée n'est pas publiable, la pause est reclassée en `LISTING_REVIEW` ou `LISTING_EXPIRED` pour laisser la reprise automatique existante agir après son rétablissement.
 - Le rollback est `scripts/rollback/148_campaign_moderation_auto_resume_down.sql` et refuse si des campagnes ou événements utilisent encore cette cause.
 - Migration préparée sur `Nouvelle/Conception_de_sponsoring`, non exécutée ; état appliqué sur la nouvelle Supabase non vérifié.
+
+## Migration 149 — mise en avant professionnelle payante
+
+- `149_professional_partner_boost.sql` ajoute une échéance dédiée à la mise en avant d'un profil professionnel certifié et crée une formule de 7 jours, inactive par défaut.
+- Le tarif est volontairement nul tant que le Superadmin ne l'a pas défini ; la validation commerciale interdit d'activer cette formule avec un montant nul.
+- Le parcours existant `partnerBoostCard` permet au professionnel éligible de consulter les formules, créer une commande et démarrer le paiement. La diffusion ne commence qu'après confirmation du paiement.
+- La mise en avant professionnelle est distincte de la mise à la une d'une annonce ; elle est prioritaire dans l'annuaire et apparaît dans l'emplacement « Partenaires boostés ».
+- Le rollback protégé est `scripts/rollback/149_professional_partner_boost_down.sql`. Il refuse si une mise en avant ou une commande correspondante existe.
+- Migration préparée sur `Nouvelle/Conception_de_sponsoring`, non exécutée ; l'état appliqué sur Supabase n'est pas vérifié.
