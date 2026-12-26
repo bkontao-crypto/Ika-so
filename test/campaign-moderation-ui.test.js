@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 const read = (path) => readFile(new URL("../" + path, import.meta.url), "utf8");
 test("le parcours annonceur est relié aux routes de campagne existantes", async () => {
-  const [app, page, profile] = await Promise.all([read("public/js/app.js"), read("public/js/pages/campaigns.js"), read("public/js/pages/mon-profil.js")]);
+  const [app, page, profile, routes] = await Promise.all([read("public/js/app.js"), read("public/js/pages/campaigns.js"), read("public/js/pages/mon-profil.js"), read("server/routes/index.js")]);
   assert.match(app, /mes-campagnes-publicitaires/);
   assert.match(page, /\/me\/sponsored-campaigns/);
   assert.match(page, /\/resubmit/);
@@ -15,6 +15,10 @@ test("le parcours annonceur est relié aux routes de campagne existantes", async
   assert.match(page, /Options avancées/);
   assert.doesNotMatch(page, /name: "imageUrl"/);
   assert.match(profile, /Mes campagnes publicitaires/);
+  const legacyCreate = routes.slice(routes.indexOf('router.post("/me/campaigns"'), routes.indexOf('router.get("/staff/economy/agency-plans"'));
+  assert.match(legacyCreate, /campaignModeration\.submit/);
+  assert.match(legacyCreate, /campaignModeration\.createSponsorshipOrder/);
+  assert.doesNotMatch(legacyCreate, /agencySubscriptions\.createCampaign|agencySubscriptions\.createSponsorshipOrder/);
 });
 test("la file de modération utilise la permission modération et les endpoints protégés", async () => {
   const [view, shell, access] = await Promise.all([read("public/js/owner/v-modules.js"), read("public/js/owner/main.js"), read("server/services/owner-delegations.js")]);
