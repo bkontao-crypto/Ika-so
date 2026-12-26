@@ -1788,10 +1788,10 @@ export function createStats({ db, accounts, analytics = null, clock = () => new 
           destinationUrl = "#/annonce/" + encodeURIComponent(campaign.listing_id);
         } else if (destinationType === "PHONE" || destinationType === "WHATSAPP") {
           const phone = destinationValue.replace(/[ ()-]/g, "");
-          if (!/^\\+?[0-9]{7,24}$/.test(phone)) throw badRequest("Destination téléphonique invalide.");
-          destinationUrl = destinationType === "PHONE" ? "tel:" + phone : "https://wa.me/" + phone.replace(/^\\+/, "");
+          if (!/^\+?[0-9]{7,24}$/.test(phone)) throw badRequest("Destination téléphonique invalide.");
+          destinationUrl = destinationType === "PHONE" ? "tel:" + phone : "https://wa.me/" + phone.replace(/^\+/, "");
         } else if (destinationType === "INTERNAL" || (!destinationType && destinationValue.startsWith("#/"))) {
-          if (!/^#\\/[\\w\\-./%?=&]{0,200}$/.test(destinationValue)) throw badRequest("Destination interne invalide.");
+          if (!/^#\/[\w\-./%?=&]{0,200}$/.test(destinationValue)) throw badRequest("Destination interne invalide.");
           destinationType = "INTERNAL";
           destinationUrl = destinationValue;
         } else {
