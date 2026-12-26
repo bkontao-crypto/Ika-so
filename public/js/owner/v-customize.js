@@ -8,6 +8,7 @@ import { brand } from "../core/brand.js";
 
 const TABS = [
   ["identity", "Identité & contact", "Nom du site, e-mail, téléphone et devise affichés au public."],
+  ["advertising", "Emplacements publicitaires", "Activez ou désactivez séparément les campagnes sponsorisées et les colonnes latérales actuellement intégrées."],
   ["appearance", "Apparence & modules", "Couleurs du site et modules visibles (CRM, Premium)."],
   ["services", "Services et consentement", "Préférences des visiteurs et pixels marketing (jamais actifs sans leur accord)."],
   ["homepage", "Page d’accueil", "Photo, titre, textes et couleurs du haut de l’accueil."],
@@ -20,6 +21,41 @@ const TABS = [
   ["security", "Sécurité", "Journal des connexions."],
 ];
 const IDS = TABS.map(([id]) => id);
+
+const PLACEMENT_DEFAULTS = {
+  sponsored: { HOMEPAGE: true, CITY: true, NEIGHBORHOOD: true, CATEGORY: true, RECOMMENDATIONS: true },
+  sidebar: { home: true, annonces: true },
+};
+
+function advertisingPlacementsSection({ placementSettings }, reload) {
+  const value = {
+    sponsored: { ...PLACEMENT_DEFAULTS.sponsored, ...(placementSettings?.sponsored ?? {}) },
+    sidebar: { ...PLACEMENT_DEFAULTS.sidebar, ...(placementSettings?.sidebar ?? {}) },
+  };
+  const rows = [
+    ["sponsored", "HOMEPAGE", "Campagnes sponsorisées — Accueil"],
+    ["sponsored", "CITY", "Campagnes sponsorisées — Ville"],
+    ["sponsored", "NEIGHBORHOOD", "Campagnes sponsorisées — Quartier"],
+    ["sponsored", "CATEGORY", "Campagnes sponsorisées — Catégorie"],
+    ["sponsored", "RECOMMENDATIONS", "Campagnes sponsorisées — Recommandations"],
+    ["sidebar", "home", "Colonne latérale — Accueil"],
+    ["sidebar", "annonces", "Colonne latérale — Annonces"],
+  ];
+  const controls = rows.map(([group, key, label]) => {
+    const input = h("input", { type: "checkbox", checked: value[group][key] !== false });
+    input.addEventListener("change", () => { value[group][key] = input.checked; });
+    return h("label", { class: "row", style: "align-items:center;gap:10px;padding:8px 0" }, input, h("span", null, label));
+  });
+  const save = h("button", { class: "btn primary", type: "button" }, "Enregistrer les emplacements");
+  save.addEventListener("click", () => act(
+    () => api("/staff/superadmin-settings/sponsored_placements", { method: "PUT", body: { value } }),
+    "Réglages des emplacements enregistrés.", reload,
+  ));
+  return [h("section", { class: "card pad stack" },
+    h("h2", null, "Contrôle des emplacements publicitaires"),
+    h("p", { class: "muted" }, "Un emplacement désactivé ne renvoie aucune campagne au public. Les réglages absents restent actifs afin de préserver le comportement actuel."),
+    ...controls, save)];
+}
 const labelOf = (id) => TABS.find(([x]) => x === id)?.[1] ?? id;
 // Boutons qui modifient un brouillon sans déclencher d'événement « input » (déplacer, ajouter, retirer…).
 const MUTATING = /^(\+|↑|↓|←|→|Supprimer|Retirer|Revenir|Utiliser)/;
@@ -39,13 +75,14 @@ export const customizeView = (ctx, initial = "identity") => {
   return page(ctx, {
     eyebrow: "SYSTÈME", title: "Personnalisation du site", desc: "Tout ce qui décrit le site public, au même endroit. Chaque section s’enregistre séparément.",
     load: async () => {
-      const [settings, sec, home, seo, legal, main, consent, header, layout, footer, forms] = await Promise.all([
+      const [settings, sec, home, seo, legal, main, consent, header, layout, footer, forms, placementSettings] = await Promise.all([
         api("/staff/owner/settings"), api("/staff/owner/security-log"), api("/homepage-settings"),
         api("/staff/owner/seo"), api("/staff/owner/legal"),
         api("/staff/superadmin-settings/main").then((r) => r.value ?? null).catch(() => null),
         api("/staff/superadmin-settings/consent_services").then((r) => r.value ?? null).catch(() => null),
-        api("/staff/site-header"), api("/staff/home-layout"), api("/staff/site-footer"), api("/staff/home-forms").catch(() => ({ items: [], newCount: 0 }))]);
-      return { settings, sec, home, seo, legal, main, consent, header, layout: { ...layout, forms }, footer };
+        api("/staff/site-header"), api("/staff/home-layout"), api("/staff/site-footer"), api("/staff/home-forms").catch(() => ({ items: [], newCount: 0 })),
+        api("/staff/superadmin-settings/sponsored_placements").then((r) => r.value ?? null).catch(() => null)]);
+      return { settings, sec, home, seo, legal, main, consent, header, layout: { ...layout, forms }, footer, placementSettings };
     },
     // Barre d'actions : indicateur de modifications, voir le site, enregistrer la section affichée. Créée avant build().
     actions: () => {
@@ -55,14 +92,15 @@ export const customizeView = (ctx, initial = "identity") => {
       ui = { badge, badgeText, save };
       return h("div", { class: "cz-actions" }, badge, h("a", { class: "btn", href: "/", target: "_blank", rel: "noopener" }, ico("external"), "Voir le site"), save);
     },
-    build({ settings, sec, home, seo, legal, main, consent, header, layout, footer }, reload) {
+    build({ settings, sec, home, seo, legal, main, consent, header, layout, footer, placementSettings }, reload) {
       dirty.clear();
       window.removeEventListener("beforeunload", warn);
       ctx.onLeave(() => window.removeEventListener("beforeunload", warn));
       const identitySec = settingsSection({ s: settings, sec }, reload);
       const seoParts = seoSection({ seo, header, legal }, reload);
       const parts = {
-        identity: identitySec[0], appearance: appearanceSection({ main }, reload), services: consentServicesSection({ consent }, reload),
+        identity: identitySec[0], advertising: advertisingPlacementsSection({ placementSettings }, reload),
+        appearance: appearanceSection({ main }, reload), services: consentServicesSection({ consent }, reload),
         homepage: homepageSection(home, reload), header: headerSection(header, reload), layout: layoutSection(layout, reload),
         footer: footerWorkspace(footer, reload), seo: seoParts.slice(0, 1), logo: seoParts.slice(1, 2), legal: seoParts.slice(2), security: identitySec[1],
       };
