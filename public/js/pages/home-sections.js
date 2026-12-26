@@ -291,8 +291,10 @@ export async function renderHome() {
   const order = layout ?? Object.keys(blocks).map((id) => ({ id, visible: true }));
   // Les campagnes restent dans le fil central ; les colonnes latérales ont chacune leur propre interrupteur.
   const shown = order.filter((x) => x.visible !== false);
+  const centralSections = shown.map((x) => (x.custom && x.block ? customBlock(x.block, x.id) : blocks[x.id]));
+  centralSections.splice(Math.min(3, centralSections.length), 0, boostedPartners({ inline: true }));
   mount(app, preview ? h("div", { class: "rx-preview-bar", role: "status" }, "Aperçu du brouillon : non publié, visible de vous seulement.") : null, heroEl, searchEl, withColumns(
-    shown.map((x) => (x.custom && x.block ? customBlock(x.block, x.id) : blocks[x.id])),
+    centralSections,
     [sidebarAds({ column: "left", placement: "home" })],
     [boostedPartners()]));
 
