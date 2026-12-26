@@ -1401,7 +1401,7 @@ router.get("/listings/:id", async (req, res) => {
       neighborhood: clean(req.query.neighborhood, 120),
     });
     if (/^#\/annonce\//.test(destination)) {
-      res.append("Set-Cookie", `ika_campaign_attribution=${encodeURIComponent(id(req))}; Max-Age=2592000; Path=/; SameSite=Lax; HttpOnly${req.secure ? "; Secure" : ""}`);
+      res.append("Set-Cookie", `ika_campaign_attribution=${encodeURIComponent(id(req))}; Path=/; SameSite=Lax; HttpOnly${req.secure ? "; Secure" : ""}`);
     }
     res.redirect(302, destination);
   });
