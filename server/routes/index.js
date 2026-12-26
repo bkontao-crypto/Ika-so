@@ -1241,6 +1241,8 @@ router.get("/listings/:id", async (req, res) => {
     const placement = (clean(req.query.placement, 30) || "HOMEPAGE").toUpperCase();
     const placementSettings = await superadminSettings.get("sponsored_placements").catch(() => null);
     if (placementSettings?.sponsored?.[placement] === false) return res.json([]);
+    const enabledPlacements = ["HOMEPAGE", "CITY", "NEIGHBORHOOD", "CATEGORY", "RECOMMENDATIONS"]
+      .filter((slot) => placementSettings?.sponsored?.[slot] !== false);
     const cookies = Object.fromEntries(String(req.headers.cookie || "").split(";").map((part) => {
       const at = part.indexOf("="); return at < 0 ? ["", ""] : [part.slice(0, at).trim(), part.slice(at + 1).trim()];
     }).filter(([key]) => key));
@@ -1254,7 +1256,7 @@ router.get("/listings/:id", async (req, res) => {
       country: clean(req.query.country, 80), city: clean(req.query.city, 120),
       commune: clean(req.query.commune, 120), neighborhood: clean(req.query.neighborhood, 120),
       category: clean(req.query.category, 80), context: clean(req.query.context, 30),
-      visitorHash: sha256(visitorId),
+      visitorHash: sha256(visitorId), enabledPlacements,
     }));
   });
   router.get("/campaigns/sidebar", async (req, res) => {
