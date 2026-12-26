@@ -167,6 +167,33 @@ function historyPanel(rows) {
   }));
 }
 
+function metricsPanel(data) {
+  const number = (value) => Number(value || 0).toLocaleString("fr-FR");
+  const period = `${String(data.period.from).slice(0, 10)} → ${String(data.period.to).slice(0, 10)}`;
+  const kpis = [
+    ["Impressions", data.impressions.total], ["Portée unique", data.impressions.uniqueReach],
+    ["Clics", data.clicks.total], ["Liens externes", data.clicks.external],
+    ["Téléphone", data.clicks.phone], ["WhatsApp", data.clicks.whatsapp],
+  ];
+  const geography = data.geography?.length
+    ? h("ul", { class: "cmp-metrics-list" }, data.geography.slice(0, 8).map((row) =>
+      h("li", null, [row.country, row.city, row.commune, row.neighborhood].filter(Boolean).join(" · ") || "Zone non renseignée",
+        h("strong", null, number(row.impressions) + " impressions"))))
+    : h("p", { class: "cmp-muted" }, "Aucune donnée géographique sur cette période.");
+  const daily = data.daily?.length
+    ? h("ul", { class: "cmp-metrics-list" }, data.daily.slice(-7).map((row) =>
+      h("li", null, String(row.day).slice(0, 10), h("strong", null, number(row.impressions) + " impressions · " + number(row.clicks) + " clics"))))
+    : h("p", { class: "cmp-muted" }, "Aucune activité enregistrée sur cette période.");
+  return h("section", { class: "card pad cmp-metrics" },
+    h("h4", null, "Performance · " + period),
+    h("div", { class: "cmp-card-meta" }, kpis.map(([label, value]) => h("span", null, h("strong", null, number(value)), " " + label))),
+    h("h5", null, "Répartition géographique"), geography,
+    h("h5", null, "Activité récente"), daily,
+    h("p", { class: "cmp-muted" }, data.definitions.clicks),
+    h("p", { class: "cmp-muted" }, data.definitions.conversions),
+    h("p", { class: "cmp-muted" }, data.definitions.financials));
+}
+
 export async function campaignsPage() {
   if (needLogin()) return;
   if (!document.querySelector('link[href="/css/campaigns.css"]')) {
@@ -204,6 +231,7 @@ export async function campaignsPage() {
   function campaignCard(row) {
     const state = STATUS[row.status] || [row.status || "État inconnu", "neutral"];
     const history = h("div", { class: "cmp-history", hidden: true });
+    const metricsHost = h("div", { class: "cmp-metrics-host", hidden: true });
     const revisionHost = h("div", { class: "cmp-revision-host" });
     const paymentPanel = h("div", { class: "cmp-payment-panel" });
     const approved = ["APPROVED", "APPEAL_ACCEPTED"].includes(row.status);
@@ -275,6 +303,14 @@ export async function campaignsPage() {
           try { history.replaceChildren(historyPanel(await api(`/me/sponsored-campaigns/${encodeURIComponent(row.campaign_id)}/history`))); history.hidden = false; }
           catch (error) { fail(error); }
         } }, "Voir l'historique"),
+        h("button", { class: "btn", type: "button", onClick: async (event) => {
+          if (!metricsHost.hidden) { metricsHost.hidden = true; return; }
+          const button = event.currentTarget; button.disabled = true;
+          try { metricsHost.replaceChildren(metricsPanel(await api(`/me/sponsored-campaigns/${encodeURIComponent(row.campaign_id)}/metrics`))); metricsHost.hidden = false; }
+          catch (error) { fail(error); } finally { button.disabled = false; }
+        } }, "Voir les statistiques"),
+        h("a", { class: "btn", href: `/api/me/sponsored-campaigns/${encodeURIComponent(row.campaign_id)}/metrics.csv`, download: `ika-so-campagne-${row.campaign_id}.csv` }, "Exporter CSV"),
+        h("a", { class: "btn", href: `/api/me/sponsored-campaigns/${encodeURIComponent(row.campaign_id)}/metrics.pdf`, download: `ika-so-campagne-${row.campaign_id}.pdf` }, "Rapport PDF"),
         row.status === "REJECTED" ? h("button", { class: "btn", type: "button", onClick: async () => {
           const reason = window.prompt("Expliquez votre recours (5 caractères minimum) :");
           if (reason == null) return;
@@ -301,7 +337,7 @@ export async function campaignsPage() {
             revisionHost.replaceChildren(h("div", { class: "cmp-revision-form" }, h("h4", null, "Nouvelle version"), form));
           } catch (error) { fail(error); }
         } }, "Modifier et resoumettre") : null),
-      history, revisionHost);
+      history, metricsHost, revisionHost);
     return card;
   }
   function draw() {
