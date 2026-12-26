@@ -14,8 +14,7 @@ export function sidebarAdCard(ad) {
 
 export const sidebarEmpty = () => h("div", { class: "sidebar-empty" }, "Espace publicitaire disponible. Contactez-nous pour promouvoir votre produit.");
 
-/** Colonne des pages sans filtre d'annonces : réunit les publicités « accueil » et « annonces ».
- *  L'élément est rendu tout de suite (la colonne est réservée), puis rempli. */
+/** Colonne publicitaire : le placement et le côté sont fournis par la page appelante. */
 export function sidebarAds({ column = "left", placement = "home" } = {}) {
   const host = h("aside", { class: "sidebar-ads", "aria-label": "Publicités" });
   const [path, query] = String(location.hash || "#/").slice(1).split("?");
