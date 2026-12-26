@@ -1626,7 +1626,7 @@ export function createStats({ db, accounts, analytics = null, clock = () => new 
      * PUBLIC (sans compte) : campagnes SPONSORED actives dans leur fenêtre de dates.
      * Une campagne liée à une annonce n'est servie que si l'annonce est encore publiée et visible ; sinon elle est ignorée.
      */
-    async publicSponsored({ placement = "HOMEPAGE", country = "", city = "", commune = "", neighborhood = "", category = "", context = "", visitorHash = null } = {}) {
+    async publicSponsored({ placement = "HOMEPAGE", country = "", city = "", commune = "", neighborhood = "", category = "", context = "", visitorHash = null, enabledPlacements = null } = {}) {
       const allowed = ["HOMEPAGE", "CITY", "NEIGHBORHOOD", "CATEGORY", "RECOMMENDATIONS"];
       const slot = String(placement || "HOMEPAGE").trim().toUpperCase();
       const countryKey = String(country || "").trim().slice(0, 80);
@@ -1640,7 +1640,9 @@ export function createStats({ db, accounts, analytics = null, clock = () => new 
       if (slot === "CITY" && !cityKey) return [];
       if (slot === "NEIGHBORHOOD" && (!cityKey || !neighborhoodKey)) return [];
       if (slot === "CATEGORY" && !categoryKey) return [];
-      const eligiblePlacements = slot === "NEIGHBORHOOD" ? [slot, "CITY"] : [slot];
+      const enabled = Array.isArray(enabledPlacements) ? new Set(enabledPlacements) : new Set(allowed);
+      const eligiblePlacements = (slot === "NEIGHBORHOOD" ? [slot, "CITY"] : [slot]).filter((item) => enabled.has(item));
+      if (!eligiblePlacements.length) return [];
       // Quota par annonceur selon le nombre d'annonceurs éligibles : les slots sont répartis avant de répéter un annonceur.
       // Plafond : trois impressions par campagne et par visiteur sur une fenêtre glissante de 24 h.
       const paid = await db.transaction(async (tx) => {
