@@ -58,3 +58,24 @@
 @media (max-width: 1099.98px) {
   .lateral-layout.lateral-apres:has(> .lateral-rail .cmp-placement-card) { padding-bottom: 110px; > .lateral-rail { order: 1; } > .lateral-main > .ld { padding-bottom: 0; } }
 }
+
+
+/* Accueil et Découvrir : trois colonnes sur grand écran, aucune colonne latérale sur mobile. */
+.three-column-layout { min-width: 0; width: 100%; max-width: var(--wrap, 1440px); margin-inline: auto; padding-inline: var(--gutter, 16px); display: grid; grid-template-columns: minmax(0, 1fr); gap: 22px; align-items: start; }
+.three-column-main { min-width: 0; }
+.three-column-left, .three-column-right { display: none; min-width: 0; }
+@media (min-width: 1280px) {
+  .three-column-layout { grid-template-columns: minmax(210px, 250px) minmax(0, 1fr) minmax(230px, 280px); gap: 20px; }
+  .three-column-left, .three-column-right { display: grid; gap: 14px; align-content: start; position: sticky; top: 112px; max-height: calc(100vh - 124px); overflow-y: auto; scrollbar-width: thin; }
+}
+.boosted-partners { display: grid; gap: 12px; min-width: 0; }
+.boosted-partners-head h2 { margin: 0; font-size: 1.08rem; }
+.boosted-partners-head .rx-kicker { margin: 0 0 4px; font-size: .68rem; }
+.boosted-partners-list { display: grid; gap: 9px; }
+.boosted-partner-card { display: grid; grid-template-columns: 44px minmax(0,1fr); gap: 9px; align-items: center; padding: 10px; border: 1px solid var(--border, #e2e5e9); border-radius: 12px; background: var(--surface, #fff); color: inherit; text-decoration: none; min-width: 0; }
+.boosted-partner-card > img, .boosted-partner-avatar { width: 44px; height: 44px; border-radius: 50%; object-fit: cover; display: grid; place-items: center; background: var(--surface-2, #f1f3f5); font-weight: 800; }
+.boosted-partner-copy { min-width: 0; display: grid; gap: 2px; }
+.boosted-partner-copy strong { overflow-wrap: anywhere; font-size: .84rem; }
+.boosted-partner-copy small { color: var(--muted, #69717d); font-size: .72rem; }
+.boosted-partner-badge { grid-column: 2; justify-self: start; border-radius: 999px; padding: 3px 7px; background: #fff4d9; color: #795400; font-size: .68rem; font-weight: 800; }
+.boosted-partners-empty { margin: 0; padding: 12px; border: 1px dashed var(--border, #cbd1d8); border-radius: 10px; color: var(--muted, #69717d); font-size: .8rem; }
