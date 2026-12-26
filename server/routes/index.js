@@ -879,7 +879,7 @@ router.get("/listings/:id", async (req, res) => {
           data.definitions.reach, data.definitions.clicks, data.definitions.conversions, data.definitions.financials,
         ] }] },
       ],
-      footer: "IKA SÔ · Rapport de performance publicitaire",
+      footer: `${brand()} · Rapport de performance publicitaire`,
     });
     res.setHeader("Cache-Control", "no-store");
     res.setHeader("Content-Type", "application/pdf");
