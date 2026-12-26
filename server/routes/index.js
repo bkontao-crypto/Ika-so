@@ -1238,6 +1238,9 @@ router.get("/listings/:id", async (req, res) => {
   router.get("/campaigns/sponsored", async (req, res) => {
     // Cookie aléatoire sans identité : seul son hash est conservé pour plafonner l'exposition.
     res.setHeader("Cache-Control", "no-store");
+    const placement = (clean(req.query.placement, 30) || "HOMEPAGE").toUpperCase();
+    const placementSettings = await superadminSettings.get("sponsored_placements").catch(() => null);
+    if (placementSettings?.sponsored?.[placement] === false) return res.json([]);
     const cookies = Object.fromEntries(String(req.headers.cookie || "").split(";").map((part) => {
       const at = part.indexOf("="); return at < 0 ? ["", ""] : [part.slice(0, at).trim(), part.slice(at + 1).trim()];
     }).filter(([key]) => key));
@@ -1247,7 +1250,7 @@ router.get("/listings/:id", async (req, res) => {
       res.append("Set-Cookie", `ika_ad_visitor=${visitorId}; Max-Age=31536000; Path=/; SameSite=Lax; HttpOnly${req.secure ? "; Secure" : ""}`);
     }
     res.json(await stats.publicSponsored({
-      placement: clean(req.query.placement, 30) || "HOMEPAGE",
+      placement,
       country: clean(req.query.country, 80), city: clean(req.query.city, 120),
       commune: clean(req.query.commune, 120), neighborhood: clean(req.query.neighborhood, 120),
       category: clean(req.query.category, 80), context: clean(req.query.context, 30),
@@ -1257,6 +1260,13 @@ router.get("/listings/:id", async (req, res) => {
   router.get("/campaigns/sidebar", async (req, res) => {
     res.setHeader("Cache-Control", "public, max-age=60");
     const placement = ["home", "annonces", "both"].includes(req.query.placement) ? req.query.placement : "home";
+    const placementSettings = await superadminSettings.get("sponsored_placements").catch(() => null);
+    if (placement === "both") {
+      const home = placementSettings?.sidebar?.home !== false ? await stats.publicSidebar("home") : [];
+      const listings = placementSettings?.sidebar?.annonces !== false ? await stats.publicSidebar("annonces") : [];
+      return res.json([...new Map([...home, ...listings].map((ad) => [ad.id, ad])).values()]);
+    }
+    if (placementSettings?.sidebar?.[placement] === false) return res.json([]);
     res.json(await stats.publicSidebar(placement));
   });
 
