@@ -161,7 +161,7 @@ async function listingsPage(mode) {
             : f.zone
               ? { placement: "NEIGHBORHOOD", city: "Bamako", neighborhood: f.zone }
               : { placement: "RECOMMENDATIONS" };
-      const campaignParams = new URLSearchParams(Object.entries(campaignTarget).filter(([, value]) => value));
+      const campaignParams = new URLSearchParams(Object.entries({ ...campaignTarget, context: "HOMEPAGE" }).filter(([, value]) => value));
       const [list, camp, side] = await Promise.all([
         api(`/listings?${query()}`),
         api("/campaigns/sponsored?" + campaignParams.toString()).catch(() => []),
