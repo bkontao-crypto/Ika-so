@@ -1517,6 +1517,9 @@ export function createStats({ db, accounts, analytics = null, clock = () => new 
         if (!c) throw notFound("Campagne introuvable.");
         if (c.status === "ENDED") throw badRequest("Une campagne terminée ne peut pas être réactivée : créez-en une nouvelle.");
         if (status === "DRAFT" && c.status !== "DRAFT") throw badRequest("Une campagne lancée ne revient pas en brouillon : mettez-la en pause.");
+        if (status === "ACTIVE" && c.status === "PAUSED" && c.pause_reason === "CAMPAIGN_REVIEW") {
+          throw badRequest("La reprise après modération est automatique uniquement lorsque la révision est approuvée.");
+        }
         if (status === "ACTIVE" && c.status === "PAUSED" && c.pause_reason === "LISTING_REVIEW") {
           await accounts.requireStaff(userId, "SUPERADMIN");
         }
