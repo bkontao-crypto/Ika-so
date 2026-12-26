@@ -89,6 +89,8 @@ test("les annonceurs consultent leurs statistiques et téléchargent des rapport
   assert.match(service, /count\(distinct visitor_hash\)/);
   assert.match(service, /external_clicks/);
   assert.match(page, /Voir les statistiques/);
+  assert.match(page, /Appliquer la période/);
+  assert.match(page, /new URLSearchParams\(\{ from, to \}\)/);
   assert.match(page, /Exporter CSV/);
   assert.match(page, /Exporter Excel/);
   assert.match(page, /Rapport PDF/);
