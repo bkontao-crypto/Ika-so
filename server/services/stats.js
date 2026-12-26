@@ -1740,7 +1740,7 @@ export function createStats({ db, accounts, analytics = null, clock = () => new 
           ctaLabel: c.cta_label || "Découvrir", listing }];
       });
     },
-    /** Attribue un clic de contact sur une annonce à la campagne sponsorisée qui y a conduit. */
+    /** Attribue un clic Appeler/WhatsApp ou un message réellement envoyé à la campagne ayant conduit à l'annonce. */
     async recordSponsoredContact(campaignId, listingId, channel, visitorHash = null) {
       const campaignKey = String(campaignId ?? "").trim().slice(0, 80);
       const listingKey = String(listingId ?? "").trim().slice(0, 80);
