@@ -55,7 +55,7 @@ Cette section actualise et remplace les mentions antérieures indiquant que la P
 1. Exécuter la recette authentifiée desktop/mobile en préproduction pour le parcours annonceur et la file de modération ; ne pas la déclarer faite sans environnement et comptes de test accessibles.
 2. Traiter séparément le formulaire et le moteur de ciblage d'audience.
 3. Intégrer, dans des tâches et autorisations distinctes, les moteurs vidéo/carrousel/téléphone/WhatsApp, ainsi que tarification, paiement, activation et diffusion commerciale.
-4. Conserver Q41 (prolongation de campagne) comme décision métier indécidée ; aucune règle ne doit être supposée.
+4. Q41 n'est plus indécidée : le propriétaire a validé dans TASK-053 l'option A, soit une prolongation manuelle uniquement après échéance, par nouvelle commande et nouveau paiement ; aucun renouvellement automatique, prélèvement programmé ou prolongation gratuite. Les anciennes mentions « Q41 indécidée » de ce document et du cahier de travail sont historiques et doivent être lues à la lumière de TASK-053.
 
 Aucune opération Render/Neon/production, aucun déploiement, aucun paiement réel et aucune fusion vers `main` n'ont été effectués dans cette réconciliation.
 
