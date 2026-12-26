@@ -77,7 +77,15 @@ manuellement, du plus récent au plus ancien, après sauvegarde. Détails et dé
 
 ## Migration 147 — événements de campagnes sponsorisées
 
-- `147_campaign_events.sql` ajoute le journal pseudonymisé des clics (lien, téléphone, WhatsApp), des contacts initiés attribués et les dimensions géographiques aux impressions existantes.
+- `147_campaign_events.sql` ajoute le journal pseudonymisé des clics (lien, téléphone, WhatsApp), des contacts initiés attribués, des messages internes réellement envoyés et les dimensions géographiques aux impressions existantes.
 - Le rollback correspondant est `scripts/rollback/147_campaign_events_down.sql`.
 - Migration additive ; aucune campagne, commande ou donnée existante n'est supprimée.
 - Le fichier 147 est préparé sur la branche `Nouvelle/Conception_de_sponsoring`. Son application sur une base Supabase/production n'a pas été vérifiée ni déclenchée dans le cadre de cette tâche.
+
+## Migration 148 — reprise après modération d'une campagne
+
+- `148_campaign_moderation_auto_resume.sql` ajoute la cause de pause `CAMPAIGN_REVIEW` et les événements `PAUSED_CAMPAIGN_REVIEW` / `RESUMED_CAMPAIGN_REVIEW`.
+- Une campagne déjà payée et suspendue pendant sa révision reprend automatiquement après approbation, uniquement si la commande est encore payée/activée, la période n'est pas échue et l'annonce liée reste publiable.
+- Si l'annonce liée n'est pas publiable, la pause est reclassée en `LISTING_REVIEW` ou `LISTING_EXPIRED` pour laisser la reprise automatique existante agir après son rétablissement.
+- Le rollback est `scripts/rollback/148_campaign_moderation_auto_resume_down.sql` et refuse si des campagnes ou événements utilisent encore cette cause.
+- Migration préparée sur `Nouvelle/Conception_de_sponsoring`, non exécutée ; état appliqué sur la nouvelle Supabase non vérifié.
