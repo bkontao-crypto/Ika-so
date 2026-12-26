@@ -61,7 +61,8 @@ export async function listingPage(id) {
   async function contact(kind) {
     if (needLogin()) return;
     try {
-      const { phone } = await api(`/listings/${encodeURIComponent(id)}/contact`, { method: "POST", body: { kind } });
+      const campaignId = new URLSearchParams(location.hash.split("?")[1] || "").get("campaign");
+      const { phone } = await api(`/listings/${encodeURIComponent(id)}/contact`, { method: "POST", body: { kind, campaignId } });
       if (!phone) { toast("Aucun numéro disponible pour ce contact.", true); return; }
       // Nettoyage robuste : garde le + initial et les chiffres seulement
       const digits = String(phone).replace(/[^\d+]/g, "");
