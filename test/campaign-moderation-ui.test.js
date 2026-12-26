@@ -13,7 +13,9 @@ test("le parcours annonceur est relié aux routes de campagne existantes", async
   assert.match(page, /type: "file"/);
   assert.doesNotMatch(page, /\["VIDEO", "Vidéo"\]|\["CAROUSEL", "Carrousel"\]/);
   assert.match(moderation, /new Set\(\["IMAGE", "BANNER", "SPONSORED_POST"\]\)/);
-  assert.match(moderation, /!\["INTERNAL", "EXTERNAL"\]\.includes\(destinationType\)/);
+  assert.match(moderation, /["INTERNAL", "EXTERNAL", "PHONE", "WHATSAPP"]\.includes\(destinationType\)/);
+  assert.match(moderation, /Saisissez un numéro valide/);
+  assert.match(page, /DESTINATIONS/);
   assert.match(page, /imageData/);
   assert.match(page, /Options avancées/);
   assert.doesNotMatch(page, /name: "imageUrl"/);
