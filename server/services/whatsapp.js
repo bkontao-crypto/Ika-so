@@ -12,6 +12,16 @@ import { normalizeRecipient, validateMessageBody, WHATSAPP_MAX_LENGTH } from "..
 
 const NOT_CONFIGURED = "WhatsApp Business non configuré (token / phoneNumberId manquants).";
 
+/** Raison d'un refus de Meta, en texte écrit par nous (le message brut de Meta n'est jamais repris). */
+function refusalReason(status, metaCode) {
+  if (status === 401 || metaCode === 190) return "Le jeton d'accès Meta est expiré ou invalide : remplacez WHATSAPP_TOKEN sur le serveur";
+  if (metaCode === 131030) return "Ce numéro n'est pas dans la liste autorisée par Meta (131030)";
+  if (metaCode === 131047) return "Le contact n'a pas écrit depuis plus de 24 heures : un modèle approuvé est obligatoire (131047)";
+  if (status === 403 || metaCode === 10 || metaCode === 200) return "Le jeton Meta n'a pas l'autorisation d'envoyer des messages";
+  if (metaCode) return `Meta a refusé la demande (code ${metaCode})`;
+  return null;
+}
+
 export function createWhatsApp({ config, logger = console, fetchImpl = (...args) => fetch(...args) }) {
   const wa = config?.whatsapp || {};
   const base = `https://graph.facebook.com/${wa.apiVersion || "v21.0"}`;
@@ -23,6 +33,15 @@ export function createWhatsApp({ config, logger = console, fetchImpl = (...args)
       throw error;
     }
     const url = path.startsWith("http") ? path : `${base}/${path}`;
+    let metaCode = null; // code d'erreur numérique de Meta, lu sur une réponse en échec
+    const watchedFetch = async (...args) => {
+      const response = await fetchImpl(...args);
+      if (!response.ok && typeof response.clone === "function") {
+        const payload = await response.clone().json().catch(() => null);
+        metaCode = Number(payload?.error?.code) || null;
+      }
+      return response;
+    };
     try {
       const { data } = await request(url, {
         method,
@@ -31,20 +50,22 @@ export function createWhatsApp({ config, logger = console, fetchImpl = (...args)
         timeoutMs: 15_000,
         retries: method === "GET" ? 2 : 0, // un envoi n'est jamais rejoué
         provider: "whatsapp",
-        fetchImpl,
+        fetchImpl: watchedFetch,
       });
       return data;
     } catch (error) {
       // Le message Meta est utile en journal, jamais montré tel quel au visiteur.
-      logger.error?.("whatsapp_api_echec", { code: error?.code ?? "UNKNOWN", status: error?.status ?? null });
+      logger.error?.("whatsapp_api_echec", { code: error?.code ?? "UNKNOWN", status: error?.status ?? null, metaCode });
       const wrapped = new ProviderError(
         error?.code ?? PROVIDER_CODES.NETWORK,
         error?.code === PROVIDER_CODES.TIMEOUT
           ? "WhatsApp ne répond pas. Réessayez dans un instant."
-          : "Envoi WhatsApp impossible. Réessayez dans un instant.",
+          : refusalReason(error?.status, metaCode) ?? "Envoi WhatsApp impossible. Réessayez dans un instant.",
         { status: error?.status ?? null, provider: "whatsapp", cause: error },
       );
       wrapped.status = error?.status ?? 502;
+      // Un 401 de Meta ne doit pas être pris par le site pour une session expirée.
+      if (wrapped.status === 401) wrapped.status = 502;
       throw wrapped;
     }
   }

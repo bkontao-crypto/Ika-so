@@ -26,7 +26,8 @@
 .wa-btn .ic { width: 16px; height: 16px; }
 .wa-btn:hover { background: var(--wa-green-d); }
 
-.wa-app { display: grid; grid-template-columns: minmax(0, 380px) minmax(0, 1fr); height: min(78vh, 720px); min-height: 460px; background: var(--wa-panel); border: 1px solid var(--wa-line); border-radius: 14px; overflow: hidden; box-shadow: 0 6px 24px rgba(0, 0, 0, .08); }
+/* La hauteur suit la fenêtre (en-tête du site et titre déduits) : la zone de saisie reste visible sans faire défiler. */
+.wa-app { display: grid; grid-template-columns: minmax(0, 380px) minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); height: clamp(340px, calc(100dvh - 220px), 720px); background: var(--wa-panel); border: 1px solid var(--wa-line); border-radius: 14px; overflow: hidden; box-shadow: 0 6px 24px rgba(0, 0, 0, .08); }
 .wa-side { display: flex; flex-direction: column; min-width: 0; min-height: 0; border-right: 1px solid var(--wa-line); background: var(--wa-panel); }
 .wa-shead { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 12px 14px; background: var(--wa-head); }
 .wa-shead strong { font-size: 1.05rem; }
@@ -90,7 +91,7 @@
 
 /* Petit écran : la liste occupe l'écran ; une discussion s'ouvre en plein écran (barre du bas masquée), avec retour. */
 @media (max-width: 720px) {
-  .wa-app { grid-template-columns: minmax(0, 1fr); height: auto; min-height: 0; border-radius: 12px; }
+  .wa-app { grid-template-columns: minmax(0, 1fr); grid-template-rows: none; height: auto; min-height: 0; border-radius: 12px; }
   .wa-side { border-right: 0; min-height: 60vh; }
   .wa-list { max-height: none; }
   .wa-main { display: none; }
