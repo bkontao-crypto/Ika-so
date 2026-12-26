@@ -784,8 +784,8 @@ router.get("/listings/:id", async (req, res) => {
       ["Pays", "Ville", "Commune", "Quartier", "Impressions", "Portée"],
       ...data.geography.map((row) => [row.country, row.city, row.commune, row.neighborhood, row.impressions, row.reach]),
       [],
-      ["Jour", "Impressions", "Clics"],
-      ...data.daily.map((row) => [row.day, row.impressions, row.clicks]),
+      ["Jour", "Impressions", "Clics", "Contacts initiés"],
+      ...data.daily.map((row) => [row.day, row.impressions, row.clicks, row.contacts]),
     ];
     const csv = "\uFEFF" + lines.map((row) => row.map(csvValue).join(";")).join("\r\n");
     res.setHeader("Cache-Control", "no-store");
@@ -819,8 +819,8 @@ router.get("/listings/:id", async (req, res) => {
         ...data.geography.map((row) => [row.country || "", row.city || "", row.commune || "", row.neighborhood || "", row.impressions, row.reach]),
       ], widths: [2, 2, 2, 2, 1, 1] },
       { name: "Par jour", rows: [
-        ["Jour", "Impressions", "Clics"],
-        ...data.daily.map((row) => [String(row.day).slice(0, 10), row.impressions, row.clicks]),
+        ["Jour", "Impressions", "Clics", "Contacts initiés"],
+        ...data.daily.map((row) => [String(row.day).slice(0, 10), row.impressions, row.clicks, row.contacts]),
       ], widths: [2, 1, 1] },
     ]);
     res.setHeader("Cache-Control", "no-store");
@@ -850,8 +850,8 @@ router.get("/listings/:id", async (req, res) => {
           rows: data.geography.map((row) => [row.country || "—", row.city || "—", row.commune || "—", row.neighborhood || "—", row.impressions, row.reach]),
         } }] },
         { heading: "Évolution quotidienne", blocks: [{ table: {
-          head: ["Jour", "Impressions", "Clics"],
-          rows: data.daily.map((row) => [String(row.day).slice(0, 10), row.impressions, row.clicks]),
+          head: ["Jour", "Impressions", "Clics", "Contacts"],
+          rows: data.daily.map((row) => [String(row.day).slice(0, 10), row.impressions, row.clicks, row.contacts]),
         } }] },
         { heading: "Périmètre et limites", blocks: [{ notes: [
           data.definitions.reach, data.definitions.clicks, data.definitions.conversions, data.definitions.financials,
