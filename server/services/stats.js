@@ -1734,6 +1734,51 @@ export function createStats({ db, accounts, analytics = null, clock = () => new 
           ctaLabel: c.cta_label || "Découvrir", listing }];
       });
     },
+    /** Attribue un clic de contact sur une annonce à la campagne sponsorisée qui y a conduit. */
+    async recordSponsoredContact(campaignId, listingId, channel, visitorHash = null) {
+      const campaignKey = String(campaignId ?? "").trim().slice(0, 80);
+      const listingKey = String(listingId ?? "").trim().slice(0, 80);
+      const kind = String(channel ?? "").trim().toUpperCase();
+      if (!campaignKey || !listingKey || !["PHONE", "WHATSAPP"].includes(kind)) return false;
+      const visitor = /^[a-f0-9]{64}$/.test(String(visitorHash || "")) ? visitorHash : null;
+      return db.transaction(async (tx) => {
+        const [campaign] = await tx.query(
+          `select c.id from ika_campaigns c
+            left join lateral (
+              select m.status from ika_campaign_moderation_cases m
+               where m.campaign_id = c.id order by m.revision desc limit 1
+            ) latest on true
+           where c.id = $1 and c.listing_id = $2 and c.kind = 'SPONSORED' and c.status = 'ACTIVE'
+             and (c.starts_at is null or c.starts_at <= now()) and (c.ends_at is null or c.ends_at > now())
+             and (
+               (c.sponsorship_order_id is null and c.sponsored_placement is null)
+               or (c.sponsorship_order_id is not null
+                   and latest.status in ('APPROVED', 'APPEAL_ACCEPTED')
+                   and exists (select 1 from ika_commercial_orders o where o.id = c.sponsorship_order_id and o.status in ('PAID', 'ACTIVATED')))
+             )`,
+          [campaignKey, listingKey],
+        );
+        if (!campaign) return false;
+        if (visitor) {
+          await tx.query("select pg_advisory_xact_lock(hashtext($1))", [`campaign-contact:${campaignKey}:${kind}:${visitor}`]);
+          const [recent] = await tx.query(
+            `select id from ika_campaign_events
+              where campaign_id = $1 and event_type = 'CONTACT_CLICK' and visitor_hash = $2
+                and metadata->>'channel' = $3 and created_at > now() - interval '30 seconds'
+              limit 1`,
+            [campaignKey, visitor, kind],
+          );
+          if (recent) return true;
+        }
+        await tx.query(
+          `insert into ika_campaign_events (campaign_id, event_type, visitor_hash, metadata)
+           values ($1, 'CONTACT_CLICK', $2, $3::jsonb)`,
+          [campaignKey, visitor, JSON.stringify({ channel: kind })],
+        );
+        return true;
+      });
+    },
+
     /**
      * Enregistre un clic public sur une campagne sponsorisée et renvoie sa destination réelle.
      * Aucun numéro, message, IP ou identifiant de compte n'est conservé ; seul le hash visiteur existant est utilisé pour limiter les doublons.
