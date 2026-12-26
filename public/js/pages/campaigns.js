@@ -225,7 +225,7 @@ function metricsPanel(data, campaignId, initialFrom, initialTo) {
     h("div", { class: "cmp-card-meta" }, kpis.map(([label, value]) => h("span", null, h("strong", null, number(value)), " " + label))),
     h("h5", null, "Répartition géographique"), geography,
     h("h5", null, "Activité récente"), daily,
-    h("h5", null, "Finances"), financials,
+    h("h5", null, "Finances · cumul de la campagne"), financials,
     h("p", { class: "cmp-muted" }, data.definitions.clicks),
     h("p", { class: "cmp-muted" }, data.definitions.conversions),
     h("p", { class: "cmp-muted" }, data.definitions.financials));
