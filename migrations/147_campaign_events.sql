@@ -1,4 +1,4 @@
--- Événements de performance des campagnes sponsorisées (clics et contacts sortants).
+-- Événements de performance des campagnes sponsorisées (clics, contacts et messages envoyés).
 -- Migration additive : aucune donnée existante n'est modifiée.
 -- Retour arrière : scripts/rollback/147_campaign_events_down.sql
 alter table ika_campaign_visitor_impressions add column if not exists country text;
