@@ -851,7 +851,7 @@ router.get("/listings/:id", async (req, res) => {
           { label: "WhatsApp", value: data.clicks.whatsapp },
           { label: "Contacts initiés", value: data.conversions.attributedContactClicks },
         ] }] },
-        { heading: "Rapprochement financier", blocks: [{ table: {
+        { heading: "Rapprochement financier — cumul de la campagne", blocks: [{ table: {
           head: ["Devise", "Payé", "Remboursé", "Net encaissé", "Commandes payées"],
           rows: data.financials.map((row) => [row.currency, row.paid, row.refunded, row.net, row.paidOrders]),
         } }] },
