@@ -104,10 +104,15 @@ export async function decouvrirPage() {
       if (reset) list.replaceChildren();
       if (reset && linked) { try { list.append(card(await api(`/discover/${encodeURIComponent(linked)}`), () => load(true), true)); } catch { /* publication supprimée : on affiche le fil */ } }
       const posts = r.items.filter((it) => it.id !== linked || !reset).map((it) => card(it, () => load(true)));
-      if (reset && sponsored && posts.length > 4) list.append(...posts.slice(0, 4), sponsored, ...posts.slice(4));
-      else {
+      if (reset && posts.length > 4) {
+        list.append(...posts.slice(0, 4));
+        if (sponsored) list.append(sponsored);
+        list.append(boostedPartners({ inline: true }));
+        list.append(...posts.slice(4));
+      } else {
         list.append(...posts);
         if (reset && sponsored) list.append(sponsored);
+        if (reset) list.append(boostedPartners({ inline: true }));
       }
       if (reset && !r.items.length) list.append(h("div", { class: "card pad muted dc-empty" }, r.settings?.enabled === false ? "Découvrir est fermé pour le moment." : "Aucune publication pour le moment. Soyez la première personne à publier !"));
       before = r.next; more.hidden = !r.next;
