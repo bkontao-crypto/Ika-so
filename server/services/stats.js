@@ -1557,7 +1557,9 @@ export function createStats({ db, accounts, analytics = null, clock = () => new 
             approvedDestination = workflow.details?.destination ?? null;
             const destinationType = workflow.details?.destination?.type;
             const audience = workflow.details?.audience && typeof workflow.details.audience === "object" ? workflow.details.audience : {};
-            if (["VIDEO", "CAROUSEL"].includes(format) || Object.keys(audience).length > 0) {
+            const unsupportedAudience = (Array.isArray(workflow.details?.unsupportedAudienceKeys) && workflow.details.unsupportedAudienceKeys.length > 0) ||
+              Object.keys(audience).some((key) => !["contexts", "categories"].includes(key));
+            if (["VIDEO", "CAROUSEL"].includes(format) || unsupportedAudience) {
               throw badRequest("Ce format ou cette destination attend l'intégration du moteur de diffusion correspondant.");
             }
           }
