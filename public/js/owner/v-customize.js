@@ -25,12 +25,14 @@ const IDS = TABS.map(([id]) => id);
 const PLACEMENT_DEFAULTS = {
   sponsored: { HOMEPAGE: true, CITY: true, NEIGHBORHOOD: true, CATEGORY: true, RECOMMENDATIONS: true },
   sidebar: { home: true, annonces: true },
+  surfaces: { HOMEPAGE: true, BUY: true, RENT: true, LAND: true, MAP: true, DISCOVER: true, ADVERTISERS: true, PARTNERS: true, LISTING_DETAIL: true },
 };
 
 function advertisingPlacementsSection({ placementSettings }, reload) {
   const value = {
     sponsored: { ...PLACEMENT_DEFAULTS.sponsored, ...(placementSettings?.sponsored ?? {}) },
     sidebar: { ...PLACEMENT_DEFAULTS.sidebar, ...(placementSettings?.sidebar ?? {}) },
+    surfaces: { ...PLACEMENT_DEFAULTS.surfaces, ...(placementSettings?.surfaces ?? {}) },
   };
   const rows = [
     ["sponsored", "HOMEPAGE", "Campagnes sponsorisées — Accueil"],
@@ -40,6 +42,15 @@ function advertisingPlacementsSection({ placementSettings }, reload) {
     ["sponsored", "RECOMMENDATIONS", "Campagnes sponsorisées — Recommandations"],
     ["sidebar", "home", "Colonne latérale — Accueil"],
     ["sidebar", "annonces", "Colonne latérale — Annonces"],
+    ["surfaces", "HOMEPAGE", "Page — Accueil"],
+    ["surfaces", "BUY", "Page — Acheter"],
+    ["surfaces", "RENT", "Page — Louer"],
+    ["surfaces", "LAND", "Page — Terrains"],
+    ["surfaces", "MAP", "Page — Carte"],
+    ["surfaces", "DISCOVER", "Page — Découvrir"],
+    ["surfaces", "ADVERTISERS", "Page — Annonceurs"],
+    ["surfaces", "PARTNERS", "Page — Partenaires"],
+    ["surfaces", "LISTING_DETAIL", "Page — Détail d'une annonce"],
   ];
   const controls = rows.map(([group, key, label]) => {
     const input = h("input", { type: "checkbox", checked: value[group][key] !== false });
@@ -53,7 +64,7 @@ function advertisingPlacementsSection({ placementSettings }, reload) {
   ));
   return [h("section", { class: "card pad stack" },
     h("h2", null, "Contrôle des emplacements publicitaires"),
-    h("p", { class: "muted" }, "Un emplacement désactivé ne renvoie aucune campagne au public. Les réglages absents restent actifs afin de préserver le comportement actuel."),
+    h("p", { class: "muted" }, "Chaque emplacement de diffusion et chaque surface de page peut être coupé séparément. Les réglages absents restent actifs afin de préserver le comportement actuel."),
     ...controls, save)];
 }
 const labelOf = (id) => TABS.find(([x]) => x === id)?.[1] ?? id;
