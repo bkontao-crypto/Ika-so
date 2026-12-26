@@ -47,3 +47,10 @@ Pour ces migrations, le seul retour sûr est la **restauration d'une sauvegarde*
 
 ## Migrations 001 à 016 : pas de script de retour arrière
 Ce sont les fondations (utilisateurs, annonces, engagement, sécurité, recherche, confiance, paiements, fichiers, brouillons, historique des prix, alertes, blocages, remboursements, consentements). Les défaire supprimerait les données de base du site : **aucun script n'est fourni volontairement**. Le seul retour possible est une **restauration** : branche Neon (point de retour) ou dernière sauvegarde (`BACKUP_DIR`, sauvegarde automatique toutes les 24 h, à vérifier depuis le centre de contrôle).
+
+
+## Migration 148 — reprise de campagne après modération
+- Fichier : `148_campaign_moderation_auto_resume.sql`.
+- Retour arrière protégé : `148_campaign_moderation_auto_resume_down.sql`.
+- Le rollback refuse si une campagne utilise encore `CAMPAIGN_REVIEW` ou si les événements `PAUSED_CAMPAIGN_REVIEW` / `RESUMED_CAMPAIGN_REVIEW` existent.
+- Migration préparée sur une branche de travail ; ne pas exécuter sans sauvegarde, vérification de l'état `_migrations` et validation du propriétaire.
