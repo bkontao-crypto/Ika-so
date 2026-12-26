@@ -127,7 +127,8 @@ export async function listingPage(id) {
     h("p", { class: "small muted" }, "Ne versez aucun acompte avant la visite et le contrôle du document."),
     h("div", { class: "row" }, h("button", { class: "btn btn-quiet", value: "cancel" }, "Annuler"),
       h("button", { class: "btn btn-primary", type: "button", "data-module": "messaging", onClick: async () => {
-        try { const r = await api(`/listings/${encodeURIComponent(id)}/messages`, { method: "POST", body: { body: msg.value } }); msgDialog.close(); toast("Message envoyé."); location.hash = `#/boite/${r.threadId}`; } catch (error) { fail(error); }
+        try { const campaignId = new URLSearchParams(location.hash.split("?")[1] || "").get("campaign");
+        const r = await api(`/listings/${encodeURIComponent(id)}/messages`, { method: "POST", body: { body: msg.value, campaignId } }); msgDialog.close(); toast("Message envoyé."); location.hash = `#/boite/${r.threadId}`; } catch (error) { fail(error); }
       } }, "Envoyer"))));
   const when = h("input", { class: "input", type: "datetime-local", "aria-label": "Date et heure proposées" });
   const visitNote = h("input", { class: "input", maxlength: "300", "aria-label": "Précision", placeholder: "Précision facultative" });
