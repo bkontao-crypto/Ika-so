@@ -1701,8 +1701,9 @@ export function createStats({ db, accounts, analytics = null, clock = () => new 
                from chosen where c.id = chosen.id
              returning c.id, c.name, c.content, c.listing_id, c.image_url, c.link_url, c.cta_label
            ), logged as (
-             insert into ika_campaign_visitor_impressions (campaign_id, visitor_hash)
-             select id, $8 from updated where $8 is not null
+             insert into ika_campaign_visitor_impressions
+               (campaign_id, visitor_hash, country, city, commune, neighborhood)
+             select id, $8, $2, $3, $4, $5 from updated where $8 is not null
            ) select updated.*, chosen.destination from updated join chosen on chosen.id = updated.id order by updated.id`,
           [eligiblePlacements, countryKey || null, cityKey || null, communeKey || null, neighborhoodKey || null, categoryKey || null, contextKey, visitor, slot === "HOMEPAGE"],
         );
