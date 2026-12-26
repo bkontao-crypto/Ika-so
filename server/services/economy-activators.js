@@ -36,6 +36,7 @@ export function registerEconomyActivators({ orders, payments, agencySubscription
         if (!campaign || campaign.created_by !== userId) throw notFound("Campagne introuvable.");
         // Une campagne soumise au nouveau workflow ne peut être commandée qu'après approbation explicite.
         // Les anciennes campagnes administrées (sans dossier de workflow) conservent leur comportement historique.
+        let campaignDestination = null;
         const [moderationCase] = await q.query(
           `select m.status, latest.details
              from ika_campaign_moderation_cases m
@@ -52,6 +53,7 @@ export function registerEconomyActivators({ orders, payments, agencySubscription
             throw conflict("La campagne doit être approuvée par la modération avant toute commande ou paiement.");
           }
           const details = moderationCase.details ?? {};
+          campaignDestination = details.destination ?? null;
           const audience = details.audience && typeof details.audience === "object" ? details.audience : {};
           const unsupportedAudience = (Array.isArray(details.unsupportedAudienceKeys) && details.unsupportedAudienceKeys.length > 0) ||
             Object.keys(audience).some((key) => !["contexts", "categories"].includes(key));
@@ -65,8 +67,11 @@ export function registerEconomyActivators({ orders, payments, agencySubscription
         if (campaign.kind !== "SPONSORED" || (!firstPurchase && !expiredRenewal)) {
           throw conflict("Une campagne ne peut être commandée qu'avant son premier achat ou après l'expiration de sa période payée.");
         }
-        if (!campaign.listing_id && !(campaign.image_url && campaign.link_url)) {
-          throw badRequest("La campagne doit comporter une annonce publiée ou un visuel et un lien valides.");
+        const destinationType = String(campaignDestination?.type ?? "").toUpperCase();
+        const phoneDestination = ["PHONE", "WHATSAPP"].includes(destinationType) &&
+          /^\+?[0-9]{7,15}$/.test(String(campaignDestination?.value ?? ""));
+        if (!campaign.listing_id && !(campaign.image_url && (campaign.link_url || phoneDestination))) {
+          throw badRequest("La campagne doit comporter une annonce publiée ou un visuel et une destination valide.");
         }
         if (campaign.listing_id) {
           if (campaign.listing_owner_id !== userId) throw notFound("Annonce liée introuvable.");
