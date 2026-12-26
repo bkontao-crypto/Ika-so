@@ -1,3 +1,15 @@
+## Mise à jour — 26/12/2026 — Reprise et corrections du sponsoring
+
+- Branche `Nouvelle/Conception_de_sponsoring` issue du dernier `main` connu : `a7f0071f25d158c9029af16d9893209f1c7e7085`. Les changements ne touchent pas `main`.
+- Recette WhatsApp : confirmée terminée et vérifiée par le propriétaire le 26/12/2026 ; les anciennes mentions de vérification en attente sont obsolètes.
+- Q41 : décision propriétaire confirmée dans `TASK-053` : prolongation manuelle uniquement après échéance. Le cahier de travail reste à corriger car il affiche encore « en attente ».
+- Routes historiques de création/commande `/me/campaigns` unifiées avec `campaignModeration`, empêchant la création de nouveaux brouillons sans dossier de modération.
+- Formats vidéo/carrousel et destinations téléphone/WhatsApp non intégrés masqués et refusés à la soumission pour éviter les campagnes non activables.
+- Interrupteurs Superadmin ajoutés pour les cinq placements sponsorisés et les deux placements latéraux existants ; les routes publiques respectent ces réglages, y compris le fallback Ville/Quartier.
+- Aucun nouveau schéma, aucune migration, aucune donnée et aucun service de production modifiés. Migration 146 et son rollback inspectés ; numéro 147 disponible, mais état appliqué sur Supabase non vérifié.
+- CI GitHub déclenchée sur les commits de la branche ; dernier résultat encore en attente à cette mise à jour.
+- Suite : intégrer réellement vidéo/carrousel et téléphone/WhatsApp ; instrumentation des clics/contacts/conversions et rapports annonceur ; couverture de tous les emplacements du cahier ; recette desktop/mobile. Aucun déploiement ni fusion par l'agent.
+
 # Relais IKA SÔ — état vivant
 
 ## Mise à jour — 25/12/2026 — Aperçu WhatsApp des annonces partagées
