@@ -183,7 +183,7 @@ async function listingsPage(mode) {
   function campaignPost(c) {
     const l = c.listing;
     const who = l ? (l.agencyName || l.ownerName || "Annonceur") : c.name;
-    const external = /^https:/i.test(c.linkUrl);
+    const external = /^https:/i.test(c.destinationUrl);
     const linkAttrs = external ? { target: "_blank", rel: "noopener noreferrer sponsored" } : {};
     const caption = c.text || (l ? `${l.category} ${l.transactionType === "Location" ? "à louer" : "à vendre"} à ${l.neighborhood || "Bamako"} — ${l.title}` : c.name);
     return h("article", { class: "sponsored-post" },
