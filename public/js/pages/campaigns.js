@@ -167,7 +167,7 @@ function historyPanel(rows) {
   }));
 }
 
-function metricsPanel(data) {
+function metricsPanel(data, campaignId, initialFrom, initialTo) {
   const number = (value) => Number(value || 0).toLocaleString("fr-FR");
   const period = `${String(data.period.from).slice(0, 10)} → ${String(data.period.to).slice(0, 10)}`;
   const kpis = [
@@ -175,6 +175,26 @@ function metricsPanel(data) {
     ["Clics", data.clicks.total], ["Liens externes", data.clicks.external],
     ["Téléphone", data.clicks.phone], ["WhatsApp", data.clicks.whatsapp],
   ];
+  const fromInput = h("input", { class: "input", type: "date", value: initialFrom });
+  const toInput = h("input", { class: "input", type: "date", value: initialTo });
+  let root;
+  const query = () => {
+    const params = new URLSearchParams();
+    if (fromInput.value) params.set("from", fromInput.value);
+    if (toInput.value) params.set("to", toInput.value);
+    return params.toString();
+  };
+  const refresh = h("button", { class: "btn", type: "button", onClick: async () => {
+    if (fromInput.value && toInput.value && fromInput.value > toInput.value) {
+      fail(new Error("La date de début doit précéder la date de fin.")); return;
+    }
+    refresh.disabled = true;
+    try {
+      const data = await api(`/me/sponsored-campaigns/${encodeURIComponent(campaignId)}/metrics?${query()}`);
+      root.replaceWith(metricsPanel(data, campaignId, fromInput.value, toInput.value));
+    } catch (error) { fail(error); } finally { refresh.disabled = false; }
+  } }, "Appliquer la période");
+  const exportUrl = (format) => `/api/me/sponsored-campaigns/${encodeURIComponent(campaignId)}/metrics.${format}?${query()}`;
   const geography = data.geography?.length
     ? h("ul", { class: "cmp-metrics-list" }, data.geography.slice(0, 8).map((row) =>
       h("li", null, [row.country, row.city, row.commune, row.neighborhood].filter(Boolean).join(" · ") || "Zone non renseignée",
@@ -184,14 +204,20 @@ function metricsPanel(data) {
     ? h("ul", { class: "cmp-metrics-list" }, data.daily.slice(-7).map((row) =>
       h("li", null, String(row.day).slice(0, 10), h("strong", null, number(row.impressions) + " impressions · " + number(row.clicks) + " clics"))))
     : h("p", { class: "cmp-muted" }, "Aucune activité enregistrée sur cette période.");
-  return h("section", { class: "card pad cmp-metrics" },
+  root = h("section", { class: "card pad cmp-metrics" },
     h("h4", null, "Performance · " + period),
+    h("div", { class: "cmp-metrics-filters" }, field("Du", fromInput), field("Au", toInput), refresh),
+    h("div", { class: "cmp-metrics-exports" },
+      h("a", { class: "btn", href: exportUrl("csv"), download: `ika-so-campagne-${campaignId}.csv` }, "Exporter CSV"),
+      h("a", { class: "btn", href: exportUrl("xlsx"), download: `ika-so-campagne-${campaignId}.xlsx` }, "Exporter Excel"),
+      h("a", { class: "btn", href: exportUrl("pdf"), download: `ika-so-campagne-${campaignId}.pdf` }, "Rapport PDF")),
     h("div", { class: "cmp-card-meta" }, kpis.map(([label, value]) => h("span", null, h("strong", null, number(value)), " " + label))),
     h("h5", null, "Répartition géographique"), geography,
     h("h5", null, "Activité récente"), daily,
     h("p", { class: "cmp-muted" }, data.definitions.clicks),
     h("p", { class: "cmp-muted" }, data.definitions.conversions),
     h("p", { class: "cmp-muted" }, data.definitions.financials));
+  return root;
 }
 
 export async function campaignsPage() {
@@ -306,12 +332,15 @@ export async function campaignsPage() {
         h("button", { class: "btn", type: "button", onClick: async (event) => {
           if (!metricsHost.hidden) { metricsHost.hidden = true; return; }
           const button = event.currentTarget; button.disabled = true;
-          try { metricsHost.replaceChildren(metricsPanel(await api(`/me/sponsored-campaigns/${encodeURIComponent(row.campaign_id)}/metrics`))); metricsHost.hidden = false; }
+          try {
+            const to = new Date().toISOString().slice(0, 10);
+            const from = new Date(Date.now() - 29 * 24 * 60 * 60_000).toISOString().slice(0, 10);
+            const params = new URLSearchParams({ from, to });
+            const data = await api(`/me/sponsored-campaigns/${encodeURIComponent(row.campaign_id)}/metrics?${params}`);
+            metricsHost.replaceChildren(metricsPanel(data, row.campaign_id, from, to)); metricsHost.hidden = false;
+          }
           catch (error) { fail(error); } finally { button.disabled = false; }
         } }, "Voir les statistiques"),
-        h("a", { class: "btn", href: `/api/me/sponsored-campaigns/${encodeURIComponent(row.campaign_id)}/metrics.csv`, download: `ika-so-campagne-${row.campaign_id}.csv` }, "Exporter CSV"),
-        h("a", { class: "btn", href: `/api/me/sponsored-campaigns/${encodeURIComponent(row.campaign_id)}/metrics.xlsx`, download: `ika-so-campagne-${row.campaign_id}.xlsx` }, "Exporter Excel"),
-        h("a", { class: "btn", href: `/api/me/sponsored-campaigns/${encodeURIComponent(row.campaign_id)}/metrics.pdf`, download: `ika-so-campagne-${row.campaign_id}.pdf` }, "Rapport PDF"),
         row.status === "REJECTED" ? h("button", { class: "btn", type: "button", onClick: async () => {
           const reason = window.prompt("Expliquez votre recours (5 caractères minimum) :");
           if (reason == null) return;
