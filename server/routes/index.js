@@ -772,6 +772,7 @@ router.get("/listings/:id", async (req, res) => {
       ["Campagne", data.campaign.name],
       ["Période début", data.period.from],
       ["Période fin", data.period.to],
+      ["Généré le", data.generatedAt],
       ["Impressions", data.impressions.total],
       ["Portée unique", data.impressions.uniqueReach],
       ["Clics", data.clicks.total],
@@ -789,6 +790,11 @@ router.get("/listings/:id", async (req, res) => {
       [],
       ["Jour", "Impressions", "Clics", "Contacts initiés"],
       ...data.daily.map((row) => [row.day, row.impressions, row.clicks, row.contacts]),
+      [],
+      ["Définition portée", data.definitions.reach],
+      ["Définition clics", data.definitions.clicks],
+      ["Définition contacts", data.definitions.conversions],
+      ["Définition finances", data.definitions.financials],
     ];
     const csv = "\uFEFF" + lines.map((row) => row.map(csvValue).join(";")).join("\r\n");
     res.setHeader("Cache-Control", "no-store");
@@ -806,6 +812,7 @@ router.get("/listings/:id", async (req, res) => {
         ["Campagne", data.campaign.name],
         ["Période début", data.period.from],
         ["Période fin", data.period.to],
+        ["Généré le", data.generatedAt],
         ["Impressions", data.impressions.total],
         ["Portée unique", data.impressions.uniqueReach],
         ["Clics", data.clicks.total],
@@ -818,7 +825,12 @@ router.get("/listings/:id", async (req, res) => {
         [],
         ["Devise", "Montant payé", "Montant remboursé", "Net encaissé", "Commandes payées"],
         ...data.financials.map((row) => [row.currency, row.paid, row.refunded, row.net, row.paidOrders]),
-        ["Budget", "À réconcilier avec les paiements et remboursements"],
+        ["Budget restant", "Non défini dans le modèle actuel"],
+        [],
+        ["Définition portée", data.definitions.reach],
+        ["Définition clics", data.definitions.clicks],
+        ["Définition contacts", data.definitions.conversions],
+        ["Définition finances", data.definitions.financials],
       ], widths: [2, 3] },
       { name: "Géographie", rows: [
         ["Pays", "Ville", "Commune", "Quartier", "Impressions", "Portée"],
@@ -840,7 +852,7 @@ router.get("/listings/:id", async (req, res) => {
     });
     const pdf = buildPdf({
       title: "Rapport de campagne publicitaire",
-      subtitle: `${data.campaign.name} · du ${data.period.from.slice(0, 10)} au ${data.period.to.slice(0, 10)}`,
+      subtitle: `${data.campaign.name} · du ${data.period.from.slice(0, 10)} au ${data.period.to.slice(0, 10)} · généré le ${data.generatedAt.slice(0, 16).replace("T", " ")} UTC`,
       sections: [
         { heading: "Indicateurs de performance", blocks: [{ kpis: [
           { label: "Impressions", value: data.impressions.total },
