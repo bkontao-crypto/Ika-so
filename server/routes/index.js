@@ -705,8 +705,8 @@ router.get("/listings/:id", async (req, res) => {
     res.setHeader("Cache-Control", "public, max-age=60");
     const placementSettings = await superadminSettings.get("sponsored_placements").catch(() => null);
     if (placementSettings?.sidebar?.right === false) return res.json({ items: [] });
-    const directory = await advertiserCenter.directory({ kind: "boosted", limit: 60, offset: 0 });
-    return res.json({ items: directory.items.filter((item) => item.boosted === true && item.certified === true).slice(0, 8) });
+    const directory = await advertiserCenter.directory({ kind: "boosted-certified", limit: 8, offset: 0 });
+    return res.json({ items: directory.items.slice(0, 8) });
   });
   router.get("/me/score", async (req, res) => { res.setHeader("Cache-Control", "no-store"); res.json(await advertiserCenter.myScore(requireUser(req))); });
   router.put("/me/identity", async (req, res) => {
