@@ -203,7 +203,7 @@ function metricsPanel(data, campaignId, initialFrom, initialTo) {
     : h("p", { class: "cmp-muted" }, "Aucune donnée géographique sur cette période.");
   const daily = data.daily?.length
     ? h("ul", { class: "cmp-metrics-list" }, data.daily.slice(-7).map((row) =>
-      h("li", null, String(row.day).slice(0, 10), h("strong", null, number(row.impressions) + " impressions · " + number(row.clicks) + " clics"))))
+      h("li", null, String(row.day).slice(0, 10), h("strong", null, number(row.impressions) + " impressions · " + number(row.clicks) + " clics · " + number(row.contacts) + " contacts"))))
     : h("p", { class: "cmp-muted" }, "Aucune activité enregistrée sur cette période.");
   root = h("section", { class: "card pad cmp-metrics" },
     h("h4", null, "Performance · " + period),
