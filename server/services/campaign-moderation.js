@@ -293,7 +293,10 @@ export function createCampaignModeration({ db, accounts, orders, notify = null }
         params,
       );
       const [clicks] = await db.query(
-        `select count(*)::int as total,
+        `select count(*) filter (where event_type in ('CLICK', 'PHONE_CLICK', 'WHATSAPP_CLICK'))::int as total,
+                count(*) filter (where event_type = 'CONTACT_CLICK')::int as attributed_contacts,
+                count(*) filter (where event_type = 'CONTACT_CLICK' and metadata->>'channel' = 'PHONE')::int as attributed_phone_contacts,
+                count(*) filter (where event_type = 'CONTACT_CLICK' and metadata->>'channel' = 'WHATSAPP')::int as attributed_whatsapp_contacts,
                 count(*) filter (where event_type = 'CLICK')::int as link_clicks,
                 count(*) filter (where event_type = 'CLICK' and metadata->>'destinationType' = 'EXTERNAL')::int as external_clicks,
                 count(*) filter (where event_type = 'PHONE_CLICK')::int as phone_clicks,
@@ -339,12 +342,17 @@ export function createCampaignModeration({ db, accounts, orders, notify = null }
         },
         geography,
         daily,
-        conversions: null,
+        conversions: {
+          attributedContactClicks: Number(clicks?.attributed_contacts || 0),
+          phone: Number(clicks?.attributed_phone_contacts || 0),
+          whatsapp: Number(clicks?.attributed_whatsapp_contacts || 0),
+          rate: impressions?.total ? Number(((Number(clicks?.attributed_contacts || 0) / Number(impressions.total)) * 100).toFixed(2)) : 0,
+        },
         financials: null,
         definitions: {
           reach: "Nombre de navigateurs pseudonymisés distincts ayant reçu au moins une impression sur la période.",
           clicks: "Clics enregistrés côté serveur avant redirection ; un clic WhatsApp ou téléphone ne prouve pas une conversation ou un appel établi.",
-          conversions: "Non mesurées à ce stade : aucune conversion n'est attribuée à une campagne.",
+          conversions: "Contacts initiés attribués : clics Appeler ou WhatsApp sur une annonce liée après passage par cette campagne. Cela ne prouve pas qu'un appel ou une conversation a réellement abouti.",
           financials: "Budget consommé et solde restant non calculés ici tant que la réconciliation des paiements et remboursements n'est pas intégrée.",
         },
       };
