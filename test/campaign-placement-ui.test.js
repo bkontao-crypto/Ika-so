@@ -74,3 +74,20 @@ test("les clics sponsorisés sont enregistrés avant la redirection et restent p
   assert.match(migration, /WHATSAPP_CLICK/);
   assert.match(rollback, /delete from _migrations where name = '147_campaign_events\.sql'/);
 });
+
+
+test("les annonceurs consultent leurs statistiques et téléchargent des rapports", async () => {
+  const [routes, service, page] = await Promise.all([
+    read("server/routes/index.js"), read("server/services/campaign-moderation.js"), read("public/js/pages/campaigns.js"),
+  ]);
+  assert.match(routes, /sponsored-campaigns\/:id\/metrics/);
+  assert.match(routes, /metrics\.csv/);
+  assert.match(routes, /metrics\.pdf/);
+  assert.match(routes, /buildPdf\(/);
+  assert.match(service, /count\(distinct visitor_hash\)/);
+  assert.match(service, /external_clicks/);
+  assert.match(page, /Voir les statistiques/);
+  assert.match(page, /Exporter CSV/);
+  assert.match(page, /Rapport PDF/);
+  assert.match(page, /data\.definitions\.conversions/);
+});
