@@ -651,7 +651,7 @@ router.get("/listings/:id", async (req, res) => {
     const cookies = Object.fromEntries(String(req.headers.cookie || "").split(";").map((part) => {
       const at = part.indexOf("="); return at < 0 ? ["", ""] : [part.slice(0, at).trim(), part.slice(at + 1).trim()];
     }).filter(([key]) => key));
-    const attributedCampaign = clean(cookies.ika_campaign_attribution, 80);
+    const attributedCampaign = clean(req.body?.campaignId, 80);
     const visitorId = clean(cookies.ika_ad_visitor, 80);
     if (attributedCampaign) {
       await stats.recordSponsoredContact(attributedCampaign, id(req), whatsapp ? "WHATSAPP" : "PHONE", /^[0-9a-f-]{36}$/i.test(visitorId) ? sha256(visitorId) : null).catch(() => false);
@@ -1400,9 +1400,6 @@ router.get("/listings/:id", async (req, res) => {
       commune: clean(req.query.commune, 120),
       neighborhood: clean(req.query.neighborhood, 120),
     });
-    if (/^#\/annonce\//.test(destination)) {
-      res.append("Set-Cookie", `ika_campaign_attribution=${encodeURIComponent(id(req))}; Path=/; SameSite=Lax; HttpOnly${req.secure ? "; Secure" : ""}`);
-    }
     res.redirect(302, destination);
   });
   router.get("/campaigns/sidebar", async (req, res) => {
