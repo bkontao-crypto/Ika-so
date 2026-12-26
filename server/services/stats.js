@@ -1747,6 +1747,7 @@ export function createStats({ db, accounts, analytics = null, clock = () => new 
       const kind = String(channel ?? "").trim().toUpperCase();
       if (!campaignKey || !listingKey || !["PHONE", "WHATSAPP", "MESSAGE"].includes(kind)) return false;
       const visitor = /^[a-f0-9]{64}$/.test(String(visitorHash || "")) ? visitorHash : null;
+      if (kind === "MESSAGE" && !visitor) return false;
       return db.transaction(async (tx) => {
         const [campaign] = await tx.query(
           `select c.id from ika_campaigns c
@@ -1765,6 +1766,16 @@ export function createStats({ db, accounts, analytics = null, clock = () => new 
           [campaignKey, listingKey],
         );
         if (!campaign) return false;
+        if (kind === "MESSAGE") {
+          const [attribution] = await tx.query(
+            `select id from ika_campaign_events
+              where campaign_id = $1 and event_type = 'CLICK' and visitor_hash = $2
+                and created_at > now() - interval '7 days'
+              limit 1`,
+            [campaignKey, visitor],
+          );
+          if (!attribution) return false;
+        }
         const eventType = kind === "MESSAGE" ? "MESSAGE_SENT" : "CONTACT_CLICK";
         // Les clics de contact sont dédupliqués sur 30 secondes ; un message n'est compté qu'après
         // son insertion effective et chaque envoi réel est conservé comme événement distinct.
