@@ -56,3 +56,21 @@ test("le Superadmin peut couper séparément les emplacements publicitaires exis
   assert.match(routes, /placementSettings\?\.sidebar\?\.home !== false/);
   assert.match(routes, /placementSettings\?\.sidebar\?\.annonces !== false/);
 });
+
+
+test("les clics sponsorisés sont enregistrés avant la redirection et restent pseudonymisés", async () => {
+  const [routes, stats, migration, rollback, helper] = await Promise.all([
+    read("server/routes/index.js"), read("server/services/stats.js"),
+    read("migrations/147_campaign_events.sql"), read("scripts/rollback/147_campaign_events_down.sql"),
+    read("public/js/components/sponsored-placement.js"),
+  ]);
+  assert.match(routes, /campaigns\/sponsored\/:id\/click/);
+  assert.match(routes, /stats\.recordSponsoredClick/);
+  assert.match(stats, /ika_campaign_events/);
+  assert.match(stats, /visitor_hash/);
+  assert.match(stats, /destinationType/);
+  assert.match(helper, /row\.listing\?\.id === excludeListing/);
+  assert.match(migration, /create table if not exists ika_campaign_events/);
+  assert.match(migration, /WHATSAPP_CLICK/);
+  assert.match(rollback, /delete from _migrations where name = '147_campaign_events\.sql'/);
+});
