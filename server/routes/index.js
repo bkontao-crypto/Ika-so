@@ -3,6 +3,7 @@ import { createLoginGuard } from "../lib/login-guard.js";
 import { createDedupe, premiumOrigin } from "../lib/analytics-events.js";
 import { leadsToPdf, moderationAuditToPdf } from "../lib/table-pdfs.js";
 import { buildPdf } from "../lib/simple-pdf.js";
+import { buildXlsx } from "../lib/xlsx.js";
 import { POLICY_KEY, normalizePolicy } from "../lib/payment-policy.js";
 import { STAR_POLICY_KEY, normalizeStarPolicy } from "../lib/star-badge-policy.js";
 import { CONSENT_SERVICES_KEY, normalizeConsentServices, publicConsentServices } from "../lib/consent-services.js";
@@ -781,6 +782,39 @@ router.get("/listings/:id", async (req, res) => {
     res.setHeader("Content-Type", "text/csv; charset=utf-8");
     res.setHeader("Content-Disposition", `attachment; filename="ika-so-campagne-${id(req)}.csv"`);
     res.send(csv);
+  });
+  router.get("/me/sponsored-campaigns/:id/metrics.xlsx", async (req, res) => {
+    const data = await campaignModeration.metricsMine(requireUser(req), id(req), {
+      from: clean(req.query.from, 30), to: clean(req.query.to, 30),
+    });
+    const workbook = buildXlsx([
+      { name: "Synthèse", rows: [
+        ["Indicateur", "Valeur"],
+        ["Campagne", data.campaign.name],
+        ["Période début", data.period.from],
+        ["Période fin", data.period.to],
+        ["Impressions", data.impressions.total],
+        ["Portée unique", data.impressions.uniqueReach],
+        ["Clics", data.clicks.total],
+        ["Clics liens externes", data.clicks.external],
+        ["Clics téléphone", data.clicks.phone],
+        ["Clics WhatsApp", data.clicks.whatsapp],
+        ["Conversions", "Non mesurées"],
+        ["Budget", "À réconcilier avec les paiements et remboursements"],
+      ], widths: [2, 3] },
+      { name: "Géographie", rows: [
+        ["Pays", "Ville", "Commune", "Quartier", "Impressions", "Portée"],
+        ...data.geography.map((row) => [row.country || "", row.city || "", row.commune || "", row.neighborhood || "", row.impressions, row.reach]),
+      ], widths: [2, 2, 2, 2, 1, 1] },
+      { name: "Par jour", rows: [
+        ["Jour", "Impressions", "Clics"],
+        ...data.daily.map((row) => [String(row.day).slice(0, 10), row.impressions, row.clicks]),
+      ], widths: [2, 1, 1] },
+    ]);
+    res.setHeader("Cache-Control", "no-store");
+    res.setHeader("Content-Type", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
+    res.setHeader("Content-Disposition", `attachment; filename="ika-so-campagne-${id(req)}.xlsx"`);
+    res.send(workbook);
   });
   router.get("/me/sponsored-campaigns/:id/metrics.pdf", async (req, res) => {
     const data = await campaignModeration.metricsMine(requireUser(req), id(req), {
