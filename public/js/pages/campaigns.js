@@ -67,6 +67,12 @@ function campaignForm({ listings, initial = {}, mode = "create", onSave, onCance
   });
   const destinationType = select("destinationType", DESTINATIONS, destination.type || "INTERNAL");
   const destinationValue = h("input", { class: "input", name: "destinationValue", maxlength: "300", value: destination.value || "#/annonces", required: true, placeholder: "Ex. : #/annonces, https://… ou +223…" });
+  destinationType.addEventListener("change", () => {
+    const contact = ["PHONE", "WHATSAPP"].includes(destinationType.value);
+    destinationValue.placeholder = contact ? "Ex. : +223XXXXXXXX (indicatif pays pour WhatsApp)" : "Ex. : #/annonces ou https://…";
+    if (contact && (destinationValue.value.startsWith("#/") || /^https?:\/\//i.test(destinationValue.value))) destinationValue.value = "";
+    if (!contact && /^\+?[0-9 ()-]{7,24}$/.test(destinationValue.value)) destinationValue.value = "";
+  });
   const format = select("format", FORMATS, initial.format || "IMAGE");
   const listing = h("select", { class: "input", name: "listingId" },
     h("option", { value: "" }, "Aucune annonce liée"),
