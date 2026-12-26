@@ -1,3 +1,20 @@
+# Tâche courante — Finalisation fonctionnelle du sponsoring IKA SÔ (26/12/2026)
+
+- Branche de travail : `Nouvelle/Conception_de_sponsoring`, issue du dernier `main` connu (`a7f0071f25d158c9029af16d9893209f1c7e7085`). Les corrections restent sur cette branche ; ne pas modifier `main`.
+- Le propriétaire a confirmé le 26/12/2026 que la recette WhatsApp est terminée et vérifiée. Les anciennes mentions « aperçu réel à vérifier » ci-dessous sont historiques et ne bloquent plus la tâche.
+- Q41 : la décision validée est la prolongation **manuelle uniquement après échéance**, conformément à `TASK-053_PROLONGATION_MANUELLE_PUBLICITE.md`. Le cahier de travail qui indique encore « en attente » doit être réconcilié.
+- Corrections effectuées sur cette branche :
+  - les anciennes routes `POST /me/campaigns` et `POST /me/campaigns/:id/sponsorship-order` délèguent désormais au workflow unique `campaignModeration`, au lieu de créer des campagnes sans dossier de modération ;
+  - les formats vidéo/carrousel et destinations téléphone/WhatsApp sont masqués et refusés à la soumission tant que leur stockage, diffusion et suivi ne sont pas intégrés de bout en bout ; cela évite de créer de nouvelles campagnes impossibles à activer ;
+  - un onglet Superadmin « Emplacements publicitaires » permet de couper séparément les cinq placements sponsorisés existants et les deux placements latéraux existants ;
+  - le moteur public respecte ces interrupteurs, y compris le fallback Ville sur Quartier.
+- Migrations : aucune migration ajoutée à ce stade. Migration 146 et son rollback ont été relus ; 147 est libre dans le dépôt, mais l'état des migrations appliquées sur la nouvelle Supabase n'est pas accessible/vérifié. Aucune base n'a été modifiée.
+- CI : les workflows GitHub sont déclenchés sur les commits de la branche ; le dernier contrôle est encore en cours au moment de cette mise à jour. Ne pas déclarer la validation complète avant le résultat du SHA courant.
+- Prochaines corrections dans l'ordre : finaliser les formats/destinations avec stockage et rendu adaptés ; enrichir les événements et statistiques campagne (clics, contacts, géographie, conversions) et les exports ; compléter la couverture des emplacements de chaque page ; recette fonctionnelle desktop/mobile et réconciliation documentaire.
+- Aucun déploiement, aucune fusion, aucune opération Render/Neon/Supabase et aucun paiement réel n'ont été effectués.
+
+---
+
 # Tâche courante — Aperçu WhatsApp des annonces partagées (25/12/2026)
 
 - Demande du propriétaire du 25/12/2026 : corriger l'aperçu WhatsApp des annonces partagées. Branche `fix/partage-annonce-apercu-2026-12-25`, depuis `main` `720d1b59` (PR #364 fusionnée et déployée, migration 144 appliquée).
