@@ -310,6 +310,7 @@ export async function campaignsPage() {
           catch (error) { fail(error); } finally { button.disabled = false; }
         } }, "Voir les statistiques"),
         h("a", { class: "btn", href: `/api/me/sponsored-campaigns/${encodeURIComponent(row.campaign_id)}/metrics.csv`, download: `ika-so-campagne-${row.campaign_id}.csv` }, "Exporter CSV"),
+        h("a", { class: "btn", href: `/api/me/sponsored-campaigns/${encodeURIComponent(row.campaign_id)}/metrics.xlsx`, download: `ika-so-campagne-${row.campaign_id}.xlsx` }, "Exporter Excel"),
         h("a", { class: "btn", href: `/api/me/sponsored-campaigns/${encodeURIComponent(row.campaign_id)}/metrics.pdf`, download: `ika-so-campagne-${row.campaign_id}.pdf` }, "Rapport PDF"),
         row.status === "REJECTED" ? h("button", { class: "btn", type: "button", onClick: async () => {
           const reason = window.prompt("Expliquez votre recours (5 caractères minimum) :");
