@@ -29,6 +29,11 @@ test("PostgreSQL : une conversation centralisée reste invisible pour le propri�
     await db.query("insert into ika_threads (id, listing_id, owner_id, visitor_id, central) values ($1,$2,$3,$4,true)", [thread, id, owner, visitor]);
     await db.query("insert into ika_messages (id, thread_id, sender_id, body) values ($1,$2,$3,$4)", [`ms-${stamp}`, thread, visitor, SECRET]);
 
+    const visit = `vi-cc-${stamp}`;
+    await db.query("insert into ika_visit_requests (id, listing_id, requester_id, owner_id, proposed_at, note, central) values ($1,$2,$3,$4, now() + interval '3 days', $5, true)", [visit, id, visitor, owner, `note-${SECRET}`]);
+    const { createVisitPlanning } = await import("../server/services/visit-planning.js");
+    const visitPlanning = createVisitPlanning({ db, accounts: services.accounts, notify: services.engagement.notify });
+
     // Le tableau de bord complet est réservé aux comptes Premium ; le Super Administrateur y accède aussi : cela permet de contrôler ses requêtes.
     await db.query("update ika_profiles set staff_role = 'SUPERADMIN', superadmin_slot = 'PRINCIPAL' where user_id = $1", [owner]);
     const seenBy = async (user) => JSON.stringify([
@@ -36,11 +41,16 @@ test("PostgreSQL : une conversation centralisée reste invisible pour le propri�
       await services.advertiserCenter.standardOverview(user),
       await services.rights.exportData(user),
       await services.engagement.threads(user),
+      await services.engagement.visits(user),
+      await visitPlanning.list(user),
     ]);
     const ownerView = await seenBy(owner);
     assert.ok(!ownerView.includes(SECRET), "message visible par le propriétaire");
     assert.ok(!ownerView.includes(thread), "identifiant du fil visible par le propriétaire");
     for (const action of ["thread", "blockFromThread", "unblockFromThread"]) await assert.rejects(() => services.engagement[action](owner, thread), (e) => e.status === 404, action);
+    assert.ok(!ownerView.includes(visit), "visite centralisée visible par le propriétaire");
+    await assert.rejects(() => services.engagement.answerVisit(owner, visit, { accept: true }), (e) => [403, 404].includes(e.status));
+    await assert.rejects(() => visitPlanning.reschedule(owner, visit, { proposedAt: new Date(Date.now() + 5 * 86400000) }), (e) => e.status === 404);
     assert.ok(JSON.stringify(await services.rights.exportData(visitor)).includes(SECRET), "le visiteur garde son message");
     assert.equal((await services.engagement.thread(visitor, thread)).messages.length, 1);
   } finally {

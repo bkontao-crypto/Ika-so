@@ -26,7 +26,7 @@ export function createCrmWhatsApp({ db, accounts, whatsapp, crm, env = process.e
       `select 1 from ika_profiles p
         where right(regexp_replace(coalesce(p.phone, ''), '\\D', '', 'g'), 8) = right($2, 8)
           and p.user_id <> $1
-          and (exists (select 1 from ika_visit_requests v where v.owner_id = $1 and v.requester_id = p.user_id)
+          and (exists (select 1 from ika_visit_requests v where v.owner_id = $1 and v.central is not true and v.requester_id = p.user_id)
             or exists (select 1 from ika_threads t where t.owner_id = $1 and t.visitor_id = p.user_id)
             or exists (select 1 from ika_contact_events e join ika_listings l on l.id = e.listing_id where l.owner_id = $1 and e.user_id = p.user_id))
         limit 1`,

@@ -226,7 +226,7 @@ export function createEngagement(ctx, accounts, hooks = {}) {
            (select count(*)::int from ika_notifications where user_id = $1 and read_at is null) as notifications,
            (select count(*)::int from ika_threads t where (t.owner_id = $1 and (t.owner_read_at is null or t.owner_read_at < t.last_message_at))
               or (t.visitor_id = $1 and (t.visitor_read_at is null or t.visitor_read_at < t.last_message_at))) as threads,
-           (select count(*)::int from ika_visit_requests where owner_id = $1 and status = 'PENDING') as visits`,
+           (select count(*)::int from ika_visit_requests where owner_id = $1 and central is not true and status = 'PENDING') as visits`,
         [userId],
       );
       return rows[0];
@@ -497,7 +497,7 @@ export function createEngagement(ctx, accounts, hooks = {}) {
         `select v.id, v.listing_id, v.proposed_at, v.note, v.status, v.answer_note, v.owner_id, l.title,
                 (select name from ika_users u where u.id = case when v.owner_id = $1 then v.requester_id else v.owner_id end) as other_name
          from ika_visit_requests v join ika_listings l on l.id = v.listing_id
-         where v.owner_id = $1 or v.requester_id = $1 order by v.proposed_at desc limit 50`,
+         where (v.owner_id = $1 and v.central is not true) or v.requester_id = $1 order by v.proposed_at desc limit 50`,
         [userId],
       );
       return rows.map((r) => ({ id: r.id, listingId: r.listing_id, title: r.title, proposedAt: r.proposed_at, note: r.note, status: r.status, answerNote: r.answer_note, otherName: r.other_name, asOwner: r.owner_id === userId }));
@@ -505,9 +505,9 @@ export function createEngagement(ctx, accounts, hooks = {}) {
 
     async answerVisit(userId, id, { accept, note }) {
       await accounts.requireActive(userId);
-      const rows = await db.query("select v.id, v.requester_id, v.owner_id, v.status, v.proposed_at, l.title from ika_visit_requests v join ika_listings l on l.id = v.listing_id where v.id = $1", [String(id)]);
+      const rows = await db.query("select v.id, v.requester_id, v.owner_id, v.status, v.proposed_at, v.central, l.title from ika_visit_requests v join ika_listings l on l.id = v.listing_id where v.id = $1", [String(id)]);
       const v = rows[0];
-      if (!v) throw notFound("Demande introuvable.");
+      if (!v || (v.central && v.owner_id === userId)) throw notFound("Demande introuvable.");
       if (v.owner_id !== userId) throw forbidden("Seul l'annonceur répond à une demande de visite.");
       if (v.status !== "PENDING") throw conflict("Demande déjà traitée.");
       const text = String(note ?? "").trim().slice(0, 300);

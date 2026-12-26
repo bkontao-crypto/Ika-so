@@ -7,7 +7,7 @@ import { prefs } from "./controls.js";
 export const PERIOD_CHOICES = [[7, "7 j"], [30, "30 j"], [90, "90 j"], [365, "1 an"]];
 export const PALETTE = ["#087448", "#c6a35c", "#477eaa", "#7b5ea7", "#c94f4f", "#4b8f83"];
 /** Écrans qui ont déjà leurs propres diagrammes complets. */
-const OWN_CHARTS = new Set(["overview", "observatory", "charts", "activations", "audience", "whatsapp-inbox"]);
+const OWN_CHARTS = new Set(["overview", "observatory", "charts", "activations", "audience", "whatsapp-inbox", "contacts-centralises"]);
 
 /** Libellés lisibles pour les codes enregistrés en base. */
 const WORDS = { PENDING: "En attente", PUBLISHED: "Publiée", REJECTED: "Refusée", ARCHIVED: "Archivée", EXPIRED: "Expirée", DRAFT: "Brouillon", SOLD: "Vendu", RENTED: "Loué",
