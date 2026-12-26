@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 const read = (path) => readFile(new URL("../" + path, import.meta.url), "utf8");
 test("le parcours annonceur est relié aux routes de campagne existantes", async () => {
-  const [app, page, profile, routes] = await Promise.all([read("public/js/app.js"), read("public/js/pages/campaigns.js"), read("public/js/pages/mon-profil.js"), read("server/routes/index.js")]);
+  const [app, page, profile, routes, moderation] = await Promise.all([read("public/js/app.js"), read("public/js/pages/campaigns.js"), read("public/js/pages/mon-profil.js"), read("server/routes/index.js"), read("server/services/campaign-moderation.js")]);
   assert.match(app, /mes-campagnes-publicitaires/);
   assert.match(page, /\/me\/sponsored-campaigns/);
   assert.match(page, /\/resubmit/);
@@ -11,6 +11,9 @@ test("le parcours annonceur est relié aux routes de campagne existantes", async
   assert.match(page, /row\.can_renew === true/);
   assert.match(page, /Campagne expirée — choisissez une nouvelle durée/);
   assert.match(page, /type: "file"/);
+  assert.doesNotMatch(page, /\["VIDEO", "Vidéo"\]|\["CAROUSEL", "Carrousel"\]/);
+  assert.match(moderation, /new Set\(\["IMAGE", "BANNER", "SPONSORED_POST"\]\)/);
+  assert.match(moderation, /!\["INTERNAL", "EXTERNAL"\]\.includes\(destinationType\)/);
   assert.match(page, /imageData/);
   assert.match(page, /Options avancées/);
   assert.doesNotMatch(page, /name: "imageUrl"/);
