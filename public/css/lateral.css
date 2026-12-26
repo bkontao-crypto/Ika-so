@@ -79,3 +79,11 @@
 .boosted-partner-copy small { color: var(--muted, #69717d); font-size: .72rem; }
 .boosted-partner-badge { grid-column: 2; justify-self: start; border-radius: 999px; padding: 3px 7px; background: #fff4d9; color: #795400; font-size: .68rem; font-weight: 800; }
 .boosted-partners-empty { margin: 0; padding: 12px; border: 1px dashed var(--border, #cbd1d8); border-radius: 10px; color: var(--muted, #69717d); font-size: .8rem; }
+
+/* Le rail droit devient un bloc inséré dans le fil sur les écrans sans colonnes latérales. */
+.boosted-partners-inline { display: grid; }
+.three-column-right > .boosted-partners { display: none; }
+@media (min-width: 1280px) {
+  .boosted-partners-inline { display: none; }
+  .three-column-right > .boosted-partners { display: grid; }
+}
