@@ -654,7 +654,7 @@ router.get("/listings/:id", async (req, res) => {
     const attributedCampaign = clean(cookies.ika_campaign_attribution, 80);
     const visitorId = clean(cookies.ika_ad_visitor, 80);
     if (attributedCampaign) {
-      await stats.recordSponsoredContact(attributedCampaign, id(req), source, /^[0-9a-f-]{36}$/i.test(visitorId) ? sha256(visitorId) : null).catch(() => false);
+      await stats.recordSponsoredContact(attributedCampaign, id(req), whatsapp ? "WHATSAPP" : "PHONE", /^[0-9a-f-]{36}$/i.test(visitorId) ? sha256(visitorId) : null).catch(() => false);
     }
     track(req, "contact_clicked", { userId, listingId: id(req), metadata: { from: "listing" } });
     track(req, whatsapp ? "whatsapp_clicked" : "phone_clicked", { userId, listingId: id(req), metadata: { from: "listing" } });
