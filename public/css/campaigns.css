@@ -52,3 +52,8 @@
 .cmp-metrics-list strong{white-space:nowrap}
 @media(max-width:520px){.cmp-metrics-list li{display:grid;gap:3px}.cmp-metrics .cmp-card-meta span{flex:1 1 42%}}
 @media(prefers-color-scheme:dark){.cmp-metrics .cmp-card-meta span{background:var(--surface-2,#20272d);border-color:var(--border,#394149)}.cmp-metrics-list li{border-color:var(--border,#394149)}}
+
+.cmp-metrics-filters{display:flex;flex-wrap:wrap;align-items:end;gap:10px}
+.cmp-metrics-filters .cmp-field{flex:1 1 140px;min-width:0}
+.cmp-metrics-exports{display:flex;flex-wrap:wrap;gap:8px}
+@media(max-width:520px){.cmp-metrics-filters{display:grid;grid-template-columns:1fr}.cmp-metrics-filters .btn,.cmp-metrics-exports .btn{width:100%;justify-content:center}}
