@@ -16,6 +16,27 @@ function daysOf(items) {
   return days;
 }
 
+async function requireCertifiedProfessional(q, userId, target) {
+  if (target?.type !== "professional" || target.id !== userId) {
+    throw badRequest("La mise en avant concerne uniquement votre propre profil professionnel.");
+  }
+  const [profile] = await q.query(
+    `select p.account_status, p.agency_verified_at,
+            coalesce((select aa.status = 'APPROVED' from ika_advertiser_applications aa
+                       where aa.user_id = p.user_id and aa.type = 'AGENCE'
+                       order by aa.created_at desc limit 1), false) as agency_application_approved,
+            (select count(*)::int from ika_listings l
+              where l.owner_id = p.user_id and l.status = 'PUBLISHED' and l.document_verified_at is not null) as title_checked
+       from ika_profiles p where p.user_id = $1`,
+    [userId],
+  );
+  const agencyVerified = Boolean(profile?.agency_verified_at) && profile?.agency_application_approved === true;
+  const certified = agencyVerified || Number(profile?.title_checked || 0) > 0;
+  if (!profile || profile.account_status !== "ACTIVE" || !certified) {
+    throw forbidden("La mise en avant professionnelle est réservée aux comptes actifs et certifiés (agence vérifiée ou titre contrôlé).");
+  }
+}
+
 export function registerEconomyActivators({ orders, payments, agencySubscriptions = null }) {
   orders.registerActivator("SPONSORED", {
     async validate(q, userId, target, product) {
@@ -84,6 +105,11 @@ export function registerEconomyActivators({ orders, payments, agencySubscription
         }
         return;
       }
+      if (String(product?.code ?? "").startsWith("PARTNER_BOOST_")) {
+        if (!product.durationDays) throw conflict("Cette formule de mise en avant professionnelle n'a pas de durée.");
+        await requireCertifiedProfessional(q, userId, target);
+        return;
+      }
       if (!product.durationDays) throw conflict("Ce produit de mise en avant n'a pas de durée.");
       if (target?.type !== "listing" || !target.id) throw badRequest("Choisissez l'annonce à mettre en avant.");
       const [l] = await q.query("select id, owner_id, status, visibility, expires_at, featured_until from ika_listings where id = $1", [target.id]);
@@ -107,6 +133,21 @@ export function registerEconomyActivators({ orders, payments, agencySubscription
       }
     },
     async activate(tx, order, items) {
+      if (items.some((item) => String(item.product_code).startsWith("PARTNER_BOOST_"))) {
+        await requireCertifiedProfessional(tx, order.user_id, { type: order.target_type, id: order.target_id });
+        const days = daysOf(items);
+        const [profile] = await tx.query(
+          `insert into ika_advertiser_profiles (user_id, partner_boost_until)
+           values ($1, clock_timestamp() + ($2 || ' days')::interval)
+           on conflict (user_id) do update
+             set partner_boost_until = greatest(coalesce(ika_advertiser_profiles.partner_boost_until, clock_timestamp()), clock_timestamp()) + ($2 || ' days')::interval,
+                 updated_at = now()
+           returning partner_boost_until`,
+          [order.user_id, String(days)],
+        );
+        if (!profile) throw notFound("Profil professionnel introuvable pour activer la mise en avant.");
+        return { expiresAt: profile.partner_boost_until };
+      }
       if (items.some((item) => String(item.product_code).startsWith("SPONSOR_CAMPAIGN_"))) {
         const [moderationCase] = await tx.query(
           "select status from ika_campaign_moderation_cases where campaign_id = $1 order by revision desc limit 1",
@@ -149,6 +190,18 @@ export function registerEconomyActivators({ orders, payments, agencySubscription
       return { expiresAt: l.featured_until };
     },
     async deactivate(tx, order, items) {
+      if (items.some((item) => String(item.product_code).startsWith("PARTNER_BOOST_"))) {
+        await tx.query(
+          `update ika_advertiser_profiles set updated_at = now(),
+             partner_boost_until = case
+               when partner_boost_until - ($2 || ' days')::interval > now()
+                 then partner_boost_until - ($2 || ' days')::interval
+               else null end
+           where user_id = $1 and partner_boost_until is not null`,
+          [order.user_id, String(daysOf(items))],
+        );
+        return;
+      }
       if (items.some((item) => String(item.product_code).startsWith("SPONSOR_CAMPAIGN_"))) {
         await tx.query(
           "update ika_campaigns set status = 'ENDED', ends_at = coalesce(ends_at, now()) where sponsorship_order_id = $1 and status in ('DRAFT','ACTIVE','PAUSED')",
