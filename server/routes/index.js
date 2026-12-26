@@ -742,6 +742,12 @@ router.get("/listings/:id", async (req, res) => {
       durationDays: req.body?.durationDays, termsVersion: req.body?.termsVersion ?? null, acceptTerms: req.body?.acceptTerms === true,
     }));
   });
+  router.get("/me/sponsored-campaigns/:id/metrics", async (req, res) => {
+    res.setHeader("Cache-Control", "no-store");
+    res.json(await campaignModeration.metricsMine(requireUser(req), id(req), {
+      from: clean(req.query.from, 30), to: clean(req.query.to, 30),
+    }));
+  });
   router.get("/me/sponsored-campaigns/:id/history", async (req, res) => {
     res.setHeader("Cache-Control", "no-store");
     res.json(await campaignModeration.historyMine(requireUser(req), id(req)));
