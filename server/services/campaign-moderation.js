@@ -183,6 +183,58 @@ export function createCampaignModeration({ db, accounts, orders, notify = null }
     await Promise.all(staff.map((row) => notify(row.user_id, note).catch(() => undefined)));
   }
 
+  /** Reprend automatiquement une campagne payée uniquement après approbation de sa révision. */
+  async function resumeAfterModeration(tx, campaignId) {
+    const [campaign] = await tx.query(
+      `select c.id, c.status, c.pause_reason, c.pause_started_at, c.ends_at,
+              c.sponsorship_order_id, c.listing_id, o.status as order_status
+         from ika_campaigns c
+         left join ika_commercial_orders o on o.id = c.sponsorship_order_id
+        where c.id = $1 for update of c`,
+      [campaignId],
+    );
+    if (!campaign || campaign.status !== "PAUSED" || campaign.pause_reason !== "CAMPAIGN_REVIEW") return false;
+    if (!campaign.pause_started_at || !campaign.sponsorship_order_id || !["PAID", "ACTIVATED"].includes(campaign.order_status)) return false;
+    if (!campaign.ends_at || new Date(campaign.ends_at) <= new Date(campaign.pause_started_at)) {
+      await tx.query("update ika_campaigns set status = 'ENDED', pause_reason = 'MANUAL', pause_started_at = null where id = $1 and status = 'PAUSED'", [campaignId]);
+      return false;
+    }
+    if (campaign.listing_id) {
+      const [listing] = await tx.query("select status, visibility, expires_at from ika_listings where id = $1", [campaign.listing_id]);
+      const expired = listing?.status === "EXPIRED" || (listing?.expires_at && new Date(listing.expires_at) <= new Date());
+      const publishable = listing && listing.status === "PUBLISHED" && listing.visibility !== "HIDDEN" && !expired;
+      if (!publishable) {
+        const reason = expired ? "LISTING_EXPIRED" : "LISTING_REVIEW";
+        await tx.query("update ika_campaigns set pause_reason = $2 where id = $1 and status = 'PAUSED' and pause_reason = 'CAMPAIGN_REVIEW'", [campaignId, reason]);
+        await tx.query(
+          "insert into ika_campaign_automation_events (id, campaign_id, event, note) values ($1, $2, $3, $4)",
+          [`cpa_${randomUUID()}`, campaignId, expired ? "PAUSED_LISTING_EXPIRED" : "PAUSED_LISTING_REVIEW", "La campagne est approuvée, mais son annonce liée n'est pas encore publiable."],
+        );
+        return false;
+      }
+    }
+    const [resumed] = await tx.query(
+      `update ika_campaigns c
+          set status = 'ACTIVE',
+              ends_at = c.ends_at + (resume.resumed_at - c.pause_started_at),
+              paused_duration_ms = c.paused_duration_ms +
+                greatest(0, floor(extract(epoch from (resume.resumed_at - c.pause_started_at)) * 1000)::bigint),
+              pause_started_at = null,
+              pause_reason = 'MANUAL'
+         from (select clock_timestamp() as resumed_at) resume
+        where c.id = $1 and c.status = 'PAUSED' and c.pause_reason = 'CAMPAIGN_REVIEW'
+          and c.pause_started_at is not null and c.ends_at > c.pause_started_at
+        returning c.ends_at, c.paused_duration_ms`,
+      [campaignId],
+    );
+    if (!resumed) return false;
+    await tx.query(
+      "insert into ika_campaign_automation_events (id, campaign_id, event, note) values ($1, $2, 'RESUMED_CAMPAIGN_REVIEW', $3)",
+      [`cpa_${randomUUID()}`, campaignId, "Reprise automatique après approbation de la révision publicitaire ; durée payée gelée pendant la revue."],
+    );
+    return true;
+  }
+
   async function saveCampaign(tx, userId, campaignId, fields) {
     if (fields.listingId) {
       const [listing] = await tx.query("select id, owner_id, status, visibility, expires_at from ika_listings where id = $1", [fields.listingId]);
@@ -506,8 +558,12 @@ export function createCampaignModeration({ db, accounts, orders, notify = null }
         if (campaign.status === "ACTIVE") {
           if (!campaign.sponsorship_order_id) throw conflict("Une campagne active sans commande ne peut pas être révisée par ce parcours.");
           await tx.query(
-            "update ika_campaigns set status = 'PAUSED', pause_started_at = coalesce(pause_started_at, clock_timestamp()), pause_reason = 'MANUAL' where id = $1 and status = 'ACTIVE'",
+            "update ika_campaigns set status = 'PAUSED', pause_started_at = coalesce(pause_started_at, clock_timestamp()), pause_reason = 'CAMPAIGN_REVIEW' where id = $1 and status = 'ACTIVE'",
             [campaign.id],
+          );
+          await tx.query(
+            "insert into ika_campaign_automation_events (id, campaign_id, event, note) values ($1, $2, 'PAUSED_CAMPAIGN_REVIEW', $3)",
+            [`cpa_${randomUUID()}`, campaign.id, "Pause automatique pendant la révision d'une campagne déjà payée."],
           );
         }
         const [snapshot] = await tx.query(
@@ -552,7 +608,7 @@ export function createCampaignModeration({ db, accounts, orders, notify = null }
             fields.sortOrder, fields.startsAt, fields.endsAt, fields.placement, fields.country, fields.city, fields.commune, fields.neighborhood, fields.category],
         );
         const next = await insertCase(tx, campaign.id, userId, Number(latest.revision) + 1, fields, "RESUBMITTED");
-        return { campaignId: campaign.id, caseId: next.id, revision: next.revision, status: next.status, campaignStatus: "DRAFT" };
+        return { campaignId: campaign.id, caseId: next.id, revision: next.revision, status: next.status, campaignStatus: campaign.status === "ACTIVE" ? "PAUSED" : campaign.status };
       });
       await notifyUser(userId, { kind: "CAMPAIGN_RESUBMITTED", title: "Campagne resoumise", body: "Votre nouvelle version a été transmise à la modération.", link: advertiserCampaignLink(result.caseId) });
       await notifyStaff(userId, { kind: "CAMPAIGN_REVIEW", title: "Nouvelle version de campagne à examiner", body: str(input?.name, 80), link: staffCampaignLink(result.caseId) });
@@ -664,17 +720,18 @@ export function createCampaignModeration({ db, accounts, orders, notify = null }
         );
         await event(tx, row.id, staffId, decision, why);
         const [campaign] = await tx.query("select created_by, name from ika_campaigns where id = $1", [row.campaign_id]);
-        return { caseId: row.id, campaignId: row.campaign_id, status: decision, advertiserId: campaign?.created_by, name: campaign?.name };
+        const resumed = decision === "APPROVED" ? await resumeAfterModeration(tx, row.campaign_id) : false;
+        return { caseId: row.id, campaignId: row.campaign_id, status: decision, advertiserId: campaign?.created_by, name: campaign?.name, resumed };
       });
       if (result.advertiserId) {
         await notifyUser(result.advertiserId, {
           kind: "CAMPAIGN_DECISION",
           title: decision === "APPROVED" ? "Campagne approuvée" : decision === "REJECTED" ? "Campagne refusée" : "Corrections demandées",
-          body: why || "Votre campagne est approuvée. Le tarif sera présenté avant tout paiement.",
+          body: result.resumed ? "Votre campagne a été approuvée et sa diffusion a repris automatiquement." : why || "Votre campagne est approuvée. Le tarif sera présenté avant tout paiement.",
           link: advertiserCampaignLink(result.caseId),
         });
       }
-      return { caseId: result.caseId, campaignId: result.campaignId, status: result.status };
+      return { caseId: result.caseId, campaignId: result.campaignId, status: result.status, resumed: result.resumed };
     },
 
     async decideAppeal(staffId, caseId, { action, reason = "" } = {}) {
@@ -698,17 +755,18 @@ export function createCampaignModeration({ db, accounts, orders, notify = null }
         );
         await event(tx, row.id, staffId, next, why);
         const [campaign] = await tx.query("select created_by from ika_campaigns where id = $1", [row.campaign_id]);
-        return { caseId: row.id, status: next, advertiserId: campaign?.created_by };
+        const resumed = decision === "ACCEPTED" ? await resumeAfterModeration(tx, row.campaign_id) : false;
+        return { caseId: row.id, status: next, advertiserId: campaign?.created_by, resumed };
       });
       if (result.advertiserId) {
         await notifyUser(result.advertiserId, {
           kind: "CAMPAIGN_APPEAL_DECISION",
           title: "Décision sur votre recours",
-          body: why,
+          body: result.resumed ? "Votre recours a été accepté et la diffusion de la campagne a repris automatiquement." : why,
           link: advertiserCampaignLink(result.caseId),
         });
       }
-      return { caseId: result.caseId, status: result.status };
+      return { caseId: result.caseId, status: result.status, resumed: result.resumed };
     },
 
     async escalateOverdueAppeals() {
