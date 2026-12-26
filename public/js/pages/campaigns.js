@@ -217,6 +217,7 @@ function metricsPanel(data, campaignId, initialFrom, initialTo) {
     : h("p", { class: "cmp-muted" }, "Aucun paiement confirmé sur cette campagne.");
   root = h("section", { class: "card pad cmp-metrics" },
     h("h4", null, "Performance · " + period),
+    h("p", { class: "cmp-muted" }, "Généré le " + String(data.generatedAt).slice(0, 16).replace("T", " ") + " UTC"),
     h("div", { class: "cmp-metrics-filters" }, field("Du", fromInput), field("Au", toInput), refresh),
     h("div", { class: "cmp-metrics-exports" },
       h("a", { class: "btn", href: exportUrl("csv"), download: `ika-so-campagne-${campaignId}.csv` }, "Exporter CSV"),
