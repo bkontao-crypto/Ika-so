@@ -98,6 +98,26 @@ export function createMonetization({ db, accounts, superadminSettings, moderatio
     check,
     assertAllowed,
 
+    /** Produits activables par un compte donné : les mêmes règles serveur que la commande sont appliquées à chaque ligne. */
+    async availableProducts(userId, { module, country = null, prefix = null } = {}) {
+      if (!MODULE_CODES.includes(module)) throw badRequest("Module inconnu.");
+      if (country && !COUNTRY.test(String(country))) throw badRequest("Pays invalide.");
+      const rows = await db.query(
+        `select code, country_code, terms_version from ika_commercial_products
+          where module_code = $1 and active = true
+            and ($2::char(2) is null or country_code = $2)
+            and ($3::text is null or code like $3 || '%')
+          order by duration_days nulls last, amount, code`,
+        [module, country, prefix],
+      );
+      const products = [];
+      for (const row of rows) {
+        const decision = await check(userId, { module, productCode: row.code, country: row.country_code, termsVersion: row.terms_version });
+        if (decision.allowed && decision.product) products.push(decision.product);
+      }
+      return products;
+    },
+
     /**
      * Interrupteurs seuls (général, module, catégorie du compte), sans produit ni prix : sert à utiliser un droit DÉJÀ acheté
      * (crédit de publication). Un achat passe toujours par check(), produit et pays compris.
