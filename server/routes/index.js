@@ -787,6 +787,7 @@ router.get("/listings/:id", async (req, res) => {
       ["Clics téléphone", data.clicks.phone],
       ["Clics WhatsApp", data.clicks.whatsapp],
       ["Contacts initiés attribués", data.conversions.attributedContactClicks],
+      ["Messages envoyés attribués", data.conversions.messagesSent],
       ["Taux de contact attribué (%)", data.conversions.rate],
       [],
       ["Devise", "Montant payé", "Montant remboursé", "Net encaissé", "Commandes payées"],
@@ -795,8 +796,8 @@ router.get("/listings/:id", async (req, res) => {
       ["Pays", "Ville", "Commune", "Quartier", "Impressions", "Portée"],
       ...data.geography.map((row) => [row.country, row.city, row.commune, row.neighborhood, row.impressions, row.reach]),
       [],
-      ["Jour", "Impressions", "Clics", "Contacts initiés"],
-      ...data.daily.map((row) => [row.day, row.impressions, row.clicks, row.contacts]),
+      ["Jour", "Impressions", "Clics", "Contacts initiés", "Messages envoyés"],
+      ...data.daily.map((row) => [row.day, row.impressions, row.clicks, row.contacts, row.messages]),
       [],
       ["Définition portée", data.definitions.reach],
       ["Définition clics", data.definitions.clicks],
@@ -827,6 +828,7 @@ router.get("/listings/:id", async (req, res) => {
         ["Clics téléphone", data.clicks.phone],
         ["Clics WhatsApp", data.clicks.whatsapp],
         ["Contacts initiés attribués", data.conversions.attributedContactClicks],
+        ["Messages envoyés attribués", data.conversions.messagesSent],
         ["Taux de contact attribué (%)", data.conversions.rate],
         ["Conversions", "Les contacts initiés ne prouvent pas un appel ou message abouti"],
         [],
@@ -844,8 +846,8 @@ router.get("/listings/:id", async (req, res) => {
         ...data.geography.map((row) => [row.country || "", row.city || "", row.commune || "", row.neighborhood || "", row.impressions, row.reach]),
       ], widths: [2, 2, 2, 2, 1, 1] },
       { name: "Par jour", rows: [
-        ["Jour", "Impressions", "Clics", "Contacts initiés"],
-        ...data.daily.map((row) => [String(row.day).slice(0, 10), row.impressions, row.clicks, row.contacts]),
+        ["Jour", "Impressions", "Clics", "Contacts initiés", "Messages envoyés"],
+        ...data.daily.map((row) => [String(row.day).slice(0, 10), row.impressions, row.clicks, row.contacts, row.messages]),
       ], widths: [2, 1, 1] },
     ]);
     res.setHeader("Cache-Control", "no-store");
@@ -869,6 +871,7 @@ router.get("/listings/:id", async (req, res) => {
           { label: "Téléphone", value: data.clicks.phone },
           { label: "WhatsApp", value: data.clicks.whatsapp },
           { label: "Contacts initiés", value: data.conversions.attributedContactClicks },
+          { label: "Messages envoyés", value: data.conversions.messagesSent },
         ] }] },
         { heading: "Rapprochement financier — cumul de la campagne", blocks: [{ table: {
           head: ["Devise", "Payé", "Remboursé", "Net encaissé", "Commandes payées"],
@@ -879,8 +882,8 @@ router.get("/listings/:id", async (req, res) => {
           rows: data.geography.map((row) => [row.country || "—", row.city || "—", row.commune || "—", row.neighborhood || "—", row.impressions, row.reach]),
         } }] },
         { heading: "Évolution quotidienne", blocks: [{ table: {
-          head: ["Jour", "Impressions", "Clics", "Contacts"],
-          rows: data.daily.map((row) => [String(row.day).slice(0, 10), row.impressions, row.clicks, row.contacts]),
+          head: ["Jour", "Impressions", "Clics", "Contacts", "Messages envoyés"],
+          rows: data.daily.map((row) => [String(row.day).slice(0, 10), row.impressions, row.clicks, row.contacts, row.messages]),
         } }] },
         { heading: "Périmètre et limites", blocks: [{ notes: [
           data.definitions.reach, data.definitions.clicks, data.definitions.conversions, data.definitions.financials,
