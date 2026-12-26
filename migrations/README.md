@@ -73,3 +73,11 @@ npm run migrate
 Les scripts de `scripts/rollback/` ne sont **jamais** lancés automatiquement. Ils s'exécutent
 manuellement, du plus récent au plus ancien, après sauvegarde. Détails et dépendances :
 `scripts/rollback/LISEZ-MOI.md`.
+
+
+## Migration 147 — événements de campagnes sponsorisées
+
+- `147_campaign_events.sql` ajoute le journal pseudonymisé des clics (lien, téléphone, WhatsApp) et les dimensions géographiques aux impressions existantes.
+- Le rollback correspondant est `scripts/rollback/147_campaign_events_down.sql`.
+- Migration additive ; aucune campagne, commande ou donnée existante n'est supprimée.
+- Le fichier 147 est préparé sur la branche `Nouvelle/Conception_de_sponsoring`. Son application sur une base Supabase/production n'a pas été vérifiée ni déclenchée dans le cadre de cette tâche.
