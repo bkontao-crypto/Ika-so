@@ -2,6 +2,7 @@ import { CRITERIA } from "../lib/certification-criteria.js";
 import { createLoginGuard } from "../lib/login-guard.js";
 import { createDedupe, premiumOrigin } from "../lib/analytics-events.js";
 import { leadsToPdf, moderationAuditToPdf } from "../lib/table-pdfs.js";
+import { buildPdf } from "../lib/simple-pdf.js";
 import { POLICY_KEY, normalizePolicy } from "../lib/payment-policy.js";
 import { STAR_POLICY_KEY, normalizeStarPolicy } from "../lib/star-badge-policy.js";
 import { CONSENT_SERVICES_KEY, normalizeConsentServices, publicConsentServices } from "../lib/consent-services.js";
@@ -747,6 +748,74 @@ router.get("/listings/:id", async (req, res) => {
     res.json(await campaignModeration.metricsMine(requireUser(req), id(req), {
       from: clean(req.query.from, 30), to: clean(req.query.to, 30),
     }));
+  });
+  router.get("/me/sponsored-campaigns/:id/metrics.csv", async (req, res) => {
+    const data = await campaignModeration.metricsMine(requireUser(req), id(req), {
+      from: clean(req.query.from, 30), to: clean(req.query.to, 30),
+    });
+    const csvValue = (value) => {
+      let raw = String(value ?? "");
+      if (/^[=+@-]/.test(raw)) raw = "'" + raw;
+      return "\"" + raw.replace(/"/g, "\"\"") + "\"";
+    };
+    const lines = [
+      ["Indicateur", "Valeur"],
+      ["Campagne", data.campaign.name],
+      ["Période début", data.period.from],
+      ["Période fin", data.period.to],
+      ["Impressions", data.impressions.total],
+      ["Portée unique", data.impressions.uniqueReach],
+      ["Clics", data.clicks.total],
+      ["Clics liens externes", data.clicks.external],
+      ["Clics téléphone", data.clicks.phone],
+      ["Clics WhatsApp", data.clicks.whatsapp],
+      [],
+      ["Pays", "Ville", "Commune", "Quartier", "Impressions", "Portée"],
+      ...data.geography.map((row) => [row.country, row.city, row.commune, row.neighborhood, row.impressions, row.reach]),
+      [],
+      ["Jour", "Impressions", "Clics"],
+      ...data.daily.map((row) => [row.day, row.impressions, row.clicks]),
+    ];
+    const csv = "\uFEFF" + lines.map((row) => row.map(csvValue).join(";")).join("\r\n");
+    res.setHeader("Cache-Control", "no-store");
+    res.setHeader("Content-Type", "text/csv; charset=utf-8");
+    res.setHeader("Content-Disposition", `attachment; filename="ika-so-campagne-${id(req)}.csv"`);
+    res.send(csv);
+  });
+  router.get("/me/sponsored-campaigns/:id/metrics.pdf", async (req, res) => {
+    const data = await campaignModeration.metricsMine(requireUser(req), id(req), {
+      from: clean(req.query.from, 30), to: clean(req.query.to, 30),
+    });
+    const pdf = buildPdf({
+      title: "Rapport de campagne publicitaire",
+      subtitle: `${data.campaign.name} · du ${data.period.from.slice(0, 10)} au ${data.period.to.slice(0, 10)}`,
+      sections: [
+        { heading: "Indicateurs de performance", blocks: [{ kpis: [
+          { label: "Impressions", value: data.impressions.total },
+          { label: "Portée unique", value: data.impressions.uniqueReach },
+          { label: "Clics", value: data.clicks.total },
+          { label: "Clics externes", value: data.clicks.external },
+          { label: "Téléphone", value: data.clicks.phone },
+          { label: "WhatsApp", value: data.clicks.whatsapp },
+        ] }] },
+        { heading: "Répartition géographique", blocks: [{ table: {
+          head: ["Pays", "Ville", "Commune", "Quartier", "Impressions", "Portée"],
+          rows: data.geography.map((row) => [row.country || "—", row.city || "—", row.commune || "—", row.neighborhood || "—", row.impressions, row.reach]),
+        } }] },
+        { heading: "Évolution quotidienne", blocks: [{ table: {
+          head: ["Jour", "Impressions", "Clics"],
+          rows: data.daily.map((row) => [String(row.day).slice(0, 10), row.impressions, row.clicks]),
+        } }] },
+        { heading: "Périmètre et limites", blocks: [{ notes: [
+          data.definitions.reach, data.definitions.clicks, data.definitions.conversions, data.definitions.financials,
+        ] }] },
+      ],
+      footer: "IKA SÔ · Rapport de performance publicitaire",
+    });
+    res.setHeader("Cache-Control", "no-store");
+    res.setHeader("Content-Type", "application/pdf");
+    res.setHeader("Content-Disposition", `attachment; filename="ika-so-campagne-${id(req)}.pdf"`);
+    res.send(pdf);
   });
   router.get("/me/sponsored-campaigns/:id/history", async (req, res) => {
     res.setHeader("Cache-Control", "no-store");
