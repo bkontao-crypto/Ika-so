@@ -63,7 +63,7 @@ function normalizeAudience(value) {
   };
   const contexts = list(raw.contexts, "Les contextes", true);
   const categories = list(raw.categories, "Les catégories");
-  const allowedContexts = new Set(["HOMEPAGE", "CITY", "NEIGHBORHOOD", "CATEGORY", "RECOMMENDATIONS"]);
+  const allowedContexts = new Set(["HOMEPAGE", "CITY", "NEIGHBORHOOD", "CATEGORY", "RECOMMENDATIONS", "BUY", "RENT", "LAND", "MAP", "DISCOVER", "ADVERTISERS", "PARTNERS", "LISTING_DETAIL"]);
   if (contexts.some((item) => !allowedContexts.has(item))) throw badRequest("Contexte de navigation non reconnu.");
   return { contexts, categories };
 }
