@@ -3,6 +3,7 @@ import { S, app, clearSession, refreshSession } from "/js/core/state.js";
 import { go, needLogin } from "/js/core/router.js";
 import { listingCard } from "/js/components/listing-card.js";
 import { field, passwordField } from "/js/components/ui.js";
+import { accessBar, statusRows } from "/js/components/account-access.js";
 import { linkBar } from "/js/components/profile-tabs.js";
 import { mfaSecurityCard } from "/js/components/mfa-security.js";
 import { brand, brandSlug } from "../core/brand.js";
@@ -218,10 +219,7 @@ export async function accountSettings(refresh = () => {}, { embedded = false } =
 
   return h("div", { class: "stack" },
     embedded ? null : h("div", { class: "row", style: "flex-wrap:wrap;gap:8px;margin:12px 0" }, roles),
-    hasOwnerCenter ? h("a", { class: "btn btn-primary acc-owner-cta", href: "/owner" },
-      h("span", null, "Owner Control Center"),
-      h("span", { "aria-hidden": "true" }, "→")) : null,
-    accessLinks.length ? linkBar({ label: "Accès du compte", items: accessLinks, wrap: true }).node : null,
+    accessBar({ items: [hasOwnerCenter ? { label: "Owner Control Center", href: "/owner", badge: m.pendingCount } : null, ...accessLinks] }),
     h("div", { class: "grid" },
       embedded ? null : h("article", { class: "card pad stack" },
         h("p", { class: "small muted" }, "Identité"), h("h2", null, m.fullName || S.user.name), h("p", { class: "muted" }, S.user.email),
@@ -229,18 +227,7 @@ export async function accountSettings(refresh = () => {}, { embedded = false } =
         h("p", null, m.phoneVerified ? `Numéro confirmé : ${m.phone}${m.verifiedBySms ? " (SMS)" : ""}` : "Numéro pas encore vérifié.")),
       h("article", { class: "card pad stack acc-head" },
         h("p", { class: "acc-eyebrow" }, "Compte & permissions"),
-        h("div", { class: "acc-details" },
-          h("div", { class: "acc-detail" },
-            h("span", { class: "acc-detail-label" }, "État"),
-            h("span", { class: `acc-state acc-state-${({ ACTIVE: "active", RESTRICTED: "restricted", BANNED: "banned" })[m.accountStatus] || "neutral"}` }, status)),
-          m.staffRole && m.staffRole !== "USER" ? h("div", { class: "acc-detail" },
-            h("span", { class: "acc-detail-label" }, "Équipe"),
-            h("strong", { class: "acc-detail-value" }, ({ SUPERADMIN: "Superadmin", ADMIN: "Administrateur", MODERATOR: "Modérateur" })[m.staffRole] || m.staffRole)) : null,
-          h("div", { class: "acc-detail" },
-            h("span", { class: "acc-detail-label" }, "Compte"),
-            h("strong", { class: "acc-detail-value" }, access?.premium
-              ? `Premium actif${access.premiumUntil ? ` jusqu'au ${new Date(access.premiumUntil).toLocaleDateString("fr-FR")}` : ""}`
-              : (m.displayRole || "Standard")))),
+        statusRows({ accountStatus: m.accountStatus, statusLabel: status, staffRole: m.staffRole, premium: access?.premium, premiumUntil: access?.premiumUntil, plan: m.displayRole }),
         m.statusReason ? h("p", { class: "small" }, `Motif : ${m.statusReason}`) : null)),
     m.displayRole && /agence|agent/i.test(m.displayRole) ? h("article", { class: "card pad stack" },
       h("h2", null, "Statut de l'agence"),

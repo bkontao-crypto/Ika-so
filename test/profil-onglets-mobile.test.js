@@ -28,14 +28,14 @@ test("le composant range les onglets en trop dans le menu ••• en mode comp
 test("les raccourcis du compte (bas de page) utilisent la barre au design des onglets du profil", () => {
   const acc = readFileSync(new URL("../public/js/pages/account.js", import.meta.url), "utf8");
   assert.match(js, /export function linkBar\(/);
-  assert.equal((acc.match(/linkBar\(/g) ?? []).length, 2, "deux barres : accès du compte, puis favoris / réclamations / agence / déconnexion");
+  assert.equal((acc.match(/linkBar\(/g) ?? []).length, 1, "une barre : favoris / réclamations / agence / déconnexion");
   assert.ok(!/class: "btn btn-gold", href: "\/owner"/.test(acc), "plus de boutons de couleurs différentes");
   assert.match(css("profil-onglets.css"), /\.mpt-card \{[^}]*border-radius: 16px/);
 });
 
 test("les accès du compte restent tous visibles (option wrap, pas de menu ••• qui les masque)", () => {
   const acc = readFileSync(new URL("../public/js/pages/account.js", import.meta.url), "utf8");
-  assert.match(acc, /label: "Accès du compte", items: accessLinks, wrap: true/);
+  assert.match(acc, /accessBar\(\{ items: \[.*\.\.\.accessLinks\] \}\)/);
   assert.match(js, /wrap: wrapAll = false/);
   assert.match(css("profil-onglets.css"), /\.mpt-wrap \{ flex-wrap: wrap;/);
 });

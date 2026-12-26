@@ -35,6 +35,8 @@ routes.push(...payoutRoutes(payoutMe, "/me/payouts"), ...payoutRoutes(payoutStaf
 const transactionSource = fs.readFileSync(path.join(root, "server/routes/transactions.js"), "utf8");
 const [transactionMe, transactionStaff] = transactionSource.split("export function buildStaffTransactionRoutes");
 routes.push(...payoutRoutes(transactionMe, "/me/transactions"), ...payoutRoutes(transactionStaff, "/staff/transactions"));
+// Contacts centralisés : fichier à part, monté sous /api/contact-central (server/app.js).
+routes.push(...payoutRoutes(fs.readFileSync(path.join(root, "server/routes/contact-central.js"), "utf8"), "/contact-central"));
 const seg = (p) => p.split("/").filter(Boolean);
 const exists = (method, p) => routes.some(([rm, rp]) => rm === method && seg(rp).length === seg(p).length && seg(rp).every((s, i) => s.startsWith(":") || seg(p)[i].startsWith(":") || s === seg(p)[i]));
 

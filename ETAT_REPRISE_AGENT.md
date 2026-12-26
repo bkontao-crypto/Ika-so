@@ -1,5 +1,13 @@
 # État de reprise — référence courante
 
+## Mise à jour — 26/12/2026 — visites centralisées, reçu, écran Contacts centralisés, style du compte
+- Branche `fix/visites-recu-contacts-compte-2026-12-26` depuis `main` `ef4a1b63`. Choix du propriétaire du 26/12. Aucune migration. Non fusionnée.
+- **À pousser** : fichiers livrés en archive à un autre agent. Remplacer le script par ces fichiers : supprimer `.github/apply.py` de la branche, fermer la PR #368 sans la fusionner (ou retirer le workflow temporaire s'il a été fusionné), puis contrôler la CI de la PR #367.
+- Fait : propriétaire écarté des visites centralisées (listes, actions, export, compteurs) ; reçu de paiement de nouveau envoyé par le webhook ; écran « Contacts centralisés » (sans bandeau d'analyse, hors écrans délégables) ; style des accès et états du compte.
+- Tests locaux PostgreSQL 16 : 1331/1334 ; 3 échecs d'environnement (2 hooks Git, `restore-check`). Recette navigateur et envoi réel du reçu : non faits.
+- À supprimer par le propriétaire (pas d'outil côté agent) : `fix/owner-center-responsive-mobile`, `fix/entete-clignotement-2026-12-17`, `docs/task-021-fiches-instruction`.
+- Prochaine action : vérifier la CI, recette visuelle, puis décision de fusion.
+
 Branche de cette mise à jour : `fix/partage-annonce-apercu-2026-12-25`.
 
 ## Mise à jour — 25/12/2026 — Aperçu WhatsApp des annonces partagées

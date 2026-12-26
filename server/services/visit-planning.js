@@ -9,12 +9,12 @@ const RESCHEDULABLE = ["PENDING", "ACCEPTED", "RESCHEDULED"];
 export function createVisitPlanning({ db, accounts, notify }) {
   const when = (d) => new Date(d).toISOString().slice(0, 16).replace("T", " ");
   async function find(id) {
-    const rows = await db.query("select v.id, v.requester_id, v.owner_id, v.status, v.proposed_at, l.title from ika_visit_requests v join ika_listings l on l.id = v.listing_id where v.id = $1", [String(id ?? "").slice(0, 80)]);
+    const rows = await db.query("select v.id, v.requester_id, v.owner_id, v.status, v.proposed_at, v.central, l.title from ika_visit_requests v join ika_listings l on l.id = v.listing_id where v.id = $1", [String(id ?? "").slice(0, 80)]);
     if (!rows[0]) throw notFound("Demande introuvable.");
     return rows[0];
   }
   const involved = (v, userId) => {
-    if (v.owner_id !== userId && v.requester_id !== userId) throw notFound("Demande introuvable.");
+    if (!(v.owner_id === userId && !v.central) && v.requester_id !== userId) throw notFound("Demande introuvable.");
   };
 
   return {
@@ -25,7 +25,7 @@ export function createVisitPlanning({ db, accounts, notify }) {
                 ((v.owner_id = $1 and v.owner_archived_at is not null) or (v.requester_id = $1 and v.requester_archived_at is not null)) as archived,
                 (select name from ika_users u where u.id = case when v.owner_id = $1 then v.requester_id else v.owner_id end) as other_name
          from ika_visit_requests v join ika_listings l on l.id = v.listing_id
-         where v.owner_id = $1 or v.requester_id = $1 order by v.proposed_at desc limit 200`,
+         where (v.owner_id = $1 and v.central is not true) or v.requester_id = $1 order by v.proposed_at desc limit 200`,
         [userId],
       );
       return rows.map((r) => ({
@@ -39,6 +39,7 @@ export function createVisitPlanning({ db, accounts, notify }) {
       await accounts.requireActive(userId);
       const v = await find(id);
       if (v.owner_id !== userId) throw forbidden("Seul l'annonceur reporte une visite.");
+      if (v.central) throw notFound("Demande introuvable.");
       if (!RESCHEDULABLE.includes(v.status)) throw conflict("Cette demande est close : elle ne peut plus être reportée.");
       const date = new Date(proposedAt);
       if (Number.isNaN(date.getTime())) throw badRequest("Date de visite invalide.");
@@ -67,7 +68,7 @@ export function createVisitPlanning({ db, accounts, notify }) {
         [v.id, ok ? "ACCEPTED" : "CANCELLED", ok ? null : "Nouveau créneau refusé par le visiteur.", userId],
       );
       if (!rows[0]) throw conflict("Demande déjà traitée.");
-      await notify(v.owner_id, { kind: "VISIT_ANSWER", title: `Nouveau créneau ${ok ? "accepté" : "refusé"} : ${v.title}`, body: ok ? `Visite confirmée le ${when(v.proposed_at)} (heure du Mali)` : "Le visiteur n'a pas retenu le nouveau créneau.", link: "#/boite?onglet=visites" });
+      if (!v.central) await notify(v.owner_id, { kind: "VISIT_ANSWER", title: `Nouveau créneau ${ok ? "accepté" : "refusé"} : ${v.title}`, body: ok ? `Visite confirmée le ${when(v.proposed_at)} (heure du Mali)` : "Le visiteur n'a pas retenu le nouveau créneau.", link: "#/boite?onglet=visites" });
       return { ok: true };
     },
 

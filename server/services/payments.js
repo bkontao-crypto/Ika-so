@@ -438,16 +438,17 @@ export function createPayments(ctx, accounts, provider, onPaid = null, getPolicy
           return { ok: true, mismatch: true };
         }
         // Un seul événement « paiement confirmé » : seulement si CETTE notification fait passer le paiement à PAID (une 2e notification distincte pour un paiement déjà payé n'en produit pas).
-        const moved = await tx.query("update ika_payments set status = 'PAID', paid_at = now() where id = $1 and status in ('PENDING','FAILED','EXPIRED') returning id", [p.id]);
+        const moved = await tx.query("update ika_payments set status = 'PAID', paid_at = now() where id = $1 and status in ('PENDING','FAILED','EXPIRED') returning id, paid_at", [p.id]);
         await apply(p.id, tx);
-        return moved[0] ? { ok: true, paidPayment: p, completed: { userId: p.user_id, listingId: p.listing_id, metadata: { kind: p.kind ?? "BOOST", ...(p.kind === "PREMIUM" ? { from: premiumOrigin(p.origin) } : {}) } } } : { ok: true, alreadyPaid: true };
+        return moved[0] ? { ok: true, paidPayment: { ...p, paid_at: moved[0].paid_at }, completed: { userId: p.user_id, listingId: p.listing_id, metadata: { kind: p.kind ?? "BOOST", ...(p.kind === "PREMIUM" ? { from: premiumOrigin(p.origin) } : {}) } } } : { ok: true, alreadyPaid: true };
       });
       if (result.completed) {
         onPaid?.(result.completed);
         // Notification « paiement confirmé » : seulement après la confirmation du fournisseur ET la validation de la transaction.
         if (result.paidPayment?.kind === "ORDER") await orderHooks?.afterPaid?.(result.paidPayment).catch(() => undefined);
       }
-      return result.completed ? { ok: true } : result;
+      // Non énumérable : la route lit le paiement (reçu), mais il n'est jamais renvoyé au fournisseur.
+      return result.completed ? Object.defineProperty({ ok: true }, "paidPayment", { value: result.paidPayment }) : result;
     },
 
     async mine(userId) {
