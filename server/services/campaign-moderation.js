@@ -390,7 +390,7 @@ export function createCampaignModeration({ db, accounts, orders, notify = null }
         definitions: {
           reach: "Nombre de navigateurs pseudonymisés distincts ayant reçu au moins une impression sur la période.",
           clicks: "Clics enregistrés côté serveur avant redirection ; un clic WhatsApp ou téléphone ne prouve pas une conversation ou un appel établi.",
-          conversions: "Contacts initiés attribués : clics Appeler ou WhatsApp sur une annonce liée après passage par cette campagne. Messages envoyés : messages internes effectivement enregistrés depuis la fiche liée après passage par cette campagne. Le journal d'événements ne conserve ni le texte du message ni l'identité du visiteur.",
+          conversions: "Contacts initiés attribués : clics Appeler ou WhatsApp sur une annonce liée après passage par cette campagne. Messages envoyés : messages internes effectivement enregistrés depuis la fiche liée après un clic de cette campagne par le même navigateur pseudonymisé dans les 7 jours précédents. Chaque envoi réel est compté ; le journal ne conserve ni le texte du message ni l'identité du visiteur.",
           financials: "Cumul de toutes les commandes SPONSORED de cette campagne, indépendamment de la période sélectionnée. Aucun budget prévisionnel ou solde restant n'est enregistré : ces valeurs ne sont donc pas inventées."
         },
       };
