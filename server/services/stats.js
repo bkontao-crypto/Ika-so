@@ -1830,7 +1830,7 @@ export function createStats({ db, accounts, analytics = null, clock = () => new 
         let destinationUrl = "";
         if (campaign.listing_id) {
           destinationType = "INTERNAL";
-          destinationUrl = "#/annonce/" + encodeURIComponent(campaign.listing_id);
+          destinationUrl = "#/annonce/" + encodeURIComponent(campaign.listing_id) + "?campaign=" + encodeURIComponent(campaignKey);
         } else if (destinationType === "PHONE" || destinationType === "WHATSAPP") {
           const phone = destinationValue.replace(/[ ()-]/g, "");
           if (!/^\+?[0-9]{7,24}$/.test(phone)) throw badRequest("Destination téléphonique invalide.");
