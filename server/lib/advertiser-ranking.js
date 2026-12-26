@@ -41,6 +41,7 @@ export function filterDirectory(rows, { q = "", kind = "" } = {}) {
     if (needle && !plain(`${r.name} ${r.neighborhood}`).includes(needle)) return false;
     if (kind === "certified") return r.certified;
     if (kind === "boosted") return r.boosted;
+    if (kind === "boosted-certified") return r.boosted && r.certified;
     if (KINDS[kind]) return KINDS[kind].test(r.role);
     return true;
   });
