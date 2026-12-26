@@ -301,7 +301,7 @@ export function createCampaignModeration({ db, accounts, orders, notify = null }
                 count(*) filter (where event_type = 'CLICK' and metadata->>'destinationType' = 'EXTERNAL')::int as external_clicks,
                 count(*) filter (where event_type = 'PHONE_CLICK')::int as phone_clicks,
                 count(*) filter (where event_type = 'WHATSAPP_CLICK')::int as whatsapp_clicks,
-                count(distinct visitor_hash)::int as unique_clickers
+                count(distinct visitor_hash) filter (where event_type in ('CLICK', 'PHONE_CLICK', 'WHATSAPP_CLICK'))::int as unique_clickers
            from ika_campaign_events
           where campaign_id = $1 and created_at >= $2 and created_at < $3`,
         params,
@@ -316,16 +316,21 @@ export function createCampaignModeration({ db, accounts, orders, notify = null }
         params,
       );
       const daily = await db.query(
-        `select day, sum(impressions)::int as impressions, sum(clicks)::int as clicks
+        `select day, sum(impressions)::int as impressions, sum(clicks)::int as clicks, sum(contacts)::int as contacts
            from (
-             select date_trunc('day', shown_at) as day, count(*) as impressions, 0::bigint as clicks
+             select date_trunc('day', shown_at) as day, count(*) as impressions, 0::bigint as clicks, 0::bigint as contacts
                from ika_campaign_visitor_impressions
               where campaign_id = $1 and shown_at >= $2 and shown_at < $3
               group by date_trunc('day', shown_at)
              union all
-             select date_trunc('day', created_at) as day, 0::bigint as impressions, count(*) as clicks
+             select date_trunc('day', created_at) as day, 0::bigint as impressions, count(*) as clicks, 0::bigint as contacts
                from ika_campaign_events
-              where campaign_id = $1 and created_at >= $2 and created_at < $3
+              where campaign_id = $1 and event_type in ('CLICK', 'PHONE_CLICK', 'WHATSAPP_CLICK') and created_at >= $2 and created_at < $3
+              group by date_trunc('day', created_at)
+             union all
+             select date_trunc('day', created_at) as day, 0::bigint as impressions, 0::bigint as clicks, count(*) as contacts
+               from ika_campaign_events
+              where campaign_id = $1 and event_type = 'CONTACT_CLICK' and created_at >= $2 and created_at < $3
               group by date_trunc('day', created_at)
            ) events
           group by day order by day`,
