@@ -701,6 +701,13 @@ router.get("/listings/:id", async (req, res) => {
     res.setHeader("Cache-Control", "public, max-age=60");
     res.json(await advertiserCenter.directory({ q: clean(req.query.q, 80), kind: clean(req.query.kind, 20), limit: req.query.limit, offset: req.query.offset }));
   });
+  router.get("/advertisers/boosted-partners", async (_req, res) => {
+    res.setHeader("Cache-Control", "public, max-age=60");
+    const placementSettings = await superadminSettings.get("sponsored_placements").catch(() => null);
+    if (placementSettings?.sidebar?.right === false) return res.json({ items: [] });
+    const directory = await advertiserCenter.directory({ kind: "boosted", limit: 60, offset: 0 });
+    return res.json({ items: directory.items.filter((item) => item.boosted === true && item.certified === true).slice(0, 8) });
+  });
   router.get("/me/score", async (req, res) => { res.setHeader("Cache-Control", "no-store"); res.json(await advertiserCenter.myScore(requireUser(req))); });
   router.put("/me/identity", async (req, res) => {
     const userId = requireUser(req);
@@ -1430,6 +1437,8 @@ router.get("/listings/:id", async (req, res) => {
     const placement = ["home", "annonces", "both"].includes(req.query.placement) ? req.query.placement : "home";
     const placementSettings = await superadminSettings.get("sponsored_placements").catch(() => null);
     const surface = (clean(req.query.context, 30) || "HOMEPAGE").toUpperCase();
+    const column = clean(req.query.column, 10).toLowerCase();
+    if (column === "left" && placementSettings?.sidebar?.left === false) return res.json([]);
     if (placementSettings?.surfaces?.[surface] === false) return res.json([]);
     if (placement === "both") {
       const home = placementSettings?.sidebar?.home !== false ? await stats.publicSidebar("home") : [];
