@@ -42,7 +42,7 @@ test("une campagne payée en pause de révision reprend automatiquement après a
   const resume = db.calls.find(({ sql }) => /update ika_campaigns c/.test(sql));
   assert.ok(resume);
   assert.match(resume.sql, /pause_reason = 'CAMPAIGN_REVIEW'/);
-  const event = db.calls.find(({ sql, params }) => /insert into ika_campaign_automation_events/.test(sql) && params[2] === "RESUMED_CAMPAIGN_REVIEW");
+  const event = db.calls.find(({ sql }) => /insert into ika_campaign_automation_events/.test(sql) && /'RESUMED_CAMPAIGN_REVIEW'/.test(sql));
   assert.ok(event, "la reprise automatique est journalisée");
 });
 
