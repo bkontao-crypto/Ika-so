@@ -6,9 +6,9 @@
 - Routes historiques de création/commande `/me/campaigns` unifiées avec `campaignModeration`, empêchant la création de nouveaux brouillons sans dossier de modération.
 - Formats vidéo/carrousel toujours masqués ; destinations téléphone/WhatsApp maintenant acceptées, validées et suivies via redirection serveur.
 - Interrupteurs Superadmin ajoutés pour les cinq placements sponsorisés, les neuf surfaces de page du cahier et les deux placements latéraux ; les routes publiques respectent ces réglages, y compris le fallback Ville/Quartier. Les filtres Acheter/Louer/Terrains passent actuellement par la page /annonces, sans routes dédiées.
-- Migration additive 147 ajoutée après vérification de 146 et de son rollback : journal des clics, contacts initiés attribués et géographie des impressions. Le statut appliqué sur Supabase n'est pas vérifié ; migration non exécutée.
+- Migration additive 147 et son rollback ajoutés après vérification de 146 et de son rollback : journal des clics, contacts initiés attribués et géographie des impressions. La migration 147 n'est pas exécutée ; le statut appliqué sur Supabase n'est pas vérifié et aucune base n'a été modifiée.
 - Statistiques annonceur avec période, impressions, portée pseudonymisée, clics, contacts initiés attribués, géographie, évolution quotidienne et exports CSV/XLSX/PDF. Les rapports affichent les montants payés, remboursés et nets par devise ; aucun budget prévisionnel ou solde restant n'est inventé. Un clic téléphone/WhatsApp n'est pas présenté comme une conversation réelle.
-- CI GitHub déclenchée sur les commits de la branche ; dernier résultat encore en attente à cette mise à jour.
+- CI GitHub : run #6605 réussi sur le commit code `09060803854353101053dfe098895b998afcdc9d` : 1 337/1 337 tests, build Docker et contrôle Service Worker réussis.
 - Suite : instrumenter les messages réellement envoyés ; décider si le modèle doit stocker un budget prévisionnel et un solde restant ; matérialiser les colonnes gauche/droite et la mise en avant des partenaires ; intégrer vidéo/carrousel avec stockage et rendu adaptés ; finaliser suspensions, notifications et recette desktop/mobile en préproduction.
 
 # Relais IKA SÔ — état vivant
