@@ -1407,6 +1407,8 @@ router.get("/listings/:id", async (req, res) => {
     res.setHeader("Cache-Control", "public, max-age=60");
     const placement = ["home", "annonces", "both"].includes(req.query.placement) ? req.query.placement : "home";
     const placementSettings = await superadminSettings.get("sponsored_placements").catch(() => null);
+    const surface = (clean(req.query.context, 30) || "HOMEPAGE").toUpperCase();
+    if (placementSettings?.surfaces?.[surface] === false) return res.json([]);
     if (placement === "both") {
       const home = placementSettings?.sidebar?.home !== false ? await stats.publicSidebar("home") : [];
       const listings = placementSettings?.sidebar?.annonces !== false ? await stats.publicSidebar("annonces") : [];
