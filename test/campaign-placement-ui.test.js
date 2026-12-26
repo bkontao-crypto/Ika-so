@@ -82,6 +82,8 @@ test("les annonceurs consultent leurs statistiques et téléchargent des rapport
   ]);
   assert.match(routes, /sponsored-campaigns\/:id\/metrics/);
   assert.match(routes, /metrics\.csv/);
+  assert.match(routes, /metrics\.xlsx/);
+  assert.match(routes, /buildXlsx\(/);
   assert.match(routes, /metrics\.pdf/);
   assert.match(routes, /buildPdf\(/);
   assert.match(service, /count\(distinct visitor_hash\)/);
