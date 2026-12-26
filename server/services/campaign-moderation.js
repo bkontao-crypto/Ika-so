@@ -85,12 +85,17 @@ function normalizeInput(input = {}, previous = null) {
   const destination = source.destination && typeof source.destination === "object" && !Array.isArray(source.destination)
     ? source.destination : { type: "INTERNAL", value: source.linkUrl ?? "" };
   const destinationType = str(destination.type, 20).toUpperCase();
-  const destinationValue = str(destination.value, 300);
-  if (!["INTERNAL", "EXTERNAL"].includes(destinationType)) {
-    throw badRequest("Cette destination n’est pas encore disponible pour la diffusion publicitaire.");
+  let destinationValue = str(destination.value, 300);
+  if (!["INTERNAL", "EXTERNAL", "PHONE", "WHATSAPP"].includes(destinationType)) {
+    throw badRequest("Type de destination publicitaire invalide.");
   }
   let linkUrl = null;
-  if (destinationType === "INTERNAL" || destinationType === "EXTERNAL") {
+  if (destinationType === "PHONE" || destinationType === "WHATSAPP") {
+    destinationValue = destinationValue.replace(/[ ()-]/g, "");
+    if (!/^\+?[0-9]{7,15}$/.test(destinationValue)) {
+      throw badRequest("Saisissez un numéro valide ; pour WhatsApp, utilisez le format international avec indicatif pays.");
+    }
+  } else {
     if (!LINK_REF.test(destinationValue)) throw badRequest("Destination invalide : utilisez une page interne ou un lien HTTPS.");
     if (destinationType === "EXTERNAL" && !/^https:\/\//i.test(destinationValue)) throw badRequest("La destination externe doit utiliser HTTPS.");
     linkUrl = destinationValue;
@@ -139,8 +144,10 @@ function normalizeInput(input = {}, previous = null) {
 }
 
 function assertRenderableFields(fields) {
-  if (!fields.listingId && !(fields.imageUrl && fields.linkUrl)) {
-    throw badRequest("Une campagne SPONSORED doit être liée à une annonce ou disposer d'un visuel et d'une destination HTTPS ou une page interne.");
+  const destination = fields.details?.destination ?? {};
+  const phoneDestination = ["PHONE", "WHATSAPP"].includes(destination.type) && /^\+?[0-9]{7,15}$/.test(String(destination.value ?? ""));
+  if (!fields.listingId && !(fields.imageUrl && (fields.linkUrl || phoneDestination))) {
+    throw badRequest("Une campagne SPONSORED doit être liée à une annonce ou disposer d'un visuel et d'une destination valide.");
   }
 }
 
