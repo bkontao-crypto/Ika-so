@@ -781,6 +781,9 @@ router.get("/listings/:id", async (req, res) => {
       ["Contacts initiés attribués", data.conversions.attributedContactClicks],
       ["Taux de contact attribué (%)", data.conversions.rate],
       [],
+      ["Devise", "Montant payé", "Montant remboursé", "Net encaissé", "Commandes payées"],
+      ...data.financials.map((row) => [row.currency, row.paid, row.refunded, row.net, row.paidOrders]),
+      [],
       ["Pays", "Ville", "Commune", "Quartier", "Impressions", "Portée"],
       ...data.geography.map((row) => [row.country, row.city, row.commune, row.neighborhood, row.impressions, row.reach]),
       [],
@@ -812,6 +815,9 @@ router.get("/listings/:id", async (req, res) => {
         ["Contacts initiés attribués", data.conversions.attributedContactClicks],
         ["Taux de contact attribué (%)", data.conversions.rate],
         ["Conversions", "Les contacts initiés ne prouvent pas un appel ou message abouti"],
+        [],
+        ["Devise", "Montant payé", "Montant remboursé", "Net encaissé", "Commandes payées"],
+        ...data.financials.map((row) => [row.currency, row.paid, row.refunded, row.net, row.paidOrders]),
         ["Budget", "À réconcilier avec les paiements et remboursements"],
       ], widths: [2, 3] },
       { name: "Géographie", rows: [
@@ -845,6 +851,10 @@ router.get("/listings/:id", async (req, res) => {
           { label: "WhatsApp", value: data.clicks.whatsapp },
           { label: "Contacts initiés", value: data.conversions.attributedContactClicks },
         ] }] },
+        { heading: "Rapprochement financier", blocks: [{ table: {
+          head: ["Devise", "Payé", "Remboursé", "Net encaissé", "Commandes payées"],
+          rows: data.financials.map((row) => [row.currency, row.paid, row.refunded, row.net, row.paidOrders]),
+        } }] },
         { heading: "Répartition géographique", blocks: [{ table: {
           head: ["Pays", "Ville", "Commune", "Quartier", "Impressions", "Portée"],
           rows: data.geography.map((row) => [row.country || "—", row.city || "—", row.commune || "—", row.neighborhood || "—", row.impressions, row.reach]),
