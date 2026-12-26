@@ -78,6 +78,9 @@ test("parcours historique (sans produit) : général + module + catégorie ; pay
 
 test("contrôle des produits du catalogue", () => {
   assert.deepEqual(productErrors(product()), []);
+  const partnerBoost = product({ code: "PARTNER_BOOST_7D", module: "SPONSORED", pricingMode: "PER_PERIOD", durationDays: 7, amount: 0 });
+  assert.ok(productErrors(partnerBoost).some((message) => message.includes("strictement positif")), "une formule partenaire ne peut pas être activée à 0 XOF");
+  assert.deepEqual(productErrors({ ...partnerBoost, amount: 2500 }), [], "un tarif positif permet la configuration de la formule");
   assert.ok(productErrors(product({ currency: "xof" })).length);
   assert.ok(productErrors(product({ country: "MLI" })).length);
   assert.ok(productErrors(product({ pricingMode: "PER_PERIOD", durationDays: null })).length);
