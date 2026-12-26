@@ -1177,6 +1177,14 @@ router.get("/listings/:id", async (req, res) => {
     const userId = requireUser(req);
     limiter.hit(`msg:${userId}`, 30, 60 * 60_000);
     const sent = await engagement.sendToListing(userId, id(req), clean(req.body?.body, 1000));
+    const attributedCampaign = clean(req.body?.campaignId, 80);
+    const cookies = Object.fromEntries(String(req.headers.cookie || "").split(";").map((part) => {
+      const at = part.indexOf("="); return at < 0 ? ["", ""] : [part.slice(0, at).trim(), part.slice(at + 1).trim()];
+    }).filter(([key]) => key));
+    const visitorId = clean(cookies.ika_ad_visitor, 80);
+    if (attributedCampaign) {
+      await stats.recordSponsoredContact(attributedCampaign, id(req), "MESSAGE", /^[0-9a-f-]{36}$/i.test(visitorId) ? sha256(visitorId) : null).catch(() => false);
+    }
     track(req, "contact_request_created", { userId, listingId: id(req) });
     track(req, "message_sent", { userId, listingId: id(req), metadata: { from: "listing" } });
     res.status(201).json(sent);
