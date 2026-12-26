@@ -33,7 +33,11 @@ test("l'attribution du message ne se déclenche qu'après l'envoi et reçoit l'i
   const route = readFileSync(new URL("../server/routes/index.js", import.meta.url), "utf8");
   const page = readFileSync(new URL("../public/js/pages/listing.js", import.meta.url), "utf8");
   const migration = readFileSync(new URL("../migrations/147_campaign_events.sql", import.meta.url), "utf8");
+  const metrics = readFileSync(new URL("../server/services/campaign-moderation.js", import.meta.url), "utf8");
+  const dashboard = readFileSync(new URL("../public/js/pages/campaigns.js", import.meta.url), "utf8");
   assert.match(route, /await engagement\.sendToListing[\s\S]*?stats\.recordSponsoredContact\(attributedCampaign, id\(req\), "MESSAGE"/);
   assert.match(page, /body: \{ body: msg\.value, campaignId \}/);
   assert.match(migration, /'MESSAGE_SENT'/);
+  assert.match(metrics, /as attributed_messages[\s\S]*?messagesSent:/);
+  assert.match(dashboard, /data\.conversions\.messagesSent/);
 });
