@@ -138,7 +138,7 @@ export async function localisationPage(id) {
 }
 
 export async function cartePage() {
-  const sponsored = await sponsoredPlacement({ title: "Publicités" });
+  const sponsored = await sponsoredPlacement({ context: "MAP", title: "Publicités" });
   // --- Recherche immobilière (design de référence) : formulaire réellement relié à la recherche d'annonces ---
   const f = { transaction: "", category: "", q: "", maxPrice: "" };
   const favorites = new Set(S.meta?.favoriteIds ?? []);
