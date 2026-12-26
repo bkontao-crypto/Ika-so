@@ -26,7 +26,8 @@ async function requireCertifiedProfessional(q, userId, target) {
                        where aa.user_id = p.user_id and aa.type = 'AGENCE'
                        order by aa.created_at desc limit 1), false) as agency_application_approved,
             (select count(*)::int from ika_listings l
-              where l.owner_id = p.user_id and l.status = 'PUBLISHED' and l.document_verified_at is not null) as title_checked
+              where l.owner_id = p.user_id and l.status = 'PUBLISHED' and l.visibility <> 'HIDDEN'
+                and (l.expires_at is null or l.expires_at > now()) and l.document_verified_at is not null) as title_checked
        from ika_profiles p where p.user_id = $1`,
     [userId],
   );
