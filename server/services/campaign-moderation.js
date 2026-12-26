@@ -362,6 +362,7 @@ export function createCampaignModeration({ db, accounts, orders, notify = null }
         remainingBudget: null,
       }));
       return {
+        generatedAt: new Date().toISOString(),
         campaign: { id: campaign.id, name: campaign.name, status: campaign.status, lifetimeImpressions: Number(campaign.impressions_count || 0) },
         period: { from: start.toISOString(), to: new Date(end.getTime() - 1).toISOString() },
         impressions: { total: Number(impressions?.total || 0), uniqueReach: Number(impressions?.reach || 0) },
