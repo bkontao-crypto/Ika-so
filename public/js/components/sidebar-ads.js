@@ -18,7 +18,19 @@ export const sidebarEmpty = () => h("div", { class: "sidebar-empty" }, "Espace p
  *  L'élément est rendu tout de suite (la colonne est réservée), puis rempli. */
 export function sidebarAds() {
   const host = h("aside", { class: "sidebar-ads", "aria-label": "Publicités" });
-  Promise.all(["home", "annonces"].map((p) => api(`/campaigns/sidebar?placement=${p}`).catch(() => []))).then((lists) => {
+  const [path, query] = String(location.hash || "#/").slice(1).split("?");
+  const params = new URLSearchParams(query || "");
+  const transaction = params.get("transaction");
+  const category = String(params.get("category") || "").toLowerCase();
+  const surface = path.startsWith("/annonce/") ? "LISTING_DETAIL"
+    : path === "/partenaires" ? "PARTNERS"
+      : path === "/annonceurs" ? "ADVERTISERS"
+        : path === "/decouvrir" ? "DISCOVER"
+          : path === "/carte" || path.startsWith("/localiser/") ? "MAP"
+            : path === "/annonces" && category.includes("terrain") ? "LAND"
+              : path === "/annonces" && transaction === "Location" ? "RENT"
+                : path === "/annonces" && transaction === "Vente" ? "BUY" : "HOMEPAGE";
+  Promise.all(["home", "annonces"].map((p) => api(`/campaigns/sidebar?placement=${p}&context=${surface}`).catch(() => []))).then((lists) => {
     const ads = new Map(lists.flatMap((l) => (Array.isArray(l) ? l : [])).map((ad) => [ad.id, ad]));
     mount(host, ads.size ? [...ads.values()].map(sidebarAdCard) : sidebarEmpty());
   });
