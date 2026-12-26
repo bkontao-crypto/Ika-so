@@ -1652,14 +1652,14 @@ export function createStats({ db, accounts, analytics = null, clock = () => new 
            where shown_at < now() - interval '48 hours' order by shown_at limit 500
         )`);
         return tx.query(`with eligible as (
-             select c.id, c.created_by, c.impressions_count, c.last_shown_at,
+             select c.id, c.created_by, c.impressions_count, c.last_shown_at, target.destination,
                     row_number() over (
                       partition by c.created_by
                       order by c.impressions_count asc, c.last_shown_at asc nulls first, c.id asc
                     ) as advertiser_rank
                from ika_campaigns c
                left join lateral (
-                 select e.details->'audience' as audience
+                 select e.details->'audience' as audience, e.details->'destination' as destination
                    from ika_campaign_moderation_cases m
                    join ika_campaign_moderation_events e on e.case_id = m.id
                   where m.campaign_id = c.id and e.event_type in ('SUBMITTED', 'RESUBMITTED')
@@ -1689,10 +1689,10 @@ export function createStats({ db, accounts, analytics = null, clock = () => new 
            ), advertiser_count as (
              select count(distinct created_by)::int as total from eligible
            ), ranked as (
-             select e.id from eligible e cross join advertiser_count ac
+             select e.id, e.destination from eligible e cross join advertiser_count ac
               where e.advertiser_rank <= ceil(3.0 / greatest(1, ac.total))
            ), chosen as (
-             select c.id from ika_campaigns c join ranked r on r.id = c.id
+             select c.id, r.destination from ika_campaigns c join ranked r on r.id = c.id
               order by c.impressions_count asc, c.last_shown_at asc nulls first, c.id asc
               limit 3 for update of c skip locked
            ), updated as (
@@ -1703,7 +1703,7 @@ export function createStats({ db, accounts, analytics = null, clock = () => new 
            ), logged as (
              insert into ika_campaign_visitor_impressions (campaign_id, visitor_hash)
              select id, $8 from updated where $8 is not null
-           ) select * from updated order by id`,
+           ) select updated.*, chosen.destination from updated join chosen on chosen.id = updated.id order by updated.id`,
           [eligiblePlacements, countryKey || null, cityKey || null, communeKey || null, neighborhoodKey || null, categoryKey || null, contextKey, visitor, slot === "HOMEPAGE"],
         );
       });
@@ -1714,11 +1714,23 @@ export function createStats({ db, accounts, analytics = null, clock = () => new 
         const rows = await db.query("select " + LISTING_COLUMNS + " from ika_listings where id = any($1::text[]) and status = 'PUBLISHED' and visibility <> 'HIDDEN' and (expires_at is null or expires_at > now())", [ids]);
         for (const row of rows) cards.set(row.id, toCard(row));
       }
+      const clickParams = new URLSearchParams();
+      for (const [key, value] of [["placement", slot], ["country", countryKey], ["city", cityKey], ["commune", communeKey], ["neighborhood", neighborhoodKey]]) {
+        if (value) clickParams.set(key, value);
+      }
       return campaigns.flatMap((c) => {
         const listing = c.listing_id ? cards.get(c.listing_id) ?? null : null;
         if (c.listing_id && !listing) return [];
+        const type = String(c.destination?.type ?? "").toUpperCase();
+        const value = String(c.destination?.value ?? c.link_url ?? "");
+        const destinationUrl = listing ? "#/annonce/" + encodeURIComponent(listing.id)
+          : type === "PHONE" ? "tel:" + value.replace(/[ ()-]/g, "")
+            : type === "WHATSAPP" ? "https://wa.me/" + value.replace(/[ +()-]/g, "")
+              : value;
+        const query = clickParams.toString();
         return [{ id: c.id, name: c.name, text: c.content || "", imageUrl: c.image_url || listing?.imageUrl || "",
-          linkUrl: c.link_url || (listing ? "#/annonce/" + encodeURIComponent(listing.id) : ""), ctaLabel: c.cta_label || "Découvrir", listing }];
+          destinationUrl, linkUrl: `/campaigns/sponsored/${encodeURIComponent(c.id)}/click${query ? "?" + query : ""}`,
+          ctaLabel: c.cta_label || "Découvrir", listing }];
       });
     },
     /**
