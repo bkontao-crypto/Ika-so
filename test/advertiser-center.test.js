@@ -46,7 +46,11 @@ test("filtres : recherche sans accents, types, certifiés, boostés", () => {
   assert.deepEqual(filterDirectory(rows, { kind: "agent" }).map((r) => r.id), ["3"]);
   assert.deepEqual(filterDirectory(rows, { kind: "certified" }).map((r) => r.id), ["2"]);
   assert.deepEqual(filterDirectory(rows, { kind: "boosted" }).map((r) => r.id), ["3"]);
-  const boosted = [entry({ id: "4", boosted: true, certified: true }), entry({ id: "5", boosted: true, certified: false }), entry({ id: "6", boosted: false, certified: true })];
+  const boosted = [
+    entry({ id: "4", boosted: false, partnerBoosted: true, certified: true }),
+    entry({ id: "5", boosted: true, partnerBoosted: false, certified: true }),
+    entry({ id: "6", boosted: true, partnerBoosted: true, certified: false }),
+  ];
   assert.deepEqual(filterDirectory(boosted, { kind: "boosted-certified" }).map((r) => r.id), ["4"]);
   assert.equal(filterDirectory(rows, {}).length, 3);
 });
