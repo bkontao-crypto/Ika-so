@@ -12,7 +12,7 @@ export async function sponsoredPlacement({ placement = "RECOMMENDATIONS", countr
   return h("section", { class: "cmp-placement", "aria-label": "Publicités sponsorisées" },
     h("div", { class: "cmp-placement-head" }, h("div", null, h("p", { class: "cmp-eyebrow" }, "PUBLICITÉ SPONSORISÉE"), h("h2", null, title))),
     h("div", { class: "cmp-placement-grid" }, campaigns.map((campaign) => {
-      const external = /^https:\/\//i.test(campaign.linkUrl);
+      const external = /^https:\/\//i.test(campaign.destinationUrl);
       const linkAttrs = external ? { target: "_blank", rel: "noopener noreferrer sponsored" } : {};
       return h("article", { class: "cmp-placement-card" },
         campaign.imageUrl ? h("a", { class: "cmp-placement-media", href: campaign.linkUrl, ...linkAttrs, "aria-label": campaign.name || "Publicité" }, h("img", { src: campaign.imageUrl, alt: campaign.name || "Visuel publicitaire", loading: "lazy" })) : null,
