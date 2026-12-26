@@ -1745,7 +1745,7 @@ export function createStats({ db, accounts, analytics = null, clock = () => new 
       const campaignKey = String(campaignId ?? "").trim().slice(0, 80);
       const listingKey = String(listingId ?? "").trim().slice(0, 80);
       const kind = String(channel ?? "").trim().toUpperCase();
-      if (!campaignKey || !listingKey || !["PHONE", "WHATSAPP"].includes(kind)) return false;
+      if (!campaignKey || !listingKey || !["PHONE", "WHATSAPP", "MESSAGE"].includes(kind)) return false;
       const visitor = /^[a-f0-9]{64}$/.test(String(visitorHash || "")) ? visitorHash : null;
       return db.transaction(async (tx) => {
         const [campaign] = await tx.query(
@@ -1765,7 +1765,10 @@ export function createStats({ db, accounts, analytics = null, clock = () => new 
           [campaignKey, listingKey],
         );
         if (!campaign) return false;
-        if (visitor) {
+        const eventType = kind === "MESSAGE" ? "MESSAGE_SENT" : "CONTACT_CLICK";
+        // Les clics de contact sont dédupliqués sur 30 secondes ; un message n'est compté qu'après
+        // son insertion effective et chaque envoi réel est conservé comme événement distinct.
+        if (visitor && kind !== "MESSAGE") {
           await tx.query("select pg_advisory_xact_lock(hashtext($1))", [`campaign-contact:${campaignKey}:${kind}:${visitor}`]);
           const [recent] = await tx.query(
             `select id from ika_campaign_events
@@ -1778,8 +1781,8 @@ export function createStats({ db, accounts, analytics = null, clock = () => new 
         }
         await tx.query(
           `insert into ika_campaign_events (campaign_id, event_type, visitor_hash, metadata)
-           values ($1, 'CONTACT_CLICK', $2, $3::jsonb)`,
-          [campaignKey, visitor, JSON.stringify({ channel: kind })],
+           values ($1, $2, $3, $4::jsonb)`,
+          [campaignKey, eventType, visitor, JSON.stringify({ channel: kind })],
         );
         return true;
       });
