@@ -16,7 +16,7 @@ export const sidebarEmpty = () => h("div", { class: "sidebar-empty" }, "Espace p
 
 /** Colonne des pages sans filtre d'annonces : réunit les publicités « accueil » et « annonces ».
  *  L'élément est rendu tout de suite (la colonne est réservée), puis rempli. */
-export function sidebarAds() {
+export function sidebarAds({ column = "left", placement = "home" } = {}) {
   const host = h("aside", { class: "sidebar-ads", "aria-label": "Publicités" });
   const [path, query] = String(location.hash || "#/").slice(1).split("?");
   const params = new URLSearchParams(query || "");
@@ -30,7 +30,7 @@ export function sidebarAds() {
             : path === "/annonces" && category.includes("terrain") ? "LAND"
               : path === "/annonces" && transaction === "Location" ? "RENT"
                 : path === "/annonces" && transaction === "Vente" ? "BUY" : "HOMEPAGE";
-  Promise.all(["home", "annonces"].map((p) => api(`/campaigns/sidebar?placement=${p}&context=${surface}`).catch(() => []))).then((lists) => {
+  Promise.all([placement].map((p) => api(`/campaigns/sidebar?placement=${p}&context=${surface}&column=${encodeURIComponent(column)}`).catch(() => []))).then((lists) => {
     const ads = new Map(lists.flatMap((l) => (Array.isArray(l) ? l : [])).map((ad) => [ad.id, ad]));
     mount(host, ads.size ? [...ads.values()].map(sidebarAdCard) : sidebarEmpty());
   });
