@@ -5,11 +5,11 @@
 - Q41 : décision propriétaire confirmée dans `TASK-053` : prolongation manuelle uniquement après échéance. Le cahier de travail reste à corriger car il affiche encore « en attente ».
 - Routes historiques de création/commande `/me/campaigns` unifiées avec `campaignModeration`, empêchant la création de nouveaux brouillons sans dossier de modération.
 - Formats vidéo/carrousel toujours masqués ; destinations téléphone/WhatsApp maintenant acceptées, validées et suivies via redirection serveur.
-- Interrupteurs Superadmin ajoutés pour les cinq placements sponsorisés et les deux placements latéraux existants ; les routes publiques respectent ces réglages, y compris le fallback Ville/Quartier.
+- Interrupteurs Superadmin ajoutés pour les cinq placements sponsorisés, les neuf surfaces de page du cahier et les deux placements latéraux ; les routes publiques respectent ces réglages, y compris le fallback Ville/Quartier. Les filtres Acheter/Louer/Terrains passent actuellement par la page /annonces, sans routes dédiées.
 - Migration additive 147 ajoutée après vérification de 146 et de son rollback : journal des clics, contacts initiés attribués et géographie des impressions. Le statut appliqué sur Supabase n'est pas vérifié ; migration non exécutée.
 - Statistiques annonceur avec période, impressions, portée pseudonymisée, clics, contacts initiés attribués, géographie, évolution quotidienne et exports CSV/XLSX/PDF. Un clic téléphone/WhatsApp n'est pas présenté comme une conversation réelle.
 - CI GitHub déclenchée sur les commits de la branche ; dernier résultat encore en attente à cette mise à jour.
-- Suite : étendre les interrupteurs aux neuf pages du cahier ; instrumenter les messages réellement envoyés et réconcilier paiements/remboursements ; intégrer vidéo/carrousel avec stockage et rendu adaptés ; recette desktop/mobile. Aucun déploiement ni fusion par l'agent.
+- Suite : instrumenter les messages réellement envoyés et réconcilier paiements/remboursements ; intégrer vidéo/carrousel avec stockage et rendu adaptés ; finaliser suspensions, notifications et recette desktop/mobile en préproduction.
 
 # Relais IKA SÔ — état vivant
 
