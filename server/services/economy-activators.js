@@ -55,8 +55,7 @@ export function registerEconomyActivators({ orders, payments, agencySubscription
           const audience = details.audience && typeof details.audience === "object" ? details.audience : {};
           const unsupportedAudience = (Array.isArray(details.unsupportedAudienceKeys) && details.unsupportedAudienceKeys.length > 0) ||
             Object.keys(audience).some((key) => !["contexts", "categories"].includes(key));
-          if (["VIDEO", "CAROUSEL"].includes(details.format) ||
-              ["PHONE", "WHATSAPP"].includes(details.destination?.type) || unsupportedAudience) {
+          if (["VIDEO", "CAROUSEL"].includes(details.format) || unsupportedAudience) {
             throw conflict("Cette version attend l'intégration de son format, de sa destination ou de son ciblage avant toute commande.");
           }
         }
