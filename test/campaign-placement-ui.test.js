@@ -69,6 +69,8 @@ test("les clics sponsorisés sont enregistrés avant la redirection et restent p
   assert.match(stats, /ika_campaign_events/);
   assert.match(stats, /visitor_hash/);
   assert.match(stats, /destinationType/);
+  assert.match(stats, /recordSponsoredContact/);
+  assert.match(stats, /CONTACT_CLICK/);
   assert.match(helper, /row\.listing\?\.id === excludeListing/);
   assert.match(migration, /create table if not exists ika_campaign_events/);
   assert.match(migration, /WHATSAPP_CLICK/);
@@ -93,6 +95,9 @@ test("les annonceurs consultent leurs statistiques et téléchargent des rapport
   assert.match(page, /new URLSearchParams\(\{ from, to \}\)/);
   assert.match(page, /Exporter CSV/);
   assert.match(page, /Exporter Excel/);
+  assert.match(page, /Contacts initiés/);
+  const listing = await read("public/js/pages/listing.js");
+  assert.match(listing, /campaignId/);
   assert.match(page, /Rapport PDF/);
   assert.match(page, /data\.definitions\.conversions/);
 });
