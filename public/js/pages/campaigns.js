@@ -109,7 +109,7 @@ function campaignForm({ listings, initial = {}, mode = "create", onSave, onCance
         field("Libellé du bouton", ctaLabel))),
     h("div", { class: "cmp-form-notes" },
       h("p", null, "Votre campagne sera examinée avant toute diffusion. Le tarif sera communiqué après approbation ; aucun paiement n'est demandé ici."),
-      h("p", null, "Formats disponibles actuellement : image, bannière et publication sponsorisée. Vidéo, carrousel, téléphone et WhatsApp restent masqués tant que leur diffusion et leur suivi ne sont pas intégrés de bout en bout.")),
+      h("p", null, "Formats disponibles : image, bannière et publication sponsorisée. Les destinations page interne, HTTPS, téléphone et WhatsApp sont prises en charge et leurs clics sont suivis. Vidéo et carrousel restent indisponibles tant que leur stockage et leur rendu ne sont pas intégrés.")),
     h("div", { class: "cmp-form-actions" },
       submitButton,
       onCancel ? h("button", { class: "btn", type: "button", onClick: onCancel }, "Annuler") : null));
