@@ -174,6 +174,7 @@ function metricsPanel(data, campaignId, initialFrom, initialTo) {
     ["Impressions", data.impressions.total], ["Portée unique", data.impressions.uniqueReach],
     ["Clics", data.clicks.total], ["Liens externes", data.clicks.external],
     ["Téléphone", data.clicks.phone], ["WhatsApp", data.clicks.whatsapp],
+    ["Contacts initiés", data.conversions.attributedContactClicks],
   ];
   const fromInput = h("input", { class: "input", type: "date", value: initialFrom });
   const toInput = h("input", { class: "input", type: "date", value: initialTo });
