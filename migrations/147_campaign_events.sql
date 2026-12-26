@@ -1,6 +1,11 @@
 -- Événements de performance des campagnes sponsorisées (clics et contacts sortants).
 -- Migration additive : aucune donnée existante n'est modifiée.
 -- Retour arrière : scripts/rollback/147_campaign_events_down.sql
+alter table ika_campaign_visitor_impressions add column if not exists country text;
+alter table ika_campaign_visitor_impressions add column if not exists city text;
+alter table ika_campaign_visitor_impressions add column if not exists commune text;
+alter table ika_campaign_visitor_impressions add column if not exists neighborhood text;
+
 create table if not exists ika_campaign_events (
   id bigserial primary key,
   campaign_id text not null references ika_campaigns(id) on delete cascade,
