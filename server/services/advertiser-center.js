@@ -127,7 +127,7 @@ export function createAdvertiserCenter({ db, accounts, ruleExceptions }) {
           `select count(*) filter (where l.status = 'PUBLISHED')::int as live, count(*) filter (where l.status = 'PENDING')::int as pending, count(*)::int as total,
                   (select count(*)::int from ika_visit_requests v where v.owner_id = $1) as visits, (select count(*)::int from ika_visit_requests v where v.owner_id = $1 and v.status = 'PENDING') as visits_pending,
                   (select count(*)::int from ika_threads t where t.owner_id = $1 and t.central is not true and (t.owner_read_at is null or t.owner_read_at < t.last_message_at)) as unread
-           from ika_listings l where l.owner_id = $1 and l.status in ('PUBLISHED', 'PENDING', 'REJECTED', 'EXPIRED')`, [userId]),
+           from ika_listings l where l.owner_id = $1 and l.status in ('PUBLISHED', 'PENDING', 'REJECTED', 'EXPIRED', 'CORRECTION', 'SUSPENDED')`, [userId]),
         db.query(
           `select l.id, l.title, l.price, l.transaction_type, l.neighborhood, l.image_url, l.status, l.featured_until, l.expires_at,
                   (select count(*)::int from ika_favorites f where f.listing_id = l.id and f.created_at > now() - ($2 || ' days')::interval) as favs,
@@ -135,7 +135,7 @@ export function createAdvertiserCenter({ db, accounts, ruleExceptions }) {
                   + (select count(*)::int from ika_threads t where t.listing_id = l.id and t.central is not true and t.created_at > now() - ($2 || ' days')::interval)
                   + (select count(*)::int from ika_visit_requests v where v.listing_id = l.id and v.created_at > now() - ($2 || ' days')::interval) as contacts,
                   (select count(*)::int from ika_analytics_events e where e.listing_id = l.id and e.event_type = 'listing_view' and not e.is_bot and e.occurred_at > now() - ($2 || ' days')::interval) as views
-           from ika_listings l where l.owner_id = $1 and l.status in ('PUBLISHED', 'PENDING', 'REJECTED', 'EXPIRED') order by l.created_at desc limit 6`, [userId, String(n)]),
+           from ika_listings l where l.owner_id = $1 and l.status in ('PUBLISHED', 'PENDING', 'REJECTED', 'EXPIRED', 'CORRECTION', 'SUSPENDED') order by l.created_at desc limit 6`, [userId, String(n)]),
         db.query(
           `select t.id, t.last_message_at, t.owner_read_at, l.title, coalesce(nullif(pr.full_name, ''), u.name) as visitor,
                   (select m.body from ika_messages m where m.thread_id = t.id order by m.created_at desc limit 1) as last_body,
@@ -201,11 +201,11 @@ export function createAdvertiserCenter({ db, accounts, ruleExceptions }) {
                   (select count(*)::int from ika_contact_events c join ika_listings cl on cl.id = c.listing_id where cl.owner_id = $1 and c.created_at > now() - interval '7 days')
                   + (select count(*)::int from ika_threads t where t.owner_id = $1 and t.central is not true and t.created_at > now() - interval '7 days')
                   + (select count(*)::int from ika_visit_requests v where v.owner_id = $1 and v.created_at > now() - interval '7 days') as contacts7
-           from ika_listings l where l.owner_id = $1 and l.status in ('PUBLISHED', 'PENDING', 'REJECTED', 'EXPIRED')`, [userId]),
+           from ika_listings l where l.owner_id = $1 and l.status in ('PUBLISHED', 'PENDING', 'REJECTED', 'EXPIRED', 'CORRECTION', 'SUSPENDED')`, [userId]),
         db.query(
           `select l.id, l.title, l.price, l.transaction_type, l.neighborhood, l.image_url, l.status,
                   (select count(*)::int from ika_contact_events c where c.listing_id = l.id) as contacts
-           from ika_listings l where l.owner_id = $1 and l.status in ('PUBLISHED', 'PENDING', 'REJECTED', 'EXPIRED') order by l.created_at desc limit 4`, [userId]),
+           from ika_listings l where l.owner_id = $1 and l.status in ('PUBLISHED', 'PENDING', 'REJECTED', 'EXPIRED', 'CORRECTION', 'SUSPENDED') order by l.created_at desc limit 4`, [userId]),
         db.query(
           `select t.id, t.last_message_at, t.owner_read_at, coalesce(nullif(pr.full_name, ''), u.name) as visitor,
                   (select m.body from ika_messages m where m.thread_id = t.id order by m.created_at desc limit 1) as last_body,

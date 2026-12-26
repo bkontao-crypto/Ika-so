@@ -1,4 +1,4 @@
-import { h } from "/js/dom.js";
+import { h, api } from "/js/dom.js";
 import { icon } from "/js/icons.js";
 
 const COLORS = ["#1e6b50", "#0f766e", "#6d28d9", "#b45309", "#be123c", "#475569"];
@@ -70,4 +70,25 @@ export function attachmentView(a) {
   if (!a) return null;
   return h("a", { class: "attach-file", href: a.url, target: "_blank", rel: "noopener" },
     a.mime.startsWith("image/") ? h("img", { src: a.url, alt: a.name, loading: "lazy" }) : `📄 ${a.name}`);
+}
+
+/** « En ligne », « écrit… » ou dernière activité de l'autre personne. S'arrête quand la conversation quitte l'écran. */
+export function presenceLine(threadId, input) {
+  const el = h("p", { class: "presence", "aria-live": "polite" });
+  let lastKey = 0, shown = false, timer = null;
+  const beat = async () => {
+    if (shown && !el.isConnected) { clearInterval(timer); return; }
+    shown ||= el.isConnected;
+    if (document.hidden) return;
+    try {
+      const typing = Date.now() - lastKey < 4000 && Boolean(input.value.trim());
+      const p = await api(`/me/threads/${encodeURIComponent(threadId)}/presence`, { method: "POST", body: { typing } });
+      el.textContent = p.typing ? "En train d'écrire…" : p.online ? "En ligne"
+        : p.lastSeenAt ? `Hors ligne · vu ${listTime(p.lastSeenAt)}` : "";
+    } catch { el.textContent = ""; }
+  };
+  input.addEventListener("input", () => { const first = Date.now() - lastKey >= 4000; lastKey = Date.now(); if (first) beat(); });
+  timer = setInterval(beat, 5000);
+  beat();
+  return el;
 }

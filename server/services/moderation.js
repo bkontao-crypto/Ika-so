@@ -36,6 +36,7 @@ export function createModeration(ctx, accounts, engagement, moderationAudit = nu
         `select id, title, neighborhood, featured_until from ika_listings
          where status = 'PUBLISHED' order by featured_until desc nulls last, published_at desc limit 20`,
       );
+      const suspended = await db.query("select id, title, moderation_note from ika_listings where status = 'SUSPENDED' order by updated_at desc limit 50");
       const journal = await db.query(
         "select action, note, created_at, listing_id from ika_audit order by created_at desc limit 12",
       );
@@ -74,6 +75,7 @@ export function createModeration(ctx, accounts, engagement, moderationAudit = nu
           contacts7d: Number(s.contacts_7d),
           contactsPrev7d: Number(s.contacts_prev_7d),
         },
+        suspended: suspended.map((row) => ({ id: row.id, title: row.title, moderationNote: row.moderation_note ?? "" })),
         online: online.map((row) => ({
           id: row.id,
           title: row.title,
@@ -92,6 +94,32 @@ export function createModeration(ctx, accounts, engagement, moderationAudit = nu
     async decide(userId, id, action, reason) {
       await accounts.requirePermission(userId, "moderation.review");
       asBadRequest(() => assertDecision(action, reason));
+      const step = {
+        CORRECTION: { from: "PENDING", to: "CORRECTION", kind: "LISTING_CORRECTION", title: "Corrections demandées" },
+        SUSPEND: { from: "PUBLISHED", to: "SUSPENDED", kind: "LISTING_SUSPENDED", title: "Annonce suspendue" },
+        REACTIVATE: { from: "SUSPENDED", to: "PUBLISHED", kind: "LISTING_APPROVED", title: "Annonce remise en ligne" },
+      }[action];
+      if (step) {
+        const note = step.to === "PUBLISHED" ? null : reason;
+        await db.transaction(async (tx) => {
+          const rows = await tx.query(
+            `update ika_listings set status = $2, moderation_note = $3, updated_at = now(),
+               featured_until = case when $2 = 'PUBLISHED' then featured_until end
+             where id = $1 and status = $4 returning id`,
+            [id, step.to, note, step.from],
+          );
+          if (!rows[0]) throw conflict("Annonce déjà traitée.");
+          await tx.query(
+            "insert into ika_listing_events (listing_id, actor_id, actor_kind, action, old_value, new_value) values ($1,$2,'STAFF',$3,$4,$5)",
+            [id, userId, action, step.from, step.to],
+          );
+          await accounts.audit(userId, action, id, reason, tx);
+          await moderationAudit?.log(userId, { action: `listing_${action.toLowerCase()}`, targetType: "listing", targetId: id, details: { reason, status: step.to } }, tx);
+        });
+        const [owner] = await db.query("select owner_id, title from ika_listings where id = $1", [id]);
+        await engagement.notify(owner.owner_id, { kind: step.kind, title: `${step.title} : ${owner.title}`, body: note ?? "", link: "#/mes-annonces" });
+        return { ok: true };
+      }
       if (action === "APPROVE") {
         // Publication et point d'historique de prix dans une seule instruction : l'un ne va pas sans l'autre.
         // Un point n'est ajouté que si le prix a changé depuis le dernier point.

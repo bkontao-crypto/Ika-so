@@ -3,7 +3,7 @@ import { S, app, refreshUnread } from "/js/core/state.js";
 import { currentRoute, needLogin } from "/js/core/router.js";
 import { notificationTarget } from "/js/core/notification-target.js";
 import { field, select } from "/js/components/ui.js";
-import { avatar, clock, dayLabel, listTime, ticks, attachmentPicker, attachmentView } from "/js/components/chat.js";
+import { avatar, clock, dayLabel, listTime, ticks, attachmentPicker, attachmentView, presenceLine } from "/js/components/chat.js";
 import { icon } from "/js/icons.js";
 import { moduleNotice } from "/js/components/module-notice.js";
 import { createVisitPlanner, isActiveVisit, loadBoiteCss } from "/js/components/visit-planner.js";
@@ -185,7 +185,7 @@ export async function inboxPage() {
         h("div", { class: "bx-chat-h" },
           h("div", { class: "bx-who" }, h("span", { class: "bx-av is-main is-sm" }, initialsOf(cur.otherName)),
             h("div", null, h("div", { class: "bx-h1row" }, h("h3", null, active?.otherIsAdvertiser ? h("a", { href: `#/annonceur/${encodeURIComponent(active.otherId)}` }, cur.otherName || "Utilisateur") : (cur.otherName || "Utilisateur")), active?.otherIsAdvertiser ? h("span", { class: "bx-badge" }, "Annonceur") : null),
-              h("p", { class: "bx-lt" }, icon("home"), h("span", null, cur.title)))),
+              h("p", { class: "bx-lt" }, icon("home"), h("span", null, cur.title)), presenceLine(cur.id, input))),
           h("div", { class: "bx-h-actions" },
             active?.listingId ? h("a", { class: "bx-ghost", href: `#/annonce/${encodeURIComponent(active.listingId)}` }, icon("home"), h("span", null, "Voir l'annonce")) : active?.publicationId ? h("a", { class: "bx-ghost", href: "#/decouvrir" }, icon("sparkles"), h("span", null, "Voir Découvrir")) : null,
             h("a", { class: "bx-ghost", href: `#/boite/${encodeURIComponent(cur.id)}` }, icon("sliders"), h("span", null, "Options")))),
@@ -285,7 +285,7 @@ export async function threadPage(id) {
     h("section", { class: "chat" },
       h("header", { class: "chat-head" },
         avatar(t.otherName),
-        h("div", { class: "chat-who" }, h("h1", null, t.otherName || "Conversation"), t.listingId ? h("a", { class: "small", href: `#/annonce/${encodeURIComponent(t.listingId)}` }, t.title) : h("a", { class: "small", href: "#/decouvrir" }, `Publication : ${t.title}`)),
+        h("div", { class: "chat-who" }, h("h1", null, t.otherName || "Conversation"), t.listingId ? h("a", { class: "small", href: `#/annonce/${encodeURIComponent(t.listingId)}` }, t.title) : h("a", { class: "small", href: "#/decouvrir" }, `Publication : ${t.title}`), presenceLine(id, body)),
         h("div", { class: "chat-actions" },
           t.otherIsAdvertiser ? h("a", { class: "btn btn-quiet btn-small", href: `#/annonceur/${encodeURIComponent(t.otherId)}` }, "Profil") : null,
           h("button", { class: "btn btn-quiet btn-small", type: "button", onClick: () => dialog.showModal() }, "Signaler"),

@@ -201,16 +201,19 @@ export function validateListing(input) {
 export function statusAfterOwnerEdit(current, moderationRequired = true) {
     if (current === "PUBLISHED" && moderationRequired)
         return "PENDING";
-    if (current === "REJECTED" || current === "EXPIRED")
+    if (current === "REJECTED" || current === "CORRECTION" || current === "EXPIRED")
         return "PENDING";
     return current;
 }
 export function assertDecision(action, reason) {
-    if (action !== "APPROVE" && action !== "REJECT") {
+    if (!["APPROVE", "REJECT", "CORRECTION", "SUSPEND", "REACTIVATE"].includes(action)) {
         throw new Error("Décision inconnue.");
     }
     if (action === "REJECT" && reason.trim().length < 3) {
         throw new Error("Le motif de refus est obligatoire.");
+    }
+    if ((action === "CORRECTION" || action === "SUSPEND") && reason.trim().length < 3) {
+        throw new Error("Le motif est obligatoire.");
     }
 }
 export function assertSanction(status, reason) {

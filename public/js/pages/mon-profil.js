@@ -15,7 +15,7 @@ import { starBadgeCard } from "/js/components/star-badge-form.js";
 import { brand, brandSlug } from "../core/brand.js";
 
 const TABS = [["publications", "Publications"], ["apropos", "À propos"], ["videos", "Vidéos"], ["photos", "Photos"], ["annonces", "Mes annonces"], ["avis", "Avis"], ["abonnes", "Abonnés"], ["equipe", "Équipe"], ["parametres", "Paramètres & Confidentialité"]];
-const STATUS = { PENDING: ["amber", "⏳ En attente de validation"], REJECTED: ["red", "✕ Refusée"], EXPIRED: ["neutral", "Expirée"], SOLD: ["neutral", "Vendue"], RENTED: ["neutral", "Louée"], DRAFT: ["neutral", "Brouillon"] };
+const STATUS = { CORRECTION: ["amber", "À corriger"], SUSPENDED: ["red", "Suspendue"], PENDING: ["amber", "⏳ En attente de validation"], REJECTED: ["red", "✕ Refusée"], EXPIRED: ["neutral", "Expirée"], SOLD: ["neutral", "Vendue"], RENTED: ["neutral", "Louée"], DRAFT: ["neutral", "Brouillon"] };
 const FILTERS = [["all", "🏠", "Toutes mes annonces"], ["PUBLISHED", "🟢", "En ligne"], ["PENDING", "🟡", "En attente"], ["REJECTED", "🔴", "Refusées"]];
 const monthYear = (iso) => (iso ? new Date(iso).toLocaleDateString("fr-FR", { month: "long", year: "numeric" }) : "");
 const fmtDateTime = (iso) => (iso ? new Date(iso).toLocaleString("fr-FR", { day: "numeric", month: "long", year: "numeric", hour: "2-digit", minute: "2-digit" }) : "");
@@ -250,14 +250,14 @@ export async function profilePage() {
   const count = (f) => (f === "all" ? visible.length : visible.filter((l) => l.status === f).length);
   const listingCard = (l) => {
     const st = STATUS[l.status];
-    const editable = ["PUBLISHED", "REJECTED", "EXPIRED", "PENDING"].includes(l.status);
+    const editable = ["PUBLISHED", "REJECTED", "CORRECTION", "EXPIRED", "PENDING"].includes(l.status);
     return h("div", { class: `mp-listing${l.status === "PENDING" ? " pending" : ""}` },
       h("img", { src: l.imageUrl, alt: l.title, loading: "lazy" }),
       h("div", { class: "mp-listing-body" },
         h("h4", null, l.title), h("span", { class: "mp-price" }, formatPrice(l.price, l.transactionType)),
         h("div", { class: "mp-tags" }, st ? badge(st[0], st[1]) : null,
           badge("neutral", `📄 ${l.declaredDocument || "Aucun document déclaré"}`, l.declaredDocument ? "Document déclaré, non examiné" : null)),
-        l.status === "REJECTED" && l.moderationNote ? h("p", { class: "mp-note" }, `Motif : ${l.moderationNote}`) : null,
+        ["REJECTED", "CORRECTION", "SUSPENDED"].includes(l.status) && l.moderationNote ? h("p", { class: "mp-note" }, `Motif : ${l.moderationNote}`) : null,
         h("div", { class: "mp-listing-actions" },
           editable ? h("a", { class: "mp-btn mp-btn-outline", href: `#/modifier/${encodeURIComponent(l.id)}` }, "Modifier") : h("button", { class: "mp-btn mp-btn-outline", type: "button", disabled: true }, "Modifier"),
           l.status === "PUBLISHED" ? h("a", { class: "mp-btn mp-btn-outline", href: `#/annonce/${encodeURIComponent(l.id)}` }, "Voir") : h("button", { class: "mp-btn mp-btn-outline", type: "button", disabled: true, title: "Visible une fois l'annonce en ligne" }, "Voir"))));

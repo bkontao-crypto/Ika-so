@@ -8,7 +8,7 @@ import { ago, avatar, lineChart, loadCss, premiumCard } from "/js/components/esp
 import { brand } from "../core/brand.js";
 
 const PERIODS = [[7, "7 derniers jours"], [14, "14 jours"], [30, "30 jours"], [90, "90 jours"]];
-const STATUS = { PUBLISHED: ["Active", "pill-green"], PENDING: ["En attente", "pill-gold"], REJECTED: ["Refusée", "pill-warn"], EXPIRED: ["Expirée", "pill-warn"] };
+const STATUS = { CORRECTION: ["À corriger", "pill-warn"], SUSPENDED: ["Suspendue", "pill-warn"], PUBLISHED: ["Active", "pill-green"], PENDING: ["En attente", "pill-gold"], REJECTED: ["Refusée", "pill-warn"], EXPIRED: ["Expirée", "pill-warn"] };
 const VISIT = { PENDING: ["En cours", "pill-gold"], ACCEPTED: ["Confirmée", "pill-green"], DECLINED: ["Refusée", "pill-warn"], CANCELLED: ["Annulée", ""] };
 const nf = (n) => new Intl.NumberFormat("fr-FR").format(n);
 const delta = (n) => (n == null ? h("span", { class: "esp-delta up" }, "↑ Nouveau") : h("span", { class: `esp-delta ${n < 0 ? "down" : "up"}` }, `${n < 0 ? "↓" : "↑"} ${n > 0 ? "+" : ""}${n} %`));

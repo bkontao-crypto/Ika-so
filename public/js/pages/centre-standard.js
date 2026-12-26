@@ -5,7 +5,7 @@ import { S, app } from "/js/core/state.js";
 import { icon } from "/js/icons.js";
 import { ago, avatar, premiumCard } from "/js/components/espace.js";
 
-const STATUS = { PUBLISHED: ["Active", "pill-green"], PENDING: ["En attente", "pill-gold"], REJECTED: ["Refusée", "pill-warn"], EXPIRED: ["Expirée", "pill-warn"] };
+const STATUS = { CORRECTION: ["À corriger", "pill-warn"], SUSPENDED: ["Suspendue", "pill-warn"], PUBLISHED: ["Active", "pill-green"], PENDING: ["En attente", "pill-gold"], REJECTED: ["Refusée", "pill-warn"], EXPIRED: ["Expirée", "pill-warn"] };
 const nf = (n) => new Intl.NumberFormat("fr-FR").format(n);
 const up = (from) => `#/premium?from=${from}`;
 const sec = (id, title, right, ...kids) => h("section", { class: "card pad stack esp-card", id }, h("div", { class: "row-between" }, h("h2", null, title), right), ...kids);

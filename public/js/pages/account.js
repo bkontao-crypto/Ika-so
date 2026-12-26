@@ -7,7 +7,7 @@ import { linkBar } from "/js/components/profile-tabs.js";
 import { mfaSecurityCard } from "/js/components/mfa-security.js";
 import { brand, brandSlug } from "../core/brand.js";
 
-const STATUS_LABEL = { PENDING: "En attente", SCHEDULED: "Programmée", PUBLISHED: "En ligne", REJECTED: "Refusée", SOLD: "Vendue", RENTED: "Louée", ARCHIVED: "Archivée", EXPIRED: "Expirée", DRAFT: "Brouillon" };
+const STATUS_LABEL = { CORRECTION: "À corriger", SUSPENDED: "Suspendue", PENDING: "En attente", SCHEDULED: "Programmée", PUBLISHED: "En ligne", REJECTED: "Refusée", SOLD: "Vendue", RENTED: "Louée", ARCHIVED: "Archivée", EXPIRED: "Expirée", DRAFT: "Brouillon" };
 const DAY = 86_400_000;
 const dayStr = (ms) => new Date(ms).toISOString().slice(0, 10); // jours UTC = jours du Mali (UTC+0)
 const CONFIRM = {
@@ -143,15 +143,15 @@ export async function minePage() {
         h("div", { class: "row" },
           item.status === "PUBLISHED" ? h("a", { class: "btn btn-small", href: `#/annonce/${encodeURIComponent(item.id)}` }, "Aperçu") : null,
           item.status !== "ARCHIVED" ? h("a", { class: "btn btn-small", href: `#/localiser/${encodeURIComponent(item.id)}` }, "Localiser") : null,
-          ["PUBLISHED", "REJECTED", "EXPIRED", "PENDING"].includes(item.status) ? h("a", { class: "btn btn-small", href: `#/modifier/${encodeURIComponent(item.id)}` }, "Modifier") : null,
+          ["PUBLISHED", "REJECTED", "CORRECTION", "EXPIRED", "PENDING"].includes(item.status) ? h("a", { class: "btn btn-small", href: `#/modifier/${encodeURIComponent(item.id)}` }, "Modifier") : null,
           item.status === "PUBLISHED" && offers.length ? btn("Mettre à la une", () => boost(item.id), "btn-gold") : null,
           ...featuredParts(item),
           ...extendParts(item),
           markable ? btn(item.transactionType === "Location" ? "Marquer loué" : "Marquer vendu", () => act(item.id, item.transactionType === "Location" ? "RENTED" : "SOLD")) : null,
-          item.status === "REJECTED" || item.status === "EXPIRED" ? btn("Renvoyer", () => act(item.id, "RESUBMIT"), "btn-primary") : null,
+          ["REJECTED", "CORRECTION", "EXPIRED"].includes(item.status) ? btn("Renvoyer", () => act(item.id, "RESUBMIT"), "btn-primary") : null,
           ["PUBLISHED", "PENDING"].includes(item.status) && !item.documentVerified
             ? h("label", { class: "btn btn-small" }, "Joindre un justificatif", h("input", { class: "sr-only", type: "file", accept: "image/*,application/pdf", "aria-label": `Justificatif pour ${item.title}`, onChange: (e) => sendProof("DOCUMENT_FONCIER", item.id, e.target.files?.[0]) })) : null,
-          item.status !== "ARCHIVED" ? btn("Archiver", () => act(item.id, "ARCHIVED"), "btn-quiet") : null));
+          !["ARCHIVED", "SUSPENDED"].includes(item.status) ? btn("Archiver", () => act(item.id, "ARCHIVED"), "btn-quiet") : null));
     })));
 }
 

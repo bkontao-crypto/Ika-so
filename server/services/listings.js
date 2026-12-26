@@ -279,7 +279,7 @@ export function createListings(ctx, accounts, trust, listingCap = async () => 0,
           [id, userId],
         );
         if (!rows[0]) throw notFound("Annonce introuvable.");
-        if (!["PUBLISHED", "REJECTED", "EXPIRED", "PENDING", "DRAFT"].includes(rows[0].status)) {
+        if (!["PUBLISHED", "REJECTED", "CORRECTION", "EXPIRED", "PENDING", "DRAFT"].includes(rows[0].status)) {
           throw conflict("Cette annonce ne se modifie plus.");
         }
         if (await sameOwnerTitle(tx, userId, input.title, id)) throw conflict("Vous avez déjà une autre annonce avec ce titre.");
@@ -314,6 +314,7 @@ export function createListings(ctx, accounts, trust, listingCap = async () => 0,
       if (!OUTCOMES.includes(outcome)) throw badRequest("Action inconnue.");
       const row = await ownListingRow(userId, id);
       if (!row) throw notFound("Annonce introuvable.");
+      if (row.status === "SUSPENDED") throw conflict("Cette annonce est suspendue par la modération.");
       if (outcome === "RENEW") {
         if (row.status !== "PUBLISHED") throw conflict("Seule une annonce publiée se prolonge.");
         await db.query(

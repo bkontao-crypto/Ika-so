@@ -7,7 +7,7 @@ import { brand } from "./brand.js";
  * seulement « vous avez un nouveau message » et un lien. Un e-mail rappelle comment se désinscrire.
  * Limites : 1 e-mail par heure et par type d'alerte et par personne ; 5 SMS par jour et par personne, réservés aux messages, visites et décisions Premium.
  */
-const EMAIL_KINDS = new Set(["MESSAGE", "VISIT_REQUEST", "VISIT_ANSWER", "SEARCH_MATCH", "SEARCH_DIGEST", "LISTING_APPROVED", "LISTING_REJECTED", "ADVERTISER_APPLICATION", "TEAM_REQUEST", "AGENCY_SUBSCRIPTION", "CRM_LEAD", "PAYMENT"]);
+const EMAIL_KINDS = new Set(["MESSAGE", "VISIT_REQUEST", "VISIT_ANSWER", "SEARCH_MATCH", "SEARCH_DIGEST", "LISTING_APPROVED", "LISTING_REJECTED", "LISTING_CORRECTION", "LISTING_SUSPENDED", "ADVERTISER_APPLICATION", "TEAM_REQUEST", "AGENCY_SUBSCRIPTION", "CRM_LEAD", "PAYMENT"]);
 const SMS_KINDS = new Set(["MESSAGE", "VISIT_REQUEST", "VISIT_ANSWER", "PREMIUM", "AGENCY_SUBSCRIPTION"]); // PREMIUM = décision finale sur un dossier Premium
 const HOUR = 3_600_000;
 const DAY = 24 * HOUR;
@@ -28,7 +28,7 @@ function logChannelFailure(logger, event, error) {
 const subjects = () => ({
   MESSAGE: "Nouveau message sur " + brand(), VISIT_REQUEST: "Nouvelle demande de visite sur " + brand(), VISIT_ANSWER: "Réponse à votre demande de visite",
   SEARCH_MATCH: "Une annonce correspond à votre recherche", SEARCH_DIGEST: "Votre résumé d'annonces " + brand(),
-  LISTING_APPROVED: "Votre annonce est en ligne", LISTING_REJECTED: "Votre annonce a été refusée",
+  LISTING_APPROVED: "Votre annonce est en ligne", LISTING_REJECTED: "Votre annonce a été refusée", LISTING_CORRECTION: "Votre annonce est à corriger", LISTING_SUSPENDED: "Votre annonce est suspendue",
   ADVERTISER_APPLICATION: "Nouvelle demande annonceur à examiner", TEAM_REQUEST: "Invitation à rejoindre une équipe sur " + brand(),
   AGENCY_SUBSCRIPTION: "Échéance de votre abonnement agence — " + brand(),
   CRM_LEAD: "Contact à traiter dans votre CRM — " + brand(), PAYMENT: "Paiement confirmé — " + brand(),
