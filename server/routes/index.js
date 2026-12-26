@@ -778,6 +778,8 @@ router.get("/listings/:id", async (req, res) => {
       ["Clics liens externes", data.clicks.external],
       ["Clics téléphone", data.clicks.phone],
       ["Clics WhatsApp", data.clicks.whatsapp],
+      ["Contacts initiés attribués", data.conversions.attributedContactClicks],
+      ["Taux de contact attribué (%)", data.conversions.rate],
       [],
       ["Pays", "Ville", "Commune", "Quartier", "Impressions", "Portée"],
       ...data.geography.map((row) => [row.country, row.city, row.commune, row.neighborhood, row.impressions, row.reach]),
@@ -807,7 +809,9 @@ router.get("/listings/:id", async (req, res) => {
         ["Clics liens externes", data.clicks.external],
         ["Clics téléphone", data.clicks.phone],
         ["Clics WhatsApp", data.clicks.whatsapp],
-        ["Conversions", "Non mesurées"],
+        ["Contacts initiés attribués", data.conversions.attributedContactClicks],
+        ["Taux de contact attribué (%)", data.conversions.rate],
+        ["Conversions", "Les contacts initiés ne prouvent pas un appel ou message abouti"],
         ["Budget", "À réconcilier avec les paiements et remboursements"],
       ], widths: [2, 3] },
       { name: "Géographie", rows: [
@@ -839,6 +843,7 @@ router.get("/listings/:id", async (req, res) => {
           { label: "Clics externes", value: data.clicks.external },
           { label: "Téléphone", value: data.clicks.phone },
           { label: "WhatsApp", value: data.clicks.whatsapp },
+          { label: "Contacts initiés", value: data.conversions.attributedContactClicks },
         ] }] },
         { heading: "Répartition géographique", blocks: [{ table: {
           head: ["Pays", "Ville", "Commune", "Quartier", "Impressions", "Portée"],
