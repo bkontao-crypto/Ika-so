@@ -1,8 +1,8 @@
 import { api, h, mount } from "/js/dom.js";
 
 /** Professionnels boostés : seuls les profils certifiés et ayant une mise à la une active sont affichés. */
-export function boostedPartners() {
-  const host = h("section", { class: "boosted-partners", "aria-label": "Partenaires boostés" },
+export function boostedPartners({ inline = false } = {}) {
+  const host = h("section", { class: `boosted-partners${inline ? " boosted-partners-inline" : ""}`, "aria-label": "Partenaires boostés" },
     h("div", { class: "boosted-partners-head" }, h("p", { class: "rx-kicker" }, "VISIBILITÉ PROFESSIONNELLE"), h("h2", null, "Partenaires boostés")));
   api("/advertisers/boosted-partners").then((result) => {
     const items = Array.isArray(result?.items) ? result.items : [];
