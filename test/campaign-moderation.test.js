@@ -198,3 +198,33 @@ test("l'accusé de réception de l'annonceur pointe vers le suivi de sa campagne
   assert.ok(ack, "l'annonceur reçoit l'accusé de réception");
   assert.equal(ack[1].link, "#/mes-campagnes-publicitaires?case=case-ack");
 });
+
+test("l'approbation informe correctement lorsque la campagne payée attend la republication de son annonce", async () => {
+  const db = fakeDb([
+    [/select \* from ika_campaign_moderation_cases where id = \$1 for update/, () => [{
+      id: "case-paid", campaign_id: "campaign-paid", status: "IN_REVIEW", reviewer_id: "moderator-1",
+    }]],
+    [/select created_by, name from ika_campaigns where id = \$1/, () => [{ created_by: "advertiser-1", name: "Campagne payée" }]],
+    [/select c\.id, c\.status, c\.pause_reason/, () => [{
+      id: "campaign-paid", status: "PAUSED", pause_reason: "CAMPAIGN_REVIEW",
+      pause_started_at: new Date(Date.now() - 60_000), ends_at: new Date(Date.now() + 86_400_000),
+      sponsorship_order_id: "order-paid", listing_id: "listing-hidden", order_status: "PAID",
+    }]],
+    [/select status, visibility, expires_at from ika_listings/, () => [{ status: "PENDING", visibility: "VISIBLE", expires_at: null }]],
+    [/select c\.status, c\.pause_reason, o\.status as order_status/, () => [{
+      status: "PAUSED", pause_reason: "LISTING_REVIEW", order_status: "PAID",
+    }]],
+  ]);
+  const notifications = [];
+  const service = createCampaignModeration({
+    db, accounts: activeAccounts(), notify: async (...args) => notifications.push(args),
+  });
+
+  const result = await service.decide("moderator-1", "case-paid", { action: "APPROVED" });
+  assert.equal(result.resumed, false);
+  const notice = notifications.find(([userId, note]) => userId === "advertiser-1" && note.kind === "CAMPAIGN_DECISION");
+  assert.ok(notice);
+  assert.match(notice[1].body, /déjà payée/);
+  assert.match(notice[1].body, /reprendra automatiquement/);
+  assert.doesNotMatch(notice[1].body, /tarif sera présenté avant tout paiement/);
+});
