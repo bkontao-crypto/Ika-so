@@ -97,7 +97,7 @@ export async function compteUnifiePage() {
 
   function listingCard(item) {
     const status = STATUS_LABEL[item.status] || item.status;
-    const editable = ["PUBLISHED", "REJECTED", "EXPIRED", "PENDING"].includes(item.status);
+    const editable = ["PUBLISHED", "REJECTED", "CORRECTION", "EXPIRED", "PENDING"].includes(item.status);
     return h("article", { class: "card" },
       item.imageUrl ? h("img", { src: item.imageUrl, alt: "", style: "width:100%;height:140px;object-fit:cover;border-radius:12px" }) : null,
       h("div", { class: "row-between" },

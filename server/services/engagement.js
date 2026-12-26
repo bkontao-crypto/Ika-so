@@ -380,6 +380,32 @@ export function createEngagement(ctx, accounts, hooks = {}) {
       };
     },
 
+    /**
+     * Battement de présence pendant qu'une conversation est ouverte. Renvoie l'état de l'autre personne.
+     * Rien n'est montré en cas de blocage (dans un sens ou l'autre) ni pour les échanges avec l'équipe.
+     */
+    async presence(userId, threadId, typing = false) {
+      const t = await threadFor(userId, threadId);
+      await db.query(
+        `insert into ika_presence (user_id, last_seen_at, typing_thread_id, typing_until)
+         values ($1, now(), $2, case when $3::boolean then now() + interval '8 seconds' end)
+         on conflict (user_id) do update set last_seen_at = now(), typing_thread_id = excluded.typing_thread_id, typing_until = excluded.typing_until`,
+        [userId, t.id, typing === true],
+      );
+      const hidden = { online: false, typing: false, lastSeenAt: null };
+      const other = t.owner_id === userId ? t.visitor_id : t.owner_id;
+      if (t.central) return hidden;
+      const blocked = await db.query(
+        "select 1 from ika_user_blocks where (blocker_id = $1 and blocked_id = $2) or (blocker_id = $2 and blocked_id = $1)", [userId, other]);
+      if (blocked.length) return hidden;
+      const rows = await db.query(
+        `select last_seen_at, last_seen_at > now() - interval '30 seconds' as online,
+                coalesce(typing_thread_id = $2 and typing_until > now(), false) as typing
+           from ika_presence where user_id = $1`, [other, t.id]);
+      if (!rows[0]) return hidden;
+      return { online: rows[0].online, typing: rows[0].typing, lastSeenAt: rows[0].last_seen_at };
+    },
+
     // ---------- Blocage et signalement d'une personne ----------
     /** Bloque l'autre personne de la conversation : plus de message ni de demande de visite dans les deux sens. */
     async blockFromThread(userId, threadId) {

@@ -1049,6 +1049,10 @@ router.get("/listings/:id", async (req, res) => {
     res.setHeader("Content-Disposition", `${file.mime_type.startsWith("image/") ? "inline" : "attachment"}; filename*=UTF-8''${encodeURIComponent(file.file_name)}`);
     res.end(file.content);
   });
+  router.post("/me/threads/:id/presence", async (req, res) => {
+    res.setHeader("Cache-Control", "no-store");
+    res.json(await engagement.presence(requireUser(req), id(req), req.body?.typing === true));
+  });
   router.post("/me/threads/:id/block", async (req, res) => {
     const userId = requireUser(req);
     limiter.hit(`block:${userId}`, 30, 60 * 60_000);
