@@ -211,6 +211,10 @@ function metricsPanel(data, campaignId, initialFrom, initialTo) {
     ? h("ul", { class: "cmp-metrics-list" }, data.daily.slice(-7).map((row) =>
       h("li", null, String(row.day).slice(0, 10), h("strong", null, number(row.impressions) + " impressions · " + number(row.clicks) + " clics · " + number(row.contacts) + " contacts"))))
     : h("p", { class: "cmp-muted" }, "Aucune activité enregistrée sur cette période.");
+  const financials = data.financials?.length
+    ? h("ul", { class: "cmp-metrics-list" }, data.financials.map((row) =>
+      h("li", null, row.currency, h("strong", null, number(row.paid) + " payés · " + number(row.refunded) + " remboursés · " + number(row.net) + " nets"))))
+    : h("p", { class: "cmp-muted" }, "Aucun paiement confirmé sur cette campagne.");
   root = h("section", { class: "card pad cmp-metrics" },
     h("h4", null, "Performance · " + period),
     h("div", { class: "cmp-metrics-filters" }, field("Du", fromInput), field("Au", toInput), refresh),
@@ -221,6 +225,7 @@ function metricsPanel(data, campaignId, initialFrom, initialTo) {
     h("div", { class: "cmp-card-meta" }, kpis.map(([label, value]) => h("span", null, h("strong", null, number(value)), " " + label))),
     h("h5", null, "Répartition géographique"), geography,
     h("h5", null, "Activité récente"), daily,
+    h("h5", null, "Finances"), financials,
     h("p", { class: "cmp-muted" }, data.definitions.clicks),
     h("p", { class: "cmp-muted" }, data.definitions.conversions),
     h("p", { class: "cmp-muted" }, data.definitions.financials));
