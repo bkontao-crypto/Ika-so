@@ -180,7 +180,7 @@ function metricsPanel(data, campaignId, initialFrom, initialTo) {
     ["Impressions", data.impressions.total], ["Portée unique", data.impressions.uniqueReach],
     ["Clics", data.clicks.total], ["Liens externes", data.clicks.external],
     ["Téléphone", data.clicks.phone], ["WhatsApp", data.clicks.whatsapp],
-    ["Contacts initiés", data.conversions.attributedContactClicks],
+    ["Contacts initiés", data.conversions.attributedContactClicks], ["Messages envoyés", data.conversions.messagesSent],
   ];
   const fromInput = h("input", { class: "input", type: "date", value: initialFrom });
   const toInput = h("input", { class: "input", type: "date", value: initialTo });
@@ -209,7 +209,7 @@ function metricsPanel(data, campaignId, initialFrom, initialTo) {
     : h("p", { class: "cmp-muted" }, "Aucune donnée géographique sur cette période.");
   const daily = data.daily?.length
     ? h("ul", { class: "cmp-metrics-list" }, data.daily.slice(-7).map((row) =>
-      h("li", null, String(row.day).slice(0, 10), h("strong", null, number(row.impressions) + " impressions · " + number(row.clicks) + " clics · " + number(row.contacts) + " contacts"))))
+      h("li", null, String(row.day).slice(0, 10), h("strong", null, number(row.impressions) + " impressions · " + number(row.clicks) + " clics · " + number(row.contacts) + " contacts · " + number(row.messages) + " messages"))))
     : h("p", { class: "cmp-muted" }, "Aucune activité enregistrée sur cette période.");
   const financials = data.financials?.length
     ? h("ul", { class: "cmp-metrics-list" }, data.financials.map((row) =>
