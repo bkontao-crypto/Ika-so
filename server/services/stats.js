@@ -108,7 +108,9 @@ async function campaignFieldsWith(db, input) {
 }
 /** Une SPONSORED ne peut être active que si elle a de quoi s'afficher : une annonce liée, ou un visuel ET un lien. */
 function assertDiffusable(kind, f) {
-  if (kind === "SPONSORED" && !f.listingId && !(f.imageUrl && f.linkUrl)) {
+  const destination = f.destination ?? {};
+  const phoneDestination = ["PHONE", "WHATSAPP"].includes(destination.type) && /^\+?[0-9]{7,15}$/.test(String(destination.value ?? ""));
+  if (kind === "SPONSORED" && !f.listingId && !(f.imageUrl && (f.linkUrl || phoneDestination))) {
     throw badRequest("Une campagne SPONSORED doit être liée à une annonce, ou avoir un visuel et un lien.");
   }
 }
@@ -1529,6 +1531,7 @@ export function createStats({ db, accounts, analytics = null, clock = () => new 
           }
         }
 
+        let approvedDestination = null;
         if (status === "ACTIVE" && c.kind === "SPONSORED") {
           const [workflow] = await tx.query(
             `select m.status, o.status as order_status, latest.details
@@ -1551,14 +1554,15 @@ export function createStats({ db, accounts, analytics = null, clock = () => new 
               throw badRequest("Le paiement doit être confirmé côté serveur avant activation de la campagne.");
             }
             const format = workflow.details?.format;
+            approvedDestination = workflow.details?.destination ?? null;
             const destinationType = workflow.details?.destination?.type;
             const audience = workflow.details?.audience && typeof workflow.details.audience === "object" ? workflow.details.audience : {};
-            if (["VIDEO", "CAROUSEL"].includes(format) || ["PHONE", "WHATSAPP"].includes(destinationType) || Object.keys(audience).length > 0) {
+            if (["VIDEO", "CAROUSEL"].includes(format) || Object.keys(audience).length > 0) {
               throw badRequest("Ce format ou cette destination attend l'intégration du moteur de diffusion correspondant.");
             }
           }
         }
-        if (status === "ACTIVE") assertDiffusable(c.kind, { listingId: c.listing_id, imageUrl: c.image_url, linkUrl: c.link_url });
+        if (status === "ACTIVE") assertDiffusable(c.kind, { listingId: c.listing_id, imageUrl: c.image_url, linkUrl: c.link_url, destination: approvedDestination });
         if (status === c.status) return { id: campaignId, status, unchanged: true };
 
         let auditNote = c.name;
