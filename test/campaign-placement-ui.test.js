@@ -50,6 +50,9 @@ test("le Superadmin peut couper séparément les emplacements publicitaires exis
   const [customize, routes] = await Promise.all([read("public/js/owner/v-customize.js"), read("server/routes/index.js")]);
   assert.match(customize, /Emplacements publicitaires/);
   assert.match(customize, /sponsored_placements/);
+  assert.match(customize, /LISTING_DETAIL: true/);
+  assert.match(customize, /Page — Acheter/);
+  assert.match(routes, /placementSettings\?\.surfaces\?\.\[surface\] === false/);
   assert.match(customize, /HOMEPAGE: true, CITY: true, NEIGHBORHOOD: true, CATEGORY: true, RECOMMENDATIONS: true/);
   assert.match(routes, /placementSettings\?\.sponsored\?\.\[placement\] === false/);
   assert.match(routes, /placementSettings\?\.sidebar\?\.\[placement\] === false/);
