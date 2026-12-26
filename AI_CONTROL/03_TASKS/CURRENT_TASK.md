@@ -6,14 +6,15 @@
 - Corrections effectuées sur cette branche :
   - les anciennes routes `POST /me/campaigns` et `POST /me/campaigns/:id/sponsorship-order` délèguent désormais au workflow unique `campaignModeration`, au lieu de créer des campagnes sans dossier de modération ;
   - les formats vidéo/carrousel restent masqués et refusés à la soumission ; les destinations téléphone/WhatsApp sont maintenant acceptées, validées et diffusées via redirection suivie ;
-  - un onglet Superadmin « Emplacements publicitaires » permet de couper séparément les cinq placements sponsorisés existants et les deux placements latéraux existants ;
+  - un onglet Superadmin « Emplacements publicitaires » permet de couper séparément les cinq placements de diffusion, les neuf surfaces de page du cahier et les deux placements latéraux existants ;
   - le moteur public respecte ces interrupteurs, y compris le fallback Ville sur Quartier ;
   - migration additive 147 préparée après lecture de 146 et de son rollback : journal des clics (lien/téléphone/WhatsApp), clics de contact attribués à une annonce liée, dimensions géographiques des impressions ;
   - statistiques annonceur par période : impressions, portée pseudonymisée, clics, contacts initiés attribués, géographie et évolution quotidienne ; exports CSV, XLSX et PDF disponibles. Les conversions ne signifient pas qu'un appel ou message a abouti.
 - Migrations : aucune migration ajoutée à ce stade. Migration 146 et son rollback ont été relus ; 147 est libre dans le dépôt, mais l'état des migrations appliquées sur la nouvelle Supabase n'est pas accessible/vérifié. Aucune base n'a été modifiée.
 - CI : les workflows GitHub sont déclenchés sur les commits de la branche ; le dernier contrôle est encore en cours au moment de cette mise à jour. Ne pas déclarer la validation complète avant le résultat du SHA courant.
-- Prochaines corrections : couvrir individuellement les neuf pages du cahier (Accueil, Acheter, Louer, Terrains, Carte, Découvrir, Annonceurs, Partenaires, Détail annonce) ; ajouter les messages réellement envoyés et réconcilier les montants payés/remboursés ; intégrer vidéo/carrousel et stockage adapté ; terminer les règles tarifaires et les notifications ; recette desktop/mobile.
-- Limites connues : les interrupteurs actuels couvrent les cinq placements sponsorisés déjà présents et deux placements latéraux, pas encore les neuf pages ; les statistiques financières et messages réellement envoyés ne sont pas encore calculés.
+- Prochaines corrections : attribuer les messages réellement envoyés ; réconcilier les montants payés/remboursés et le budget de campagne ; intégrer vidéo/carrousel avec stockage adapté ; terminer les règles tarifaires, suspensions et notifications ; recette desktop/mobile et préproduction.
+- Limites connues : les neuf interrupteurs de surface sont prêts, mais les routes dédiées Acheter/Louer/Terrains n'existent pas encore (la page /annonces porte actuellement ces filtres) ; les emplacements de mise en avant des partenaires restent distincts ; les statistiques financières et messages réellement envoyés ne sont pas encore calculés.
+- PR #370, qui ciblait `main` trop tôt, a été fermée sans fusion afin de respecter la procédure de validation ; aucune PR de promotion n'est ouverte.
 - Aucun déploiement, aucune fusion, aucune opération Render/Neon/Supabase et aucun paiement réel n'ont été effectués.
 
 ---
