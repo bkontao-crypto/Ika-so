@@ -304,6 +304,7 @@ export function createCampaignModeration({ db, accounts, orders, notify = null }
                 count(*) filter (where event_type = 'CONTACT_CLICK')::int as attributed_contacts,
                 count(*) filter (where event_type = 'CONTACT_CLICK' and metadata->>'channel' = 'PHONE')::int as attributed_phone_contacts,
                 count(*) filter (where event_type = 'CONTACT_CLICK' and metadata->>'channel' = 'WHATSAPP')::int as attributed_whatsapp_contacts,
+                count(*) filter (where event_type = 'MESSAGE_SENT')::int as attributed_messages,
                 count(*) filter (where event_type = 'CLICK')::int as link_clicks,
                 count(*) filter (where event_type = 'CLICK' and metadata->>'destinationType' = 'EXTERNAL')::int as external_clicks,
                 count(*) filter (where event_type = 'PHONE_CLICK')::int as phone_clicks,
@@ -323,21 +324,26 @@ export function createCampaignModeration({ db, accounts, orders, notify = null }
         params,
       );
       const daily = await db.query(
-        `select day, sum(impressions)::int as impressions, sum(clicks)::int as clicks, sum(contacts)::int as contacts
+        `select day, sum(impressions)::int as impressions, sum(clicks)::int as clicks, sum(contacts)::int as contacts, sum(messages)::int as messages
            from (
-             select date_trunc('day', shown_at) as day, count(*) as impressions, 0::bigint as clicks, 0::bigint as contacts
+             select date_trunc('day', shown_at) as day, count(*) as impressions, 0::bigint as clicks, 0::bigint as contacts, 0::bigint as messages
                from ika_campaign_visitor_impressions
               where campaign_id = $1 and shown_at >= $2 and shown_at < $3
               group by date_trunc('day', shown_at)
              union all
-             select date_trunc('day', created_at) as day, 0::bigint as impressions, count(*) as clicks, 0::bigint as contacts
+             select date_trunc('day', created_at) as day, 0::bigint as impressions, count(*) as clicks, 0::bigint as contacts, 0::bigint as messages
                from ika_campaign_events
               where campaign_id = $1 and event_type in ('CLICK', 'PHONE_CLICK', 'WHATSAPP_CLICK') and created_at >= $2 and created_at < $3
               group by date_trunc('day', created_at)
              union all
-             select date_trunc('day', created_at) as day, 0::bigint as impressions, 0::bigint as clicks, count(*) as contacts
+             select date_trunc('day', created_at) as day, 0::bigint as impressions, 0::bigint as clicks, count(*) as contacts, 0::bigint as messages
                from ika_campaign_events
               where campaign_id = $1 and event_type = 'CONTACT_CLICK' and created_at >= $2 and created_at < $3
+              group by date_trunc('day', created_at)
+             union all
+             select date_trunc('day', created_at) as day, 0::bigint as impressions, 0::bigint as clicks, 0::bigint as contacts, count(*) as messages
+               from ika_campaign_events
+              where campaign_id = $1 and event_type = 'MESSAGE_SENT' and created_at >= $2 and created_at < $3
               group by date_trunc('day', created_at)
            ) events
           group by day order by day`,
@@ -377,13 +383,14 @@ export function createCampaignModeration({ db, accounts, orders, notify = null }
           attributedContactClicks: Number(clicks?.attributed_contacts || 0),
           phone: Number(clicks?.attributed_phone_contacts || 0),
           whatsapp: Number(clicks?.attributed_whatsapp_contacts || 0),
+          messagesSent: Number(clicks?.attributed_messages || 0),
           rate: impressions?.total ? Number(((Number(clicks?.attributed_contacts || 0) / Number(impressions.total)) * 100).toFixed(2)) : 0,
         },
         financials,
         definitions: {
           reach: "Nombre de navigateurs pseudonymisés distincts ayant reçu au moins une impression sur la période.",
           clicks: "Clics enregistrés côté serveur avant redirection ; un clic WhatsApp ou téléphone ne prouve pas une conversation ou un appel établi.",
-          conversions: "Contacts initiés attribués : clics Appeler ou WhatsApp sur une annonce liée après passage par cette campagne. Cela ne prouve pas qu'un appel ou une conversation a réellement abouti.",
+          conversions: "Contacts initiés attribués : clics Appeler ou WhatsApp sur une annonce liée après passage par cette campagne. Messages envoyés : messages internes effectivement enregistrés depuis la fiche liée après passage par cette campagne. Le journal d'événements ne conserve ni le texte du message ni l'identité du visiteur.",
           financials: "Cumul de toutes les commandes SPONSORED de cette campagne, indépendamment de la période sélectionnée. Aucun budget prévisionnel ou solde restant n'est enregistré : ces valeurs ne sont donc pas inventées."
         },
       };
