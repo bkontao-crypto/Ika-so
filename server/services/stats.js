@@ -1721,6 +1721,106 @@ export function createStats({ db, accounts, analytics = null, clock = () => new 
           linkUrl: c.link_url || (listing ? "#/annonce/" + encodeURIComponent(listing.id) : ""), ctaLabel: c.cta_label || "Découvrir", listing }];
       });
     },
+    /**
+     * Enregistre un clic public sur une campagne sponsorisée et renvoie sa destination réelle.
+     * Aucun numéro, message, IP ou identifiant de compte n'est conservé ; seul le hash visiteur existant est utilisé pour limiter les doublons.
+     */
+    async recordSponsoredClick(campaignId, { visitorHash = null, placement = "", country = "", city = "", commune = "", neighborhood = "" } = {}) {
+      const campaignKey = String(campaignId ?? "").trim().slice(0, 80);
+      if (!campaignKey) throw notFound("Campagne publicitaire introuvable.");
+      const visitor = /^[a-f0-9]{64}$/.test(String(visitorHash || "")) ? visitorHash : null;
+      const slot = String(placement || "").trim().toUpperCase();
+      const allowed = ["HOMEPAGE", "CITY", "NEIGHBORHOOD", "CATEGORY", "RECOMMENDATIONS"];
+      const dimensions = [
+        String(country || "").trim().slice(0, 80) || null,
+        String(city || "").trim().slice(0, 120) || null,
+        String(commune || "").trim().slice(0, 120) || null,
+        String(neighborhood || "").trim().slice(0, 120) || null,
+      ];
+      return db.transaction(async (tx) => {
+        const [campaign] = await tx.query(
+          `select c.id, c.link_url, c.listing_id, c.sponsorship_order_id,
+                  latest.status as moderation_status, latest.details->'destination' as destination,
+                  l.status as listing_status, l.visibility as listing_visibility, l.expires_at as listing_expires_at
+             from ika_campaigns c
+             left join lateral (
+               select m.status, submitted.details
+                 from ika_campaign_moderation_cases m
+                 left join lateral (
+                   select e.details from ika_campaign_moderation_events e
+                    where e.case_id = m.id and e.event_type in ('SUBMITTED', 'RESUBMITTED')
+                    order by e.created_at desc, e.id desc limit 1
+                 ) submitted on true
+                where m.campaign_id = c.id order by m.revision desc limit 1
+             ) latest on true
+             left join ika_listings l on l.id = c.listing_id
+            where c.id = $1 and c.kind = 'SPONSORED' and c.status = 'ACTIVE'
+              and (c.starts_at is null or c.starts_at <= now()) and (c.ends_at is null or c.ends_at > now())
+              and (
+                (c.sponsorship_order_id is null and c.sponsored_placement is null)
+                or (c.sponsorship_order_id is not null
+                    and latest.status in ('APPROVED', 'APPEAL_ACCEPTED')
+                    and exists (select 1 from ika_commercial_orders o where o.id = c.sponsorship_order_id and o.status in ('PAID', 'ACTIVATED')))
+              )
+              and (c.listing_id is null or (l.status = 'PUBLISHED' and l.visibility <> 'HIDDEN' and (l.expires_at is null or l.expires_at > now())))
+            for share of c`,
+          [campaignKey],
+        );
+        if (!campaign) throw notFound("Cette campagne n'est plus disponible.");
+        let destinationType = String(campaign.destination?.type ?? "").toUpperCase();
+        let destinationValue = String(campaign.destination?.value ?? campaign.link_url ?? "").trim();
+        let destinationUrl = "";
+        if (campaign.listing_id) {
+          destinationType = "INTERNAL";
+          destinationUrl = "#/annonce/" + encodeURIComponent(campaign.listing_id);
+        } else if (destinationType === "PHONE" || destinationType === "WHATSAPP") {
+          const phone = destinationValue.replace(/[ ()-]/g, "");
+          if (!/^\\+?[0-9]{7,24}$/.test(phone)) throw badRequest("Destination téléphonique invalide.");
+          destinationUrl = destinationType === "PHONE" ? "tel:" + phone : "https://wa.me/" + phone.replace(/^\\+/, "");
+        } else if (destinationType === "INTERNAL" || (!destinationType && destinationValue.startsWith("#/"))) {
+          if (!/^#\\/[\\w\\-./%?=&]{0,200}$/.test(destinationValue)) throw badRequest("Destination interne invalide.");
+          destinationType = "INTERNAL";
+          destinationUrl = destinationValue;
+        } else {
+          let parsed;
+          try { parsed = new URL(destinationValue); } catch { throw badRequest("Destination publicitaire invalide."); }
+          if (parsed.protocol !== "https:" || !parsed.hostname || parsed.username || parsed.password) {
+            throw badRequest("La destination externe doit utiliser HTTPS.");
+          }
+          destinationType = "EXTERNAL";
+          destinationUrl = parsed.toString();
+        }
+        const eventType = destinationType === "PHONE" ? "PHONE_CLICK"
+          : destinationType === "WHATSAPP" ? "WHATSAPP_CLICK" : "CLICK";
+        if (visitor) {
+          await tx.query("select pg_advisory_xact_lock(hashtext($1))", [`campaign-click:${campaignKey}:${eventType}:${visitor}`]);
+          const [recent] = await tx.query(
+            `select id from ika_campaign_events
+              where campaign_id = $1 and event_type = $2 and visitor_hash = $3
+                and created_at > now() - interval '30 seconds'
+              limit 1`,
+            [campaignKey, eventType, visitor],
+          );
+          if (!recent) {
+            await tx.query(
+              `insert into ika_campaign_events
+                 (campaign_id, event_type, visitor_hash, placement, country, city, commune, neighborhood, metadata)
+               values ($1,$2,$3,$4,$5,$6,$7,$8,$9::jsonb)`,
+              [campaignKey, eventType, visitor, allowed.includes(slot) ? slot : null, ...dimensions, JSON.stringify({ destinationType })],
+            );
+          }
+        } else {
+          await tx.query(
+            `insert into ika_campaign_events
+               (campaign_id, event_type, placement, country, city, commune, neighborhood, metadata)
+             values ($1,$2,$3,$4,$5,$6,$7,$8::jsonb)`,
+            [campaignKey, eventType, allowed.includes(slot) ? slot : null, ...dimensions, JSON.stringify({ destinationType })],
+          );
+        }
+        return destinationUrl;
+      });
+    },
+
     /** PUBLIC : nom de la plateforme et coordonnées de contact (trois réglages, rien d'autre). */
     async publicPlatform() {
       const rows = await db.query("select key, value from ika_settings where key = any($1)", [["platform_name", "contact_email", "contact_phone", "legal_mentions"]]);
