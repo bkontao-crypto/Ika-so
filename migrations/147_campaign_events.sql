@@ -9,7 +9,7 @@ alter table ika_campaign_visitor_impressions add column if not exists neighborho
 create table if not exists ika_campaign_events (
   id bigserial primary key,
   campaign_id text not null references ika_campaigns(id) on delete cascade,
-  event_type text not null check (event_type in ('CLICK', 'PHONE_CLICK', 'WHATSAPP_CLICK', 'CONTACT_CLICK')),
+  event_type text not null check (event_type in ('CLICK', 'PHONE_CLICK', 'WHATSAPP_CLICK', 'CONTACT_CLICK', 'MESSAGE_SENT')),
   visitor_hash text check (visitor_hash is null or visitor_hash ~ '^[a-f0-9]{64}$'),
   placement text check (placement is null or placement in ('HOMEPAGE', 'CITY', 'NEIGHBORHOOD', 'CATEGORY', 'RECOMMENDATIONS')),
   country text,
