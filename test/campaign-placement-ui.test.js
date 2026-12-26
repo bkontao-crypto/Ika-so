@@ -47,12 +47,15 @@ test("les pages Acheter/Louer/Terrains et l’accueil conservent leur diffusion 
 
 
 test("le Superadmin peut couper séparément les emplacements publicitaires existants", async () => {
-  const [customize, routes] = await Promise.all([read("public/js/owner/v-customize.js"), read("server/routes/index.js")]);
+  const [customize, routes, sidebar] = await Promise.all([read("public/js/owner/v-customize.js"), read("server/routes/index.js"), read("public/js/components/sidebar-ads.js")]);
   assert.match(customize, /Emplacements publicitaires/);
   assert.match(customize, /sponsored_placements/);
   assert.match(customize, /LISTING_DETAIL: true/);
   assert.match(customize, /Page — Acheter/);
   assert.match(routes, /placementSettings\?\.surfaces\?\.\[surface\] === false/);
+  assert.match(sidebar, /LISTING_DETAIL/);
+  assert.match(sidebar, /ADVERTISERS/);
+  assert.match(sidebar, /context=\$\{surface\}/);
   assert.match(customize, /HOMEPAGE: true, CITY: true, NEIGHBORHOOD: true, CATEGORY: true, RECOMMENDATIONS: true/);
   assert.match(routes, /placementSettings\?\.sponsored\?\.\[placement\] === false/);
   assert.match(routes, /placementSettings\?\.sidebar\?\.\[placement\] === false/);
