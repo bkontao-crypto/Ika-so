@@ -9,7 +9,7 @@ const STATUS = {
   ESCALATED: ["Recours escaladé", "warning"], APPEAL_ACCEPTED: ["Recours accepté", "success"],
   APPEAL_REJECTED: ["Recours rejeté", "danger"], APPEAL_CHANGES_REQUESTED: ["Corrections après recours", "warning"],
 };
-const FORMATS = [["IMAGE", "Image publicitaire"], ["BANNER", "Bannière"], ["VIDEO", "Vidéo"], ["CAROUSEL", "Carrousel"], ["SPONSORED_POST", "Publication sponsorisée"]];
+const FORMATS = [["IMAGE", "Image publicitaire"], ["BANNER", "Bannière"], ["SPONSORED_POST", "Publication sponsorisée"]];
 const DESTINATIONS = [["INTERNAL", "Page interne"], ["EXTERNAL", "Lien HTTPS externe"], ["PHONE", "Téléphone"], ["WHATSAPP", "WhatsApp"]];
 const PLACEMENTS = [["HOMEPAGE", "Accueil"], ["CITY", "Ville"], ["NEIGHBORHOOD", "Quartier"], ["CATEGORY", "Catégorie"], ["RECOMMENDATIONS", "Recommandations"]];
 const dateValue = (value) => {
@@ -109,7 +109,7 @@ function campaignForm({ listings, initial = {}, mode = "create", onSave, onCance
         field("Libellé du bouton", ctaLabel))),
     h("div", { class: "cmp-form-notes" },
       h("p", null, "Votre campagne sera examinée avant toute diffusion. Le tarif sera communiqué après approbation ; aucun paiement n'est demandé ici."),
-      h("p", null, "Les images sont vérifiées et enregistrées de façon sécurisée. Les formats vidéo/carrousel et les destinations téléphone/WhatsApp ne sont pas activables dans cette version.")),
+      h("p", null, "Formats disponibles actuellement : image, bannière et publication sponsorisée. Vidéo, carrousel, téléphone et WhatsApp restent masqués tant que leur diffusion et leur suivi ne sont pas intégrés de bout en bout.")),
     h("div", { class: "cmp-form-actions" },
       submitButton,
       onCancel ? h("button", { class: "btn", type: "button", onClick: onCancel }, "Annuler") : null));
