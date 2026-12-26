@@ -383,7 +383,7 @@ export function createCampaignModeration({ db, accounts, orders, notify = null }
           reach: "Nombre de navigateurs pseudonymisés distincts ayant reçu au moins une impression sur la période.",
           clicks: "Clics enregistrés côté serveur avant redirection ; un clic WhatsApp ou téléphone ne prouve pas une conversation ou un appel établi.",
           conversions: "Contacts initiés attribués : clics Appeler ou WhatsApp sur une annonce liée après passage par cette campagne. Cela ne prouve pas qu'un appel ou une conversation a réellement abouti.",
-          financials: "Les montants payés, remboursés et nets proviennent des commandes SPONSORED liées. Aucun budget prévisionnel ou solde restant n'est enregistré par campagne : ces deux valeurs ne sont donc pas inventées."
+          financials: "Cumul de toutes les commandes SPONSORED de cette campagne, indépendamment de la période sélectionnée. Aucun budget prévisionnel ou solde restant n'est enregistré : ces valeurs ne sont donc pas inventées."
         },
       };
     },
