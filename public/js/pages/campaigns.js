@@ -65,8 +65,8 @@ function campaignForm({ listings, initial = {}, mode = "create", onSave, onCance
     };
     reader.readAsDataURL(file);
   });
-  const destinationType = select("destinationType", [["INTERNAL", "Page interne"], ["EXTERNAL", "Site externe"]], destination.type || "INTERNAL");
-  const destinationValue = h("input", { class: "input", name: "destinationValue", maxlength: "300", value: destination.value || "#/annonces", required: true, placeholder: "Ex. : #/annonces ou https://…" });
+  const destinationType = select("destinationType", DESTINATIONS, destination.type || "INTERNAL");
+  const destinationValue = h("input", { class: "input", name: "destinationValue", maxlength: "300", value: destination.value || "#/annonces", required: true, placeholder: "Ex. : #/annonces, https://… ou +223…" });
   const format = select("format", FORMATS, initial.format || "IMAGE");
   const listing = h("select", { class: "input", name: "listingId" },
     h("option", { value: "" }, "Aucune annonce liée"),
@@ -90,7 +90,7 @@ function campaignForm({ listings, initial = {}, mode = "create", onSave, onCance
       field("Objectif", objective),
       field("Image publicitaire", h("div", { class: "cmp-upload" }, imageFile, imagePreview), "Choisissez une image depuis votre téléphone ou ordinateur. JPEG, PNG ou WebP · 2 Mo maximum."),
       field("Texte publicitaire", content),
-      field("Destination", h("div", { class: "cmp-destination" }, destinationType, destinationValue), "Choisissez une page interne ou un lien HTTPS externe.")),
+      field("Destination", h("div", { class: "cmp-destination" }, destinationType, destinationValue), "Page interne, lien HTTPS, téléphone ou WhatsApp (indicatif pays requis pour WhatsApp).")),
     h("details", { class: "cmp-advanced" },
       h("summary", null, "Options avancées (facultatif)"),
       h("div", { class: "cmp-form-grid" },
