@@ -30,7 +30,7 @@ test("une campagne payée en pause de révision reprend automatiquement après a
     [/select c\.id, c\.status, c\.pause_reason/, () => [{
       id: "campaign-1", status: "PAUSED", pause_reason: "CAMPAIGN_REVIEW",
       pause_started_at: pauseStartedAt, ends_at: endsAt, sponsorship_order_id: "order-1",
-      listing_id: null, order_status: "ACTIVATED",
+      listing_id: null, order_status: "ACTIVATED", account_status: "ACTIVE",
     }]],
     [/update ika_campaigns c/, () => [{ ends_at: new Date(endsAt.getTime() + 60_000), paused_duration_ms: 60_000 }]],
   ]);
@@ -61,5 +61,29 @@ test("une campagne mise en pause manuellement n'est pas relancée par une approb
   const service = createCampaignModeration({ db, accounts: accounts() });
   const result = await service.decide("moderator-1", "case-2", { action: "APPROVED" });
   assert.equal(result.resumed, false);
+  assert.equal(db.calls.some(({ sql }) => /update ika_campaigns c/.test(sql)), false);
+});
+
+
+test("une approbation ne relance pas une campagne si le compte annonceur reste sanctionné", async () => {
+  const db = fakeDb([
+    [/select \* from ika_campaign_moderation_cases where id = \$1 for update/, () => [{
+      id: "case-3", campaign_id: "campaign-3", status: "IN_REVIEW", reviewer_id: "moderator-1",
+    }]],
+    [/select created_by, name from ika_campaigns/, () => [{ created_by: "advertiser-3", name: "Campagne sous sanction" }]],
+    [/select c\.id, c\.status, c\.pause_reason/, () => [{
+      id: "campaign-3", status: "PAUSED", pause_reason: "CAMPAIGN_REVIEW",
+      pause_started_at: new Date(Date.now() - 60_000), ends_at: new Date(Date.now() + 86_400_000),
+      sponsorship_order_id: "order-3", listing_id: null, order_status: "ACTIVATED",
+      account_status: "RESTRICTED",
+    }]],
+  ]);
+  const service = createCampaignModeration({ db, accounts: accounts() });
+  const result = await service.decide("moderator-1", "case-3", { action: "APPROVED" });
+  assert.equal(result.resumed, false);
+  const pause = db.calls.find(({ sql }) => /set pause_reason = 'ACCOUNT_RESTRICTED'/.test(sql));
+  assert.ok(pause, "la pause de révision devient une pause pour sanction sans réinitialiser son horodatage");
+  const event = db.calls.find(({ sql }) => /PAUSED_ACCOUNT_RESTRICTED/.test(sql));
+  assert.ok(event, "la raison de la pause est journalisée");
   assert.equal(db.calls.some(({ sql }) => /update ika_campaigns c/.test(sql)), false);
 });
