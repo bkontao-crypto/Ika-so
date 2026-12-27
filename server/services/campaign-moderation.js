@@ -159,7 +159,7 @@ function event(q, caseId, actorId, eventType, reason = "", details = {}) {
   );
 }
 
-export function createCampaignModeration({ db, accounts, orders, notify = null }) {
+export function createCampaignModeration({ db, accounts, orders, notify = null, storageEnv = process.env, storageFetch = globalThis.fetch }) {
   async function activeAccount(userId) {
     const profile = await accounts.ensureProfile(userId);
     if (!profile || profile.account_status !== "ACTIVE") {
