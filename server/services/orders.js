@@ -145,9 +145,6 @@ export function createOrders({ db, accounts = null, monetization, payments = nul
    */
   async function createOrder(userId, { productCode, country = null, quantity = 1, durationMonths = null, termsVersion = null, target = null } = {}) {
     await active(userId);
-    if (!payments || (payments.orderPaymentsOpen && !(await payments.orderPaymentsOpen()))) {
-      throw forbidden("Les achats du catalogue ne sont pas ouverts actuellement.");
-    }
     if (typeof productCode !== "string" || !productCode.trim()) throw badRequest("Produit obligatoire.");
     const code = str(productCode, 40).toUpperCase();
     const qty = Number(quantity ?? 1);
@@ -164,7 +161,10 @@ export function createOrders({ db, accounts = null, monetization, payments = nul
     const p = decision.product;
     if (p.pricingMode === "PERCENT") throw badRequest("Ce produit est une commission : il ne se commande pas directement.");
     const amount = agencyPlan ? agencySubscriptionPrice(p.amount, months) : lineAmount({ pricingMode: p.pricingMode, unitAmount: p.amount, quantity: qty });
-    if (payments.canPayOrder && !(await payments.canPayOrder(p.currency, amount))) {
+    if (amount > 0 && (!payments || (payments.orderPaymentsOpen && !(await payments.orderPaymentsOpen())))) {
+      throw forbidden("Les achats payants du catalogue ne sont pas ouverts actuellement.");
+    }
+    if (amount > 0 && (!payments?.canPayOrder || !(await payments.canPayOrder(p.currency, amount)))) {
       throw badRequest("Cette commande ne peut pas être encaissée par le fournisseur actuel : devise XOF requise, montant strictement positif et plafond de 5 000 000 FCFA.");
     }
     // Annonces incluses : seulement pour les formules de publication et d'abonnement ; photographie du produit au moment de la commande.
@@ -265,7 +265,6 @@ export function createOrders({ db, accounts = null, monetization, payments = nul
 
     /** Produits actifs d'un module proposés à CET utilisateur (décision du Monetization Manager, produit par produit). */
     async available(userId, { module, country = null } = {}) {
-      if (!payments || (payments.orderPaymentsOpen && !(await payments.orderPaymentsOpen()))) return [];
       const mod = str(module, 40).toUpperCase();
       const rows = await db.query("select code, country_code, terms_version from ika_commercial_products where module_code = $1 and active and ($2::text is null or country_code = $2) order by amount, code", [mod, country ? str(country, 2).toUpperCase() : null]);
       const out = [];
@@ -274,7 +273,7 @@ export function createOrders({ db, accounts = null, monetization, payments = nul
         const d = await monetization.check(userId, { module: mod, productCode: r.code, country: r.country_code, termsVersion: r.terms_version });
         if (d.allowed) {
           const p = d.product;
-          if (payments.canPayOrder && !(await payments.canPayOrder(p.currency, p.amount))) continue;
+          if (Number(p.amount) > 0 && (!payments?.canPayOrder || !(await payments.canPayOrder(p.currency, p.amount)))) continue;
           out.push({ code: p.code, name: p.name, description: p.description ?? "", module: p.module, country: p.country, currency: p.currency, amount: p.amount, pricingMode: p.pricingMode, durationDays: p.durationDays, durationMonthsOptions: /^AGENCY_(STANDARD|PROFESSIONNELLE|ENTREPRISE)$/.test(p.code) ? [...AGENCY_DURATIONS_MONTHS] : [], campaignSponsorship: /^SPONSOR_CAMPAIGN_/.test(p.code), quantity: p.quantity ?? null, conditions: p.conditions ?? "", termsVersion: p.termsVersion ?? 0 });
         }
       }
