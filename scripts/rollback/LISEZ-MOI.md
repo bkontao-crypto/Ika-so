@@ -54,3 +54,14 @@ Ce sont les fondations (utilisateurs, annonces, engagement, sécurité, recherch
 - Retour arrière protégé : `148_campaign_moderation_auto_resume_down.sql`.
 - Le rollback refuse si une campagne utilise encore `CAMPAIGN_REVIEW` ou si les événements `PAUSED_CAMPAIGN_REVIEW` / `RESUMED_CAMPAIGN_REVIEW` existent.
 - Migration préparée sur une branche de travail ; ne pas exécuter sans sauvegarde, vérification de l'état `_migrations` et validation du propriétaire.
+
+## Migration 149 — mise en avant professionnelle
+- Fichier : `149_professional_partner_boost.sql`.
+- Retour arrière protégé : `149_professional_partner_boost_down.sql`.
+- Refuse le rollback si une formule a été configurée/activée, achetée ou si une mise en avant est active.
+
+## Migration 150 — pause sponsoring pendant sanction annonceur
+- Fichier : `150_campaign_account_sanction_pause.sql`.
+- Retour arrière protégé : `150_campaign_account_sanction_pause_down.sql`.
+- Le rollback refuse si une campagne ou un événement conserve l'historique de pause/reprise `ACCOUNT_RESTRICTED`.
+- Migration préparée sur `Nouvelle/Conception_de_sponsoring`, non exécutée ; sauvegarde et vérification de `_migrations` requises avant toute application.
