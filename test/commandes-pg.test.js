@@ -68,6 +68,11 @@ test("Commandes : prix figé côté serveur, paiement, notifications du fourniss
     await econ("/modules/VERIFICATION", { enabled: true, confirm: true });
     await econ("/modules/VERIFICATION/categories/STANDARD", { enabled: true, confirm: true });
     await econ("/modules/VERIFICATION/countries/ML", { enabled: true, confirm: true });
+    assert.deepEqual(await ok(call(buyer.cookie, "/orders/catalog/VERIFICATION?country=ML")), [],
+      "le catalogue ne doit pas afficher des offres tant que le paiement en ligne est fermé");
+    assert.equal((await order(buyer, { productCode: "PUB_PRO", termsVersion: 1 })).status, 403,
+      "un appel direct ne doit pas créer une commande impossible à payer");
+    assert.equal((await db.query("select 1 from ika_commercial_orders")).length, 0);
     assert.equal((await call(boss.cookie, "/staff/superadmin-settings/payments_policy", "PUT", { value: { onlineEnabled: true } })).status, 200);
 
     // 2. Conditions obligatoires ; prix envoyé par le client ignoré ; photographie du prix.
