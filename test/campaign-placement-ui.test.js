@@ -107,3 +107,25 @@ test("les annonceurs consultent leurs statistiques et téléchargent des rapport
   assert.match(page, /Rapport PDF/);
   assert.match(page, /data\.definitions\.conversions/);
 });
+
+
+test("l'accueil dispose des trois zones publicitaires et partenaires, y compris le repli mobile", async () => {
+  const home = await read("public/js/pages/home-sections.js");
+  assert.match(home, /withColumns\(/);
+  assert.match(home, /sidebarAds\(\{ column: "left", placement: "home" \}\)/);
+  assert.match(home, /boostedPartners\(\)/);
+  assert.match(home, /boostedPartners\(\{ inline: true \}\)/);
+});
+
+test("les rapports annonceur proposent CSV, Excel et PDF sans inventer un budget restant", async () => {
+  const routes = await read("server/routes/index.js");
+  const service = await read("server/services/campaign-moderation.js");
+  const ui = await read("public/js/pages/campaigns.js");
+  for (const format of ["csv", "xlsx", "pdf"]) {
+    assert.match(routes, new RegExp("metrics\\." + format));
+    assert.match(ui, new RegExp("exportUrl\\(\"" + format + "\"\\)"));
+  }
+  assert.match(service, /remainingBudget: null/);
+  assert.match(service, /Aucun budget prévisionnel ou solde restant n'est enregistré/);
+  assert.match(routes, /Budget restant.*Non défini dans le modèle actuel/);
+});
