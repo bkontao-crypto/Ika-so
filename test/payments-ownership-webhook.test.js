@@ -164,3 +164,59 @@ test("webhook : l'échec de paiement notifie le client après validation de la t
   assert.deepEqual(result, { ok: true });
   assert.equal(notified, true);
 });
+
+async function runRefundAmountWebhook(amountXof) {
+  const payment = {
+    id: "pay-refund-amount", user_id: "user-refund-amount", kind: "ORDER",
+    status: "PAID", amount_xof: 2500, order_id: "order-refund-amount", listing_id: null,
+  };
+  const audits = [];
+  let refundApplied = false;
+  const db = {
+    async transaction(work) {
+      return work({
+        async query(sql) {
+          if (/insert into ika_payment_events/i.test(sql)) return [{ event_id: "evt-refund-amount" }];
+          if (/select \\* from ika_payments where provider =/i.test(sql)) return [payment];
+          return [];
+        },
+      });
+    },
+  };
+  const provider = {
+    name: "TEST",
+    async parseWebhook() {
+      return { eventId: "evt-refund-amount", providerRef: "provider-refund-amount", status: "REFUNDED", amountXof };
+    },
+  };
+  const payments = createPayments({ db }, {
+    async audit(actor, action, objectId, message) { audits.push({ actor, action, objectId, message }); },
+  }, provider);
+  payments.setOrderHooks({
+    async onRefunded() { refundApplied = true; return null; },
+  });
+  const result = await payments.webhook("{}", {});
+  return { result, audits, refundApplied };
+}
+
+test("webhook : un remboursement partiel positif est conservé pour rapprochement manuel", async () => {
+  const out = await runRefundAmountWebhook(1000);
+  assert.deepEqual(out.result, { ok: true, ignored: "partial" });
+  assert.equal(out.audits[0]?.action, "PAYMENT_REFUND_PARTIAL");
+  assert.match(out.audits[0]?.message ?? "", /1000 sur 2500 FCFA/);
+  assert.equal(out.refundApplied, false);
+});
+
+test("webhook : un remboursement supérieur au paiement est signalé comme anomalie", async () => {
+  const out = await runRefundAmountWebhook(3000);
+  assert.deepEqual(out.result, { ok: true, mismatch: true });
+  assert.equal(out.audits[0]?.action, "PAYMENT_REFUND_AMOUNT_MISMATCH");
+  assert.equal(out.refundApplied, false);
+});
+
+test("webhook : un remboursement nul est signalé comme montant invalide", async () => {
+  const out = await runRefundAmountWebhook(0);
+  assert.deepEqual(out.result, { ok: true, mismatch: true });
+  assert.equal(out.audits[0]?.action, "PAYMENT_REFUND_AMOUNT_MISMATCH");
+  assert.equal(out.refundApplied, false);
+});
