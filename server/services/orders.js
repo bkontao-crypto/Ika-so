@@ -296,7 +296,7 @@ export function createOrders({ db, accounts = null, monetization, payments = nul
           link: "#/paiements",
         }).catch(() => undefined);
         const staff = await db.query(
-          "select user_id from ika_profiles where staff_role in ('MODERATOR', 'ADMIN', 'SUPERADMIN') and account_status = 'ACTIVE'",
+          "select user_id from ika_profiles where staff_role = 'SUPERADMIN' and account_status = 'ACTIVE'",
         );
         await Promise.all(staff.map((row) => notify(row.user_id, {
           kind: "ORDER_REFUND_REVIEW",
