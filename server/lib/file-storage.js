@@ -61,6 +61,14 @@ export async function storeDataUrl(db, dataUrl, options = {}) {
   return { id, mimeType: file.mimeType, fileSize: file.fileSize, storageProvider: "supabase" };
 }
 
+/** Supprime uniquement l'objet Supabase associé à un enregistrement qui n'a pas été validé en base. */
+export async function removeSupabaseStoredObject(file, { env = process.env, fetchImpl = globalThis.fetch } = {}) {
+  if (file?.storageProvider !== "supabase" || !file.storageBucket || !file.storagePath) return false;
+  const storage = supabaseStorageFromEnv(env, fetchImpl);
+  if (!storage) return false;
+  return storage.remove(file.storageBucket, file.storagePath);
+}
+
 export async function storePublicImage(db, value, { ownerId = null, listingId = null } = {}) {
   const image = String(value ?? "");
   // Les ressources livrées avec l'application sont publiques, mais leur chemin reste strictement borné.
