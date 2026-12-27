@@ -22,6 +22,13 @@ android {
         buildConfigField("String", "GOOGLE_WEB_CLIENT_ID", "\"${(project.findProperty("GOOGLE_WEB_CLIENT_ID") as String?) ?: ""}\"")
     }
 
+    // Clé fixe fournie par la construction GitHub : son empreinte est déclarée chez Google.
+    signingConfigs {
+        getByName("debug") {
+            System.getenv("IKASO_KEYSTORE")?.let { storeFile = file(it) }
+        }
+    }
+
     buildTypes {
         release {
             isMinifyEnabled = true
