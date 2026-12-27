@@ -1509,12 +1509,18 @@ export function createStats({ db, accounts, analytics = null, clock = () => new 
       if (!CAMPAIGN_STATUSES.includes(status)) throw badRequest("Statut invalide.");
       return db.transaction(async (tx) => {
         const [c] = await tx.query(
-          `select id, name, kind, status, listing_id, image_url, link_url, sponsorship_order_id,
+          `select id, name, kind, status, created_by, listing_id, image_url, link_url, sponsorship_order_id,
                   starts_at, ends_at, pause_started_at, paused_duration_ms, pause_reason
              from ika_campaigns where id = $1 for update`,
           [campaignId],
         );
         if (!c) throw notFound("Campagne introuvable.");
+        if (status === "ACTIVE" && c.status === "PAUSED" && c.pause_reason === "ACCOUNT_RESTRICTED") {
+          const [owner] = await tx.query("select account_status from ika_profiles where user_id = $1", [c.created_by]);
+          if (owner?.account_status !== "ACTIVE") {
+            throw badRequest("La campagne ne peut pas reprendre : la sanction du compte annonceur est toujours active.");
+          }
+        }
         if (c.status === "ENDED") throw badRequest("Une campagne terminée ne peut pas être réactivée : créez-en une nouvelle.");
         if (status === "DRAFT" && c.status !== "DRAFT") throw badRequest("Une campagne lancée ne revient pas en brouillon : mettez-la en pause.");
         if (status === "ACTIVE" && c.status === "PAUSED" && c.pause_reason === "CAMPAIGN_REVIEW") {
