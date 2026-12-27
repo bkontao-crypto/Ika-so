@@ -332,7 +332,10 @@ export function createCampaignModeration({ db, accounts, orders, notify = null }
     async listMine(userId) {
       await activeAccount(userId);
       const rows = await db.query(
-        `select c.id as campaign_id, c.name, c.image_url, case when c.status = 'ACTIVE' and c.ends_at <= now() then 'ENDED' else c.status end as campaign_status, c.created_at, c.starts_at, c.ends_at,
+        `select c.id as campaign_id, c.name, c.content, c.listing_id, c.image_url, c.link_url, c.cta_label,
+                c.sponsored_placement, c.sponsored_country, c.sponsored_city, c.sponsored_commune,
+                c.sponsored_neighborhood, c.sponsored_category,
+                case when c.status = 'ACTIVE' and c.ends_at <= now() then 'ENDED' else c.status end as campaign_status, c.created_at, c.starts_at, c.ends_at,
                 case when c.status in ('ACTIVE', 'ENDED') and c.sponsorship_order_id is not null and c.ends_at <= now() then true else false end as can_renew,
                 m.id as case_id, m.revision, m.status, m.decision, m.decision_reason, m.decided_at,
                 m.appeal_due_at, m.appeal_decision, m.appeal_decision_reason, m.appeal_decided_at,
