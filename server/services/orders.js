@@ -145,6 +145,9 @@ export function createOrders({ db, accounts = null, monetization, payments = nul
    */
   async function createOrder(userId, { productCode, country = null, quantity = 1, durationMonths = null, termsVersion = null, target = null } = {}) {
     await active(userId);
+    if (!payments || (payments.orderPaymentsOpen && !(await payments.orderPaymentsOpen()))) {
+      throw forbidden("Les achats du catalogue ne sont pas ouverts actuellement.");
+    }
     if (typeof productCode !== "string" || !productCode.trim()) throw badRequest("Produit obligatoire.");
     const code = str(productCode, 40).toUpperCase();
     const qty = Number(quantity ?? 1);
@@ -259,6 +262,7 @@ export function createOrders({ db, accounts = null, monetization, payments = nul
 
     /** Produits actifs d'un module proposés à CET utilisateur (décision du Monetization Manager, produit par produit). */
     async available(userId, { module, country = null } = {}) {
+      if (!payments || (payments.orderPaymentsOpen && !(await payments.orderPaymentsOpen()))) return [];
       const mod = str(module, 40).toUpperCase();
       const rows = await db.query("select code, country_code, terms_version from ika_commercial_products where module_code = $1 and active and ($2::text is null or country_code = $2) order by amount, code", [mod, country ? str(country, 2).toUpperCase() : null]);
       const out = [];
