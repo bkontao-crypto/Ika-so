@@ -88,3 +88,6 @@ Aucun changement applicatif, aucune migration, aucune opération Neon/Render, au
 - Aucun déploiement Render, aucun accès Neon/Supabase, aucun paiement réel.
 - Validation CI de la correction de resoumission : run #52146594628, commit `d4cabc9e0e8bdec00c55f9a47c0ee85e774eeddb` : 1 358/1 358 tests réussis, aucun échec/ignoré ; Docker et Service Worker réussis.
 - Branche `Nouvelle/Conception_de_sponsoring` : 259 commits en avance, 5 en retard sur `main` ; PR #371 ouverte et fusionnable. Aucun rebase/merge automatique, aucune fusion ni déploiement.
+
+- 27/12 : la préparation prématurée de Supabase Storage / migration 151 a été retirée dans la PR #375 avant toute application. La base n'a pas été contactée ; reprendre après audit du nouveau projet Supabase et de son état de migrations.
+- Écart financier à traiter après décision métier : les remboursements partiels fournisseurs sont journalisés puis ignorés pour traitement manuel ; le flux interne rembourse intégralement et termine la campagne. Le cahier demande un prorata fondé sur la diffusion réelle, mais le forfait actuel ne définit ni unité de livraison facturable ni objectif d'impressions.
