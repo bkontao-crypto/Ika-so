@@ -1,6 +1,6 @@
 # IKA SÔ — application Android (Android Studio)
 
-Application native (Kotlin) qui embarque le site **IKA SÔ** — https://ika-so.onrender.com — dans un WebView rapide et compact.
+Application native (Kotlin) qui embarque le site **IKA SÔ** — https://ika-so-e1s2.onrender.com — dans un WebView rapide et compact.
 
 ## Ouvrir et lancer
 1. Android Studio (Koala 2024.1 ou plus récent) → **File ▸ Open** → dossier `IkaSo-Android` (attendre la synchronisation Gradle).
