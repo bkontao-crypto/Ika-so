@@ -38,7 +38,7 @@ function campaignForm({ listings, initial = {}, mode = "create", onSave, onCance
   const form = h("form", { class: "cmp-form" });
   const name = h("input", { class: "input", name: "name", maxlength: "80", value: initial.name || "", required: !resubmitting, placeholder: "Ex. : Mise en avant d'une villa" });
   const objective = h("input", { class: "input", name: "objective", maxlength: "120", value: initial.objective || "", required: !resubmitting, placeholder: "Ex. : obtenir des demandes de visite" });
-  const content = h("textarea", { class: "input", name: "content", rows: "3", maxlength: "500", required: !resubmitting, placeholder: "Présentez votre produit ou service en quelques mots." });
+  const content = h("textarea", { class: "input", name: "content", rows: "3", maxlength: "500", value: initial.content || "", required: !resubmitting, placeholder: "Présentez votre produit ou service en quelques mots." });
   const imageFile = h("input", { class: "input", name: "imageFile", type: "file", accept: "image/jpeg,image/png,image/webp", required: false });
   const imagePreview = h("img", { class: "cmp-image-preview", alt: "Aperçu de l'image publicitaire", src: initial.imageUrl || "", hidden: !initial.imageUrl });
   imageFile.addEventListener("change", () => {
@@ -75,19 +75,19 @@ function campaignForm({ listings, initial = {}, mode = "create", onSave, onCance
   });
   const format = select("format", FORMATS, initial.format || "IMAGE");
   const listing = h("select", { class: "input", name: "listingId" },
-    h("option", { value: "" }, "Aucune annonce liée"),
-    ...listings.map((item) => h("option", { value: item.id }, (item.title || "Annonce sans titre") + " · " + (item.neighborhood || item.city || item.id))));
-  const placement = select("placement", PLACEMENTS, resubmitting ? "" : "HOMEPAGE", resubmitting ? "Conserver l'emplacement actuel" : null, !resubmitting);
+    h("option", { value: "", selected: !initial.listingId }, "Aucune annonce liée"),
+    ...listings.map((item) => h("option", { value: item.id, selected: item.id === initial.listingId }, (item.title || "Annonce sans titre") + " · " + (item.neighborhood || item.city || item.id))));
+  const placement = select("placement", PLACEMENTS, initial.placement || (resubmitting ? "" : "HOMEPAGE"), resubmitting && !initial.placement ? "Conserver l'emplacement actuel" : null, !resubmitting);
   const country = h("input", { class: "input", name: "country", maxlength: "80", value: initial.country || "", placeholder: "Mali" });
   const city = h("input", { class: "input", name: "city", maxlength: "120", value: initial.city || "", placeholder: "Ville" });
   const commune = h("input", { class: "input", name: "commune", maxlength: "120", value: initial.commune || "", placeholder: "Commune" });
   const neighborhood = h("input", { class: "input", name: "neighborhood", maxlength: "120", value: initial.neighborhood || "", placeholder: "Quartier" });
   const audienceContexts = h("input", { class: "input", name: "audienceContexts", maxlength: "180", value: (initial.audience?.contexts || []).join(", "), placeholder: "HOMEPAGE, CATEGORY, RECOMMENDATIONS" });
   const audienceCategories = h("input", { class: "input", name: "audienceCategories", maxlength: "180", value: (initial.audience?.categories || []).join(", "), placeholder: "Vente, Location, Terrain" });
-  const category = h("input", { class: "input", name: "category", maxlength: "80", placeholder: "Catégorie immobilière" });
+  const category = h("input", { class: "input", name: "category", maxlength: "80", value: initial.category || "", placeholder: "Catégorie immobilière" });
   const startsAt = h("input", { class: "input", name: "startsAt", type: "date", value: dateValue(initial.startsAt) });
   const endsAt = h("input", { class: "input", name: "endsAt", type: "date", value: dateValue(initial.endsAt) });
-  const ctaLabel = h("input", { class: "input", name: "ctaLabel", maxlength: "30", placeholder: "Ex. : En savoir plus" });
+  const ctaLabel = h("input", { class: "input", name: "ctaLabel", maxlength: "30", value: initial.ctaLabel || "", placeholder: "Ex. : En savoir plus" });
   const submitButton = h("button", { class: "btn btn-primary", type: "submit" }, resubmitting ? "Envoyer la nouvelle version" : "Soumettre à la modération");
 
   form.append(
@@ -370,7 +370,14 @@ export async function campaignsPage() {
             const details = latest?.details || {};
             const form = campaignForm({
               listings: publishedListings, mode: "resubmit",
-              initial: { name: row.name, objective: details.objective, format: details.format, destination: details.destination, imageUrl: row.image_url, startsAt: row.starts_at, endsAt: row.ends_at },
+              initial: {
+                name: row.name, objective: details.objective, format: details.format, destination: details.destination,
+                content: row.content, imageUrl: row.image_url, listingId: row.listing_id, ctaLabel: row.cta_label,
+                placement: row.sponsored_placement, country: row.sponsored_country, city: row.sponsored_city,
+                commune: row.sponsored_commune, neighborhood: row.sponsored_neighborhood,
+                category: row.sponsored_category, audience: details.audience,
+                startsAt: row.starts_at, endsAt: row.ends_at,
+              },
               onCancel: () => revisionHost.replaceChildren(),
               onSave: async (body) => {
                 await api(`/me/sponsored-campaigns/${encodeURIComponent(row.campaign_id)}/resubmit`, { method: "POST", body: body });
