@@ -90,4 +90,7 @@
 - Migration préparée : `150_campaign_account_sanction_pause.sql` ; rollback protégé : `scripts/rollback/150_campaign_account_sanction_pause_down.sql`. Migration non exécutée ; état de la nouvelle Supabase non vérifié.
 - Tests ajoutés : règles de sanction, blocage automatique Discover, non-reprise après approbation sous sanction et intégration PostgreSQL couvrant le rollback transactionnel, la levée manuelle et l'expiration automatique.
 - CI à contrôler sur le dernier commit de cette branche avant de déclarer la correction validée.
+- Validation CI du commit applicatif `97ca9a0a7bb2ed2de05c2553ae47c4696c72e4a7` : succès ; 1 354/1 354 tests, 0 échec, 0 ignoré ; jobs Docker et Service Worker réussis.
+- La PR #371 reste ouverte et fusionnable ; `main` a avancé de deux commits depuis la base de cette branche. Ne pas fusionner automatiquement.
+
 - Aucun accès Neon/Render, aucune migration appliquée, aucun paiement réel, aucune donnée de production.
