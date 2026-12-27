@@ -75,3 +75,14 @@ Aucun changement applicatif, aucune migration, aucune opération Neon/Render, au
 - Les formules agence suivent également l'interrupteur de paiement en ligne.
 - CI du commit `b481bee0956b4c1122cd0cc061166a79501490c2` : 1 358/1 358 tests, zéro échec/ignoré ; Docker et Service Worker réussis.
 - Aucun changement de prix commercial, aucune migration exécutée, aucune opération sur Supabase/Neon/Render. Migration 150 toujours préparée uniquement.
+
+## Reprise — audit fonctionnel approfondi du sponsoring (27/12/2026)
+- Parcours de compatibilité unifié déjà en place : les anciennes routes `/me/campaigns` et `/me/campaigns/:id/sponsorship-order` appellent le service de modération ; elles ne créent plus de campagne directement hors dossier de modération.
+- Contrôles par emplacement déjà présents dans `v-customize.js` et `sponsored_placements` : slots de campagnes, colonnes gauche/droite et surfaces de page. Le premier audit les avait classés à tort « non trouvés » ; aucune duplication à créer.
+- Les rapports annonceur CSV/XLSX/PDF sont déjà implémentés, avec données d'impressions, portée pseudonymisée, clics, contacts attribués, messages réellement envoyés, géographie et montants payés/remboursés. Le budget restant est affiché comme indisponible car le système n'a pas de budget média prépayé.
+- Destinations PHONE/WHATSAPP : validation côté service, redirection contrôlée `tel:`/`wa.me`, événements et déduplication de clics. Les métriques distinguent les clics de contacts effectivement établis.
+- Vidéo/carrousel : toujours non disponibles dans cette branche. Le stockage BYTEA reste limité à JPEG/PNG/WebP/PDF de 2 Mo et le formulaire ne téléverse qu'une image. Il faut un stockage média adapté, les métadonnées, le contrôle d'accès, l'upload multi-fichiers, la modération et le rendu avant de les activer.
+- Correctif fonctionnel livré sur la branche : la resoumission après demande de corrections préremplit maintenant le texte, l'annonce liée, le CTA, l'emplacement, le territoire et le ciblage ; l'annonceur peut modifier le texte publicitaire avant de soumettre la nouvelle révision.
+- Migrations 147 à 150 et leurs rollbacks inspectés ; 150 est la dernière migration connue. L'état appliqué sur la nouvelle Supabase n'est pas vérifié. Aucun nouveau SQL ni aucune opération base n'a été exécuté.
+- Cinq commits `main` en retard restent à examiner. L'ajout VIDEO/CAROUSEL présent sur `main` est incomplet : aucune prise en charge du binaire vidéo/carrousel dans le stockage et l'activateur continue de refuser ces formats et PHONE/WHATSAPP. Ne pas fusionner ces lignes UI isolément.
+- Aucun déploiement Render, aucun accès Neon/Supabase, aucun paiement réel.
