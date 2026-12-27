@@ -101,6 +101,7 @@ export function createOrders({ db, accounts = null, monetization, payments = nul
       const actor = by && by !== "provider" ? by : null;
       await move(tx, o.id, "REFUNDED", actor, by === "provider" ? str(`Fournisseur : ${reason}`, 300) : str(reason, 300), { refund_reason: str(reason, 300) });
       await referrals?.onOrderRefunded(tx, o.id);
+      return { userId: o.user_id, orderReference: o.reference, reason: str(reason, 300) };
     },
     async onFailed(tx, payment, note) {
       const [o] = await tx.query("select status from ika_commercial_orders where id = $1", [payment.order_id]);
@@ -111,6 +112,17 @@ export function createOrders({ db, accounts = null, monetization, payments = nul
       if (!notify) return;
       const [o] = await db.query("select reference, status from ika_commercial_orders where id = $1", [payment.order_id]);
       if (o) await notify(payment.user_id, { kind: "ORDER", title: `Paiement confirmé — commande ${o.reference}`, body: o.status === "ACTIVATED" ? "Votre service est activé." : "Votre paiement est confirmé. Le service sera activé par l'équipe.", link: "#/paiements" });
+    },
+    async afterRefund(payment, refund) {
+      if (!notify || !refund?.userId) return;
+      await notify(refund.userId, {
+        kind: "ORDER_REFUNDED",
+        title: `Remboursement confirmé — commande ${refund.orderReference}`,
+        body: refund.reason
+          ? `Le remboursement de votre commande est confirmé. Le service associé a été retiré. Motif : ${refund.reason}`
+          : "Le remboursement de votre commande est confirmé. Le service associé a été retiré.",
+        link: "#/paiements",
+      });
     },
   });
 
