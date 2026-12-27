@@ -239,12 +239,10 @@ export function createAdvertiserApplications({ db, accounts, notify = null, onAp
 
         const newStatus = decision.status;
         await tx.query(
-          `update ika_advertiser_applications
-              set status = $1, admin_note = $2, reviewed_by = $3, reviewed_at = now(), updated_at = now(),
-                  documents_expire_at = case
-                    when $1 in ('APPROVED', 'REJECTED') and documents <> '[]'::jsonb
-                    then now() + interval '${DOCUMENT_RETENTION_YEARS} year' else null end
-            where id = $4 and status = any($5::text[])`,
+          `update ika_advertiser_applications set status = $1, admin_note = $2, reviewed_by = $3, reviewed_at = now(), updated_at = now(),
+             documents_expire_at = case when $1 in ('APPROVED', 'REJECTED') and documents <> '[]'::jsonb
+               then now() + interval '${DOCUMENT_RETENTION_YEARS} year' else null end
+           where id = $4 and status = any($5::text[])`,
           [newStatus, cleanNote || null, userId, applicationId, OPEN_STATUSES],
         );
         if (action === "APPROVE") {
