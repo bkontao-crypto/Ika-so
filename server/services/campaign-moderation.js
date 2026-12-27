@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { badRequest, conflict, forbidden, notFound } from "../lib/errors.js";
-import { storeDataUrl } from "../lib/file-storage.js";
+import { parseStoredDataUrl, storeDataUrl } from "../lib/file-storage.js";
 
 const FORMATS = new Set(["IMAGE", "BANNER", "SPONSORED_POST"]);
 const PLACEMENTS = new Set(["HOMEPAGE", "CITY", "NEIGHBORHOOD", "CATEGORY", "RECOMMENDATIONS"]);
@@ -159,7 +159,7 @@ function event(q, caseId, actorId, eventType, reason = "", details = {}) {
   );
 }
 
-export function createCampaignModeration({ db, accounts, orders, notify = null }) {
+export function createCampaignModeration({ db, accounts, orders, mediaStorage = null, notify = null }) {
   async function activeAccount(userId) {
     const profile = await accounts.ensureProfile(userId);
     if (!profile || profile.account_status !== "ACTIVE") {
@@ -314,16 +314,35 @@ export function createCampaignModeration({ db, accounts, orders, notify = null }
       if (imageData && input?.imageUrl) throw badRequest("Choisissez une image ou un visuel existant, pas les deux.");
       const fields = normalizeInput({ ...input, imageData: undefined, imageUrl: imageData ? null : input?.imageUrl });
       const campaignId = `cp_${randomUUID()}`;
-      const result = await db.transaction(async (tx) => {
-        await tx.query("select pg_advisory_xact_lock(hashtext($1))", [`campaign-submit:${userId}`]);
-        if (imageData) {
-          const stored = await storeDataUrl(tx, imageData, { imagesOnly: true }).catch((error) => { throw badRequest(error.message); });
-          fields.imageUrl = `/api/media/${stored.id}`;
+      let uploadedMedia = null;
+      if (imageData && mediaStorage) {
+        let file;
+        try { file = parseStoredDataUrl(imageData, { imagesOnly: true }); }
+        catch (error) { throw badRequest(error.message); }
+        try {
+          uploadedMedia = await mediaStorage.upload({ ownerId: userId, campaignId, buffer: file.content, mimeType: file.mimeType });
+          const fileName = uploadedMedia.objectKey.split("/").at(-1);
+          fields.imageUrl = `/api/campaign-media/${encodeURIComponent(userId)}/${encodeURIComponent(campaignId)}/${fileName}`;
+        } catch (error) {
+          throw badRequest(error.message || "Le stockage du visuel publicitaire est indisponible.");
         }
-        await saveCampaign(tx, userId, campaignId, fields);
-        const moderationCase = await insertCase(tx, campaignId, userId, 1, fields, "SUBMITTED");
-        return { campaignId, caseId: moderationCase.id, revision: moderationCase.revision, status: moderationCase.status, campaignStatus: "DRAFT" };
-      });
+      }
+      let result;
+      try {
+        result = await db.transaction(async (tx) => {
+          await tx.query("select pg_advisory_xact_lock(hashtext($1))", [`campaign-submit:${userId}`]);
+          if (imageData && !mediaStorage) {
+            const stored = await storeDataUrl(tx, imageData, { imagesOnly: true }).catch((error) => { throw badRequest(error.message); });
+            fields.imageUrl = `/api/media/${stored.id}`;
+          }
+          await saveCampaign(tx, userId, campaignId, fields);
+          const moderationCase = await insertCase(tx, campaignId, userId, 1, fields, "SUBMITTED");
+          return { campaignId, caseId: moderationCase.id, revision: moderationCase.revision, status: moderationCase.status, campaignStatus: "DRAFT" };
+        });
+      } catch (error) {
+        if (uploadedMedia) await mediaStorage.remove({ ownerId: userId, campaignId, objectKey: uploadedMedia.objectKey }).catch(() => undefined);
+        throw error;
+      }
       await notifyUser(userId, { kind: "CAMPAIGN_SUBMITTED", title: "Campagne reçue", body: "Votre campagne publicitaire a été transmise à la modération.", link: advertiserCampaignLink(result.caseId) });
       await notifyStaff(userId, { kind: "CAMPAIGN_REVIEW", title: "Campagne publicitaire à examiner", body: fields.name, link: staffCampaignLink(result.caseId) });
       return result;
