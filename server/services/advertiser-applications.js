@@ -230,8 +230,8 @@ export function createAdvertiserApplications({ db, accounts, notify = null, onAp
             throw conflict("L'agence ne peut être approuvée qu'après acceptation de son justificatif RCCM par un administrateur habilité.");
           }
           const appData = typeof app.data === "string" ? (() => { try { return JSON.parse(app.data); } catch { return {}; } })() : (app.data ?? {});
-          const declaredName = String(appData.agencyName ?? "").normalize("NFKC").trim().replace(/\\s+/g, " ").toLocaleLowerCase("fr");
-          const verifiedName = String(verified.agency_name ?? "").normalize("NFKC").trim().replace(/\\s+/g, " ").toLocaleLowerCase("fr");
+          const declaredName = String(appData.agencyName ?? "").normalize("NFKC").trim().replace(/\s+/g, " ").toLocaleLowerCase("fr");
+          const verifiedName = String(verified.agency_name ?? "").normalize("NFKC").trim().replace(/\s+/g, " ").toLocaleLowerCase("fr");
           if (!declaredName || declaredName !== verifiedName) {
             throw conflict("Le nom légal figurant sur le RCCM accepté doit correspondre au nom d'agence déclaré dans la demande.");
           }
