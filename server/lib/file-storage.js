@@ -58,7 +58,7 @@ export async function storeDataUrl(db, dataUrl, options = {}) {
     await storage.remove(object.bucket, object.path).catch(() => undefined);
     throw error;
   }
-  return { id, mimeType: file.mimeType, fileSize: file.fileSize, storageProvider: "supabase" };
+  return { id, mimeType: file.mimeType, fileSize: file.fileSize, storageProvider: "supabase", storageBucket: object.bucket, storagePath: object.path };
 }
 
 /** Supprime uniquement l'objet Supabase associé à un enregistrement qui n'a pas été validé en base. */
