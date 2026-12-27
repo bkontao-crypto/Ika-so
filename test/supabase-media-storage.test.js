@@ -34,7 +34,7 @@ test("uploads a validated image to a private owner/campaign object key", async (
 test("rejects MIME spoofing, invalid owner IDs and oversized files before network access", async () => {
   const { storage, calls } = setup();
   await assert.rejects(storage.upload({ ownerId: OWNER, campaignId: CAMPAIGN, buffer: PNG, mimeType: "video/mp4" }), /Format refusé/);
-  await assert.rejects(storage.upload({ ownerId: "not-an-id", campaignId: CAMPAIGN, buffer: PNG, mimeType: "image/png" }), /Identifiant/);
+  await assert.rejects(storage.upload({ ownerId: "../not-an-id", campaignId: CAMPAIGN, buffer: PNG, mimeType: "image/png" }), /Identifiant/);
   const limited = createSupabaseMediaStorage({
     supabaseUrl: "https://project.supabase.co",
     serviceRoleKey: "secret",
