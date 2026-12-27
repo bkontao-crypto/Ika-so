@@ -86,3 +86,5 @@ Aucun changement applicatif, aucune migration, aucune opération Neon/Render, au
 - Migrations 147 à 150 et leurs rollbacks inspectés ; 150 est la dernière migration connue. L'état appliqué sur la nouvelle Supabase n'est pas vérifié. Aucun nouveau SQL ni aucune opération base n'a été exécuté.
 - Cinq commits `main` en retard restent à examiner. L'ajout VIDEO/CAROUSEL présent sur `main` est incomplet : aucune prise en charge du binaire vidéo/carrousel dans le stockage et l'activateur continue de refuser ces formats et PHONE/WHATSAPP. Ne pas fusionner ces lignes UI isolément.
 - Aucun déploiement Render, aucun accès Neon/Supabase, aucun paiement réel.
+- Validation CI de la correction de resoumission : run #52146594628, commit `d4cabc9e0e8bdec00c55f9a47c0ee85e774eeddb` : 1 358/1 358 tests réussis, aucun échec/ignoré ; Docker et Service Worker réussis.
+- Branche `Nouvelle/Conception_de_sponsoring` : 259 commits en avance, 5 en retard sur `main` ; PR #371 ouverte et fusionnable. Aucun rebase/merge automatique, aucune fusion ni déploiement.
