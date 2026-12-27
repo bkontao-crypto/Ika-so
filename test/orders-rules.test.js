@@ -2,6 +2,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { ORDER_STATUSES, ORDER_TRANSITIONS, canTransition, nextStatuses, lineAmount } from "../server/lib/orders.js";
+import { createOrders } from "../server/services/orders.js";
 
 test("commandes : statuts du §17.2 et transitions contrôlées", () => {
   assert.deepEqual(ORDER_STATUSES, ["DRAFT", "PENDING", "PAYMENT_INITIATED", "PAID", "FAILED", "CANCELLED", "REFUND_REQUESTED", "REFUNDED", "ACTIVATED", "EXPIRED"]);
@@ -29,4 +30,28 @@ test("commandes : montants entiers, quantité bornée, commission sans arrondi v
   assert.throws(() => lineAmount({ pricingMode: "FIXED", unitAmount: "100" }), RangeError);
   assert.throws(() => lineAmount({ pricingMode: "FIXED", unitAmount: Number.MAX_SAFE_INTEGER, quantity: 2 }), RangeError);
   assert.throws(() => lineAmount({ pricingMode: "PERCENT", rateBp: null, base: 10 }), RangeError);
+});
+
+
+test("commandes : une notification de remboursement est envoyée après la validation du hook", async () => {
+  let hooks = null;
+  const sent = [];
+  createOrders({
+    db: { async query() { return []; } },
+    accounts: {},
+    monetization: {},
+    payments: { setOrderHooks(value) { hooks = value; } },
+    notify: async (userId, payload) => { sent.push({ userId, payload }); },
+  });
+  assert.equal(typeof hooks?.afterRefund, "function");
+  await hooks.afterRefund(
+    { id: "pay-1", order_id: "ord-1" },
+    { userId: "user-1", orderReference: "IKA-2026-000001", reason: "Remboursement confirmé" },
+  );
+  assert.equal(sent.length, 1);
+  assert.equal(sent[0].userId, "user-1");
+  assert.equal(sent[0].payload.kind, "ORDER_REFUNDED");
+  assert.match(sent[0].payload.title, /IKA-2026-000001/);
+  assert.match(sent[0].payload.body, /service associé a été retiré/);
+  assert.equal(sent[0].payload.link, "#/paiements");
 });
