@@ -75,3 +75,19 @@
 - À faire : surveiller la CI de la PR #362 ; recette authentifiée après confirmation du déploiement, avec comptes de test séparés.
 - Interdictions pour cette tâche : ne pas modifier le code applicatif, ne pas créer de migration, ne pas fusionner, ne pas déployer, ne pas accéder à Neon/Render ni aux données réelles.
 - Fin de tâche documentaire non déclarée tant que la PR documentaire et sa CI ne sont pas vérifiées.
+
+---
+
+## Tâche active — Conception du sponsoring IKA SÔ (27/12/2026)
+
+- Dépôt : `bkontao-crypto/Ika-so`.
+- Branche de travail : `Nouvelle/Conception_de_sponsoring`. Aucun changement direct sur `main`.
+- PR de revue : #371, ouverte ; aucune fusion ni aucun déploiement autorisé.
+- Décision du propriétaire : toute campagne sponsorisée déjà active est mise en pause lorsqu'un compte annonceur est restreint ou banni ; sa durée payée est gelée et récupérée à la levée de la sanction.
+- Corrections : pause/reprise transactionnelles lors des sanctions manuelles, des blocages automatiques Discover et de l'expiration d'une sanction temporaire ; reprise uniquement des campagnes portant le motif `ACCOUNT_RESTRICTED`, avec prolongation de `ends_at` et cumul de `paused_duration_ms`.
+- Une campagne déjà en pause manuelle ou en révision conserve son motif. Une approbation de modération ne peut pas relancer une campagne pendant une sanction. La reprise manuelle est bloquée tant que le compte reste restreint.
+- Si l'annonce liée est toujours cachée ou expirée à la levée de sanction, la campagne reste en pause avec le motif de disponibilité correspondant ; sa durée payée reste gelée.
+- Migration préparée : `150_campaign_account_sanction_pause.sql` ; rollback protégé : `scripts/rollback/150_campaign_account_sanction_pause_down.sql`. Migration non exécutée ; état de la nouvelle Supabase non vérifié.
+- Tests ajoutés : règles de sanction, blocage automatique Discover, non-reprise après approbation sous sanction et intégration PostgreSQL couvrant le rollback transactionnel, la levée manuelle et l'expiration automatique.
+- CI à contrôler sur le dernier commit de cette branche avant de déclarer la correction validée.
+- Aucun accès Neon/Render, aucune migration appliquée, aucun paiement réel, aucune donnée de production.
