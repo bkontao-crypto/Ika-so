@@ -169,22 +169,28 @@ test("Commandes : prix figé côté serveur, paiement, notifications du fourniss
     assert.deepEqual(detail.history.map((h) => h.to), ["PENDING", "PAYMENT_INITIATED", "PAID", "REFUND_REQUESTED", "PAID", "REFUND_REQUESTED", "REFUNDED"]);
     assert.equal(detail.snapshots[0].amount, 2500);
 
-    // 9. Autre devise : la commande se crée en GNF, mais le fournisseur configuré (XOF) refuse clairement le paiement.
+    // 9. Autre devise : les offres GNF ne sont pas proposées au paiement tant que le fournisseur accepte uniquement XOF.
     await db.query("insert into ika_countries (code, name, currency, timezone, active) values ('GN', 'Guinée', 'GNF', 'Africa/Conakry', true) on conflict do nothing");
     await econ("/modules/VERIFICATION/countries/GN", { enabled: true, confirm: true });
     await product({ code: "PUB_PRO_GN", name: "Publication pro Guinée", module: "VERIFICATION", country: "GN", currency: "GNF", pricingMode: "FIXED", amount: 25000 });
     await activate("PUB_PRO_GN");
-    const gn = await ok(order(buyer, { productCode: "PUB_PRO_GN", country: "GN" }), 201);
-    assert.equal(gn.currency, "GNF");
+    const gnOffers = await ok(call(buyer.cookie, "/orders/catalog/VERIFICATION?country=GN"));
+    assert.ok(!gnOffers.some((item) => item.code === "PUB_PRO_GN"), "une offre dans une devise non prise en charge ne doit pas être affichée");
+    assert.equal((await order(buyer, { productCode: "PUB_PRO_GN", country: "GN" })).status, 400,
+      "une commande GNF ne doit pas être créée si aucun encaissement GNF n'est disponible");
     assert.equal((await order(buyer, { productCode: "PUB_PRO_GN", country: "ML" })).status, 403, "pays de la commande = pays du produit");
-    const gnPay = await call(buyer.cookie, `/orders/${gn.id}/pay`, "POST", {});
-    assert.equal(gnPay.status, 409);
-    assert.match(gnPay.body.error, /GNF/);
-    const totals = (await ok(call(boss.cookie, "/staff/economy/orders"))).totals;
-    assert.ok(totals.every((t) => ["XOF", "GNF"].includes(t.currency)));
-    assert.ok(totals.some((t) => t.currency === "GNF" && t.total === 25000), "totaux séparés par devise");
 
-    // 10. Produit gratuit : payé d'office, sans demande de paiement.
+    // 9 bis. Plafond fournisseur : une commande supérieure à 5 000 000 FCFA n'est ni proposée ni créée.
+    await product({ code: "PUB_PRO_BIG", name: "Publication montant élevé", module: "VERIFICATION", country: "ML", currency: "XOF", pricingMode: "FIXED", amount: 5000001 });
+    await activate("PUB_PRO_BIG");
+    const mlOffers = await ok(call(buyer.cookie, "/orders/catalog/VERIFICATION?country=ML"));
+    assert.ok(!mlOffers.some((item) => item.code === "PUB_PRO_BIG"), "une offre au-dessus du plafond fournisseur ne doit pas être affichée");
+    assert.equal((await order(buyer, { productCode: "PUB_PRO_BIG", country: "ML" })).status, 400);
+
+    const totals = (await ok(call(boss.cookie, "/staff/economy/orders"))).totals;
+    assert.ok(totals.every((t) => t.currency === "XOF"), "aucune commande non encaissable ne doit être créée");
+
+    // 10. Produit gratuit : reste achetable sans fournisseur et sans demande de paiement.
     await product({ code: "PUB_GRATUITE", name: "Publication gratuite", module: "VERIFICATION", country: "ML", currency: "XOF", pricingMode: "FIXED", amount: 0 });
     await activate("PUB_GRATUITE");
     const free = await ok(order(buyer, { productCode: "PUB_GRATUITE" }), 201);
