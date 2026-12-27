@@ -1,5 +1,12 @@
 # État de reprise — référence courante
 
+## Mise à jour — 27/12/2026 — APK : nouvelle adresse du site
+- Demande du propriétaire. Branche `fix/apk-nouvelle-adresse-2026-12-27` depuis `main` `54b7cb3`.
+- L'application ouvrait `ika-so.onrender.com` ; adresse actuelle : `ika-so-e1s2.onrender.com` (build.gradle.kts, manifeste, README Android).
+- Workflow `.github/workflows/apk.yml` : construit l'APK (debug, comme le précédent) et le dépose dans `public/downloads/ika-so.apk` sur la branche.
+- La clé de signature change à chaque construction : désinstaller l'ancienne application avant d'installer. Clé de publication stable à créer (voir SIGNATURE.md).
+- À faire : vérifier l'APK construit, essai sur téléphone, fusion par le propriétaire.
+
 ## Mise à jour — 26/12/2026 — visites centralisées, reçu, écran Contacts centralisés, style du compte
 - Branche `fix/visites-recu-contacts-compte-2026-12-26` depuis `main` `ef4a1b63`. Choix du propriétaire du 26/12. Aucune migration. Non fusionnée.
 - **À pousser** : fichiers livrés en archive à un autre agent. Remplacer le script par ces fichiers : supprimer `.github/apply.py` de la branche, fermer la PR #368 sans la fusionner (ou retirer le workflow temporaire s'il a été fusionné), puis contrôler la CI de la PR #367.

@@ -15,8 +15,8 @@ android {
         versionName = "1.0.5"
 
         // >>> Adresse du site IKA SÔ (changez-la ici ET dans AndroidManifest.xml si le domaine change)
-        buildConfigField("String", "BASE_URL", "\"https://ika-so.onrender.com/\"")
-        buildConfigField("String", "SITE_HOST", "\"ika-so.onrender.com\"")
+        buildConfigField("String", "BASE_URL", "\"https://ika-so-e1s2.onrender.com/\"")
+        buildConfigField("String", "SITE_HOST", "\"ika-so-e1s2.onrender.com\"")
         // Identifiant client OAuth « Application Web » (= GOOGLE_CLIENT_ID du serveur). Public, pas un secret.
         // À fournir dans gradle.properties : GOOGLE_WEB_CLIENT_ID=xxxx.apps.googleusercontent.com
         buildConfigField("String", "GOOGLE_WEB_CLIENT_ID", "\"${(project.findProperty("GOOGLE_WEB_CLIENT_ID") as String?) ?: ""}\"")

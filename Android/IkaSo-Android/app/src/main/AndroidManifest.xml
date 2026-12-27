@@ -47,7 +47,7 @@
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
                 <category android:name="android.intent.category.BROWSABLE" />
-                <data android:scheme="https" android:host="ika-so.onrender.com" />
+                <data android:scheme="https" android:host="ika-so-e1s2.onrender.com" />
             </intent-filter>
             <!-- Retour de la connexion Google (navigateur du téléphone) : ikaso://login?ticket=… -->
             <intent-filter>
