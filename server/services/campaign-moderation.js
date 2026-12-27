@@ -8,7 +8,7 @@ const CASE_STATUSES = new Set(["SUBMITTED", "IN_REVIEW", "APPROVED", "REJECTED",
 const STAFF_CAMPAIGN_MODERATION_LINK = "/owner.html#/campaigns";
 const advertiserCampaignLink = (caseId) => `#/mes-campagnes-publicitaires?case=${encodeURIComponent(caseId)}`;
 const staffCampaignLink = (caseId) => `${STAFF_CAMPAIGN_MODERATION_LINK}?case=${encodeURIComponent(caseId)}`;
-const IMAGE_REF = /^(\/media\/[\w.-]+\.(jpe?g|png|webp)|\/api\/media\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$/i;
+const IMAGE_REF = /^(\/media\/[\w.-]+\.(jpe?g|png|webp)|\/api\/media\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}|\/api\/campaign-media\/[A-Za-z0-9_-]{1,100}\/[A-Za-z0-9_-]{1,100}\/[0-9a-f-]{36}\.(jpg|png|webp))$/i;
 const LINK_REF = /^(#\/[\w\-./%?=&]{0,200}|https:\/\/[^\s"'<>]{3,280})$/i;
 const SENSITIVE_AUDIENCE_KEYS = /religion|ethnic|race|sex|gender|sexual|orientation|health|medical|politic|criminal|union|disab/i;
 
