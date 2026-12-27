@@ -143,7 +143,7 @@ const CAMPAIGN_IMAGE_ALLOWED = `${CAMPAIGN_IMAGE_PUBLIC}
       and (c.created_by = $2 or exists (
         select 1 from ika_profiles s where s.user_id = $2 and s.staff_role in ('MODERATOR','ADMIN','SUPERADMIN'))))`;
 
-export async function readPublicImage(db, id, viewerId = null, { metaOnly = false } = {}) {
+export async function readPublicImage(db, id, viewerId = null, { metaOnly = false, env = process.env, fetchImpl = globalThis.fetch } = {}) {
   if (!UUID_RE.test(String(id ?? ""))) return null;
   const url = `/api/media/${id}`;
   const rows = await db.query(
@@ -198,7 +198,7 @@ export async function readPublicImage(db, id, viewerId = null, { metaOnly = fals
   const file = rows[0];
   if (!file) return null;
   if (!metaOnly && file.storage_provider === "supabase") {
-    const storage = supabaseStorageFromEnv();
+    const storage = supabaseStorageFromEnv(env, fetchImpl);
     if (!storage || !file.storage_bucket || !file.storage_path) return null;
     const content = await storage.download(file.storage_bucket, file.storage_path);
     if (!content) return null;
