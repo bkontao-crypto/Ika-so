@@ -177,7 +177,7 @@ async function runRefundAmountWebhook(amountXof) {
       return work({
         async query(sql) {
           if (/insert into ika_payment_events/i.test(sql)) return [{ event_id: "evt-refund-amount" }];
-          if (/select \\* from ika_payments where provider =/i.test(sql)) return [payment];
+          if (/select \* from ika_payments where provider =/i.test(sql)) return [payment];
           return [];
         },
       });
