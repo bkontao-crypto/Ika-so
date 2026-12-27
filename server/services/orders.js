@@ -302,7 +302,7 @@ export function createOrders({ db, accounts = null, monetization, payments = nul
           kind: "ORDER_REFUND_REVIEW",
           title: `Demande de remboursement à examiner — ${result.reference}`,
           body: "Un client a demandé le remboursement d'une commande.",
-          link: "#/owner#/economy",
+          link: "/owner#/orders",
         }).catch(() => undefined)));
       }
       return result.order;
