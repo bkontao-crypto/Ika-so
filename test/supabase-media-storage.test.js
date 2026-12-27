@@ -61,6 +61,19 @@ test("download and delete are restricted to the owning advertiser", async () => 
   assert.equal(calls.length, 2);
 });
 
+test("accepts IKA SÔ internal text IDs while binding every operation to one campaign", async () => {
+  const { storage, calls } = setup();
+  const uploaded = await storage.upload({ ownerId: "user-123", campaignId: "cp_aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa", buffer: PNG, mimeType: "image/png" });
+  assert.match(uploaded.objectKey, /^campaigns\/user-123\/cp_aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa\/[0-9a-f-]{36}\.png$/);
+  await storage.download({ ownerId: "user-123", campaignId: "cp_aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa", objectKey: uploaded.objectKey });
+  await storage.remove({ ownerId: "user-123", campaignId: "cp_aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa", objectKey: uploaded.objectKey });
+  await assert.rejects(
+    storage.download({ ownerId: "user-123", campaignId: "cp_other", objectKey: uploaded.objectKey }),
+    /n'appartient pas/,
+  );
+  assert.equal(calls.length, 3);
+});
+
 test("fails closed when Supabase Storage is not configured or provider rejects a request", async () => {
   assert.throws(() => createSupabaseMediaStorage({ supabaseUrl: "", serviceRoleKey: "" }), /non configuré/);
   const { storage } = setup(new Response(null, { status: 403 }));
