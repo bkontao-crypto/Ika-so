@@ -265,8 +265,3 @@ Les icônes sont des SVG en ligne (`public/js/icons.js`), sans fichier ni servic
 
 ## Lot 13 — fournisseurs tiers prêts, éteints
 Code de SMS (Twilio, Infobip), paiement (CinetPay, PayDunya), e-mail (Brevo, Resend) et alertes par personne (`GET/PUT /api/me/notify-prefs`, migration `019_fournisseurs.sql`). Guide d'activation : `docs/fournisseurs.md`. Conservation des données : `npm run retention` (simulation) puis `--apply --confirm=PURGER`. Le webhook de paiement accepte JSON et formulaire (`application/x-www-form-urlencoded`).
-
-
-## Stockage des médias publicitaires sur Supabase Storage
-
-Le stockage des nouveaux visuels de campagne peut utiliser un bucket Supabase privé, sans déplacer ni supprimer les fichiers historiques de `stored_files`. Configurer côté serveur `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` et, facultativement, `SUPABASE_STORAGE_BUCKET` (défaut : `ika-so-media`). Créer ce bucket en mode **privé** dans le tableau de bord Supabase. La clé service-role ne doit jamais être utilisée dans le navigateur. Sans configuration, les nouveaux visuels restent temporairement stockés dans PostgreSQL.
