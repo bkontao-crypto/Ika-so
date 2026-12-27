@@ -29,7 +29,9 @@ test("PostgreSQL : bannissement, audits et levée sont atomiques ; un échec d'a
   const targetId = `sanction-user-${randomUUID()}`;
   const visibleListingId = `sanction-visible-${randomUUID()}`;
   const hiddenListingId = `sanction-hidden-${randomUUID()}`;
-  const sessionHash = `sanction-session-${randomUUID()}`;\n  const campaignId = `sanction-campaign-${randomUUID()}`;\n  const orderId = `sanction-order-${randomUUID()}`;
+  const sessionHash = `sanction-session-${randomUUID()}`;
+  const campaignId = `sanction-campaign-${randomUUID()}`;
+  const orderId = `sanction-order-${randomUUID()}`;
   let created = false;
 
   try {
