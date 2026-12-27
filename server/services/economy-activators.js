@@ -42,6 +42,10 @@ export function registerEconomyActivators({ orders, payments, agencySubscription
   orders.registerActivator("SPONSORED", {
     async validate(q, userId, target, product) {
       if (String(product?.code ?? "").startsWith("SPONSOR_CAMPAIGN_")) {
+        const [advertiser] = await q.query("select account_status from ika_profiles where user_id = $1", [userId]);
+        if (!advertiser || advertiser.account_status !== "ACTIVE") {
+          throw forbidden("Un compte actif est nécessaire pour commander ou diffuser une campagne publicitaire.");
+        }
         if (!product.durationDays || target?.type !== "campaign" || !target.id) {
           throw badRequest("Choisissez une campagne et une durée de sponsoring valide.");
         }
@@ -150,6 +154,15 @@ export function registerEconomyActivators({ orders, payments, agencySubscription
         return { expiresAt: profile.partner_boost_until };
       }
       if (items.some((item) => String(item.product_code).startsWith("SPONSOR_CAMPAIGN_"))) {
+        // Le paiement peut être confirmé après une suspension intervenue depuis son initiation.
+        // Recontrôler le compte dans la transaction du webhook, avant tout effet de diffusion.
+        const [advertiser] = await tx.query(
+          "select account_status from ika_profiles where user_id = $1 for update",
+          [order.user_id],
+        );
+        if (!advertiser || advertiser.account_status !== "ACTIVE") {
+          throw conflict("La campagne ne peut pas être activée : le compte annonceur n'est plus actif.");
+        }
         const [moderationCase] = await tx.query(
           "select status from ika_campaign_moderation_cases where campaign_id = $1 order by revision desc limit 1",
           [order.target_id],
