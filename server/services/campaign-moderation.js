@@ -317,7 +317,7 @@ export function createCampaignModeration({ db, accounts, orders, notify = null }
       const result = await db.transaction(async (tx) => {
         await tx.query("select pg_advisory_xact_lock(hashtext($1))", [`campaign-submit:${userId}`]);
         if (imageData) {
-          const stored = await storeDataUrl(tx, imageData, { imagesOnly: true }).catch((error) => { throw badRequest(error.message); });
+          const stored = await storeDataUrl(tx, imageData, { imagesOnly: true, storage: "auto" }).catch((error) => { throw badRequest(error.message); });
           fields.imageUrl = `/api/media/${stored.id}`;
         }
         await saveCampaign(tx, userId, campaignId, fields);
