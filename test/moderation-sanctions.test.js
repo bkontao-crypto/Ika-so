@@ -87,7 +87,7 @@ test("sanction annonceur : les campagnes payées actives sont mises en pause et 
   assert.ok(pause, "la pause est exécutée dans la transaction de sanction");
   assert.match(pause.sql, /c\.kind = 'SPONSORED'/);
   assert.match(pause.sql, /c\.status = 'ACTIVE'/);
-  assert.match(pause.sql, /c\.pause_started_at = coalesce/);
+  assert.match(pause.sql, /pause_started_at = coalesce/);
   assert.match(pause.sql, /o\.status in \('PAID', 'ACTIVATED'\)/);
   assert.match(pause.sql, /'ACCOUNT_RESTRICTED'/);
   assert.match(pause.sql, /'PAUSED_ACCOUNT_RESTRICTED'/);
