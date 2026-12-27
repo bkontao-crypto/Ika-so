@@ -164,6 +164,9 @@ export function createOrders({ db, accounts = null, monetization, payments = nul
     const p = decision.product;
     if (p.pricingMode === "PERCENT") throw badRequest("Ce produit est une commission : il ne se commande pas directement.");
     const amount = agencyPlan ? agencySubscriptionPrice(p.amount, months) : lineAmount({ pricingMode: p.pricingMode, unitAmount: p.amount, quantity: qty });
+    if (payments.canPayOrder && !(await payments.canPayOrder(p.currency, amount))) {
+      throw badRequest("Cette commande ne peut pas être encaissée par le fournisseur actuel : devise XOF requise, montant strictement positif et plafond de 5 000 000 FCFA.");
+    }
     // Annonces incluses : seulement pour les formules de publication et d'abonnement ; photographie du produit au moment de la commande.
     const included = (p.module === "PUBLICATION" || p.module === "SUBSCRIPTIONS") && p.quantity ? Number(p.quantity) : null;
     // Contrôlé AVANT le paiement : une commande que l'activation refuserait ne doit jamais pouvoir être encaissée.
@@ -271,6 +274,7 @@ export function createOrders({ db, accounts = null, monetization, payments = nul
         const d = await monetization.check(userId, { module: mod, productCode: r.code, country: r.country_code, termsVersion: r.terms_version });
         if (d.allowed) {
           const p = d.product;
+          if (payments.canPayOrder && !(await payments.canPayOrder(p.currency, p.amount))) continue;
           out.push({ code: p.code, name: p.name, description: p.description ?? "", module: p.module, country: p.country, currency: p.currency, amount: p.amount, pricingMode: p.pricingMode, durationDays: p.durationDays, durationMonthsOptions: /^AGENCY_(STANDARD|PROFESSIONNELLE|ENTREPRISE)$/.test(p.code) ? [...AGENCY_DURATIONS_MONTHS] : [], campaignSponsorship: /^SPONSOR_CAMPAIGN_/.test(p.code), quantity: p.quantity ?? null, conditions: p.conditions ?? "", termsVersion: p.termsVersion ?? 0 });
         }
       }
