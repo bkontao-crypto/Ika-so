@@ -1,5 +1,12 @@
 # État de reprise — référence courante
 
+## Mise à jour — 27/12/2026 — APK : connexion Google (en attente du propriétaire)
+- PR #373 fusionnée. Branche `fix/apk-google-2026-12-27` depuis `main` `0cbc91e`. Préparé, APK non reconstruit.
+- Cause : `GOOGLE_WEB_CLIENT_ID` vide à la construction ; signature différente à chaque construction.
+- Workflow : clé fixe lue dans le secret `ANDROID_KEYSTORE_B64` ; version 1.0.6 (code 7).
+- Attendu du propriétaire : client OAuth Android (`com.ikaso.app.debug`, SHA-1 `FB:74:79:62:62:EC:DF:CB:FD:BB:DD:A0:3D:72:44:3F:96:3E:8F:B6`), ajout du secret, ID client Web.
+- Ensuite : renseigner `GOOGLE_WEB_CLIENT_ID` dans `gradle.properties`, pousser sans `[skip ci]`, vérifier la signature de l'APK.
+
 ## Mise à jour — 27/12/2026 — APK : nouvelle adresse du site
 - Demande du propriétaire. Branche `fix/apk-nouvelle-adresse-2026-12-27` depuis `main` `54b7cb3`.
 - L'application ouvrait `ika-so.onrender.com` ; adresse actuelle : `ika-so-e1s2.onrender.com` (build.gradle.kts, manifeste, README Android).
