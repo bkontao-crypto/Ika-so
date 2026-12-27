@@ -10,6 +10,14 @@ export function createSupabaseStorage({ url, serviceRoleKey, bucket = "ika-so-me
   const key = String(serviceRoleKey ?? "").trim();
   const bucketName = String(bucket ?? "").trim();
   if (!baseUrl || !key || !bucketName) throw new Error("Configuration Supabase Storage incomplète.");
+  let parsedUrl;
+  try { parsedUrl = new URL(baseUrl); } catch { throw new Error("SUPABASE_URL invalide."); }
+  const localHost = ["localhost", "127.0.0.1", "::1"].includes(parsedUrl.hostname);
+  if ((parsedUrl.protocol !== "https:" && !(localHost && parsedUrl.protocol === "http:")) ||
+      parsedUrl.username || parsedUrl.password || parsedUrl.search || parsedUrl.hash || parsedUrl.pathname !== "/") {
+    throw new Error("SUPABASE_URL doit être une origine HTTPS valide (HTTP local autorisé en développement).");
+  }
+  if (!/^[a-z0-9][a-z0-9_-]{1,99}$/i.test(bucketName)) throw new Error("Nom de bucket Supabase invalide.");
   if (typeof fetchImpl !== "function") throw new Error("fetch indisponible pour Supabase Storage.");
   const endpoint = (suffix) => `${baseUrl}/storage/v1/${suffix}`;
   const headers = (extra = {}) => ({ apikey: key, Authorization: `Bearer ${key}`, ...extra });
