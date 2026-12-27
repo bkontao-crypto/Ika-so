@@ -118,3 +118,49 @@ test("webhook : la notification de remboursement part seulement après validatio
   assert.deepEqual(result, { ok: true });
   assert.equal(notified, true);
 });
+
+
+test("webhook : l'échec de paiement notifie le client après validation de la transaction", async () => {
+  let committed = false;
+  let notified = false;
+  const payment = {
+    id: "pay-failed-1", user_id: "user-failed-1", kind: "ORDER", status: "PENDING",
+    amount_xof: 1800, order_id: "order-failed-1", listing_id: null,
+  };
+  const db = {
+    async transaction(work) {
+      const result = await work({
+        async query(sql) {
+          if (/insert into ika_payment_events/i.test(sql)) return [{ event_id: "evt-failed-1" }];
+          if (/select \* from ika_payments where provider =/i.test(sql)) return [payment];
+          if (/update ika_payments set status = 'FAILED'/i.test(sql)) return [{ id: payment.id }];
+          return [];
+        },
+      });
+      committed = true;
+      return result;
+    },
+  };
+  const provider = {
+    name: "TEST",
+    async parseWebhook() {
+      return { eventId: "evt-failed-1", providerRef: "provider-failed-1", status: "FAILED", amountXof: 1800 };
+    },
+  };
+  const payments = createPayments({ db }, { async audit() {} }, provider);
+  payments.setOrderHooks({
+    async onFailed() {
+      return { userId: payment.user_id, orderReference: "IKA-2026-000044", note: "Paiement refusé" };
+    },
+    async afterFailed(receivedPayment, failure) {
+      assert.equal(committed, true, "la transaction doit être validée avant la notification");
+      assert.equal(receivedPayment.id, payment.id);
+      assert.equal(failure.userId, payment.user_id);
+      notified = true;
+    },
+  });
+
+  const result = await payments.webhook("{}", {});
+  assert.deepEqual(result, { ok: true });
+  assert.equal(notified, true);
+});
