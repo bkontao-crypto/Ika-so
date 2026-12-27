@@ -348,6 +348,41 @@ export function createCampaignModeration({ db, accounts, orders, mediaStorage = 
       return result;
     },
 
+    async getMedia(requesterId, ownerId, campaignId, fileName) {
+      if (!mediaStorage) return null;
+      if (!/^[A-Za-z0-9_-]{1,100}$/.test(String(ownerId ?? "")) ||
+          !/^[A-Za-z0-9_-]{1,100}$/.test(String(campaignId ?? "")) ||
+          !/^[0-9a-f-]{36}\\.(jpg|png|webp)$/i.test(String(fileName ?? ""))) return null;
+      const objectKey = `campaigns/${ownerId}/${campaignId}/${fileName}`;
+      const [campaign] = await db.query(
+        `select c.created_by, c.status, c.starts_at, c.ends_at, c.image_url,
+                p.account_status, o.status as order_status
+           from ika_campaigns c
+           left join ika_profiles p on p.user_id = c.created_by
+           left join ika_commercial_orders o on o.id = c.sponsorship_order_id
+          where c.id = $1 and c.created_by = $2 and c.kind = 'SPONSORED'`,
+        [campaignId, ownerId],
+      );
+      if (!campaign || campaign.image_url !== `/api/campaign-media/${ownerId}/${campaignId}/${fileName}`) {
+        throw notFound("Fichier publicitaire introuvable.");
+      }
+      const now = Date.now();
+      const startsAt = campaign.starts_at ? new Date(campaign.starts_at).getTime() : 0;
+      const endsAt = campaign.ends_at ? new Date(campaign.ends_at).getTime() : Number.POSITIVE_INFINITY;
+      const isPublic = campaign.status === "ACTIVE" &&
+        ["PAID", "ACTIVATED"].includes(campaign.order_status) &&
+        campaign.account_status === "ACTIVE" && startsAt <= now && endsAt > now;
+      let isStaff = false;
+      if (!isPublic && requesterId) {
+        try { await accounts.requirePermission(requesterId, "moderation.review"); isStaff = true; }
+        catch { isStaff = false; }
+      }
+      const isOwner = Boolean(requesterId && campaign.created_by === requesterId);
+      if (!isPublic && !isOwner && !isStaff) throw notFound("Fichier publicitaire introuvable.");
+      const file = await mediaStorage.download({ ownerId, campaignId, objectKey });
+      return { ...file, is_public: isPublic };
+    },
+
     async listMine(userId) {
       await activeAccount(userId);
       const rows = await db.query(
