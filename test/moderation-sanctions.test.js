@@ -78,3 +78,33 @@ test("sanction : une date échue ou supérieure à dix ans est refusée avant to
   await assert.rejects(tooLong.service.setAccountStatus("mod", "user", "RESTRICTED", "Motif", far), /10 ans/);
   assert.equal(tooLong.calls.some((x) => x.transactionStarted), false);
 });
+
+
+test("sanction annonceur : les campagnes payées actives sont mises en pause et leur durée est gelée", async () => {
+  const f = fixture();
+  await f.service.setAccountStatus("mod", "user", "RESTRICTED", "Vérification en cours");
+  const pause = f.calls.find((x) => x.transactional && /with paused as/.test(x.sql));
+  assert.ok(pause, "la pause est exécutée dans la transaction de sanction");
+  assert.match(pause.sql, /c\.kind = 'SPONSORED'/);
+  assert.match(pause.sql, /c\.status = 'ACTIVE'/);
+  assert.match(pause.sql, /c\.pause_started_at = coalesce/);
+  assert.match(pause.sql, /o\.status in \('PAID', 'ACTIVATED'\)/);
+  assert.match(pause.sql, /'ACCOUNT_RESTRICTED'/);
+  assert.match(pause.sql, /'PAUSED_ACCOUNT_RESTRICTED'/);
+  assert.deepEqual(pause.params, ["user"]);
+});
+
+test("levée de sanction : seules les campagnes ACCOUNT_RESTRICTED reprennent et récupèrent le temps gelé", async () => {
+  const f = fixture();
+  await f.service.setAccountStatus("mod", "user", "ACTIVE", "");
+  const blocked = f.calls.find((x) => x.transactional && /with blocked as/.test(x.sql));
+  const resume = f.calls.find((x) => x.transactional && /with resumed as/.test(x.sql));
+  assert.ok(blocked, "les campagnes liées à une annonce non publiable gardent une cause de pause adaptée");
+  assert.ok(resume, "les campagnes éligibles reprennent dans la transaction de levée");
+  assert.match(resume.sql, /c\.pause_reason = 'ACCOUNT_RESTRICTED'/);
+  assert.match(resume.sql, /ends_at = c\.ends_at \+ \(resume\.resumed_at - c\.pause_started_at\)/);
+  assert.match(resume.sql, /paused_duration_ms = c\.paused_duration_ms \+/);
+  assert.match(resume.sql, /'RESUMED_ACCOUNT_RESTORED'/);
+  assert.match(resume.sql, /l\.status = 'PUBLISHED'/);
+  assert.deepEqual(resume.params, ["user"]);
+});
