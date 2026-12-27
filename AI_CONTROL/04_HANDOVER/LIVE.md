@@ -63,7 +63,7 @@ Aucun changement applicatif, aucune migration, aucune opération Neon/Render, au
 - Décision du propriétaire appliquée dans le code : une sanction annonceur gèle les campagnes sponsorisées payées déjà actives ; la durée payée est récupérée à la levée manuelle ou à l'expiration automatique de la sanction.
 - Les blocages automatiques Discover suivent la même protection. Les campagnes déjà en pause manuelle/révision ne sont pas écrasées ; l'approbation de modération et les changements manuels de statut ne contournent pas la sanction.
 - Si l'annonce liée reste non publiable, la campagne reste en pause avec son motif d'indisponibilité et le gel continue.
-- Migration 150 et rollback protégés préparés ; non exécutés. Vérifier CI du dernier commit et la PR #371 avant validation.
+- Migration 150 et rollback protégés préparés ; non exécutés. La CI du commit applicatif est validée ; la PR #371 reste ouverte pour revue.
 - Validation CI du commit applicatif `97ca9a0a7bb2ed2de05c2553ae47c4696c72e4a7` : 1 354/1 354 tests réussis, 0 échec, 0 ignoré ; Docker et Service Worker réussis.
 - PR #371 ouverte et fusionnable ; la branche est en retard de deux commits sur `main`. Aucun rebase/fusion de synchronisation automatique effectué.
 - Migration 150 et rollback préparés uniquement ; aucune migration appliquée et aucun état de base Supabase vérifié.
