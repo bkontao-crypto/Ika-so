@@ -98,3 +98,12 @@ manuellement, du plus récent au plus ancien, après sauvegarde. Détails et dé
 - La mise en avant professionnelle est distincte de la mise à la une d'une annonce ; elle est prioritaire dans l'annuaire et apparaît dans l'emplacement « Partenaires boostés ».
 - Le rollback protégé est `scripts/rollback/149_professional_partner_boost_down.sql`. Il refuse si une mise en avant ou une commande correspondante existe.
 - Migration préparée sur `Nouvelle/Conception_de_sponsoring`, non exécutée ; l'état appliqué sur Supabase n'est pas vérifié.
+
+## Migration 150 — pause et reprise des campagnes lors d'une sanction annonceur
+
+- `150_campaign_account_sanction_pause.sql` autorise la cause de pause `ACCOUNT_RESTRICTED` et les événements `PAUSED_ACCOUNT_RESTRICTED` / `RESUMED_ACCOUNT_RESTORED`.
+- Lorsqu'un compte annonceur est restreint ou banni, les campagnes sponsorisées payées en cours de diffusion sont mises en pause dans la même transaction que la sanction. Les pauses manuelles ou de révision déjà en cours ne sont pas écrasées.
+- À la levée de la sanction, les campagnes dont l'annonce liée est toujours publiable reprennent automatiquement ; `ends_at` et `paused_duration_ms` sont ajustés de toute la durée de suspension. Si l'annonce est cachée ou expirée, la campagne reste en pause avec le motif de disponibilité correspondant.
+- Une approbation de modération ne peut pas relancer une campagne pendant que son annonceur est sanctionné. La reprise manuelle est également bloquée tant que le compte reste restreint.
+- Le rollback protégé est `scripts/rollback/150_campaign_account_sanction_pause_down.sql`. Il refuse si une campagne ou un événement utilise la nouvelle cause.
+- Migration préparée sur `Nouvelle/Conception_de_sponsoring`, non exécutée ; l'état appliqué sur Supabase n'est pas vérifié.
