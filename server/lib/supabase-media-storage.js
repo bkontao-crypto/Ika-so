@@ -1,7 +1,6 @@
 import { randomUUID } from "node:crypto";
 
 const DEFAULT_MAX_BYTES = 50 * 1024 * 1024;
-const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const FORMATS = new Map([
   ["image/jpeg", { extension: "jpg", valid: (b) => b.length >= 3 && b[0] === 0xff && b[1] === 0xd8 && b[2] === 0xff }],
   ["image/png", { extension: "png", valid: (b) => b.length >= 8 && b.subarray(0, 8).equals(Buffer.from([137, 80, 78, 71, 13, 10, 26, 10])) }],
@@ -19,7 +18,7 @@ function normalizeBaseUrl(value) {
 }
 
 const SAFE_ID_RE = /^[A-Za-z0-9_-]{1,100}$/;
-const FILE_NAME_RE = /^[0-9a-f-]{36}\.(jpg|png|webp|mp4|webm)$/i;
+const FILE_NAME_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}\.(jpg|png|webp|mp4|webm)$/i;
 
 function validateOwner(ownerId, campaignId) {
   if (!SAFE_ID_RE.test(String(ownerId ?? "")) || !SAFE_ID_RE.test(String(campaignId ?? "")) ||
