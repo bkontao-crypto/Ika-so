@@ -51,8 +51,8 @@ test("PostgreSQL : bannissement, audits et levée sont atomiques ; un échec d'a
       [actorId, targetId],
     );
     await db.query(
-      "insert into ika_commercial_orders (id, user_id, status, country_code, currency, total_amount) values ($1, $2, 'PAID', 'ML', 'XOF', 10000)",
-      [orderId, targetId],
+      "insert into ika_commercial_orders (id, reference, user_id, status, country_code, currency, total_amount) values ($1, $2, $3, 'PAID', 'ML', 'XOF', 10000)",
+      [orderId, `TEST-${randomUUID()}`, targetId],
     );
     await db.query(
       `insert into ika_campaigns (id, name, kind, status, created_by, starts_at, ends_at, sponsorship_order_id)
