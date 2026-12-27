@@ -19,7 +19,7 @@ function normalizeBaseUrl(value) {
 }
 
 const SAFE_ID_RE = /^[A-Za-z0-9_-]{1,100}$/;
-const FILE_NAME_RE = /^[0-9a-f-]{36}\\.(jpg|png|webp|mp4|webm)$/i;
+const FILE_NAME_RE = /^[0-9a-f-]{36}\.(jpg|png|webp|mp4|webm)$/i;
 
 function validateOwner(ownerId, campaignId) {
   if (!SAFE_ID_RE.test(String(ownerId ?? "")) || !SAFE_ID_RE.test(String(campaignId ?? "")) ||
