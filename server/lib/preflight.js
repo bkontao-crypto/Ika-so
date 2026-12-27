@@ -28,6 +28,25 @@ export function checkEnvironment(config, env = {}) {
     }
   }
 
+  // Supabase Storage : facultatif pendant la transition, mais les deux variables doivent être posées ensemble.
+  const supabaseUrl = get("SUPABASE_URL");
+  const supabaseKey = get("SUPABASE_SERVICE_ROLE_KEY");
+  const supabaseBucket = get("SUPABASE_STORAGE_BUCKET") || "ika-so-media";
+  if (Boolean(supabaseUrl) !== Boolean(supabaseKey)) {
+    add("bloquant", "SUPABASE_STORAGE_INCOMPLET", "SUPABASE_URL et SUPABASE_SERVICE_ROLE_KEY doivent être configurées ensemble.");
+  } else if (supabaseUrl) {
+    let storageUrl = null;
+    try { storageUrl = new URL(supabaseUrl); } catch { add("bloquant", "SUPABASE_STORAGE_URL", "SUPABASE_URL n'est pas une adresse valide."); }
+    if (storageUrl && storageUrl.protocol !== "https:" && !isLocalHost(storageUrl.hostname)) {
+      add("bloquant", "SUPABASE_STORAGE_HTTPS", "SUPABASE_URL doit utiliser HTTPS en production.");
+    }
+    if (!/^[a-z0-9][a-z0-9_-]{1,99}$/i.test(supabaseBucket)) {
+      add("bloquant", "SUPABASE_STORAGE_BUCKET", "SUPABASE_STORAGE_BUCKET contient un nom invalide.");
+    }
+  } else {
+    add("attention", "SUPABASE_STORAGE", "Supabase Storage n'est pas configuré : les nouveaux visuels de campagne restent dans PostgreSQL.");
+  }
+
   // Adresse publique
   if (!config.publicUrl) add("attention", "PUBLIC_URL", "PUBLIC_URL absent : plan du site et liens canoniques utiliseront l'adresse de la requête.");
   else if (!config.publicUrl.startsWith("https://")) add("bloquant", "PUBLIC_URL_HTTPS", "PUBLIC_URL doit commencer par https://.");
