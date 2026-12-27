@@ -55,3 +55,23 @@ test("commandes : une notification de remboursement est envoyée après la valid
   assert.match(sent[0].payload.body, /service associé a été retiré/);
   assert.equal(sent[0].payload.link, "#/paiements");
 });
+
+test("commandes : une notification explicite est envoyée après échec de paiement", async () => {
+  let hooks = null;
+  const sent = [];
+  createOrders({
+    db: { async query() { return []; } },
+    accounts: {},
+    monetization: {},
+    payments: { setOrderHooks(value) { hooks = value; } },
+    notify: async (userId, payload) => { sent.push({ userId, payload }); },
+  });
+  await hooks.afterFailed(
+    { id: "pay-2", order_id: "ord-2" },
+    { userId: "user-2", orderReference: "IKA-2026-000043", note: "Paiement expiré" },
+  );
+  assert.equal(sent.length, 1);
+  assert.equal(sent[0].userId, "user-2");
+  assert.equal(sent[0].payload.kind, "ORDER_PAYMENT_FAILED");
+  assert.match(sent[0].payload.body, /Vous pouvez réessayer/);
+});
