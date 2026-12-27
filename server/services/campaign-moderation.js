@@ -187,14 +187,29 @@ export function createCampaignModeration({ db, accounts, orders, notify = null }
   async function resumeAfterModeration(tx, campaignId) {
     const [campaign] = await tx.query(
       `select c.id, c.status, c.pause_reason, c.pause_started_at, c.ends_at,
-              c.sponsorship_order_id, c.listing_id, o.status as order_status
+              c.sponsorship_order_id, c.listing_id, c.created_by,
+              o.status as order_status, p.account_status
          from ika_campaigns c
          left join ika_commercial_orders o on o.id = c.sponsorship_order_id
+         left join ika_profiles p on p.user_id = c.created_by
         where c.id = $1 for update of c`,
       [campaignId],
     );
     if (!campaign || campaign.status !== "PAUSED" || campaign.pause_reason !== "CAMPAIGN_REVIEW") return false;
     if (!campaign.pause_started_at || !campaign.sponsorship_order_id || !["PAID", "ACTIVATED"].includes(campaign.order_status)) return false;
+    // L'approbation éditoriale ne contourne jamais une sanction du compte annonceur.
+    // On transfère le motif de pause sans toucher à pause_started_at : le temps payé reste gelé.
+    if (campaign.account_status !== "ACTIVE") {
+      await tx.query(
+        "update ika_campaigns set pause_reason = 'ACCOUNT_RESTRICTED' where id = $1 and status = 'PAUSED' and pause_reason = 'CAMPAIGN_REVIEW'",
+        [campaignId],
+      );
+      await tx.query(
+        "insert into ika_campaign_automation_events (id, campaign_id, event, note) values ($1, $2, 'PAUSED_ACCOUNT_RESTRICTED', $3)",
+        [`cpa_${randomUUID()}`, campaignId, "La révision est approuvée, mais la diffusion reste suspendue jusqu'à la levée de la sanction du compte annonceur."],
+      );
+      return false;
+    }
     if (!campaign.ends_at || new Date(campaign.ends_at) <= new Date(campaign.pause_started_at)) {
       await tx.query("update ika_campaigns set status = 'ENDED', pause_reason = 'MANUAL', pause_started_at = null where id = $1 and status = 'PAUSED'", [campaignId]);
       return false;
