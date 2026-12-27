@@ -137,6 +137,8 @@ test("Commandes : prix figé côté serveur, paiement, notifications du fourniss
     const [p3] = await db.query("select provider_ref from ika_payments where id = $1", [pay3.payment.id]);
     await hook({ eventId: "e3", providerRef: p3.provider_ref, status: "FAILED", amountXof: 9000 });
     assert.equal(await status(o3.id), "FAILED");
+    assert.equal((await db.query("select count(*)::int as n from ika_notifications where user_id = $1 and kind = 'ORDER_PAYMENT_FAILED'", [buyer.id]))[0].n, 1,
+      "un échec fournisseur doit notifier le client après le changement d'état");
     const retry = await ok(call(buyer.cookie, `/orders/${o3.id}/pay`, "POST", {}));
     assert.notEqual(retry.payment.id, pay3.payment.id);
     assert.equal(await status(o3.id), "PAYMENT_INITIATED");
@@ -145,9 +147,14 @@ test("Commandes : prix figé côté serveur, paiement, notifications du fourniss
     // 8. Remboursement : demande, refus, puis remboursement noté par l'équipe → commande remboursée.
     assert.equal((await call(buyer.cookie, `/orders/${o1.id}/refund-request`, "POST", { reason: "x" })).status, 400);
     assert.equal((await ok(call(buyer.cookie, `/orders/${o1.id}/refund-request`, "POST", { reason: "Annonce déjà vendue" }))).status, "REFUND_REQUESTED");
+    assert.equal((await db.query("select count(*)::int as n from ika_notifications where user_id = $1 and kind = 'ORDER_REFUND_REQUESTED'", [buyer.id]))[0].n, 1);
+    assert.ok((await db.query("select count(*)::int as n from ika_notifications where user_id = $1 and kind = 'ORDER_REFUND_REVIEW'", [adminUser.id]))[0].n >= 1,
+      "l'équipe doit être alertée d'une nouvelle demande");
     assert.equal((await ok(call(boss.cookie, `/staff/economy/orders/${o1.id}/reject-refund`, "POST", { note: "Service consommé" }))).status, "PAID");
+    assert.equal((await db.query("select count(*)::int as n from ika_notifications where user_id = $1 and kind = 'ORDER_REFUND_REJECTED'", [buyer.id]))[0].n, 1);
     await ok(call(buyer.cookie, `/orders/${o1.id}/refund-request`, "POST", { reason: "Nouvelle demande motivée" }));
     await ok(call(boss.cookie, `/staff/payments/${pay1.payment.id}/refund`, "POST", { reason: "Geste commercial" }));
+    assert.equal((await db.query("select count(*)::int as n from ika_notifications where user_id = $1 and kind = 'ORDER_REFUNDED'", [buyer.id]))[0].n, 1);
     assert.equal(await status(o1.id), "REFUNDED");
     assert.equal((await db.query("select status from ika_payments where id = $1", [pay1.payment.id]))[0].status, "REFUNDED");
     assert.equal((await ok(call(boss.cookie, `/staff/payments/${pay1.payment.id}/refund`, "POST", { reason: "Encore" }))).alreadyRefunded, true);
