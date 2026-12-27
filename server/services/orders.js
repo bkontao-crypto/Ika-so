@@ -104,8 +104,10 @@ export function createOrders({ db, accounts = null, monetization, payments = nul
       return { userId: o.user_id, orderReference: o.reference, reason: str(reason, 300) };
     },
     async onFailed(tx, payment, note) {
-      const [o] = await tx.query("select status from ika_commercial_orders where id = $1", [payment.order_id]);
-      if (o && canTransition(o.status, "FAILED")) await move(tx, payment.order_id, "FAILED", null, `Fournisseur : ${note}`);
+      const [o] = await tx.query("select * from ika_commercial_orders where id = $1 for update", [payment.order_id]);
+      if (!o || !canTransition(o.status, "FAILED")) return;
+      await move(tx, payment.order_id, "FAILED", null, `Fournisseur : ${note}`);
+      return { userId: o.user_id, orderReference: o.reference, note: str(note, 300) };
     },
     async afterPaid(payment) {
       await referrals?.onOrderPaid(payment.order_id);
@@ -121,6 +123,17 @@ export function createOrders({ db, accounts = null, monetization, payments = nul
         body: refund.reason
           ? `Le remboursement de votre commande est confirmé. Le service associé a été retiré. Motif : ${refund.reason}`
           : "Le remboursement de votre commande est confirmé. Le service associé a été retiré.",
+        link: "#/paiements",
+      });
+    },
+    async afterFailed(payment, failure) {
+      if (!notify || !failure?.userId) return;
+      await notify(failure.userId, {
+        kind: "ORDER_PAYMENT_FAILED",
+        title: `Paiement non abouti — commande ${failure.orderReference}`,
+        body: failure.note
+          ? `Le paiement de votre commande n'a pas abouti. Vous pouvez réessayer. Motif : ${failure.note}`
+          : "Le paiement de votre commande n'a pas abouti. Vous pouvez réessayer depuis vos commandes.",
         link: "#/paiements",
       });
     },
