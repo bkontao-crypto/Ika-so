@@ -5,7 +5,7 @@
 - Cause : `GOOGLE_WEB_CLIENT_ID` vide à la construction ; signature différente à chaque construction.
 - Workflow : clé fixe lue dans le secret `ANDROID_KEYSTORE_B64` ; version 1.0.6 (code 7).
 - Attendu du propriétaire : client OAuth Android (`com.ikaso.app.debug`, SHA-1 `FB:74:79:62:62:EC:DF:CB:FD:BB:DD:A0:3D:72:44:3F:96:3E:8F:B6`), ajout du secret, ID client Web.
-- 27/12 15:30 : ID client Web ajouté (526712e). Construction en échec : secret `ANDROID_KEYSTORE_B64` absent. Après ajout : relancer le workflow `apk` sur la branche, vérifier la signature de l’APK.
+- 27/12 : secret ajouté ; APK 1.0.6 construit et vérifié (SHA-1 attendu, ID client Web, nouvelle adresse). Reste : fusion, essai de la connexion Google sur téléphone.
 
 ## Mise à jour — 27/12/2026 — APK : nouvelle adresse du site
 - Demande du propriétaire. Branche `fix/apk-nouvelle-adresse-2026-12-27` depuis `main` `54b7cb3`.
