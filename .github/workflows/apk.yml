@@ -17,9 +17,21 @@ jobs:
         with: { distribution: temurin, java-version: 17 }
       - uses: gradle/actions/setup-gradle@v4
         with: { gradle-version: "8.7" }
+      - name: Restaurer la clé de signature (secret GitHub)
+        env:
+          KEY_B64: ${{ secrets.ANDROID_KEYSTORE_B64 }}
+        run: |
+          test -n "$KEY_B64" || { echo "Secret ANDROID_KEYSTORE_B64 absent"; exit 1; }
+          echo "$KEY_B64" | base64 -d > "$RUNNER_TEMP/ika-so.keystore"
+          echo "IKASO_KEYSTORE=$RUNNER_TEMP/ika-so.keystore" >> "$GITHUB_ENV"
       - name: Construire l'APK
         working-directory: Android/IkaSo-Android
         run: gradle assembleDebug --no-daemon
+      - name: Vérifier la signature
+        run: |
+          APKSIGNER=$(ls "$ANDROID_HOME"/build-tools/*/apksigner | sort -V | tail -1)
+          "$APKSIGNER" verify --print-certs Android/IkaSo-Android/app/build/outputs/apk/debug/app-debug.apk \
+            | grep -i "SHA-1 digest: fb74796262ecdfcbfdbbdda03d72443f963e8fb6"
       - name: Publier dans public/downloads
         run: |
           cp Android/IkaSo-Android/app/build/outputs/apk/debug/app-debug.apk public/downloads/ika-so.apk
