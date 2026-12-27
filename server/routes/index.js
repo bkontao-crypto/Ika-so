@@ -101,6 +101,24 @@ export function buildRoutes({ services, config, limiter, logger, counters, requi
     res.end(file.content);
   });
 
+  // Médias de campagnes : bucket Supabase privé ; seuls le propriétaire, le personnel habilité
+  // ou le public pendant une diffusion payée et active peuvent lire le fichier.
+  router.get("/campaign-media/:ownerId/:campaignId/:fileName", async (req, res) => {
+    const media = await campaignModeration.getMedia(
+      req.user?.id ?? null,
+      clean(req.params.ownerId, 100),
+      clean(req.params.campaignId, 100),
+      clean(req.params.fileName, 80),
+    );
+    if (!media) return res.status(404).json({ error: "Fichier publicitaire introuvable." });
+    res.setHeader("X-Content-Type-Options", "nosniff");
+    res.setHeader("Vary", "Cookie");
+    res.setHeader("Content-Type", media.mimeType || "application/octet-stream");
+    res.setHeader("Content-Length", media.buffer.length);
+    res.setHeader("Cache-Control", media.is_public ? "private, max-age=300, must-revalidate" : "private, no-store");
+    res.end(media.buffer);
+  });
+
   // Erreurs vues par le navigateur : message et lieu seulement, 20 par heure et par adresse (en mémoire).
   router.post("/client-error", (req, res) => {
     limiter.hit(`cerr:${req.ip}`, 20, 60 * 60_000);

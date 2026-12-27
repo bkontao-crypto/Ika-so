@@ -1,7 +1,6 @@
 import { randomUUID } from "node:crypto";
 
 const DEFAULT_MAX_BYTES = 50 * 1024 * 1024;
-const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const FORMATS = new Map([
   ["image/jpeg", { extension: "jpg", valid: (b) => b.length >= 3 && b[0] === 0xff && b[1] === 0xd8 && b[2] === 0xff }],
   ["image/png", { extension: "png", valid: (b) => b.length >= 8 && b.subarray(0, 8).equals(Buffer.from([137, 80, 78, 71, 13, 10, 26, 10])) }],
@@ -18,21 +17,25 @@ function normalizeBaseUrl(value) {
   return url.origin;
 }
 
+const SAFE_ID_RE = /^[A-Za-z0-9_-]{1,100}$/;
+const FILE_NAME_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}\.(jpg|png|webp|mp4|webm)$/i;
+
 function validateOwner(ownerId, campaignId) {
-  if (!UUID_RE.test(String(ownerId ?? "")) || !UUID_RE.test(String(campaignId ?? ""))) {
+  if (!SAFE_ID_RE.test(String(ownerId ?? "")) || !SAFE_ID_RE.test(String(campaignId ?? "")) ||
+      String(ownerId).includes("..") || String(campaignId).includes("..")) {
     throw new Error("Identifiant annonceur ou campagne invalide.");
   }
 }
 
-function validateObjectKey(objectKey, ownerId) {
+function validateObjectKey(objectKey, ownerId, campaignId = null) {
   if (typeof objectKey !== "string" || objectKey.length > 300 || objectKey.includes("..") || objectKey.startsWith("/")) {
     throw new Error("Référence de fichier invalide.");
   }
   const parts = objectKey.split("/");
   if (parts.length !== 4 || parts[0] !== "campaigns" || parts[1] !== ownerId ||
-      !UUID_RE.test(parts[1]) || !UUID_RE.test(parts[2]) ||
-      !/^[0-9a-f-]{36}\.(jpg|png|webp|mp4|webm)$/i.test(parts[3])) {
-    throw new Error("Ce fichier n'appartient pas à cet annonceur.");
+      !SAFE_ID_RE.test(parts[1]) || !SAFE_ID_RE.test(parts[2]) ||
+      (campaignId != null && parts[2] !== campaignId) || !FILE_NAME_RE.test(parts[3])) {
+    throw new Error("Ce fichier n'appartient pas à cet annonceur ou à cette campagne.");
   }
 }
 
@@ -97,8 +100,8 @@ export function createSupabaseMediaStorage({
       return Object.freeze({ objectKey, mimeType: normalizedMime, fileSize: buffer.length });
     },
 
-    async download({ ownerId, objectKey }) {
-      validateObjectKey(objectKey, ownerId);
+    async download({ ownerId, campaignId = null, objectKey }) {
+      validateObjectKey(objectKey, ownerId, campaignId);
       const response = await request(`${endpoint}/${encodeKey(objectKey)}`, {
         method: "GET",
         headers,
@@ -109,8 +112,8 @@ export function createSupabaseMediaStorage({
       });
     },
 
-    async remove({ ownerId, objectKey }) {
-      validateObjectKey(objectKey, ownerId);
+    async remove({ ownerId, campaignId = null, objectKey }) {
+      validateObjectKey(objectKey, ownerId, campaignId);
       await request(endpoint, {
         method: "DELETE",
         headers: { ...headers, "Content-Type": "application/json" },

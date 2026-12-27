@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { badRequest, conflict, forbidden, notFound } from "../lib/errors.js";
-import { storeDataUrl } from "../lib/file-storage.js";
+import { parseStoredDataUrl, storeDataUrl } from "../lib/file-storage.js";
 
 const FORMATS = new Set(["IMAGE", "BANNER", "SPONSORED_POST"]);
 const PLACEMENTS = new Set(["HOMEPAGE", "CITY", "NEIGHBORHOOD", "CATEGORY", "RECOMMENDATIONS"]);
@@ -8,7 +8,7 @@ const CASE_STATUSES = new Set(["SUBMITTED", "IN_REVIEW", "APPROVED", "REJECTED",
 const STAFF_CAMPAIGN_MODERATION_LINK = "/owner.html#/campaigns";
 const advertiserCampaignLink = (caseId) => `#/mes-campagnes-publicitaires?case=${encodeURIComponent(caseId)}`;
 const staffCampaignLink = (caseId) => `${STAFF_CAMPAIGN_MODERATION_LINK}?case=${encodeURIComponent(caseId)}`;
-const IMAGE_REF = /^(\/media\/[\w.-]+\.(jpe?g|png|webp)|\/api\/media\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$/i;
+const IMAGE_REF = /^(\/media\/[\w.-]+\.(jpe?g|png|webp)|\/api\/media\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}|\/api\/campaign-media\/[A-Za-z0-9_-]{1,100}\/[A-Za-z0-9_-]{1,100}\/[0-9a-f-]{36}\.(jpg|png|webp))$/i;
 const LINK_REF = /^(#\/[\w\-./%?=&]{0,200}|https:\/\/[^\s"'<>]{3,280})$/i;
 const SENSITIVE_AUDIENCE_KEYS = /religion|ethnic|race|sex|gender|sexual|orientation|health|medical|politic|criminal|union|disab/i;
 
@@ -159,7 +159,7 @@ function event(q, caseId, actorId, eventType, reason = "", details = {}) {
   );
 }
 
-export function createCampaignModeration({ db, accounts, orders, notify = null }) {
+export function createCampaignModeration({ db, accounts, orders, mediaStorage = null, notify = null }) {
   async function activeAccount(userId) {
     const profile = await accounts.ensureProfile(userId);
     if (!profile || profile.account_status !== "ACTIVE") {
@@ -314,19 +314,73 @@ export function createCampaignModeration({ db, accounts, orders, notify = null }
       if (imageData && input?.imageUrl) throw badRequest("Choisissez une image ou un visuel existant, pas les deux.");
       const fields = normalizeInput({ ...input, imageData: undefined, imageUrl: imageData ? null : input?.imageUrl });
       const campaignId = `cp_${randomUUID()}`;
-      const result = await db.transaction(async (tx) => {
-        await tx.query("select pg_advisory_xact_lock(hashtext($1))", [`campaign-submit:${userId}`]);
-        if (imageData) {
-          const stored = await storeDataUrl(tx, imageData, { imagesOnly: true }).catch((error) => { throw badRequest(error.message); });
-          fields.imageUrl = `/api/media/${stored.id}`;
+      let uploadedMedia = null;
+      if (imageData && mediaStorage) {
+        let file;
+        try { file = parseStoredDataUrl(imageData, { imagesOnly: true }); }
+        catch (error) { throw badRequest(error.message); }
+        try {
+          uploadedMedia = await mediaStorage.upload({ ownerId: userId, campaignId, buffer: file.content, mimeType: file.mimeType });
+          const fileName = uploadedMedia.objectKey.split("/").at(-1);
+          fields.imageUrl = `/api/campaign-media/${encodeURIComponent(userId)}/${encodeURIComponent(campaignId)}/${fileName}`;
+        } catch (error) {
+          throw badRequest(error.message || "Le stockage du visuel publicitaire est indisponible.");
         }
-        await saveCampaign(tx, userId, campaignId, fields);
-        const moderationCase = await insertCase(tx, campaignId, userId, 1, fields, "SUBMITTED");
-        return { campaignId, caseId: moderationCase.id, revision: moderationCase.revision, status: moderationCase.status, campaignStatus: "DRAFT" };
-      });
+      }
+      let result;
+      try {
+        result = await db.transaction(async (tx) => {
+          await tx.query("select pg_advisory_xact_lock(hashtext($1))", [`campaign-submit:${userId}`]);
+          if (imageData && !mediaStorage) {
+            const stored = await storeDataUrl(tx, imageData, { imagesOnly: true }).catch((error) => { throw badRequest(error.message); });
+            fields.imageUrl = `/api/media/${stored.id}`;
+          }
+          await saveCampaign(tx, userId, campaignId, fields);
+          const moderationCase = await insertCase(tx, campaignId, userId, 1, fields, "SUBMITTED");
+          return { campaignId, caseId: moderationCase.id, revision: moderationCase.revision, status: moderationCase.status, campaignStatus: "DRAFT" };
+        });
+      } catch (error) {
+        if (uploadedMedia) await mediaStorage.remove({ ownerId: userId, campaignId, objectKey: uploadedMedia.objectKey }).catch(() => undefined);
+        throw error;
+      }
       await notifyUser(userId, { kind: "CAMPAIGN_SUBMITTED", title: "Campagne reçue", body: "Votre campagne publicitaire a été transmise à la modération.", link: advertiserCampaignLink(result.caseId) });
       await notifyStaff(userId, { kind: "CAMPAIGN_REVIEW", title: "Campagne publicitaire à examiner", body: fields.name, link: staffCampaignLink(result.caseId) });
       return result;
+    },
+
+    async getMedia(requesterId, ownerId, campaignId, fileName) {
+      if (!mediaStorage) return null;
+      if (!/^[A-Za-z0-9_-]{1,100}$/.test(String(ownerId ?? "")) ||
+          !/^[A-Za-z0-9_-]{1,100}$/.test(String(campaignId ?? "")) ||
+          !/^[0-9a-f-]{36}\.(jpg|png|webp)$/i.test(String(fileName ?? ""))) return null;
+      const objectKey = `campaigns/${ownerId}/${campaignId}/${fileName}`;
+      const [campaign] = await db.query(
+        `select c.created_by, c.status, c.starts_at, c.ends_at, c.image_url,
+                p.account_status, o.status as order_status
+           from ika_campaigns c
+           left join ika_profiles p on p.user_id = c.created_by
+           left join ika_commercial_orders o on o.id = c.sponsorship_order_id
+          where c.id = $1 and c.created_by = $2 and c.kind = 'SPONSORED'`,
+        [campaignId, ownerId],
+      );
+      if (!campaign || campaign.image_url !== `/api/campaign-media/${ownerId}/${campaignId}/${fileName}`) {
+        throw notFound("Fichier publicitaire introuvable.");
+      }
+      const now = Date.now();
+      const startsAt = campaign.starts_at ? new Date(campaign.starts_at).getTime() : 0;
+      const endsAt = campaign.ends_at ? new Date(campaign.ends_at).getTime() : Number.POSITIVE_INFINITY;
+      const isPublic = campaign.status === "ACTIVE" &&
+        ["PAID", "ACTIVATED"].includes(campaign.order_status) &&
+        campaign.account_status === "ACTIVE" && startsAt <= now && endsAt > now;
+      let isStaff = false;
+      if (!isPublic && requesterId) {
+        try { await accounts.requirePermission(requesterId, "moderation.review"); isStaff = true; }
+        catch { isStaff = false; }
+      }
+      const isOwner = Boolean(requesterId && campaign.created_by === requesterId);
+      if (!isPublic && !isOwner && !isStaff) throw notFound("Fichier publicitaire introuvable.");
+      const file = await mediaStorage.download({ ownerId, campaignId, objectKey });
+      return { ...file, is_public: isPublic };
     },
 
     async listMine(userId) {

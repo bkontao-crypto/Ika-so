@@ -34,7 +34,7 @@ test("uploads a validated image to a private owner/campaign object key", async (
 test("rejects MIME spoofing, invalid owner IDs and oversized files before network access", async () => {
   const { storage, calls } = setup();
   await assert.rejects(storage.upload({ ownerId: OWNER, campaignId: CAMPAIGN, buffer: PNG, mimeType: "video/mp4" }), /Format refusé/);
-  await assert.rejects(storage.upload({ ownerId: "not-an-id", campaignId: CAMPAIGN, buffer: PNG, mimeType: "image/png" }), /Identifiant/);
+  await assert.rejects(storage.upload({ ownerId: "../not-an-id", campaignId: CAMPAIGN, buffer: PNG, mimeType: "image/png" }), /Identifiant/);
   const limited = createSupabaseMediaStorage({
     supabaseUrl: "https://project.supabase.co",
     serviceRoleKey: "secret",
@@ -59,6 +59,19 @@ test("download and delete are restricted to the owning advertiser", async () => 
   await assert.rejects(storage.download({ ownerId: "dddddddd-dddd-4ddd-8ddd-dddddddddddd", objectKey: key }), /n'appartient pas/);
   await assert.rejects(storage.remove({ ownerId: OWNER, objectKey: `campaigns/${OWNER}/../secret.mp4` }), /invalide/);
   assert.equal(calls.length, 2);
+});
+
+test("accepts IKA SÔ internal text IDs while binding every operation to one campaign", async () => {
+  const { storage, calls } = setup();
+  const uploaded = await storage.upload({ ownerId: "user-123", campaignId: "cp_aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa", buffer: PNG, mimeType: "image/png" });
+  assert.match(uploaded.objectKey, /^campaigns\/user-123\/cp_aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa\/[0-9a-f-]{36}\.png$/);
+  await storage.download({ ownerId: "user-123", campaignId: "cp_aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa", objectKey: uploaded.objectKey });
+  await storage.remove({ ownerId: "user-123", campaignId: "cp_aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa", objectKey: uploaded.objectKey });
+  await assert.rejects(
+    storage.download({ ownerId: "user-123", campaignId: "cp_other", objectKey: uploaded.objectKey }),
+    /n'appartient pas/,
+  );
+  assert.equal(calls.length, 3);
 });
 
 test("fails closed when Supabase Storage is not configured or provider rejects a request", async () => {
