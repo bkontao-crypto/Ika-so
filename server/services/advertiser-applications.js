@@ -205,49 +205,74 @@ export function createAdvertiserApplications({ db, accounts, notify = null, onAp
 
     async decide(userId, applicationId, { action, note }) {
       await accounts.requirePermission(userId, "moderation.review");
-      const rows = await db.query("select * from ika_advertiser_applications where id = $1", [applicationId]);
-      if (!rows.length) throw notFound("Demande introuvable.");
-      const app = rows[0];
       const decision = Object.hasOwn(DECISIONS, action) ? DECISIONS[action] : null;
       if (!decision) throw badRequest("Action inconnue.");
-      if (!OPEN_STATUSES.includes(app.status)) throw conflict("Cette demande est déjà traitée.");
       const cleanNote = String(note ?? "").trim().slice(0, 500);
       if (action !== "APPROVE" && !cleanNote) throw badRequest("Un motif est obligatoire pour refuser ou demander des informations.");
-      if (app.type === "AGENCE" && action === "APPROVE") {
-        await accounts.requirePermission(userId, "trust.agency_badge");
-        const verified = await db.query("select agency_verified_at, agency_name from ika_profiles where user_id = $1", [app.user_id]);
-        if (!verified[0]?.agency_verified_at) {
-          throw conflict("L'agence ne peut être approuvée qu'après acceptation de son justificatif RCCM par un administrateur habilité.");
+
+      // Verrouiller la demande dans la transaction : deux modérateurs ne peuvent pas
+      // approuver/refuser simultanément la même demande sur la base d'un ancien statut.
+      const result = await db.transaction(async (tx) => {
+        const [app] = await tx.query(
+          "select * from ika_advertiser_applications where id = $1 for update",
+          [applicationId],
+        );
+        if (!app) throw notFound("Demande introuvable.");
+        if (!OPEN_STATUSES.includes(app.status)) throw conflict("Cette demande est déjà traitée.");
+
+        if (app.type === "AGENCE" && action === "APPROVE") {
+          await accounts.requirePermission(userId, "trust.agency_badge");
+          const [verified] = await tx.query(
+            "select agency_verified_at, agency_name from ika_profiles where user_id = $1",
+            [app.user_id],
+          );
+          if (!verified?.agency_verified_at) {
+            throw conflict("L'agence ne peut être approuvée qu'après acceptation de son justificatif RCCM par un administrateur habilité.");
+          }
+          const appData = typeof app.data === "string" ? (() => { try { return JSON.parse(app.data); } catch { return {}; } })() : (app.data ?? {});
+          const declaredName = String(appData.agencyName ?? "").normalize("NFKC").trim().replace(/\\s+/g, " ").toLocaleLowerCase("fr");
+          const verifiedName = String(verified.agency_name ?? "").normalize("NFKC").trim().replace(/\\s+/g, " ").toLocaleLowerCase("fr");
+          if (!declaredName || declaredName !== verifiedName) {
+            throw conflict("Le nom légal figurant sur le RCCM accepté doit correspondre au nom d'agence déclaré dans la demande.");
+          }
         }
-        const appData = typeof app.data === "string" ? (() => { try { return JSON.parse(app.data); } catch { return {}; } })() : (app.data ?? {});
-        const declaredName = String(appData.agencyName ?? "").normalize("NFKC").trim().replace(/\s+/g, " ").toLocaleLowerCase("fr");
-        const verifiedName = String(verified[0].agency_name ?? "").normalize("NFKC").trim().replace(/\s+/g, " ").toLocaleLowerCase("fr");
-        if (!declaredName || declaredName !== verifiedName) throw conflict("Le nom légal figurant sur le RCCM accepté doit correspondre au nom d'agence déclaré dans la demande.");
-      }
-      const newStatus = decision.status;
-      // TASK-019 : le type réel du compte (account_type) n'est posé qu'à l'approbation, avec la décision et dans la même transaction.
-      // Demande d'agence -> AGENCY ; toute autre demande approuvée -> OWNER. Le libellé affiché (display_role) ne suffit plus à donner le type Agence.
-      const accountType = app.type === "AGENCE" ? "AGENCY" : "OWNER";
-      await db.transaction(async (tx) => {
+
+        const newStatus = decision.status;
         await tx.query(
-          `update ika_advertiser_applications set status = $1, admin_note = $2, reviewed_by = $3, reviewed_at = now(), updated_at = now(),
-             documents_expire_at = case when $1 in ('APPROVED', 'REJECTED') and documents <> '[]'::jsonb then now() + interval '${DOCUMENT_RETENTION_YEARS} year' else null end
-           where id = $4`,
-          [newStatus, cleanNote || null, userId, applicationId]
+          `update ika_advertiser_applications
+              set status = $1, admin_note = $2, reviewed_by = $3, reviewed_at = now(), updated_at = now(),
+                  documents_expire_at = case
+                    when $1 in ('APPROVED', 'REJECTED') and documents <> '[]'::jsonb
+                    then now() + interval '${DOCUMENT_RETENTION_YEARS} year' else null end
+            where id = $4 and status = any($5::text[])`,
+          [newStatus, cleanNote || null, userId, applicationId, OPEN_STATUSES],
         );
         if (action === "APPROVE") {
-          await tx.query("update ika_profiles set display_role = $1, account_type = $3 where user_id = $2", [app.display_role_requested || "Propriétaire direct", app.user_id, accountType]);
+          const accountType = app.type === "AGENCE" ? "AGENCY" : "OWNER";
+          await tx.query("update ika_profiles set display_role = $1, account_type = $3 where user_id = $2", [
+            app.display_role_requested || "Propriétaire direct", app.user_id, accountType,
+          ]);
         }
         if (action === "NEED_INFO") {
-          await tx.query("insert into ika_advertiser_app_messages (id, application_id, author_id, side, body) values ($1, $2, $3, 'STAFF', $4)", [`am_${randomUUID()}`, applicationId, userId, cleanNote]);
+          await tx.query(
+            "insert into ika_advertiser_app_messages (id, application_id, author_id, side, body) values ($1, $2, $3, 'STAFF', $4)",
+            [`am_${randomUUID()}`, applicationId, userId, cleanNote],
+          );
         }
         await accounts.audit(userId, "ADVERTISER_APPLICATION_" + action, null, `${app.user_id} -> ${newStatus}`, tx);
+        return { app, status: newStatus };
       });
-      if (action === "APPROVE") await onApproved?.(app);
+
+      if (action === "APPROVE") await onApproved?.(result.app);
       if (notify) {
-        await notify(app.user_id, { kind: decision.kind, title: decision.title, body: cleanNote, link: action === "APPROVE" ? "#/publier" : "#/devenir-annonceur" }).catch(() => undefined);
+        await notify(result.app.user_id, {
+          kind: decision.kind,
+          title: decision.title,
+          body: cleanNote,
+          link: action === "APPROVE" ? "#/publier" : "#/devenir-annonceur",
+        }).catch(() => undefined);
       }
-      return { ok: true, status: newStatus };
+      return { ok: true, status: result.status };
     },
   };
 }
