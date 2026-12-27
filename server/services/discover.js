@@ -22,10 +22,42 @@ export function createDiscover({ db, accounts, rules, engagement, moderationAudi
     const n = Number((await db.query("select count(distinct r.reporter_id)::int as n from ika_publication_reports r join ika_publications p on p.id = r.publication_id where p.user_id = $1 and r.dismissed_at is null", [authorId]))[0]?.n ?? 0);
     if (n < limit) return false;
     const reason = `Blocage automatique : ${n} membres ont signalé ce compte. En attente d'examen par l'équipe.`;
-    const done = await db.query("update ika_profiles set account_status = 'RESTRICTED', status_reason = $2, status_until = null where user_id = $1 and account_status = 'ACTIVE' and staff_role = 'USER' returning user_id", [authorId, reason]);
-    if (!done[0]) return false;
-    await moderationAudit?.log(authorId, { action: "DISCOVER_AUTO_BLOCK", targetType: "user", targetId: authorId, details: { automatic: true, reporters: n, threshold: limit } }).catch(() => {});
-    await requestsHub?.notifyStaff({ kind: "DISCOVER_AUTO_BLOCK", title: "Compte bloqué automatiquement", body: `${n} signalements de membres différents. À examiner : débloquer ou bannir.`, link: "/owner#/discover", module: "moderation" }).catch(() => {});
+    const done = await db.transaction(async (tx) => {
+      const updated = await tx.query(
+        "update ika_profiles set account_status = 'RESTRICTED', status_reason = $2, status_until = null where user_id = $1 and account_status = 'ACTIVE' and staff_role = 'USER' returning user_id",
+        [authorId, reason],
+      );
+      if (!updated[0]) return false;
+      // Le blocage automatique suit la même règle de protection commerciale que la sanction manuelle.
+      await tx.query(
+        `with paused as (
+           update ika_campaigns c
+              set status = 'PAUSED',
+                  pause_started_at = coalesce(c.pause_started_at, clock_timestamp()),
+                  pause_reason = 'ACCOUNT_RESTRICTED'
+            where c.created_by = $1 and c.kind = 'SPONSORED'
+              and c.status = 'ACTIVE' and c.sponsorship_order_id is not null
+              and c.ends_at > clock_timestamp()
+              and exists (
+                select 1 from ika_commercial_orders o
+                 where o.id = c.sponsorship_order_id and o.status in ('PAID', 'ACTIVATED')
+              )
+            returning c.id
+         )
+         insert into ika_campaign_automation_events (id, campaign_id, event, note)
+         select 'cpa_' || gen_random_uuid()::text, id, 'PAUSED_ACCOUNT_RESTRICTED',
+                'Pause automatique : blocage de sécurité Discover du compte annonceur. La durée payée est gelée jusqu’à la levée du blocage.'
+           from paused`,
+        [authorId],
+      );
+      await moderationAudit?.log(authorId, {
+        action: "DISCOVER_AUTO_BLOCK", targetType: "user", targetId: authorId,
+        details: { automatic: true, reporters: n, threshold: limit },
+      }, tx).catch(() => undefined);
+      return true;
+    });
+    if (!done) return false;
+    await requestsHub?.notifyStaff({ kind: "DISCOVER_AUTO_BLOCK", title: "Compte bloqué automatiquement", body: `${n} membres différents ont signalé ce compte. À examiner : débloquer ou bannir.`, link: "/owner#/discover", module: "moderation" }).catch(() => undefined);
     return true;
   }
 
