@@ -213,6 +213,8 @@ export function createPayments(ctx, accounts, provider, onPaid = null, getPolicy
   return {
     enabled,
     onlineOpen,
+    /** Le catalogue ne doit exposer ni créer de commandes si le fournisseur ou l'interrupteur de paiement en ligne est fermé. */
+    orderPaymentsOpen: () => onlineOpen(),
     /** Pour les activateurs du catalogue (Phase 3) : mêmes règles que les parcours historiques. */
     featuredCap,
     premiumModuleOpen: () => premiumOpen(),
