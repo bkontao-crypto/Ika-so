@@ -14,7 +14,11 @@ function harness({ failAudit = false } = {}) {
     },
     async transaction(callback) {
       const pending = [];
-      const tx = { async query(sql, params = []) { pending.push({ sql, params }); return []; } };
+      const tx = { async query(sql, params = []) {
+        pending.push({ sql, params });
+        if (/select \\* from ika_advertiser_applications/.test(sql)) return [{ ...application }];
+        return [];
+      } };
       const result = await callback(tx);
       committed.push(...pending);
       return result;
