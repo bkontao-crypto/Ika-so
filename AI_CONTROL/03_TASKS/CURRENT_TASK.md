@@ -94,3 +94,13 @@
 - La PR #371 reste ouverte et fusionnable ; `main` a avancé de deux commits depuis la base de cette branche. Ne pas fusionner automatiquement.
 
 - Aucun accès Neon/Render, aucune migration appliquée, aucun paiement réel, aucune donnée de production.
+
+## Complément — commandes, remboursements et notifications (27/12/2026)
+- Les offres payantes du catalogue sont masquées tant que le fournisseur ou l'interrupteur de paiement en ligne est fermé ; la création directe d'une commande payante est également refusée.
+- Une offre payante n'est exposée que si le fournisseur accepte sa devise et son montant (XOF, 5 000 000 FCFA maximum par commande avec le fournisseur actuel). Une commande GNF ou au-dessus du plafond est refusée avant insertion. Les produits gratuits restent disponibles sans fournisseur. Les produits de commission PERCENT ne sont pas des offres achetables.
+- Les formules agence suivent le même interrupteur de paiement : elles ne sont pas affichées lorsque l'encaissement en ligne est fermé.
+- Demande de remboursement : accusé au client et alerte aux seuls SUPERADMIN habilités. Refus : motif notifié au client. Remboursement confirmé : notification après commit. Paiement refusé/expiré : notification après commit avec possibilité de réessayer.
+- Tests PostgreSQL complétés pour les notifications persistées, le ciblage Superadmin, les devises/plafonds, le filtrage des offres payantes et la préservation des offres gratuites.
+- CI du commit `b481bee0956b4c1122cd0cc061166a79501490c2` : **1 358/1 358 tests réussis**, zéro échec, zéro ignoré ; Docker et Service Worker réussis.
+- Plafond catalogue général (1 000 000 000 unités) conservé comme règle commerciale distincte ; plafond fournisseur (5 000 000 XOF) appliqué au parcours de paiement en ligne, sans modifier les prix configurés.
+- Aucune migration nouvelle pour ces corrections ; migration 150 reste préparée et non exécutée. Aucune opération sur Supabase, Neon ou Render.
