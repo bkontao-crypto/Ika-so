@@ -336,3 +336,19 @@ test("file annonceur : les pièces AGENCE restent listées pour un rôle habilit
   assert.deepEqual(rows[0].documents, documents);
   assert.equal(rows[0].documentsRestricted, false);
 });
+
+
+test("décision concurrente : la demande est verrouillée et le statut ouvert est revérifié à l'écriture", async () => {
+  const db = fakeDb([[/select \\* from ika_advertiser_applications/, () => [{
+    id: "a-lock", user_id: "u1", type: "PARTICULIER", status: "PENDING",
+    display_role_requested: "Propriétaire direct",
+  }]]]);
+  const svc = createAdvertiserApplications({ db, accounts: staffAccounts() });
+  const result = await svc.decide("mod", "a-lock", { action: "APPROVE" });
+  assert.equal(result.status, "APPROVED");
+  const lock = db.calls.find((call) => /select \\* from ika_advertiser_applications/.test(call.sql));
+  assert.match(lock.sql, /for update/i);
+  const update = db.calls.find((call) => /update ika_advertiser_applications/.test(call.sql));
+  assert.match(update.sql, /status = any\\(\\$5::text\\[\\]\\)/i);
+  assert.deepEqual(update.params[4], ["PENDING", "UNDER_REVIEW", "ADDITIONAL_INFO_REQUIRED"]);
+});
