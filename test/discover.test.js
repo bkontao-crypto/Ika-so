@@ -34,7 +34,9 @@ test("signalement : au seuil (10 membres différents) le compte est restreint au
   const { svc, alerts, updates, audit, pauses } = modSetup({ reporters: 10 });
   await svc.report("u2", "p1", REPORT_REASON());
   assert.equal(updates.length, 1); assert.match(updates[0][1], /10 membres/);
-  assert.equal(alerts.at(-1).kind, "DISCOVER_AUTO_BLOCK"); assert.equal(audit[0].action, "DISCOVER_AUTO_BLOCK"); assert.equal(audit[0].details.automatic, true);\n  assert.equal(pauses.length, 1, "les campagnes sponsorisées actives sont gelées dans la transaction de blocage");\n  assert.match(pauses[0].sql, /ACCOUNT_RESTRICTED/);
+  assert.equal(alerts.at(-1).kind, "DISCOVER_AUTO_BLOCK"); assert.equal(audit[0].action, "DISCOVER_AUTO_BLOCK"); assert.equal(audit[0].details.automatic, true);
+  assert.equal(pauses.length, 1, "les campagnes sponsorisées actives sont gelées dans la transaction de blocage");
+  assert.match(pauses[0].sql, /ACCOUNT_RESTRICTED/);
 });
 test("signalement : seuil à 0 = blocage automatique désactivé", async () => {
   const { svc, updates } = modSetup({ limit: 0, reporters: 50 });
