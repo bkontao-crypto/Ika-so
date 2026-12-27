@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { badRequest, conflict, forbidden, notFound } from "../lib/errors.js";
-import { storeDataUrl } from "../lib/file-storage.js";
+import { removeSupabaseStoredObject, storeDataUrl } from "../lib/file-storage.js";
 
 const FORMATS = new Set(["IMAGE", "BANNER", "SPONSORED_POST"]);
 const PLACEMENTS = new Set(["HOMEPAGE", "CITY", "NEIGHBORHOOD", "CATEGORY", "RECOMMENDATIONS"]);
@@ -314,16 +314,26 @@ export function createCampaignModeration({ db, accounts, orders, notify = null }
       if (imageData && input?.imageUrl) throw badRequest("Choisissez une image ou un visuel existant, pas les deux.");
       const fields = normalizeInput({ ...input, imageData: undefined, imageUrl: imageData ? null : input?.imageUrl });
       const campaignId = `cp_${randomUUID()}`;
-      const result = await db.transaction(async (tx) => {
-        await tx.query("select pg_advisory_xact_lock(hashtext($1))", [`campaign-submit:${userId}`]);
-        if (imageData) {
-          const stored = await storeDataUrl(tx, imageData, { imagesOnly: true, storage: "auto" }).catch((error) => { throw badRequest(error.message); });
-          fields.imageUrl = `/api/media/${stored.id}`;
+      let uploadedMedia = null;
+      let result;
+      try {
+        result = await db.transaction(async (tx) => {
+          await tx.query("select pg_advisory_xact_lock(hashtext($1))", [`campaign-submit:${userId}`]);
+          if (imageData) {
+            uploadedMedia = await storeDataUrl(tx, imageData, { imagesOnly: true, storage: "auto", env: storageEnv, fetchImpl: storageFetch })
+              .catch((error) => { throw badRequest(error.message); });
+            fields.imageUrl = `/api/media/${uploadedMedia.id}`;
+          }
+          await saveCampaign(tx, userId, campaignId, fields);
+          const moderationCase = await insertCase(tx, campaignId, userId, 1, fields, "SUBMITTED");
+          return { campaignId, caseId: moderationCase.id, revision: moderationCase.revision, status: moderationCase.status, campaignStatus: "DRAFT" };
+        });
+      } catch (error) {
+        if (uploadedMedia?.storageProvider === "supabase") {
+          await removeSupabaseStoredObject(uploadedMedia, { env: storageEnv, fetchImpl: storageFetch }).catch(() => undefined);
         }
-        await saveCampaign(tx, userId, campaignId, fields);
-        const moderationCase = await insertCase(tx, campaignId, userId, 1, fields, "SUBMITTED");
-        return { campaignId, caseId: moderationCase.id, revision: moderationCase.revision, status: moderationCase.status, campaignStatus: "DRAFT" };
-      });
+        throw error;
+      }
       await notifyUser(userId, { kind: "CAMPAIGN_SUBMITTED", title: "Campagne reçue", body: "Votre campagne publicitaire a été transmise à la modération.", link: advertiserCampaignLink(result.caseId) });
       await notifyStaff(userId, { kind: "CAMPAIGN_REVIEW", title: "Campagne publicitaire à examiner", body: fields.name, link: staffCampaignLink(result.caseId) });
       return result;
@@ -571,7 +581,10 @@ export function createCampaignModeration({ db, accounts, orders, notify = null }
       const cleanInput = { ...input };
       delete cleanInput.imageData;
       if (imageData) cleanInput.imageUrl = null;
-      const result = await db.transaction(async (tx) => {
+      let uploadedMedia = null;
+      let result;
+      try {
+        result = await db.transaction(async (tx) => {
         const [campaign] = await tx.query(
           `select * from ika_campaigns
             where id = $1 and created_by = $2 and kind = 'SPONSORED' for update`,
@@ -629,8 +642,9 @@ export function createCampaignModeration({ db, accounts, orders, notify = null }
         };
         const fields = normalizeInput(cleanInput, previous);
         if (imageData) {
-          const stored = await storeDataUrl(tx, imageData, { imagesOnly: true }).catch((error) => { throw badRequest(error.message); });
-          fields.imageUrl = `/api/media/${stored.id}`;
+          uploadedMedia = await storeDataUrl(tx, imageData, { imagesOnly: true, storage: "auto", env: storageEnv, fetchImpl: storageFetch })
+            .catch((error) => { throw badRequest(error.message); });
+          fields.imageUrl = `/api/media/${uploadedMedia.id}`;
         }
         if (fields.listingId) {
           const [listing] = await tx.query("select id, owner_id, status, visibility, expires_at from ika_listings where id = $1", [fields.listingId]);
@@ -652,7 +666,13 @@ export function createCampaignModeration({ db, accounts, orders, notify = null }
         );
         const next = await insertCase(tx, campaign.id, userId, Number(latest.revision) + 1, fields, "RESUBMITTED");
         return { campaignId: campaign.id, caseId: next.id, revision: next.revision, status: next.status, campaignStatus: campaign.status === "ACTIVE" ? "PAUSED" : campaign.status };
-      });
+        });
+      } catch (error) {
+        if (uploadedMedia?.storageProvider === "supabase") {
+          await removeSupabaseStoredObject(uploadedMedia, { env: storageEnv, fetchImpl: storageFetch }).catch(() => undefined);
+        }
+        throw error;
+      }
       await notifyUser(userId, { kind: "CAMPAIGN_RESUBMITTED", title: "Campagne resoumise", body: "Votre nouvelle version a été transmise à la modération.", link: advertiserCampaignLink(result.caseId) });
       await notifyStaff(userId, { kind: "CAMPAIGN_REVIEW", title: "Nouvelle version de campagne à examiner", body: str(input?.name, 80), link: staffCampaignLink(result.caseId) });
       return result;
