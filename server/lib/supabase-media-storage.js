@@ -114,7 +114,7 @@ export function createSupabaseMediaStorage({
     },
 
     async remove({ ownerId, campaignId = null, objectKey }) {
-      validateObjectKey(objectKey, ownerId);
+      validateObjectKey(objectKey, ownerId, campaignId);
       await request(endpoint, {
         method: "DELETE",
         headers: { ...headers, "Content-Type": "application/json" },
