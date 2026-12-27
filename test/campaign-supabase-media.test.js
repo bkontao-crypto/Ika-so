@@ -54,7 +54,11 @@ test("la soumission utilise Supabase Storage avec l'identité réelle de l'annon
 });
 
 test("le fichier Supabase est supprimé si la transaction de création de campagne échoue", async () => {
-  const db = makeDb({ transaction: async (fn) => { await fn({ query: async () => [] }); throw new Error("rollback"); } });
+  const db = makeDb({ transaction: async (fn) => {
+    await fn({ query: async (sql, params = []) => /insert into ika_campaign_moderation_cases/.test(sql)
+      ? [{ id: "case-1", revision: params[1], status: "SUBMITTED" }] : [] });
+    throw new Error("rollback");
+  } });
   const removed = [];
   const storage = {
     upload: async ({ ownerId, campaignId }) => ({ objectKey: `campaigns/${ownerId}/${campaignId}/aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa.png` }),
