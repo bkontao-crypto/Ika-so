@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
 import { createSupabaseStorage, supabaseStorageFromEnv } from "../server/lib/supabase-storage.js";
 import { readPublicImage, storeDataUrl } from "../server/lib/file-storage.js";
 
@@ -108,4 +109,25 @@ test("la réponse 304 ne télécharge pas le binaire Supabase", async () => {
   });
   assert.equal(image.content, null);
   assert.equal(downloads, 0);
+});
+
+test("la migration 151 conserve les anciens BYTEA et protège son rollback", async () => {
+  const migration = await readFile(new URL("../migrations/151_campaign_media_object_storage.sql", import.meta.url), "utf8");
+  const rollback = await readFile(new URL("../scripts/rollback/151_campaign_media_object_storage_down.sql", import.meta.url), "utf8");
+  assert.match(migration, /add column if not exists storage_provider text not null default 'postgres'/);
+  assert.match(migration, /alter column content drop not null/);
+  assert.match(migration, /storage_provider = 'postgres' and content is not null/);
+  assert.match(migration, /storage_provider = 'supabase' and content is null/);
+  assert.doesNotMatch(migration, /delete from stored_files|truncate table stored_files|drop table stored_files/i);
+  assert.match(rollback, /if exists \(select 1 from stored_files where storage_provider = 'supabase'\)/);
+  assert.match(rollback, /raise exception 'Rollback 151 refusé/);
+});
+
+test("Supabase Storage n'accepte pas une origine non HTTPS distante", () => {
+  assert.throws(() => createSupabaseStorage({
+    url: "http://storage.example.com", serviceRoleKey: KEY,
+  }), /origine HTTPS valide/);
+  assert.throws(() => createSupabaseStorage({
+    url: URL, serviceRoleKey: KEY, bucket: "bad bucket",
+  }), /Nom de bucket Supabase invalide/);
 });
