@@ -63,12 +63,13 @@ import { createContactCentral } from "./contact-central.js";
 import { createCentralDesk } from "./contact-central-desk.js";
 import { createCentralVisits } from "./contact-central-visits.js";
 import { createListingContact } from "./contact-central-listing.js";
+import { createSupabaseMediaStorageFromEnv } from "../lib/supabase-media-storage.js";
 
 /**
 - Assemble les services métier. `db` doit offrir query(texte, paramètres) -> lignes.
 - `sendSms(numéro, texte)` est injectable : Twilio en production, un faux dans les tests.
  */
-export function createServices({ db, config, sendSms, paymentProvider, notifiers = [], notifier: givenNotifier = null, notificationBilling: givenNotificationBilling = null, notificationOutbox = null, logger = null, sendEmail = null, backup: givenBackup } ) {
+export function createServices({ db, config, sendSms, paymentProvider, notifiers = [], notifier: givenNotifier = null, notificationBilling: givenNotificationBilling = null, notificationOutbox = null, logger = null, sendEmail = null, backup: givenBackup, campaignMediaStorage: givenCampaignMediaStorage } ) {
   const ctx = { db, config, sendSms, sendEmail, paymentProvider, notifiers, notificationOutbox, logger };
   const accounts = createAccounts(ctx);
   const moderationAudit = createModerationAudit(ctx);
@@ -185,7 +186,12 @@ export function createServices({ db, config, sendSms, paymentProvider, notifiers
   const permissionGrants = createPermissionGrants({ db, accounts });
   const advertiserCenter = createAdvertiserCenter({ db, accounts, ruleExceptions });
   const advertiserApplications = createAdvertiserApplications({ db, accounts, notify: (userId, note) => engagement.notify(userId, note), onApproved: (application) => referrals.onAdvertiserApproved(application) });
-  const campaignModeration = createCampaignModeration({ db, accounts, orders, notify: (userId, note) => engagement.notify(userId, note) });
+  const campaignMediaStorage = givenCampaignMediaStorage !== undefined
+    ? givenCampaignMediaStorage
+    : (process.env.SUPABASE_URL || process.env.SUPABASE_SERVICE_ROLE_KEY)
+      ? createSupabaseMediaStorageFromEnv()
+      : null;
+  const campaignModeration = createCampaignModeration({ db, accounts, orders, mediaStorage: campaignMediaStorage, notify: (userId, note) => engagement.notify(userId, note) });
   const featuredRequests = createFeaturedRequests({ db, accounts, moderation, notify: (userId, note) => engagement.notify(userId, note), getPolicy: () => superadminSettings.get(POLICY_KEY) });
   const activations = createActivations({ db, config, accounts, superadminSettings, ruleExceptions, ownerCenter, starBadge, analytics, consentServices, moderationAudit });
 
