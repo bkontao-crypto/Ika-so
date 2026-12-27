@@ -68,3 +68,10 @@ Aucun changement applicatif, aucune migration, aucune opération Neon/Render, au
 - PR #371 ouverte et fusionnable ; la branche est en retard de deux commits sur `main`. Aucun rebase/fusion de synchronisation automatique effectué.
 - Migration 150 et rollback préparés uniquement ; aucune migration appliquée et aucun état de base Supabase vérifié.
 
+## Mise à jour — 27/12/2026 — notifications et garde-fous du catalogue
+- Demandes de remboursement : notification de réception au client et alerte uniquement aux SUPERADMIN actifs, cohérente avec les permissions financières non délégables. Refus et remboursement confirmé : notification client après commit.
+- Échec/expiration d'un paiement de commande : notification client après commit, avec indication de réessayer.
+- Le catalogue ne montre plus de produits payants lorsque le paiement en ligne est fermé ou que le fournisseur ne peut pas encaisser le produit. Devise non XOF et montant supérieur à 5 000 000 FCFA : offre masquée et commande refusée avant insertion. Les offres gratuites restent utilisables sans fournisseur ; les produits PERCENT ne sont pas achetables.
+- Les formules agence suivent également l'interrupteur de paiement en ligne.
+- CI du commit `b481bee0956b4c1122cd0cc061166a79501490c2` : 1 358/1 358 tests, zéro échec/ignoré ; Docker et Service Worker réussis.
+- Aucun changement de prix commercial, aucune migration exécutée, aucune opération sur Supabase/Neon/Render. Migration 150 toujours préparée uniquement.
