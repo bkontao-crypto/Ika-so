@@ -49,5 +49,12 @@
 - Non fait : déploiement Render, recette authentifiée sur environnement déployé, vérification de données réelles et validation du propriétaire.
 - PR documentaire #362 ouverte vers `main`, non fusionnée. Contrôles de statut interrogés : aucun check publié à cet instant. Attendre/contrôler la CI avant toute décision. Ne pas fusionner ni déployer sans autorisation.
 
+
+## Mise à jour — 27/12/2026 — sponsoring : rapports et prérequis médias
+- Vérification : les rapports annonceur CSV, XLSX et PDF existent déjà ; ils présentent les impressions, la portée pseudonymisée, les clics, les contacts attribués, la géographie et le rapprochement payé/remboursé/net.
+- Le modèle commercial actuel est un forfait de durée vendu via le catalogue. Il n'existe pas de budget média prépayé ni de mesure de dépense au clic/impression ; le solde restant ne doit donc pas être inventé.
+- Vidéo/carrousel restent bloqués : le formulaire téléverse une image unique et le stockage existant est limité aux images/PDF de petite taille en BYTEA. L'intégration correcte exige un stockage média adapté (cible Supabase Storage), upload multi-médias, modération et rendu multi-éléments.
+- Tests ajoutés : couverture des colonnes d'accueil (gauche/droite et insertion mobile) et des exports de rapports sans budget fictif. CI du commit de tests en cours ; ne pas annoncer de succès avant la fin des jobs.
+
 ## Garde-fous
 Aucun changement applicatif, aucune migration, aucune opération Neon/Render, aucune donnée de production et aucun paiement réel dans cette étape.
