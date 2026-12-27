@@ -186,11 +186,18 @@ export function createServices({ db, config, sendSms, paymentProvider, notifiers
   const permissionGrants = createPermissionGrants({ db, accounts });
   const advertiserCenter = createAdvertiserCenter({ db, accounts, ruleExceptions });
   const advertiserApplications = createAdvertiserApplications({ db, accounts, notify: (userId, note) => engagement.notify(userId, note), onApproved: (application) => referrals.onAdvertiserApproved(application) });
+  const hasSupabaseMediaUrl = Boolean(process.env.SUPABASE_URL);
+  const hasSupabaseMediaKey = Boolean(process.env.SUPABASE_SERVICE_ROLE_KEY);
   const campaignMediaStorage = givenCampaignMediaStorage !== undefined
     ? givenCampaignMediaStorage
-    : (process.env.SUPABASE_URL || process.env.SUPABASE_SERVICE_ROLE_KEY)
+    : hasSupabaseMediaUrl && hasSupabaseMediaKey
       ? createSupabaseMediaStorageFromEnv()
       : null;
+  if (givenCampaignMediaStorage === undefined && hasSupabaseMediaUrl !== hasSupabaseMediaKey) {
+    logger?.warn?.("supabase_campaign_media_incomplete_config", {
+      missingVariable: hasSupabaseMediaUrl ? "SUPABASE_SERVICE_ROLE_KEY" : "SUPABASE_URL",
+    });
+  }
   const campaignModeration = createCampaignModeration({ db, accounts, orders, mediaStorage: campaignMediaStorage, notify: (userId, note) => engagement.notify(userId, note) });
   const featuredRequests = createFeaturedRequests({ db, accounts, moderation, notify: (userId, note) => engagement.notify(userId, note), getPolicy: () => superadminSettings.get(POLICY_KEY) });
   const activations = createActivations({ db, config, accounts, superadminSettings, ruleExceptions, ownerCenter, starBadge, analytics, consentServices, moderationAudit });
