@@ -1,6 +1,5 @@
 import { randomUUID } from "node:crypto";
 import { badRequest } from "./errors.js";
-import { supabaseStorageFromEnv } from "./supabase-storage.js";
 
 export const STORED_FILE_MAX_BYTES = 2 * 1024 * 1024;
 const MIME_TYPES = new Set(["image/png", "image/jpeg", "image/webp", "application/pdf"]);
@@ -33,40 +32,11 @@ export function parseStoredDataUrl(dataUrl, { imagesOnly = false } = {}) {
 export async function storeDataUrl(db, dataUrl, options = {}) {
   const file = parseStoredDataUrl(dataUrl, options);
   const id = randomUUID();
-  const storageMode = options.storage ?? "postgres";
-  const storage = storageMode === "postgres" ? null : supabaseStorageFromEnv(options.env ?? process.env, options.fetchImpl ?? globalThis.fetch);
-  if (storageMode === "supabase" && !storage) throw new Error("Supabase Storage n'est pas configuré.");
-  if (!["postgres", "supabase", "auto"].includes(storageMode)) throw new Error("Mode de stockage inconnu.");
-
-  if (!storage) {
-    await db.query(
-      "insert into stored_files (id, storage_key, mime_type, file_size, content) values ($1, $2, $3, $4, $5)",
-      [id, id, file.mimeType, file.fileSize, file.content],
-    );
-    return { id, mimeType: file.mimeType, fileSize: file.fileSize, storageProvider: "postgres" };
-  }
-
-  const objectPath = `campaigns/${id}`;
-  const object = await storage.upload(objectPath, file.content, file.mimeType);
-  try {
-    await db.query(
-      `insert into stored_files (id, storage_key, mime_type, file_size, content, storage_provider, storage_bucket, storage_path)
-       values ($1, $2, $3, $4, null, 'supabase', $5, $6)`,
-      [id, id, file.mimeType, file.fileSize, object.bucket, object.path],
-    );
-  } catch (error) {
-    await storage.remove(object.bucket, object.path).catch(() => undefined);
-    throw error;
-  }
-  return { id, mimeType: file.mimeType, fileSize: file.fileSize, storageProvider: "supabase", storageBucket: object.bucket, storagePath: object.path };
-}
-
-/** Supprime uniquement l'objet Supabase associé à un enregistrement qui n'a pas été validé en base. */
-export async function removeSupabaseStoredObject(file, { env = process.env, fetchImpl = globalThis.fetch } = {}) {
-  if (file?.storageProvider !== "supabase" || !file.storageBucket || !file.storagePath) return false;
-  const storage = supabaseStorageFromEnv(env, fetchImpl);
-  if (!storage) return false;
-  return storage.remove(file.storageBucket, file.storagePath);
+  await db.query(
+    "insert into stored_files (id, storage_key, mime_type, file_size, content) values ($1, $2, $3, $4, $5)",
+    [id, id, file.mimeType, file.fileSize, file.content],
+  );
+  return { id, mimeType: file.mimeType, fileSize: file.fileSize };
 }
 
 export async function storePublicImage(db, value, { ownerId = null, listingId = null } = {}) {
@@ -151,11 +121,11 @@ const CAMPAIGN_IMAGE_ALLOWED = `${CAMPAIGN_IMAGE_PUBLIC}
       and (c.created_by = $2 or exists (
         select 1 from ika_profiles s where s.user_id = $2 and s.staff_role in ('MODERATOR','ADMIN','SUPERADMIN'))))`;
 
-export async function readPublicImage(db, id, viewerId = null, { metaOnly = false, env = process.env, fetchImpl = globalThis.fetch } = {}) {
+export async function readPublicImage(db, id, viewerId = null, { metaOnly = false } = {}) {
   if (!UUID_RE.test(String(id ?? ""))) return null;
   const url = `/api/media/${id}`;
   const rows = await db.query(
-    `select f.mime_type, f.storage_provider, f.storage_bucket, f.storage_path,
+    `select f.mime_type,
             case when $4::boolean then null else f.content end as content,
             (
               ${PROFILE_IMAGE_PUBLIC}
@@ -203,14 +173,5 @@ export async function readPublicImage(db, id, viewerId = null, { metaOnly = fals
        )`,
     [id, viewerId, url, Boolean(metaOnly)],
   );
-  const file = rows[0];
-  if (!file) return null;
-  if (!metaOnly && file.storage_provider === "supabase") {
-    const storage = supabaseStorageFromEnv(env, fetchImpl);
-    if (!storage || !file.storage_bucket || !file.storage_path) return null;
-    const content = await storage.download(file.storage_bucket, file.storage_path);
-    if (!content) return null;
-    return { ...file, content };
-  }
-  return file;
+  return rows[0] ?? null;
 }
