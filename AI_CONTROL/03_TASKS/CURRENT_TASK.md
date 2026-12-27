@@ -89,7 +89,7 @@
 - Si l'annonce liée est toujours cachée ou expirée à la levée de sanction, la campagne reste en pause avec le motif de disponibilité correspondant ; sa durée payée reste gelée.
 - Migration préparée : `150_campaign_account_sanction_pause.sql` ; rollback protégé : `scripts/rollback/150_campaign_account_sanction_pause_down.sql`. Migration non exécutée ; état de la nouvelle Supabase non vérifié.
 - Tests ajoutés : règles de sanction, blocage automatique Discover, non-reprise après approbation sous sanction et intégration PostgreSQL couvrant le rollback transactionnel, la levée manuelle et l'expiration automatique.
-- CI à contrôler sur le dernier commit de cette branche avant de déclarer la correction validée.
+- CI du commit applicatif validée : 1 354/1 354 tests réussis, zéro échec et zéro test ignoré ; Docker et Service Worker réussis.
 - Validation CI du commit applicatif `97ca9a0a7bb2ed2de05c2553ae47c4696c72e4a7` : succès ; 1 354/1 354 tests, 0 échec, 0 ignoré ; jobs Docker et Service Worker réussis.
 - La PR #371 reste ouverte et fusionnable ; `main` a avancé de deux commits depuis la base de cette branche. Ne pas fusionner automatiquement.
 
