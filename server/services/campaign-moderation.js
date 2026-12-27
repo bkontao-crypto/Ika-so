@@ -352,7 +352,7 @@ export function createCampaignModeration({ db, accounts, orders, mediaStorage = 
       if (!mediaStorage) return null;
       if (!/^[A-Za-z0-9_-]{1,100}$/.test(String(ownerId ?? "")) ||
           !/^[A-Za-z0-9_-]{1,100}$/.test(String(campaignId ?? "")) ||
-          !/^[0-9a-f-]{36}\\.(jpg|png|webp)$/i.test(String(fileName ?? ""))) return null;
+          !/^[0-9a-f-]{36}\.(jpg|png|webp)$/i.test(String(fileName ?? ""))) return null;
       const objectKey = `campaigns/${ownerId}/${campaignId}/${fileName}`;
       const [campaign] = await db.query(
         `select c.created_by, c.status, c.starts_at, c.ends_at, c.image_url,
