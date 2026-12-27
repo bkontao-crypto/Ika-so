@@ -162,7 +162,11 @@ export function createPayments(ctx, accounts, provider, onPaid = null, getPolicy
     const rows = await db.query(
       "update ika_payments set status = 'EXPIRED' where status = 'PENDING' and created_at < now() - interval '24 hours' returning id, kind, order_id",
     );
-    for (const r of rows) if (r.kind === "ORDER" && orderHooks) await db.transaction((tx) => orderHooks.onFailed(tx, r, "Paiement expiré"));
+    for (const payment of rows) {
+      if (payment.kind !== "ORDER" || !orderHooks) continue;
+      const failure = await db.transaction((tx) => orderHooks.onFailed(tx, payment, "Paiement expiré"));
+      if (failure) await orderHooks.afterFailed?.(payment, failure).catch(() => undefined);
+    }
     return rows.length;
   }
 
@@ -407,8 +411,10 @@ export function createPayments(ctx, accounts, provider, onPaid = null, getPolicy
         if (!p) throw notFound("Paiement inconnu.");
         if (event.status === "FAILED") {
           const failed = await tx.query("update ika_payments set status = 'FAILED' where id = $1 and status = 'PENDING' returning id", [p.id]);
-          if (failed[0] && p.kind === "ORDER") await hooks().onFailed(tx, p, "Paiement refusé par le fournisseur");
-          return { ok: true };
+          const failure = failed[0] && p.kind === "ORDER"
+            ? await hooks().onFailed(tx, p, "Paiement refusé par le fournisseur")
+            : null;
+          return failure ? { ok: true, failedNotice: { payment: p, notification: failure } } : { ok: true };
         }
         if (event.status === "REFUNDED") {
           // Seuls les remboursements complets sont gérés. Un montant différent est tracé au journal, rien n'est modifié.
@@ -452,9 +458,12 @@ export function createPayments(ctx, accounts, provider, onPaid = null, getPolicy
       if (result.refundNotice) {
         await orderHooks?.afterRefund?.(result.refundNotice.payment, result.refundNotice.notification).catch(() => undefined);
       }
+      if (result.failedNotice) {
+        await orderHooks?.afterFailed?.(result.failedNotice.payment, result.failedNotice.notification).catch(() => undefined);
+      }
       // Non énumérable : la route lit le paiement (reçu), mais il n'est jamais renvoyé au fournisseur.
       if (result.completed) return Object.defineProperty({ ok: true }, "paidPayment", { value: result.paidPayment });
-      const { refundNotice: _refundNotice, ...publicResult } = result;
+      const { refundNotice: _refundNotice, failedNotice: _failedNotice, ...publicResult } = result;
       return publicResult;
     },
 
