@@ -72,3 +72,49 @@ test("webhook : un événement déjà enregistré est traité comme doublon sans
   assert.deepEqual(result, { ok: true, duplicate: true });
   assert.equal(queries, 1);
 });
+
+
+test("webhook : la notification de remboursement part seulement après validation de la transaction", async () => {
+  let committed = false;
+  let notified = false;
+  const payment = {
+    id: "pay-refund-1", user_id: "user-refund-1", kind: "ORDER", status: "PAID",
+    amount_xof: 2500, order_id: "order-refund-1", listing_id: null,
+  };
+  const db = {
+    async transaction(work) {
+      const result = await work({
+        async query(sql) {
+          if (/insert into ika_payment_events/i.test(sql)) return [{ event_id: "evt-refund-1" }];
+          if (/select \* from ika_payments where provider =/i.test(sql)) return [payment];
+          return [];
+        },
+      });
+      committed = true;
+      return result;
+    },
+  };
+  const accounts = { async audit() {} };
+  const provider = {
+    name: "TEST",
+    async parseWebhook() {
+      return { eventId: "evt-refund-1", providerRef: "provider-refund-1", status: "REFUNDED", amountXof: 2500, refundRef: "refund-ref-1" };
+    },
+  };
+  const payments = createPayments({ db }, accounts, provider);
+  payments.setOrderHooks({
+    async onRefunded() {
+      return { userId: payment.user_id, orderReference: "IKA-2026-000042", reason: "Remboursement confirmé" };
+    },
+    async afterRefund(receivedPayment, notice) {
+      assert.equal(committed, true, "la transaction doit être validée avant la notification");
+      assert.equal(receivedPayment.id, payment.id);
+      assert.equal(notice.userId, payment.user_id);
+      notified = true;
+    },
+  });
+
+  const result = await payments.webhook("{}", {});
+  assert.deepEqual(result, { ok: true });
+  assert.equal(notified, true);
+});
