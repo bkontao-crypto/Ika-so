@@ -220,6 +220,7 @@ export function createOrders({ db, accounts = null, monetization, payments = nul
 
   return {
     activators,
+    paymentOpen: async () => Boolean(payments?.orderPaymentsOpen && await payments.orderPaymentsOpen()),
     registerActivator(module, activator) { activators.set(module, activator); },
     createOrder,
     create: createOrder,
