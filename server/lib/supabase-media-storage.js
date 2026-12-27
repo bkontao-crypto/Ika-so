@@ -101,8 +101,8 @@ export function createSupabaseMediaStorage({
       return Object.freeze({ objectKey, mimeType: normalizedMime, fileSize: buffer.length });
     },
 
-    async download({ ownerId, objectKey }) {
-      validateObjectKey(objectKey, ownerId);
+    async download({ ownerId, campaignId = null, objectKey }) {
+      validateObjectKey(objectKey, ownerId, campaignId);
       const response = await request(`${endpoint}/${encodeKey(objectKey)}`, {
         method: "GET",
         headers,
@@ -113,7 +113,7 @@ export function createSupabaseMediaStorage({
       });
     },
 
-    async remove({ ownerId, objectKey }) {
+    async remove({ ownerId, campaignId = null, objectKey }) {
       validateObjectKey(objectKey, ownerId);
       await request(endpoint, {
         method: "DELETE",
