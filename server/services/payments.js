@@ -425,9 +425,29 @@ export function createPayments(ctx, accounts, provider, onPaid = null, getPolicy
           return failure ? { ok: true, failedNotice: { payment: p, notification: failure } } : { ok: true };
         }
         if (event.status === "REFUNDED") {
-          // Seuls les remboursements complets sont gérés. Un montant différent est tracé au journal, rien n'est modifié.
-          if (event.amountXof !== p.amount_xof) {
-            await accounts.audit("provider", "PAYMENT_REFUND_PARTIAL", p.listing_id, `${p.id} : ${event.amountXof} sur ${p.amount_xof} FCFA, à traiter à la main`, tx);
+          // Aucun prorata automatique : le modèle commercial actuel ne définit pas d'unité de diffusion facturable.
+          const refundAmount = Number(event.amountXof);
+          const originalAmount = Number(p.amount_xof);
+          if (!Number.isSafeInteger(refundAmount) || refundAmount <= 0
+              || !Number.isSafeInteger(originalAmount) || originalAmount <= 0
+              || refundAmount > originalAmount) {
+            await accounts.audit(
+              "provider",
+              "PAYMENT_REFUND_AMOUNT_MISMATCH",
+              p.listing_id,
+              `${p.id} : montant de remboursement invalide (${event.amountXof}) pour un paiement de ${p.amount_xof} FCFA ; rapprochement manuel requis`,
+              tx,
+            );
+            return { ok: true, mismatch: true };
+          }
+          if (refundAmount < originalAmount) {
+            await accounts.audit(
+              "provider",
+              "PAYMENT_REFUND_PARTIAL",
+              p.listing_id,
+              `${p.id} : remboursement partiel de ${refundAmount} sur ${originalAmount} FCFA, à rapprocher manuellement`,
+              tx,
+            );
             return { ok: true, ignored: "partial" };
           }
           let refundNotice = null;
