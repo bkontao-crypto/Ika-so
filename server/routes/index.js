@@ -7,7 +7,7 @@ import { buildXlsx } from "../lib/xlsx.js";
 import { POLICY_KEY, normalizePolicy } from "../lib/payment-policy.js";
 import { STAR_POLICY_KEY, normalizeStarPolicy } from "../lib/star-badge-policy.js";
 import { CONSENT_SERVICES_KEY, normalizeConsentServices, publicConsentServices } from "../lib/consent-services.js";
-import express, { Router } from "express";
+import { Router } from "express";
 import { randomUUID } from "node:crypto";
 import { AppError, forbidden } from "../lib/errors.js";
 import { sha256 } from "../lib/security.js";
@@ -19,6 +19,39 @@ import { appFailPage, appReturnPage, authorizationUrl, clearedStateCookie, excha
 import { brand, brandSlug } from "../lib/brand.js";
 
 const LOGIN_FAIL_WINDOW_MS = 15 * 60_000;
+const MAX_CAMPAIGN_VIDEO_BYTES = 50 * 1024 * 1024;
+
+function readCampaignVideoBody(req, res, next) {
+  const mimeType = String(req.headers["content-type"] ?? "").split(";")[0].trim().toLowerCase();
+  if (!["video/mp4", "video/webm"].includes(mimeType)) {
+    req.resume();
+    return next(badRequest("Formats vidéo acceptés : MP4 et WebM."));
+  }
+  let size = 0;
+  let rejected = false;
+  const chunks = [];
+  req.on("data", (chunk) => {
+    if (rejected) return;
+    size += chunk.length;
+    if (size > MAX_CAMPAIGN_VIDEO_BYTES) {
+      rejected = true;
+      chunks.length = 0;
+      req.removeAllListeners("data");
+      req.resume();
+      next(badRequest("La vidéo ne doit pas dépasser 50 Mo."));
+      return;
+    }
+    chunks.push(chunk);
+  });
+  req.on("end", () => {
+    if (rejected) return;
+    req.body = Buffer.concat(chunks);
+    next();
+  });
+  req.on("error", () => {
+    if (!rejected) next(badRequest("Le fichier vidéo n'a pas pu être lu."));
+  });
+}
 
 export function buildRoutes({ services, config, limiter, logger, counters, requireUser, setSession, clearSession }) {
 
@@ -802,10 +835,7 @@ router.get("/listings/:id", async (req, res) => {
     limiter.hit(`campaign-submit:${userId}`, 10, 60 * 60_000);
     res.status(201).json(await campaignModeration.submit(userId, req.body ?? {}));
   });
-  router.post("/me/sponsored-campaigns/:id/media", express.raw({
-    type: (req) => /^video\/(?:mp4|webm)$/i.test(String(req.headers["content-type"] ?? "").split(";")[0].trim()),
-    limit: "50mb",
-  }), async (req, res) => {
+  router.post("/me/sponsored-campaigns/:id/media", readCampaignVideoBody, async (req, res) => {
     const userId = requireUser(req);
     limiter.hit(`campaign-video:${userId}`, 10, 60 * 60_000);
     const mimeType = String(req.headers["content-type"] ?? "").split(";")[0].trim().toLowerCase();
