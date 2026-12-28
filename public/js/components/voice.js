@@ -20,9 +20,10 @@ export function voiceRecorder() {
     if (starting) return;
     starting = true;
     clear();
+    let release = () => {};
     try {
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-      const release = () => stream.getTracks().forEach((t) => t.stop());
+      release = () => stream.getTracks().forEach((t) => t.stop());
       if (!button.isConnected) return release();
       const type = TYPES.find((t) => MediaRecorder.isTypeSupported(t));
       recorder = new MediaRecorder(stream, { ...(type ? { mimeType: type } : {}), audioBitsPerSecond: 32_000 });
@@ -56,6 +57,7 @@ export function voiceRecorder() {
         if (s >= MAX_SECONDS || !button.isConnected) stop();
       }, 500);
     } catch (error) {
+      release();
       if (error?.name === "NotAllowedError") toast("Autorisez le micro pour envoyer un message vocal.", true); else fail(error);
     } finally { starting = false; }
   }

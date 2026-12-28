@@ -34,7 +34,9 @@ test("actions Owner sur une base réelle", { skip }, async () => {
     await migrate(db, () => {});
     const config = getConfig({ NODE_ENV: "test", DATABASE_URL: target.href, BOOTSTRAP_ADMIN: "true" });
     const mails = [];
-    const services = createServices({ db, config, sendSms: async () => ({}), sendEmail: async (m) => { mails.push(m); } });
+    // Le résumé part le lundi à partir de 07 h : un lundi avant 07 h, le test se place à 07 h.
+    const clock = () => { const now = new Date(); const start = weekStart(now); return now < start ? start : now; };
+    const services = createServices({ db, config, clock, sendSms: async () => ({}), sendEmail: async (m) => { mails.push(m); } });
     server = createApp({ services, config, health: () => db.query("select 1") }).listen(0, "127.0.0.1");
     await once(server, "listening");
     const base = `http://127.0.0.1:${server.address().port}/api`;

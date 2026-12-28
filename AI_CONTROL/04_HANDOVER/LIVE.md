@@ -4,7 +4,8 @@
 - Demande du propriétaire : coder les propositions sur cette branche, sauf la langue (bambara). Niveau C (migration, workflow) : fusion par le propriétaire.
 - Fait : messages vocaux, badge « Visité sur place », coût d'entrée, comparateur, sauvegarde nocturne, proxy 1 par défaut sur Render, recette, archive du suivi.
 - Corrigé au passage : la pièce jointe des messages était perdue avant d'être enregistrée (relais dans `server/services/index.js`). Le défaut existe sur `main`.
-- Tests : voir le message de livraison. Échec connu avant la branche : « actions Owner sur une base réelle ».
+- Tests : voir les vérifications de la PR #382.
+- Relecture (28/12, demande du propriétaire) : « actions Owner sur une base réelle » échouait le lundi avant 07 h (test dépendant de l'heure, pas la branche) : horloge injectée dans le test. Comparateur : la sélection n'est plus effacée sur coupure réseau ou changement de page. Vocal : micro libéré si l'enregistrement ne démarre pas.
 - Non testé : vrai téléphone, APK reconstruit avec le micro, iPhone, exécution réelle de la sauvegarde.
 - Non fait : textes anglais des nouveaux écrans ; bambara (exclu).
 

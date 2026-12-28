@@ -25,7 +25,7 @@ const ROWS = [
 
 export async function comparerPage() {
   const ids = [...new Set((new URLSearchParams(location.hash.split("?")[1] ?? "").get("ids") ?? "").split(",").filter(Boolean))].slice(0, MAX_COMPARE);
-  const items = (await Promise.all(ids.map((id) => api(`/listings/${encodeURIComponent(id)}`).catch(() => { removeCompare(id); return null; })))).filter(Boolean);
+  const items = (await Promise.all(ids.map((id) => api(`/listings/${encodeURIComponent(id)}`).catch((error) => { if (error?.status === 404) { removeCompare(id); return null; } throw error; })))).filter(Boolean);
   refreshCompareBar();
   if (items.length < 2) {
     return mount(app, h("section", { class: "stack" }, h("h1", { class: "title" }, "Comparer des annonces"),
