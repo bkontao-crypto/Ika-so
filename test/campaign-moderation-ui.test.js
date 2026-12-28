@@ -22,7 +22,8 @@ test("le parcours annonceur est relié aux routes de campagne existantes", async
   assert.match(page, /DESTINATIONS/);
   assert.match(page, /imageData/);
   assert.match(page, /Options avancées/);
-  assert.match(page, /uploadCampaignVideo/);\n  assert.match(page, /Joindre la vidéo/);
+  assert.match(page, /uploadCampaignVideo/);
+  assert.match(page, /Joindre la vidéo/);
   assert.match(page, /poster est obligatoire/);
   assert.match(routes, /campaignModeration\.attachVideo/);
   assert.doesNotMatch(page, /name: "imageUrl"/);
