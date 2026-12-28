@@ -379,6 +379,8 @@ export async function campaignsPage() {
       row.campaign_status === "ACTIVE" ? h("p", { class: "cmp-paid" }, "Diffusion active") :
         row.campaign_status === "ENDED" ? h("p", { class: "cmp-muted" }, "Diffusion terminée") : null,
       row.image_url ? h("img", { class: "cmp-card-image", src: row.image_url, alt: "Visuel de la campagne", loading: "lazy" }) : null,
+      (Array.isArray(row.creative_assets) ? row.creative_assets : []).filter((url) => typeof url === "string" && /\.(mp4|webm)$/i.test(url)).map((url) =>
+        h("video", { class: "cmp-card-video", src: url, poster: row.image_url || undefined, controls: true, playsinline: true, preload: "metadata" })),
       h("div", { class: "cmp-card-meta" }, h("span", null, "Début : " + dateLabel(row.starts_at)), h("span", null, "Fin : " + dateLabel(row.ends_at))),
       row.decision_reason ? h("p", { class: "cmp-reason" }, h("strong", null, "Décision : "), row.decision_reason) : null,
       row.appeal_decision_reason ? h("p", { class: "cmp-reason" }, h("strong", null, "Recours : "), row.appeal_decision_reason) : null,
