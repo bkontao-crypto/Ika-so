@@ -82,3 +82,16 @@ test("fails closed when Supabase Storage is not configured or provider rejects a
     (error) => error.status === 403 && /HTTP 403/.test(error.message),
   );
 });
+
+test("uploads valid MP4 and WebM signatures with canonical private object extensions", async () => {
+  const { storage, calls } = setup();
+  const mp4 = Buffer.from([0, 0, 0, 24, 0x66, 0x74, 0x79, 0x70, 0x69, 0x73, 0x6f, 0x6d]);
+  const webm = Buffer.from([0x1a, 0x45, 0xdf, 0xa3, 0x93, 0x42, 0x82, 0x88]);
+  const mp4Result = await storage.upload({ ownerId: OWNER, campaignId: CAMPAIGN, buffer: mp4, mimeType: "video/mp4" });
+  const webmResult = await storage.upload({ ownerId: OWNER, campaignId: CAMPAIGN, buffer: webm, mimeType: "video/webm" });
+  assert.match(mp4Result.objectKey, /\\.mp4$/);
+  assert.match(webmResult.objectKey, /\\.webm$/);
+  assert.equal(mp4Result.mimeType, "video/mp4");
+  assert.equal(webmResult.mimeType, "video/webm");
+  assert.equal(calls.length, 2);
+});
