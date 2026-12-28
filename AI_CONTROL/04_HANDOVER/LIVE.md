@@ -103,3 +103,5 @@ Aucun changement applicatif, aucune migration, aucune opération Neon/Render, au
 - Protection complémentaire : démarrage de la modération bloqué si une campagne VIDEO n'a pas encore vidéo + poster ; l'annonceur peut relancer l'ajout depuis la carte de campagne sans créer de doublon.
 - Upload binaire limité côté serveur à 50 Mo, MP4/WebM contrôlés par signature dans l'adaptateur, lecture publique HTTP Range. Aucun changement de migration.
 - Le premier CI a identifié l'absence d'Express.raw dans le contexte de tests ; remplacement par un lecteur de flux natif borné. Dernière exécution CI en cours.
+
+- Stabilisation du test d'intégration « résumé hebdomadaire » : horloge injectable avec valeur par défaut inchangée, afin que le test ne dépende plus de l'heure d'exécution du pipeline. CI complet relancé sur la dernière version.
