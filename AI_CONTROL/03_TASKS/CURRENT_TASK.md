@@ -132,3 +132,6 @@
 - Garde-fou ajouté : la modération ne peut pas démarrer tant que le format VIDEO n'a pas son fichier vidéo et son poster. Si le téléversement échoue après la création, l'annonceur dispose d'une action « Joindre la vidéo » sur la carte de campagne, sans recréer une campagne.
 - Le serveur borne le flux binaire à 50 Mo, vérifie le type MIME et laisse l'adaptateur Supabase contrôler la signature réelle du fichier. Le lecteur public accepte les requêtes HTTP Range.
 - Le premier CI a révélé un parseur Express non disponible dans les tests ; remplacé par un lecteur de flux borné natif. La dernière exécution CI est en cours ; ne pas ouvrir/merger la PR avant son résultat final.
+
+- Un échec CI résiduel provenait du test existant du résumé hebdomadaire, dépendant de l'heure réelle du lundi avant 07 h UTC. Une horloge injectable a été ajoutée au constructeur de services (comportement par défaut inchangé) et le test fixe désormais son heure pour être déterministe.
+- Nouvelle exécution CI complète à attendre avant ouverture de la PR.
