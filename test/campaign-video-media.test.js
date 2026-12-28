@@ -101,10 +101,10 @@ test("la modération refuse de démarrer tant que la vidéo et son poster ne son
   const db = {
     transaction: async (fn) => fn({
       query: async (sql) => {
-        if (/select \\* from ika_campaign_moderation_cases/.test(sql)) {
+        if (/select \* from ika_campaign_moderation_cases/.test(sql)) {
           return [{ id: "case-video", campaign_id: "cp_video", status: "SUBMITTED" }];
         }
-        if (/select c\\.image_url, e\\.details/.test(sql)) {
+        if (/select c\.image_url, e\.details/.test(sql)) {
           return [{ image_url: "/api/media/poster", details: { format: "VIDEO", creativeAssets: [] } }];
         }
         return [];
