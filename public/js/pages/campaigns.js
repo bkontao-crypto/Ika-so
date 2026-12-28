@@ -206,7 +206,8 @@ function campaignForm({ listings, initial = {}, mode = "create", onSave, onCance
     }
     if (submitButton.disabled) return;
     submitButton.disabled = true;
-    let submitted = false;\n    try { const outcome = await onSave(body, selectedVideo); submitted = outcome?.submitted === true; } catch (error) { fail(error); } finally { submitButton.disabled = submitted; }
+    let submitted = false;
+    try { const outcome = await onSave(body, selectedVideo); submitted = outcome?.submitted === true; } catch (error) { fail(error); } finally { submitButton.disabled = submitted; }
   });
   return form;
 }
