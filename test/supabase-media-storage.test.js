@@ -89,8 +89,8 @@ test("uploads valid MP4 and WebM signatures with canonical private object extens
   const webm = Buffer.from([0x1a, 0x45, 0xdf, 0xa3, 0x93, 0x42, 0x82, 0x88]);
   const mp4Result = await storage.upload({ ownerId: OWNER, campaignId: CAMPAIGN, buffer: mp4, mimeType: "video/mp4" });
   const webmResult = await storage.upload({ ownerId: OWNER, campaignId: CAMPAIGN, buffer: webm, mimeType: "video/webm" });
-  assert.match(mp4Result.objectKey, /\\.mp4$/);
-  assert.match(webmResult.objectKey, /\\.webm$/);
+  assert.match(mp4Result.objectKey, /\.mp4$/);
+  assert.match(webmResult.objectKey, /\.webm$/);
   assert.equal(mp4Result.mimeType, "video/mp4");
   assert.equal(webmResult.mimeType, "video/webm");
   assert.equal(calls.length, 2);
