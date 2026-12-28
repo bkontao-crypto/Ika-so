@@ -1254,7 +1254,7 @@ export function seoSection({ seo, header, legal }, reload) {
 export function appearanceSection({ main }, reload) {
   const base = main && typeof main === "object" ? main : {};
   const C = { ...(base.colors || {}) };
-  const M = { crm: true, premium: true, ...(base.modules || {}) };
+  const M = { crm: true, premium: true, voice: true, visits: true, entryCost: true, compare: true, ...(base.modules || {}) };
   const color = (k, l) => {
     const i = h("input", { type: "color", value: C[k] || (k === "primary" ? "#12734b" : "#e8b23a") });
     i.addEventListener("input", () => { C[k] = i.value; });
@@ -1266,10 +1266,13 @@ export function appearanceSection({ main }, reload) {
     return h("label", { class: "field" }, i, " ", l);
   };
   const save = () => act(() => api("/staff/superadmin-settings/main", { method: "PUT", body: { value: { ...base, colors: { ...C }, modules: { ...M } } } }), "Apparence enregistrée.", reload);
-  return [panel("Apparence & modules", "Couleurs appliquées au site public (uniquement si vous les modifiez). CRM et Premium activés par défaut ; les désactiver ferme l’accès côté serveur.",
+  return [panel("Apparence & modules", "Couleurs appliquées au site public (uniquement si vous les modifiez). Modules activés par défaut ; les désactiver ferme l’accès côté serveur.",
     h("div", { class: "stack" },
       h("div", { class: "form two" }, color("primary", "Couleur principale"), color("accent", "Couleur d’accent")),
       h("div", { class: "stack" }, check("crm", "Module CRM (espace agence)"), check("premium", "Module Premium")),
+      h("h3", { class: "tiny muted" }, "NOUVELLES FONCTIONS"),
+      h("div", { class: "stack" }, check("voice", "Messages vocaux"), check("visits", "Visites sur place (badge « Visité sur place »)"), check("entryCost", "Coût d'entrée des locations"), check("compare", "Comparateur d'annonces")),
+      h("p", { class: "note" }, "Activées par défaut. Décocher puis enregistrer masque la fonction et bloque les nouvelles saisies ; les données sont conservées. Les vocaux déjà envoyés restent écoutables."),
       h("p", { class: "note" }, "Couper CRM ferme les leads (données conservées). Couper Premium ferme les nouvelles demandes, les achats et le centre de contrôle ; restent ouverts : historique, factures, retrait d’une demande, confirmation des paiements en cours et traitement par l’équipe. Les droits acquis ne sont pas modifiés, mais leur durée continue de courir. La mise à la une n’est pas concernée."),
       h("p", { class: "note" }, "Carte et WhatsApp Business ne sont pas encore reliés au site : ils n’ont pas d’effet pour l’instant. Les textes d’accueil se règlent dans « Page d’accueil »."),
       h("div", null, h("button", { class: "btn primary", type: "button", onClick: save }, "Enregistrer"))))];

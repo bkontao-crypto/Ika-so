@@ -1,7 +1,7 @@
 # État de reprise — référence courante
 
 ## Mise à jour — 28/12/2026 — branche des propositions (non fusionnée)
-- Branche `Proposition_visite_vocal_Coût_Comparateur` : messages vocaux, visite sur place, coût d'entrée, comparateur, sauvegarde nocturne, proxy par défaut sur Render, recette, archive du suivi.
+- Branche `Proposition_visite_vocal_Coût_Comparateur` : messages vocaux, visite sur place, coût d'entrée, comparateur (avec interrupteurs), sauvegarde nocturne, proxy par défaut sur Render, recette, archive du suivi.
 - Migration 147 non appliquée en production. Détails et reste à faire : `AI_CONTROL/04_HANDOVER/LIVE.md`.
 
 ## Mise à jour — 27/12/2026 — APK : connexion Google (en attente du propriétaire)

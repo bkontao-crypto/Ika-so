@@ -6,6 +6,7 @@ const day = (iso) => new Date(iso).toLocaleDateString("fr-FR", { day: "numeric",
 
 export function inspectionBlock(listingId) {
   const box = h("section", { class: "stack", hidden: true });
+  const holder = h("div", { "data-module": "visits" }, box);
   const load = async () => {
     const { visit, canRequest, pending } = await api(`/listings/${encodeURIComponent(listingId)}/inspection`);
     const known = [["Eau", visit?.water], ["Électricité", visit?.electricity]].filter(([, v]) => v != null);
@@ -27,5 +28,5 @@ export function inspectionBlock(listingId) {
         h("p", { class: "small muted" }, "Gratuite pendant le pilote. Le badge n'est donné que si le bien correspond à l'annonce.")) : null);
   };
   load().catch(() => undefined);
-  return box;
+  return holder;
 }

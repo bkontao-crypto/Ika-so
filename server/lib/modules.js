@@ -9,6 +9,8 @@ export const MODULE_CLOSED = Object.freeze({
   comments: "Les nouveaux commentaires sont désactivés pour le moment.",
   reviews: "Les nouveaux avis et réponses sont désactivés pour le moment.",
   messaging: "L'envoi de messages est désactivé pour le moment.",
+  voice: "Les messages vocaux sont désactivés pour le moment.",
+  visits: "Les visites sur place sont désactivées pour le moment.",
 });
 
 export function createModules(superadminSettings) {

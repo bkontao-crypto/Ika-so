@@ -24,6 +24,11 @@ const ROWS = [
 ];
 
 export async function comparerPage() {
+  const modules = (await api("/superadmin-settings/public").catch(() => ({}))).modules ?? {};
+  if (modules.compare === false) {
+    return mount(app, h("section", { class: "stack" }, h("h1", { class: "title" }, "Comparer des annonces"), h("p", { class: "notice" }, "Le comparateur est désactivé pour le moment.")));
+  }
+  const rows = ROWS.filter(([label]) => !(modules.entryCost === false && label === "Coût d'entrée déclaré") && !(modules.visits === false && label === "Visité sur place"));
   const ids = [...new Set((new URLSearchParams(location.hash.split("?")[1] ?? "").get("ids") ?? "").split(",").filter(Boolean))].slice(0, MAX_COMPARE);
   const items = (await Promise.all(ids.map((id) => api(`/listings/${encodeURIComponent(id)}`).catch((error) => { if (error?.status === 404) { removeCompare(id); return null; } throw error; })))).filter(Boolean);
   refreshCompareBar();
@@ -39,7 +44,7 @@ export async function comparerPage() {
       h("thead", null, h("tr", null, h("td", null), items.map((i) => h("th", { scope: "col" },
         h("img", { src: i.imageUrl, alt: "", loading: "lazy" }),
         h("a", { href: `#/annonce/${encodeURIComponent(i.id)}` }, i.title))))),
-      h("tbody", null, ROWS.map(([label, value]) => h("tr", null, h("th", { scope: "row" }, label), items.map((i) => h("td", null, String(value(i))))))))),
+      h("tbody", null, rows.map(([label, value]) => h("tr", null, h("th", { scope: "row" }, label), items.map((i) => h("td", null, String(value(i))))))))),
     h("p", { class: "small muted" }, "Informations déclarées par les annonceurs. Visitez le bien et contrôlez les documents avant tout paiement."),
     h("div", { class: "row wrap gap-sm" },
       h("a", { class: "btn btn-primary", href: `https://wa.me/?text=${encodeURIComponent(`Comparaison d'annonces : ${link}`)}`, target: "_blank", rel: "noopener noreferrer" }, "Partager sur WhatsApp"),

@@ -119,7 +119,7 @@ export function listingForm({ f, title, submitLabel, onSubmit, withPhone, saveDr
         field("Description", h("textarea", { class: "input", maxlength: "3000", placeholder: "Décrivez votre bien (atouts, état, commodités…)", value: f.description, onInput: (e) => { f.description = e.target.value; save(); } }), { class: "full" }),
         h("div", null, field(priceLabel, num("price", { placeholder: "Ex : 85000000" })), h("span", { class: "pub-help" }, "Pour une location, indiquez le loyer mensuel.")),
         h("div", null, field("Surface (m²)", surfaceInput), h("span", { class: "pub-help" }, "Mesure indicative."))),
-      dyn, costBox);
+      dyn, h("div", { "data-module": "entryCost" }, costBox));
 
     // ---- Section 3 : pays et quartier (listes tenues à jour par le Superadmin)
     // Une annonce ancienne peut porter un pays ou un quartier masqué depuis : on le garde dans la liste pour ne pas le perdre à l'enregistrement.

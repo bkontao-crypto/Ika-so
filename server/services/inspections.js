@@ -8,7 +8,10 @@ export const BADGE_DAYS = 90;
 export const MAX_INSPECTION_PHOTOS = 6;
 const CHECKS = ["exists", "addressOk", "descriptionOk"];
 
-export function createInspections({ db, accounts, notify }) {
+export function createInspections({ db, accounts, notify, modules }) {
+  // Interrupteur « visites » : coupé, plus de demande, de rapport, de validation ni d'affichage. Les données sont conservées.
+  const open = async () => (modules ? modules.isOpen("visits") : true);
+  const assertOpen = async () => modules?.assertOpen("visits");
   const key = (v) => String(v ?? "").slice(0, 80);
   const coordinate = (v, max) => {
     if (v == null || v === "") return null;
@@ -31,6 +34,7 @@ export function createInspections({ db, accounts, notify }) {
   return {
     /** L'annonceur demande la visite d'une de ses annonces publiées (gratuite pendant le pilote). */
     async request(userId, listingId) {
+      await assertOpen();
       await accounts.requireActive(userId);
       const l = (await db.query("select id, status from ika_listings where id = $1 and owner_id = $2", [key(listingId), userId]))[0];
       if (!l) throw notFound("Annonce introuvable.");
@@ -48,6 +52,7 @@ export function createInspections({ db, accounts, notify }) {
       const l = (await db.query(
         "select id, owner_id from ika_listings where id = $1 and status = 'PUBLISHED' and visibility <> 'HIDDEN' and (expires_at is null or expires_at > now())", [key(listingId)]))[0];
       if (!l) throw notFound("Annonce introuvable.");
+      if (!(await open())) return { visit: null, canRequest: false, pending: null };
       const ok = (await db.query(
         `select id, visited_at, expires_at, report from ika_listing_inspections
           where listing_id = $1 and status = 'APPROVED' and expires_at > now() order by visited_at desc limit 1`, [l.id]))[0];
@@ -67,6 +72,7 @@ export function createInspections({ db, accounts, notify }) {
     },
 
     async photo(listingId, fileId) {
+      if (!(await open())) throw notFound("Photo introuvable.");
       if (!/^[0-9a-f-]{36}$/i.test(String(fileId))) throw notFound("Photo introuvable.");
       const rows = await db.query(
         `select f.mime_type, f.content from ika_inspection_photos p
@@ -105,6 +111,7 @@ export function createInspections({ db, accounts, notify }) {
 
     async submit(staffId, id, input = {}) {
       await accounts.requirePermission(staffId, "trust.proof_review");
+      await assertOpen();
       const i = await find(id);
       if (i.owner_id === staffId) throw forbidden("Vous ne pouvez pas vérifier votre propre annonce.");
       if (i.status !== "REQUESTED") throw conflict("Ce rapport a déjà été envoyé ou la demande est close.");
@@ -141,6 +148,7 @@ export function createInspections({ db, accounts, notify }) {
       if (i.owner_id === staffId) throw forbidden("Vous ne pouvez pas décider pour votre propre annonce.");
       let sql;
       if (action === "APPROVE") {
+        await assertOpen();
         if (i.status !== "SUBMITTED") throw conflict("Aucun rapport à valider.");
         if (i.inspector_id === staffId && staff.staff_role !== "SUPERADMIN") throw forbidden("Une autre personne doit valider votre rapport.");
         const report = (await db.query("select report from ika_listing_inspections where id = $1", [i.id]))[0].report;

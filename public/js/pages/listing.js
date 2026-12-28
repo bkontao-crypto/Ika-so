@@ -180,7 +180,7 @@ export async function listingPage(id) {
       h("div", { class: "row wrap gap-sm" },
         h("span", { class: "pill pill-dark" }, item.transactionType),
         item.featured ? h("span", { class: "pill pill-gold" }, "À la une") : null,
-        item.visitedAt ? h("span", { class: "pill pill-green" }, "Visité sur place") : null,
+        item.visitedAt ? h("span", { class: "pill pill-green", "data-module": "visits" }, "Visité sur place") : null,
         item.documentVerified ? h("span", { class: "pill pill-green" }, "Titre foncier contrôlé par l'équipe") : null,
         item.agencyVerified ? h("span", { class: "pill pill-green" }, `Agence vérifiée${item.agencyName ? ` : ${item.agencyName}` : ""}`) : null,
         item.phoneVerified ? h("span", { class: "pill pill-green" }, "Numéro vérifié par SMS") : h("span", { class: "pill" }, "Numéro non vérifié par SMS")),
@@ -237,7 +237,7 @@ function entryCostBlock(item) {
   const cost = entryCost(item);
   if (!cost) return null;
   const fcfa = (n) => `${new Intl.NumberFormat("fr-FR").format(n)} FCFA`;
-  return h("section", { class: "stack" },
+  return h("section", { class: "stack", "data-module": "entryCost" },
     h("h2", null, "Coût d'entrée"),
     h("ul", { class: "stack" }, cost.lines.map((l) => h("li", { class: "small" }, `${l.label} : `, h("strong", null, fcfa(l.amount))))),
     h("p", null, "Total déclaré : ", h("strong", null, fcfa(cost.total))),

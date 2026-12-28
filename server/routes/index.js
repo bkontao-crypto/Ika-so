@@ -604,6 +604,8 @@ router.get("/listings/:id", async (req, res) => {
     const userId = requireUser(req);
     limiter.hit(`create:${userId}`, 10, 60 * 60_000);
     const draft = readDraft(req.body);
+    // Coût d'entrée coupé : rien de nouveau n'est enregistré.
+    if (!(await services.modules.isOpen("entryCost"))) Object.assign(draft, { depositMonths: null, advanceMonths: null, agencyFee: null });
     const created = await listings.create(userId, draft);
     const propertyId = clean(req.body?.propertyId, 80) || clean(req.body?.property_id, 80);
     if (propertyId && created?.id) {
@@ -616,7 +618,10 @@ router.get("/listings/:id", async (req, res) => {
 
   router.put("/listings/:id", async (req, res) => {
     const userId = requireUser(req);
-    const out = await listings.update(userId, id(req), readDraft(req.body));
+    const changes = readDraft(req.body);
+    // Coût d'entrée coupé : les valeurs déjà saisies sont conservées telles quelles.
+    if (!(await services.modules.isOpen("entryCost"))) Object.assign(changes, { depositMonths: null, advanceMonths: null, agencyFee: null, keepEntryCost: true });
+    const out = await listings.update(userId, id(req), changes);
     const propertyId = clean(req.body?.propertyId, 80) || clean(req.body?.property_id, 80);
     if (propertyId) {
       await services.properties.linkListing(userId, propertyId, id(req)).catch(() => {});
@@ -1038,6 +1043,7 @@ router.get("/listings/:id", async (req, res) => {
     limiter.hit(`msg:${userId}`, 30, 60 * 60_000);
     const attachment = req.body?.attachment ?? null;
     const voice = req.body?.voice ?? null;
+    if (voice) await services.modules.assertOpen("voice");
     if (attachment || voice) limiter.hit(`att:${userId}`, voice ? 30 : 10, 60 * 60_000);
     const sent = await engagement.reply(userId, id(req), clean(req.body?.body, 1000), attachment, voice);
     track(req, "message_sent", { userId, metadata: { from: "thread" } });

@@ -207,7 +207,7 @@ export function createApp({ services, config, logger = createLogger({ level: "er
   }
   // Visites de vérification sur place (badge « Visité sur place ») : routes à part, avant le routeur général.
   if (services.db && services.accounts && services.engagement?.notify) {
-    app.use("/api", buildInspectionRoutes({ inspections: createInspections({ db: services.db, accounts: services.accounts, notify: services.engagement.notify }), requireUser, limiter }));
+    app.use("/api", buildInspectionRoutes({ inspections: createInspections({ db: services.db, accounts: services.accounts, notify: services.engagement.notify, modules: services.modules }), requireUser, limiter }));
   }
   app.use("/api", buildRoutes({ services, config, limiter, logger, counters, requireUser, setSession, clearSession }));
 

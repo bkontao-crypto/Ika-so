@@ -278,7 +278,7 @@ export function createListings(ctx, accounts, trust, listingCap = async () => 0,
       // Verrouiller l'annonce et regrouper fichiers + mise à jour + galerie dans une transaction.
       await db.transaction(async (tx) => {
         const rows = await tx.query(
-          "select status, category, neighborhood, surface_m2, image_url, array(select url from ika_listing_photos ph where ph.listing_id = ika_listings.id order by position) as photos from ika_listings where id = $1 and owner_id = $2 for update",
+          "select status, category, neighborhood, surface_m2, image_url, deposit_months, advance_months, agency_fee, array(select url from ika_listing_photos ph where ph.listing_id = ika_listings.id order by position) as photos from ika_listings where id = $1 and owner_id = $2 for update",
           [id, userId],
         );
         if (!rows[0]) throw notFound("Annonce introuvable.");
@@ -287,6 +287,9 @@ export function createListings(ctx, accounts, trust, listingCap = async () => 0,
         }
         if (await sameOwnerTitle(tx, userId, input.title, id)) throw conflict("Vous avez déjà une autre annonce avec ce titre.");
         next = statusAfterOwnerEdit(rows[0].status);
+        const cost = input.keepEntryCost && input.transactionType === "Location"
+          ? [rows[0].deposit_months, rows[0].advance_months, rows[0].agency_fee]
+          : entryCost(input);
         const durablePhotos = [];
         for (const photo of photos) durablePhotos.push(await storePublicImage(tx, photo, { ownerId: userId, listingId: id }));
         const updated = await tx.query(
@@ -302,7 +305,7 @@ export function createListings(ctx, accounts, trust, listingCap = async () => 0,
             id, userId, input.title.trim(), input.category, input.transactionType, input.price,
             input.neighborhood.trim(), input.surfaceLabel.trim(), input.surfaceM2, input.roadAccess,
             input.bedrooms, input.bathrooms, input.furnished, input.description.trim(),
-            input.declaredDocument, point?.lat ?? null, point?.lng ?? null, durablePhotos[0], next, countryCode, ...entryCost(input),
+            input.declaredDocument, point?.lat ?? null, point?.lng ?? null, durablePhotos[0], next, countryCode, ...cost,
           ],
         );
         if (!updated[0]) throw notFound("Annonce introuvable.");

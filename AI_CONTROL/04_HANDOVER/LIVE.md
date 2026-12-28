@@ -7,6 +7,7 @@
 - Tests : voir les vérifications de la PR #382.
 - Relecture (28/12, demande du propriétaire) : « actions Owner sur une base réelle » échouait le lundi avant 07 h (test dépendant de l'heure, pas la branche) : horloge injectée dans le test. Comparateur : la sélection n'est plus effacée sur coupure réseau ou changement de page. Vocal : micro libéré si l'enregistrement ne démarre pas.
 - Non testé : vrai téléphone, APK reconstruit avec le micro, iPhone, exécution réelle de la sauvegarde.
+- Ajouté : interrupteurs « Apparence & modules » (vocaux, visites, coût d'entrée, comparateur), activés par défaut. Coupure visible chez le visiteur en une minute au plus (cache des réglages publics).
 - Non fait : textes anglais des nouveaux écrans ; bambara (exclu).
 
 ## Mise à jour — 25/12/2026 — Aperçu WhatsApp des annonces partagées

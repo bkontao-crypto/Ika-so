@@ -94,6 +94,12 @@ test("coût d'entrée et badge : saisis à la publication, ignorés en vente ; l
   assert.deepEqual([item.depositMonths, item.advanceMonths, item.agencyFee], [2, 3, null]);
 
   await db.query("insert into ika_listing_inspections (id, listing_id, requested_by, status, visited_at, expires_at) values ('vi1', $1, $2, 'APPROVED', now(), now() + interval '90 days')", [id, owner.id]);
+  const main = (modules) => db.query("insert into ika_superadmin_settings (key, value) values ('main', $1::jsonb) on conflict (key) do update set value = excluded.value", [JSON.stringify({ modules })]);
+  await main({ entryCost: false });
+  const kept = await owner.call(`/api/listings/${id}`, "PUT", { ...body, depositMonths: "9", imageUrls: [item.imageUrl] });
+  assert.ok(kept.status < 300, JSON.stringify(kept.body));
+  assert.equal((await db.query("select deposit_months from ika_listings where id = $1", [id]))[0].deposit_months, 2);
+  await main({});
   const edited = await owner.call(`/api/listings/${id}`, "PUT", { ...body, transactionType: "Vente", neighborhood: "Kalaban Coura", imageUrls: [item.imageUrl] });
   assert.ok(edited.status < 300, JSON.stringify(edited.body));
   const row = (await db.query("select deposit_months, advance_months from ika_listings where id = $1", [id]))[0];
@@ -106,4 +112,25 @@ test("proxy : 1 par défaut sur Render, la valeur posée l'emporte, rien ailleur
   assert.equal(getConfig({ RENDER: "true" }).trustProxy, 1);
   assert.equal(getConfig({ RENDER: "true", TRUST_PROXY: "2" }).trustProxy, 2);
   assert.equal(getConfig({}).trustProxy, false);
+});
+
+test("interrupteurs : ouverts par défaut ; coupés, les écritures sont refusées et les données conservées", { skip }, async (t) => {
+  const { db, register, client, publish } = await pgSetup(t, {});
+  const owner = await register(); const buyer = await register(); const boss = await register({ role: "SUPERADMIN" });
+  const listing = await publish(owner.id);
+  await db.query("insert into ika_threads (id, listing_id, owner_id, visitor_id) values ('t1', $1, $2, $3)", [listing, owner.id, buyer.id]);
+  const set = async (modules) => assert.equal((await boss.call("/api/staff/superadmin-settings/main", "PUT", { value: { modules } })).status, 200);
+  const voice = { body: "", voice: { dataUrl: webm, duration: 3 } };
+
+  await set({ voice: false, visits: false, entryCost: false, compare: false });
+  assert.deepEqual((await client()("/api/superadmin-settings/public")).body.modules, { voice: false, visits: false, entryCost: false, compare: false });
+  assert.equal((await buyer.call("/api/me/threads/t1/messages", "POST", voice)).status, 403);
+  assert.equal((await buyer.call("/api/me/threads/t1/messages", "POST", { body: "Message écrit" })).status, 201);
+  assert.equal((await owner.call(`/api/listings/${listing}/inspection`, "POST", {})).status, 403);
+  await db.query("insert into ika_listing_inspections (id, listing_id, requested_by, status, visited_at, expires_at) values ('vi1', $1, $2, 'APPROVED', now(), now() + interval '90 days')", [listing, owner.id]);
+  assert.equal((await client()(`/api/listings/${listing}/inspection`)).body.visit, null);
+
+  await set({});
+  assert.equal((await buyer.call("/api/me/threads/t1/messages", "POST", voice)).status, 201);
+  assert.ok((await client()(`/api/listings/${listing}/inspection`)).body.visit, "le badge revient : rien n'a été effacé");
 });

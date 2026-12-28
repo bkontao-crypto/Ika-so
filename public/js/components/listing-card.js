@@ -38,7 +38,7 @@ export function listingCard(item, favorites, onHeart) {
       h("p", { class: "lprice" }, formatPrice(item.price, item.transactionType)),
       h("div", { class: "lfacts" }, facts),
       h("div", { class: "row lbadges" },
-        item.visitedAt ? h("span", { class: "pill pill-green", title: "Un agent a vu le bien" }, "✓ Visité") : null,
+        item.visitedAt ? h("span", { class: "pill pill-green", "data-module": "visits", title: "Un agent a vu le bien" }, "✓ Visité") : null,
         item.documentVerified ? h("span", { class: "pill pill-green", title: "Vérifié par l'équipe" }, "✓ Titre contrôlé") : null,
         item.agencyVerified ? h("span", { class: "pill pill-green", title: "Registre de commerce contrôlé" }, "✓ Agence") : null,
         item.phoneVerified ? h("span", { class: "pill pill-green", title: "Code SMS envoyé" }, "✓ SMS") : null,

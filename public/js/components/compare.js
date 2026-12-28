@@ -14,7 +14,7 @@ export function refreshCompareBar() {
   const ids = compareIds();
   document.querySelectorAll("[data-compare]").forEach((b) => b.setAttribute("aria-pressed", String(ids.includes(b.dataset.compare))));
   if (!ids.length || location.hash.startsWith("#/comparer")) { bar?.remove(); bar = null; return; }
-  const next = h("div", { class: "compare-bar", role: "region", "aria-label": "Comparateur" },
+  const next = h("div", { class: "compare-bar", "data-module": "compare", role: "region", "aria-label": "Comparateur" },
     h("span", null, `${ids.length} annonce${ids.length > 1 ? "s" : ""} à comparer`),
     ids.length > 1 ? h("a", { class: "btn btn-small btn-primary", href: `#/comparer?ids=${ids.map(encodeURIComponent).join(",")}` }, "Comparer") : h("small", null, "Choisissez-en une autre"),
     h("button", { class: "btn btn-small", type: "button", onClick: () => { save([]); refreshCompareBar(); } }, "Vider"));
@@ -25,7 +25,7 @@ export function refreshCompareBar() {
 export function removeCompare(id) { save(compareIds().filter((x) => x !== id)); refreshCompareBar(); }
 
 export function compareButton(id, cls = "btn btn-small") {
-  return h("button", { class: cls, type: "button", "data-compare": id, "aria-pressed": String(compareIds().includes(id)), onClick: () => {
+  return h("button", { class: cls, type: "button", "data-compare": id, "data-module": "compare", "aria-pressed": String(compareIds().includes(id)), onClick: () => {
     const ids = compareIds();
     if (ids.includes(id)) return removeCompare(id);
     if (ids.length >= MAX_COMPARE) return toast(`${MAX_COMPARE} annonces au maximum.`, true);

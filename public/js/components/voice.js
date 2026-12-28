@@ -64,7 +64,7 @@ export function voiceRecorder() {
   button.addEventListener("click", () => (recorder?.state === "recording" ? stop() : start()));
   cancel.addEventListener("click", clear);
   return {
-    el: h("span", { class: "attach" }, button, cancel, label),
+    el: h("span", { class: "attach", "data-module": "voice" }, button, cancel, label),
     /** Arrête un enregistrement en cours avant de lire : « Envoyer » envoie ce qui vient d'être dit. */
     read: async () => { if (recorder?.state === "recording") stop(); await done; return result; },
     clear,
