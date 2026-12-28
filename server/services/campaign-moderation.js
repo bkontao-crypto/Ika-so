@@ -456,6 +456,11 @@ export function createCampaignModeration({ db, accounts, orders, mediaStorage = 
       await activeAccount(userId);
       const rows = await db.query(
         `select c.id as campaign_id, c.name, c.content, c.listing_id, c.image_url, c.link_url, c.cta_label,
+                (select e.details->'creativeAssets'
+                   from ika_campaign_moderation_events e
+                   join ika_campaign_moderation_cases x on x.id = e.case_id
+                  where x.campaign_id = c.id and e.event_type in ('SUBMITTED', 'RESUBMITTED')
+                  order by x.revision desc, e.created_at desc limit 1) as creative_assets,
                 c.sponsored_placement, c.sponsored_country, c.sponsored_city, c.sponsored_commune,
                 c.sponsored_neighborhood, c.sponsored_category,
                 case when c.status = 'ACTIVE' and c.ends_at <= now() then 'ENDED' else c.status end as campaign_status, c.created_at, c.starts_at, c.ends_at,
