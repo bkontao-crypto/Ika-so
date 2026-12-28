@@ -834,11 +834,16 @@ router.get("/listings/:id", async (req, res) => {
     limiter.hit(`campaign-submit:${userId}`, 10, 60 * 60_000);
     res.status(201).json(await campaignModeration.submit(userId, req.body ?? {}));
   });
-  router.post("/me/sponsored-campaigns/:id/media", readCampaignVideoBody, async (req, res) => {
-    const userId = requireUser(req);
-    limiter.hit(`campaign-video:${userId}`, 10, 60 * 60_000);
+  router.post("/me/sponsored-campaigns/:id/media", (req, res, next) => {
+    try {
+      const userId = requireUser(req);
+      limiter.hit(`campaign-video:${userId}`, 10, 60 * 60_000);
+      req.campaignVideoUserId = userId;
+      next();
+    } catch (error) { next(error); }
+  }, readCampaignVideoBody, async (req, res) => {
     const mimeType = String(req.headers["content-type"] ?? "").split(";")[0].trim().toLowerCase();
-    res.status(201).json(await campaignModeration.attachVideo(userId, id(req), {
+    res.status(201).json(await campaignModeration.attachVideo(req.campaignVideoUserId, id(req), {
       buffer: req.body, mimeType,
     }));
   });
