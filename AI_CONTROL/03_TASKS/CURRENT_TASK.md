@@ -128,3 +128,7 @@
 - Le formulaire impose une image poster JPEG/PNG/WebP de 2 Mo maximum pour toute vidéo. Les campagnes VIDEO sans fichier vidéo sont refusées ; si le stockage privé n'est pas configuré, la campagne n'est pas créée.
 - Aucun schéma ni migration modifiés ; migration 150 reste la dernière connue. Aucun bucket, secret, environnement, base ou déploiement modifié.
 - Tests dédiés ajoutés ; CI et revue finale de la PR restent à faire. Ne pas fusionner sans autorisation explicite.
+
+- Garde-fou ajouté : la modération ne peut pas démarrer tant que le format VIDEO n'a pas son fichier vidéo et son poster. Si le téléversement échoue après la création, l'annonceur dispose d'une action « Joindre la vidéo » sur la carte de campagne, sans recréer une campagne.
+- Le serveur borne le flux binaire à 50 Mo, vérifie le type MIME et laisse l'adaptateur Supabase contrôler la signature réelle du fichier. Le lecteur public accepte les requêtes HTTP Range.
+- Le premier CI a révélé un parseur Express non disponible dans les tests ; remplacé par un lecteur de flux borné natif. La dernière exécution CI est en cours ; ne pas ouvrir/merger la PR avant son résultat final.
