@@ -624,3 +624,13 @@ body.wa-open .compare-bar { display: none; }
   .wa-side { border-right: 1px solid var(--line); }
   .wa .chat-head .wa-back { display: none; }
 }
+
+/* Bouton « Messages » flottant : au-dessus de la barre du bas, sous la messagerie plein écran (55) et le menu (70). */
+.msg-fab { position: fixed; z-index: 36; right: 16px; bottom: 24px; width: 56px; height: 56px; border-radius: 50%; display: grid; place-items: center; background: var(--green); color: #fff; box-shadow: 0 8px 24px rgba(0, 0, 0, .28); }
+.msg-fab .ic { width: 26px; height: 26px; }
+.msg-fab .badge-count { position: absolute; top: -2px; right: -2px; margin: 0; }
+body.wa-open .msg-fab { display: none; }
+@media (max-width: 1100px) { .msg-fab { bottom: calc(88px + var(--bn-extra, 0px) + env(safe-area-inset-bottom)); } }
+body.in-listing .msg-fab { bottom: calc(96px + env(safe-area-inset-bottom)); }
+@media (max-width: 760px) { body:has(.compare-bar) .msg-fab { bottom: calc(196px + env(safe-area-inset-bottom)); } }
+@media print { .msg-fab { display: none; } }

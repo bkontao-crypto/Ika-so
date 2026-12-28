@@ -269,9 +269,21 @@ if (typeof window !== "undefined" && window.visualViewport) {
   window.addEventListener("load", fitBottomNav);
 }
 
+// Bouton « Messages » flottant (en bas à droite) sur toutes les pages du site. L'Owner Center a sa propre page
+// (owner.html) et ne l'affiche donc pas ; l'écran de messagerie, en plein écran, le recouvre.
+function messagesButton() {
+  const n = S.user ? S.unreadThreads : 0;
+  const button = h("a", { id: "msg-fab", class: "msg-fab", href: S.user ? "#/messages" : "#/connexion?next=%2Fmessages",
+    "aria-label": n ? `Messages, ${n} non lu${n > 1 ? "s" : ""}` : "Messages", title: "Messages" },
+    icon("message"), n ? h("span", { class: "badge-count" }, String(n)) : null);
+  const current = document.getElementById("msg-fab");
+  if (current) current.replaceWith(button); else document.body.append(button);
+}
+
 export function renderChrome() {
   const { path, params } = currentRoute();
   document.body.classList.toggle("is-home", path === "/");
+  messagesButton();
 
   const link = (item, cls, badgeCls) => {
     const active = item.match(path, params);

@@ -1,5 +1,10 @@
 # Relais IKA SÔ — état vivant
 
+## 28/12/2026 — bouton « Messages » flottant (`feat/bouton-messages-flottant-2026-12-28`)
+- Demande du propriétaire : vide à supprimer sur « Visites » ; onglet « Messages » retiré de la boîte et remplacé par un bouton en bas à droite, partout sauf l'Owner Center.
+- Cause du vide : `flex: 1 1 16rem` sur `.bx-vh-t` devenait une hauteur quand les éléments sont empilés.
+- Tests 1341/1341 ; vérifié dans un navigateur à 385 et 1366 px. Fusion par le propriétaire. Aucune migration, aucun changement Android.
+
 ## 28/12/2026 — messagerie plein écran et micro (`feat/messagerie-plein-ecran-2026-12-28`)
 - PR #383 fusionnée. Demande du propriétaire : messagerie plein écran façon WhatsApp ; erreur « Could not start audio source » sur son téléphone.
 - `#/messages` et `#/boite/:id` : `pages/messagerie.js` ; la boîte `#/boite` garde alertes et visites.

@@ -24,14 +24,14 @@ const bxToast = (message) => {
 export async function inboxPage() {
   if (needLogin()) return;
   document.body.classList.remove("in-chat");
-  loadBoiteCss(); // en-tête commun aux trois onglets et onglet Visites (voir components/visit-planner.js)
+  loadBoiteCss(); // en-tête commun aux deux onglets et onglet Visites (voir components/visit-planner.js)
   let tab = currentRoute().params.get("onglet") || "alertes";
   // Les conversations ont leur écran plein : les anciens liens « ?onglet=messages » y mènent.
   if (tab === "messages") return location.replace("#/messages");
   if (!["alertes", "visites"].includes(tab)) tab = "alertes";
   let filter = "all"; let query = "";
-  let from = ""; let to = ""; // filtre « entre deux dates » (AAAA-MM-JJ), commun aux trois onglets
-  const [notes, searches, threads, visits, prefs, team] = await Promise.all([api("/me/notifications"), api("/me/searches"), api("/me/threads"), api("/me/visits"), api("/me/alert-prefs").catch(() => ({ mode: "INSTANT" })), api("/me/team-requests").catch(() => ({ received: [] }))]);
+  let from = ""; let to = ""; // filtre « entre deux dates » (AAAA-MM-JJ), commun aux deux onglets
+  const [notes, searches, visits, prefs, team] = await Promise.all([api("/me/notifications"), api("/me/searches"), api("/me/visits"), api("/me/alert-prefs").catch(() => ({ mode: "INSTANT" })), api("/me/team-requests").catch(() => ({ received: [] }))]);
   const unreadNotes = () => notes.filter((n) => !n.read).length;
   const reload = async () => { await refreshUnread(); inboxPage(); };
   const catOf = (n) => (n.kind === "TEAM_REQUEST" ? "equipe" : "annonces");
@@ -51,7 +51,7 @@ export async function inboxPage() {
   };
   const threadIdOf = (link) => { const m = /^#\/boite\/([^/?]+)$/.exec(link || ""); return m ? decodeURIComponent(m[1]) : null; };
 
-  // ---- En-tête commun aux trois onglets (créé une fois : la saisie de recherche garde le focus) ----
+  // ---- En-tête commun aux deux onglets (créé une fois : la saisie de recherche garde le focus) ----
   // Ligne du titre : date du jour à droite. Ligne des onglets : onglets à gauche, période (Du / au) puis recherche à droite.
   const pillText = h("span");
   const pill = h("span", { class: "bx-pill" }, h("span", { class: "bx-dot" }), pillText);
@@ -70,9 +70,9 @@ export async function inboxPage() {
   const drawHead = () => {
     const n = unreadNotes();
     pill.hidden = n === 0; pillText.textContent = n === 1 ? "1 alerte non lue" : `${n} alertes non lues`;
-    const mk = (key, glyph, label, count, cls) => h("button", { type: "button", role: "tab", class: "bx-tab", "aria-selected": String(tab === key), onClick: () => { if (key === "messages") { location.hash = "#/messages"; return; } tab = key; draw(); } },
+    const mk = (key, glyph, label, count, cls) => h("button", { type: "button", role: "tab", class: "bx-tab", "aria-selected": String(tab === key), onClick: () => { tab = key; draw(); } },
       icon(glyph), h("span", null, label), count ? h("span", { class: `bx-count ${cls}` }, String(count)) : null);
-    mount(tabsNav, mk("alertes", "bell", "Alertes", n, "is-alert"), mk("messages", "message", "Messages", threads.length, ""), mk("visites", "calendar-check", "Visites", visits.filter(isActiveVisit).length, "is-plain"));
+    mount(tabsNav, mk("alertes", "bell", "Alertes", n, "is-alert"), mk("visites", "calendar-check", "Visites", visits.filter(isActiveVisit).length, "is-plain"));
   };
 
   // ---- Alertes ----
