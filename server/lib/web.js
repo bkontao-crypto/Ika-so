@@ -35,7 +35,7 @@ export function securityHeaders(config, getExtra = null) {
     res.setHeader("Content-Security-Policy", csp);
     res.setHeader("X-Content-Type-Options", "nosniff");
     res.setHeader("Referrer-Policy", "same-origin");
-    res.setHeader("Permissions-Policy", "camera=(), microphone=(), geolocation=(self)");
+    res.setHeader("Permissions-Policy", "camera=(), microphone=(self), geolocation=(self)");
     res.setHeader("X-Frame-Options", "DENY");
     if (config.production) res.setHeader("Strict-Transport-Security", "max-age=31536000; includeSubDomains");
     next();
@@ -95,6 +95,9 @@ export function readDraft(body = {}) {
     bathrooms: num(body.bathrooms),
     furnished: typeof body.furnished === "boolean" ? body.furnished : null,
     declaredDocument: body.declaredDocument ? clean(body.declaredDocument) : null,
+    depositMonths: num(body.depositMonths),
+    advanceMonths: num(body.advanceMonths),
+    agencyFee: num(body.agencyFee),
     imageUrl: clean(body.imageUrl, 2_800_000),
     imageUrls: Array.isArray(body.imageUrls) ? body.imageUrls.slice(0, 10).map((u) => clean(u, 2_800_000)) : undefined,
     ownerRole: clean(body.ownerRole),

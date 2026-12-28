@@ -1,3 +1,4 @@
+import { parseVoice } from "../lib/voice.js";
 import { badRequest, conflict, forbidden, notFound, tooMany } from "../lib/errors.js";
 import { cleanSearchFilters, matchesSearch } from "../lib/search.js";
 import { newId } from "../lib/security.js";
@@ -265,7 +266,7 @@ export function createEngagement(ctx, accounts, hooks = {}) {
       return this.post(userId, null, text, { id: null, publicationId: pub.id, owner_id: pub.owner_id, title: pub.title });
     },
 
-    async reply(userId, threadId, body, attachment = null) {
+    async reply(userId, threadId, body, attachment = null, voice = null) {
       const profile = await accounts.ensureProfile(userId);
       accounts.assertCanPublish(profile);
       let text = String(body ?? "").trim().slice(0, 1000);
@@ -277,10 +278,27 @@ export function createEngagement(ctx, accounts, hooks = {}) {
         file = { name, dataUrl: attachment.dataUrl };
         if (text.length < 2) text = `📎 ${name}`;
       }
+      let audio = null;
+      if (voice) {
+        if (attachment) throw badRequest("Envoyez le message vocal et le fichier séparément.");
+        try { audio = parseVoice(voice); } catch (error) { throw badRequest(error.message); }
+        text = "🎤 Message vocal";
+      }
       if (text.length < 2) throw badRequest("Le message est trop court.");
       const thread = await threadFor(userId, threadId);
+      if (audio && thread.central) throw badRequest("Les messages vocaux ne sont pas encore disponibles avec l'équipe de la plateforme.");
       if (file && thread.central) throw badRequest("Les pièces jointes ne sont pas encore disponibles avec l'équipe de la plateforme.");
-      return this.post(userId, thread, text, null, file);
+      return this.post(userId, thread, text, null, file, audio);
+    },
+
+    /** Son d'un message vocal : réservé aux deux participants de la conversation. */
+    async voice(userId, threadId, messageId) {
+      const t = await threadFor(userId, threadId);
+      const rows = await db.query(
+        `select v.mime_type, v.content from ika_message_voices v join ika_messages m on m.id = v.message_id
+          where m.thread_id = $1 and m.id = $2`, [t.id, String(messageId).slice(0, 80)]);
+      if (!rows[0]) throw notFound("Message vocal introuvable.");
+      return rows[0];
     },
 
     /** Fichier d'un message : réservé aux deux participants de la conversation. */
@@ -294,7 +312,7 @@ export function createEngagement(ctx, accounts, hooks = {}) {
       return rows[0];
     },
 
-    async post(userId, thread, text, listing = null, file = null) {
+    async post(userId, thread, text, listing = null, file = null, audio = null) {
       await assertNotBlocked(userId, thread ? (thread.owner_id === userId ? thread.visitor_id : thread.owner_id) : listing.owner_id);
       const recent = await db.query("select count(*)::int as n from ika_messages where sender_id = $1 and created_at > now() - interval '1 hour'", [userId]);
       if (recent[0].n >= MAX_MESSAGES_PER_HOUR) throw tooMany("Trop de messages envoyés. Réessayez plus tard.");
@@ -320,6 +338,9 @@ export function createEngagement(ctx, accounts, hooks = {}) {
         if (file) {
           const stored = await storeDataUrl(tx, file.dataUrl);
           await tx.query("insert into ika_message_attachments (message_id, file_id, file_name) values ($1,$2,$3)", [messageId, stored.id, file.name]);
+        }
+        if (audio) {
+          await tx.query("insert into ika_message_voices (message_id, mime_type, duration_s, content) values ($1,$2,$3,$4)", [messageId, audio.mimeType, audio.duration, audio.content]);
         }
         const mine = t.owner_id === userId ? "owner_read_at" : "visitor_read_at";
         await tx.query(`update ika_threads set last_message_at = now(), ${mine} = now() where id = $1`, [t.id]);
@@ -358,7 +379,8 @@ export function createEngagement(ctx, accounts, hooks = {}) {
     async thread(userId, threadId) {
       const t = await threadFor(userId, threadId);
       const messages = await db.query(
-        `select m.id, m.sender_id, m.body, m.created_at, a.file_name, f.mime_type, f.file_size from ika_messages m
+        `select m.id, m.sender_id, m.body, m.created_at, a.file_name, f.mime_type, f.file_size, v.duration_s from ika_messages m
+           left join ika_message_voices v on v.message_id = m.id
            left join ika_message_attachments a on a.message_id = m.id left join stored_files f on f.id = a.file_id
           where m.thread_id = $1 order by m.created_at asc limit 200`,
         [t.id],
@@ -376,6 +398,7 @@ export function createEngagement(ctx, accounts, hooks = {}) {
         otherId: other, otherName: who[0]?.name ?? "", otherIsAdvertiser: t.owner_id === other,
         messages: messages.map((m) => ({ id: m.id, mine: m.sender_id === userId, body: m.body, createdAt: m.created_at,
           attachment: m.file_name ? { name: m.file_name, mime: m.mime_type, size: Number(m.file_size), url: `/api/me/threads/${encodeURIComponent(t.id)}/attachments/${encodeURIComponent(m.id)}` } : null,
+          voice: m.duration_s ? { duration: Number(m.duration_s), url: `/api/me/threads/${encodeURIComponent(t.id)}/voice/${encodeURIComponent(m.id)}` } : null,
           read: m.sender_id === userId && otherReadAt != null && new Date(otherReadAt) >= new Date(m.created_at) })),
       };
     },

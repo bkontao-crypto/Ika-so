@@ -7,7 +7,7 @@ import { brand } from "../core/brand.js";
 export function emptyForm() {
   // Aucun type de bien n'est présélectionné : un formulaire laissé tel quel ne doit pas
   // publier une maison ou une villa sous l'étiquette « Terrain » (constat DATA-01 de l'audit).
-  return { title: "", transaction: "Vente", category: "", country: COUNTRIES[0]?.code ?? "ML", zone: ZONES[0]?.name ?? "", price: "", surface: "", surfaceM2: "", road: ROAD_ACCESS[0], bedrooms: "", bathrooms: "", furnished: "non", declaredDocument: DOCUMENTS[0], description: "", photos: [PHOTO_PRESETS[0].url] };
+  return { title: "", transaction: "Vente", category: "", country: COUNTRIES[0]?.code ?? "ML", zone: ZONES[0]?.name ?? "", price: "", surface: "", surfaceM2: "", road: ROAD_ACCESS[0], bedrooms: "", bathrooms: "", furnished: "non", deposit: "", advance: "", fee: "", declaredDocument: DOCUMENTS[0], description: "", photos: [PHOTO_PRESETS[0].url] };
 }
 
 export function formToBody(f, role, fullName) {
@@ -18,6 +18,7 @@ export function formToBody(f, role, fullName) {
     price: Number(f.price), surfaceLabel: f.surface || (f.surfaceM2 ? `${f.surfaceM2} m²` : ""), surfaceM2: f.surfaceM2 ? Number(f.surfaceM2) : null,
     roadAccess: land ? f.road : null, bedrooms: dwelling ? Number(f.bedrooms) : null, bathrooms: dwelling ? Number(f.bathrooms) : null,
     furnished: dwelling ? f.furnished === "oui" : null, declaredDocument: f.declaredDocument,
+    ...(f.transaction === "Location" ? { depositMonths: f.deposit ?? "", advanceMonths: f.advance ?? "", agencyFee: f.fee ?? "" } : {}),
     imageUrl: f.photos[0], imageUrls: f.photos, ownerRole: role, fullName,
   };
 }
@@ -82,6 +83,7 @@ export function listingForm({ f, title, submitLabel, onSubmit, withPhone, saveDr
     const pick = (key, options, onChange) => select(options, f[key], (v) => { f[key] = v; onChange?.(); save(); });
 
     // ---- Section 1 : type de bien et transaction
+    const costBox = h("div", { class: "pub-grid", hidden: f.transaction !== "Location" });
     const priceLabel = h("span", null, f.transaction === "Location" ? "Loyer mensuel (FCFA)" : "Prix (FCFA)");
     const dyn = h("div", { class: "pub-grid" });
     function drawDyn() {
@@ -94,7 +96,7 @@ export function listingForm({ f, title, submitLabel, onSubmit, withPhone, saveDr
         dwelling ? field("Meublé", select(["oui", "non"], f.furnished, (v) => { f.furnished = v; save(); })) : null);
       dyn.hidden = !land && !dwelling;
     }
-    const transactionSelect = h("select", { class: "input", onChange: (e) => { f.transaction = e.target.value; priceLabel.textContent = f.transaction === "Location" ? "Loyer mensuel (FCFA)" : "Prix (FCFA)"; save(); } },
+    const transactionSelect = h("select", { class: "input", onChange: (e) => { f.transaction = e.target.value; priceLabel.textContent = f.transaction === "Location" ? "Loyer mensuel (FCFA)" : "Prix (FCFA)"; costBox.hidden = f.transaction !== "Location"; save(); } },
       TRANSACTIONS.map((t) => h("option", { value: t, selected: t === f.transaction }, TRANSACTION_LABELS[t] ?? t)));
     const s1 = section(1, "Type de bien et transaction",
       h("div", { class: "pub-grid" },
@@ -107,13 +109,17 @@ export function listingForm({ f, title, submitLabel, onSubmit, withPhone, saveDr
       f.surface = f.surfaceM2 ? `${f.surfaceM2} m²` : "";
       save();
     } });
+    mount(costBox,
+      field("Caution (mois de loyer)", num("deposit", { placeholder: "Ex : 2", maxlength: "2", value: f.deposit ?? "" })),
+      field("Avance (mois de loyer)", num("advance", { placeholder: "Ex : 3", maxlength: "2", value: f.advance ?? "" })),
+      field("Commission (FCFA)", num("fee", { placeholder: "0 s'il n'y en a pas", value: f.fee ?? "" })));
     const s2 = section(2, "Détails du bien",
       h("div", { class: "pub-grid" },
         field("Titre de l'annonce", h("input", { class: "input", maxlength: "140", placeholder: "Ex : Villa basse 4 chambres avec cour", value: f.title, onInput: (e) => { f.title = e.target.value; save(); } }), { class: "full" }),
         field("Description", h("textarea", { class: "input", maxlength: "3000", placeholder: "Décrivez votre bien (atouts, état, commodités…)", value: f.description, onInput: (e) => { f.description = e.target.value; save(); } }), { class: "full" }),
         h("div", null, field(priceLabel, num("price", { placeholder: "Ex : 85000000" })), h("span", { class: "pub-help" }, "Pour une location, indiquez le loyer mensuel.")),
         h("div", null, field("Surface (m²)", surfaceInput), h("span", { class: "pub-help" }, "Mesure indicative."))),
-      dyn);
+      dyn, costBox);
 
     // ---- Section 3 : pays et quartier (listes tenues à jour par le Superadmin)
     // Une annonce ancienne peut porter un pays ou un quartier masqué depuis : on le garde dans la liste pour ne pas le perdre à l'enregistrement.

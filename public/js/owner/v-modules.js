@@ -3,6 +3,7 @@ import { api, h, ico, panel, empty, skeletons, errorBox, table, bars, pill, stat
 import { headerSection, layoutSection, footerSection, legibilityRows } from "./v-header.js";
 import { previewDocument } from "./proof-viewer.js";
 import { proofHistoryPanel } from "./v-proof-history.js";
+import { inspectionsPanel } from "./v-inspections.js";
 import { brandSlug } from "../core/brand.js";
 import { DEFAULT_HOMEPAGE_SETTINGS } from "../shared/homepage-defaults.js";
 import { filterRequestQueue, normalizeRequestQueue, paginateRequestQueue } from "./request-queue.js";
@@ -228,6 +229,7 @@ export const trustView = (ctx) => page(ctx, {
     return [minis(mini("Pièces à contrôler", nf(n(t.proofs))), mini("Alertes ouvertes", nf(n(t.alerts))), mini("Commentaires signalés", nf(n(t.commentReports))), mini("Personnes signalées", nf(n(t.userReports))), mini("Avis signalés", nf(n(t.reviewReports)))),
       proofsPanel(t.proofs ?? [], reload),
       proofHistoryPanel(t.proofs ?? []),
+      inspectionsPanel(),
       h("div", { class: "cols2" },
         sec("Alertes", null, t.alerts, [{ label: "Alerte", render: (r) => h("div", { class: "item" }, h("b", null, r.kind ?? "Alerte"), h("small", null, r.detail ?? "")) }, { label: "Date", render: (r) => dateOnly(r.createdAt ?? r.created_at) },
           { label: "", render: (r) => btn("Clore", () => act(() => post(`/staff/alerts/${enc(r.id)}/close`), "Alerte close.", reload)) }]),

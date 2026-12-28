@@ -1,6 +1,7 @@
 import { api, fail, formatPrice, h } from "/js/dom.js";
 import { needLogin } from "/js/core/router.js";
 import { icon } from "/js/icons.js";
+import { compareButton, refreshCompareBar } from "/js/components/compare.js";
 
 export function listingCard(item, favorites, onHeart) {
   const href = `#/annonce/${encodeURIComponent(item.id)}`;
@@ -23,6 +24,7 @@ export function listingCard(item, favorites, onHeart) {
     item.bathrooms ? h("span", null, icon("bath"), `${item.bathrooms} sanitaire${item.bathrooms > 1 ? "s" : ""}`) : null,
     item.surfaceLabel ? h("span", null, icon("ruler"), item.surfaceLabel) : null,
   ];
+  queueMicrotask(refreshCompareBar);
   return h("article", { class: "listing", "data-listing-id": item.id },
     h("div", { class: "listing-wrap" },
       h("a", { class: "listing-photo", href, tabindex: "-1", "aria-hidden": "true" },
@@ -36,11 +38,13 @@ export function listingCard(item, favorites, onHeart) {
       h("p", { class: "lprice" }, formatPrice(item.price, item.transactionType)),
       h("div", { class: "lfacts" }, facts),
       h("div", { class: "row lbadges" },
+        item.visitedAt ? h("span", { class: "pill pill-green", title: "Un agent a vu le bien" }, "✓ Visité") : null,
         item.documentVerified ? h("span", { class: "pill pill-green", title: "Vérifié par l'équipe" }, "✓ Titre contrôlé") : null,
         item.agencyVerified ? h("span", { class: "pill pill-green", title: "Registre de commerce contrôlé" }, "✓ Agence") : null,
         item.phoneVerified ? h("span", { class: "pill pill-green", title: "Code SMS envoyé" }, "✓ SMS") : null,
         item.declaredDocument ? h("span", { class: "pill" }, item.declaredDocument) : null),
-      h("a", { href, class: "btn btn-outline btn-block", "aria-label": `Voir le détail : ${item.title}` }, "Voir les détails →")));
+      h("a", { href, class: "btn btn-outline btn-block", "aria-label": `Voir le détail : ${item.title}` }, "Voir les détails →"),
+      compareButton(item.id, "btn btn-small btn-block")));
 }
 
 const LAT = [12.55, 12.76];

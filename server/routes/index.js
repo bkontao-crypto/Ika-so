@@ -1,3 +1,4 @@
+import { byteRange } from "../lib/voice.js";
 import { CRITERIA } from "../lib/certification-criteria.js";
 import { createLoginGuard } from "../lib/login-guard.js";
 import { createDedupe, premiumOrigin } from "../lib/analytics-events.js";
@@ -1036,8 +1037,9 @@ router.get("/listings/:id", async (req, res) => {
     const userId = requireUser(req);
     limiter.hit(`msg:${userId}`, 30, 60 * 60_000);
     const attachment = req.body?.attachment ?? null;
-    if (attachment) limiter.hit(`att:${userId}`, 10, 60 * 60_000);
-    const sent = await engagement.reply(userId, id(req), clean(req.body?.body, 1000), attachment);
+    const voice = req.body?.voice ?? null;
+    if (attachment || voice) limiter.hit(`att:${userId}`, voice ? 30 : 10, 60 * 60_000);
+    const sent = await engagement.reply(userId, id(req), clean(req.body?.body, 1000), attachment, voice);
     track(req, "message_sent", { userId, metadata: { from: "thread" } });
     res.status(201).json(sent);
   });
@@ -1048,6 +1050,18 @@ router.get("/listings/:id", async (req, res) => {
     res.setHeader("Content-Type", file.mime_type);
     res.setHeader("Content-Disposition", `${file.mime_type.startsWith("image/") ? "inline" : "attachment"}; filename*=UTF-8''${encodeURIComponent(file.file_name)}`);
     res.end(file.content);
+  });
+  router.get("/me/threads/:id/voice/:messageId", async (req, res) => {
+    const file = await engagement.voice(requireUser(req), id(req), req.params.messageId);
+    res.setHeader("Cache-Control", "private, no-store");
+    res.setHeader("X-Content-Type-Options", "nosniff");
+    res.setHeader("Content-Type", file.mime_type);
+    res.setHeader("Accept-Ranges", "bytes");
+    const size = file.content.length;
+    const range = byteRange(req.headers.range, size);
+    if (!range) return res.end(file.content);
+    res.status(206).setHeader("Content-Range", `bytes ${range.start}-${range.end}/${size}`);
+    res.end(file.content.subarray(range.start, range.end + 1));
   });
   router.post("/me/threads/:id/presence", async (req, res) => {
     res.setHeader("Cache-Control", "no-store");

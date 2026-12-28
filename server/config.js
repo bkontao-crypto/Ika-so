@@ -36,8 +36,9 @@ export function getConfig(env = process.env) {
     databaseUrl: get("DATABASE_URL"),
     // Derrière un proxy d'hébergeur : TRUST_PROXY=<nombre de sauts> (1 sur Render) pour lire la vraie adresse
     // (limitation de débit seulement, jamais stockée). Voir parseTrustProxy.
-    trustProxy: parseTrustProxy(get("TRUST_PROXY")),
-    trustProxyConfigured: Boolean(get("TRUST_PROXY")),
+    // Sur Render (variable RENDER posée par l'hébergeur), un proxy par défaut ; une valeur explicite l'emporte.
+    trustProxy: parseTrustProxy(get("TRUST_PROXY", get("RENDER") ? "1" : "")),
+    trustProxyConfigured: Boolean(get("TRUST_PROXY", get("RENDER") ? "1" : "")),
     // NODE_ENV tel que posé (vide si absent) : le serveur refuse de démarrer dans un mode ambigu.
     nodeEnv: get("NODE_ENV"),
     // Adresse publique du site (sans « / » final), utilisée dans le plan du site et les liens canoniques.

@@ -148,6 +148,9 @@ export function validateListing(input) {
     if (!Number.isInteger(input.price) || input.price <= 0 || input.price > 1e13) {
         errors.push("Le prix doit être un nombre entier de FCFA, supérieur à zéro.");
     }
+    for (const [value, max, label] of [[input.depositMonths, 24, "La caution (en mois de loyer)"], [input.advanceMonths, 24, "L'avance (en mois de loyer)"], [input.agencyFee, 1e13, "La commission (en FCFA)"]]) {
+        if (value != null && (!Number.isInteger(value) || value < 0 || value > max)) errors.push(`${label} doit être un nombre entier valide.`);
+    }
     if (input.surfaceM2 != null &&
         (!Number.isInteger(input.surfaceM2) || input.surfaceM2 <= 0 || input.surfaceM2 > 1_000_000_000)) {
         errors.push("La superficie en m² doit être un nombre entier valide.");

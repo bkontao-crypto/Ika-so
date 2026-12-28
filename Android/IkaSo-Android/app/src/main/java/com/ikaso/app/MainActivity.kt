@@ -159,9 +159,14 @@ class MainActivity : AppCompatActivity() {
                 }
             }
             override fun onPermissionRequest(req: PermissionRequest) {
-                if (req.origin.host == host && req.resources.contains(PermissionRequest.RESOURCE_VIDEO_CAPTURE)) {
-                    pendingPermissionRequest = req; cameraPermission.launch(Manifest.permission.CAMERA)
-                } else req.deny()
+                // Une seule ressource à la fois : l'appareil photo (scan) ou le micro (message vocal), pour notre site seulement.
+                val permission = when {
+                    req.origin.host != host || req.resources.size != 1 -> null
+                    req.resources[0] == PermissionRequest.RESOURCE_VIDEO_CAPTURE -> Manifest.permission.CAMERA
+                    req.resources[0] == PermissionRequest.RESOURCE_AUDIO_CAPTURE -> Manifest.permission.RECORD_AUDIO
+                    else -> null
+                }
+                if (permission == null) req.deny() else { pendingPermissionRequest = req; cameraPermission.launch(permission) }
             }
             // target="_blank" : même site → dans l'application (avec la session) ; sinon application externe (WhatsApp, e-mail…)
             override fun onCreateWindow(view: WebView, isDialog: Boolean, isUserGesture: Boolean, resultMsg: Message): Boolean {

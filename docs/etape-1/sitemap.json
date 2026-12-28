@@ -504,5 +504,27 @@
   "source": "public/js/owner/main.js, public/js/owner/v-modules.js · GET/POST /staff/sponsored-campaigns ; permission moderation.review",
   "rights": "Superadmin ou personnel habilité au module moderation ; vérification côté serveur à chaque action.",
   "step": "E09"
- }
+ },
+  {
+    "id": "S53",
+    "title": "Comparateur d'annonces",
+    "route": "#/comparer",
+    "status": "Existant",
+    "need": "Choisir entre 2 ou 3 biens sur les mêmes critères et partager la comparaison.",
+    "journey": "Carte ou fiche « Comparer » → tableau → partage WhatsApp.",
+    "source": "comparer.js, compare.js · GET /listings/:id",
+    "rights": "Public (sans compte)",
+    "step": "E04"
+  },
+  {
+    "id": "S54",
+    "title": "Fiche de visite sur place",
+    "route": "#/visite-terrain/:id",
+    "status": "Existant",
+    "need": "Relever sur place les constats et les photos d'une visite de vérification.",
+    "journey": "Confiance (équipe) → fiche → rapport → validation par une autre personne.",
+    "source": "visite-terrain.js · GET/POST /staff/inspections/:id",
+    "rights": "Équipe avec le droit trust.proof_review",
+    "step": "E06"
+  }
 ]

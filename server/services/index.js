@@ -124,7 +124,7 @@ export function createServices({ db, config, sendSms, paymentProvider, notifiers
   const sendToPublicationBase = engagement.sendToPublication.bind(engagement);
   engagement.sendToPublication = (userId, publicationId, body) => centralDesk.sendToPublication(sendToPublicationBase, userId, publicationId, body);
   const replyBase = engagement.reply.bind(engagement);
-  engagement.reply = (userId, threadId, body) => centralDesk.reply(replyBase, userId, threadId, body);
+  engagement.reply = (userId, threadId, body, attachment = null, voice = null) => centralDesk.reply(replyBase, userId, threadId, body, attachment, voice);
   const threadsBase = engagement.threads.bind(engagement);
   engagement.threads = (userId) => centralDesk.personalThreads(threadsBase, userId);
   const threadBase = engagement.thread.bind(engagement);

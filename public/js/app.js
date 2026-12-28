@@ -39,6 +39,8 @@ const routes = [
   [/^\/premium$/, "premium", "premiumPage"],
   [/^\/devenir-premium$/, "devenir-premium", "devenirPremiumPage"],
   [/^\/annonce\/([^/]+)$/, "listing", "listingPage", dec],
+  [/^\/comparer$/, "comparer", "comparerPage"],
+  [/^\/visite-terrain\/([^/]+)$/, "visite-terrain", "visiteTerrainPage", dec],
   [/^\/publier$/, "publish", "publishPage"],
   [/^\/modifier\/([^/]+)$/, "publish", "editPage", dec],
   [/^\/mes-annonces$/, "account", "minePage"],

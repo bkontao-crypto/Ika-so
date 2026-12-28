@@ -10,6 +10,9 @@ import { brand } from "../core/brand.js";
 import { icon } from "/js/icons.js";
 import { moduleNotice } from "/js/components/module-notice.js";
 import { withRail } from "/js/components/lateral.js";
+import { compareButton, refreshCompareBar } from "/js/components/compare.js";
+import { inspectionBlock } from "/js/components/inspection.js";
+import { entryCost } from "/js/shared/entry-cost.js";
 import { sponsoredPlacement } from "/js/components/sponsored-placement.js";
 
 export async function listingPage(id) {
@@ -177,10 +180,14 @@ export async function listingPage(id) {
       h("div", { class: "row wrap gap-sm" },
         h("span", { class: "pill pill-dark" }, item.transactionType),
         item.featured ? h("span", { class: "pill pill-gold" }, "À la une") : null,
+        item.visitedAt ? h("span", { class: "pill pill-green" }, "Visité sur place") : null,
         item.documentVerified ? h("span", { class: "pill pill-green" }, "Titre foncier contrôlé par l'équipe") : null,
         item.agencyVerified ? h("span", { class: "pill pill-green" }, `Agence vérifiée${item.agencyName ? ` : ${item.agencyName}` : ""}`) : null,
         item.phoneVerified ? h("span", { class: "pill pill-green" }, "Numéro vérifié par SMS") : h("span", { class: "pill" }, "Numéro non vérifié par SMS")),
       item.ownerId ? ownerSummary : h("p", null, h("strong", null, item.ownerName), ` · ${item.ownerRole}`),
+      entryCostBlock(item),
+      inspectionBlock(item.id),
+      h("div", null, compareButton(item.id)),
       priceHistoryBlock(item),
       h("div", { class: "contact-bar" },
         h("button", { class: "btn btn-dark", type: "button", onClick: () => contact("CALL") }, "Appeler"),
@@ -222,6 +229,19 @@ export async function listingPage(id) {
           item.pricePerM2 ? h("small", null, `${new Intl.NumberFormat("fr-FR").format(item.pricePerM2)} FCFA / m²`) : null),
         h("button", { class: "ld-cta", type: "button", onClick: () => { if (!needLogin()) visitDialog.showModal(); } }, "Programmer une visite"))), sponsored, { apres: true }),
     dialog, msgDialog, visitDialog);
+  refreshCompareBar();
+}
+
+/** Ce qu'il faut réunir pour entrer dans une location, d'après les chiffres déclarés par l'annonceur. */
+function entryCostBlock(item) {
+  const cost = entryCost(item);
+  if (!cost) return null;
+  const fcfa = (n) => `${new Intl.NumberFormat("fr-FR").format(n)} FCFA`;
+  return h("section", { class: "stack" },
+    h("h2", null, "Coût d'entrée"),
+    h("ul", { class: "stack" }, cost.lines.map((l) => h("li", { class: "small" }, `${l.label} : `, h("strong", null, fcfa(l.amount))))),
+    h("p", null, "Total déclaré : ", h("strong", null, fcfa(cost.total))),
+    cost.missing.length ? h("p", { class: "small muted" }, `Non précisé : ${cost.missing.join(", ")}. Demandez à l'annonceur.`) : null);
 }
 
 /** Position exacte et parcelle : le serveur ne répond que si l'annonceur l'a choisi ET que l'annonce est publiée. */
