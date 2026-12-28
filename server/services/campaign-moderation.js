@@ -8,7 +8,7 @@ const CASE_STATUSES = new Set(["SUBMITTED", "IN_REVIEW", "APPROVED", "REJECTED",
 const STAFF_CAMPAIGN_MODERATION_LINK = "/owner.html#/campaigns";
 const advertiserCampaignLink = (caseId) => `#/mes-campagnes-publicitaires?case=${encodeURIComponent(caseId)}`;
 const staffCampaignLink = (caseId) => `${STAFF_CAMPAIGN_MODERATION_LINK}?case=${encodeURIComponent(caseId)}`;
-const IMAGE_REF = /^(\/media\/[\w.-]+\.(jpe?g|png|webp)|\/api\/media\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}|\/api\/campaign-media\/[A-Za-z0-9_-]{1,100}\/[A-Za-z0-9_-]{1,100}\/[0-9a-f-]{36}\.(jpg|png|webp))$/i;
+const IMAGE_REF = /^(\/media\/[\w.-]+\.(jpe?g|png|webp)|\/api\/media\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}|\/api\/campaign-media\/[A-Za-z0-9_-]{1,100}\/[A-Za-z0-9_-]{1,100}\/[0-9a-f-]{36}\.(jpg|png|webp|mp4|webm))$/i;
 const LINK_REF = /^(#\/[\w\-./%?=&]{0,200}|https:\/\/[^\s"'<>]{3,280})$/i;
 const SENSITIVE_AUDIENCE_KEYS = /religion|ethnic|race|sex|gender|sexual|orientation|health|medical|politic|criminal|union|disab/i;
 
@@ -348,14 +348,82 @@ export function createCampaignModeration({ db, accounts, orders, mediaStorage = 
       return result;
     },
 
+    async attachVideo(userId, campaignId, { buffer, mimeType } = {}) {
+      await activeAccount(userId);
+      if (!mediaStorage) throw conflict("Le stockage vidéo des campagnes n'est pas encore configuré.");
+      const campaignKey = str(campaignId, 80);
+      if (!Buffer.isBuffer(buffer) || buffer.length === 0 || buffer.length > 50 * 1024 * 1024) {
+        throw badRequest("La vidéo doit être un fichier valide de 50 Mo maximum.");
+      }
+      const normalizedMime = String(mimeType ?? "").toLowerCase().split(";")[0].trim();
+      if (!["video/mp4", "video/webm"].includes(normalizedMime)) {
+        throw badRequest("Formats vidéo acceptés : MP4 et WebM.");
+      }
+      let uploadedMedia = null;
+      try {
+        return await db.transaction(async (tx) => {
+          const [campaign] = await tx.query(
+            `select c.id, c.status, m.id as case_id, m.status as moderation_status
+               from ika_campaigns c
+               join lateral (
+                 select id, status from ika_campaign_moderation_cases
+                  where campaign_id = c.id order by revision desc limit 1
+               ) m on true
+              where c.id = $1 and c.created_by = $2 and c.kind = 'SPONSORED'
+              for update of c`,
+            [campaignKey, userId],
+          );
+          if (!campaign) throw notFound("Campagne introuvable.");
+          if (campaign.status !== "DRAFT" || campaign.moderation_status !== "SUBMITTED") {
+            throw conflict("La vidéo ne peut être ajoutée qu'à une campagne nouvellement soumise et encore en attente de modération.");
+          }
+          uploadedMedia = await mediaStorage.upload({
+            ownerId: userId, campaignId: campaignKey, buffer, mimeType: normalizedMime,
+          });
+          const fileName = uploadedMedia.objectKey.split("/").at(-1);
+          const mediaUrl = `/api/campaign-media/${encodeURIComponent(userId)}/${encodeURIComponent(campaignKey)}/${fileName}`;
+          const [saved] = await tx.query(
+            `update ika_campaign_moderation_events
+                set details = jsonb_set(
+                  coalesce(details, '{}'::jsonb),
+                  '{creativeAssets}',
+                  coalesce(details->'creativeAssets', '[]'::jsonb) || jsonb_build_array($2::text),
+                  true
+                )
+              where id = (
+                select e.id
+                  from ika_campaign_moderation_events e
+                 where e.case_id = $1 and e.event_type in ('SUBMITTED', 'RESUBMITTED')
+                 order by e.created_at desc, e.id desc
+                 limit 1
+              )
+              returning id`,
+            [campaign.case_id, mediaUrl],
+          );
+          if (!saved) throw conflict("Le dossier de modération ne peut pas recevoir ce média.");
+          return { campaignId: campaignKey, mediaUrl, mimeType: uploadedMedia.mimeType || normalizedMime, fileSize: uploadedMedia.fileSize || buffer.length };
+        });
+      } catch (error) {
+        if (uploadedMedia) {
+          await mediaStorage.remove({ ownerId: userId, campaignId: campaignKey, objectKey: uploadedMedia.objectKey }).catch(() => undefined);
+        }
+        throw error;
+      }
+    },
+
     async getMedia(requesterId, ownerId, campaignId, fileName) {
       if (!mediaStorage) return null;
       if (!/^[A-Za-z0-9_-]{1,100}$/.test(String(ownerId ?? "")) ||
           !/^[A-Za-z0-9_-]{1,100}$/.test(String(campaignId ?? "")) ||
-          !/^[0-9a-f-]{36}\.(jpg|png|webp)$/i.test(String(fileName ?? ""))) return null;
+          !/^[0-9a-f-]{36}\.(jpg|png|webp|mp4|webm)$/i.test(String(fileName ?? ""))) return null;
       const objectKey = `campaigns/${ownerId}/${campaignId}/${fileName}`;
       const [campaign] = await db.query(
         `select c.created_by, c.status, c.starts_at, c.ends_at, c.image_url,
+                (select e.details->'creativeAssets'
+                   from ika_campaign_moderation_events e
+                   join ika_campaign_moderation_cases m on m.id = e.case_id
+                  where m.campaign_id = c.id and e.event_type in ('SUBMITTED', 'RESUBMITTED')
+                  order by m.revision desc, e.created_at desc limit 1) as creative_assets,
                 p.account_status, o.status as order_status
            from ika_campaigns c
            left join ika_profiles p on p.user_id = c.created_by
@@ -363,9 +431,10 @@ export function createCampaignModeration({ db, accounts, orders, mediaStorage = 
           where c.id = $1 and c.created_by = $2 and c.kind = 'SPONSORED'`,
         [campaignId, ownerId],
       );
-      if (!campaign || campaign.image_url !== `/api/campaign-media/${ownerId}/${campaignId}/${fileName}`) {
-        throw notFound("Fichier publicitaire introuvable.");
-      }
+      const mediaUrl = `/api/campaign-media/${ownerId}/${campaignId}/${fileName}`;
+      const isCampaignMedia = campaign?.image_url === mediaUrl ||
+        (Array.isArray(campaign?.creative_assets) && campaign.creative_assets.includes(mediaUrl));
+      if (!campaign || !isCampaignMedia) throw notFound("Fichier publicitaire introuvable.");
       const now = Date.now();
       const startsAt = campaign.starts_at ? new Date(campaign.starts_at).getTime() : 0;
       const endsAt = campaign.ends_at ? new Date(campaign.ends_at).getTime() : Number.POSITIVE_INFINITY;
