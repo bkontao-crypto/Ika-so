@@ -122,7 +122,7 @@ export function buildRoutes({ services, config, limiter, logger, counters, requi
       res.setHeader("Accept-Ranges", "bytes");
       const range = String(req.headers.range || "");
       if (range) {
-        const match = /^bytes=(\\d*)-(\\d*)$/.exec(range);
+        const match = /^bytes=(\d*)-(\d*)$/.exec(range);
         if (!match || (!match[1] && !match[2])) {
           res.setHeader("Content-Range", `bytes */${buffer.length}`);
           return res.status(416).end();
