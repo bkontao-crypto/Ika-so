@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import { badRequest, conflict, forbidden, notFound } from "../lib/errors.js";
 import { parseStoredDataUrl, storeDataUrl } from "../lib/file-storage.js";
 
-const FORMATS = new Set(["IMAGE", "BANNER", "SPONSORED_POST"]);
+const FORMATS = new Set(["IMAGE", "BANNER", "SPONSORED_POST", "VIDEO"]);
 const PLACEMENTS = new Set(["HOMEPAGE", "CITY", "NEIGHBORHOOD", "CATEGORY", "RECOMMENDATIONS"]);
 const CASE_STATUSES = new Set(["SUBMITTED", "IN_REVIEW", "APPROVED", "REJECTED", "CHANGES_REQUESTED", "APPEALED", "ESCALATED", "APPEAL_ACCEPTED", "APPEAL_REJECTED", "APPEAL_CHANGES_REQUESTED"]);
 const STAFF_CAMPAIGN_MODERATION_LINK = "/owner.html#/campaigns";
