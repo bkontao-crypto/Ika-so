@@ -9,7 +9,7 @@ const STATUS = {
   ESCALATED: ["Recours escaladé", "warning"], APPEAL_ACCEPTED: ["Recours accepté", "success"],
   APPEAL_REJECTED: ["Recours rejeté", "danger"], APPEAL_CHANGES_REQUESTED: ["Corrections après recours", "warning"],
 };
-const FORMATS = [["IMAGE", "Image publicitaire"], ["BANNER", "Bannière"], ["SPONSORED_POST", "Publication sponsorisée"]];
+const FORMATS = [["IMAGE", "Image publicitaire"], ["BANNER", "Bannière"], ["SPONSORED_POST", "Publication sponsorisée"], ["VIDEO", "Vidéo publicitaire"]];
 const DESTINATIONS = [["INTERNAL", "Page interne"], ["EXTERNAL", "Lien HTTPS externe"], ["PHONE", "Téléphone"], ["WHATSAPP", "WhatsApp"]];
 const PLACEMENTS = [["HOMEPAGE", "Accueil"], ["CITY", "Ville"], ["NEIGHBORHOOD", "Quartier"], ["CATEGORY", "Catégorie"], ["RECOMMENDATIONS", "Recommandations"]];
 const dateValue = (value) => {
@@ -32,6 +32,19 @@ function imageFileData(file) {
   });
 }
 
+async function uploadCampaignVideo(campaignId, file) {
+  const response = await fetch(`/api/me/sponsored-campaigns/${encodeURIComponent(campaignId)}/media`, {
+    method: "POST",
+    credentials: "same-origin",
+    headers: { "Content-Type": file.type },
+    body: file,
+  });
+  let result = null;
+  try { result = await response.json(); } catch { /* réponse vide */ }
+  if (!response.ok) throw new Error(result?.error || "Le téléversement de la vidéo a échoué.");
+  return result;
+}
+
 function campaignForm({ listings, initial = {}, mode = "create", onSave, onCancel }) {
   const resubmitting = mode === "resubmit";
   const destination = initial.destination || { type: "INTERNAL", value: "#/annonces" };
@@ -40,7 +53,10 @@ function campaignForm({ listings, initial = {}, mode = "create", onSave, onCance
   const objective = h("input", { class: "input", name: "objective", maxlength: "120", value: initial.objective || "", required: !resubmitting, placeholder: "Ex. : obtenir des demandes de visite" });
   const content = h("textarea", { class: "input", name: "content", rows: "3", maxlength: "500", value: initial.content || "", required: !resubmitting, placeholder: "Présentez votre produit ou service en quelques mots." });
   const imageFile = h("input", { class: "input", name: "imageFile", type: "file", accept: "image/jpeg,image/png,image/webp", required: false });
-  const imagePreview = h("img", { class: "cmp-image-preview", alt: "Aperçu de l'image publicitaire", src: initial.imageUrl || "", hidden: !initial.imageUrl });
+  const videoFile = resubmitting ? null : h("input", { class: "input", name: "videoFile", type: "file", accept: "video/mp4,video/webm", required: false });
+  const imagePreview = h("img", { class: "cmp-image-preview", alt: "Image d'aperçu de la campagne", src: initial.imageUrl || "", hidden: !initial.imageUrl });
+  const videoPreview = resubmitting ? null : h("video", { class: "cmp-image-preview", controls: true, muted: true, preload: "metadata", hidden: true });
+  let videoPreviewUrl = null;
   imageFile.addEventListener("change", () => {
     const file = imageFile.files?.[0];
     imagePreview.hidden = true;
@@ -64,6 +80,27 @@ function campaignForm({ listings, initial = {}, mode = "create", onSave, onCance
       }
     };
     reader.readAsDataURL(file);
+  });
+  videoFile?.addEventListener("change", () => {
+    const file = videoFile.files?.[0];
+    videoPreview.hidden = true;
+    videoPreview.removeAttribute("src");
+    if (videoPreviewUrl) URL.revokeObjectURL(videoPreviewUrl);
+    videoPreviewUrl = null;
+    if (!file) return;
+    if (!["video/mp4", "video/webm"].includes(file.type)) {
+      videoFile.value = "";
+      fail(new Error("Choisissez une vidéo MP4 ou WebM."));
+      return;
+    }
+    if (file.size > 50 * 1024 * 1024) {
+      videoFile.value = "";
+      fail(new Error("La vidéo ne doit pas dépasser 50 Mo."));
+      return;
+    }
+    videoPreviewUrl = URL.createObjectURL(file);
+    videoPreview.src = videoPreviewUrl;
+    videoPreview.hidden = false;
   });
   const destinationType = select("destinationType", DESTINATIONS, destination.type || "INTERNAL");
   const destinationValue = h("input", { class: "input", name: "destinationValue", maxlength: "300", value: destination.value || "#/annonces", required: true, placeholder: "Ex. : #/annonces, https://… ou +223…" });
@@ -94,7 +131,8 @@ function campaignForm({ listings, initial = {}, mode = "create", onSave, onCance
     h("div", { class: "cmp-form-grid cmp-form-basic" },
       field("Nom de la campagne", name),
       field("Objectif", objective),
-      field("Image publicitaire", h("div", { class: "cmp-upload" }, imageFile, imagePreview), "Choisissez une image depuis votre téléphone ou ordinateur. JPEG, PNG ou WebP · 2 Mo maximum."),
+      field("Image principale / poster", h("div", { class: "cmp-upload" }, imageFile, imagePreview), "Image JPEG, PNG ou WebP · 2 Mo maximum. Pour une vidéo, cette image sert d’aperçu avant lecture."),
+      !resubmitting ? field("Vidéo publicitaire (facultatif)", h("div", { class: "cmp-upload" }, videoFile, videoPreview), "MP4 ou WebM · 50 Mo maximum. Une image poster est obligatoire pour accompagner la vidéo.") : null,
       field("Texte publicitaire", content),
       field("Destination", h("div", { class: "cmp-destination" }, destinationType, destinationValue), "Page interne, lien HTTPS, téléphone ou WhatsApp (indicatif pays requis pour WhatsApp).")),
     h("details", { class: "cmp-advanced" },
@@ -115,7 +153,7 @@ function campaignForm({ listings, initial = {}, mode = "create", onSave, onCance
         field("Libellé du bouton", ctaLabel))),
     h("div", { class: "cmp-form-notes" },
       h("p", null, "Votre campagne sera examinée avant toute diffusion. Le tarif sera communiqué après approbation ; aucun paiement n'est demandé ici."),
-      h("p", null, "Formats disponibles : image, bannière et publication sponsorisée. Les destinations page interne, HTTPS, téléphone et WhatsApp sont prises en charge et leurs clics sont suivis. Vidéo et carrousel restent indisponibles tant que leur stockage et leur rendu ne sont pas intégrés.")),
+      h("p", null, "Formats disponibles : image, bannière, publication sponsorisée et vidéo MP4/WebM. Une vidéo est toujours accompagnée d’une image poster pour garantir un aperçu propre avant lecture. Les destinations page interne, HTTPS, téléphone et WhatsApp restent prises en charge.")),
     h("div", { class: "cmp-form-actions" },
       submitButton,
       onCancel ? h("button", { class: "btn", type: "button", onClick: onCancel }, "Annuler") : null));
@@ -125,6 +163,7 @@ function campaignForm({ listings, initial = {}, mode = "create", onSave, onCance
     const value = (key) => String(form.elements.namedItem(key)?.value ?? "").trim();
     const body = {};
     const file = form.elements.namedItem("imageFile")?.files?.[0];
+    const selectedVideo = form.elements.namedItem("videoFile")?.files?.[0] ?? null;
     if (file) {
       if (!["image/jpeg", "image/png", "image/webp"].includes(file.type) || file.size > 2 * 1024 * 1024) {
         fail(new Error("Choisissez une image JPEG, PNG ou WebP de 2 Mo maximum."));
@@ -133,7 +172,7 @@ function campaignForm({ listings, initial = {}, mode = "create", onSave, onCance
       try { body.imageData = await imageFileData(file); } catch (error) { fail(error); return; }
     }
     if (!resubmitting) {
-      body.name = value("name"); body.objective = value("objective"); body.format = value("format") || "IMAGE"; body.content = value("content");
+      body.name = value("name"); body.objective = value("objective"); body.format = selectedVideo ? "VIDEO" : (value("format") || "IMAGE"); body.content = value("content");
       body.listingId = value("listingId") || null; body.placement = value("placement") || "HOMEPAGE";
       body.country = value("country") || null; body.city = value("city") || null; body.commune = value("commune") || null;
       body.neighborhood = value("neighborhood") || null; body.category = value("category") || null;
@@ -151,14 +190,24 @@ function campaignForm({ listings, initial = {}, mode = "create", onSave, onCance
       body.audience = { contexts: value("audienceContexts").split(",").map((item) => item.trim().toUpperCase()).filter(Boolean),
         categories: value("audienceCategories").split(",").map((item) => item.trim()).filter(Boolean) };
     }
+    body.videoRequired = Boolean(selectedVideo);
     body.destination = { type: value("destinationType"), value: value("destinationValue") };
+    if (!resubmitting && selectedVideo && !file) {
+      fail(new Error("Ajoutez une image poster : elle sera affichée avant la lecture de la vidéo."));
+      return;
+    }
+    if (!resubmitting && value("format") === "VIDEO" && !selectedVideo) {
+      fail(new Error("Sélectionnez une vidéo MP4 ou WebM pour le format Vidéo publicitaire."));
+      return;
+    }
     if (!resubmitting && !body.listingId && !body.imageData) {
       fail(new Error("Ajoutez une image ou liez une annonce publiée dans les options avancées."));
       return;
     }
     if (submitButton.disabled) return;
     submitButton.disabled = true;
-    try { await onSave(body); } catch (error) { fail(error); } finally { submitButton.disabled = false; }
+    let submitted = false;
+    try { const outcome = await onSave(body, selectedVideo); submitted = outcome?.submitted === true; } catch (error) { fail(error); } finally { submitButton.disabled = submitted; }
   });
   return form;
 }
@@ -324,6 +373,29 @@ export async function campaignsPage() {
     } else if (row.order_status === "ACTIVATED" && row.campaign_status === "ACTIVE") {
       paymentPanel.append(h("p", { class: "cmp-paid" }, "Paiement confirmé : votre campagne est en diffusion jusqu'au " + dateLabel(row.ends_at) + "."));
     }
+    const creativeAssets = Array.isArray(row.creative_assets) ? row.creative_assets : [];
+    const hasVideo = creativeAssets.some((url) => typeof url === "string" && /\.(mp4|webm)$/i.test(url));
+    let videoRetryPanel = null;
+    if (row.status === "SUBMITTED" && row.campaign_status === "DRAFT" && row.image_url && !hasVideo) {
+      const retryFile = h("input", { class: "input", type: "file", accept: "video/mp4,video/webm" });
+      const retryButton = h("button", { class: "btn", type: "button", onClick: async () => {
+        const file = retryFile.files?.[0];
+        if (!file) { toast("Choisissez une vidéo MP4 ou WebM.", true); return; }
+        if (!["video/mp4", "video/webm"].includes(file.type) || file.size > 50 * 1024 * 1024) {
+          toast("La vidéo doit être au format MP4 ou WebM et ne pas dépasser 50 Mo.", true);
+          return;
+        }
+        retryButton.disabled = true;
+        try {
+          await uploadCampaignVideo(row.campaign_id, file);
+          toast("Vidéo ajoutée à votre dossier de modération.");
+          await refresh();
+        } catch (error) { retryButton.disabled = false; fail(error); }
+      } }, "Joindre la vidéo");
+      videoRetryPanel = h("div", { class: "cmp-upload" },
+        h("p", { class: "cmp-muted" }, "Votre campagne est soumise, mais aucune vidéo n'est encore associée. Vous pouvez l'ajouter ici sans créer une nouvelle campagne."),
+        retryFile, retryButton);
+    }
     const card = h("article", { class: "card cmp-card" },
       h("div", { class: "cmp-card-top" },
         h("div", null, h("h3", null, row.name || "Campagne sans nom"),
@@ -332,6 +404,9 @@ export async function campaignsPage() {
       row.campaign_status === "ACTIVE" ? h("p", { class: "cmp-paid" }, "Diffusion active") :
         row.campaign_status === "ENDED" ? h("p", { class: "cmp-muted" }, "Diffusion terminée") : null,
       row.image_url ? h("img", { class: "cmp-card-image", src: row.image_url, alt: "Visuel de la campagne", loading: "lazy" }) : null,
+      creativeAssets.filter((url) => typeof url === "string" && /\.(mp4|webm)$/i.test(url)).map((url) =>
+        h("video", { class: "cmp-card-video", src: url, poster: row.image_url || undefined, controls: true, playsinline: true, preload: "metadata" })),
+      videoRetryPanel,
       h("div", { class: "cmp-card-meta" }, h("span", null, "Début : " + dateLabel(row.starts_at)), h("span", null, "Fin : " + dateLabel(row.ends_at))),
       row.decision_reason ? h("p", { class: "cmp-reason" }, h("strong", null, "Décision : "), row.decision_reason) : null,
       row.appeal_decision_reason ? h("p", { class: "cmp-reason" }, h("strong", null, "Recours : "), row.appeal_decision_reason) : null,
@@ -393,9 +468,18 @@ export async function campaignsPage() {
   function draw() {
     const create = campaignForm({
       listings: publishedListings, mode: "create",
-      onSave: async (body) => {
-        await api("/me/sponsored-campaigns", { method: "POST", body: body });
+      onSave: async (body, videoFile) => {
+        const created = await api("/me/sponsored-campaigns", { method: "POST", body: body });
+        if (videoFile) {
+          try { await uploadCampaignVideo(created.campaignId, videoFile); }
+          catch (error) {
+            toast("Campagne soumise, mais la vidéo n'a pas été jointe : " + error.message, true);
+            await refresh();
+            return { submitted: true };
+          }
+        }
         toast("Campagne soumise à la modération. Aucun paiement n'a été déclenché."); await refresh();
+        return { submitted: true };
       },
     });
     const cards = rows.length ? rows.map(campaignCard) : [h("div", { class: "cmp-empty" },

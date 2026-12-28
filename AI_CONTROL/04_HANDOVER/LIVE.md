@@ -91,3 +91,17 @@ Aucun changement applicatif, aucune migration, aucune opération Neon/Render, au
 
 - 27/12 : la préparation prématurée de Supabase Storage / migration 151 a été retirée dans la PR #375 avant toute application. La base n'a pas été contactée ; reprendre après audit du nouveau projet Supabase et de son état de migrations.
 - Écart financier à traiter après décision métier : les remboursements partiels fournisseurs sont journalisés puis ignorés pour traitement manuel ; le flux interne rembourse intégralement et termine la campagne. Le cahier demande un prorata fondé sur la diffusion réelle, mais le forfait actuel ne définit ni unité de livraison facturable ni objectif d'impressions.
+
+## Mise à jour — 28/12/2026 — vidéo sponsoring avec image poster
+- Choix utilisateur confirmé : chaque vidéo publicitaire doit avoir une image poster distincte.
+- Travail isolé sur `feature/sponsoring-video-media-2026-12-27`, basé sur `Nouvelle/Conception_de_sponsoring` ; `main` reste intacte.
+- En cours : formulaire MP4/WebM + poster obligatoire, limite 50 Mo, upload authentifié vers Supabase Storage privé, attachement au dossier de modération, aperçu modérateur/annonceur et rendu public avec lecture HTTP Range.
+- Le service refuse la création d'une campagne vidéo si le stockage privé n'est pas configuré ; aucune campagne incomplète n'est créée dans ce cas.
+- Tests ajoutés ; CI, revue des diffs et ouverture de PR vers `Nouvelle/Conception_de_sponsoring` à effectuer.
+- Aucune migration, opération DB, création de bucket, modification de secret ou déploiement.
+
+- Protection complémentaire : démarrage de la modération bloqué si une campagne VIDEO n'a pas encore vidéo + poster ; l'annonceur peut relancer l'ajout depuis la carte de campagne sans créer de doublon.
+- Upload binaire limité côté serveur à 50 Mo, MP4/WebM contrôlés par signature dans l'adaptateur, lecture publique HTTP Range. Aucun changement de migration.
+- Le premier CI a identifié l'absence d'Express.raw dans le contexte de tests ; remplacement par un lecteur de flux natif borné. Dernière exécution CI en cours.
+
+- Stabilisation du test d'intégration « résumé hebdomadaire » : horloge injectable avec valeur par défaut inchangée, afin que le test ne dépende plus de l'heure d'exécution du pipeline. CI complet relancé sur la dernière version.

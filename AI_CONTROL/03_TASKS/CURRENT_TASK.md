@@ -119,3 +119,19 @@
 - État de synchronisation au même commit : 259 commits en avance et 5 en retard sur `main` ; PR #371 ouverte et fusionnable. Aucun rebase, merge, fusion de PR ou déploiement effectué.
 
 - Écart financier confirmé pendant l'audit : le webhook ignore les remboursements partiels (audit manuel uniquement) ; le parcours de remboursement interne ne gère que le remboursement complet et clôture la campagne. Le cahier exige un remboursement partiel calculé selon la diffusion réellement délivrée. Aucun montant de diffusion facturable ou objectif d'impressions n'est défini par le modèle actuel de forfaits temporels : ne pas inventer de calcul ni créer de migration avant décision métier et audit Supabase.
+
+
+## Sous-tâche — intégration vidéo avec poster (28/12/2026)
+- Autorisation utilisateur : choix confirmé de la recommandation « vidéo accompagnée d'une image poster ».
+- Branche dédiée : `feature/sponsoring-video-media-2026-12-27`, créée depuis `Nouvelle/Conception_de_sponsoring`. Aucun changement sur `main`.
+- Implémentation en cours : format VIDEO, upload MP4/WebM authentifié (50 Mo maximum) vers le bucket Supabase privé, rattachement au dossier de modération, accès média public uniquement pour campagne active/payée/dans sa période, prise en charge HTTP Range pour la lecture et affichage vidéo dans la file de modération, l'espace annonceur et les placements publics.
+- Le formulaire impose une image poster JPEG/PNG/WebP de 2 Mo maximum pour toute vidéo. Les campagnes VIDEO sans fichier vidéo sont refusées ; si le stockage privé n'est pas configuré, la campagne n'est pas créée.
+- Aucun schéma ni migration modifiés ; migration 150 reste la dernière connue. Aucun bucket, secret, environnement, base ou déploiement modifié.
+- Tests dédiés ajoutés ; CI et revue finale de la PR restent à faire. Ne pas fusionner sans autorisation explicite.
+
+- Garde-fou ajouté : la modération ne peut pas démarrer tant que le format VIDEO n'a pas son fichier vidéo et son poster. Si le téléversement échoue après la création, l'annonceur dispose d'une action « Joindre la vidéo » sur la carte de campagne, sans recréer une campagne.
+- Le serveur borne le flux binaire à 50 Mo, vérifie le type MIME et laisse l'adaptateur Supabase contrôler la signature réelle du fichier. Le lecteur public accepte les requêtes HTTP Range.
+- Le premier CI a révélé un parseur Express non disponible dans les tests ; remplacé par un lecteur de flux borné natif. La dernière exécution CI est en cours ; ne pas ouvrir/merger la PR avant son résultat final.
+
+- Un échec CI résiduel provenait du test existant du résumé hebdomadaire, dépendant de l'heure réelle du lundi avant 07 h UTC. Une horloge injectable a été ajoutée au constructeur de services (comportement par défaut inchangé) et le test fixe désormais son heure pour être déterministe.
+- Nouvelle exécution CI complète à attendre avant ouverture de la PR.

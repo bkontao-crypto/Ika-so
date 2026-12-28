@@ -15,7 +15,10 @@ export async function sponsoredPlacement({ placement = "RECOMMENDATIONS", contex
       const external = /^https:\/\//i.test(campaign.destinationUrl);
       const linkAttrs = external ? { target: "_blank", rel: "noopener noreferrer sponsored" } : {};
       return h("article", { class: "cmp-placement-card" },
-        campaign.imageUrl ? h("a", { class: "cmp-placement-media", href: campaign.linkUrl, ...linkAttrs, "aria-label": campaign.name || "Publicité" }, h("img", { src: campaign.imageUrl, alt: campaign.name || "Visuel publicitaire", loading: "lazy" })) : null,
+        campaign.videoUrl ? h("div", { class: "cmp-placement-media" }, h("video", {
+          src: campaign.videoUrl, poster: campaign.imageUrl || undefined, controls: true, playsinline: true,
+          preload: "metadata", "aria-label": campaign.name || "Vidéo publicitaire",
+        })) : campaign.imageUrl ? h("a", { class: "cmp-placement-media", href: campaign.linkUrl, ...linkAttrs, "aria-label": campaign.name || "Publicité" }, h("img", { src: campaign.imageUrl, alt: campaign.name || "Visuel publicitaire", loading: "lazy" })) : null,
         h("div", { class: "cmp-placement-copy" }, h("strong", null, campaign.name || "Annonce sponsorisée"), campaign.text ? h("p", null, campaign.text) : null,
           h("a", { class: "cmp-placement-link", href: campaign.linkUrl, ...linkAttrs }, campaign.ctaLabel || "Découvrir")));
     })));

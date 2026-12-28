@@ -69,7 +69,7 @@ import { createSupabaseMediaStorageFromEnv } from "../lib/supabase-media-storage
 - Assemble les services métier. `db` doit offrir query(texte, paramètres) -> lignes.
 - `sendSms(numéro, texte)` est injectable : Twilio en production, un faux dans les tests.
  */
-export function createServices({ db, config, sendSms, paymentProvider, notifiers = [], notifier: givenNotifier = null, notificationBilling: givenNotificationBilling = null, notificationOutbox = null, logger = null, sendEmail = null, backup: givenBackup, campaignMediaStorage: givenCampaignMediaStorage } ) {
+export function createServices({ db, config, sendSms, paymentProvider, notifiers = [], notifier: givenNotifier = null, notificationBilling: givenNotificationBilling = null, notificationOutbox = null, logger = null, sendEmail = null, backup: givenBackup, campaignMediaStorage: givenCampaignMediaStorage, clock = () => new Date() } ) {
   const ctx = { db, config, sendSms, sendEmail, paymentProvider, notifiers, notificationOutbox, logger };
   const accounts = createAccounts(ctx);
   const moderationAudit = createModerationAudit(ctx);
@@ -203,7 +203,7 @@ export function createServices({ db, config, sendSms, paymentProvider, notifiers
   const activations = createActivations({ db, config, accounts, superadminSettings, ruleExceptions, ownerCenter, starBadge, analytics, consentServices, moderationAudit });
 
   const insights = createInsights({ db, accounts, ownerDelegations });
-  const ownerActions = createOwnerActions({ db, accounts, ownerDelegations, insights, superadminSettings, sendEmail, logger });
+  const ownerActions = createOwnerActions({ db, accounts, ownerDelegations, insights, superadminSettings, sendEmail, logger, clock });
   return { ownerActions, insights, monetization, orders, agencySubscriptions, revenueSplit, referrals, referralJournal, publicationCredits, activations, social, alerts, discover, ruleExceptions, userCenter, requestsHub, featuredRequests, premiumRequests, starBadge, superadminSettings, consentServices, modules, db, whatsapp, crmWhatsapp, crm, moderationAudit, notificationBilling, accounts, listings, listingExpiry, properties, transactions, moderation, trust, engagement, imports, seo, payments, rights, reviews, notifier, geo, advertiserProfiles, analytics, stats, homepageSettings, siteHeader, homeForms, partners, places, ownerCenter, observatory, ownerDelegations, permissionGrants, advertiserCenter, advertiserApplications, campaignModeration, contactCentral, centralDesk };
 }
 

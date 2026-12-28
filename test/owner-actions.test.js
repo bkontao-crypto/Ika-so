@@ -34,7 +34,7 @@ test("actions Owner sur une base réelle", { skip }, async () => {
     await migrate(db, () => {});
     const config = getConfig({ NODE_ENV: "test", DATABASE_URL: target.href, BOOTSTRAP_ADMIN: "true" });
     const mails = [];
-    const services = createServices({ db, config, sendSms: async () => ({}), sendEmail: async (m) => { mails.push(m); } });
+    const services = createServices({ db, config, sendSms: async () => ({}), sendEmail: async (m) => { mails.push(m); }, clock: () => new Date("2026-12-28T08:00:00.000Z") });
     server = createApp({ services, config, health: () => db.query("select 1") }).listen(0, "127.0.0.1");
     await once(server, "listening");
     const base = `http://127.0.0.1:${server.address().port}/api`;

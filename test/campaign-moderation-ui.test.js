@@ -15,13 +15,17 @@ test("le parcours annonceur est relié aux routes de campagne existantes", async
   assert.match(page, /row\.can_renew === true/);
   assert.match(page, /Campagne expirée — choisissez une nouvelle durée/);
   assert.match(page, /type: "file"/);
-  assert.doesNotMatch(page, /\["VIDEO", "Vidéo"\]|\["CAROUSEL", "Carrousel"\]/);
-  assert.match(moderation, /new Set\(\["IMAGE", "BANNER", "SPONSORED_POST"\]\)/);
+  assert.match(page, /\["VIDEO", "Vidéo publicitaire"\]/);
+  assert.match(moderation, /new Set\(\["IMAGE", "BANNER", "SPONSORED_POST", "VIDEO"\]\)/);
   assert.ok(moderation.includes('["INTERNAL", "EXTERNAL", "PHONE", "WHATSAPP"].includes(destinationType)'));
   assert.match(moderation, /Saisissez un numéro valide/);
   assert.match(page, /DESTINATIONS/);
   assert.match(page, /imageData/);
   assert.match(page, /Options avancées/);
+  assert.match(page, /uploadCampaignVideo/);
+  assert.match(page, /Joindre la vidéo/);
+  assert.match(page, /poster est obligatoire/);
+  assert.match(routes, /campaignModeration\.attachVideo/);
   assert.doesNotMatch(page, /name: "imageUrl"/);
   assert.match(profile, /Mes campagnes publicitaires/);
   const legacyCreate = routes.slice(routes.indexOf('router.post("/me/campaigns"'), routes.indexOf('router.get("/staff/economy/agency-plans"'));
@@ -32,6 +36,7 @@ test("le parcours annonceur est relié aux routes de campagne existantes", async
 test("la file de modération utilise la permission modération et les endpoints protégés", async () => {
   const [view, shell, access] = await Promise.all([read("public/js/owner/v-modules.js"), read("public/js/owner/main.js"), read("server/services/owner-delegations.js")]);
   assert.match(view, /export const campaignsView/);
+  assert.match(view, /Vidéo complémentaire/);
   assert.match(view, /\/staff\/sponsored-campaigns/);
   assert.match(view, /appeal\/decision/);
   assert.match(shell, /campaigns: M\.campaignsView/);

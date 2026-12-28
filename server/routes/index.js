@@ -9,7 +9,7 @@ import { STAR_POLICY_KEY, normalizeStarPolicy } from "../lib/star-badge-policy.j
 import { CONSENT_SERVICES_KEY, normalizeConsentServices, publicConsentServices } from "../lib/consent-services.js";
 import { Router } from "express";
 import { randomUUID } from "node:crypto";
-import { AppError, forbidden } from "../lib/errors.js";
+import { AppError, badRequest, forbidden } from "../lib/errors.js";
 import { sha256 } from "../lib/security.js";
 import { normalizePhone } from "../lib/rules.js";
 import { clean, readDraft } from "../lib/web.js";
@@ -19,6 +19,38 @@ import { appFailPage, appReturnPage, authorizationUrl, clearedStateCookie, excha
 import { brand, brandSlug } from "../lib/brand.js";
 
 const LOGIN_FAIL_WINDOW_MS = 15 * 60_000;
+const MAX_CAMPAIGN_VIDEO_BYTES = 50 * 1024 * 1024;
+
+function readCampaignVideoBody(req, res, next) {
+  const mimeType = String(req.headers["content-type"] ?? "").split(";")[0].trim().toLowerCase();
+  if (!["video/mp4", "video/webm"].includes(mimeType)) {
+    req.resume();
+    return next(badRequest("Formats vidéo acceptés : MP4 et WebM."));
+  }
+  let size = 0;
+  let rejected = false;
+  const chunks = [];
+  req.on("data", (chunk) => {
+    if (rejected) return;
+    size += chunk.length;
+    if (size > MAX_CAMPAIGN_VIDEO_BYTES) {
+      rejected = true;
+      chunks.length = 0;
+      req.resume();
+      next(badRequest("La vidéo ne doit pas dépasser 50 Mo."));
+      return;
+    }
+    chunks.push(chunk);
+  });
+  req.on("end", () => {
+    if (rejected) return;
+    req.body = Buffer.concat(chunks);
+    next();
+  });
+  req.on("error", () => {
+    if (!rejected) next(badRequest("Le fichier vidéo n'a pas pu être lu."));
+  });
+}
 
 export function buildRoutes({ services, config, limiter, logger, counters, requireUser, setSession, clearSession }) {
 
@@ -114,9 +146,41 @@ export function buildRoutes({ services, config, limiter, logger, counters, requi
     res.setHeader("X-Content-Type-Options", "nosniff");
     res.setHeader("Vary", "Cookie");
     res.setHeader("Content-Type", media.mimeType || "application/octet-stream");
-    res.setHeader("Content-Length", media.buffer.length);
     res.setHeader("Cache-Control", media.is_public ? "private, max-age=300, must-revalidate" : "private, no-store");
-    res.end(media.buffer);
+    const buffer = media.buffer;
+    let start = 0;
+    let end = buffer.length - 1;
+    if (String(media.mimeType || "").startsWith("video/")) {
+      res.setHeader("Accept-Ranges", "bytes");
+      const range = String(req.headers.range || "");
+      if (range) {
+        const match = /^bytes=(\d*)-(\d*)$/.exec(range);
+        if (!match || (!match[1] && !match[2])) {
+          res.setHeader("Content-Range", `bytes */${buffer.length}`);
+          return res.status(416).end();
+        }
+        if (!match[1]) {
+          const suffix = Number(match[2]);
+          if (!Number.isSafeInteger(suffix) || suffix <= 0) {
+            res.setHeader("Content-Range", `bytes */${buffer.length}`);
+            return res.status(416).end();
+          }
+          start = Math.max(0, buffer.length - suffix);
+        } else {
+          start = Number(match[1]);
+          if (match[2]) end = Number(match[2]);
+        }
+        if (!Number.isSafeInteger(start) || !Number.isSafeInteger(end) || start < 0 || start >= buffer.length || end < start) {
+          res.setHeader("Content-Range", `bytes */${buffer.length}`);
+          return res.status(416).end();
+        }
+        end = Math.min(end, buffer.length - 1);
+        res.status(206);
+        res.setHeader("Content-Range", `bytes ${start}-${end}/${buffer.length}`);
+      }
+    }
+    res.setHeader("Content-Length", end - start + 1);
+    res.end(buffer.subarray(start, end + 1));
   });
 
   // Erreurs vues par le navigateur : message et lieu seulement, 20 par heure et par adresse (en mémoire).
@@ -769,6 +833,19 @@ router.get("/listings/:id", async (req, res) => {
     const userId = requireUser(req);
     limiter.hit(`campaign-submit:${userId}`, 10, 60 * 60_000);
     res.status(201).json(await campaignModeration.submit(userId, req.body ?? {}));
+  });
+  router.post("/me/sponsored-campaigns/:id/media", (req, res, next) => {
+    try {
+      const userId = requireUser(req);
+      limiter.hit(`campaign-video:${userId}`, 10, 60 * 60_000);
+      req.campaignVideoUserId = userId;
+      next();
+    } catch (error) { next(error); }
+  }, readCampaignVideoBody, async (req, res) => {
+    const mimeType = String(req.headers["content-type"] ?? "").split(";")[0].trim().toLowerCase();
+    res.status(201).json(await campaignModeration.attachVideo(req.campaignVideoUserId, id(req), {
+      buffer: req.body, mimeType,
+    }));
   });
   router.post("/me/sponsored-campaigns/:id/sponsorship-order", async (req, res) => {
     const userId = requireUser(req);
