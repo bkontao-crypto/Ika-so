@@ -81,7 +81,7 @@ test("une campagne vidéo ne peut pas être créée avant la configuration du st
   const db = { query: async () => [], transaction: async () => { transactionCalled = true; } };
   const service = createCampaignModeration({ db, accounts });
   await assert.rejects(
-    service.submit("user-123", { format: "VIDEO", videoRequired: true }),
+    service.submit("user-123", { format: "VIDEO", videoRequired: true, imageUrl: "/api/media/poster" }),
     /stockage vidéo privé n'est pas encore configuré/,
   );
   assert.equal(transactionCalled, false);
