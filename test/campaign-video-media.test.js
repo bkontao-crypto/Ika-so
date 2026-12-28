@@ -13,7 +13,7 @@ function makeDb({ campaignRow = campaign, eventRow = { id: "event-video" } } = {
   const calls = [];
   const query = async (sql, params = []) => {
     calls.push({ sql, params });
-    if (/select c\.id, c\.status, m\.id as case_id/.test(sql)) return campaignRow ? [campaignRow] : [];
+    if (/select c\.id, c\.status,/.test(sql) && /m\.id as case_id/.test(sql)) return campaignRow ? [campaignRow] : [];
     if (/update ika_campaign_moderation_events/.test(sql)) return eventRow ? [eventRow] : [];
     return [];
   };
