@@ -395,9 +395,13 @@ export function createCampaignModeration({ db, accounts, orders, mediaStorage = 
       assertCampaignCanReceiveVideo(initialCampaign);
       let uploadedMedia = null;
       try {
-        uploadedMedia = await mediaStorage.upload({
-          ownerId: userId, campaignId: campaignKey, buffer, mimeType: normalizedMime,
-        });
+        try {
+          uploadedMedia = await mediaStorage.upload({
+            ownerId: userId, campaignId: campaignKey, buffer, mimeType: normalizedMime,
+          });
+        } catch (error) {
+          throw badRequest(error?.message || "Le stockage vidéo publicitaire a refusé le fichier.");
+        }
         const fileName = uploadedMedia.objectKey.split("/").at(-1);
         const mediaUrl = `/api/campaign-media/${encodeURIComponent(userId)}/${encodeURIComponent(campaignKey)}/${fileName}`;
         return await db.transaction(async (tx) => {
