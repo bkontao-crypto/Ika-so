@@ -96,3 +96,21 @@ test("le format vidéo exige un fichier vidéo explicitement déclaré", async (
   );
   assert.equal(db.calls.length, 0);
 });
+
+test("la modération refuse de démarrer tant que la vidéo et son poster ne sont pas tous deux présents", async () => {
+  const db = {
+    transaction: async (fn) => fn({
+      query: async (sql) => {
+        if (/select \\* from ika_campaign_moderation_cases/.test(sql)) {
+          return [{ id: "case-video", campaign_id: "cp_video", status: "SUBMITTED" }];
+        }
+        if (/select c\\.image_url, e\\.details/.test(sql)) {
+          return [{ image_url: "/api/media/poster", details: { format: "VIDEO", creativeAssets: [] } }];
+        }
+        return [];
+      },
+    }),
+  };
+  const service = createCampaignModeration({ db, accounts });
+  await assert.rejects(service.startReview("staff-1", "case-video"), /doit contenir son fichier vidéo et son image poster/);
+});
