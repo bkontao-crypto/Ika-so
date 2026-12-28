@@ -61,7 +61,8 @@ const routes = [
   [/^\/apporteur$/, "apporteur", "apporteurPage"],
   [/^\/whatsapp$/, "whatsapp", "whatsappPage"],
   [/^\/boite$/, "inbox", "inboxPage"],
-  [/^\/boite\/([^/]+)$/, "inbox", "threadPage", dec],
+  [/^\/messages$/, "messagerie", "messagesPage"],
+  [/^\/boite\/([^/]+)$/, "messagerie", "threadPage", dec],
 ];
 
 let mfaChecked = false; // une seule vérification par chargement : connexion Google ou ticket d'application = page rechargée
@@ -89,7 +90,7 @@ async function render(force = false) {
   }
   if (!bootstrapping) renderChrome();
   trackPageView(path, (pagePath) => api("/e", { method: "POST", body: { pagePath } })); // seulement avec l'accord « Statistiques »
-  document.body.classList.remove("in-chat", "in-listing");
+  document.body.classList.remove("wa-open", "in-listing");
   const mine = ++sequence;
   if (!S.user && !mfaChecked && path !== "/verification") { // session « en attente » du code MFA : on le demande avant tout
     mfaChecked = true;

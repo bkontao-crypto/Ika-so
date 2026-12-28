@@ -80,7 +80,7 @@ const MOBILE_CATALOG = {
   advertisers: { href: "#/annonceurs", label: "Annonceurs", icon: "users", match: (p) => p === "/annonceurs" || p.startsWith("/annonceur/") },
   partners: { href: "#/partenaires", label: "Partenaires", icon: "building", match: (p) => p === "/partenaires" },
   alerts: { href: "#/alertes", label: "Alertes", icon: "bell-ring", match: (p) => p === "/alertes", loginHref: "#/connexion" },
-  inbox: { href: "#/boite", label: "Messages", icon: "message", match: (p) => p.startsWith("/boite"), loginHref: "#/connexion", count: true },
+  inbox: { href: "#/messages", label: "Messages", icon: "message", match: (p) => p.startsWith("/boite") || p === "/messages", loginHref: "#/connexion", count: true },
 };
 const MOBILE_DEFAULT = ["home", "discover", "publish", "map", "account"];
 const navMobileItems = () => {
@@ -301,7 +301,7 @@ export function renderChrome() {
 
   const publish = HEADER?.publishVisible === false ? null : h("a", { href: "#/publier", class: "btn btn-small header-publish" }, icon("plus"), publishText());
   const inbox = S.user
-    ? h("a", { href: "#/boite", class: "icon-btn", "aria-label": S.unread ? `Messages, ${S.unread} non lu${S.unread > 1 ? "s" : ""}` : "Messages", title: "Messages" },
+    ? h("a", { href: "#/messages", class: "icon-btn", "aria-label": S.unread ? `Messages, ${S.unread} non lu${S.unread > 1 ? "s" : ""}` : "Messages", title: "Messages" },
         icon("message"), S.unread ? h("span", { class: "badge-count", style: { position: "absolute", top: "-4px", right: "-4px", margin: "0" } }, String(S.unread)) : null)
     : null;
   const account = S.user
@@ -315,7 +315,8 @@ export function renderChrome() {
           h("a", { href: "#/favoris" }, "Mes favoris"),
           h("a", { href: "#/mes-annonces" }, "Mes annonces"),
           h("a", { href: "#/transactions" }, "Mes transactions immobilières"),
-          h("a", { href: "#/boite" }, "Mes conversations"),
+          h("a", { href: "#/messages" }, "Mes conversations"),
+          h("a", { href: "#/boite" }, "Alertes et visites"),
           h("a", { href: "#/alertes" }, "Mes alertes"),
           h("button", { type: "button", class: "profile-logout", onClick: async () => {
             try { await api("/auth/logout", { method: "POST", body: {} }); } catch (error) { fail(error); return; }

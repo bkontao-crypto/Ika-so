@@ -526,5 +526,16 @@
     "source": "visite-terrain.js · GET/POST /staff/inspections/:id",
     "rights": "Équipe avec le droit trust.proof_review",
     "step": "E06"
+  },
+  {
+    "id": "S55",
+    "title": "Messagerie plein écran",
+    "route": "#/messages",
+    "status": "Existant",
+    "need": "Lire et écrire ses messages comme dans une application de messagerie.",
+    "journey": "Icône Messages → discussions → conversation.",
+    "source": "messagerie.js · GET /me/threads",
+    "rights": "Compte connecté",
+    "step": "E06"
   }
 ]

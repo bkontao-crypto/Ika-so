@@ -1,5 +1,10 @@
 # Relais IKA SÔ — état vivant
 
+## 28/12/2026 — messagerie plein écran et micro (`feat/messagerie-plein-ecran-2026-12-28`)
+- PR #383 fusionnée. Demande du propriétaire : messagerie plein écran façon WhatsApp ; erreur « Could not start audio source » sur son téléphone.
+- `#/messages` et `#/boite/:id` : `pages/messagerie.js` ; la boîte `#/boite` garde alertes et visites.
+- Micro : autorisation `MODIFY_AUDIO_SETTINGS` ajoutée, APK 1.0.8, erreurs en français. Non testé sur un vrai téléphone.
+
 ## 28/12/2026 — boîte de messages sur téléphone et micro (`fix/messages-micro-2026-12-28`)
 - PR #382 fusionnée et déployée (migration 147 appliquée).
 - Signalé par le propriétaire : boîte coupée à droite sur téléphone ; micro refusé sans chemin vers les réglages (APK installé ancien, sans la permission micro).

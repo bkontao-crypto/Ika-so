@@ -181,7 +181,7 @@ export async function compteUnifiePage() {
     return h("section", null,
       h("div", { class: "row-between mb-16" },
         h("h2", null, `Messages${unread ? ` (${unread})` : ""}`),
-        h("a", { class: "btn btn-outline", href: "#/boite" }, "Boîte complète")
+        h("a", { class: "btn btn-outline", href: "#/messages" }, "Ouvrir la messagerie")
       ),
       threads.length
         ? h("ul", { class: "stack", style: "display:grid;gap:12px;list-style:none;padding:0" }, ...threads.map(threadRow))
