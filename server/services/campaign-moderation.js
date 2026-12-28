@@ -359,29 +359,41 @@ export function createCampaignModeration({ db, accounts, orders, mediaStorage = 
       if (!["video/mp4", "video/webm"].includes(normalizedMime)) {
         throw badRequest("Formats vidéo acceptés : MP4 et WebM.");
       }
+      const campaignQuery = `select c.id, c.status, m.id as case_id, m.status as moderation_status,
+                                  e.details->'creativeAssets' as creative_assets
+                             from ika_campaigns c
+                             join lateral (
+                               select id, status from ika_campaign_moderation_cases
+                                where campaign_id = c.id order by revision desc limit 1
+                             ) m on true
+                             left join lateral (
+                               select details from ika_campaign_moderation_events
+                                where case_id = m.id and event_type in ('SUBMITTED', 'RESUBMITTED')
+                                order by created_at desc, id desc limit 1
+                             ) e on true
+                            where c.id = $1 and c.created_by = $2 and c.kind = 'SPONSORED'`;
+      const assertCampaignCanReceiveVideo = (row) => {
+        if (!row) throw notFound("Campagne introuvable.");
+        if (row.status !== "DRAFT" || row.moderation_status !== "SUBMITTED") {
+          throw conflict("La vidéo ne peut être ajoutée qu'à une campagne nouvellement soumise et encore en attente de modération.");
+        }
+        const existingAssets = Array.isArray(row.creative_assets) ? row.creative_assets : [];
+        if (existingAssets.some((url) => typeof url === "string" && /\.(mp4|webm)$/i.test(url))) {
+          throw conflict("Une vidéo est déjà associée à cette campagne.");
+        }
+      };
+      const [initialCampaign] = await db.query(campaignQuery, [campaignKey, userId]);
+      assertCampaignCanReceiveVideo(initialCampaign);
       let uploadedMedia = null;
       try {
+        uploadedMedia = await mediaStorage.upload({
+          ownerId: userId, campaignId: campaignKey, buffer, mimeType: normalizedMime,
+        });
+        const fileName = uploadedMedia.objectKey.split("/").at(-1);
+        const mediaUrl = `/api/campaign-media/${encodeURIComponent(userId)}/${encodeURIComponent(campaignKey)}/${fileName}`;
         return await db.transaction(async (tx) => {
-          const [campaign] = await tx.query(
-            `select c.id, c.status, m.id as case_id, m.status as moderation_status
-               from ika_campaigns c
-               join lateral (
-                 select id, status from ika_campaign_moderation_cases
-                  where campaign_id = c.id order by revision desc limit 1
-               ) m on true
-              where c.id = $1 and c.created_by = $2 and c.kind = 'SPONSORED'
-              for update of c`,
-            [campaignKey, userId],
-          );
-          if (!campaign) throw notFound("Campagne introuvable.");
-          if (campaign.status !== "DRAFT" || campaign.moderation_status !== "SUBMITTED") {
-            throw conflict("La vidéo ne peut être ajoutée qu'à une campagne nouvellement soumise et encore en attente de modération.");
-          }
-          uploadedMedia = await mediaStorage.upload({
-            ownerId: userId, campaignId: campaignKey, buffer, mimeType: normalizedMime,
-          });
-          const fileName = uploadedMedia.objectKey.split("/").at(-1);
-          const mediaUrl = `/api/campaign-media/${encodeURIComponent(userId)}/${encodeURIComponent(campaignKey)}/${fileName}`;
+          const [lockedCampaign] = await tx.query(campaignQuery + " for update of c", [campaignKey, userId]);
+          assertCampaignCanReceiveVideo(lockedCampaign);
           const [saved] = await tx.query(
             `update ika_campaign_moderation_events
                 set details = jsonb_set(
@@ -398,7 +410,7 @@ export function createCampaignModeration({ db, accounts, orders, mediaStorage = 
                  limit 1
               )
               returning id`,
-            [campaign.case_id, mediaUrl],
+            [lockedCampaign.case_id, mediaUrl],
           );
           if (!saved) throw conflict("Le dossier de modération ne peut pas recevoir ce média.");
           return { campaignId: campaignKey, mediaUrl, mimeType: uploadedMedia.mimeType || normalizedMime, fileSize: uploadedMedia.fileSize || buffer.length };
