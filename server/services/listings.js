@@ -21,6 +21,9 @@ import { LISTING_COLUMNS, listingColumns, toCard } from "./cards.js";
 
 const OUTCOMES = ["SOLD", "RENTED", "ARCHIVED", "RESUBMIT", "RENEW"];
 
+/** Caution, avance et commission : gardées pour une location seulement. */
+const entryCost = (input) => (input.transactionType === "Location" ? [input.depositMonths ?? null, input.advanceMonths ?? null, input.agencyFee ?? null] : [null, null, null]);
+
 /**
  * `listingCap(userId)` : plafond d'annonces actives du compte, 0 = illimité (réglage officiel du superadmin) : c'est le quota gratuit.
  * `credits` : crédits de publication payés ; absent ou module PUBLICATION fermé, le plafond s'applique sans exception.
@@ -177,14 +180,14 @@ export function createListings(ctx, accounts, trust, listingCap = async () => 0,
              id, owner_id, title, category, transaction_type, price, neighborhood,
              surface_label, surface_m2, road_access, bedrooms, bathrooms, furnished,
              description, declared_document, latitude, longitude, image_url, status,
-             owner_name, owner_phone, owner_role, phone_verified, country_code
-           ) values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,'PENDING',$19,$20,$21,$22,$23)`,
+             owner_name, owner_phone, owner_role, phone_verified, country_code, deposit_months, advance_months, agency_fee
+           ) values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,'PENDING',$19,$20,$21,$22,$23,$24,$25,$26)`,
           [
             id, userId, input.title.trim(), input.category, input.transactionType, input.price,
             input.neighborhood.trim(), input.surfaceLabel.trim(), input.surfaceM2, input.roadAccess,
             input.bedrooms, input.bathrooms, input.furnished, input.description.trim(),
             input.declaredDocument, point?.lat ?? null, point?.lng ?? null, durablePhotos[0], name,
-            profile.phone, input.ownerRole || profile.display_role, isSmsVerified(profile.phone_channel), countryCode,
+            profile.phone, input.ownerRole || profile.display_role, isSmsVerified(profile.phone_channel), countryCode, ...entryCost(input),
           ],
         );
         await replacePhotos(tx, id, durablePhotos);
@@ -275,7 +278,7 @@ export function createListings(ctx, accounts, trust, listingCap = async () => 0,
       // Verrouiller l'annonce et regrouper fichiers + mise à jour + galerie dans une transaction.
       await db.transaction(async (tx) => {
         const rows = await tx.query(
-          "select status from ika_listings where id = $1 and owner_id = $2 for update",
+          "select status, category, neighborhood, surface_m2, image_url, deposit_months, advance_months, agency_fee, array(select url from ika_listing_photos ph where ph.listing_id = ika_listings.id order by position) as photos from ika_listings where id = $1 and owner_id = $2 for update",
           [id, userId],
         );
         if (!rows[0]) throw notFound("Annonce introuvable.");
@@ -284,6 +287,9 @@ export function createListings(ctx, accounts, trust, listingCap = async () => 0,
         }
         if (await sameOwnerTitle(tx, userId, input.title, id)) throw conflict("Vous avez déjà une autre annonce avec ce titre.");
         next = statusAfterOwnerEdit(rows[0].status);
+        const cost = input.keepEntryCost && input.transactionType === "Location"
+          ? [rows[0].deposit_months, rows[0].advance_months, rows[0].agency_fee]
+          : entryCost(input);
         const durablePhotos = [];
         for (const photo of photos) durablePhotos.push(await storePublicImage(tx, photo, { ownerId: userId, listingId: id }));
         const updated = await tx.query(
@@ -292,17 +298,24 @@ export function createListings(ctx, accounts, trust, listingCap = async () => 0,
              surface_label = $8, surface_m2 = $9, road_access = $10, bedrooms = $11, bathrooms = $12,
              furnished = $13, description = $14, declared_document = $15, latitude = $16, longitude = $17,
              image_url = $18, status = $19, moderation_note = null, published_at = null, updated_at = now(),
-             document_verified_at = null, country_code = coalesce($20, country_code)
+             document_verified_at = null, country_code = coalesce($20, country_code),
+             deposit_months = $21, advance_months = $22, agency_fee = $23
            where id = $1 and owner_id = $2 returning id`,
           [
             id, userId, input.title.trim(), input.category, input.transactionType, input.price,
             input.neighborhood.trim(), input.surfaceLabel.trim(), input.surfaceM2, input.roadAccess,
             input.bedrooms, input.bathrooms, input.furnished, input.description.trim(),
-            input.declaredDocument, point?.lat ?? null, point?.lng ?? null, durablePhotos[0], next, countryCode,
+            input.declaredDocument, point?.lat ?? null, point?.lng ?? null, durablePhotos[0], next, countryCode, ...cost,
           ],
         );
         if (!updated[0]) throw notFound("Annonce introuvable.");
         await replacePhotos(tx, id, durablePhotos);
+        // Lieu, type, superficie ou photos modifiés : la visite sur place ne décrit plus l'annonce.
+        const before = rows[0];
+        if (before.category !== input.category || before.neighborhood !== input.neighborhood.trim()
+          || Number(before.surface_m2 ?? 0) !== Number(input.surfaceM2 ?? 0) || JSON.stringify(before.photos) !== JSON.stringify(durablePhotos)) {
+          await tx.query("update ika_listing_inspections set status = 'REVOKED', decision_note = 'Annonce modifiée après la visite.', decided_at = now() where listing_id = $1 and status in ('APPROVED', 'SUBMITTED')", [id]);
+        }
       });
       await accounts.audit(userId, "LISTING_EDIT", id, next);
       await trust.detectListingAnomalies(id);

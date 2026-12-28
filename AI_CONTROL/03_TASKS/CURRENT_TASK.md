@@ -1,5 +1,8 @@
 # Tâche courante — Aperçu WhatsApp des annonces partagées (25/12/2026)
 
+## 28/12/2026 — propositions (branche `Proposition_visite_vocal_Coût_Comparateur`)
+Code poussé, en attente de relecture et de fusion par le propriétaire. Reste : essai sur téléphone (`docs/recette-telephone.md`), secrets de sauvegarde.
+
 - Demande du propriétaire du 25/12/2026 : corriger l'aperçu WhatsApp des annonces partagées. Branche `fix/partage-annonce-apercu-2026-12-25`, depuis `main` `720d1b59` (PR #364 fusionnée et déployée, migration 144 appliquée).
 - Cause : le partage envoyait `/#/annonce/…`, que le serveur ne reçoit pas. Il envoie maintenant `/a/:id` (page avec photo, titre, prix). Sans `PUBLIC_URL`, l'adresse de l'image suit le https annoncé par l'hébergeur. Aucune migration.
 - Essai navigateur local : lien partagé, balises `og:` présentes, bouton « Contacter » ramène à la fiche. Aperçu réel dans WhatsApp : à vérifier par le propriétaire après fusion. Les publications « Découvrir » gardent une adresse `#/` (pas de page dédiée).

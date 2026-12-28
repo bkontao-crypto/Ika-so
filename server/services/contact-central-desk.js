@@ -123,9 +123,10 @@ export function createCentralDesk({ db, accounts, contactCentral, notify }) {
     },
 
     /** Remplace `engagement.reply` : un fil central est répondu par le visiteur ou par la boîte commune, jamais par le propriétaire. */
-    async reply(base, userId, threadId, body) {
+    async reply(base, userId, threadId, body, attachment = null, voice = null) {
       const t = await threadRow(threadId);
-      if (!t || t.central !== true) return base(userId, threadId, body);
+      if (!t || t.central !== true) return base(userId, threadId, body, attachment, voice);
+      if (attachment || voice) throw badRequest("Les fichiers et messages vocaux ne sont pas encore disponibles avec l'équipe de la plateforme.");
       if (t.visitor_id === userId) {
         const profile = await accounts.ensureProfile(userId);
         accounts.assertCanPublish(profile);

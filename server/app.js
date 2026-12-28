@@ -18,6 +18,8 @@ import { buildWalletRoutes, buildStaffWalletRoutes } from "./routes/economy-wall
 import { buildPayoutRoutes, buildStaffPayoutRoutes } from "./routes/economy-payouts.js";
 import { buildContactRoutes } from "./routes/contact.js";
 import { buildVisitRoutes } from "./routes/visits.js";
+import { buildInspectionRoutes } from "./routes/inspections.js";
+import { createInspections } from "./services/inspections.js";
 import { buildTransactionRoutes, buildStaffTransactionRoutes } from "./routes/transactions.js";
 import { createContactMessages } from "./services/contact-messages.js";
 import { createFinancialJournal } from "./services/financial-journal.js";
@@ -202,6 +204,10 @@ export function createApp({ services, config, logger = createLogger({ level: "er
   // Planning des visites (Boîte > Visites) : liste complète + reporter, répondre au report, archiver. Les autres routes de visite restent celles de routes/index.js.
   if (services.db && services.accounts && services.engagement?.notify) {
     app.use("/api/me/visits", buildVisitRoutes({ planning: createVisitPlanning({ db: services.db, accounts: services.accounts, notify: services.engagement.notify }), requireUser, limiter }));
+  }
+  // Visites de vérification sur place (badge « Visité sur place ») : routes à part, avant le routeur général.
+  if (services.db && services.accounts && services.engagement?.notify) {
+    app.use("/api", buildInspectionRoutes({ inspections: createInspections({ db: services.db, accounts: services.accounts, notify: services.engagement.notify, modules: services.modules }), requireUser, limiter }));
   }
   app.use("/api", buildRoutes({ services, config, limiter, logger, counters, requireUser, setSession, clearSession }));
 

@@ -1,5 +1,15 @@
 # Relais IKA SÔ — état vivant
 
+## 28/12/2026 — branche `Proposition_visite_vocal_Coût_Comparateur`
+- Demande du propriétaire : coder les propositions sur cette branche, sauf la langue (bambara). Niveau C (migration, workflow) : fusion par le propriétaire.
+- Fait : messages vocaux, badge « Visité sur place », coût d'entrée, comparateur, sauvegarde nocturne, proxy 1 par défaut sur Render, recette, archive du suivi.
+- Corrigé au passage : la pièce jointe des messages était perdue avant d'être enregistrée (relais dans `server/services/index.js`). Le défaut existe sur `main`.
+- Tests : voir les vérifications de la PR #382.
+- Relecture (28/12, demande du propriétaire) : « actions Owner sur une base réelle » échouait le lundi avant 07 h (test dépendant de l'heure, pas la branche) : horloge injectée dans le test. Comparateur : la sélection n'est plus effacée sur coupure réseau ou changement de page. Vocal : micro libéré si l'enregistrement ne démarre pas.
+- Non testé : vrai téléphone, APK reconstruit avec le micro, iPhone, exécution réelle de la sauvegarde.
+- Ajouté : interrupteurs « Apparence & modules » (vocaux, visites, coût d'entrée, comparateur), activés par défaut. Coupure visible chez le visiteur en une minute au plus (cache des réglages publics).
+- Non fait : textes anglais des nouveaux écrans ; bambara (exclu).
+
 ## Mise à jour — 25/12/2026 — Aperçu WhatsApp des annonces partagées
 - Demande du propriétaire du 25/12/2026 : corriger l'aperçu WhatsApp des annonces partagées. Branche `fix/partage-annonce-apercu-2026-12-25`, depuis `main` `720d1b59` (PR #364 fusionnée et déployée, migration 144 appliquée).
 - Cause : le partage envoyait `/#/annonce/…`, que le serveur ne reçoit pas. Il envoie maintenant `/a/:id` (page avec photo, titre, prix). Sans `PUBLIC_URL`, l'adresse de l'image suit le https annoncé par l'hébergeur. Aucune migration.
