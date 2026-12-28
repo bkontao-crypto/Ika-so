@@ -1667,14 +1667,14 @@ export function createStats({ db, accounts, analytics = null, clock = () => new 
            where shown_at < now() - interval '48 hours' order by shown_at limit 500
         )`);
         return tx.query(`with eligible as (
-             select c.id, c.created_by, c.impressions_count, c.last_shown_at, target.destination,
+             select c.id, c.created_by, c.impressions_count, c.last_shown_at, target.destination, target.creative_assets,
                     row_number() over (
                       partition by c.created_by
                       order by c.impressions_count asc, c.last_shown_at asc nulls first, c.id asc
                     ) as advertiser_rank
                from ika_campaigns c
                left join lateral (
-                 select e.details->'audience' as audience, e.details->'destination' as destination
+                 select e.details->'audience' as audience, e.details->'destination' as destination, e.details->'creativeAssets' as creative_assets
                    from ika_campaign_moderation_cases m
                    join ika_campaign_moderation_events e on e.case_id = m.id
                   where m.campaign_id = c.id and e.event_type in ('SUBMITTED', 'RESUBMITTED')
@@ -1704,10 +1704,10 @@ export function createStats({ db, accounts, analytics = null, clock = () => new 
            ), advertiser_count as (
              select count(distinct created_by)::int as total from eligible
            ), ranked as (
-             select e.id, e.destination from eligible e cross join advertiser_count ac
+             select e.id, e.destination, e.creative_assets from eligible e cross join advertiser_count ac
               where e.advertiser_rank <= ceil(3.0 / greatest(1, ac.total))
            ), chosen as (
-             select c.id, r.destination from ika_campaigns c join ranked r on r.id = c.id
+             select c.id, r.destination, r.creative_assets from ika_campaigns c join ranked r on r.id = c.id
               order by c.impressions_count asc, c.last_shown_at asc nulls first, c.id asc
               limit 3 for update of c skip locked
            ), updated as (
@@ -1719,7 +1719,7 @@ export function createStats({ db, accounts, analytics = null, clock = () => new 
              insert into ika_campaign_visitor_impressions
                (campaign_id, visitor_hash, country, city, commune, neighborhood)
              select id, $8, $2, $3, $4, $5 from updated where $8 is not null
-           ) select updated.*, chosen.destination from updated join chosen on chosen.id = updated.id order by updated.id`,
+           ) select updated.*, chosen.destination, chosen.creative_assets from updated join chosen on chosen.id = updated.id order by updated.id`,
           [eligiblePlacements, countryKey || null, cityKey || null, communeKey || null, neighborhoodKey || null, categoryKey || null, contextKey, visitor, slot === "HOMEPAGE"],
         );
       });
@@ -1744,7 +1744,8 @@ export function createStats({ db, accounts, analytics = null, clock = () => new 
             : type === "WHATSAPP" ? "https://wa.me/" + value.replace(/[ +()-]/g, "")
               : value;
         const query = clickParams.toString();
-        return [{ id: c.id, name: c.name, text: c.content || "", imageUrl: c.image_url || listing?.imageUrl || "",
+        const videoUrl = Array.isArray(c.creative_assets) ? c.creative_assets.find((url) => typeof url === "string" && /\.(mp4|webm)$/i.test(url)) || "" : "";
+        return [{ id: c.id, name: c.name, text: c.content || "", imageUrl: c.image_url || listing?.imageUrl || "", videoUrl,
           destinationUrl, linkUrl: `/campaigns/sponsored/${encodeURIComponent(c.id)}/click${query ? "?" + query : ""}`,
           ctaLabel: c.cta_label || "Découvrir", listing }];
       });
