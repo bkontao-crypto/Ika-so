@@ -8,7 +8,8 @@ const CASE_STATUSES = new Set(["SUBMITTED", "IN_REVIEW", "APPROVED", "REJECTED",
 const STAFF_CAMPAIGN_MODERATION_LINK = "/owner.html#/campaigns";
 const advertiserCampaignLink = (caseId) => `#/mes-campagnes-publicitaires?case=${encodeURIComponent(caseId)}`;
 const staffCampaignLink = (caseId) => `${STAFF_CAMPAIGN_MODERATION_LINK}?case=${encodeURIComponent(caseId)}`;
-const IMAGE_REF = /^(\/media\/[\w.-]+\.(jpe?g|png|webp)|\/api\/media\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}|\/api\/campaign-media\/[A-Za-z0-9_-]{1,100}\/[A-Za-z0-9_-]{1,100}\/[0-9a-f-]{36}\.(jpg|png|webp|mp4|webm))$/i;
+const IMAGE_REF = /^(\/media\/[\w.-]+\.(jpe?g|png|webp)|\/api\/media\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}|\/api\/campaign-media\/[A-Za-z0-9_-]{1,100}\/[A-Za-z0-9_-]{1,100}\/[0-9a-f-]{36}\.(jpg|png|webp))$/i;
+const MEDIA_REF = /^(\/media\/[\w.-]+\.(jpe?g|png|webp)|\/api\/media\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}|\/api\/campaign-media\/[A-Za-z0-9_-]{1,100}\/[A-Za-z0-9_-]{1,100}\/[0-9a-f-]{36}\.(jpg|png|webp|mp4|webm))$/i;
 const LINK_REF = /^(#\/[\w\-./%?=&]{0,200}|https:\/\/[^\s"'<>]{3,280})$/i;
 const SENSITIVE_AUDIENCE_KEYS = /religion|ethnic|race|sex|gender|sexual|orientation|health|medical|politic|criminal|union|disab/i;
 
@@ -123,7 +124,7 @@ function normalizeInput(input = {}, previous = null) {
   if (Array.isArray(source.creativeAssets) && source.creativeAssets.length > 10) throw badRequest("Dix éléments créatifs au maximum sont autorisés.");
   const creativeAssets = Array.isArray(source.creativeAssets) ? source.creativeAssets.map((v) => str(v, 300)) : [];
   if (source.creativeAssets != null && !Array.isArray(source.creativeAssets)) throw badRequest("Les éléments créatifs doivent être une liste.");
-  if (creativeAssets.some((v) => !IMAGE_REF.test(v))) throw badRequest("Un fichier créatif ne correspond pas à un média hébergé sur le site.");
+  if (creativeAssets.some((v) => !MEDIA_REF.test(v))) throw badRequest("Un fichier créatif ne correspond pas à un média hébergé sur le site.");
   const ctaLabel = str(source.ctaLabel, 30) || null;
   const sortOrder = Math.max(0, Math.min(999, Number.parseInt(source.sortOrder ?? 0, 10) || 0));
 
