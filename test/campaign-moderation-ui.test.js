@@ -35,6 +35,7 @@ test("le parcours annonceur est relié aux routes de campagne existantes", async
 test("la file de modération utilise la permission modération et les endpoints protégés", async () => {
   const [view, shell, access] = await Promise.all([read("public/js/owner/v-modules.js"), read("public/js/owner/main.js"), read("server/services/owner-delegations.js")]);
   assert.match(view, /export const campaignsView/);
+  assert.match(view, /Vidéo complémentaire/);
   assert.match(view, /\/staff\/sponsored-campaigns/);
   assert.match(view, /appeal\/decision/);
   assert.match(shell, /campaigns: M\.campaignsView/);
