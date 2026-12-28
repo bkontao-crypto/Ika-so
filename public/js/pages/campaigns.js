@@ -205,7 +205,7 @@ function campaignForm({ listings, initial = {}, mode = "create", onSave, onCance
     }
     if (submitButton.disabled) return;
     submitButton.disabled = true;
-    try { await onSave(body, selectedVideo); } catch (error) { fail(error); } finally { submitButton.disabled = false; }
+    let submitted = false;\n    try { const outcome = await onSave(body, selectedVideo); submitted = outcome?.submitted === true; } catch (error) { fail(error); } finally { submitButton.disabled = submitted; }
   });
   return form;
 }
@@ -444,8 +444,16 @@ export async function campaignsPage() {
       listings: publishedListings, mode: "create",
       onSave: async (body, videoFile) => {
         const created = await api("/me/sponsored-campaigns", { method: "POST", body: body });
-        if (videoFile) await uploadCampaignVideo(created.campaignId, videoFile);
+        if (videoFile) {
+          try { await uploadCampaignVideo(created.campaignId, videoFile); }
+          catch (error) {
+            toast("Campagne soumise, mais la vidéo n'a pas été jointe : " + error.message, true);
+            await refresh();
+            return { submitted: true };
+          }
+        }
         toast("Campagne soumise à la modération. Aucun paiement n'a été déclenché."); await refresh();
+        return { submitted: true };
       },
     });
     const cards = rows.length ? rows.map(campaignCard) : [h("div", { class: "cmp-empty" },
