@@ -11,8 +11,8 @@ android {
         applicationId = "com.ikaso.app"
         minSdk = 29                 // Android 10+ : enregistrement des fichiers sans permission de stockage
         targetSdk = 34
-        versionCode = 7
-        versionName = "1.0.6"
+        versionCode = 8
+        versionName = "1.0.7"
 
         // >>> Adresse du site IKA SÔ (changez-la ici ET dans AndroidManifest.xml si le domaine change)
         buildConfigField("String", "BASE_URL", "\"https://ika-so-e1s2.onrender.com/\"")

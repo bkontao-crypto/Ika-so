@@ -1,5 +1,10 @@
 # Relais IKA SÔ — état vivant
 
+## 28/12/2026 — boîte de messages sur téléphone et micro (`fix/messages-micro-2026-12-28`)
+- PR #382 fusionnée et déployée (migration 147 appliquée).
+- Signalé par le propriétaire : boîte coupée à droite sur téléphone ; micro refusé sans chemin vers les réglages (APK installé ancien, sans la permission micro).
+- Correctif : largeur de la boîte et saisie, message d'aide, bouton « Ouvrir les réglages » dans l'application, APK 1.0.7. Non testé sur un vrai téléphone.
+
 ## 28/12/2026 — branche `Proposition_visite_vocal_Coût_Comparateur`
 - Demande du propriétaire : coder les propositions sur cette branche, sauf la langue (bambara). Niveau C (migration, workflow) : fusion par le propriétaire.
 - Fait : messages vocaux, badge « Visité sur place », coût d'entrée, comparateur, sauvegarde nocturne, proxy 1 par défaut sur Render, recette, archive du suivi.

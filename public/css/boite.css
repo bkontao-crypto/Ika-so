@@ -141,7 +141,8 @@
 .bx-saved small { display: block; margin-top: .125rem; font-size: .75rem; color: var(--bx-slate); }
 
 /* ---- Messages ---- */
-.bx-split { background: var(--bx-white); border: 1px solid var(--bx-border); border-radius: 1.5rem; box-shadow: var(--bx-soft); overflow: hidden; display: grid; grid-template-columns: 1fr; min-height: 560px; }
+.bx-split { background: var(--bx-white); border: 1px solid var(--bx-border); border-radius: 1.5rem; box-shadow: var(--bx-soft); overflow: hidden; display: grid; grid-template-columns: minmax(0, 1fr); min-height: 560px; }
+.bx-conv, .bx-chat { min-width: 0; }
 @media (min-width: 1024px) { .bx-split { grid-template-columns: repeat(12, minmax(0, 1fr)); } }
 .bx-conv { display: flex; flex-direction: column; background: color-mix(in srgb, var(--bx-cream) 30%, transparent); border-bottom: 1px solid var(--bx-border); }
 @media (min-width: 1024px) { .bx-conv { grid-column: span 4 / span 4; border-bottom: 0; border-right: 1px solid var(--bx-border); } }
@@ -187,7 +188,8 @@
 @media (min-width: 640px) { .bx-bub { max-width: 70%; } }
 .bx-m.is-me .bx-bub { background: var(--bx-forest); color: #fff; border-color: transparent; border-top-left-radius: 1rem; border-top-right-radius: .125rem; box-shadow: 0 1px 2px rgba(0, 0, 0, .05); }
 .bx-mt { font-size: 11px; color: var(--bx-slate); margin-top: .25rem; }
-.bx-form { padding: 1rem; background: var(--bx-white); border-top: 1px solid var(--bx-border); display: flex; align-items: center; gap: .75rem; }
+.bx-form { padding: 1rem; background: var(--bx-white); border-top: 1px solid var(--bx-border); display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; }
+.bx-form input[type="text"] { flex: 1 1 10rem; }
 .bx-form input { flex: 1; padding: .625rem 1rem; background: color-mix(in srgb, var(--bx-cream) 60%, transparent); border: 1px solid var(--bx-border); border-radius: .75rem; font: inherit; font-size: .875rem; color: var(--bx-ink); transition: all .15s; min-height: 0; min-width: 0; }
 .bx-form input:focus { outline: none; background: var(--bx-white); border-color: var(--bx-forest); }
 .bx-form input::placeholder { color: var(--bx-slate); }

@@ -1,5 +1,6 @@
 // Message vocal : bouton micro (appui pour commencer, appui pour arrêter), réécoute avant envoi, lecteur dans la conversation.
 import { fail, h, toast } from "/js/dom.js";
+import { brand } from "/js/core/brand.js";
 
 const MAX_SECONDS = 120;
 const TYPES = ["audio/webm;codecs=opus", "audio/mp4", "audio/ogg;codecs=opus", "audio/webm"];
@@ -58,7 +59,7 @@ export function voiceRecorder() {
       }, 500);
     } catch (error) {
       release();
-      if (error?.name === "NotAllowedError") toast("Autorisez le micro pour envoyer un message vocal.", true); else fail(error);
+      if (error?.name === "NotAllowedError") toast(`Micro non autorisé. Réglages du téléphone › Applications › ${brand()} (ou votre navigateur) › Autorisations › Micro. Pas de ligne « Micro » ? Mettez l’application à jour.`, true); else fail(error);
     } finally { starting = false; }
   }
   button.addEventListener("click", () => (recorder?.state === "recording" ? stop() : start()));

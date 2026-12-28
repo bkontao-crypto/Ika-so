@@ -61,10 +61,25 @@ class MainActivity : AppCompatActivity() {
         fileCallback?.onReceiveValue(WebChromeClient.FileChooserParams.parseResult(r.resultCode, r.data)); fileCallback = null
     }
     private val cameraPermission = registerForActivityResult(ActivityResultContracts.RequestPermission()) { ok ->
-        pendingPermissionRequest?.let { if (ok) it.grant(it.resources) else it.deny() }; pendingPermissionRequest = null
+        pendingPermissionRequest?.let { if (ok) it.grant(it.resources) else { it.deny(); offerAppSettings(it.resources) } }; pendingPermissionRequest = null
     }
     private val locPermission = registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { r ->
         pendingGeo?.let { (o, cb) -> cb.invoke(o, r.values.any { it }, false) }; pendingGeo = null
+    }
+
+    /** Refus définitif : Android ne redemande plus, on ouvre directement la fiche de l'application. */
+    private fun offerAppSettings(resources: Array<String>) {
+        val micro = resources.contains(PermissionRequest.RESOURCE_AUDIO_CAPTURE)
+        val permission = if (micro) Manifest.permission.RECORD_AUDIO else Manifest.permission.CAMERA
+        if (shouldShowRequestPermissionRationale(permission)) return
+        MaterialAlertDialogBuilder(this)
+            .setTitle(if (micro) "Autoriser le micro" else "Autoriser l'appareil photo")
+            .setMessage("Ouvrez les réglages, puis « Autorisations ».")
+            .setPositiveButton("Ouvrir les réglages") { _, _ ->
+                startActivity(Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", packageName, null)))
+            }
+            .setNegativeButton("Plus tard", null)
+            .show()
     }
 
     @SuppressLint("SetJavaScriptEnabled", "JavascriptInterface")
