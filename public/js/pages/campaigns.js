@@ -406,7 +406,8 @@ export async function campaignsPage() {
       row.image_url ? h("img", { class: "cmp-card-image", src: row.image_url, alt: "Visuel de la campagne", loading: "lazy" }) : null,
       creativeAssets.filter((url) => typeof url === "string" && /\.(mp4|webm)$/i.test(url)).map((url) =>
         h("video", { class: "cmp-card-video", src: url, poster: row.image_url || undefined, controls: true, playsinline: true, preload: "metadata" })),
-      videoRetryPanel,\n      h("div", { class: "cmp-card-meta" }, h("span", null, "Début : " + dateLabel(row.starts_at)), h("span", null, "Fin : " + dateLabel(row.ends_at))),
+      videoRetryPanel,
+      h("div", { class: "cmp-card-meta" }, h("span", null, "Début : " + dateLabel(row.starts_at)), h("span", null, "Fin : " + dateLabel(row.ends_at))),
       row.decision_reason ? h("p", { class: "cmp-reason" }, h("strong", null, "Décision : "), row.decision_reason) : null,
       row.appeal_decision_reason ? h("p", { class: "cmp-reason" }, h("strong", null, "Recours : "), row.appeal_decision_reason) : null,
       paymentPanel.childNodes?.length ? paymentPanel : null,
