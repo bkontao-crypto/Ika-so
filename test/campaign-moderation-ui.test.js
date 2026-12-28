@@ -15,13 +15,16 @@ test("le parcours annonceur est relié aux routes de campagne existantes", async
   assert.match(page, /row\.can_renew === true/);
   assert.match(page, /Campagne expirée — choisissez une nouvelle durée/);
   assert.match(page, /type: "file"/);
-  assert.doesNotMatch(page, /\["VIDEO", "Vidéo"\]|\["CAROUSEL", "Carrousel"\]/);
-  assert.match(moderation, /new Set\(\["IMAGE", "BANNER", "SPONSORED_POST"\]\)/);
+  assert.match(page, /\["VIDEO", "Vidéo publicitaire"\]/);
+  assert.match(moderation, /new Set\(\["IMAGE", "BANNER", "SPONSORED_POST", "VIDEO"\]\)/);
   assert.ok(moderation.includes('["INTERNAL", "EXTERNAL", "PHONE", "WHATSAPP"].includes(destinationType)'));
   assert.match(moderation, /Saisissez un numéro valide/);
   assert.match(page, /DESTINATIONS/);
   assert.match(page, /imageData/);
   assert.match(page, /Options avancées/);
+  assert.match(page, /uploadCampaignVideo/);
+  assert.match(page, /poster est obligatoire/);
+  assert.match(routes, /campaignModeration\.attachVideo/);
   assert.doesNotMatch(page, /name: "imageUrl"/);
   assert.match(profile, /Mes campagnes publicitaires/);
   const legacyCreate = routes.slice(routes.indexOf('router.post("/me/campaigns"'), routes.indexOf('router.get("/staff/economy/agency-plans"'));
