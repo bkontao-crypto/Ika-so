@@ -9,7 +9,7 @@ import { STAR_POLICY_KEY, normalizeStarPolicy } from "../lib/star-badge-policy.j
 import { CONSENT_SERVICES_KEY, normalizeConsentServices, publicConsentServices } from "../lib/consent-services.js";
 import { Router } from "express";
 import { randomUUID } from "node:crypto";
-import { AppError, forbidden } from "../lib/errors.js";
+import { AppError, badRequest, forbidden } from "../lib/errors.js";
 import { sha256 } from "../lib/security.js";
 import { normalizePhone } from "../lib/rules.js";
 import { clean, readDraft } from "../lib/web.js";
@@ -36,7 +36,6 @@ function readCampaignVideoBody(req, res, next) {
     if (size > MAX_CAMPAIGN_VIDEO_BYTES) {
       rejected = true;
       chunks.length = 0;
-      req.removeAllListeners("data");
       req.resume();
       next(badRequest("La vidéo ne doit pas dépasser 50 Mo."));
       return;
