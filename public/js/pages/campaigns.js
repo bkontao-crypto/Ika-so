@@ -373,6 +373,29 @@ export async function campaignsPage() {
     } else if (row.order_status === "ACTIVATED" && row.campaign_status === "ACTIVE") {
       paymentPanel.append(h("p", { class: "cmp-paid" }, "Paiement confirmé : votre campagne est en diffusion jusqu'au " + dateLabel(row.ends_at) + "."));
     }
+    const creativeAssets = Array.isArray(row.creative_assets) ? row.creative_assets : [];
+    const hasVideo = creativeAssets.some((url) => typeof url === "string" && /\.(mp4|webm)$/i.test(url));
+    let videoRetryPanel = null;
+    if (row.status === "SUBMITTED" && row.campaign_status === "DRAFT" && row.image_url && !hasVideo) {
+      const retryFile = h("input", { class: "input", type: "file", accept: "video/mp4,video/webm" });
+      const retryButton = h("button", { class: "btn", type: "button", onClick: async () => {
+        const file = retryFile.files?.[0];
+        if (!file) { toast("Choisissez une vidéo MP4 ou WebM.", true); return; }
+        if (!["video/mp4", "video/webm"].includes(file.type) || file.size > 50 * 1024 * 1024) {
+          toast("La vidéo doit être au format MP4 ou WebM et ne pas dépasser 50 Mo.", true);
+          return;
+        }
+        retryButton.disabled = true;
+        try {
+          await uploadCampaignVideo(row.campaign_id, file);
+          toast("Vidéo ajoutée à votre dossier de modération.");
+          await refresh();
+        } catch (error) { retryButton.disabled = false; fail(error); }
+      } }, "Joindre la vidéo");
+      videoRetryPanel = h("div", { class: "cmp-upload" },
+        h("p", { class: "cmp-muted" }, "Votre campagne est soumise, mais aucune vidéo n'est encore associée. Vous pouvez l'ajouter ici sans créer une nouvelle campagne."),
+        retryFile, retryButton);
+    }
     const card = h("article", { class: "card cmp-card" },
       h("div", { class: "cmp-card-top" },
         h("div", null, h("h3", null, row.name || "Campagne sans nom"),
@@ -381,9 +404,9 @@ export async function campaignsPage() {
       row.campaign_status === "ACTIVE" ? h("p", { class: "cmp-paid" }, "Diffusion active") :
         row.campaign_status === "ENDED" ? h("p", { class: "cmp-muted" }, "Diffusion terminée") : null,
       row.image_url ? h("img", { class: "cmp-card-image", src: row.image_url, alt: "Visuel de la campagne", loading: "lazy" }) : null,
-      (Array.isArray(row.creative_assets) ? row.creative_assets : []).filter((url) => typeof url === "string" && /\.(mp4|webm)$/i.test(url)).map((url) =>
+      creativeAssets.filter((url) => typeof url === "string" && /\.(mp4|webm)$/i.test(url)).map((url) =>
         h("video", { class: "cmp-card-video", src: url, poster: row.image_url || undefined, controls: true, playsinline: true, preload: "metadata" })),
-      h("div", { class: "cmp-card-meta" }, h("span", null, "Début : " + dateLabel(row.starts_at)), h("span", null, "Fin : " + dateLabel(row.ends_at))),
+      videoRetryPanel,\n      h("div", { class: "cmp-card-meta" }, h("span", null, "Début : " + dateLabel(row.starts_at)), h("span", null, "Fin : " + dateLabel(row.ends_at))),
       row.decision_reason ? h("p", { class: "cmp-reason" }, h("strong", null, "Décision : "), row.decision_reason) : null,
       row.appeal_decision_reason ? h("p", { class: "cmp-reason" }, h("strong", null, "Recours : "), row.appeal_decision_reason) : null,
       paymentPanel.childNodes?.length ? paymentPanel : null,
