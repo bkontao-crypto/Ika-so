@@ -75,3 +75,24 @@ test("la lecture publique d'une vidéo exige une campagne active, payée et dans
   assert.equal(media.mimeType, "video/mp4");
   assert.equal(downloaded.campaignId, "cp_video");
 });
+
+test("une campagne vidéo ne peut pas être créée avant la configuration du stockage privé", async () => {
+  let transactionCalled = false;
+  const db = { query: async () => [], transaction: async () => { transactionCalled = true; } };
+  const service = createCampaignModeration({ db, accounts });
+  await assert.rejects(
+    service.submit("user-123", { format: "VIDEO", videoRequired: true }),
+    /stockage vidéo privé n'est pas encore configuré/,
+  );
+  assert.equal(transactionCalled, false);
+});
+
+test("le format vidéo exige un fichier vidéo explicitement déclaré", async () => {
+  const db = makeDb();
+  const service = createCampaignModeration({ db, accounts });
+  await assert.rejects(
+    service.submit("user-123", { format: "VIDEO", videoRequired: false }),
+    /Sélectionnez une vidéo/,
+  );
+  assert.equal(db.calls.length, 0);
+});
