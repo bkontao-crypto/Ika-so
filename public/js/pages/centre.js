@@ -54,7 +54,7 @@ export async function centrePage() {
           h("small", null, d.access.certified ? "Compte certifié" : "Compte Premium"))),
       nav("Vue d'ensemble", "home", { id: "esp-top", on: true }),
       nav("Mes annonces", "list", { id: "esp-ann", badge: d.kpis.live || null }),
-      nav("Mes messages", "message", { href: "#/boite?onglet=messages", badge: d.kpis.unread || null }),
+      nav("Mes messages", "message", { href: "#/messages", badge: d.kpis.unread || null }),
       nav("Mes visites", "calendar", { href: "#/boite?onglet=visites", badge: d.kpis.visitsPending || null }),
       nav("Statistiques", "chart", { id: "esp-stats" }),
       nav("Carte", "pin", { id: "esp-map" }),
@@ -76,7 +76,7 @@ export async function centrePage() {
     const kpi = (ic, label, value, link, href) => h("a", { class: "esp-kpi", href }, h("span", { class: "esp-kic" }, icon(ic)), h("small", null, label), h("strong", null, nf(value)), h("em", null, link));
     const kpis = h("div", { class: "esp-kpis" },
       kpi("list", "Mes annonces", d.kpis.listings, "Voir mes annonces →", "#/mes-annonces"), kpi("heart", `Favoris (${days} j)`, d.kpis.favorites, "Voir mes annonces →", "#/mes-annonces"),
-      kpi("message", "Messages non lus", d.kpis.unread, "Voir mes messages →", "#/boite?onglet=messages"), kpi("calendar", "Mes visites", d.kpis.visits, "Voir mes visites →", "#/boite?onglet=visites"));
+      kpi("message", "Messages non lus", d.kpis.unread, "Voir mes messages →", "#/messages"), kpi("calendar", "Mes visites", d.kpis.visits, "Voir mes visites →", "#/boite?onglet=visites"));
 
     // ----- Statistiques -----
     const sel = h("select", { class: "input esp-sel", "aria-label": "Période", onChange: (e) => { days = Number(e.target.value); draw().catch(fail); } }, PERIODS.map(([v, l]) => h("option", { value: v, selected: v === days }, l)));
@@ -120,7 +120,7 @@ export async function centrePage() {
 
     const right = h("div", { class: "esp-right" }, premiumCard({ premium: true, premiumUntil: d.access.premiumUntil, daysLeft: d.access.daysLeft, unlimited: d.access.unlimited }, "centre"),
       sec("esp-act", "Activité sur la période", null, h("div", { class: "esp-tiles three" }, h("div", null, h("strong", null, nf(d.stats.views)), h("small", null, "vues")), h("div", null, h("strong", null, nf(d.kpis.favorites)), h("small", null, "favoris")), h("div", null, h("strong", null, nf(d.stats.contacts)), h("small", null, "contacts")))),
-      sec("esp-msg", "Messages récents", h("a", { class: "text-link", href: "#/boite?onglet=messages" }, "Voir tout"), d.messages.length ? d.messages.map((m) => h("a", { class: `esp-item${m.unread ? " unread" : ""}`, href: `#/boite/${encodeURIComponent(m.id)}` }, avatar(m.from, null, "sm"), h("span", { class: "grow" }, h("strong", null, m.from), h("small", { class: "muted" }, m.text || m.listing)), h("small", { class: "muted" }, ago(m.at)), m.unread ? h("i", { class: "esp-dot", "aria-label": "Non lu" }) : null)) : empty("Aucun message pour le moment.")),
+      sec("esp-msg", "Messages récents", h("a", { class: "text-link", href: "#/messages" }, "Voir tout"), d.messages.length ? d.messages.map((m) => h("a", { class: `esp-item${m.unread ? " unread" : ""}`, href: `#/boite/${encodeURIComponent(m.id)}` }, avatar(m.from, null, "sm"), h("span", { class: "grow" }, h("strong", null, m.from), h("small", { class: "muted" }, m.text || m.listing)), h("small", { class: "muted" }, ago(m.at)), m.unread ? h("i", { class: "esp-dot", "aria-label": "Non lu" }) : null)) : empty("Aucun message pour le moment.")),
       sec("esp-alerts", "Alertes importantes", d.alerts.length ? h("span", { class: "pill pill-warn" }, String(d.alerts.length)) : null, d.alerts.length ? d.alerts.map(alertItem) : empty("Aucune alerte. Tout est en ordre.")),
       sec("esp-notes", "Notifications", h("a", { class: "text-link", href: "#/boite" }, "Voir tout"), d.notifications.length ? d.notifications.map((n) => item(n.title, n.body ? `${n.body} · ${ago(n.createdAt)}` : ago(n.createdAt), n.read ? null : h("i", { class: "esp-dot" }), n.link?.startsWith("#/") ? n.link : "#/boite")) : empty("Aucune notification.")),
       h("section", { class: "card pad esp-cta" }, icon("plus"), h("div", { class: "grow" }, h("strong", null, "Publier une annonce"), h("small", { class: "muted" }, "Touchez plus de monde et trouvez le bon client plus vite.")), h("a", { class: "btn btn-primary btn-small", href: "#/publier" }, "Créer")));

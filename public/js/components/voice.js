@@ -59,7 +59,10 @@ export function voiceRecorder() {
       }, 500);
     } catch (error) {
       release();
-      if (error?.name === "NotAllowedError") toast(`Micro non autorisé. Réglages du téléphone › Applications › ${brand()} (ou votre navigateur) › Autorisations › Micro. Pas de ligne « Micro » ? Mettez l’application à jour.`, true); else fail(error);
+      if (error?.name === "NotAllowedError") toast(`Micro non autorisé. Réglages du téléphone › Applications › ${brand()} (ou votre navigateur) › Autorisations › Micro. Pas de ligne « Micro » ? Mettez l’application à jour.`, true);
+      else if (error?.name === "NotFoundError") toast("Aucun micro trouvé sur cet appareil.", true);
+      else if (error?.name === "NotReadableError" || error?.name === "AbortError" || error?.name === "NotSupportedError") toast("Le micro n’a pas démarré. Terminez l’appel ou fermez l’application qui l’utilise, puis réessayez. Sinon, mettez l’application à jour.", true);
+      else fail(error);
     } finally { starting = false; }
   }
   button.addEventListener("click", () => (recorder?.state === "recording" ? stop() : start()));
