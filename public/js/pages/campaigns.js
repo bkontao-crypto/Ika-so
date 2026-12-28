@@ -172,7 +172,7 @@ function campaignForm({ listings, initial = {}, mode = "create", onSave, onCance
       try { body.imageData = await imageFileData(file); } catch (error) { fail(error); return; }
     }
     if (!resubmitting) {
-      body.name = value("name"); body.objective = value("objective"); body.format = value("format") || "IMAGE"; body.content = value("content");
+      body.name = value("name"); body.objective = value("objective"); body.format = selectedVideo ? "VIDEO" : (value("format") || "IMAGE"); body.content = value("content");
       body.listingId = value("listingId") || null; body.placement = value("placement") || "HOMEPAGE";
       body.country = value("country") || null; body.city = value("city") || null; body.commune = value("commune") || null;
       body.neighborhood = value("neighborhood") || null; body.category = value("category") || null;
