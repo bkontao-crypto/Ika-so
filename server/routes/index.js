@@ -7,7 +7,7 @@ import { buildXlsx } from "../lib/xlsx.js";
 import { POLICY_KEY, normalizePolicy } from "../lib/payment-policy.js";
 import { STAR_POLICY_KEY, normalizeStarPolicy } from "../lib/star-badge-policy.js";
 import { CONSENT_SERVICES_KEY, normalizeConsentServices, publicConsentServices } from "../lib/consent-services.js";
-import { Router } from "express";
+import express, { Router } from "express";
 import { randomUUID } from "node:crypto";
 import { AppError, forbidden } from "../lib/errors.js";
 import { sha256 } from "../lib/security.js";
@@ -769,6 +769,17 @@ router.get("/listings/:id", async (req, res) => {
     const userId = requireUser(req);
     limiter.hit(`campaign-submit:${userId}`, 10, 60 * 60_000);
     res.status(201).json(await campaignModeration.submit(userId, req.body ?? {}));
+  });
+  router.post("/me/sponsored-campaigns/:id/media", express.raw({
+    type: (req) => /^video\/(?:mp4|webm)$/i.test(String(req.headers["content-type"] ?? "").split(";")[0].trim()),
+    limit: "50mb",
+  }), async (req, res) => {
+    const userId = requireUser(req);
+    limiter.hit(`campaign-video:${userId}`, 10, 60 * 60_000);
+    const mimeType = String(req.headers["content-type"] ?? "").split(";")[0].trim().toLowerCase();
+    res.status(201).json(await campaignModeration.attachVideo(userId, id(req), {
+      buffer: req.body, mimeType,
+    }));
   });
   router.post("/me/sponsored-campaigns/:id/sponsorship-order", async (req, res) => {
     const userId = requireUser(req);
