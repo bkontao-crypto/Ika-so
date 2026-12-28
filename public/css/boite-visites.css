@@ -14,7 +14,9 @@
 
 /* ---- Visites : titre, filtres de statut, bascule d'affichage ---- */
 .bx-vh { flex-wrap: wrap; align-items: center; gap: .75rem 1rem; }
-.bx-vh-t { flex: 1 1 16rem; min-width: 0; }
+.bx-vh-t { min-width: 0; }
+/* Base de largeur seulement en ligne : empilé (téléphone), elle deviendrait une hauteur de 16rem et laisserait un grand vide. */
+@media (min-width: 640px) { .bx-vh-t { flex: 1 1 16rem; } }
 .bx-vfilters { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; }
 .bx-vc { display: inline-flex; align-items: center; gap: .5rem; padding: .375rem .75rem; border-radius: .5rem; font-size: .75rem; line-height: 1rem; font-weight: 600; border: 1px solid var(--bx-border); background: var(--bx-white); color: var(--bx-slate); min-height: 0; transition: all .15s; }
 .bx-vc i { width: .5rem; height: .5rem; border-radius: 9999px; background: currentColor; }
