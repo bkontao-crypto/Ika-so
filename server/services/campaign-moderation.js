@@ -309,6 +309,9 @@ export function createCampaignModeration({ db, accounts, orders, mediaStorage = 
   return {
     async submit(userId, input) {
       await activeAccount(userId);
+      const videoRequired = input?.videoRequired === true;
+      if (String(input?.format ?? "").toUpperCase() === "VIDEO" && !videoRequired) throw badRequest("Sélectionnez une vidéo pour le format Vidéo publicitaire.");
+      if (videoRequired && !mediaStorage) throw conflict("Le stockage vidéo privé n'est pas encore configuré. La campagne n'a pas été créée.");
       const imageData = input?.imageData ?? null;
       if (imageData != null && typeof imageData !== "string") throw badRequest("Fichier image invalide.");
       if (imageData && imageData.length > 2_900_000) throw badRequest("Image trop volumineuse (2 Mo maximum).");
