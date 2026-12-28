@@ -190,7 +190,7 @@ function campaignForm({ listings, initial = {}, mode = "create", onSave, onCance
       body.audience = { contexts: value("audienceContexts").split(",").map((item) => item.trim().toUpperCase()).filter(Boolean),
         categories: value("audienceCategories").split(",").map((item) => item.trim()).filter(Boolean) };
     }
-    body.destination = { type: value("destinationType"), value: value("destinationValue") };
+    body.videoRequired = Boolean(selectedVideo);\n    body.destination = { type: value("destinationType"), value: value("destinationValue") };
     if (!resubmitting && selectedVideo && !file) {
       fail(new Error("Ajoutez une image poster : elle sera affichée avant la lecture de la vidéo."));
       return;
