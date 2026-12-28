@@ -6,7 +6,7 @@ const accounts = {
   ensureProfile: async () => ({ account_status: "ACTIVE", staff_role: "USER", phone_verified_at: new Date() }),
   requirePermission: async () => ({ staff_role: "MODERATOR" }),
 };
-const campaign = { id: "cp_video", status: "DRAFT", case_id: "case-video", moderation_status: "SUBMITTED" };
+const campaign = { id: "cp_video", status: "DRAFT", image_url: "/api/media/poster", case_id: "case-video", moderation_status: "SUBMITTED" };
 const VIDEO = Buffer.from([0, 0, 0, 24, 0x66, 0x74, 0x79, 0x70, 0x69, 0x73, 0x6f, 0x6d]);
 
 function makeDb({ campaignRow = campaign, eventRow = { id: "event-video" } } = {}) {
