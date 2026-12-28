@@ -91,3 +91,11 @@ Aucun changement applicatif, aucune migration, aucune opération Neon/Render, au
 
 - 27/12 : la préparation prématurée de Supabase Storage / migration 151 a été retirée dans la PR #375 avant toute application. La base n'a pas été contactée ; reprendre après audit du nouveau projet Supabase et de son état de migrations.
 - Écart financier à traiter après décision métier : les remboursements partiels fournisseurs sont journalisés puis ignorés pour traitement manuel ; le flux interne rembourse intégralement et termine la campagne. Le cahier demande un prorata fondé sur la diffusion réelle, mais le forfait actuel ne définit ni unité de livraison facturable ni objectif d'impressions.
+
+## Mise à jour — 28/12/2026 — vidéo sponsoring avec image poster
+- Choix utilisateur confirmé : chaque vidéo publicitaire doit avoir une image poster distincte.
+- Travail isolé sur `feature/sponsoring-video-media-2026-12-27`, basé sur `Nouvelle/Conception_de_sponsoring` ; `main` reste intacte.
+- En cours : formulaire MP4/WebM + poster obligatoire, limite 50 Mo, upload authentifié vers Supabase Storage privé, attachement au dossier de modération, aperçu modérateur/annonceur et rendu public avec lecture HTTP Range.
+- Le service refuse la création d'une campagne vidéo si le stockage privé n'est pas configuré ; aucune campagne incomplète n'est créée dans ce cas.
+- Tests ajoutés ; CI, revue des diffs et ouverture de PR vers `Nouvelle/Conception_de_sponsoring` à effectuer.
+- Aucune migration, opération DB, création de bucket, modification de secret ou déploiement.
