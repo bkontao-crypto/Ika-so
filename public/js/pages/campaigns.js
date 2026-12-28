@@ -30,27 +30,6 @@ function imageFileData(file) {
     reader.onerror = () => reject(new Error("Lecture de l'image impossible."));
     reader.readAsDataURL(file);
   });
-  videoFile?.addEventListener("change", () => {
-    const file = videoFile.files?.[0];
-    videoPreview.hidden = true;
-    videoPreview.removeAttribute("src");
-    if (videoPreviewUrl) URL.revokeObjectURL(videoPreviewUrl);
-    videoPreviewUrl = null;
-    if (!file) return;
-    if (!["video/mp4", "video/webm"].includes(file.type)) {
-      videoFile.value = "";
-      fail(new Error("Choisissez une vidéo MP4 ou WebM."));
-      return;
-    }
-    if (file.size > 50 * 1024 * 1024) {
-      videoFile.value = "";
-      fail(new Error("La vidéo ne doit pas dépasser 50 Mo."));
-      return;
-    }
-    videoPreviewUrl = URL.createObjectURL(file);
-    videoPreview.src = videoPreviewUrl;
-    videoPreview.hidden = false;
-  });
 }
 
 async function uploadCampaignVideo(campaignId, file) {
@@ -101,6 +80,27 @@ function campaignForm({ listings, initial = {}, mode = "create", onSave, onCance
       }
     };
     reader.readAsDataURL(file);
+  });
+  videoFile?.addEventListener("change", () => {
+    const file = videoFile.files?.[0];
+    videoPreview.hidden = true;
+    videoPreview.removeAttribute("src");
+    if (videoPreviewUrl) URL.revokeObjectURL(videoPreviewUrl);
+    videoPreviewUrl = null;
+    if (!file) return;
+    if (!["video/mp4", "video/webm"].includes(file.type)) {
+      videoFile.value = "";
+      fail(new Error("Choisissez une vidéo MP4 ou WebM."));
+      return;
+    }
+    if (file.size > 50 * 1024 * 1024) {
+      videoFile.value = "";
+      fail(new Error("La vidéo ne doit pas dépasser 50 Mo."));
+      return;
+    }
+    videoPreviewUrl = URL.createObjectURL(file);
+    videoPreview.src = videoPreviewUrl;
+    videoPreview.hidden = false;
   });
   const destinationType = select("destinationType", DESTINATIONS, destination.type || "INTERNAL");
   const destinationValue = h("input", { class: "input", name: "destinationValue", maxlength: "300", value: destination.value || "#/annonces", required: true, placeholder: "Ex. : #/annonces, https://… ou +223…" });
