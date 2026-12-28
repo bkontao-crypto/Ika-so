@@ -310,7 +310,10 @@ export function createCampaignModeration({ db, accounts, orders, mediaStorage = 
     async submit(userId, input) {
       await activeAccount(userId);
       const videoRequired = input?.videoRequired === true;
-      if (String(input?.format ?? "").toUpperCase() === "VIDEO" && !videoRequired) throw badRequest("Sélectionnez une vidéo pour le format Vidéo publicitaire.");
+      const requestedFormat = String(input?.format ?? "").toUpperCase();
+      if (requestedFormat === "VIDEO" && !videoRequired) throw badRequest("Sélectionnez une vidéo pour le format Vidéo publicitaire.");
+      if (videoRequired && requestedFormat !== "VIDEO") throw badRequest("Le format de campagne doit être Vidéo lorsque vous joignez une vidéo.");
+      if (videoRequired && !input?.imageData && !input?.imageUrl) throw badRequest("Une image poster est obligatoire pour accompagner la vidéo.");
       if (videoRequired && !mediaStorage) throw conflict("Le stockage vidéo privé n'est pas encore configuré. La campagne n'a pas été créée.");
       const imageData = input?.imageData ?? null;
       if (imageData != null && typeof imageData !== "string") throw badRequest("Fichier image invalide.");
@@ -363,7 +366,7 @@ export function createCampaignModeration({ db, accounts, orders, mediaStorage = 
       if (!["video/mp4", "video/webm"].includes(normalizedMime)) {
         throw badRequest("Formats vidéo acceptés : MP4 et WebM.");
       }
-      const campaignQuery = `select c.id, c.status, m.id as case_id, m.status as moderation_status,
+      const campaignQuery = `select c.id, c.status, c.image_url, m.id as case_id, m.status as moderation_status,
                                   e.details->'creativeAssets' as creative_assets
                              from ika_campaigns c
                              join lateral (
@@ -381,10 +384,12 @@ export function createCampaignModeration({ db, accounts, orders, mediaStorage = 
         if (row.status !== "DRAFT" || row.moderation_status !== "SUBMITTED") {
           throw conflict("La vidéo ne peut être ajoutée qu'à une campagne nouvellement soumise et encore en attente de modération.");
         }
+        if (!row.image_url) throw badRequest("Une image poster est obligatoire pour accompagner la vidéo.");
         const existingAssets = Array.isArray(row.creative_assets) ? row.creative_assets : [];
         if (existingAssets.some((url) => typeof url === "string" && /\.(mp4|webm)$/i.test(url))) {
           throw conflict("Une vidéo est déjà associée à cette campagne.");
         }
+        if (existingAssets.length >= 10) throw conflict("La campagne a déjà atteint la limite de dix médias créatifs.");
       };
       const [initialCampaign] = await db.query(campaignQuery, [campaignKey, userId]);
       assertCampaignCanReceiveVideo(initialCampaign);
@@ -869,6 +874,23 @@ export function createCampaignModeration({ db, accounts, orders, mediaStorage = 
         );
         if (!row) throw notFound("Dossier de modération introuvable.");
         if (stage === "INITIAL") {
+          const [submission] = await tx.query(
+            `select c.image_url, e.details
+               from ika_campaigns c
+               left join lateral (
+                 select details from ika_campaign_moderation_events
+                  where case_id = $2 and event_type in ('SUBMITTED', 'RESUBMITTED')
+                  order by created_at desc, id desc limit 1
+               ) e on true
+              where c.id = $1`,
+            [row.campaign_id, row.id],
+          );
+          if (String(submission?.details?.format ?? "").toUpperCase() === "VIDEO") {
+            const assets = Array.isArray(submission?.details?.creativeAssets) ? submission.details.creativeAssets : [];
+            if (!submission?.image_url || !assets.some((url) => typeof url === "string" && /\.(mp4|webm)$/i.test(url))) {
+              throw conflict("La campagne vidéo doit contenir son fichier vidéo et son image poster avant le début de la modération.");
+            }
+          }
           if (row.status === "IN_REVIEW" && row.reviewer_id === staffId) return { caseId: row.id, status: row.status, phase: stage, unchanged: true };
           if (row.status !== "SUBMITTED") throw conflict("Ce dossier n'est pas en attente d'une première revue.");
           await tx.query(
