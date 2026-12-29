@@ -17,8 +17,9 @@ if (!process.env.DATABASE_URL) { console.error("[conservation] DATABASE_URL est 
 // Import tardif : les garde-fous ci-dessus répondent sans avoir besoin de la base ni de son pilote.
 const { createDb } = await import("../server/db.js");
 const db = createDb(process.env.DATABASE_URL);
-const fileStorage = process.env.SUPABASE_URL && process.env.SUPABASE_SERVICE_ROLE_KEY ? createSupabaseFileStorage() : null;
+let fileStorage = null;
 try {
+  if (process.env.SUPABASE_URL && process.env.SUPABASE_SERVICE_ROLE_KEY) fileStorage = createSupabaseFileStorage();
   const plan = await planRetention(db);
   for (const p of plan) console.log(`  ${String(p.count).padStart(6)}  ${p.label}`);
   if (!apply) console.log("[conservation] SIMULATION : rien n'a été supprimé.");
