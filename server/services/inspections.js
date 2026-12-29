@@ -8,7 +8,7 @@ export const BADGE_DAYS = 90;
 export const MAX_INSPECTION_PHOTOS = 6;
 const CHECKS = ["exists", "addressOk", "descriptionOk"];
 
-export function createInspections({ db, accounts, notify, modules }) {
+export function createInspections({ db, accounts, notify, modules, fileStorage = null }) {
   // Interrupteur « visites » : coupé, plus de demande, de rapport, de validation ni d'affichage. Les données sont conservées.
   const open = async () => (modules ? modules.isOpen("visits") : true);
   const assertOpen = async () => modules?.assertOpen("visits");
@@ -22,6 +22,14 @@ export function createInspections({ db, accounts, notify, modules }) {
   const photosOf = async (inspectionId, listingId) =>
     (await db.query("select file_id::text as id from ika_inspection_photos where inspection_id = $1 order by position", [inspectionId]))
       .map((r) => `/api/listings/${encodeURIComponent(listingId)}/inspection/photos/${r.id}`);
+  const parseKey = (storageKey) => /^supabase:([a-z0-9_-]+)\/(.+)$/.exec(String(storageKey ?? ""));
+  /** Contenu d'une photo : Supabase pour les nouveaux fichiers, BYTEA pour les anciens. null si le stockage ne répond pas. */
+  async function contentOf(file) {
+    if (!String(file.storage_key ?? "").startsWith("supabase:")) return file.content;
+    const match = parseKey(file.storage_key);
+    if (!match || !fileStorage) return null;
+    try { return (await fileStorage.download({ bucket: match[1], objectKey: match[2] })).buffer; } catch { return null; }
+  }
   async function find(id) {
     const rows = await db.query(
       `select i.id, i.listing_id, i.status, i.inspector_id, l.owner_id, l.title, l.neighborhood, l.city, l.category, l.surface_label, l.status as listing_status
@@ -75,14 +83,16 @@ export function createInspections({ db, accounts, notify, modules }) {
       if (!(await open())) throw notFound("Photo introuvable.");
       if (!/^[0-9a-f-]{36}$/i.test(String(fileId))) throw notFound("Photo introuvable.");
       const rows = await db.query(
-        `select f.mime_type, f.content from ika_inspection_photos p
+        `select f.mime_type, f.content, f.storage_key from ika_inspection_photos p
            join ika_listing_inspections i on i.id = p.inspection_id join stored_files f on f.id = p.file_id
            join ika_listings l on l.id = i.listing_id
           where i.listing_id = $1 and p.file_id = $2 and i.status = 'APPROVED' and i.expires_at > now()
             and l.status = 'PUBLISHED' and l.visibility <> 'HIDDEN' and (l.expires_at is null or l.expires_at > now())`,
         [key(listingId), fileId]);
       if (!rows[0]) throw notFound("Photo introuvable.");
-      return rows[0];
+      const content = await contentOf(rows[0]);
+      if (!content) throw notFound("Photo introuvable.");
+      return { mime_type: rows[0].mime_type, content };
     },
 
     // ---------- Équipe (permission trust.proof_review, vérifiée ici à chaque appel) ----------
@@ -97,8 +107,12 @@ export function createInspections({ db, accounts, notify, modules }) {
       return Promise.all(rows.map(async (r) => ({
         id: r.id, listingId: r.listing_id, status: r.status, title: r.title, neighborhood: r.neighborhood, ownerName: r.owner_name,
         inspectorName: r.inspector_name, mine: r.inspector_id === staffId, visitedAt: r.visited_at, createdAt: r.created_at, report: r.report,
-        photos: await db.query("select f.mime_type, encode(f.content, 'base64') as data from ika_inspection_photos p join stored_files f on f.id = p.file_id where p.inspection_id = $1 order by p.position", [r.id])
-          .then((list) => list.map((p) => `data:${p.mime_type};base64,${p.data.replace(/\n/g, "")}`)),
+        photos: await db.query("select f.mime_type, f.content, f.storage_key from ika_inspection_photos p join stored_files f on f.id = p.file_id where p.inspection_id = $1 order by p.position", [r.id])
+          .then((list) => Promise.all(list.map(async (p) => {
+            const content = await contentOf(p);
+            return content ? `data:${p.mime_type};base64,${Buffer.from(content).toString("base64")}` : null;
+          })))
+          .then((list) => list.filter(Boolean)),
       })));
     },
 
@@ -126,16 +140,24 @@ export function createInspections({ db, accounts, notify, modules }) {
       report.comment = String(input.comment ?? "").trim().slice(0, 600);
       report.latitude = coordinate(input.latitude, 90);
       report.longitude = coordinate(input.longitude, 180);
+      const uploaded = [];
       await db.transaction(async (tx) => {
         const rows = await tx.query(
           "update ika_listing_inspections set status = 'SUBMITTED', inspector_id = $2, report = $3::jsonb, visited_at = now() where id = $1 and status = 'REQUESTED' returning id",
           [i.id, staffId, JSON.stringify(report)]);
         if (!rows[0]) throw conflict("Ce rapport a déjà été envoyé.");
         for (const [position, dataUrl] of photos.entries()) {
-          const file = await storeDataUrl(tx, dataUrl, { imagesOnly: true });
+          const file = await storeDataUrl(tx, dataUrl, { imagesOnly: true, fileStorage, bucket: "private-documents", folder: "inspections", includeStorageKey: true });
+          uploaded.push(file.storageKey);
           await tx.query("insert into ika_inspection_photos (inspection_id, file_id, position) values ($1, $2, $3)", [i.id, file.id, position]);
         }
         await accounts.audit(staffId, "INSPECTION_SUBMIT", i.listing_id, i.id, tx);
+      }).catch(async (error) => {
+        // Transaction annulée : on retire les objets déjà envoyés pour ne pas laisser d'orphelins.
+        for (const match of uploaded.map(parseKey)) {
+          if (match && fileStorage) await fileStorage.remove({ bucket: match[1], objectKey: match[2] }).catch(() => undefined);
+        }
+        throw error;
       });
       return { ok: true };
     },
