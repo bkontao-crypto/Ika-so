@@ -31,15 +31,29 @@ export function parseStoredDataUrl(dataUrl, { imagesOnly = false } = {}) {
 /** Enregistre le contenu dans PostgreSQL/Neon : aucun fichier métier n'est écrit sur le disque Render. */
 export async function storeDataUrl(db, dataUrl, options = {}) {
   const file = parseStoredDataUrl(dataUrl, options);
+  const { fileStorage = null, bucket = "private-documents", folder = "files" } = options;
   const id = randomUUID();
-  await db.query(
-    "insert into stored_files (id, storage_key, mime_type, file_size, content) values ($1, $2, $3, $4, $5)",
-    [id, id, file.mimeType, file.fileSize, file.content],
-  );
+  let storageKey = id;
+  let content = file.content;
+  let uploaded = null;
+  if (fileStorage) {
+    uploaded = await fileStorage.upload({ bucket, folder, buffer: file.content, mimeType: file.mimeType });
+    storageKey = `supabase:${uploaded.bucket}/${uploaded.objectKey}`;
+    content = Buffer.alloc(0);
+  }
+  try {
+    await db.query(
+      "insert into stored_files (id, storage_key, mime_type, file_size, content) values ($1, $2, $3, $4, $5)",
+      [id, storageKey, file.mimeType, file.fileSize, content],
+    );
+  } catch (error) {
+    if (uploaded) await fileStorage.remove({ bucket: uploaded.bucket, objectKey: uploaded.objectKey }).catch(() => undefined);
+    throw error;
+  }
   return { id, mimeType: file.mimeType, fileSize: file.fileSize };
 }
 
-export async function storePublicImage(db, value, { ownerId = null, listingId = null } = {}) {
+export async function storePublicImage(db, value, { ownerId = null, listingId = null, fileStorage = null } = {}) {
   const image = String(value ?? "");
   // Les ressources livrées avec l'application sont publiques, mais leur chemin reste strictement borné.
   if (STATIC_MEDIA_RE.test(image)) return image;
@@ -69,7 +83,7 @@ export async function storePublicImage(db, value, { ownerId = null, listingId = 
     return image;
   }
 
-  const file = await storeDataUrl(db, image, { imagesOnly: true });
+  const file = await storeDataUrl(db, image, { imagesOnly: true, fileStorage, bucket: "public-media", folder: `listings/${listingId || ownerId || "new"}` });
   return `/api/media/${file.id}`;
 }
 
@@ -121,11 +135,11 @@ const CAMPAIGN_IMAGE_ALLOWED = `${CAMPAIGN_IMAGE_PUBLIC}
       and (c.created_by = $2 or exists (
         select 1 from ika_profiles s where s.user_id = $2 and s.staff_role in ('MODERATOR','ADMIN','SUPERADMIN'))))`;
 
-export async function readPublicImage(db, id, viewerId = null, { metaOnly = false } = {}) {
+export async function readPublicImage(db, id, viewerId = null, { metaOnly = false, fileStorage = null } = {}) {
   if (!UUID_RE.test(String(id ?? ""))) return null;
   const url = `/api/media/${id}`;
   const rows = await db.query(
-    `select f.mime_type,
+    `select f.mime_type, f.storage_key,
             case when $4::boolean then null else f.content end as content,
             (
               ${PROFILE_IMAGE_PUBLIC}
@@ -173,5 +187,13 @@ export async function readPublicImage(db, id, viewerId = null, { metaOnly = fals
        )`,
     [id, viewerId, url, Boolean(metaOnly)],
   );
-  return rows[0] ?? null;
+  const file = rows[0];
+  if (!file) return null;
+  if (!metaOnly && String(file.storage_key ?? "").startsWith("supabase:")) {
+    const match = /^supabase:([a-z0-9_-]+)\/(.+)$/.exec(file.storage_key);
+    if (!match || !fileStorage) return null;
+    const downloaded = await fileStorage.download({ bucket: match[1], objectKey: match[2] });
+    file.content = downloaded.buffer;
+  }
+  return file;
 }
