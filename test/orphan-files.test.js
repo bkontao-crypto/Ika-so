@@ -10,7 +10,7 @@ function makeDb(candidates = [], { deleted = candidates } = {}) {
     query: async (sql, params = []) => {
       calls.push({ sql, params });
       if (/select f\.id::text as id, f\.storage_key/.test(sql)) return candidates;
-      if (/select count\\(\\*\\)::bigint as n/.test(sql)) return [{ n: "1", bytes: "8" }];
+      if (/select count\(\*\)::bigint as n/.test(sql)) return [{ n: "1", bytes: "8" }];
       if (/delete from stored_files f/.test(sql)) {
         const row = deleted.find((item) => item.id === params[0]);
         return row ? [row] : [];
