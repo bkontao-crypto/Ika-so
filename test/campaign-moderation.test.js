@@ -96,6 +96,42 @@ test("la soumission téléverse une image vérifiée dans le stockage existant e
   assert.equal(campaign.params[4], `/api/media/${stored.params[0]}`);
 });
 
+test("la resoumission téléverse le nouveau visuel dans Supabase Storage au lieu de stored_files", async () => {
+  const db = fakeDb([
+    [/select \* from ika_campaigns/, () => [{
+      id: "campaign-1", created_by: "user-1", kind: "SPONSORED", status: "DRAFT",
+      name: "Campagne test", content: "Ancien contenu", image_url: "/media/old.jpg",
+      link_url: "https://example.com", sponsored_placement: "CITY", sponsored_city: "Bamako",
+    }]],
+    [/select \* from ika_campaign_moderation_cases/, () => [{
+      id: "case-old", revision: 1, status: "CHANGES_REQUESTED",
+    }]],
+    [/select details from ika_campaign_moderation_events/, () => [{
+      details: { objective: "Faire connaître un service", format: "BANNER", destination: { type: "EXTERNAL", value: "https://example.com" }, audience: {} },
+    }]],
+    [/insert into ika_campaign_moderation_cases/, (_sql, params) => [{ id: "case-new", revision: params[1], status: "SUBMITTED" }]],
+  ]);
+  const uploads = [];
+  const storage = {
+    upload: async (input) => {
+      uploads.push(input);
+      return { objectKey: "campaigns/user-1/campaign-1/11111111-1111-4111-8111-111111111111.png", mimeType: input.mimeType, fileSize: input.buffer.length };
+    },
+    remove: async () => true,
+  };
+  const service = createCampaignModeration({ db, accounts: activeAccounts(), mediaStorage: storage });
+  const result = await service.resubmit("user-1", "campaign-1", campaignInput({
+    imageUrl: null,
+    imageData: "data:image/png;base64,iVBORw0KGgo=",
+  }));
+  assert.equal(result.caseId, "case-new");
+  assert.equal(uploads.length, 1);
+  assert.equal(uploads[0].ownerId, "user-1");
+  assert.equal(uploads[0].campaignId, "campaign-1");
+  assert.ok(db.calls.some((call) => /update ika_campaigns/.test(call.sql) && String(call.params[4]).startsWith("/api/campaign-media/user-1/campaign-1/")));
+  assert.equal(db.calls.some((call) => /insert into stored_files/.test(call.sql)), false);
+});
+
 test("la soumission rejette un faux format image avant de créer une campagne", async () => {
   const db = fakeDb();
   const service = createCampaignModeration({ db, accounts: activeAccounts() });
