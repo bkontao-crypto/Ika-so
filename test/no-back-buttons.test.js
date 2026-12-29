@@ -22,7 +22,6 @@ const AUTORISES = [
   ["pages/centre.js", "Retour au profil", "écran d'erreur"],
   ["pages/complaints.js", "Retour à mon profil", "écran d'erreur"],
   ["pages/messagerie.js", "Retour aux discussions", "messagerie plein écran façon WhatsApp (demande du 28/12) : flèche vers la liste, sur téléphone seulement"],
-  ["pages/compte-unifie.js", "\"Retour\"", "écrans d'erreur « bien introuvable / impossible à charger »"],
 ];
 
 test("aucun bouton ou lien « Retour » de navigation sur le site public (hors sorties autorisées)", () => {

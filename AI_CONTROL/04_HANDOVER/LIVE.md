@@ -1,5 +1,10 @@
 # Relais IKA SÔ — état vivant
 
+## 29/12/2026 — ancien profil supprimé (`chore/profil-onglet-messages-2026-12-29`)
+- PR #386 fusionnée. Accord du propriétaire : retirer l'onglet « Messages », puis supprimer tout le module orphelin `pages/compte-unifie.js` et ses styles.
+- Le profil affiché reste `pages/mon-profil.js` : aucun changement visible. Les documents et rapports anciens citent encore le fichier (historique).
+- Fusion par le propriétaire.
+
 ## 29/12/2026 — Boîte réduite à « Alertes » et « Visites » (`fix/boite-alertes-visites-2026-12-28`)
 - PR #385 fusionnée. Demande du propriétaire : retirer complètement (pas masquer ni superposer), sans code en double.
 - Icône de message d'en-tête retirée (le bouton flottant est le seul accès) ; sur la messagerie le bouton n'est pas créé ; styles de l'ancienne messagerie de la Boîte supprimés.
