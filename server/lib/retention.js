@@ -67,23 +67,48 @@ export async function planRetention(db, r = RETENTION) {
 }
 
 /** Suppression réelle, dans une seule transaction, avec trace dans le journal. */
-export async function applyRetention(db, { actor = "cli", r = RETENTION, except = [] } = {}) {
+export async function applyRetention(db, { actor = "cli", r = RETENTION, except = [], fileStorage = null } = {}) {
   return db.transaction(async (tx) => {
+    // Un fichier Supabase n'est retiré de sa référence SQL qu'après suppression confirmée.
+    // Si le stockage est indisponible, la référence reste présente et la purge pourra être rejouée.
+    const removeStoredFile = async (id) => {
+      const rows = await tx.query("select storage_key from stored_files where id = $1::uuid", [id]);
+      if (!rows[0]) return true;
+      const key = String(rows[0].storage_key ?? "");
+      if (key.startsWith("supabase:")) {
+        const match = /^supabase:([a-z0-9_-]+)\/(.+)$/.exec(key);
+        if (!match || !fileStorage) return false;
+        try { await fileStorage.remove({ bucket: match[1], objectKey: match[2] }); }
+        catch { return false; }
+      }
+      await tx.query("delete from stored_files where id = $1::uuid", [id]);
+      return true;
+    };
     const done = [];
     // Les fichiers des pièces d'abord (la référence passe à NULL), puis les anciennes copies d'origine.
     const files = await tx.query(`select f.id::text as id ${proofFiles(r)}`);
-    for (const f of files) await tx.query("delete from stored_files where id = $1::uuid", [f.id]);
-    await tx.query(`update ika_proofs set legacy_file_data = null where status <> 'PENDING' and reviewed_at < now() - interval '${r.proofFileDays} days' and legacy_file_data is not null`);
-    done.push({ key: "proof_files", count: files.length });
-    const appRows = await tx.query(`select id, documents ${expiredApplicationDocs}`);
-    let appFiles = 0;
-    for (const a of appRows) {
-      for (const d of Array.isArray(a.documents) ? a.documents : []) {
-        if (d?.fileId) { await tx.query("delete from stored_files where id = $1::uuid", [d.fileId]); appFiles += 1; }
-      }
-      await tx.query("update ika_advertiser_applications set documents = '[]'::jsonb, documents_expire_at = null, updated_at = now() where id = $1", [a.id]);
+    let proofFilesRemoved = 0, proofFilesPending = 0;
+    for (const f of files) {
+      if (await removeStoredFile(f.id)) proofFilesRemoved += 1;
+      else proofFilesPending += 1;
     }
-    done.push({ key: "application_documents", count: appFiles });
+    await tx.query(`update ika_proofs set legacy_file_data = null where status <> 'PENDING' and reviewed_at < now() - interval '${r.proofFileDays} days' and legacy_file_data is not null`);
+    done.push({ key: "proof_files", count: proofFilesRemoved, pending: proofFilesPending });
+    const appRows = await tx.query(`select id, documents ${expiredApplicationDocs} for update`);
+    let appFiles = 0, appFilesPending = 0;
+    for (const a of appRows) {
+      const retained = [];
+      for (const d of Array.isArray(a.documents) ? a.documents : []) {
+        if (!d?.fileId) continue;
+        if (await removeStoredFile(d.fileId)) appFiles += 1;
+        else { retained.push(d); appFilesPending += 1; }
+      }
+      await tx.query(
+        "update ika_advertiser_applications set documents = $2::jsonb, documents_expire_at = case when $3::int = 0 then null else documents_expire_at end, updated_at = now() where id = $1",
+        [a.id, JSON.stringify(retained), retained.length],
+      );
+    }
+    done.push({ key: "application_documents", count: appFiles, pending: appFilesPending });
     for (const rule of rules(r).filter((x) => !except.includes(x.key))) {
       const alias = rule.from.split(" ")[1];
       const rows = await tx.query(`with d as (delete from ${rule.from} where ${rule.where} returning 1) select count(*)::int as n from d`);
@@ -103,14 +128,14 @@ export const MANUAL_ONLY = ["listings"];
  * Purge quotidienne, seulement si RETENTION_AUTO vaut exactement « PURGER » (sinon rien n'est programmé, renvoie null).
  * Premier passage 10 minutes après le démarrage. Une erreur est journalisée et n'arrête pas le serveur.
  */
-export function startScheduledRetention(db, { env = process.env, logger = null, delayMs = 10 * 60_000, everyMs = 24 * 60 * 60_000 } = {}) {
+export function startScheduledRetention(db, { env = process.env, logger = null, fileStorage = null, delayMs = 10 * 60_000, everyMs = 24 * 60 * 60_000 } = {}) {
   if (env.RETENTION_AUTO !== RETENTION_CONFIRM_WORD) return null;
   let running = false;
   const run = async () => {
     if (running) return null;
     running = true;
     try {
-      const done = await applyRetention(db, { actor: "auto", except: MANUAL_ONLY });
+      const done = await applyRetention(db, { actor: "auto", except: MANUAL_ONLY, fileStorage });
       logger?.info("conservation_purge", Object.fromEntries(done.map((d) => [d.key, d.count])));
       return done;
     } catch (error) {
