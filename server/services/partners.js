@@ -34,7 +34,7 @@ const view = (r, withStatus = false) => ({
   ...(withStatus ? { status: r.status, position: r.position, createdAt: r.created_at, updatedAt: r.updated_at } : {}),
 });
 
-export function createPartners({ db, accounts }) {
+export function createPartners({ db, accounts, fileStorage = null }) {
   async function logoOf(value, current = null, q = db) {
     const logo = String(value ?? "").trim();
     if (!logo) return null;
@@ -136,7 +136,7 @@ export function createPartners({ db, accounts }) {
     async uploadLogo(userId, dataUrl) {
       await accounts.requirePermission(userId, "contenu.gerer");
       let file;
-      try { file = await storeDataUrl(db, dataUrl, { imagesOnly: true }); }
+      try { file = await storeDataUrl(db, dataUrl, { imagesOnly: true, fileStorage, bucket: "public-media", folder: `partners/${userId}` }); }
       catch (error) { throw badRequest(error?.message || "Impossible d'enregistrer ce logo."); }
       return { logoUrl: `/api/media/${file.id}`, mimeType: file.mimeType, fileSize: file.fileSize };
     },
