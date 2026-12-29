@@ -16,6 +16,7 @@ La commande n'écrit ni en base ni dans Storage. Le transfert réel (`scripts/st
 - Objets distants des lignes effacées : file `ika_storage_deletions`, vidée par `storage-transfer.mjs --purge`. La purge est manuelle : tant qu'elle n'est pas lancée, le fichier reste dans Storage.
 - Transfert : le contenu en base est conservé ; retour arrière avec le manifeste.
 
-## Points ouverts
-- Anciens messages vocaux : restent en base.
-- Anciens justificatifs en texte : comptés par la simulation, non transférés.
+## Compléments
+- Anciens vocaux : `storage-transfer.mjs --voices` (simulation par défaut).
+- Purge automatique : `STORAGE_PURGE_AUTO=true` (coupée par défaut), toutes les heures.
+- Justificatifs : la migration 009 les a copiés dans `stored_files`, ils suivent le transfert des fichiers. `legacy_file_data` en est une ancienne copie, effacée par la conservation ; seuls les `file_data` non vides (formats non conformes) restent à examiner.

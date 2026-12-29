@@ -22,3 +22,22 @@ export async function purgeStorageDeletions(db, fileStorage, { apply = false, li
   }
   return result;
 }
+
+/** Purge périodique, coupée par défaut : elle efface réellement des objets (STORAGE_PURGE_AUTO=true pour l'activer). */
+export function startScheduledStoragePurge(db, { fileStorage, logger, env = process.env, intervalMs = 3_600_000 } = {}) {
+  if (env.STORAGE_PURGE_AUTO !== "true" || !fileStorage) return null;
+  let running = false;
+  const run = async () => {
+    if (running) return;
+    running = true;
+    try {
+      const result = await purgeStorageDeletions(db, fileStorage, { apply: true });
+      if (result.queued) logger?.info("storage_purge", result);
+    } catch (error) {
+      logger?.error("storage_purge_failed", { code: /^[A-Z0-9_]{1,40}$/.test(error?.code ?? "") ? error.code : "ERROR" });
+    } finally { running = false; }
+  };
+  const timer = setInterval(run, intervalMs);
+  timer.unref();
+  return { run, stop: () => clearInterval(timer) };
+}

@@ -4,8 +4,8 @@ import { readFile } from "node:fs/promises";
 import test from "node:test";
 import { createDb } from "../server/db.js";
 import { migrate } from "../server/migrate.js";
-import { purgeStorageDeletions } from "../server/lib/storage-purge.js";
-import { rollbackTransfer, transferFiles } from "../server/lib/storage-transfer.js";
+import { purgeStorageDeletions, startScheduledStoragePurge } from "../server/lib/storage-purge.js";
+import { rollbackTransfer, transferFiles, transferVoices } from "../server/lib/storage-transfer.js";
 
 const url = process.env.DATABASE_URL_TEST;
 const PDF = Buffer.from("%PDF-1.4 test");
@@ -51,6 +51,27 @@ test("transfert, retour arrière et purge sur PostgreSQL", { skip: url ? false :
     assert.equal((await purgeStorageDeletions(db, storage)).queued, 1, "l'effacement en base met l'objet en file");
     assert.equal(objects.size, 1);
     await purgeStorageDeletions(db, storage, { apply: true });
+    assert.equal(objects.size, 0);
+
+    const u = randomUUID();
+    await db.query("insert into ika_users (id, email, name, password_hash) values ($1, 'a@ex.ml', 'A', 'x'), ($2, 'b@ex.ml', 'B', 'x')", [u, `${u}b`]);
+    await db.query("insert into ika_publications (id, user_id, content) values ('p1', $1, 'Bien')", [u]);
+    await db.query("insert into ika_threads (id, publication_id, owner_id, visitor_id) values ('t1', 'p1', $1, $2)", [u, `${u}b`]);
+    await db.query("insert into ika_messages (id, thread_id, sender_id, body) values ('m1', 't1', $1, 'vocal')", [u]);
+    await db.query("insert into ika_message_voices (message_id, mime_type, duration_s, content) values ('m1', 'audio/webm', 3, $1)", [PDF]);
+    const voiceKey = async () => (await db.query("select storage_key from ika_message_voices"))[0].storage_key;
+    assert.equal((await transferVoices(db, storage)).eligible, 1);
+    assert.equal(await voiceKey(), null);
+    const voices = [];
+    assert.equal((await transferVoices(db, storage, { apply: true, record: async (e) => voices.push(e) })).transferred, 1);
+    assert.match(await voiceKey(), /^supabase:message-attachments\/voices\/legacy\//);
+    assert.equal((await rollbackTransfer(db, voices)).restored, 1);
+    assert.equal(await voiceKey(), null);
+
+    assert.equal(startScheduledStoragePurge(db, { fileStorage: storage, env: {} }), null, "coupée par défaut");
+    const job = startScheduledStoragePurge(db, { fileStorage: storage, env: { STORAGE_PURGE_AUTO: "true" } });
+    await job.run();
+    job.stop();
     assert.equal(objects.size, 0);
 
     await db.query(await readFile(new URL("../scripts/rollback/152_stockage_vocaux_et_purge_down.sql", import.meta.url), "utf8"));

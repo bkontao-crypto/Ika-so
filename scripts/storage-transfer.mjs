@@ -1,13 +1,14 @@
 // Transfert, retour arrière et purge Supabase Storage. SIMULATION par défaut.
 //   node scripts/storage-transfer.mjs                                  simulation du transfert
 //   node scripts/storage-transfer.mjs --apply --confirm=TRANSFERER     transfert (--limit=20)
+//   (ajouter --voices pour les anciens messages vocaux)
 //   node scripts/storage-transfer.mjs --rollback=manifeste.jsonl --confirm=RESTAURER
 //   node scripts/storage-transfer.mjs --purge [--apply --confirm=EFFACER]
 // Variables : DATABASE_URL, SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY.
 import { appendFile, readFile } from "node:fs/promises";
 import { createDb } from "../server/db.js";
 import { purgeStorageDeletions } from "../server/lib/storage-purge.js";
-import { rollbackTransfer, transferFiles } from "../server/lib/storage-transfer.js";
+import { rollbackTransfer, transferFiles, transferVoices } from "../server/lib/storage-transfer.js";
 import { createSupabaseFileStorage } from "../server/lib/supabase-file-storage.js";
 
 const args = Object.fromEntries(process.argv.slice(2).map((a) => a.replace(/^--/, "").split("=")));
@@ -29,7 +30,7 @@ try {
     console.log(await purgeStorageDeletions(db, storage, { apply, limit }));
   } else {
     const manifest = `manifeste-transfert-${Date.now()}.jsonl`;
-    console.log(await transferFiles(db, storage, { apply, limit, record: (entry) => appendFile(manifest, `${JSON.stringify(entry)}\n`) }));
+    console.log(await (has("voices") ? transferVoices : transferFiles)(db, storage, { apply, limit, record: (entry) => appendFile(manifest, `${JSON.stringify(entry)}\n`) }));
     if (apply) console.log(`[storage] manifeste (à conserver pour un retour arrière) : ${manifest}`);
   }
   if (!apply && !has("rollback")) console.log("[storage] SIMULATION : rien n'a été modifié.");

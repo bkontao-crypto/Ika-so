@@ -37,13 +37,44 @@ export async function transferFiles(db, fileStorage, { apply = false, limit = 20
   return result;
 }
 
+/** Anciens messages vocaux : mêmes garanties (copie vérifiée, contenu conservé, manifeste). */
+export async function transferVoices(db, fileStorage, { apply = false, limit = 20, record = async () => {} } = {}) {
+  const ids = await db.query("select message_id from ika_message_voices where storage_key is null order by message_id limit $1", [limit]);
+  const result = { eligible: ids.length, transferred: 0, failed: [] };
+  if (!apply) return result;
+  if (!fileStorage) throw new Error("Supabase Storage non configuré : transfert impossible.");
+  for (const { message_id: id } of ids) {
+    let remote = null;
+    let switched = false;
+    try {
+      const [row] = await db.query("select content, mime_type from ika_message_voices where message_id = $1 and storage_key is null", [id]);
+      if (!row) throw new Error("vocal modifié depuis la sélection");
+      const hash = sha256(row.content);
+      remote = await fileStorage.upload({ bucket: "message-attachments", folder: `voices/legacy/${id}`, buffer: row.content, mimeType: row.mime_type });
+      if (sha256((await fileStorage.download(remote)).buffer) !== hash) throw new Error("empreinte différente après envoi");
+      const storageKey = `supabase:${remote.bucket}/${remote.objectKey}`;
+      await record({ type: "voice", id, previousKey: null, storageKey, sha256: hash });
+      const updated = await db.query("update ika_message_voices set storage_key = $1 where message_id = $2 and storage_key is null returning message_id", [storageKey, id]);
+      if (!updated.length) throw new Error("bascule refusée : vocal modifié");
+      switched = true;
+      result.transferred += 1;
+    } catch (error) {
+      if (remote && !switched) await fileStorage.remove(remote).catch(() => undefined);
+      result.failed.push({ id, reason: error.message });
+    }
+  }
+  return result;
+}
+
 /** Remet les anciennes clés à partir du manifeste ; l'objet distant rejoint la file de purge. */
 export async function rollbackTransfer(db, entries) {
   let restored = 0;
-  for (const { id, previousKey, storageKey } of entries) {
+  for (const { type, id, previousKey, storageKey } of entries) {
     if (!KEY.test(storageKey)) continue;
     await db.transaction(async (tx) => {
-      const rows = await tx.query("update stored_files set storage_key = $1 where id = $2 and storage_key = $3 and octet_length(content) > 0 returning id", [previousKey, id, storageKey]);
+      const rows = type === "voice"
+        ? await tx.query("update ika_message_voices set storage_key = null where message_id = $1 and storage_key = $2 and octet_length(content) > 0 returning message_id", [id, storageKey])
+        : await tx.query("update stored_files set storage_key = $1 where id = $2 and storage_key = $3 and octet_length(content) > 0 returning id", [previousKey, id, storageKey]);
       if (!rows.length) return;
       await tx.query("insert into ika_storage_deletions (storage_key) values ($1) on conflict do nothing", [storageKey]);
       restored += 1;
