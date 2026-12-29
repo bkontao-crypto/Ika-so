@@ -189,7 +189,7 @@ export function createServices({ db, config, sendSms, paymentProvider, notifiers
   const backup = givenBackup !== undefined ? givenBackup : (config?.databaseUrl ? createBackupRunner({ databaseUrl: config.databaseUrl, dir: config.backup?.dir, keep: config.backup?.keep }) : null);
   const stats = createStats({ db, accounts, analytics, backup, sendEmail, onSettingsChanged: () => seo.invalidateSite() });
   const homepageSettings = createHomepageSettings({ db, accounts, fileStorage });
-  const siteHeader = createSiteHeader({ db, accounts, onChanged: () => seo.invalidateSite() });
+  const siteHeader = createSiteHeader({ db, accounts, fileStorage, onChanged: () => seo.invalidateSite() });
   const homeForms = createHomeForms({ db, accounts, siteHeader });
   const partners = createPartners({ db, accounts, fileStorage });
   const places = createPlaces({ db, accounts });
