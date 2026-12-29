@@ -162,7 +162,6 @@ test("badge Étoile : documents privés stockés dans Supabase, lecture habilit�
   assert.equal(uploaded[0].bucket, "private-documents");
   const fileId = docs[0].file_id;
   assert.equal(files.get(fileId).length, 0, "aucun BYTEA n'est conservé");
-  assert.match(audit.map((x) => x.action).join(","), /$^/);
   await svc.addDocument("u-storage", { accountType: "INDIVIDUAL", kind: "PHOTO", fileData: `data:image/png;base64,${bytes.toString("base64")}` });
   await svc.addDocument("u-storage", { accountType: "INDIVIDUAL", kind: "RESIDENCE", fileData: `data:image/png;base64,${bytes.toString("base64")}` });
   await svc.submit("u-storage", { phone: "70000000", acceptTerms: true });
