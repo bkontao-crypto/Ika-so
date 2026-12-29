@@ -20,14 +20,14 @@ if (!url) {
 }
 
 const db = createDb(url);
-const fileStorage = process.env.SUPABASE_URL && process.env.SUPABASE_SERVICE_ROLE_KEY
-  ? createSupabaseFileStorage()
-  : null;
 try {
+  const fileStorage = process.env.SUPABASE_URL && process.env.SUPABASE_SERVICE_ROLE_KEY
+    ? createSupabaseFileStorage()
+    : null;
   const found = await findOrphans(db, opts);
   const kb = (n) => `${(n / 1024).toFixed(1)} Ko`;
   console.log(`[orphelins] ${found.totalCount} fichier(s) sans référence, âgés de plus de ${opts.minAgeHours} h (${kb(found.totalBytes)}).`);
-  for (const f of found.candidates.slice(0, 20)) console.log(`  ${f.id}  ${f.mime_type}  ${kb(f.file_size)}  ${new Date(f.created_at).toISOString()}`);
+  for (const f of found.candidates.slice(0, 20)) console.log(`  ${f.id}  ${f.mime_type}  ${f.storage_type}  ${kb(f.file_size)}  ${new Date(f.created_at).toISOString()}`);
   if (found.candidates.length > 20) console.log(`  … et ${found.candidates.length - 20} autre(s) dans ce lot.`);
   if (!opts.apply) {
     console.log("[orphelins] SIMULATION : rien n'a été supprimé. Relisez la liste, vérifiez une sauvegarde, puis relancez avec --apply --confirm=SUPPRIMER.");
