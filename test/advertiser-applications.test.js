@@ -8,6 +8,14 @@ function fakeDb(handlers = []) {
   const calls = [];
   const query = async (sql, params = []) => {
     calls.push({ sql, params });
+    if (/information_schema\\.tables/.test(sql)) {
+      return [
+        "stored_files", "ika_listings", "ika_listing_photos", "ika_proofs", "ika_transaction_proofs",
+        "ika_advertiser_applications", "ika_advertiser_profiles", "ika_homepage_settings", "ika_partners",
+        "ika_publication_photos", "ika_publications", "ika_star_documents", "ika_message_attachments",
+        "ika_campaigns", "ika_campaign_moderation_events", "ika_settings", "ika_audit",
+      ].map((table_name) => ({ table_name }));
+    }
     for (const [re, fn] of handlers) if (re.test(sql)) return fn(sql, params);
     return [];
   };
