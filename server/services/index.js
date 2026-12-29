@@ -70,7 +70,19 @@ import { createSupabaseFileStorage } from "../lib/supabase-file-storage.js";
 - Assemble les services métier. `db` doit offrir query(texte, paramètres) -> lignes.
 - `sendSms(numéro, texte)` est injectable : Twilio en production, un faux dans les tests.
  */
-export function createServices({ db, config, sendSms, paymentProvider, notifiers = [], notifier: givenNotifier = null, notificationBilling: givenNotificationBilling = null, notificationOutbox = null, logger = null, sendEmail = null, backup: givenBackup, campaignMediaStorage: givenCampaignMediaStorage, clock = () => new Date() } ) {
+export function createServices({ db, config, sendSms, paymentProvider, notifiers = [], notifier: givenNotifier = null, notificationBilling: givenNotificationBilling = null, notificationOutbox = null, logger = null, sendEmail = null, backup: givenBackup, campaignMediaStorage: givenCampaignMediaStorage, fileStorage: givenFileStorage, clock = () => new Date() } ) {
+  const hasSupabaseMediaUrl = Boolean(process.env.SUPABASE_URL);
+  const hasSupabaseServiceKey = Boolean(process.env.SUPABASE_SERVICE_ROLE_KEY);
+  const fileStorage = givenFileStorage !== undefined
+    ? givenFileStorage
+    : hasSupabaseMediaUrl && hasSupabaseServiceKey
+      ? createSupabaseFileStorage()
+      : null;
+  if (hasSupabaseMediaUrl !== hasSupabaseServiceKey) {
+    logger?.warn?.("supabase_file_storage_incomplete_config", {
+      missingVariable: hasSupabaseMediaUrl ? "SUPABASE_SERVICE_ROLE_KEY" : "SUPABASE_URL",
+    });
+  }
   const ctx = { db, config, sendSms, sendEmail, paymentProvider, notifiers, notificationOutbox, logger };
   const accounts = createAccounts(ctx);
   const moderationAudit = createModerationAudit(ctx);
@@ -88,7 +100,7 @@ export function createServices({ db, config, sendSms, paymentProvider, notifiers
   const publicationCredits = createPublicationCredits({ db, monetization: () => monetization });
   const listings = createListings(ctx, accounts, trust, listingCap, publicationCredits);
   const properties = createProperties(ctx);
-  const transactions = createTransactions({ db, accounts });
+  const transactions = createTransactions({ db, accounts, fileStorage });
   const engagement = createEngagement(ctx, accounts, { alertsEnabled: async () => (await ruleExceptions.official()).alertsEnabled });
   const imports = createImports(ctx, accounts, listings, () => monetization);
   const moderation = createModeration(ctx, accounts, engagement, moderationAudit);
@@ -187,16 +199,6 @@ export function createServices({ db, config, sendSms, paymentProvider, notifiers
   const permissionGrants = createPermissionGrants({ db, accounts });
   const advertiserCenter = createAdvertiserCenter({ db, accounts, ruleExceptions });
   const advertiserApplications = createAdvertiserApplications({ db, accounts, notify: (userId, note) => engagement.notify(userId, note), onApproved: (application) => referrals.onAdvertiserApproved(application) });
-  const hasSupabaseMediaUrl = Boolean(process.env.SUPABASE_URL);
-  const hasSupabaseServiceKey = Boolean(process.env.SUPABASE_SERVICE_ROLE_KEY);
-  const fileStorage = hasSupabaseMediaUrl && hasSupabaseServiceKey
-    ? createSupabaseFileStorage()
-    : null;
-  if (hasSupabaseMediaUrl !== hasSupabaseServiceKey) {
-    logger?.warn?.("supabase_file_storage_incomplete_config", {
-      missingVariable: hasSupabaseMediaUrl ? "SUPABASE_SERVICE_ROLE_KEY" : "SUPABASE_URL",
-    });
-  }
   const hasSupabaseMediaKey = Boolean(process.env.SUPABASE_SERVICE_ROLE_KEY);
   const campaignMediaStorage = givenCampaignMediaStorage !== undefined
     ? givenCampaignMediaStorage
