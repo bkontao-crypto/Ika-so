@@ -29,6 +29,7 @@ const REQUIRED_REFERENCE_TABLES = [
   "ika_campaign_moderation_events",
   "ika_settings",
   "ika_audit",
+  "ika_inspection_photos",
 ];
 
 /** Évite toute classification partielle lorsque le schéma réel ne couvre pas toutes les références connues. */

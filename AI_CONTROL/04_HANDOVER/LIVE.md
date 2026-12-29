@@ -1,4 +1,3 @@
-fix/orphan-files-reference-guards-2026-12-29
 ## Mise à jour — 29/12/2026 — sécurisation du nettoyage des fichiers orphelins
 
 - Branche dédiée `fix/orphan-files-reference-guards-2026-12-29`, basée sur `Nouvelle/Conception_de_sponsoring`.
@@ -13,7 +12,6 @@ fix/orphan-files-reference-guards-2026-12-29
 - `main` réuni dans `Nouvelle/Conception_de_sponsoring` (la branche que Render déploie) ; conflits réglés en gardant les deux apports.
 - Corrigé : TRUST_PROXY (déjà dans main) + journal `proxy_relais` ; migration 151 (quatre buckets privés) ; avertissement sur les sauvegardes non permanentes ; fausse alerte ResizeObserver.
 - Niveau C (migration) : fusion par le propriétaire. Après la fusion : remettre Render sur `main`, lire `proxy_relais` et ajuster TRUST_PROXY.
-Nouvelle/Conception_de_sponsoring
 
 ## Mise à jour — 29/12/2026 — documents des demandes annonceur sur Supabase Storage
 
