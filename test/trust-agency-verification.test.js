@@ -123,7 +123,7 @@ test("justificatif agence : upload privé Supabase et lecture contrôlée par le
   assert.equal(result.status, "PENDING");
   assert.equal(writes[0].bucket, "private-documents");
   const stored = statements.find((s) => s.sql.includes("insert into stored_files"));
-  assert.match(stored.params[1], /^supabase:private-documents\\//);
+  assert.ok(stored.params[1].startsWith("supabase:private-documents/"));
   assert.equal(stored.params[4].length, 0);
 
   const viewed = await svc.viewProof("admin", "proof-1");
