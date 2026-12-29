@@ -439,16 +439,6 @@ textarea:focus {
 /* Petits boutons déjà couverts, renforcement sm */
 .btn.sm, .btn-small { min-height: 36px; padding: 0 12px; font-size: .85rem; }
 
-/* ---------- Compte unifié (E03) ---------- */
-.compte-unifie { max-width: 960px; margin: 0 auto; padding: 16px; }
-.compte-unifie .tabs { margin-bottom: 20px; }
-.compte-unifie .tabs button.active,
-.compte-unifie .tabs button[aria-selected="true"] {
-  color: var(--ink);
-  border-bottom-color: var(--gold);
-}
-.compte-unifie .tab-panel { min-height: 200px; }
-
 /* Highlight when selected from map */
 .listing.is-highlighted {
   outline: 3px solid var(--leaf);
@@ -550,12 +540,12 @@ textarea:focus {
 /* Un seul style de champ : 44 px de haut, rayon 12 px, texte 15 px (16 px sur mobile, lot 1). */
 body:not(:has(> #root)) :is(
   .input, label.field .input, label.field select, label.field input,
-  .bx-search input, .bx-form input, .bx-sec select,
+  .bx-search input, .bx-sec select,
   .page-isolee input, .page-isolee select
 ):not([type=checkbox]):not([type=radio]):not([type=range]):not([type=file]):not([type=color]) {
   min-height: 44px; height: auto; border-radius: var(--radius-sm, 12px); font-size: 15px;
 }
-body:not(:has(> #root)) :is(.input, .page-isolee textarea, .bx-form textarea):is(textarea) { min-height: 88px; }
+body:not(:has(> #root)) :is(.input, .page-isolee textarea):is(textarea) { min-height: 88px; }
 /* Une seule taille de titre de page (hors bandeaux d'accueil, Premium et Centre). */
 body:not(:has(> #root)) :is(h1.title, h1.section-title, .wa-title h1, .bx-h1, .page-isolee h1) {
   font-family: var(--display, "Outfit", sans-serif); font-size: 1.75rem; font-weight: 800; line-height: 1.2; letter-spacing: -.02em;
@@ -575,3 +565,61 @@ body .bx { --bx-sans: var(--font, "Plus Jakarta Sans", system-ui, sans-serif); }
 .attach-file { display: block; margin-top: .25rem; color: inherit; overflow-wrap: anywhere; }
 .attach-file img { display: block; max-width: min(220px, 100%); border-radius: 8px; }
 .presence { margin: 0; font-size: .75rem; opacity: .75; min-height: 1em; }
+
+/* Messages vocaux */
+.voice-msg { display: flex; flex-direction: column; gap: 2px; }
+.voice-msg audio { width: min(240px, 60vw); max-width: 100%; }
+/* Comparateur */
+.compare-bar { position: fixed; z-index: 60; left: 50%; transform: translateX(-50%); bottom: calc(76px + env(safe-area-inset-bottom)); display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 8px; width: max-content; max-width: calc(100vw - 24px); padding: 10px 14px; border-radius: 16px; border: 1px solid rgba(128, 128, 128, .35); background: Canvas; color: CanvasText; box-shadow: 0 8px 28px rgba(0, 0, 0, .22); }
+[data-compare][aria-pressed="true"] { outline: 2px solid currentColor; }
+.compare-scroll { overflow-x: auto; }
+.compare-table { border-collapse: collapse; width: 100%; min-width: 440px; table-layout: fixed; }
+.compare-table thead td, .compare-table tbody th { width: 104px; font-size: .85rem; }
+.compare-table th, .compare-table td { border-bottom: 1px solid rgba(128, 128, 128, .3); padding: 8px; text-align: left; vertical-align: top; overflow-wrap: anywhere; }
+.compare-table thead img { display: block; width: 100%; height: 90px; object-fit: cover; border-radius: 10px; margin-bottom: 6px; }
+
+/* Messagerie plein écran (pages/messagerie.js) : au-dessus de l'en-tête et de la barre du bas, sous les messages d'information. */
+body.wa-open { overflow: hidden; }
+body.wa-open .compare-bar { display: none; }
+.wa { position: fixed; inset: 0 0 auto 0; height: 100vh; height: 100dvh; z-index: 55; display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); background: var(--paper); color: var(--ink); padding-top: env(safe-area-inset-top); }
+.wa-side, .wa-main { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
+.wa-main, .wa.has-thread .wa-side { display: none; }
+.wa.has-thread .wa-main { display: flex; }
+.wa-top { display: flex; align-items: center; gap: 8px; padding: 8px 10px; background: var(--card); border-bottom: 1px solid var(--line); }
+.wa-top h1 { flex: 1; margin: 0; font-size: 1.3rem; }
+.wa-home .ic { width: 1.4rem; height: 1.4rem; }
+.wa-back, .wa-home, .wa-alerts { display: inline-flex; align-items: center; justify-content: center; gap: 4px; min-width: 44px; min-height: 44px; color: inherit; text-decoration: none; font-size: 1.4rem; }
+.wa-alerts .ic { width: 1.3rem; height: 1.3rem; }
+.wa-search { padding: 8px 10px; }
+.wa-search .input { width: 100%; border-radius: 999px; }
+.wa-rows { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
+.wa-rows .chat-row { padding: 10px 12px; }
+.wa-rows .chat-row[aria-current="page"] { background: color-mix(in srgb, var(--card) 80%, var(--leaf) 20%); }
+.wa-none { margin: auto; padding: 24px; text-align: center; color: var(--muted); list-style: none; }
+.wa .chat { flex: 1; min-height: 0; border: 0; border-radius: 0; }
+.wa .chat-head { flex-wrap: nowrap; }
+.wa .chat-who { min-width: 0; }
+.wa .chat-who h1, .wa .chat-who a, .wa .chat-who .presence { margin: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.wa .chat-body { max-height: none; min-height: 0; overscroll-behavior: contain; }
+.wa .chat-composer { position: static; }
+.wa .chat-composer .input { min-width: 0; }
+@media (max-width: 599px) {
+  .wa .chat-head { flex-wrap: wrap; }
+  .wa .chat-who { flex: 1 1 0; }
+  .wa .chat-actions { flex-basis: 100%; justify-content: flex-end; }
+}
+@media (min-width: 900px) {
+  .wa { grid-template-columns: minmax(300px, 380px) minmax(0, 1fr); }
+  .wa .wa-side, .wa.has-thread .wa-side, .wa .wa-main { display: flex; }
+  .wa-side { border-right: 1px solid var(--line); }
+  .wa .chat-head .wa-back { display: none; }
+}
+
+/* Bouton « Messages » flottant : au-dessus de la barre du bas, sous le menu (70). */
+.msg-fab { position: fixed; z-index: 36; right: 16px; bottom: 24px; width: 56px; height: 56px; border-radius: 50%; display: grid; place-items: center; background: var(--green); color: #fff; box-shadow: 0 8px 24px rgba(0, 0, 0, .28); }
+.msg-fab .ic { width: 26px; height: 26px; }
+.msg-fab .badge-count { position: absolute; top: -2px; right: -2px; margin: 0; }
+@media (max-width: 1100px) { .msg-fab { bottom: calc(88px + var(--bn-extra, 0px) + env(safe-area-inset-bottom)); } }
+body.in-listing .msg-fab { bottom: calc(96px + env(safe-area-inset-bottom)); }
+@media (max-width: 760px) { body:has(.compare-bar) .msg-fab { bottom: calc(196px + env(safe-area-inset-bottom)); } }
+@media print { .msg-fab { display: none; } }

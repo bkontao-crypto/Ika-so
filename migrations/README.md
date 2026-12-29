@@ -58,6 +58,10 @@ Ce trou provient de migrations retirées lors d'une réorganisation de branche. 
 **Ne pas renuméroter** `132`+ pour combler le trou : cela créerait un doublon de nom dans
 `_migrations` et empêcherait l'application sur les bases existantes.
 
+## Deux migrations 147
+
+`147_campaign_events.sql` et `147_vocal_visite_cout_entree.sql` viennent de deux branches réunies ensuite. Les deux sont appliquées en production et indépendantes : ne pas les renommer.
+
 ## Vérifier l'état
 
 ```bash

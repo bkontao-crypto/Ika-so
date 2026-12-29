@@ -60,7 +60,7 @@ test("les commandes iconographiques publiques ont des noms accessibles", async (
   const chrome = await read("../public/js/components/chrome.js");
   assert.match(chrome, /id: "themeToggle", "aria-label": "Mode clair \/ sombre"/);
   assert.match(chrome, /class: "profile", "aria-label": "Mon compte"/);
-  assert.match(chrome, /"aria-label": S\.unread \? `Messages,/);
+  assert.match(chrome, /"aria-label": n \? `Messages,/); // bouton flottant, seule icône de messagerie
 });
 
 test("les onglets et menus du profil conservent les rôles ARIA et le clavier", async () => {

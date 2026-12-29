@@ -44,7 +44,7 @@ test("les liens d'aide pointent vers la vraie page Guides, jamais vers une route
   assert.match(routes, /router\.get\("\/guides"/);
 });
 
-test("le module de compte historique reste orphelin et n'est pas monté par le routeur", async () => {
+test("l'ancien module de compte reste supprimé : le routeur ne le monte pas", async () => {
   const app = await source("../public/js/app.js");
   assert.doesNotMatch(app, /compte-unifie/);
   assert.match(app, /path === "\/profil-legacy"/);

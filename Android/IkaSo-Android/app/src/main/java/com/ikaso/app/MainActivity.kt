@@ -61,10 +61,25 @@ class MainActivity : AppCompatActivity() {
         fileCallback?.onReceiveValue(WebChromeClient.FileChooserParams.parseResult(r.resultCode, r.data)); fileCallback = null
     }
     private val cameraPermission = registerForActivityResult(ActivityResultContracts.RequestPermission()) { ok ->
-        pendingPermissionRequest?.let { if (ok) it.grant(it.resources) else it.deny() }; pendingPermissionRequest = null
+        pendingPermissionRequest?.let { if (ok) it.grant(it.resources) else { it.deny(); offerAppSettings(it.resources) } }; pendingPermissionRequest = null
     }
     private val locPermission = registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { r ->
         pendingGeo?.let { (o, cb) -> cb.invoke(o, r.values.any { it }, false) }; pendingGeo = null
+    }
+
+    /** Refus définitif : Android ne redemande plus, on ouvre directement la fiche de l'application. */
+    private fun offerAppSettings(resources: Array<String>) {
+        val micro = resources.contains(PermissionRequest.RESOURCE_AUDIO_CAPTURE)
+        val permission = if (micro) Manifest.permission.RECORD_AUDIO else Manifest.permission.CAMERA
+        if (shouldShowRequestPermissionRationale(permission)) return
+        MaterialAlertDialogBuilder(this)
+            .setTitle(if (micro) "Autoriser le micro" else "Autoriser l'appareil photo")
+            .setMessage("Ouvrez les réglages, puis « Autorisations ».")
+            .setPositiveButton("Ouvrir les réglages") { _, _ ->
+                startActivity(Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", packageName, null)))
+            }
+            .setNegativeButton("Plus tard", null)
+            .show()
     }
 
     @SuppressLint("SetJavaScriptEnabled", "JavascriptInterface")
@@ -159,9 +174,14 @@ class MainActivity : AppCompatActivity() {
                 }
             }
             override fun onPermissionRequest(req: PermissionRequest) {
-                if (req.origin.host == host && req.resources.contains(PermissionRequest.RESOURCE_VIDEO_CAPTURE)) {
-                    pendingPermissionRequest = req; cameraPermission.launch(Manifest.permission.CAMERA)
-                } else req.deny()
+                // Une seule ressource à la fois : l'appareil photo (scan) ou le micro (message vocal), pour notre site seulement.
+                val permission = when {
+                    req.origin.host != host || req.resources.size != 1 -> null
+                    req.resources[0] == PermissionRequest.RESOURCE_VIDEO_CAPTURE -> Manifest.permission.CAMERA
+                    req.resources[0] == PermissionRequest.RESOURCE_AUDIO_CAPTURE -> Manifest.permission.RECORD_AUDIO
+                    else -> null
+                }
+                if (permission == null) req.deny() else { pendingPermissionRequest = req; cameraPermission.launch(permission) }
             }
             // target="_blank" : même site → dans l'application (avec la session) ; sinon application externe (WhatsApp, e-mail…)
             override fun onCreateWindow(view: WebView, isDialog: Boolean, isUserGesture: Boolean, resultMsg: Message): Boolean {
