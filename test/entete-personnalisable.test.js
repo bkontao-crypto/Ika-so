@@ -310,7 +310,7 @@ test("uploads en-tête et blocs accueil : stockage Supabase public-media avec do
     return { bucket: input.bucket, objectKey: `${input.folder}/image.webp`, mimeType: input.mimeType, fileSize: input.buffer.length };
   }, remove: async () => true };
   const { svc, db } = make(false, storage);
-  const dataUrl = "data:image/webp;base64," + Buffer.from("image-test").toString("base64");
+  const dataUrl = "data:image/webp;base64," + Buffer.from("RIFF0000WEBP").toString("base64");
   const block = await svc.uploadBlockImage("u", dataUrl);
   assert.equal(block.pending, true);
   assert.ok(block.imageUrl.startsWith("/api/media/"));
