@@ -3,6 +3,7 @@ import { api, h, ico, panel, empty, skeletons, errorBox, table, bars, pill, stat
 import { headerSection, layoutSection, footerSection, legibilityRows } from "./v-header.js";
 import { previewDocument } from "./proof-viewer.js";
 import { proofHistoryPanel } from "./v-proof-history.js";
+import { inspectionsPanel } from "./v-inspections.js";
 import { brandSlug } from "../core/brand.js";
 import { DEFAULT_HOMEPAGE_SETTINGS } from "../shared/homepage-defaults.js";
 import { filterRequestQueue, normalizeRequestQueue, paginateRequestQueue } from "./request-queue.js";
@@ -228,6 +229,7 @@ export const trustView = (ctx) => page(ctx, {
     return [minis(mini("Pièces à contrôler", nf(n(t.proofs))), mini("Alertes ouvertes", nf(n(t.alerts))), mini("Commentaires signalés", nf(n(t.commentReports))), mini("Personnes signalées", nf(n(t.userReports))), mini("Avis signalés", nf(n(t.reviewReports)))),
       proofsPanel(t.proofs ?? [], reload),
       proofHistoryPanel(t.proofs ?? []),
+      inspectionsPanel(),
       h("div", { class: "cols2" },
         sec("Alertes", null, t.alerts, [{ label: "Alerte", render: (r) => h("div", { class: "item" }, h("b", null, r.kind ?? "Alerte"), h("small", null, r.detail ?? "")) }, { label: "Date", render: (r) => dateOnly(r.createdAt ?? r.created_at) },
           { label: "", render: (r) => btn("Clore", () => act(() => post(`/staff/alerts/${enc(r.id)}/close`), "Alerte close.", reload)) }]),
@@ -1113,11 +1115,12 @@ export const monitoringView = (ctx) => page(ctx, {
 
 export const backupsView = (ctx) => page(ctx, {
   eyebrow: "SYSTÈME", title: "Sauvegardes & restaurations", desc: "Les sauvegardes réelles sont créées avec pg_dump, puis contrôlées avec pg_restore --list et une empreinte SHA-256.",
-  load: async () => { const [b, r] = await Promise.all([api("/staff/owner/backups"), api("/staff/owner/restores")]); return { b, r }; },
+  load: async () => { const [b, r, s] = await Promise.all([api("/staff/owner/backups"), api("/staff/owner/restores"), api("/staff/owner/backups/storage")]); return { b, r, s }; },
   actions: (_, reload) => [h("button", { class: "btn primary", type: "button", onClick: () => act(async () => { const o = await api("/staff/owner/backup/auto", { method: "POST" }); toast(o.skipped ? o.reason : `Sauvegarde ${o.status}.`, o.status === "FAILED"); }, "Demande traitée.", reload) }, ico("database"), "Lancer une sauvegarde réelle"),
     h("button", { class: "btn", type: "button", onClick: async () => { const v = await formDialog("Ajouter une note au journal des sauvegardes", [{ name: "note", label: "Note", required: true, max: 200 }], { intro: "Cette action ajoute uniquement une note au journal. Elle ne crée aucun fichier de sauvegarde." }); if (v) act(() => api("/staff/owner/backups", { method: "POST", body: v }), "Note ajoutée au journal.", reload); } }, "Ajouter une note au journal"),
     h("button", { class: "btn", type: "button", onClick: async () => { const v = await formDialog("Consigner une restauration effectuée", [{ name: "note", label: "Détail de la restauration", required: true, max: 200 }], { intro: "Cette action consigne une restauration déjà effectuée par une procédure externe. Elle ne restaure pas la base de données." }); if (v) act(() => api("/staff/owner/restores", { method: "POST", body: v }), "Restauration consignée dans le journal.", reload); } }, "Consigner une restauration effectuée")],
-  build: ({ b, r }, reload) => [panel("Journal des sauvegardes", null, h("div", { class: "stack" },
+  build: ({ b, r, s }, reload) => [panel("Journal des sauvegardes", null, h("div", { class: "stack" },
+    s.persistent ? null : h("p", { class: "note warn" }, "Attention : les fichiers créés ici sont gardés sur le serveur et disparaissent à la prochaine mise en ligne. Configurez un dossier permanent (BACKUP_DIR) ou la sauvegarde nocturne (voir AI_CONTROL et le fichier sauvegarde.yml)."),
     h("p", { class: "note" }, "« Ajouter une note au journal » ne crée pas de sauvegarde. « Contrôler » vérifie l'intégrité d'une archive ; cela ne la restaure pas."),
     table([{ label: "Statut", render: (x) => statusPill(x.status) }, { label: "Type", key: "kind" }, { label: "Fichier", render: (x) => x.file_name ?? x.note ?? "—" }, { label: "Taille", render: (x) => (x.size_bytes ? `${(x.size_bytes / 1048576).toFixed(1)} Mo` : "—"), num: true },
       { label: "Contrôlée", render: (x) => (x.verified_at ? dateTime(x.verified_at) : "—") }, { label: "Date", render: (x) => dateTime(x.created_at) },
@@ -1252,7 +1255,7 @@ export function seoSection({ seo, header, legal }, reload) {
 export function appearanceSection({ main }, reload) {
   const base = main && typeof main === "object" ? main : {};
   const C = { ...(base.colors || {}) };
-  const M = { crm: true, premium: true, ...(base.modules || {}) };
+  const M = { crm: true, premium: true, voice: true, visits: true, entryCost: true, compare: true, ...(base.modules || {}) };
   const color = (k, l) => {
     const i = h("input", { type: "color", value: C[k] || (k === "primary" ? "#12734b" : "#e8b23a") });
     i.addEventListener("input", () => { C[k] = i.value; });
@@ -1264,10 +1267,13 @@ export function appearanceSection({ main }, reload) {
     return h("label", { class: "field" }, i, " ", l);
   };
   const save = () => act(() => api("/staff/superadmin-settings/main", { method: "PUT", body: { value: { ...base, colors: { ...C }, modules: { ...M } } } }), "Apparence enregistrée.", reload);
-  return [panel("Apparence & modules", "Couleurs appliquées au site public (uniquement si vous les modifiez). CRM et Premium activés par défaut ; les désactiver ferme l’accès côté serveur.",
+  return [panel("Apparence & modules", "Couleurs appliquées au site public (uniquement si vous les modifiez). Modules activés par défaut ; les désactiver ferme l’accès côté serveur.",
     h("div", { class: "stack" },
       h("div", { class: "form two" }, color("primary", "Couleur principale"), color("accent", "Couleur d’accent")),
       h("div", { class: "stack" }, check("crm", "Module CRM (espace agence)"), check("premium", "Module Premium")),
+      h("h3", { class: "tiny muted" }, "NOUVELLES FONCTIONS"),
+      h("div", { class: "stack" }, check("voice", "Messages vocaux"), check("visits", "Visites sur place (badge « Visité sur place »)"), check("entryCost", "Coût d'entrée des locations"), check("compare", "Comparateur d'annonces")),
+      h("p", { class: "note" }, "Activées par défaut. Décocher puis enregistrer masque la fonction et bloque les nouvelles saisies ; les données sont conservées. Les vocaux déjà envoyés restent écoutables."),
       h("p", { class: "note" }, "Couper CRM ferme les leads (données conservées). Couper Premium ferme les nouvelles demandes, les achats et le centre de contrôle ; restent ouverts : historique, factures, retrait d’une demande, confirmation des paiements en cours et traitement par l’équipe. Les droits acquis ne sont pas modifiés, mais leur durée continue de courir. La mise à la une n’est pas concernée."),
       h("p", { class: "note" }, "Carte et WhatsApp Business ne sont pas encore reliés au site : ils n’ont pas d’effet pour l’instant. Les textes d’accueil se règlent dans « Page d’accueil »."),
       h("div", null, h("button", { class: "btn primary", type: "button", onClick: save }, "Enregistrer"))))];

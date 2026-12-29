@@ -18,6 +18,8 @@ import { buildWalletRoutes, buildStaffWalletRoutes } from "./routes/economy-wall
 import { buildPayoutRoutes, buildStaffPayoutRoutes } from "./routes/economy-payouts.js";
 import { buildContactRoutes } from "./routes/contact.js";
 import { buildVisitRoutes } from "./routes/visits.js";
+import { buildInspectionRoutes } from "./routes/inspections.js";
+import { createInspections } from "./services/inspections.js";
 import { buildTransactionRoutes, buildStaffTransactionRoutes } from "./routes/transactions.js";
 import { createContactMessages } from "./services/contact-messages.js";
 import { createFinancialJournal } from "./services/financial-journal.js";
@@ -69,6 +71,15 @@ export function createApp({ services, config, logger = createLogger({ level: "er
   // Nombre de sauts de proxys de confiance (1 sur Render) ; false = lire l'adresse de la connexion elle-même.
   if (config.trustProxy) app.set("trust proxy", config.trustProxy);
   const limiter = createRateLimiter();
+  // Une seule fois au démarrage : nombre de relais devant l'application (aucune adresse notée), pour vérifier TRUST_PROXY.
+  if (config.production) {
+    let noted = false;
+    app.use("/api", (req, res, next) => {
+      const chain = req.headers["x-forwarded-for"];
+      if (!noted && chain) { noted = true; logger.info("proxy_relais", { adresses: String(chain).split(",").length, reglage: config.trustProxy }); }
+      next();
+    });
+  }
 
   app.use("/api", requestLogger(logger, counters));
   app.use(securityHeaders(config, services.consentServices ? async () => consentCspHosts(await services.consentServices.get()) : null));
@@ -202,6 +213,10 @@ export function createApp({ services, config, logger = createLogger({ level: "er
   // Planning des visites (Boîte > Visites) : liste complète + reporter, répondre au report, archiver. Les autres routes de visite restent celles de routes/index.js.
   if (services.db && services.accounts && services.engagement?.notify) {
     app.use("/api/me/visits", buildVisitRoutes({ planning: createVisitPlanning({ db: services.db, accounts: services.accounts, notify: services.engagement.notify }), requireUser, limiter }));
+  }
+  // Visites de vérification sur place (badge « Visité sur place ») : routes à part, avant le routeur général.
+  if (services.db && services.accounts && services.engagement?.notify) {
+    app.use("/api", buildInspectionRoutes({ inspections: createInspections({ db: services.db, accounts: services.accounts, notify: services.engagement.notify, modules: services.modules }), requireUser, limiter }));
   }
   app.use("/api", buildRoutes({ services, config, limiter, logger, counters, requireUser, setSession, clearSession }));
 

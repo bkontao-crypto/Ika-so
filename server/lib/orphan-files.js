@@ -73,7 +73,8 @@ const UNREFERENCED = `
   and not exists (
     select 1 from ika_homepage_settings hs
     where position('/api/media/' || f.id::text in hs.config::text) > 0
-  )`;
+  )
+  and not exists (select 1 from ika_inspection_photos ip where ip.file_id = f.id)`;
 
 export function parseCleanupArgs(argv) {
   const opts = { apply: false, confirm: "", minAgeHours: ORPHAN_DEFAULT_MIN_AGE_HOURS, limit: ORPHAN_DEFAULT_LIMIT };

@@ -88,6 +88,9 @@ export async function whatsappPage() {
       render();
     } catch (error) {
       result.className = "wa-result is-err"; result.textContent = friendlyError(error?.message); await load(true);
+      // Nouveau numéro : le message en échec est enregistré, on ouvre sa discussion (le texte reste pour réessayer).
+      const tried = composing ? conversations().find((c) => c.phone.endsWith(digits(to).replace(/^00/, ""))) : null;
+      if (tried) { selected = tried.phone; composing = false; render(); threadEl.scrollTop = threadEl.scrollHeight; }
     } finally { sendButton.disabled = false; }
   } }, h("div", { class: "wa-field" }, textInput), sendButton);
 

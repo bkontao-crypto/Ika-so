@@ -1,3 +1,4 @@
+fix/orphan-files-reference-guards-2026-12-29
 ## Mise à jour — 29/12/2026 — sécurisation du nettoyage des fichiers orphelins
 
 - Branche dédiée `fix/orphan-files-reference-guards-2026-12-29`, basée sur `Nouvelle/Conception_de_sponsoring`.
@@ -6,6 +7,13 @@
 - Tests ajoutés : références financières/publications, arrêt fermé si une table manque, et absence de sélection/suppression dans ce cas.
 - Aucun fichier de Supabase supprimé, aucune migration, aucune modification de données, aucune opération Render, aucun déploiement, aucune fusion ; `main` intacte.
 - PR #396 ouverte vers `Nouvelle/Conception_de_sponsoring` : https://github.com/bkontao-crypto/Ika-so/pull/396. Premier run CI #52468262724 : Docker et Service Worker réussis ; job tests en échec (1 403 réussis, 1 échec de fixture simulant `information_schema.tables`). Fixture corrigée ; attendre la nouvelle CI. La simulation en base reste bloquée tant que le schéma n'est pas réconcilié.
+
+## 29/12/2026 — réunion des branches et corrections Owner Center (`fix/reunion-owner-center-2026-12-29`, local)
+- Demande du propriétaire : corriger en local, puis pousser sur une branche.
+- `main` réuni dans `Nouvelle/Conception_de_sponsoring` (la branche que Render déploie) ; conflits réglés en gardant les deux apports.
+- Corrigé : TRUST_PROXY (déjà dans main) + journal `proxy_relais` ; migration 151 (quatre buckets privés) ; avertissement sur les sauvegardes non permanentes ; fausse alerte ResizeObserver.
+- Niveau C (migration) : fusion par le propriétaire. Après la fusion : remettre Render sur `main`, lire `proxy_relais` et ajuster TRUST_PROXY.
+Nouvelle/Conception_de_sponsoring
 
 ## Mise à jour — 29/12/2026 — documents des demandes annonceur sur Supabase Storage
 
@@ -32,6 +40,42 @@
 - Suite : décider si le modèle doit stocker un budget prévisionnel et un solde restant ; intégrer vidéo/carrousel avec stockage et rendu adaptés ; finaliser suspensions, notifications et recette desktop/mobile en préproduction.
 
 # Relais IKA SÔ — état vivant
+
+## 29/12/2026 — ancien profil supprimé (`chore/profil-onglet-messages-2026-12-29`)
+- PR #386 fusionnée. Accord du propriétaire : retirer l'onglet « Messages », puis supprimer tout le module orphelin `pages/compte-unifie.js` et ses styles.
+- Le profil affiché reste `pages/mon-profil.js` : aucun changement visible. Les documents et rapports anciens citent encore le fichier (historique).
+- Fusion par le propriétaire.
+
+## 29/12/2026 — Boîte réduite à « Alertes » et « Visites » (`fix/boite-alertes-visites-2026-12-28`)
+- PR #385 fusionnée. Demande du propriétaire : retirer complètement (pas masquer ni superposer), sans code en double.
+- Icône de message d'en-tête retirée (le bouton flottant est le seul accès) ; sur la messagerie le bouton n'est pas créé ; styles de l'ancienne messagerie de la Boîte supprimés.
+- Reste à décider : onglet « Messages » du profil (`compte-unifie.js`), qui liste aussi les conversations.
+- Fusion par le propriétaire.
+
+## 28/12/2026 — bouton « Messages » flottant (`feat/bouton-messages-flottant-2026-12-28`)
+- Demande du propriétaire : vide à supprimer sur « Visites » ; onglet « Messages » retiré de la boîte et remplacé par un bouton en bas à droite, partout sauf l'Owner Center.
+- Cause du vide : `flex: 1 1 16rem` sur `.bx-vh-t` devenait une hauteur quand les éléments sont empilés.
+- Tests 1341/1341 ; vérifié dans un navigateur à 385 et 1366 px. Fusion par le propriétaire. Aucune migration, aucun changement Android.
+
+## 28/12/2026 — messagerie plein écran et micro (`feat/messagerie-plein-ecran-2026-12-28`)
+- PR #383 fusionnée. Demande du propriétaire : messagerie plein écran façon WhatsApp ; erreur « Could not start audio source » sur son téléphone.
+- `#/messages` et `#/boite/:id` : `pages/messagerie.js` ; la boîte `#/boite` garde alertes et visites.
+- Micro : autorisation `MODIFY_AUDIO_SETTINGS` ajoutée, APK 1.0.8, erreurs en français. Non testé sur un vrai téléphone.
+
+## 28/12/2026 — boîte de messages sur téléphone et micro (`fix/messages-micro-2026-12-28`)
+- PR #382 fusionnée et déployée (migration 147 appliquée).
+- Signalé par le propriétaire : boîte coupée à droite sur téléphone ; micro refusé sans chemin vers les réglages (APK installé ancien, sans la permission micro).
+- Correctif : largeur de la boîte et saisie, message d'aide, bouton « Ouvrir les réglages » dans l'application, APK 1.0.7. Non testé sur un vrai téléphone.
+
+## 28/12/2026 — branche `Proposition_visite_vocal_Coût_Comparateur`
+- Demande du propriétaire : coder les propositions sur cette branche, sauf la langue (bambara). Niveau C (migration, workflow) : fusion par le propriétaire.
+- Fait : messages vocaux, badge « Visité sur place », coût d'entrée, comparateur, sauvegarde nocturne, proxy 1 par défaut sur Render, recette, archive du suivi.
+- Corrigé au passage : la pièce jointe des messages était perdue avant d'être enregistrée (relais dans `server/services/index.js`). Le défaut existe sur `main`.
+- Tests : voir les vérifications de la PR #382.
+- Relecture (28/12, demande du propriétaire) : « actions Owner sur une base réelle » échouait le lundi avant 07 h (test dépendant de l'heure, pas la branche) : horloge injectée dans le test. Comparateur : la sélection n'est plus effacée sur coupure réseau ou changement de page. Vocal : micro libéré si l'enregistrement ne démarre pas.
+- Non testé : vrai téléphone, APK reconstruit avec le micro, iPhone, exécution réelle de la sauvegarde.
+- Ajouté : interrupteurs « Apparence & modules » (vocaux, visites, coût d'entrée, comparateur), activés par défaut. Coupure visible chez le visiteur en une minute au plus (cache des réglages publics).
+- Non fait : textes anglais des nouveaux écrans ; bambara (exclu).
 
 ## Mise à jour — 25/12/2026 — Aperçu WhatsApp des annonces partagées
 - Demande du propriétaire du 25/12/2026 : corriger l'aperçu WhatsApp des annonces partagées. Branche `fix/partage-annonce-apercu-2026-12-25`, depuis `main` `720d1b59` (PR #364 fusionnée et déployée, migration 144 appliquée).

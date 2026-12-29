@@ -11,15 +11,22 @@ android {
         applicationId = "com.ikaso.app"
         minSdk = 29                 // Android 10+ : enregistrement des fichiers sans permission de stockage
         targetSdk = 34
-        versionCode = 6
-        versionName = "1.0.5"
+        versionCode = 9
+        versionName = "1.0.8"
 
         // >>> Adresse du site IKA SÔ (changez-la ici ET dans AndroidManifest.xml si le domaine change)
-        buildConfigField("String", "BASE_URL", "\"https://ika-so.onrender.com/\"")
-        buildConfigField("String", "SITE_HOST", "\"ika-so.onrender.com\"")
+        buildConfigField("String", "BASE_URL", "\"https://ika-so-e1s2.onrender.com/\"")
+        buildConfigField("String", "SITE_HOST", "\"ika-so-e1s2.onrender.com\"")
         // Identifiant client OAuth « Application Web » (= GOOGLE_CLIENT_ID du serveur). Public, pas un secret.
         // À fournir dans gradle.properties : GOOGLE_WEB_CLIENT_ID=xxxx.apps.googleusercontent.com
         buildConfigField("String", "GOOGLE_WEB_CLIENT_ID", "\"${(project.findProperty("GOOGLE_WEB_CLIENT_ID") as String?) ?: ""}\"")
+    }
+
+    // Clé fixe fournie par la construction GitHub : son empreinte est déclarée chez Google.
+    signingConfigs {
+        getByName("debug") {
+            System.getenv("IKASO_KEYSTORE")?.let { storeFile = file(it) }
+        }
     }
 
     buildTypes {

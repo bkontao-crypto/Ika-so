@@ -9,7 +9,7 @@ import { brand } from "../core/brand.js";
 const TABS = [
   ["identity", "Identité & contact", "Nom du site, e-mail, téléphone et devise affichés au public."],
   ["advertising", "Emplacements publicitaires", "Activez ou désactivez séparément les campagnes sponsorisées, la colonne gauche et la colonne droite des professionnels boostés."],
-  ["appearance", "Apparence & modules", "Couleurs du site et modules visibles (CRM, Premium)."],
+  ["appearance", "Apparence & modules", "Couleurs du site et fonctions activables (CRM, Premium, vocaux, visites, coût d'entrée, comparateur)."],
   ["services", "Services et consentement", "Préférences des visiteurs et pixels marketing (jamais actifs sans leur accord)."],
   ["homepage", "Page d’accueil", "Photo, titre, textes et couleurs du haut de l’accueil."],
   ["header", "En-tête & onglets", "Menu du haut, logo, couleurs, barre du bas sur téléphone."],
