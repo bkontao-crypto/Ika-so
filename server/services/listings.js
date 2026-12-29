@@ -25,7 +25,7 @@ const OUTCOMES = ["SOLD", "RENTED", "ARCHIVED", "RESUBMIT", "RENEW"];
  * `listingCap(userId)` : plafond d'annonces actives du compte, 0 = illimité (réglage officiel du superadmin) : c'est le quota gratuit.
  * `credits` : crédits de publication payés ; absent ou module PUBLICATION fermé, le plafond s'applique sans exception.
  */
-export function createListings(ctx, accounts, trust, listingCap = async () => 0, credits = null) {
+export function createListings(ctx, accounts, trust, listingCap = async () => 0, credits = null, fileStorage = null) {
   const { db } = ctx;
 
   async function photoUrls(listingId, cover) {
@@ -58,7 +58,7 @@ export function createListings(ctx, accounts, trust, listingCap = async () => 0,
 
   return {
     async publicImage(fileId, viewerId = null, options = {}) {
-      return readPublicImage(db, fileId, viewerId, options);
+      return readPublicImage(db, fileId, viewerId, { ...options, fileStorage });
     },
 
     /** Catalogue public : seulement les annonces publiées, visibles et non expirées. */
@@ -168,7 +168,7 @@ export function createListings(ctx, accounts, trust, listingCap = async () => 0,
         if (await sameOwnerTitle(tx, userId, input.title)) throw conflict("Vous avez déjà une annonce avec ce titre. Modifiez-la plutôt que d'en créer une seconde.");
         const paid = await overCap(tx);
         const durablePhotos = [];
-        for (const photo of photos) durablePhotos.push(await storePublicImage(tx, photo));
+        for (const photo of photos) durablePhotos.push(await storePublicImage(tx, photo, { fileStorage, ownerId: userId, listingId: id }));
         if (input.fullName.trim()) {
           await tx.query("update ika_profiles set full_name = $1 where user_id = $2", [name, userId]);
         }
@@ -285,7 +285,7 @@ export function createListings(ctx, accounts, trust, listingCap = async () => 0,
         if (await sameOwnerTitle(tx, userId, input.title, id)) throw conflict("Vous avez déjà une autre annonce avec ce titre.");
         next = statusAfterOwnerEdit(rows[0].status);
         const durablePhotos = [];
-        for (const photo of photos) durablePhotos.push(await storePublicImage(tx, photo, { ownerId: userId, listingId: id }));
+        for (const photo of photos) durablePhotos.push(await storePublicImage(tx, photo, { ownerId: userId, listingId: id, fileStorage }));
         const updated = await tx.query(
           `update ika_listings set
              title = $3, category = $4, transaction_type = $5, price = $6, neighborhood = $7,

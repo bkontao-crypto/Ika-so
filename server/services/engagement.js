@@ -13,7 +13,7 @@ const DAY = 24 * 3600 * 1000;
 
 /** `hooks.alertsEnabled()` : les alertes sont-elles ouvertes (réglage superadmin) ? Faux = aucune détection. */
 export function createEngagement(ctx, accounts, hooks = {}) {
-  const { db } = ctx;
+  const { db, fileStorage = null } = ctx;
   // Canaux supplémentaires (SMS, e-mail, WhatsApp, push) : fonctions (userId, notification) branchées plus tard. Aucune par défaut.
   const channels = ctx.notifiers ?? [];
 
@@ -287,11 +287,17 @@ export function createEngagement(ctx, accounts, hooks = {}) {
     async attachment(userId, threadId, messageId) {
       const t = await threadFor(userId, threadId);
       const rows = await db.query(
-        `select f.mime_type, f.content, a.file_name from ika_message_attachments a
+        `select f.mime_type, f.content, f.storage_key, a.file_name from ika_message_attachments a
            join ika_messages m on m.id = a.message_id join stored_files f on f.id = a.file_id
           where m.thread_id = $1 and m.id = $2`, [t.id, String(messageId).slice(0, 80)]);
       if (!rows[0]) throw notFound("Pièce jointe introuvable.");
-      return rows[0];
+      const file = rows[0];
+      if (String(file.storage_key ?? "").startsWith("supabase:")) {
+        const match = /^supabase:([a-z0-9_-]+)\/(.+)$/.exec(file.storage_key);
+        if (!match || !fileStorage) throw notFound("Pièce jointe introuvable.");
+        file.content = (await fileStorage.download({ bucket: match[1], objectKey: match[2] })).buffer;
+      }
+      return file;
     },
 
     async post(userId, thread, text, listing = null, file = null) {
@@ -318,7 +324,7 @@ export function createEngagement(ctx, accounts, hooks = {}) {
         const messageId = newId("ms");
         await tx.query("insert into ika_messages (id, thread_id, sender_id, body) values ($1,$2,$3,$4)", [messageId, t.id, userId, text]);
         if (file) {
-          const stored = await storeDataUrl(tx, file.dataUrl);
+          const stored = await storeDataUrl(tx, file.dataUrl, { fileStorage, bucket: "message-attachments", folder: `threads/${t.id}` });
           await tx.query("insert into ika_message_attachments (message_id, file_id, file_name) values ($1,$2,$3)", [messageId, stored.id, file.name]);
         }
         const mine = t.owner_id === userId ? "owner_read_at" : "visitor_read_at";

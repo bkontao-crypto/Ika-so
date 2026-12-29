@@ -9,7 +9,9 @@ function accounts() {
     requireActive: async () => ({ full_name: "Agence Test" }),
     requireStaff: async () => ({ staff_role: "ADMIN" }),
     requirePermission: async (_id, permission) => {
-      if (permission !== "trust.agency_badge") throw new Error("Permission refusée");
+      if (!["trust.proof_review", "trust.agency_badge"].includes(permission)) {
+        throw new Error("Permission refusée");
+      }
       return { staff_role: "ADMIN" };
     },
     audit: async () => {},
@@ -83,4 +85,50 @@ test("seul le dernier RCCM accepté peut rétablir la vérification agence", asy
   const result = await trust.decideProof("admin", "proof-latest", { action: "ACCEPT", note: "RCCM contrôlé auprès du registre.", agencyName: "Agence Test" });
   assert.equal(result.ok, true);
   assert.ok(calls.some((c) => /update ika_profiles set agency_verified_at = now\(\)/.test(c.sql)));
+});
+
+
+test("justificatif agence : upload privé Supabase et lecture contrôlée par le service", async () => {
+  const writes = [];
+  const bytes = Buffer.from("%PDF-1.4\\n" + "x".repeat(240));
+  const storage = {
+    upload: async (input) => {
+      writes.push(input);
+      return { bucket: input.bucket, objectKey: "trust-proofs/agency/proof.pdf", mimeType: input.mimeType, fileSize: input.buffer.length };
+    },
+    download: async ({ bucket, objectKey }) => {
+      assert.equal(bucket, "private-documents");
+      assert.equal(objectKey, "trust-proofs/agency/proof.pdf");
+      return { buffer: bytes, mimeType: "application/pdf" };
+    },
+    remove: async () => true,
+  };
+  const statements = [];
+  const db = {
+    async query(sql, params = []) {
+      statements.push({ sql, params });
+      if (sql.includes("select p.kind, p.file_type, p.file_data")) {
+        return [{ kind: "AGENCE", file_type: "application/pdf", file_data: "", listing_id: null, content: Buffer.alloc(0), storage_key: "supabase:private-documents/trust-proofs/agency/proof.pdf" }];
+      }
+      return [];
+    },
+    async transaction(fn) {
+      return fn({ query: async (sql, params = []) => {
+        statements.push({ sql, params });
+        if (sql.includes("count(*)::int as n from ika_proofs")) return [{ n: 0 }];
+        return [];
+      } });
+    },
+  };
+  const svc = createTrust({ db, fileStorage: storage }, accounts());
+  const result = await svc.submitProof("agency", { kind: "AGENCE", fileData: pdf });
+  assert.equal(result.status, "PENDING");
+  assert.equal(writes[0].bucket, "private-documents");
+  const stored = statements.find((s) => s.sql.includes("insert into stored_files"));
+  assert.ok(stored.params[1].startsWith("supabase:private-documents/"));
+  assert.equal(stored.params[4].length, 0);
+
+  const viewed = await svc.viewProof("admin", "proof-1");
+  assert.equal(viewed.fileType, "application/pdf");
+  assert.equal(Buffer.from(viewed.fileData.split(",")[1], "base64").toString(), bytes.toString());
 });
