@@ -56,7 +56,7 @@ export const HOME_SECTIONS = Object.freeze([
 // Cartes modifiables (titre et texte ; l'icône et le nombre de cartes restent ceux d'origine).
 export const HOME_CARDS = Object.freeze({ how: 3, trust: 4 });
 
-export function createSiteHeader({ db, accounts, onChanged = () => {} }) {
+export function createSiteHeader({ db, accounts, fileStorage = null, onChanged = () => {} }) {
   const setting = async (key) => (await db.query("select value from ika_settings where key = $1", [key]))[0]?.value ?? "";
   const put = (key, value) => db.query("insert into ika_settings (key, value) values ($1, $2) on conflict (key) do update set value = $2", [key, value]);
 
@@ -270,7 +270,7 @@ export function createSiteHeader({ db, accounts, onChanged = () => {} }) {
     async uploadBlockImage(userId, dataUrl) {
       await accounts.requirePermission(userId, "contenu.gerer");
       let file;
-      try { file = await storeDataUrl(db, dataUrl, { imagesOnly: true }); }
+      try { file = await storeDataUrl(db, dataUrl, { imagesOnly: true, fileStorage, bucket: "public-media", folder: "homepage/blocks" }); }
       catch (error) { throw badRequest(error?.message || "Impossible d'enregistrer cette image."); }
       const url = `/api/media/${file.id}`;
       let pending = []; try { pending = JSON.parse(await setting("home_block_pending") || "[]"); } catch { pending = []; }
@@ -305,7 +305,7 @@ export function createSiteHeader({ db, accounts, onChanged = () => {} }) {
     async uploadLogo(userId, dataUrl) {
       await accounts.requirePermission(userId, "contenu.gerer");
       let file;
-      try { file = await storeDataUrl(db, dataUrl, { imagesOnly: true }); }
+      try { file = await storeDataUrl(db, dataUrl, { imagesOnly: true, fileStorage, bucket: "public-media", folder: "site-header" }); }
       catch (error) { throw badRequest(error?.message || "Impossible d'enregistrer ce logo."); }
       const logoUrl = `/api/media/${file.id}`;
       await put("site_header_logo_pending", logoUrl);
