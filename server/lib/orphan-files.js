@@ -23,7 +23,21 @@ const UNREFERENCED = `
   and not exists (select 1 from ika_partners pt where lower(pt.logo_url) = '/api/media/' || f.id::text)
   and not exists (select 1 from ika_publication_photos pp where lower(pp.url) = '/api/media/' || f.id::text)
   and not exists (select 1 from ika_star_documents sd where sd.file_id = f.id)
-  and not exists (select 1 from ika_message_attachments ma where ma.file_id = f.id)`;
+  and not exists (select 1 from ika_message_attachments ma where ma.file_id = f.id)
+  and not exists (select 1 from ika_campaigns ca where lower(ca.image_url) = '/api/media/' || f.id::text)
+  and not exists (
+    select 1 from ika_campaign_moderation_events ce
+    where ce.details::text like '%' || '/api/media/' || f.id::text || '%'
+  )
+  and not exists (
+    select 1 from ika_settings st
+    where st.key in ('platform_logo', 'home_published_images')
+      and position('/api/media/' || f.id::text in st.value) > 0
+  )
+  and not exists (
+    select 1 from ika_homepage_settings hs
+    where position('/api/media/' || f.id::text in hs.config::text) > 0
+  )`;
 
 export function parseCleanupArgs(argv) {
   const opts = { apply: false, confirm: "", minAgeHours: ORPHAN_DEFAULT_MIN_AGE_HOURS, limit: ORPHAN_DEFAULT_LIMIT };
@@ -50,7 +64,8 @@ export function parseCleanupArgs(argv) {
 /** Simulation : liste (sans contenu binaire) les orphelins les plus anciens d'abord. Ne modifie rien. */
 export async function findOrphans(db, { minAgeHours = ORPHAN_DEFAULT_MIN_AGE_HOURS, limit = ORPHAN_DEFAULT_LIMIT } = {}) {
   const rows = await db.query(
-    `select f.id::text as id, f.mime_type, f.file_size, f.created_at
+    `select f.id::text as id, f.mime_type, f.file_size, f.created_at,
+            case when f.storage_key like 'supabase:%' then 'supabase' else 'database' end as storage_type
      from stored_files f
      where f.created_at < now() - ($1::int * interval '1 hour') and ${UNREFERENCED}
      order by f.created_at asc, f.id asc
@@ -71,25 +86,48 @@ export async function findOrphans(db, { minAgeHours = ORPHAN_DEFAULT_MIN_AGE_HOU
  * du DELETE lui-même : un fichier devenu référencé entre la simulation et la suppression est conservé.
  * La trace d'audit est écrite dans la même transaction (tout ou rien).
  */
-export async function deleteOrphans(db, { minAgeHours = ORPHAN_DEFAULT_MIN_AGE_HOURS, limit = ORPHAN_DEFAULT_LIMIT, actor = "cli" } = {}) {
+export async function deleteOrphans(db, { minAgeHours = ORPHAN_DEFAULT_MIN_AGE_HOURS, limit = ORPHAN_DEFAULT_LIMIT, actor = "cli", fileStorage = null } = {}) {
   return db.transaction(async (tx) => {
-    const deleted = await tx.query(
-      `delete from stored_files
-       where id in (
-         select f.id from stored_files f
-         where f.created_at < now() - ($1::int * interval '1 hour') and ${UNREFERENCED}
-         order by f.created_at asc, f.id asc
-         limit $2
-         for update of f skip locked
-       )
-       returning id::text as id, file_size`,
+    const candidates = await tx.query(
+      `select f.id::text as id, f.storage_key, f.file_size
+       from stored_files f
+       where f.created_at < now() - ($1::int * interval '1 hour') and ${UNREFERENCED}
+       order by f.created_at asc, f.id asc
+       limit $2
+       for update of f skip locked`,
       [minAgeHours, limit],
     );
+    const deleted = [];
+    let pending = 0;
+    for (const file of candidates) {
+      const key = String(file.storage_key ?? "");
+      if (key.startsWith("supabase:")) {
+        const match = /^supabase:([a-z0-9_-]+)\\/(.+)$/i.exec(key);
+        if (!match || !fileStorage) {
+          pending += 1;
+          continue;
+        }
+        try {
+          await fileStorage.remove({ bucket: match[1], objectKey: match[2] });
+        } catch {
+          pending += 1;
+          continue;
+        }
+      }
+      const rows = await tx.query(
+        `delete from stored_files f
+         where f.id = $1::uuid and ${UNREFERENCED}
+         returning f.id::text as id, f.file_size`,
+        [file.id],
+      );
+      if (rows[0]) deleted.push(rows[0]);
+      else pending += 1;
+    }
     const bytes = deleted.reduce((sum, r) => sum + Number(r.file_size), 0);
     await tx.query(
       "insert into ika_audit (id, actor_id, action, listing_id, note) values ($1, $2, 'ORPHAN_FILES_DELETE', null, $3)",
-      [newId("aud"), actor, `${deleted.length} fichier(s), ${bytes} octets, âge min ${minAgeHours} h`],
+      [newId("aud"), actor, `${deleted.length} fichier(s), ${bytes} octets, âge min ${minAgeHours} h, ${pending} en attente`],
     );
-    return { deletedCount: deleted.length, deletedBytes: bytes, ids: deleted.map((r) => r.id) };
+    return { deletedCount: deleted.length, deletedBytes: bytes, pendingCount: pending, ids: deleted.map((r) => r.id) };
   });
 }
