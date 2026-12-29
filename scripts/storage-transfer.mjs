@@ -8,6 +8,7 @@
 import { appendFile, readFile } from "node:fs/promises";
 import { createDb } from "../server/db.js";
 import { purgeStorageDeletions } from "../server/lib/storage-purge.js";
+import { campaignMediaFromEnv, withCampaignMedia } from "../server/lib/storage-all.js";
 import { rollbackTransfer, transferFiles, transferVoices } from "../server/lib/storage-transfer.js";
 import { createSupabaseFileStorage } from "../server/lib/supabase-file-storage.js";
 
@@ -22,7 +23,7 @@ if (!process.env.DATABASE_URL) { console.error("[storage] DATABASE_URL est oblig
 
 const db = createDb(process.env.DATABASE_URL);
 try {
-  const storage = process.env.SUPABASE_URL && process.env.SUPABASE_SERVICE_ROLE_KEY ? createSupabaseFileStorage() : null;
+  const storage = process.env.SUPABASE_URL && process.env.SUPABASE_SERVICE_ROLE_KEY ? withCampaignMedia(createSupabaseFileStorage(), campaignMediaFromEnv()) : null;
   if (has("rollback")) {
     const lines = (await readFile(args.rollback, "utf8")).split("\n").filter(Boolean);
     console.log(await rollbackTransfer(db, lines.map((line) => JSON.parse(line))));

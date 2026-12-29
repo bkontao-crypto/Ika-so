@@ -9,7 +9,7 @@ test("sauvegarde puis restauration des seuls objets manquants", async (t) => {
   const directory = await mkdtemp(path.join(os.tmpdir(), "ika-backup-"));
   t.after(() => rm(directory, { recursive: true, force: true }));
   const objects = new Map([["private-documents/a/1.pdf", Buffer.from("un")], ["public-media/b/2.png", Buffer.from("deux")]]);
-  const db = { query: async () => [...objects.keys()].map((k) => ({ storage_key: `supabase:${k}`, mime_type: "application/pdf" })) };
+  const db = { query: async (sql) => sql.includes("ika_campaigns") ? [] : [...objects.keys()].map((k) => ({ storage_key: `supabase:${k}`, mime_type: "application/pdf" })) };
   let down = null;
   const storage = { download: async ({ bucket, objectKey }) => {
     if (down) throw down;

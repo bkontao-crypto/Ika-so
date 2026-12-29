@@ -1,3 +1,5 @@
+import { CAMPAIGN_KEYS_SQL } from "./storage-all.js";
+
 /** Efface de Supabase Storage les objets dont la ligne en base a disparu. Simulation par défaut. */
 const KEY = /^supabase:([a-z0-9_-]+)\/(.+)$/;
 
@@ -6,12 +8,13 @@ export async function purgeStorageDeletions(db, fileStorage, { apply = false, li
   const result = { queued: rows.length, removed: 0, kept: 0, failed: 0 };
   if (!apply) return result;
   if (!fileStorage) throw new Error("Supabase Storage non configuré : purge impossible.");
+  const campaigns = new Set((await db.query(CAMPAIGN_KEYS_SQL)).map((r) => r.storage_key));
   for (const { storage_key: key } of rows) {
     const used = await db.query(
       "select 1 from stored_files where storage_key = $1 union all select 1 from ika_message_voices where storage_key = $1", [key]);
     const match = KEY.exec(key);
     try {
-      if (used.length) result.kept += 1; // de nouveau référencé : on ne l'efface pas
+      if (used.length || campaigns.has(key)) result.kept += 1; // de nouveau référencé : on ne l'efface pas
       else if (match) { await fileStorage.remove({ bucket: match[1], objectKey: match[2] }); result.removed += 1; }
       else throw new Error("clé illisible");
       await db.query("delete from ika_storage_deletions where storage_key = $1", [key]);

@@ -5,6 +5,7 @@
 import { createHash } from "node:crypto";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
+import { CAMPAIGN_KEYS_SQL } from "./storage-all.js";
 
 const KEY = /^supabase:([a-z0-9_-]+)\/([a-zA-Z0-9/_\-.]+)$/;
 const sha256 = (buffer) => createHash("sha256").update(buffer).digest("hex");
@@ -18,6 +19,7 @@ export async function backupStorage(db, fileStorage, directory) {
   const rows = await db.query(
     `select storage_key, mime_type from stored_files where storage_key like 'supabase:%'
      union select storage_key, mime_type from ika_message_voices where storage_key like 'supabase:%' order by 1`);
+  rows.push(...await db.query(CAMPAIGN_KEYS_SQL));
   const entries = [];
   const failed = [];
   for (const row of rows) {

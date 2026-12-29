@@ -5,6 +5,7 @@
 // Variables : DATABASE_URL, SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY.
 // ATTENTION : le dossier contient des justificatifs privés. Le chiffrer et ne jamais le mettre dans Git.
 import { createDb } from "../server/db.js";
+import { CAMPAIGN_BUCKET, campaignMediaFromEnv, withCampaignMedia } from "../server/lib/storage-all.js";
 import { backupStorage, createExactPut, restoreStorage } from "../server/lib/storage-backup.js";
 import { createSupabaseFileStorage } from "../server/lib/supabase-file-storage.js";
 
@@ -16,12 +17,15 @@ if (!SUPABASE_URL || !SUPABASE_SERVICE_ROLE_KEY) { console.error("[sauvegarde] S
 if (!has("--restore") && !DATABASE_URL) { console.error("[sauvegarde] DATABASE_URL est obligatoire."); process.exit(2); }
 if (has("--apply") && !has("--confirm=RESTAURER")) { console.error("[sauvegarde] confirmation obligatoire : --confirm=RESTAURER"); process.exit(2); }
 
-const storage = createSupabaseFileStorage();
+const storage = withCampaignMedia(createSupabaseFileStorage(), campaignMediaFromEnv());
+const exactPut = createExactPut({ supabaseUrl: SUPABASE_URL, serviceRoleKey: SUPABASE_SERVICE_ROLE_KEY });
+const campaignBucket = process.env.SUPABASE_CAMPAIGN_MEDIA_BUCKET || CAMPAIGN_BUCKET;
+const put = (file) => exactPut(file.bucket === CAMPAIGN_BUCKET ? { ...file, bucket: campaignBucket } : file);
 let db = null;
 try {
   let result;
   if (has("--restore")) {
-    result = await restoreStorage(storage, directory, { apply: has("--apply"), put: createExactPut({ supabaseUrl: SUPABASE_URL, serviceRoleKey: SUPABASE_SERVICE_ROLE_KEY }) });
+    result = await restoreStorage(storage, directory, { apply: has("--apply"), put });
   } else {
     db = createDb(DATABASE_URL);
     result = await backupStorage(db, storage, directory);

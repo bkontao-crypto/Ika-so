@@ -24,3 +24,6 @@ La commande n'écrit ni en base ni dans Storage. Le transfert réel (`scripts/st
 ## Sauvegarde
 La sauvegarde de la base ne contient pas les fichiers envoyés sur Storage. `node scripts/storage-backup.mjs <dossier>` les copie avec leurs empreintes ;
 `--restore` contrôle, puis `--apply --confirm=RESTAURER` renvoie les seuls objets manquants. Le dossier contient des pièces privées : le chiffrer, hors de Git.
+
+## Médias de campagne
+Sauvegarde, restauration et purge les couvrent aussi (`server/lib/storage-all.js`). La suppression d'un compte ne supprime pas ses campagnes : leurs médias restent, comme les campagnes.

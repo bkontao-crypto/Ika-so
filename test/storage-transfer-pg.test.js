@@ -5,6 +5,7 @@ import test from "node:test";
 import { createDb } from "../server/db.js";
 import { migrate } from "../server/migrate.js";
 import { purgeStorageDeletions, startScheduledStoragePurge } from "../server/lib/storage-purge.js";
+import { CAMPAIGN_KEYS_SQL, withCampaignMedia } from "../server/lib/storage-all.js";
 import { rollbackTransfer, transferFiles, transferVoices } from "../server/lib/storage-transfer.js";
 
 const url = process.env.DATABASE_URL_TEST;
@@ -73,6 +74,16 @@ test("transfert, retour arrière et purge sur PostgreSQL", { skip: url ? false :
     await job.run();
     job.stop();
     assert.equal(objects.size, 0);
+
+    const file = "11111111-1111-4111-8111-111111111111.png";
+    await db.query("insert into ika_campaigns (id, kind, name, image_url, created_by) values ('c1', 'SPONSORED', 'x', $1, $2)", [`/api/campaign-media/${u}/c1/${file}`, u]);
+    const key = `supabase:campaign-media/campaigns/${u}/c1/${file}`;
+    assert.deepEqual((await db.query(CAMPAIGN_KEYS_SQL)).map((r) => [r.storage_key, r.mime_type]), [[key, "image/png"]]);
+    await db.query("delete from ika_campaigns where id = 'c1'");
+    const removed = [];
+    const all = withCampaignMedia(storage, { remove: async (ref) => removed.push(ref), download: async () => ({}) });
+    await purgeStorageDeletions(db, all, { apply: true });
+    assert.deepEqual(removed, [{ ownerId: u, campaignId: "c1", objectKey: `campaigns/${u}/c1/${file}` }]);
 
     await db.query(await readFile(new URL("../scripts/rollback/152_stockage_vocaux_et_purge_down.sql", import.meta.url), "utf8"));
     await migrate(db, () => {}); // la migration se rejoue après son retour arrière
