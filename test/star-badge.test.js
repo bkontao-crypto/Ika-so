@@ -34,6 +34,7 @@ function setup({ policy = { enabled: true }, phoneOk = true, staffRole = "SUPERA
     if (/insert into stored_files/.test(sql)) { files.set(args[0], args[4]); storageKeys.set(args[0], args[1]); return []; }
     if (/delete from ika_star_documents where id/.test(sql)) { docs.splice(docs.findIndex((d) => d.id === args[0]), 1); return []; }
     if (/delete from stored_files where id = \\$1/.test(sql)) { files.delete(args[0]); storageKeys.delete(args[0]); return []; }
+    if (/delete from stored_files where id = any/.test(sql)) { for (const id of args[0] ?? []) { files.delete(id); storageKeys.delete(id); } return []; }
     if (/insert into ika_star_documents/.test(sql)) { docs.push({ id: args[0], request_id: args[1], kind: args[2], file_id: args[3], file_type: args[4] }); return []; }
     if (/select \* from ika_star_requests where user_id = \$1 and status = 'DRAFT'/.test(sql)) return requests.filter((r) => r.user_id === args[0] && r.status === "DRAFT");
     if (/select kind from ika_star_documents/.test(sql)) return docs.filter((d) => d.request_id === args[0]).map((d) => ({ kind: d.kind }));
