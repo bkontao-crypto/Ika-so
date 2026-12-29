@@ -114,7 +114,7 @@ export function createAdvertiserApplications({ db, accounts, notify = null, onAp
         if (!OPEN_STATUSES.includes(rows[0].status)) throw conflict("Cette demande est déjà traitée : on n'y ajoute plus de pièce.");
         const current = Array.isArray(rows[0].documents) ? rows[0].documents : [];
         if (current.length >= MAX_APPLICATION_DOCUMENTS) throw conflict(`Cinq pièces au plus par demande.`);
-        const stored = await storeDataUrl(tx, fileData, { fileStorage, bucket: "private-documents", folder: "advertiser-applications" });
+        const stored = await storeDataUrl(tx, fileData, { fileStorage, bucket: "private-documents", folder: "advertiser-applications", includeStorageKey: true });
         uploadedStorageKey = stored.storageKey;
         const entry = { id: documentId, fileId: stored.id, label: kind, type: file.type, addedAt: new Date().toISOString() };
         await tx.query(
