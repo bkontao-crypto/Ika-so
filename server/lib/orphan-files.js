@@ -102,7 +102,7 @@ export async function deleteOrphans(db, { minAgeHours = ORPHAN_DEFAULT_MIN_AGE_H
     for (const file of candidates) {
       const key = String(file.storage_key ?? "");
       if (key.startsWith("supabase:")) {
-        const match = /^supabase:([a-z0-9_-]+)\\/(.+)$/i.exec(key);
+        const match = /^supabase:([a-z0-9_-]+)\/(.+)$/i.exec(key);
         if (!match || !fileStorage) {
           pending += 1;
           continue;
