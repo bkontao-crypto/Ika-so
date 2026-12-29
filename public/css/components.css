@@ -550,12 +550,12 @@ textarea:focus {
 /* Un seul style de champ : 44 px de haut, rayon 12 px, texte 15 px (16 px sur mobile, lot 1). */
 body:not(:has(> #root)) :is(
   .input, label.field .input, label.field select, label.field input,
-  .bx-search input, .bx-form input, .bx-sec select,
+  .bx-search input, .bx-sec select,
   .page-isolee input, .page-isolee select
 ):not([type=checkbox]):not([type=radio]):not([type=range]):not([type=file]):not([type=color]) {
   min-height: 44px; height: auto; border-radius: var(--radius-sm, 12px); font-size: 15px;
 }
-body:not(:has(> #root)) :is(.input, .page-isolee textarea, .bx-form textarea):is(textarea) { min-height: 88px; }
+body:not(:has(> #root)) :is(.input, .page-isolee textarea):is(textarea) { min-height: 88px; }
 /* Une seule taille de titre de page (hors bandeaux d'accueil, Premium et Centre). */
 body:not(:has(> #root)) :is(h1.title, h1.section-title, .wa-title h1, .bx-h1, .page-isolee h1) {
   font-family: var(--display, "Outfit", sans-serif); font-size: 1.75rem; font-weight: 800; line-height: 1.2; letter-spacing: -.02em;
@@ -625,11 +625,10 @@ body.wa-open .compare-bar { display: none; }
   .wa .chat-head .wa-back { display: none; }
 }
 
-/* Bouton « Messages » flottant : au-dessus de la barre du bas, sous la messagerie plein écran (55) et le menu (70). */
+/* Bouton « Messages » flottant : au-dessus de la barre du bas, sous le menu (70). */
 .msg-fab { position: fixed; z-index: 36; right: 16px; bottom: 24px; width: 56px; height: 56px; border-radius: 50%; display: grid; place-items: center; background: var(--green); color: #fff; box-shadow: 0 8px 24px rgba(0, 0, 0, .28); }
 .msg-fab .ic { width: 26px; height: 26px; }
 .msg-fab .badge-count { position: absolute; top: -2px; right: -2px; margin: 0; }
-body.wa-open .msg-fab { display: none; }
 @media (max-width: 1100px) { .msg-fab { bottom: calc(88px + var(--bn-extra, 0px) + env(safe-area-inset-bottom)); } }
 body.in-listing .msg-fab { bottom: calc(96px + env(safe-area-inset-bottom)); }
 @media (max-width: 760px) { body:has(.compare-bar) .msg-fab { bottom: calc(196px + env(safe-area-inset-bottom)); } }
