@@ -83,7 +83,7 @@ export function createServices({ db, config, sendSms, paymentProvider, notifiers
       missingVariable: hasSupabaseMediaUrl ? "SUPABASE_SERVICE_ROLE_KEY" : "SUPABASE_URL",
     });
   }
-  const ctx = { db, config, sendSms, sendEmail, paymentProvider, notifiers, notificationOutbox, logger };
+  const ctx = { db, config, sendSms, sendEmail, paymentProvider, notifiers, notificationOutbox, logger, fileStorage };
   const accounts = createAccounts(ctx);
   const moderationAudit = createModerationAudit(ctx);
   const trust = createTrust(ctx, accounts, moderationAudit);
