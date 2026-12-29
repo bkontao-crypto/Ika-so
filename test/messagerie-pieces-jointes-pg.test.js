@@ -46,3 +46,36 @@ test("pièces jointes : téléchargement HTTP réservé aux participants", { ski
   assert.equal((await c.call(path)).status, 404);
   assert.equal((await client()(path)).status, 401);
 });
+
+
+test("pièces jointes : Supabase privé, contenu téléchargé après contrôle des participants", { skip }, async (t) => {
+  const { db } = await pgSetup(t, { startServer: false });
+  for (const u of ["a", "b", "c"]) await db.query("insert into ika_users (id, email, name, password_hash) values ($1, $2, $1, 'x')", [u, `${u}@test.invalid`]);
+  await db.query("insert into ika_publications (id, user_id, content) values ('p2', 'a', 'Bien à vendre')");
+  await db.query("insert into ika_threads (id, publication_id, owner_id, visitor_id) values ('t2', 'p2', 'a', 'b')");
+  const bytes = Buffer.from([137, 80, 78, 71, 13, 10, 26, 10, 0]);
+  let uploaded = null;
+  const fileStorage = {
+    upload: async (input) => {
+      uploaded = input;
+      return { bucket: input.bucket, objectKey: "threads/t2/attachment.png", mimeType: input.mimeType, fileSize: input.buffer.length };
+    },
+    download: async ({ bucket, objectKey }) => {
+      assert.equal(bucket, "message-attachments");
+      assert.equal(objectKey, "threads/t2/attachment.png");
+      return { buffer: bytes, mimeType: "image/png" };
+    },
+    remove: async () => true,
+  };
+  const accounts = { ensureProfile: async () => ({}), assertCanPublish() {} };
+  const svc = createEngagement({ db, notify: async () => {}, fileStorage }, accounts);
+  await svc.reply("b", "t2", "", { name: "preuve.png", dataUrl: "data:image/png;base64," + bytes.toString("base64") });
+  assert.equal(uploaded.bucket, "message-attachments");
+  const [message] = (await svc.thread("a", "t2")).messages;
+  const row = (await db.query("select f.storage_key, f.content, f.file_size from ika_message_attachments a join stored_files f on f.id = a.file_id where a.message_id = $1", [message.id]))[0];
+  assert.equal(row.storage_key, "supabase:message-attachments/threads/t2/attachment.png");
+  assert.equal(row.content.length, 0);
+  assert.equal(row.file_size, bytes.length);
+  assert.deepEqual((await svc.attachment("a", "t2", message.id)).content, bytes);
+  await assert.rejects(svc.attachment("c", "t2", message.id), (error) => error.status === 404);
+});
