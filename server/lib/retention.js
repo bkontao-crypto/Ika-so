@@ -116,7 +116,7 @@ export async function applyRetention(db, { actor = "cli", r = RETENTION, except 
       void alias;
     }
     await tx.query("insert into ika_audit (id, actor_id, action, listing_id, note) values ($1,$2,'RETENTION_PURGE',null,$3)",
-      [`aud-ret-${Date.now()}`, actor, done.map((d) => `${d.key}:${d.count}`).join(" ").slice(0, 480)]);
+      [`aud-ret-${Date.now()}`, actor, done.map((d) => `${d.key}:${d.count}${d.pending ? `:pending=${d.pending}` : ""}`).join(" ").slice(0, 480)]);
     return done;
   });
 }
@@ -136,7 +136,7 @@ export function startScheduledRetention(db, { env = process.env, logger = null, 
     running = true;
     try {
       const done = await applyRetention(db, { actor: "auto", except: MANUAL_ONLY, fileStorage });
-      logger?.info("conservation_purge", Object.fromEntries(done.map((d) => [d.key, d.count])));
+      logger?.info("conservation_purge", Object.fromEntries(done.map((d) => [d.key, { count: d.count, pending: d.pending ?? 0 }])));
       return done;
     } catch (error) {
       logger?.error("conservation_purge_echec", { error: String(error?.message ?? error) });
