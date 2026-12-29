@@ -245,6 +245,7 @@ test("conservation : simulation compte les pièces échues ; application efface 
     [/count\(\*\)::int as n from ika_advertiser_applications where documents_expire_at/, () => [{ n: 2 }]],
     [/count\(\*\)/, () => [{ n: 0 }]],
     [/select id, documents from ika_advertiser_applications where documents_expire_at/, () => [{ id: "a1", documents: [{ fileId: "f1" }, { fileId: "f2" }] }]],
+    [/select storage_key from stored_files/, (_sql, params) => [{ storage_key: params[0] }]],
     [/with d as/, () => [{ n: 0 }]],
   ];
   const plan = await planRetention(fakeDb(handlers));
