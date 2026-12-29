@@ -6,7 +6,7 @@ import { savedTheme, saveTheme } from "/js/core/prefs.js";
 import { languageSwitcher } from "/js/components/language-selector.js";
 
 // Navigation de la refonte : Accueil, Acheter, Louer, Terrains, Carte, Annonceurs, Partenaires.
-// Toutes les routes d'origine restent accessibles (Favoris et Messages : icônes d'en-tête et menu du profil ;
+// Toutes les routes d'origine restent accessibles (Favoris : icône d'en-tête et menu du profil ; Messages : bouton flottant et menu du profil ;
 // Publier : bouton d'en-tête et bouton central du mobile ; Confiance : pied de page et accueil).
 const onListings = (p) => p === "/annonces" || p.startsWith("/annonce/") || p === "/mes-annonces";
 const NAV = [
@@ -270,20 +270,21 @@ if (typeof window !== "undefined" && window.visualViewport) {
 }
 
 // Bouton « Messages » flottant (en bas à droite) sur toutes les pages du site. L'Owner Center a sa propre page
-// (owner.html) et ne l'affiche donc pas ; l'écran de messagerie, en plein écran, le recouvre.
-function messagesButton() {
+// (owner.html) et ne l'affiche donc pas ; sur l'écran de messagerie, il n'est pas créé.
+function messagesButton(path) {
+  const current = document.getElementById("msg-fab");
+  if (path === "/messages" || path.startsWith("/boite/")) { current?.remove(); return; }
   const n = S.user ? S.unreadThreads : 0;
   const button = h("a", { id: "msg-fab", class: "msg-fab", href: S.user ? "#/messages" : "#/connexion?next=%2Fmessages",
     "aria-label": n ? `Messages, ${n} non lu${n > 1 ? "s" : ""}` : "Messages", title: "Messages" },
     icon("message"), n ? h("span", { class: "badge-count" }, String(n)) : null);
-  const current = document.getElementById("msg-fab");
   if (current) current.replaceWith(button); else document.body.append(button);
 }
 
 export function renderChrome() {
   const { path, params } = currentRoute();
   document.body.classList.toggle("is-home", path === "/");
-  messagesButton();
+  messagesButton(path);
 
   const link = (item, cls, badgeCls) => {
     const active = item.match(path, params);
@@ -312,10 +313,6 @@ export function renderChrome() {
   }, themeIcon(saved === "dark" ? "sun" : "moon"));
 
   const publish = HEADER?.publishVisible === false ? null : h("a", { href: "#/publier", class: "btn btn-small header-publish" }, icon("plus"), publishText());
-  const inbox = S.user
-    ? h("a", { href: "#/messages", class: "icon-btn", "aria-label": S.unread ? `Messages, ${S.unread} non lu${S.unread > 1 ? "s" : ""}` : "Messages", title: "Messages" },
-        icon("message"), S.unread ? h("span", { class: "badge-count", style: { position: "absolute", top: "-4px", right: "-4px", margin: "0" } }, String(S.unread)) : null)
-    : null;
   const account = S.user
     ? h("details", { class: "profile-menu" },
         h("summary", { class: "profile", "aria-label": "Mon compte", title: "Mon compte" }, S.meta?.avatarUrl
@@ -339,7 +336,7 @@ export function renderChrome() {
   const menuBtn = h("button", { class: "icon-btn rx-menu-btn", type: "button", "aria-label": "Ouvrir le menu", "aria-haspopup": "dialog", "aria-controls": "site-mobile-navigation", "aria-expanded": "false", onClick: (e) => openMenu(e.currentTarget) }, icon("list"));
   activeLanguageSwitcher?.dispose?.();
   activeLanguageSwitcher = languageSwitcher();
-  mount(actions, publish, HEADER?.themeToggle === false ? null : themeBtn, activeLanguageSwitcher, inbox, account, menuBtn);
+  mount(actions, publish, HEADER?.themeToggle === false ? null : themeBtn, activeLanguageSwitcher, account, menuBtn);
   applyHeaderStyle();
   applyFooter();
   fitHeaderNav();

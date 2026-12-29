@@ -150,7 +150,7 @@ export async function inboxPage() {
       h("div", { class: "bx-top" },
         h("div", { class: "bx-title" }, h("div", { class: "bx-logo" }, icon("inbox", "bx-lg")),
           h("div", null, h("div", { class: "bx-h1row" }, h("h1", { class: "bx-h1" }, "Boîte"), pill),
-            h("p", { class: "bx-sub" }, "Gérez vos alertes d'annonces et vos visites immobilières. Vos conversations sont dans « Messages »."))),
+            h("p", { class: "bx-sub" }, "Gérez vos alertes d'annonces et vos visites immobilières."))),
         h("div", { class: "bx-date" }, icon("calendar"), h("span", null, `${frDay(new Date().toISOString())} • Bamako`))),
       h("div", { class: "bx-bar" }, tabsNav,
         h("div", { class: "bx-filterbar" }, rangeBar, h("div", { class: "bx-search" }, icon("search"), search)))),
