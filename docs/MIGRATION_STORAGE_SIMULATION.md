@@ -20,3 +20,7 @@ La commande n'écrit ni en base ni dans Storage. Le transfert réel (`scripts/st
 - Anciens vocaux : `storage-transfer.mjs --voices` (simulation par défaut).
 - Purge automatique : `STORAGE_PURGE_AUTO=true` (coupée par défaut), toutes les heures.
 - Justificatifs : la migration 009 les a copiés dans `stored_files`, ils suivent le transfert des fichiers. `legacy_file_data` en est une ancienne copie, effacée par la conservation ; seuls les `file_data` non vides (formats non conformes) restent à examiner.
+
+## Sauvegarde
+La sauvegarde de la base ne contient pas les fichiers envoyés sur Storage. `node scripts/storage-backup.mjs <dossier>` les copie avec leurs empreintes ;
+`--restore` contrôle, puis `--apply --confirm=RESTAURER` renvoie les seuls objets manquants. Le dossier contient des pièces privées : le chiffrer, hors de Git.
