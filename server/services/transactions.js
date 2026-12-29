@@ -12,7 +12,7 @@ const isStaff = async (accounts, userId) => {
   catch (error) { if (error?.status === 403) return false; throw error; }
 };
 
-export function createTransactions({ db, accounts }) {
+export function createTransactions({ db, accounts, fileStorage = null }) {
   async function rowForParticipant(userId, id, q = db) {
     if (!UUID.test(String(id ?? ""))) throw notFound("Dossier introuvable.");
     const rows = await q.query(
@@ -162,23 +162,43 @@ export function createTransactions({ db, accounts }) {
       const proofId = randomUUID();
       const kind = ["CONTRACT", "RECEIPT", "IDENTITY", "OTHER"].includes(input.kind) ? input.kind : "OTHER";
       const originalName = clean(input.originalName, 160);
-      await db.transaction(async (tx) => {
-        const locked = await tx.query(
-          "select status from ika_transactions where id = $1 and (owner_id = $2 or counterparty_id = $2) for update",
-          [id, userId],
-        );
-        if (!locked[0]) throw notFound("Dossier introuvable.");
-        if (["VALIDATED", "CANCELLED"].includes(locked[0].status)) throw badRequest("Ce dossier n’accepte plus de justificatif.");
-        await tx.query(
-          "insert into stored_files (id, storage_key, mime_type, file_size, content) values ($1,$2,$3,$4,$5)",
-          [proofId, proofId, file.mimeType, file.fileSize, file.content],
-        );
-        await tx.query(
-          "insert into ika_transaction_proofs (id, transaction_id, file_id, uploaded_by, kind, original_name) values ($1,$2,$3,$4,$5,$6)",
-          [proofId, id, proofId, userId, kind, originalName],
-        );
-        await tx.query("update ika_transactions set updated_at = now() where id = $1", [id]);
-      });
+      let storedObject = null;
+      if (fileStorage) {
+        storedObject = await fileStorage.upload({
+          bucket: "private-documents",
+          folder: `transactions/${id}`,
+          buffer: file.content,
+          mimeType: file.mimeType,
+          maxFileBytes: 2 * 1024 * 1024,
+        });
+      }
+      try {
+        await db.transaction(async (tx) => {
+          const locked = await tx.query(
+            "select status from ika_transactions where id = $1 and (owner_id = $2 or counterparty_id = $2) for update",
+            [id, userId],
+          );
+          if (!locked[0]) throw notFound("Dossier introuvable.");
+          if (["VALIDATED", "CANCELLED"].includes(locked[0].status)) throw badRequest("Ce dossier n’accepte plus de justificatif.");
+          const storageKey = storedObject
+            ? `supabase:${storedObject.bucket}/${storedObject.objectKey}`
+            : proofId;
+          await tx.query(
+            "insert into stored_files (id, storage_key, mime_type, file_size, content) values ($1,$2,$3,$4,$5)",
+            [proofId, storageKey, file.mimeType, file.fileSize, storedObject ? Buffer.alloc(0) : file.content],
+          );
+          await tx.query(
+            "insert into ika_transaction_proofs (id, transaction_id, file_id, uploaded_by, kind, original_name) values ($1,$2,$3,$4,$5,$6)",
+            [proofId, id, proofId, userId, kind, originalName],
+          );
+          await tx.query("update ika_transactions set updated_at = now() where id = $1", [id]);
+        });
+      } catch (error) {
+        if (storedObject) {
+          await fileStorage.remove({ bucket: storedObject.bucket, objectKey: storedObject.objectKey }).catch(() => undefined);
+        }
+        throw error;
+      }
       return { id: proofId, kind, originalName };
     },
 
@@ -192,12 +212,18 @@ export function createTransactions({ db, accounts }) {
       }
       if (!row) throw notFound("Justificatif introuvable.");
       const files = await db.query(
-        `select f.mime_type, f.content, p.original_name
+        `select f.mime_type, f.content, f.storage_key, p.original_name
          from ika_transaction_proofs p join stored_files f on f.id = p.file_id
          where p.id = $1 and p.transaction_id = $2`,
         [proofId, id],
       );
-      return files[0] ?? null;
+      const file = files[0];
+      if (!file) return null;
+      const stored = /^supabase:([^/]+)\/(.+)$/.exec(String(file.storage_key ?? ""));
+      if (!stored) return { mime_type: file.mime_type, content: file.content, original_name: file.original_name };
+      if (!fileStorage) return null;
+      const object = await fileStorage.download({ bucket: stored[1], objectKey: stored[2] });
+      return { mime_type: object.mimeType || file.mime_type, content: object.buffer, original_name: file.original_name };
     },
 
     async listForStaff(userId, status = "") {
