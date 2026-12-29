@@ -5,7 +5,7 @@
 - Les références `ika_transaction_proofs.file_id` et `ika_publications.image_url` sont intégrées aux mêmes conditions utilisées par simulation et suppression.
 - Tests ajoutés : références financières/publications, arrêt fermé si une table manque, et absence de sélection/suppression dans ce cas.
 - Aucun fichier de Supabase supprimé, aucune migration, aucune modification de données, aucune opération Render, aucun déploiement, aucune fusion ; `main` intacte.
-- Prochaine action : ouvrir la PR, vérifier CI et relire les résultats. La simulation en base reste bloquée tant que le schéma n'est pas réconcilié.
+- PR #396 ouverte vers `Nouvelle/Conception_de_sponsoring` : https://github.com/bkontao-crypto/Ika-so/pull/396. CI #52468262724 (tests, Docker, Service Worker) en cours ; aucun résultat final revendiqué. La simulation en base reste bloquée tant que le schéma n'est pas réconcilié.
 
 ## Mise à jour — 29/12/2026 — documents des demandes annonceur sur Supabase Storage
 
