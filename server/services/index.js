@@ -64,6 +64,7 @@ import { createCentralDesk } from "./contact-central-desk.js";
 import { createCentralVisits } from "./contact-central-visits.js";
 import { createListingContact } from "./contact-central-listing.js";
 import { createSupabaseMediaStorageFromEnv } from "../lib/supabase-media-storage.js";
+import { createSupabaseFileStorage } from "../lib/supabase-file-storage.js";
 
 /**
 - Assemble les services métier. `db` doit offrir query(texte, paramètres) -> lignes.
@@ -187,6 +188,15 @@ export function createServices({ db, config, sendSms, paymentProvider, notifiers
   const advertiserCenter = createAdvertiserCenter({ db, accounts, ruleExceptions });
   const advertiserApplications = createAdvertiserApplications({ db, accounts, notify: (userId, note) => engagement.notify(userId, note), onApproved: (application) => referrals.onAdvertiserApproved(application) });
   const hasSupabaseMediaUrl = Boolean(process.env.SUPABASE_URL);
+  const hasSupabaseServiceKey = Boolean(process.env.SUPABASE_SERVICE_ROLE_KEY);
+  const fileStorage = hasSupabaseMediaUrl && hasSupabaseServiceKey
+    ? createSupabaseFileStorage()
+    : null;
+  if (hasSupabaseMediaUrl !== hasSupabaseServiceKey) {
+    logger?.warn?.("supabase_file_storage_incomplete_config", {
+      missingVariable: hasSupabaseMediaUrl ? "SUPABASE_SERVICE_ROLE_KEY" : "SUPABASE_URL",
+    });
+  }
   const hasSupabaseMediaKey = Boolean(process.env.SUPABASE_SERVICE_ROLE_KEY);
   const campaignMediaStorage = givenCampaignMediaStorage !== undefined
     ? givenCampaignMediaStorage
@@ -204,7 +214,7 @@ export function createServices({ db, config, sendSms, paymentProvider, notifiers
 
   const insights = createInsights({ db, accounts, ownerDelegations });
   const ownerActions = createOwnerActions({ db, accounts, ownerDelegations, insights, superadminSettings, sendEmail, logger, clock });
-  return { ownerActions, insights, monetization, orders, agencySubscriptions, revenueSplit, referrals, referralJournal, publicationCredits, activations, social, alerts, discover, ruleExceptions, userCenter, requestsHub, featuredRequests, premiumRequests, starBadge, superadminSettings, consentServices, modules, db, whatsapp, crmWhatsapp, crm, moderationAudit, notificationBilling, accounts, listings, listingExpiry, properties, transactions, moderation, trust, engagement, imports, seo, payments, rights, reviews, notifier, geo, advertiserProfiles, analytics, stats, homepageSettings, siteHeader, homeForms, partners, places, ownerCenter, observatory, ownerDelegations, permissionGrants, advertiserCenter, advertiserApplications, campaignModeration, contactCentral, centralDesk };
+  return { ownerActions, insights, monetization, orders, agencySubscriptions, revenueSplit, referrals, referralJournal, publicationCredits, activations, social, alerts, discover, ruleExceptions, userCenter, requestsHub, featuredRequests, premiumRequests, starBadge, superadminSettings, consentServices, modules, db, whatsapp, crmWhatsapp, crm, moderationAudit, notificationBilling, accounts, listings, listingExpiry, properties, transactions, moderation, trust, engagement, imports, seo, payments, rights, reviews, notifier, geo, advertiserProfiles, analytics, stats, homepageSettings, siteHeader, homeForms, partners, places, ownerCenter, observatory, ownerDelegations, permissionGrants, advertiserCenter, advertiserApplications, campaignModeration, contactCentral, centralDesk, fileStorage };
 }
 
 export { createTwilioSender } from "../lib/sms.js";
