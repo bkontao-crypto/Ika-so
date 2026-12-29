@@ -44,7 +44,7 @@ export async function simulateTransfer(db) {
   return db.transaction(async (tx) => {
     await tx.query("set transaction read only");
     const files = await tx.query(
-      `select id::text as id, mime_type, file_size, created_at, content
+      `select id::text as id, mime_type, file_size, created_at
          from stored_files where storage_key not like 'supabase:%' order by created_at, id`);
     const present = new Set((await tx.query(
       "select table_name from information_schema.tables where table_schema = 'public' and table_name = any($1::text[])",
@@ -58,8 +58,11 @@ export async function simulateTransfer(db) {
         references.get(row.id)?.push({ table: source.table, column: source.column, bucket: source.bucket });
       }
     }
-    const rows = files.map((file) => {
-      const content = Buffer.from(file.content ?? []);
+    const rows = [];
+    for (const file of files) {
+      // Un seul contenu en mémoire à la fois.
+      const [stored] = await tx.query("select content from stored_files where id = $1", [file.id]);
+      const content = Buffer.from(stored?.content ?? []);
       const refs = references.get(file.id);
       const buckets = [...new Set(refs.map((r) => r.bucket))];
       const problems = [];
@@ -71,13 +74,13 @@ export async function simulateTransfer(db) {
       if (problems.length) status = "BLOQUÉ";
       else if (!refs.length) status = missingTables.length ? "INDÉTERMINÉ" : "SANS RÉFÉRENCE";
       else if (buckets.length > 1) status = "À CONFIRMER";
-      return {
+      rows.push({
         id: file.id, mimeType: file.mime_type, size: content.length, createdAt: new Date(file.created_at).toISOString(),
         sha256: createHash("sha256").update(content).digest("hex"),
         bucket, folder: bucket ? `legacy/${file.id}` : null,
         references: refs.map((r) => `${r.table}.${r.column}`), status, problems,
-      };
-    });
+      });
+    }
     // Anciens justificatifs encore stockés en texte, hors de stored_files : comptés, pas transférés.
     const textColumns = await tx.query("select column_name from information_schema.columns where table_schema = 'public' and table_name = 'ika_proofs' and column_name in ('file_data', 'legacy_file_data')");
     const legacyProofs = {};

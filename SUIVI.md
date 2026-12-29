@@ -1,6 +1,6 @@
 # SUIVI — IKA SO (29/12/2026)
 
-Portée : migration des fichiers vers Supabase Storage. Les autres modules de l'ordonnance n'ont pas été audités dans ce lot.
+Portée : migration des fichiers vers Supabase Storage, puis audit des comptes (docs/AUDIT_COMPTES_2026-12-29.md). Les autres modules ne sont pas audités.
 
 ## État
 Développé et testé en local sur la branche `lot/storage-vocaux-purge-2026-12-29`. Non poussé, non passé en CI, non déployé, non vérifié en production.
@@ -12,7 +12,7 @@ Développé et testé en local sur la branche `lot/storage-vocaux-purge-2026-12-
 
 ## Anomalies
 - Corrigée : un fichier effacé en base restait dans Storage (purge manuelle ou optionnelle).
-- Ouverte : `scripts/storage-transfer.mjs` charge tous les anciens fichiers en mémoire ; à revoir pour un gros volume.
+- Corrigée : la simulation et le transfert ne chargent plus qu'un contenu de fichier à la fois.
 - Ouverte : la purge automatique est désactivée par défaut.
 
 ## Tests

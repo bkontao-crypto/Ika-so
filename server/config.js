@@ -114,9 +114,10 @@ export function getConfig(env = process.env) {
     // Démonstration : affiche le code à l'écran. Jamais de badge « vérifié » dans ce mode.
     allowDemoOtp: !production || get("ALLOW_DEMO_OTP") === "true",
     // Premier inscrit = super administrateur. Actif hors production seulement, sauf BOOTSTRAP_ADMIN=true.
-    // En production, BOOTSTRAP_ADMIN_EMAIL limite ce droit à une seule adresse (recommandé).
-    bootstrapAdmin:
-      get("BOOTSTRAP_ADMIN") === "true" || (!production && get("BOOTSTRAP_ADMIN") !== "false"),
+    // En production, BOOTSTRAP_ADMIN_EMAIL est obligatoire : sans elle, aucun compte ne devient Superadmin.
+    bootstrapAdmin: production
+      ? get("BOOTSTRAP_ADMIN") === "true" && Boolean(get("BOOTSTRAP_ADMIN_EMAIL"))
+      : get("BOOTSTRAP_ADMIN") !== "false",
     bootstrapAdminEmail: get("BOOTSTRAP_ADMIN_EMAIL").toLowerCase(),
   };
 }
