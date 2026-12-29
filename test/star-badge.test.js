@@ -30,19 +30,19 @@ function setup({ policy = { enabled: true }, phoneOk = true, staffRole = "SUPERA
     if (/select user_id from ika_profiles/.test(sql)) return [{ user_id: args[0] }];
     if (/select \* from ika_star_requests where user_id = \$1 and status = any/.test(sql)) return requests.filter((r) => r.user_id === args[0] && args[1].includes(r.status)).slice(0, 1);
     if (/insert into ika_star_requests/.test(sql)) { const r = { id: args[0], user_id: args[1], account_type: args[2], status: "DRAFT" }; requests.push(r); return [r]; }
-    if (/select d\\.id, d\\.file_id, f\\.storage_key from ika_star_documents/.test(sql)) return docs.filter((d) => d.request_id === args[0] && d.kind === args[1]).map((d) => ({ ...d, storage_key: storageKeys.get(d.file_id) }));
+    if (/select d\.id, d\.file_id, f\.storage_key from ika_star_documents/.test(sql)) return docs.filter((d) => d.request_id === args[0] && d.kind === args[1]).map((d) => ({ ...d, storage_key: storageKeys.get(d.file_id) }));
     if (/insert into stored_files/.test(sql)) { files.set(args[0], args[4]); storageKeys.set(args[0], args[1]); return []; }
     if (/delete from ika_star_documents where id/.test(sql)) { docs.splice(docs.findIndex((d) => d.id === args[0]), 1); return []; }
-    if (/delete from stored_files where id = \\$1/.test(sql)) { files.delete(args[0]); storageKeys.delete(args[0]); return []; }
+    if (/delete from stored_files where id = \$1/.test(sql)) { files.delete(args[0]); storageKeys.delete(args[0]); return []; }
     if (/delete from stored_files where id = any/.test(sql)) { for (const id of args[0] ?? []) { files.delete(id); storageKeys.delete(id); } return []; }
     if (/insert into ika_star_documents/.test(sql)) { docs.push({ id: args[0], request_id: args[1], kind: args[2], file_id: args[3], file_type: args[4] }); return []; }
     if (/select \* from ika_star_requests where user_id = \$1 and status = 'DRAFT'/.test(sql)) return requests.filter((r) => r.user_id === args[0] && r.status === "DRAFT");
     if (/select kind from ika_star_documents/.test(sql)) return docs.filter((d) => d.request_id === args[0]).map((d) => ({ kind: d.kind }));
     if (/update ika_star_requests set status = 'PENDING'/.test(sql)) { const r = requests.find((x) => x.id === args[0]); Object.assign(r, { status: "PENDING", phone: args[1] }); return []; }
     if (/select id from ika_star_requests where user_id = \$1 and status = any/.test(sql)) return requests.filter((r) => r.user_id === args[0] && args[1].includes(r.status)).map((r) => ({ id: r.id }));
-    if (/select d\\.file_id, f\\.storage_key from ika_star_documents/.test(sql)) return docs.filter((d) => d.request_id === args[0]).map((d) => ({ file_id: d.file_id, storage_key: storageKeys.get(d.file_id) }));
+    if (/select d\.file_id, f\.storage_key from ika_star_documents/.test(sql)) return docs.filter((d) => d.request_id === args[0]).map((d) => ({ file_id: d.file_id, storage_key: storageKeys.get(d.file_id) }));
     if (/delete from ika_star_documents where request_id/.test(sql)) { for (let i = docs.length - 1; i >= 0; i--) if (docs[i].request_id === args[0]) docs.splice(i, 1); return []; }
-    if (/delete from stored_files where id = \\$1/.test(sql)) { files.delete(args[0]); storageKeys.delete(args[0]); return []; }
+    if (/delete from stored_files where id = \$1/.test(sql)) { files.delete(args[0]); storageKeys.delete(args[0]); return []; }
     if (/update ika_star_requests set status = 'CANCELLED'/.test(sql)) { requests.find((r) => r.id === args[0]).status = "CANCELLED"; return []; }
     if (/from ika_star_documents d\s+join ika_star_requests r/.test(sql)) { const d = docs.find((x) => x.id === args[0] && x.request_id === args[1]); const r = requests.find((x) => x.id === args[1]); return d && r && r.status !== "DRAFT" ? [{ kind: d.kind, file_type: d.file_type, user_id: r.user_id, content: files.get(d.file_id), storage_key: storageKeys.get(d.file_id) }] : []; }
     return [];
