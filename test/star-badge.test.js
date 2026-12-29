@@ -146,3 +146,29 @@ test("séparation des rôles : ADMIN instruit le Badge Étoile, seul SUPERADMIN 
   const moderator = setup({ staffRole: "MODERATOR" });
   await assert.rejects(() => moderator.svc.listForStaff("moderator1"), (error) => error.status === 403);
 });
+
+
+test("badge Étoile : documents privés stockés dans Supabase, lecture habilitée et suppression du stockage", async () => {
+  const bytes = Buffer.concat([Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]), Buffer.alloc(400, 2)]);
+  const uploaded = [];
+  const removed = [];
+  const storage = {
+    upload: async (input) => { uploaded.push(input); return { bucket: input.bucket, objectKey: "star-badge/document.png", mimeType: input.mimeType, fileSize: input.buffer.length }; },
+    download: async ({ bucket, objectKey }) => { assert.equal(bucket, "private-documents"); assert.equal(objectKey, "star-badge/document.png"); return { buffer: bytes, mimeType: "image/png" }; },
+    remove: async (input) => { removed.push(input); return true; },
+  };
+  const { svc, docs, files, requests, audit } = setup({ fileStorage: storage });
+  await svc.addDocument("u-storage", { accountType: "INDIVIDUAL", kind: "ID_CARD", fileData: `data:image/png;base64,${bytes.toString("base64")}` });
+  assert.equal(uploaded[0].bucket, "private-documents");
+  const fileId = docs[0].file_id;
+  assert.equal(files.get(fileId).length, 0, "aucun BYTEA n'est conservé");
+  assert.match(audit.map((x) => x.action).join(","), /$^/);
+  await svc.addDocument("u-storage", { accountType: "INDIVIDUAL", kind: "PHOTO", fileData: `data:image/png;base64,${bytes.toString("base64")}` });
+  await svc.addDocument("u-storage", { accountType: "INDIVIDUAL", kind: "RESIDENCE", fileData: `data:image/png;base64,${bytes.toString("base64")}` });
+  await svc.submit("u-storage", { phone: "70000000", acceptTerms: true });
+  const opened = await svc.viewDocument("staff", requests[0].id, docs[0].id);
+  assert.equal(Buffer.from(opened.fileData.split(",")[1], "base64").toString(), bytes.toString());
+  await svc.cancel("u-storage");
+  assert.equal(removed.length, 3);
+  assert.equal(files.size, 0);
+});
