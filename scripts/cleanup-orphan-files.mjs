@@ -4,6 +4,7 @@
 // Options : --min-age-hours=72 (24 minimum)  --limit=200 (1000 maximum, un seul lot par exécution)
 import { createDb } from "../server/db.js";
 import { deleteOrphans, findOrphans, parseCleanupArgs } from "../server/lib/orphan-files.js";
+import { createSupabaseFileStorage } from "../server/lib/supabase-file-storage.js";
 
 let opts;
 try {
@@ -19,6 +20,9 @@ if (!url) {
 }
 
 const db = createDb(url);
+const fileStorage = process.env.SUPABASE_URL && process.env.SUPABASE_SERVICE_ROLE_KEY
+  ? createSupabaseFileStorage()
+  : null;
 try {
   const found = await findOrphans(db, opts);
   const kb = (n) => `${(n / 1024).toFixed(1)} Ko`;
@@ -28,8 +32,9 @@ try {
   if (!opts.apply) {
     console.log("[orphelins] SIMULATION : rien n'a été supprimé. Relisez la liste, vérifiez une sauvegarde, puis relancez avec --apply --confirm=SUPPRIMER.");
   } else {
-    const done = await deleteOrphans(db, { ...opts, actor: "cli" });
+    const done = await deleteOrphans(db, { ...opts, actor: "cli", fileStorage });
     console.log(`[orphelins] supprimé : ${done.deletedCount} fichier(s), ${kb(done.deletedBytes)} (trace ORPHAN_FILES_DELETE dans ika_audit).`);
+    if (done.pendingCount) console.log(`[orphelins] en attente : ${done.pendingCount} fichier(s) conservé(s), notamment stockage Supabase indisponible ou référence réapparue.`);
     if (found.totalCount > done.deletedCount) console.log("[orphelins] il en reste : relancez la simulation pour le lot suivant.");
   }
 } catch (error) {
