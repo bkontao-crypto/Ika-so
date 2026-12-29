@@ -9,7 +9,6 @@ const ALL_TABS = [
   ["apercu", "Aperçu", () => true],
   ["biens", "Mes biens", (u) => u.isAdvertiser || u.isOwner],
   ["annonces", "Annonces", (u) => u.isAdvertiser],
-  ["messages", "Messages", () => true],
   ["favoris", "Favoris", () => true],
   ["documents", "Documents", () => true],
   ["abonnement", "Abonnement", (u) => u.isAdvertiser],
@@ -168,41 +167,6 @@ export async function compteUnifiePage() {
       )
     );
   }
-
-  // ---------- Messages ----------
-  let threadsCache = null;
-  async function messagesPanel() {
-    if (!threadsCache) {
-      try { threadsCache = await api("/me/threads"); }
-      catch { return h("section", { class: "card" }, h("p", null, "Impossible de charger les messages.")); }
-    }
-    const threads = threadsCache || [];
-    const unread = threads.filter(t => t.unread).length;
-    return h("section", null,
-      h("div", { class: "row-between mb-16" },
-        h("h2", null, `Messages${unread ? ` (${unread})` : ""}`),
-        h("a", { class: "btn btn-outline", href: "#/messages" }, "Ouvrir la messagerie")
-      ),
-      threads.length
-        ? h("ul", { class: "stack", style: "display:grid;gap:12px;list-style:none;padding:0" }, ...threads.map(threadRow))
-        : h("div", { class: "card empty-state" },
-            h("div", { class: "mp-empty-ic" }, "💬"),
-            h("h3", null, "Aucun message"),
-            h("p", null, "Écrivez à un annonceur depuis une fiche d'annonce.")
-          )
-    );
-  }
-  function threadRow(t) {
-    return h("li", { class: "card", style: t.unread ? "border-left:4px solid var(--leaf)" : "" },
-      h("div", { class: "row-between" },
-        h("strong", null, t.otherName || "Conversation"),
-        t.unread ? h("span", { class: "pill pill-green" }, "Non lu") : null
-      ),
-      h("p", { class: "muted small", style: "margin:6px 0 0" }, t.lastMessage || "—"),
-      h("a", { class: "btn btn-small", href: `#/boite/${encodeURIComponent(t.id)}`, style: "margin-top:8px" }, "Ouvrir")
-    );
-  }
-
 
   // ---------- Documents ----------
   let proofsCache = null;
@@ -429,7 +393,6 @@ export async function compteUnifiePage() {
     if (current === "apercu") content = apercu();
     else if (current === "annonces") content = await annoncesPanel();
     else if (current === "favoris") content = await favorisPanel();
-    else if (current === "messages") content = await messagesPanel();
     else if (current === "documents") content = await documentsPanel();
     else if (current === "reglages") content = await reglagesPanel();
     else if (current === "abonnement") content = await abonnementPanel();
