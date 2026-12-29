@@ -166,7 +166,7 @@ const pdf = "data:application/pdf;base64," + Buffer.from("%PDF-1.4\n" + "x".repe
 const withApp = (row, files = []) => fakeDb([
   [/select status, documents from ika_advertiser_applications/, () => (row ? [row] : [])],
   [/select user_id, type, documents from ika_advertiser_applications/, () => (row ? [row] : [])],
-  [/select mime_type, content from stored_files/, () => files],
+  [/select mime_type, content, storage_key from stored_files/, () => files],
 ]);
 
 test("pièce jointe : facultative, étiquette connue sinon « autre », ajoutée à la demande ouverte du compte", async () => {
@@ -292,7 +292,7 @@ test("rappel : un échec de notification n'empêche pas les autres ; sans notifi
 test("document privé AGENCE : un modérateur ne peut pas lire le RCCM ; trust.agency_badge est requis", async () => {
   const db = fakeDb([
     [/select user_id, type, documents from ika_advertiser_applications/, () => [{ user_id: "u1", type: "AGENCE", documents: [{ id: "d1", fileId: "f1", label: "RCCM" }] }]],
-    [/select mime_type, content from stored_files/, () => [{ mime_type: "application/pdf", content: Buffer.from("%PDF-1.4") }]],
+    [/select mime_type, content, storage_key from stored_files/, () => [{ mime_type: "application/pdf", content: Buffer.from("%PDF-1.4") }]],
   ]);
   const accounts = staffAccounts({ requirePermission: async (id, permission) => {
     if (id === "mod" && permission === "moderation.review") return { staff_role: "MODERATOR" };
@@ -351,4 +351,57 @@ test("décision concurrente : la demande est verrouillée et le statut ouvert es
   const update = db.calls.find((call) => /update ika_advertiser_applications/.test(call.sql));
   assert.match(update.sql, /status = any\(\$5::text\[\]\)/i);
   assert.deepEqual(update.params[4], ["PENDING", "UNDER_REVIEW", "ADDITIONAL_INFO_REQUIRED"]);
+});
+
+
+test("pièces annonceur : upload privé Supabase, lecture réservée et BYTEA vide", async () => {
+  const bytes = Buffer.from("%PDF-1.4\\n" + "x".repeat(500));
+  let documentRows = [];
+  let storedRow = null;
+  const uploaded = [];
+  const downloaded = [];
+  const storage = {
+    upload: async (input) => {
+      uploaded.push(input);
+      return { bucket: input.bucket, objectKey: "advertiser-applications/document.pdf", mimeType: input.mimeType, fileSize: input.buffer.length };
+    },
+    download: async (input) => { downloaded.push(input); return { buffer: bytes, mimeType: "application/pdf" }; },
+    remove: async () => true,
+  };
+  const db = fakeDb([
+    [/select status, documents from ika_advertiser_applications/, () => [{ status: "PENDING", documents: documentRows }]],
+    [/insert into stored_files/, (_sql, params) => { storedRow = { id: params[0], storage_key: params[1], mime_type: params[2], content: params[4] }; return []; }],
+    [/update ika_advertiser_applications set documents =/, (_sql, params) => { documentRows = JSON.parse(params[1]); return []; }],
+    [/select user_id, type, documents from ika_advertiser_applications/, () => [{ user_id: "u1", type: "PARTICULIER", documents: documentRows }]],
+    [/select mime_type, content, storage_key from stored_files/, () => storedRow ? [storedRow] : []],
+  ]);
+  const accounts = staffAccounts();
+  const svc = createAdvertiserApplications({ db, accounts, fileStorage: storage });
+  const added = await svc.addDocument("u1", "a1", { label: "RCCM", fileData: `data:application/pdf;base64,${bytes.toString("base64")}` });
+  assert.equal(added.count, 1);
+  assert.equal(uploaded[0].bucket, "private-documents");
+  assert.equal(storedRow.storage_key, "supabase:private-documents/advertiser-applications/document.pdf");
+  assert.equal(storedRow.content.length, 0, "le contenu binaire n'est pas conservé en BYTEA");
+  const opened = await svc.viewDocument("mod", "a1", documentRows[0].id);
+  assert.equal(opened.fileType, "application/pdf");
+  assert.equal(Buffer.from(opened.fileData.split(",")[1], "base64").toString(), bytes.toString());
+  assert.deepEqual(downloaded, [{ bucket: "private-documents", objectKey: "advertiser-applications/document.pdf" }]);
+  assert.equal(accounts.audits.at(-1)[1], "VIEW_APPLICATION_DOCUMENT");
+});
+
+test("pièce annonceur : échec de mise à jour SQL supprime l'objet uploadé", async () => {
+  const bytes = Buffer.from("%PDF-1.4\\n" + "x".repeat(500));
+  const removed = [];
+  const storage = {
+    upload: async () => ({ bucket: "private-documents", objectKey: "advertiser-applications/failed.pdf", mimeType: "application/pdf", fileSize: bytes.length }),
+    remove: async (input) => { removed.push(input); return true; },
+  };
+  const db = fakeDb([
+    [/select status, documents from ika_advertiser_applications/, () => [{ status: "PENDING", documents: [] }]],
+    [/insert into stored_files/, () => []],
+    [/update ika_advertiser_applications set documents =/, () => { throw new Error("write failed"); }],
+  ]);
+  const svc = createAdvertiserApplications({ db, accounts: staffAccounts(), fileStorage: storage });
+  await assert.rejects(() => svc.addDocument("u1", "a1", { fileData: `data:application/pdf;base64,${bytes.toString("base64")}` }), /write failed/);
+  assert.deepEqual(removed, [{ bucket: "private-documents", objectKey: "advertiser-applications/failed.pdf" }]);
 });
