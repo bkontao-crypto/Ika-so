@@ -439,16 +439,6 @@ textarea:focus {
 /* Petits boutons déjà couverts, renforcement sm */
 .btn.sm, .btn-small { min-height: 36px; padding: 0 12px; font-size: .85rem; }
 
-/* ---------- Compte unifié (E03) ---------- */
-.compte-unifie { max-width: 960px; margin: 0 auto; padding: 16px; }
-.compte-unifie .tabs { margin-bottom: 20px; }
-.compte-unifie .tabs button.active,
-.compte-unifie .tabs button[aria-selected="true"] {
-  color: var(--ink);
-  border-bottom-color: var(--gold);
-}
-.compte-unifie .tab-panel { min-height: 200px; }
-
 /* Highlight when selected from map */
 .listing.is-highlighted {
   outline: 3px solid var(--leaf);
