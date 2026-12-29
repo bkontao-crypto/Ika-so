@@ -8,7 +8,7 @@ function fakeDb(handlers = []) {
   const calls = [];
   const query = async (sql, params = []) => {
     calls.push({ sql, params });
-    if (/information_schema\\.tables/.test(sql)) {
+    if (/information_schema\.tables/.test(sql)) {
       return [
         "stored_files", "ika_listings", "ika_listing_photos", "ika_proofs", "ika_transaction_proofs",
         "ika_advertiser_applications", "ika_advertiser_profiles", "ika_homepage_settings", "ika_partners",
