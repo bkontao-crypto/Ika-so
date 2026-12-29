@@ -188,10 +188,10 @@ export function createServices({ db, config, sendSms, paymentProvider, notifiers
   // Sauvegarde réelle (pg_dump) : injectable dans les tests ; absente sans DATABASE_URL (le journal indique alors « non configurée »).
   const backup = givenBackup !== undefined ? givenBackup : (config?.databaseUrl ? createBackupRunner({ databaseUrl: config.databaseUrl, dir: config.backup?.dir, keep: config.backup?.keep }) : null);
   const stats = createStats({ db, accounts, analytics, backup, sendEmail, onSettingsChanged: () => seo.invalidateSite() });
-  const homepageSettings = createHomepageSettings({ db, accounts });
+  const homepageSettings = createHomepageSettings({ db, accounts, fileStorage });
   const siteHeader = createSiteHeader({ db, accounts, onChanged: () => seo.invalidateSite() });
   const homeForms = createHomeForms({ db, accounts, siteHeader });
-  const partners = createPartners({ db, accounts });
+  const partners = createPartners({ db, accounts, fileStorage });
   const places = createPlaces({ db, accounts });
   const ownerCenter = createOwnerCenter({ db, accounts, logger });
   const observatory = createObservatory({ db, analytics });
