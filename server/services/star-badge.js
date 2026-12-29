@@ -12,7 +12,7 @@ const iso = (d) => (d ? new Date(d).toISOString() : null);
 const cleanPhone = (v) => String(v ?? "").replace(/[^\d+]/g, "").slice(0, 20);
 const OPEN = ["DRAFT", "PENDING"];
 
-export function createStarBadge({ db, accounts, superadminSettings, requestsHub, moderationAudit, notify }) {
+export function createStarBadge({ db, accounts, superadminSettings, requestsHub, moderationAudit, notify, fileStorage = null }) {
   // La revue documentaire est réservée aux ADMIN habilités ; les décisions et réglages restent Superadmin-only.
   async function requireBadgeReviewer(staffId) {
     await accounts.requireStaff(staffId, "ADMIN");
@@ -79,7 +79,7 @@ export function createStarBadge({ db, accounts, superadminSettings, requestsHub,
       if (!Object.hasOwn(DOC_KINDS, kind)) throw badRequest("Type de pièce inconnu.");
       let file;
       try { file = parseProofFile(fileData); } catch (error) { throw badRequest(error.message); }
-      return db.transaction(async (tx) => {
+      const outcome = await db.transaction(async (tx) => {
         await tx.query("select user_id from ika_profiles where user_id = $1 for update", [userId]); // sérialise les envois simultanés du même compte
         let r = (await tx.query("select * from ika_star_requests where user_id = $1 and status = any($2::text[])", [userId, OPEN]))[0];
         if (r && r.status !== "DRAFT") throw conflict("Votre dossier est déjà envoyé à l'équipe. Retirez-le pour le modifier.");
@@ -89,16 +89,31 @@ export function createStarBadge({ db, accounts, superadminSettings, requestsHub,
         }
         const allowed = [...p.requirements[r.account_type].required, ...p.requirements[r.account_type].optional];
         if (!allowed.includes(kind)) throw badRequest(`Cette pièce n'est pas demandée pour ce type de compte : ${DOC_KINDS[kind]}.`);
-        const old = (await tx.query("select id, file_id from ika_star_documents where request_id = $1 and kind = $2", [r.id, kind]))[0];
-        const stored = await storeDataUrl(tx, fileData);
+        const old = (await tx.query(
+          "select d.id, d.file_id, f.storage_key from ika_star_documents d left join stored_files f on f.id = d.file_id where d.request_id = $1 and d.kind = $2",
+          [r.id, kind],
+        ))[0];
+        const stored = await storeDataUrl(tx, fileData, { fileStorage, bucket: "private-documents", folder: "star-badge" });
         if (old) {
           await tx.query("delete from ika_star_documents where id = $1", [old.id]);
-          await tx.query("delete from stored_files where id = $1", [old.file_id]);
+          if (!String(old.storage_key ?? "").startsWith("supabase:")) {
+            await tx.query("delete from stored_files where id = $1", [old.file_id]);
+          }
         }
         const docId = `sd_${randomUUID()}`;
         await tx.query("insert into ika_star_documents (id, request_id, kind, file_id, file_type) values ($1, $2, $3, $4, $5)", [docId, r.id, kind, stored.id, file.type]);
-        return { ok: true, requestId: r.id, documentId: docId, kind };
+        return { result: { ok: true, requestId: r.id, documentId: docId, kind }, old };
       });
+      if (outcome.old?.storage_key && fileStorage) {
+        const match = /^supabase:([a-z0-9_-]+)\/(.+)$/.exec(outcome.old.storage_key);
+        if (match) {
+          try {
+            await fileStorage.remove({ bucket: match[1], objectKey: match[2] });
+            await db.query("delete from stored_files where id = $1", [outcome.old.file_id]);
+          } catch { /* le fichier orphelin reste référencé pour une reprise ultérieure */ }
+        }
+      }
+      return outcome.result;
     },
 
     /** Envoie le dossier à l'équipe : téléphone confirmé (si exigé), pièces obligatoires toutes présentes, conditions acceptées. */
@@ -125,15 +140,30 @@ export function createStarBadge({ db, accounts, superadminSettings, requestsHub,
 
     /** Retire le dossier (en constitution ou en attente) : les pièces envoyées sont supprimées. */
     async cancel(userId) {
-      return db.transaction(async (tx) => {
+      const files = await db.transaction(async (tx) => {
         const r = (await tx.query("select id from ika_star_requests where user_id = $1 and status = any($2::text[]) for update", [userId, OPEN]))[0];
         if (!r) throw notFound("Aucun dossier à retirer.");
-        const files = (await tx.query("select file_id from ika_star_documents where request_id = $1", [r.id])).map((d) => d.file_id);
+        const rows = await tx.query(
+          "select d.file_id, f.storage_key from ika_star_documents d left join stored_files f on f.id = d.file_id where d.request_id = $1",
+          [r.id],
+        );
         await tx.query("delete from ika_star_documents where request_id = $1", [r.id]);
-        if (files.length) await tx.query("delete from stored_files where id = any($1::uuid[])", [files]);
+        const legacyIds = rows.filter((d) => !String(d.storage_key ?? "").startsWith("supabase:")).map((d) => d.file_id);
+        if (legacyIds.length) await tx.query("delete from stored_files where id = any($1::uuid[])", [legacyIds]);
         await tx.query("update ika_star_requests set status = 'CANCELLED', cancelled_at = now() where id = $1", [r.id]);
-        return { ok: true };
+        return rows;
       });
+      if (fileStorage) {
+        for (const row of files) {
+          const match = /^supabase:([a-z0-9_-]+)\/(.+)$/.exec(String(row.storage_key ?? ""));
+          if (!match) continue;
+          try {
+            await fileStorage.remove({ bucket: match[1], objectKey: match[2] });
+            await db.query("delete from stored_files where id = $1", [row.file_id]);
+          } catch { /* conserver la référence pour une reprise ultérieure */ }
+        }
+      }
+      return { ok: true };
     },
 
     /** File de l'équipe : dossiers envoyés ou décidés, étapes validées, pièces listées sans contenu. */
@@ -272,12 +302,19 @@ export function createStarBadge({ db, accounts, superadminSettings, requestsHub,
       await requireBadgeReviewer(staffId);
       await accounts.requireStaff(staffId);
       const rows = await db.query(
-        `select d.kind, d.file_type, r.user_id, f.content from ika_star_documents d
+        `select d.kind, d.file_type, r.user_id, f.content, f.storage_key from ika_star_documents d
            join ika_star_requests r on r.id = d.request_id left join stored_files f on f.id = d.file_id
           where d.id = $1 and d.request_id = $2 and r.status <> 'DRAFT'`, [String(documentId ?? "").slice(0, 80), String(requestId ?? "").slice(0, 80)]);
-      if (!rows[0]?.content) throw notFound("Pièce introuvable.");
+      if (!rows[0]) throw notFound("Pièce introuvable.");
       await moderationAudit?.log(staffId, { action: "STAR_DOCUMENT_VIEW", targetType: "star_request", targetId: String(requestId), details: { userId: rows[0].user_id, documentId, kind: rows[0].kind } }).catch(() => {});
-      return { fileType: rows[0].file_type, fileData: `data:${rows[0].file_type};base64,${Buffer.from(rows[0].content).toString("base64")}` };
+      let content = rows[0].content;
+      if (String(rows[0].storage_key ?? "").startsWith("supabase:")) {
+        const match = /^supabase:([a-z0-9_-]+)\/(.+)$/.exec(rows[0].storage_key);
+        if (!match || !fileStorage) throw notFound("Pièce introuvable.");
+        content = (await fileStorage.download({ bucket: match[1], objectKey: match[2] })).buffer;
+      }
+      if (!content?.length) throw notFound("Pièce introuvable.");
+      return { fileType: rows[0].file_type, fileData: `data:${rows[0].file_type};base64,${Buffer.from(content).toString("base64")}` };
     },
   };
 }
