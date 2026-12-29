@@ -32,6 +32,9 @@ export function sanitizeDraft(body) {
     bathrooms: digitsOnly(src.bathrooms, 3),
     furnished: oneOf(src.furnished, ["oui", "non"]),
     declaredDocument: oneOf(src.declaredDocument, DOCUMENTS),
+    deposit: digitsOnly(src.deposit, 2),
+    advance: digitsOnly(src.advance, 2),
+    fee: digitsOnly(src.fee, 15),
     photos: Array.isArray(src.photos)
       ? src.photos.filter((u) => typeof u === "string" && SITE_PHOTO.test(u)).slice(0, DRAFT_MAX_PHOTOS)
       : undefined,

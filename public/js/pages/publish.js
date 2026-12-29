@@ -124,7 +124,7 @@ export async function editPage(id) {
     price: String(item.price), surface: item.surfaceLabel, surfaceM2: item.surfaceM2 == null ? "" : String(item.surfaceM2),
     road: item.roadAccess ?? ROAD_ACCESS[0], bedrooms: item.bedrooms == null ? "" : String(item.bedrooms),
     bathrooms: item.bathrooms == null ? "" : String(item.bathrooms), furnished: item.furnished ? "oui" : "non",
-    declaredDocument: item.declaredDocument ?? DOCUMENTS[0], description: item.description, photos: item.photos,
+    declaredDocument: item.declaredDocument ?? DOCUMENTS[0], deposit: String(item.depositMonths ?? ""), advance: String(item.advanceMonths ?? ""), fee: String(item.agencyFee ?? ""), description: item.description, photos: item.photos,
   };
   // Une annonce expirée se remet en ligne par « Prolonger » (30 jours au plus) : ses dates ne se changent pas ici.
   const datable = item.status !== "EXPIRED";

@@ -66,7 +66,7 @@ export async function standardCentre(acc) {
         h("small", null, needsPhone || needsCert ? "Premium en attente" : "Compte standard"))),
     nav("Vue d'ensemble", "home", { id: "esp-top", on: true }),
     nav("Mes annonces", "list", { href: "#/mes-annonces", badge: d.kpis.live || null }),
-    nav("Mes messages", "message", { href: "#/boite?onglet=messages", badge: d.kpis.unread || null }),
+    nav("Mes messages", "message", { href: "#/messages", badge: d.kpis.unread || null }),
     nav("Mes visites", "calendar", { href: "#/boite?onglet=visites", badge: d.kpis.visits || null }),
     nav("Mes favoris", "heart", { href: "#/favoris" }),
     nav("Mon profil", "user", { href: "#/profil" }),
@@ -93,7 +93,7 @@ export async function standardCentre(acc) {
   const kpi = (ic, label, value, link, href) => h("a", { class: "esp-kpi", href }, h("span", { class: "esp-kic" }, icon(ic)), h("small", null, label), h("strong", null, nf(value)), h("em", null, link));
   const kpis = h("div", { class: "esp-kpis" },
     kpi("list", "Mes annonces", d.kpis.listings, "Voir mes annonces →", "#/mes-annonces"), kpi("heart", "Favoris reçus", d.kpis.favorites, "Voir mes annonces →", "#/mes-annonces"),
-    kpi("message", "Messages non lus", d.kpis.unread, "Voir mes messages →", "#/boite?onglet=messages"), kpi("calendar", "Mes visites", d.kpis.visits, "Voir mes visites →", "#/boite?onglet=visites"));
+    kpi("message", "Messages non lus", d.kpis.unread, "Voir mes messages →", "#/messages"), kpi("calendar", "Mes visites", d.kpis.visits, "Voir mes visites →", "#/boite?onglet=visites"));
 
   const ann = sec("esp-ann", "Mes annonces récentes", h("a", { class: "text-link", href: "#/mes-annonces" }, "Voir tout"),
     d.listings.length ? h("div", { class: "esp-listings" }, d.listings.slice(0, 3).map((l) => { const [lab, cls] = STATUS[l.status] ?? [l.status, ""];
@@ -115,7 +115,7 @@ export async function standardCentre(acc) {
   const more = sec("esp-more", "Avec Premium, allez plus loin", h("a", { class: "text-link", href: up("espace-perk") }, "Tous les avantages"),
     h("div", { class: "std-perks" }, PERKS.map(([ic, pv, title, text]) => h("article", { class: "std-perk" }, tag(), previews[pv](), h("span", { class: "std-pic" }, icon(ic)), h("h3", null, title), h("p", { class: "small muted" }, text), h("a", { class: "std-unlock", href: up("espace-perk") }, "Débloquer", h("span", { "aria-hidden": "true" }, "→"))))));
 
-  const msgs = sec("esp-msg", "Messages récents", h("a", { class: "text-link", href: "#/boite?onglet=messages" }, "Voir tout"),
+  const msgs = sec("esp-msg", "Messages récents", h("a", { class: "text-link", href: "#/messages" }, "Voir tout"),
     d.messages.length ? d.messages.map((m) => h("a", { class: `esp-item${m.unread ? " unread" : ""}`, href: `#/boite/${encodeURIComponent(m.id)}` }, avatar(m.from, null, "sm"), h("span", { class: "grow" }, h("strong", null, m.from), h("small", { class: "muted" }, m.text)), h("small", { class: "muted" }, ago(m.at)), m.unread ? h("i", { class: "esp-dot", "aria-label": "Non lu" }) : null)) : empty("Aucun message pour le moment."));
   const notes = sec("esp-notes", "Notifications", h("a", { class: "text-link", href: "#/boite" }, "Voir tout"),
     d.notifications.length ? d.notifications.map((n) => item(n.title, n.body ? `${n.body} · ${ago(n.createdAt)}` : ago(n.createdAt), n.read ? null : h("i", { class: "esp-dot" }), n.link?.startsWith("#/") ? n.link : "#/boite")) : empty("Aucune notification."));

@@ -70,7 +70,7 @@ import { createSupabaseFileStorage } from "../lib/supabase-file-storage.js";
 - Assemble les services métier. `db` doit offrir query(texte, paramètres) -> lignes.
 - `sendSms(numéro, texte)` est injectable : Twilio en production, un faux dans les tests.
  */
-export function createServices({ db, config, sendSms, paymentProvider, notifiers = [], notifier: givenNotifier = null, notificationBilling: givenNotificationBilling = null, notificationOutbox = null, logger = null, sendEmail = null, backup: givenBackup, campaignMediaStorage: givenCampaignMediaStorage, fileStorage: givenFileStorage, clock = () => new Date() } ) {
+export function createServices({ db, config, sendSms, paymentProvider, notifiers = [], notifier: givenNotifier = null, notificationBilling: givenNotificationBilling = null, notificationOutbox = null, logger = null, sendEmail = null, backup: givenBackup, campaignMediaStorage: givenCampaignMediaStorage, fileStorage: givenFileStorage, clock = () => new Date() }) {
   const hasSupabaseMediaUrl = Boolean(process.env.SUPABASE_URL);
   const hasSupabaseServiceKey = Boolean(process.env.SUPABASE_SERVICE_ROLE_KEY);
   const fileStorage = givenFileStorage !== undefined
@@ -138,7 +138,7 @@ export function createServices({ db, config, sendSms, paymentProvider, notifiers
   const sendToPublicationBase = engagement.sendToPublication.bind(engagement);
   engagement.sendToPublication = (userId, publicationId, body) => centralDesk.sendToPublication(sendToPublicationBase, userId, publicationId, body);
   const replyBase = engagement.reply.bind(engagement);
-  engagement.reply = (userId, threadId, body) => centralDesk.reply(replyBase, userId, threadId, body);
+  engagement.reply = (userId, threadId, body, attachment = null, voice = null) => centralDesk.reply(replyBase, userId, threadId, body, attachment, voice);
   const threadsBase = engagement.threads.bind(engagement);
   engagement.threads = (userId) => centralDesk.personalThreads(threadsBase, userId);
   const threadBase = engagement.thread.bind(engagement);

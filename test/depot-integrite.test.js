@@ -42,5 +42,7 @@ test("chaque numéro de migration n'est utilisé qu'une fois", () => {
     const n = name.split("_")[0];
     byNumber.set(n, [...(byNumber.get(n) ?? []), name]);
   }
-  assert.deepEqual([...byNumber.values()].filter((v) => v.length > 1), [], "renumérotez la migration la plus récente");
+  // Exception historique : deux branches ont pris le 147, et les deux sont appliquées en production (ne jamais renommer).
+  const historique = "147_campaign_events.sql,147_vocal_visite_cout_entree.sql";
+  assert.deepEqual([...byNumber.values()].filter((v) => v.length > 1 && [...v].sort().join() !== historique), [], "renumérotez la migration la plus récente");
 });
