@@ -23,7 +23,21 @@ test("TASK-015 : création, confirmations, preuve privée, validation staff et c
   try {
     await migrate(db, () => {});
     const config = getConfig({ NODE_ENV: "test", DATABASE_URL: target.href, BOOTSTRAP_ADMIN: "true", PAYMENT_PROVIDER: "fake", PAYMENT_WEBHOOK_SECRET: "essai-transactions" });
-    const services = createServices({ db, config, sendSms: async () => ({}) });
+    const objects = new Map();
+    const fileStorage = {
+      async upload({ bucket, folder, buffer, mimeType }) {
+        const objectKey = `${folder}/test-proof.pdf`;
+        objects.set(`${bucket}/${objectKey}`, Buffer.from(buffer));
+        return { bucket, objectKey, mimeType, fileSize: buffer.length };
+      },
+      async download({ bucket, objectKey }) {
+        const buffer = objects.get(`${bucket}/${objectKey}`);
+        if (!buffer) throw new Error("Objet introuvable");
+        return { buffer: Buffer.from(buffer), mimeType: "application/pdf" };
+      },
+      async remove({ bucket, objectKey }) { objects.delete(`${bucket}/${objectKey}`); return true; },
+    };
+    const services = createServices({ db, config, sendSms: async () => ({}), fileStorage });
     const app = createApp({ services, config, health: () => db.query("select 1") });
     server = app.listen(0, "127.0.0.1");
     await once(server, "listening");
@@ -131,6 +145,11 @@ test("TASK-015 : création, confirmations, preuve privée, validation staff et c
       kind: "CONTRACT", originalName: "contrat.pdf", dataUrl: "data:application/pdf;base64,JVBERi0xLjQK",
     });
     assert.equal(proof.status, 201, JSON.stringify(proof.body));
+    const storedProof = (await db.query("select storage_key, file_size, octet_length(content) as content_bytes from stored_files where id = $1", [proof.body.id]))[0];
+    assert.match(storedProof.storage_key, /^supabase:private-documents\/transactions\//);
+    assert.equal(storedProof.content_bytes, 0);
+    assert.ok(storedProof.file_size > 0);
+    assert.equal(objects.size, 1);
     const privateFile = await fetch(base + `/me/transactions/${id}/proofs/${proof.body.id}`, { headers: { cookie: counterparty.cookie } });
     assert.equal(privateFile.status, 200);
     assert.match(privateFile.headers.get("content-type"), /application\/pdf/);
