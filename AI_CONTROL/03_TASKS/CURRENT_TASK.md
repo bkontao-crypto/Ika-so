@@ -149,3 +149,11 @@
 - Fichiers modifiés : `server/services/advertiser-applications.js`, `server/services/index.js`, `server/lib/file-storage.js`, `server/lib/retention.js`, `server/index.js`, `scripts/retention.mjs`, tests dédiés.
 - Aucun schéma/migration, aucune opération sur données historiques, aucune modification `main`, aucun Render/Supabase/Neon ni déploiement.
 - CI du HEAD `1442af1c059597204cd33391bbe7cd80afb2b360` : run #52454072946, jobs encore en cours au dernier contrôle. Vérifier le résultat avant de considérer le lot prêt.
+
+
+## Tâche active — fiabilisation de la simulation des fichiers orphelins (29/12/2026)
+- Niveau A ; autorisation utilisateur : « continuez » après l'audit en lecture seule.
+- Branche dédiée : `fix/orphan-files-reference-guards-2026-12-29`, basée sur `Nouvelle/Conception_de_sponsoring`.
+- Périmètre : corriger les références manquantes dans `server/lib/orphan-files.js`, refuser de classifier/supprimer si le schéma de référence est incomplet, ajouter les tests de régression, ouvrir une PR.
+- Exclusions : aucune suppression réelle, migration, opération sur Supabase/Neon/Render, déploiement, fusion ou modification de `main`.
+- Prochaine étape : CI de la PR, revue du diff et correction des échecs éventuels. La simulation réelle reste bloquée tant que les tables de référence manquantes ne sont pas réconciliées.
