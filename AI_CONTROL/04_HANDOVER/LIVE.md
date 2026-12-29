@@ -1,3 +1,12 @@
+## Mise à jour — 29/12/2026 — sécurisation du nettoyage des fichiers orphelins
+
+- Branche dédiée `fix/orphan-files-reference-guards-2026-12-29`, basée sur `Nouvelle/Conception_de_sponsoring`.
+- Le script vérifie maintenant la présence de toutes les tables attendues avant simulation ou suppression ; schéma incomplet = arrêt explicite, sans sélection ni suppression.
+- Les références `ika_transaction_proofs.file_id` et `ika_publications.image_url` sont intégrées aux mêmes conditions utilisées par simulation et suppression.
+- Tests ajoutés : références financières/publications, arrêt fermé si une table manque, et absence de sélection/suppression dans ce cas.
+- Aucun fichier de Supabase supprimé, aucune migration, aucune modification de données, aucune opération Render, aucun déploiement, aucune fusion ; `main` intacte.
+- Prochaine action : ouvrir la PR, vérifier CI et relire les résultats. La simulation en base reste bloquée tant que le schéma n'est pas réconcilié.
+
 ## Mise à jour — 29/12/2026 — documents des demandes annonceur sur Supabase Storage
 
 - PR #391 Badge Étoile fusionnée dans `Nouvelle/Conception_de_sponsoring` (merge `46cabea`) ; CI post-fusion réussie : tests, Docker et Service Worker.
