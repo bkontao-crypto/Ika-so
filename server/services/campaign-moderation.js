@@ -724,7 +724,21 @@ export function createCampaignModeration({ db, accounts, orders, mediaStorage = 
       const cleanInput = { ...input };
       delete cleanInput.imageData;
       if (imageData) cleanInput.imageUrl = null;
-      const result = await db.transaction(async (tx) => {
+      let uploadedMedia = null;
+      const campaignKey = str(campaignId, 80);
+      if (imageData && mediaStorage) {
+        let file;
+        try { file = parseStoredDataUrl(imageData, { imagesOnly: true }); }
+        catch (error) { throw badRequest(error.message); }
+        try {
+          uploadedMedia = await mediaStorage.upload({ ownerId: userId, campaignId: campaignKey, buffer: file.content, mimeType: file.mimeType });
+        } catch (error) {
+          throw badRequest(error?.message || "Le stockage du visuel publicitaire est indisponible.");
+        }
+      }
+      let result;
+      try {
+        result = await db.transaction(async (tx) => {
         const [campaign] = await tx.query(
           `select * from ika_campaigns
             where id = $1 and created_by = $2 and kind = 'SPONSORED' for update`,
@@ -781,7 +795,10 @@ export function createCampaignModeration({ db, accounts, orders, mediaStorage = 
           neighborhood: campaign.sponsored_neighborhood, category: campaign.sponsored_category,
         };
         const fields = normalizeInput(cleanInput, previous);
-        if (imageData) {
+        if (imageData && uploadedMedia) {
+          const fileName = uploadedMedia.objectKey.split("/").at(-1);
+          fields.imageUrl = `/api/campaign-media/${encodeURIComponent(userId)}/${encodeURIComponent(campaignKey)}/${fileName}`;
+        } else if (imageData) {
           const stored = await storeDataUrl(tx, imageData, { imagesOnly: true }).catch((error) => { throw badRequest(error.message); });
           fields.imageUrl = `/api/media/${stored.id}`;
         }
@@ -805,7 +822,13 @@ export function createCampaignModeration({ db, accounts, orders, mediaStorage = 
         );
         const next = await insertCase(tx, campaign.id, userId, Number(latest.revision) + 1, fields, "RESUBMITTED");
         return { campaignId: campaign.id, caseId: next.id, revision: next.revision, status: next.status, campaignStatus: campaign.status === "ACTIVE" ? "PAUSED" : campaign.status };
-      });
+        });
+      } catch (error) {
+        if (uploadedMedia) {
+          await mediaStorage.remove({ ownerId: userId, campaignId: campaignKey, objectKey: uploadedMedia.objectKey }).catch(() => undefined);
+        }
+        throw error;
+      }
       await notifyUser(userId, { kind: "CAMPAIGN_RESUBMITTED", title: "Campagne resoumise", body: "Votre nouvelle version a été transmise à la modération.", link: advertiserCampaignLink(result.caseId) });
       await notifyStaff(userId, { kind: "CAMPAIGN_REVIEW", title: "Nouvelle version de campagne à examiner", body: str(input?.name, 80), link: staffCampaignLink(result.caseId) });
       return result;
