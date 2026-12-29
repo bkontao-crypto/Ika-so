@@ -50,7 +50,7 @@ export async function storeDataUrl(db, dataUrl, options = {}) {
     if (uploaded) await fileStorage.remove({ bucket: uploaded.bucket, objectKey: uploaded.objectKey }).catch(() => undefined);
     throw error;
   }
-  return { id, mimeType: file.mimeType, fileSize: file.fileSize, storageKey };
+  return { id, mimeType: file.mimeType, fileSize: file.fileSize, ...(options.includeStorageKey ? { storageKey } : {}) };
 }
 
 export async function storePublicImage(db, value, { ownerId = null, listingId = null, fileStorage = null } = {}) {
