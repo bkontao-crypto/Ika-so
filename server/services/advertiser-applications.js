@@ -17,7 +17,7 @@ const DECISIONS = {
   NEED_INFO: { status: "ADDITIONAL_INFO_REQUIRED", kind: "ADVERTISER_INFO", title: "Informations complémentaires demandées" },
 };
 
-export function createAdvertiserApplications({ db, accounts, notify = null, onApproved = null }) {
+export function createAdvertiserApplications({ db, accounts, notify = null, onApproved = null, fileStorage = null }) {
   async function requireActive(userId) {
     const p = await accounts.ensureProfile(userId);
     if (p.account_status !== "ACTIVE") throw forbidden("Compte restreint.");
@@ -103,7 +103,9 @@ export function createAdvertiserApplications({ db, accounts, notify = null, onAp
       try { file = parseProofFile(fileData); } catch (error) { throw badRequest(error.message); }
       const kind = Object.hasOwn(DOCUMENT_LABELS, label) ? label : "AUTRE";
       const documentId = randomUUID();
-      return db.transaction(async (tx) => {
+      let uploadedStorageKey = null;
+      try {
+        return await db.transaction(async (tx) => {
         const rows = await tx.query(
           "select status, documents from ika_advertiser_applications where id = $1 and user_id = $2 for update",
           [String(applicationId ?? ""), userId]
@@ -112,14 +114,20 @@ export function createAdvertiserApplications({ db, accounts, notify = null, onAp
         if (!OPEN_STATUSES.includes(rows[0].status)) throw conflict("Cette demande est déjà traitée : on n'y ajoute plus de pièce.");
         const current = Array.isArray(rows[0].documents) ? rows[0].documents : [];
         if (current.length >= MAX_APPLICATION_DOCUMENTS) throw conflict(`Cinq pièces au plus par demande.`);
-        const stored = await storeDataUrl(tx, fileData);
+        const stored = await storeDataUrl(tx, fileData, { fileStorage, bucket: "private-documents", folder: "advertiser-applications" });
+        uploadedStorageKey = stored.storageKey;
         const entry = { id: documentId, fileId: stored.id, label: kind, type: file.type, addedAt: new Date().toISOString() };
         await tx.query(
           "update ika_advertiser_applications set documents = $2::jsonb, updated_at = now() where id = $1",
           [String(applicationId), JSON.stringify([...current, entry])]
         );
         return { id: documentId, label: kind, count: current.length + 1 };
-      });
+        });
+      } catch (error) {
+        const match = /^supabase:([a-z0-9_-]+)\/(.+)$/.exec(String(uploadedStorageKey ?? ""));
+        if (match && fileStorage) await fileStorage.remove({ bucket: match[1], objectKey: match[2] }).catch(() => undefined);
+        throw error;
+      }
     },
 
     /** Le titulaire prolonge d'une année la conservation de ses pièces (à partir d'aujourd'hui, jamais cumulée). */
@@ -173,10 +181,17 @@ export function createAdvertiserApplications({ db, accounts, notify = null, onAp
       if (rows[0].type === "AGENCE") await accounts.requirePermission(staffId, "trust.agency_badge");
       const entry = (Array.isArray(rows[0].documents) ? rows[0].documents : []).find((d) => d.id === documentId);
       if (!entry) throw notFound("Pièce introuvable.");
-      const files = await db.query("select mime_type, content from stored_files where id = $1", [entry.fileId]);
+      const files = await db.query("select mime_type, content, storage_key from stored_files where id = $1", [entry.fileId]);
       if (!files[0]) throw notFound("Pièce introuvable.");
       await accounts.audit(staffId, "VIEW_APPLICATION_DOCUMENT", null, `${applicationId}:${entry.label}`);
-      return { fileType: files[0].mime_type, fileData: `data:${files[0].mime_type};base64,${Buffer.from(files[0].content).toString("base64")}` };
+      let content = files[0].content;
+      if (String(files[0].storage_key ?? "").startsWith("supabase:")) {
+        const match = /^supabase:([a-z0-9_-]+)\/(.+)$/.exec(files[0].storage_key);
+        if (!match || !fileStorage) throw notFound("Pièce introuvable.");
+        content = (await fileStorage.download({ bucket: match[1], objectKey: match[2] })).buffer;
+      }
+      if (!content?.length) throw notFound("Pièce introuvable.");
+      return { fileType: files[0].mime_type, fileData: `data:${files[0].mime_type};base64,${Buffer.from(content).toString("base64")}` };
     },
 
     async listForStaff(userId, { status = "PENDING" } = {}) {
