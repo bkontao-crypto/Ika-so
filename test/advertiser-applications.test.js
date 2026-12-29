@@ -166,7 +166,7 @@ const pdf = "data:application/pdf;base64," + Buffer.from("%PDF-1.4\n" + "x".repe
 const withApp = (row, files = []) => fakeDb([
   [/select status, documents from ika_advertiser_applications/, () => (row ? [row] : [])],
   [/select user_id, type, documents from ika_advertiser_applications/, () => (row ? [row] : [])],
-  [/select mime_type, content from stored_files/, () => files],
+  [/select mime_type, content, storage_key from stored_files/, () => files],
 ]);
 
 test("pièce jointe : facultative, étiquette connue sinon « autre », ajoutée à la demande ouverte du compte", async () => {
@@ -245,6 +245,7 @@ test("conservation : simulation compte les pièces échues ; application efface 
     [/count\(\*\)::int as n from ika_advertiser_applications where documents_expire_at/, () => [{ n: 2 }]],
     [/count\(\*\)/, () => [{ n: 0 }]],
     [/select id, documents from ika_advertiser_applications where documents_expire_at/, () => [{ id: "a1", documents: [{ fileId: "f1" }, { fileId: "f2" }] }]],
+    [/select storage_key from stored_files/, (_sql, params) => [{ storage_key: params[0] }]],
     [/with d as/, () => [{ n: 0 }]],
   ];
   const plan = await planRetention(fakeDb(handlers));
@@ -253,8 +254,10 @@ test("conservation : simulation compte les pièces échues ; application efface 
   const done = await applyRetention(db, { actor: "test" });
   assert.equal(done.find((d) => d.key === "application_documents").count, 2);
   assert.equal(db.calls.filter((c) => /delete from stored_files/.test(c.sql) && ["f1", "f2"].includes(c.params[0])).length, 2);
-  const clear = db.calls.find((c) => /set documents = '\[\]'::jsonb, documents_expire_at = null/.test(c.sql));
+  const clear = db.calls.find((c) => /set documents = \$2::jsonb, documents_expire_at = case when \$3::int = 0 then null/.test(c.sql));
   assert.equal(clear.params[0], "a1");
+  assert.deepEqual(JSON.parse(clear.params[1]), []);
+  assert.equal(clear.params[2], 0);
   assert.ok(!db.calls.some((c) => /delete from ika_advertiser_applications/.test(c.sql)), "la demande et sa décision sont conservées");
 });
 
@@ -292,7 +295,7 @@ test("rappel : un échec de notification n'empêche pas les autres ; sans notifi
 test("document privé AGENCE : un modérateur ne peut pas lire le RCCM ; trust.agency_badge est requis", async () => {
   const db = fakeDb([
     [/select user_id, type, documents from ika_advertiser_applications/, () => [{ user_id: "u1", type: "AGENCE", documents: [{ id: "d1", fileId: "f1", label: "RCCM" }] }]],
-    [/select mime_type, content from stored_files/, () => [{ mime_type: "application/pdf", content: Buffer.from("%PDF-1.4") }]],
+    [/select mime_type, content, storage_key from stored_files/, () => [{ mime_type: "application/pdf", content: Buffer.from("%PDF-1.4") }]],
   ]);
   const accounts = staffAccounts({ requirePermission: async (id, permission) => {
     if (id === "mod" && permission === "moderation.review") return { staff_role: "MODERATOR" };
@@ -351,4 +354,57 @@ test("décision concurrente : la demande est verrouillée et le statut ouvert es
   const update = db.calls.find((call) => /update ika_advertiser_applications/.test(call.sql));
   assert.match(update.sql, /status = any\(\$5::text\[\]\)/i);
   assert.deepEqual(update.params[4], ["PENDING", "UNDER_REVIEW", "ADDITIONAL_INFO_REQUIRED"]);
+});
+
+
+test("pièces annonceur : upload privé Supabase, lecture réservée et BYTEA vide", async () => {
+  const bytes = Buffer.from("%PDF-1.4\\n" + "x".repeat(500));
+  let documentRows = [];
+  let storedRow = null;
+  const uploaded = [];
+  const downloaded = [];
+  const storage = {
+    upload: async (input) => {
+      uploaded.push(input);
+      return { bucket: input.bucket, objectKey: "advertiser-applications/document.pdf", mimeType: input.mimeType, fileSize: input.buffer.length };
+    },
+    download: async (input) => { downloaded.push(input); return { buffer: bytes, mimeType: "application/pdf" }; },
+    remove: async () => true,
+  };
+  const db = fakeDb([
+    [/select status, documents from ika_advertiser_applications/, () => [{ status: "PENDING", documents: documentRows }]],
+    [/insert into stored_files/, (_sql, params) => { storedRow = { id: params[0], storage_key: params[1], mime_type: params[2], content: params[4] }; return []; }],
+    [/update ika_advertiser_applications set documents =/, (_sql, params) => { documentRows = JSON.parse(params[1]); return []; }],
+    [/select user_id, type, documents from ika_advertiser_applications/, () => [{ user_id: "u1", type: "PARTICULIER", documents: documentRows }]],
+    [/select mime_type, content, storage_key from stored_files/, () => storedRow ? [storedRow] : []],
+  ]);
+  const accounts = staffAccounts();
+  const svc = createAdvertiserApplications({ db, accounts, fileStorage: storage });
+  const added = await svc.addDocument("u1", "a1", { label: "RCCM", fileData: `data:application/pdf;base64,${bytes.toString("base64")}` });
+  assert.equal(added.count, 1);
+  assert.equal(uploaded[0].bucket, "private-documents");
+  assert.equal(storedRow.storage_key, "supabase:private-documents/advertiser-applications/document.pdf");
+  assert.equal(storedRow.content.length, 0, "le contenu binaire n'est pas conservé en BYTEA");
+  const opened = await svc.viewDocument("mod", "a1", documentRows[0].id);
+  assert.equal(opened.fileType, "application/pdf");
+  assert.equal(Buffer.from(opened.fileData.split(",")[1], "base64").toString(), bytes.toString());
+  assert.deepEqual(downloaded, [{ bucket: "private-documents", objectKey: "advertiser-applications/document.pdf" }]);
+  assert.equal(accounts.audits.at(-1)[1], "VIEW_APPLICATION_DOCUMENT");
+});
+
+test("pièce annonceur : échec de mise à jour SQL supprime l'objet uploadé", async () => {
+  const bytes = Buffer.from("%PDF-1.4\\n" + "x".repeat(500));
+  const removed = [];
+  const storage = {
+    upload: async () => ({ bucket: "private-documents", objectKey: "advertiser-applications/failed.pdf", mimeType: "application/pdf", fileSize: bytes.length }),
+    remove: async (input) => { removed.push(input); return true; },
+  };
+  const db = fakeDb([
+    [/select status, documents from ika_advertiser_applications/, () => [{ status: "PENDING", documents: [] }]],
+    [/insert into stored_files/, () => []],
+    [/update ika_advertiser_applications set documents =/, () => { throw new Error("write failed"); }],
+  ]);
+  const svc = createAdvertiserApplications({ db, accounts: staffAccounts(), fileStorage: storage });
+  await assert.rejects(() => svc.addDocument("u1", "a1", { fileData: `data:application/pdf;base64,${bytes.toString("base64")}` }), /write failed/);
+  assert.deepEqual(removed, [{ bucket: "private-documents", objectKey: "advertiser-applications/failed.pdf" }]);
 });

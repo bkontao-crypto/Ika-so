@@ -135,3 +135,17 @@
 
 - Un échec CI résiduel provenait du test existant du résumé hebdomadaire, dépendant de l'heure réelle du lundi avant 07 h UTC. Une horloge injectable a été ajoutée au constructeur de services (comportement par défaut inchangé) et le test fixe désormais son heure pour être déterministe.
 - Nouvelle exécution CI complète à attendre avant ouverture de la PR.
+
+
+---
+
+## Migration de stockage — pièces des demandes annonceur (29/12/2026)
+
+- Autorisation : poursuite de la migration de l'ensemble des fichiers applicatifs vers Supabase Storage, déjà demandée par le propriétaire ; lot isolé, branche dédiée, PR vers `Nouvelle/Conception_de_sponsoring`, fusion réservée au propriétaire.
+- Branche : `feature-advertiser-documents-supabase-storage-2026-12-29`, créée depuis le HEAD `46cabeaad6337b6cae84082281a5a6aac543e735`.
+- PR #392 : https://github.com/bkontao-crypto/Ika-so/pull/392 (brouillon, non fusionnée).
+- Pièces « Devenir annonceur » : upload dans `private-documents`, pointeur `supabase:<bucket>/<objectKey>`, BYTEA vide ; lecture toujours soumise à `moderation.review` et, pour une agence, `trust.agency_badge`, avec audit avant téléchargement. Les anciens BYTEA restent lisibles.
+- Rétention : suppression de l'objet avant suppression de sa référence ; échec ou absence de stockage conserve la référence et la pièce dans le JSON de la demande pour reprise. Script manuel et purge planifiée reçoivent le même adaptateur. Aucun traitement de purge exécuté.
+- Fichiers modifiés : `server/services/advertiser-applications.js`, `server/services/index.js`, `server/lib/file-storage.js`, `server/lib/retention.js`, `server/index.js`, `scripts/retention.mjs`, tests dédiés.
+- Aucun schéma/migration, aucune opération sur données historiques, aucune modification `main`, aucun Render/Supabase/Neon ni déploiement.
+- CI du HEAD `1442af1c059597204cd33391bbe7cd80afb2b360` : run #52454072946, jobs encore en cours au dernier contrôle. Vérifier le résultat avant de considérer le lot prêt.

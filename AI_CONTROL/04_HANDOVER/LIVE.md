@@ -1,3 +1,11 @@
+## Mise à jour — 29/12/2026 — documents des demandes annonceur sur Supabase Storage
+
+- PR #391 Badge Étoile fusionnée dans `Nouvelle/Conception_de_sponsoring` (merge `46cabea`) ; CI post-fusion réussie : tests, Docker et Service Worker.
+- PR #392 ouverte en brouillon vers la même branche : migration des pièces « Devenir annonceur » vers `private-documents`, lecture avec les permissions existantes, BYTEA vide pour les nouveaux fichiers et compatibilité des anciens fichiers.
+- Rétention : suppression Supabase confirmée avant suppression de la référence SQL ; si le stockage échoue ou n'est pas configuré, la pièce reste référencée et la purge est rejouable. Commande manuelle et purge planifiée utilisent le même stockage.
+- Tests ajoutés pour upload/lecture, compensation après échec SQL et rétention (succès, échec, BYTEA). CI PR #392 en cours ; ne pas déclarer validé avant résultat final.
+- Aucun SQL/migration, aucune purge exécutée, aucun fichier historique déplacé/supprimé, aucun accès ou changement Render/Supabase, aucun déploiement. `main` intacte ; PR #379 de promotion reste séparée et ne doit pas être fusionnée sans validation du propriétaire.
+
 ## Mise à jour — 26/12/2026 — Reprise et corrections du sponsoring
 
 - Branche `Nouvelle/Conception_de_sponsoring` issue du dernier `main` connu : `a7f0071f25d158c9029af16d9893209f1c7e7085`. Les changements ne touchent pas `main`.

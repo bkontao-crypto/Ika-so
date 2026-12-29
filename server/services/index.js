@@ -198,7 +198,7 @@ export function createServices({ db, config, sendSms, paymentProvider, notifiers
   const userCenter = createUserCenter(ctx, accounts);
   const permissionGrants = createPermissionGrants({ db, accounts });
   const advertiserCenter = createAdvertiserCenter({ db, accounts, ruleExceptions });
-  const advertiserApplications = createAdvertiserApplications({ db, accounts, notify: (userId, note) => engagement.notify(userId, note), onApproved: (application) => referrals.onAdvertiserApproved(application) });
+  const advertiserApplications = createAdvertiserApplications({ db, accounts, fileStorage, notify: (userId, note) => engagement.notify(userId, note), onApproved: (application) => referrals.onAdvertiserApproved(application) });
   const hasSupabaseMediaKey = Boolean(process.env.SUPABASE_SERVICE_ROLE_KEY);
   const campaignMediaStorage = givenCampaignMediaStorage !== undefined
     ? givenCampaignMediaStorage
