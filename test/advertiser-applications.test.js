@@ -254,8 +254,10 @@ test("conservation : simulation compte les pièces échues ; application efface 
   const done = await applyRetention(db, { actor: "test" });
   assert.equal(done.find((d) => d.key === "application_documents").count, 2);
   assert.equal(db.calls.filter((c) => /delete from stored_files/.test(c.sql) && ["f1", "f2"].includes(c.params[0])).length, 2);
-  const clear = db.calls.find((c) => /set documents = '\[\]'::jsonb, documents_expire_at = null/.test(c.sql));
+  const clear = db.calls.find((c) => /set documents = \\$2::jsonb, documents_expire_at = case when \\$3::int = 0 then null/.test(c.sql));
   assert.equal(clear.params[0], "a1");
+  assert.deepEqual(JSON.parse(clear.params[1]), []);
+  assert.equal(clear.params[2], 0);
   assert.ok(!db.calls.some((c) => /delete from ika_advertiser_applications/.test(c.sql)), "la demande et sa décision sont conservées");
 });
 
