@@ -9,7 +9,9 @@ function accounts() {
     requireActive: async () => ({ full_name: "Agence Test" }),
     requireStaff: async () => ({ staff_role: "ADMIN" }),
     requirePermission: async (_id, permission) => {
-      if (permission !== "trust.agency_badge") throw new Error("Permission refusée");
+      if (!["trust.proof_review", "trust.agency_badge"].includes(permission)) {
+        throw new Error("Permission refusée");
+      }
       return { staff_role: "ADMIN" };
     },
     audit: async () => {},
