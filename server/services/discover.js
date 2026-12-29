@@ -9,7 +9,7 @@ import { brand } from "../lib/brand.js";
 const iso = (d) => (d ? new Date(d).toISOString() : null);
 const PAGE = 20;
 
-export function createDiscover({ db, accounts, rules, engagement, moderationAudit, requestsHub }) {
+export function createDiscover({ db, accounts, rules, engagement, moderationAudit, requestsHub, fileStorage = null }) {
   async function settings() {
     const r = await rules.official();
     return { enabled: r.discoverEnabled, maxPhotos: r.discoverMaxPhotos, postsPerDay: r.discoverPostsPerDay, requirePhone: r.discoverRequirePhone, videoLinks: r.discoverVideoLinks };
@@ -185,12 +185,12 @@ export function createDiscover({ db, accounts, rules, engagement, moderationAudi
       if (files.length > s.maxPhotos) throw badRequest(s.maxPhotos ? `${s.maxPhotos} photo${s.maxPhotos > 1 ? "s" : ""} au maximum par publication.` : "Les photos ne sont pas autorisées pour le moment.");
       const today = Number((await db.query("select count(*)::int as n from ika_publications where user_id = $1 and created_at > now() - interval '24 hours'", [userId]))[0]?.n ?? 0);
       if (today >= s.postsPerDay) throw tooMany(`Limite atteinte : ${s.postsPerDay} publication${s.postsPerDay > 1 ? "s" : ""} par 24 heures.`);
+      const id = `pub_${randomUUID()}`;
       const urls = [];
       for (const f of files) {
-        try { urls.push(`/api/media/${(await storeDataUrl(db, f, { imagesOnly: true })).id}`); }
+        try { urls.push(`/api/media/${(await storeDataUrl(db, f, { imagesOnly: true, fileStorage, bucket: "public-media", folder: `discover/${id}` })).id}`); }
         catch (error) { throw badRequest(error?.message || "Photo refusée."); }
       }
-      const id = `pub_${randomUUID()}`;
       await db.transaction(async (tx) => {
         await tx.query("insert into ika_publications (id, user_id, content, kind, category, zone, video_url, video_provider, shared_type, shared_id) values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)", [id, userId, text, k, cat, place, video?.url ?? null, video?.provider ?? null, ref?.type ?? null, ref?.id ?? null]);
         for (const [i, url] of urls.entries()) await tx.query("insert into ika_publication_photos (publication_id, position, url) values ($1, $2, $3)", [id, i, url]);
