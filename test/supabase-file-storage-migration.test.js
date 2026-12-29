@@ -54,7 +54,8 @@ test("readPublicImage télécharge un objet Supabase après contrôle SQL des dr
   assert.equal(downloads, 1);
   assert.deepEqual(file.content, buffer);
   assert.match(sqlSeen, /from stored_files f/);
-  assert.match(sqlSeen, /PUBLICATION_IMAGE_ALLOWED/);
+  assert.match(sqlSeen, /ika_publication_photos/);
+  assert.match(sqlSeen, /pb.status = 'PUBLISHED'/);
 });
 
 test("readPublicImage en mode metaOnly ne télécharge pas l'objet", async () => {
