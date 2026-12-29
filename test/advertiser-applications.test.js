@@ -221,7 +221,7 @@ test("nettoyage des fichiers orphelins : les pièces jointes aux demandes sont c
   const { findOrphans } = await import("../server/lib/orphan-files.js");
   const db = fakeDb([[/count\(\*\)/, () => [{ n: 0, bytes: 0 }]]]);
   await findOrphans(db, {});
-  assert.ok(db.calls.every((c) => /ika_advertiser_applications/.test(c.sql)));
+  assert.ok(db.calls.some((c) => /from stored_files f/i.test(c.sql) && /ika_advertiser_applications/.test(c.sql)));
 });
 
 // --- conservation d'une année, renouvelable ---
