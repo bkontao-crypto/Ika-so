@@ -34,7 +34,7 @@ test("simulation sur PostgreSQL : classe les fichiers sans rien modifier", { ski
     assert.equal(status[orphan], "SANS RÉFÉRENCE");
     assert.equal(status[broken], "BLOQUÉ");
     assert.equal(status[used], "PRÊT");
-    assert.equal(report.files.find((f) => f.id === used).objectKey, `legacy/${used}.pdf`);
+    assert.equal(report.files.find((f) => f.id === used).folder, `legacy/${used}`);
     assert.deepEqual(await db.query("select id, storage_key, content from stored_files order by id"), before);
   } finally {
     await db.close();

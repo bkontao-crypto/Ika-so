@@ -16,6 +16,7 @@ try {
   console.log(`[simulation] ${report.totalFiles} fichier(s) à transférer, ${report.totalBytes} octets.`);
   console.log("  par état   :", report.byStatus);
   console.log("  par bucket :", report.byBucket);
+  console.log("  justificatifs en texte (ika_proofs) :", report.legacyProofs);
   if (report.missingTables.length) console.log("  tables absentes :", report.missingTables.join(", "));
   if (SUPABASE_URL && SUPABASE_SERVICE_ROLE_KEY) {
     report.objects = await listBucketObjects({ supabaseUrl: SUPABASE_URL, serviceRoleKey: SUPABASE_SERVICE_ROLE_KEY, buckets: Object.values(SUPABASE_FILE_BUCKETS) });

@@ -11,6 +11,7 @@ export async function pgSetup(t, {
   mfaKey = null,
   sendEmail = null,
   startServer = true,
+  fileStorage = undefined,
 } = {}) {
   assert.match(new URL(url).pathname, /test/i);
 
@@ -47,6 +48,7 @@ export async function pgSetup(t, {
     db,
     config,
     sendSms: async () => ({}),
+    ...(fileStorage ? { fileStorage } : {}),
   });
 
   const mfa = mfaKey

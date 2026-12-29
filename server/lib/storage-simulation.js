@@ -7,7 +7,6 @@ import { createHash } from "node:crypto";
 const PRIVATE = "private-documents";
 const MESSAGES = "message-attachments";
 const PUBLIC = "public-media";
-const EXT = { "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp", "application/pdf": "pdf" };
 const MAGIC = {
   "image/jpeg": (b) => b.length >= 3 && b[0] === 0xff && b[1] === 0xd8 && b[2] === 0xff,
   "image/png": (b) => b.length >= 8 && b.subarray(0, 8).equals(Buffer.from([137, 80, 78, 71, 13, 10, 26, 10])),
@@ -75,12 +74,19 @@ export async function simulateTransfer(db) {
       return {
         id: file.id, mimeType: file.mime_type, size: content.length, createdAt: new Date(file.created_at).toISOString(),
         sha256: createHash("sha256").update(content).digest("hex"),
-        bucket, objectKey: bucket ? `legacy/${file.id}.${EXT[file.mime_type] ?? "bin"}` : null,
+        bucket, folder: bucket ? `legacy/${file.id}` : null,
         references: refs.map((r) => `${r.table}.${r.column}`), status, problems,
       };
     });
+    // Anciens justificatifs encore stockés en texte, hors de stored_files : comptés, pas transférés.
+    const textColumns = await tx.query("select column_name from information_schema.columns where table_schema = 'public' and table_name = 'ika_proofs' and column_name in ('file_data', 'legacy_file_data')");
+    const legacyProofs = {};
+    for (const { column_name: column } of textColumns) {
+      const [r] = await tx.query(`select count(*)::int as n, coalesce(sum(octet_length(${column})), 0)::bigint as bytes from ika_proofs where coalesce(${column}, '') <> ''`);
+      legacyProofs[column] = { count: r.n, bytes: Number(r.bytes) };
+    }
     const count = (key) => rows.reduce((acc, r) => ({ ...acc, [r[key] ?? "aucun"]: (acc[r[key] ?? "aucun"] ?? 0) + 1 }), {});
-    return { generatedAt: new Date().toISOString(), totalFiles: rows.length, totalBytes: rows.reduce((n, r) => n + r.size, 0), byStatus: count("status"), byBucket: count("bucket"), missingTables, files: rows };
+    return { generatedAt: new Date().toISOString(), totalFiles: rows.length, totalBytes: rows.reduce((n, r) => n + r.size, 0), byStatus: count("status"), byBucket: count("bucket"), missingTables, legacyProofs, files: rows };
   });
 }
 

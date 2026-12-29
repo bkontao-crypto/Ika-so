@@ -8,6 +8,8 @@ const EXTENSIONS = new Map([
   ["application/pdf", ["pdf", (b) => b.subarray(0,5).toString("ascii")==="%PDF-"]],
   ["video/mp4", ["mp4", (b) => b.length >= 12 && b.toString("ascii",4,8)==="ftyp"]],
   ["video/webm", ["webm", (b) => b.length >= 4 && b.subarray(0,4).equals(Buffer.from([0x1a,0x45,0xdf,0xa3]))]],
+  ["audio/webm", ["webm", (b) => b.length >= 4 && b.subarray(0,4).equals(Buffer.from([0x1a,0x45,0xdf,0xa3]))]],
+  ["audio/mp4", ["m4a", (b) => b.length >= 12 && b.toString("ascii",4,8)==="ftyp"]],
   ["audio/mpeg", ["mp3", (b) => b.length >= 3 && (b.subarray(0,3).toString("ascii")==="ID3" || (b[0]===0xff && (b[1]&0xe0)===0xe0))]],
   ["audio/ogg", ["ogg", (b) => b.length >= 4 && b.toString("ascii",0,4)==="OggS"]],
   ["audio/wav", ["wav", (b) => b.length >= 12 && b.toString("ascii",0,4)==="RIFF" && b.toString("ascii",8,12)==="WAVE"]],

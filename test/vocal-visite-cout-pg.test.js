@@ -42,6 +42,36 @@ test("vocal : envoi et écoute réservés aux participants", { skip }, async (t)
   assert.equal((await db.query("select count(*)::int as n from ika_message_attachments"))[0].n, 1);
 });
 
+test("vocal : envoyé sur Storage, repli en base s'il refuse, mis en file à l'effacement", { skip }, async (t) => {
+  const objects = new Map();
+  let refuse = false;
+  const fileStorage = {
+    upload: async ({ bucket, folder, buffer }) => {
+      if (refuse) throw Object.assign(new Error("refus"), { status: 400 });
+      objects.set(`${bucket}/${folder}/a.webm`, buffer);
+      return { bucket, objectKey: `${folder}/a.webm` };
+    },
+    download: async ({ bucket, objectKey }) => ({ buffer: objects.get(`${bucket}/${objectKey}`) }),
+    remove: async () => {},
+  };
+  const { db, register } = await pgSetup(t, { fileStorage });
+  const a = await register(); const b = await register();
+  await db.query("insert into ika_publications (id, user_id, content) values ('p1', $1, 'Bien')", [a.id]);
+  await db.query("insert into ika_threads (id, publication_id, owner_id, visitor_id) values ('t1', 'p1', $1, $2)", [a.id, b.id]);
+  const send = () => b.call("/api/me/threads/t1/messages", "POST", { body: "", voice: { dataUrl: webm, duration: 3 } });
+  assert.equal((await send()).status, 201);
+  refuse = true;
+  assert.equal((await send()).status, 201);
+  const rows = await db.query("select storage_key, octet_length(content) as n from ika_message_voices order by storage_key nulls last");
+  assert.match(rows[0].storage_key, /^supabase:message-attachments\/voices\/t1\//);
+  assert.equal(rows[0].n, 0);
+  assert.equal(rows[1].storage_key, null);
+  assert.ok(rows[1].n > 0);
+  for (const message of (await a.call("/api/me/threads/t1")).body.messages.filter((m) => m.voice)) assert.equal((await a.call(message.voice.url)).status, 200);
+  await db.query("delete from ika_message_voices");
+  assert.equal((await db.query("select count(*)::int as n from ika_storage_deletions"))[0].n, 1);
+});
+
 test("visite sur place : demande, rapport, seconde personne, badge public, retrait si l'annonce change", { skip }, async (t) => {
   const { db, register, client, publish } = await pgSetup(t, {});
   const owner = await register(); const other = await register();
