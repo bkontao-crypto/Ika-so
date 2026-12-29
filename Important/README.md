@@ -164,7 +164,7 @@ DATABASE_URL=… npm run files:orphans                                   # simul
 DATABASE_URL=… npm run files:orphans -- --apply --confirm=SUPPRIMER    # supprime un lot
 ```
 
-Options : `--min-age-hours=72` (24 au minimum : protège un téléversement en cours) et `--limit=200` (1 000 au maximum, un lot par exécution). Un fichier n'est supprimé que s'il n'est référencé ni par une annonce, ni par une galerie, ni par un justificatif ; ces références sont revérifiées au moment de supprimer. Chaque suppression laisse une trace `ORPHAN_FILES_DELETE` dans `ika_audit`. Avant de supprimer : sauvegarde vérifiée, puis lire la simulation et `scripts/audit-stored-files.sql`.
+Options : `--min-age-hours=72` (24 au minimum : protège un téléversement en cours) et `--limit=200` (1 000 au maximum, un lot par exécution). Les références des annonces, galeries, justificatifs, profils, campagnes, pièces jointes, partenaires et paramètres d'accueil sont contrôlées avant suppression. Pour une ligne `stored_files` dont `storage_key` pointe vers Supabase (`supabase:bucket/objet`), l'objet Storage est supprimé avant sa référence SQL ; si Supabase est indisponible ou si la suppression échoue, la ligne est conservée et signalée comme « en attente ». La commande a besoin de `SUPABASE_URL` et `SUPABASE_SERVICE_ROLE_KEY` pour traiter ces objets ; sans ces variables, elle ne supprime pas leurs lignes. Chaque suppression laisse une trace `ORPHAN_FILES_DELETE` dans `ika_audit`. Avant toute suppression : sauvegarde vérifiée, simulation relue et audit de `scripts/audit-stored-files.sql`.
 
 ### Version du cache hors connexion
 
