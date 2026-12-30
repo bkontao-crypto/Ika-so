@@ -1,6 +1,8 @@
 // Point d'entrée : npm start
 import { createApp } from "./app.js";
 import { startScheduledRetention } from "./lib/retention.js";
+import { startScheduledStoragePurge } from "./lib/storage-purge.js";
+import { campaignMediaFromEnv, withCampaignMedia } from "./lib/storage-all.js";
 import { createWebhookSink } from "./lib/error-sink.js";
 import { createLogger } from "./lib/logger.js";
 import { getConfig, smsConfigured, whatsappConfigured } from "./config.js";
@@ -177,6 +179,7 @@ const docsReminderTimer = setInterval(() => {
 docsReminderTimer.unref();
 
 // Purge de conservation : coupée par défaut (RETENTION_AUTO=PURGER pour l'activer, après validation des durées et sauvegarde).
+if (startScheduledStoragePurge(db, { logger, fileStorage: services.fileStorage && withCampaignMedia(services.fileStorage, campaignMediaFromEnv()) })) logger.info("purge_storage_automatique_active", {});
 if (startScheduledRetention(db, { logger, fileStorage: services.fileStorage })) logger.info("conservation_automatique_active", {});
 
 // Paiements restés en attente : marqués « expirés » après 24 h (une confirmation tardive du fournisseur reste honorée).

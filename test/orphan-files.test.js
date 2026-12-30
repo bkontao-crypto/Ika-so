@@ -3,12 +3,19 @@ import assert from "node:assert/strict";
 import { deleteOrphans, findOrphans, parseCleanupArgs } from "../server/lib/orphan-files.js";
 
 const UUID = "11111111-1111-4111-8111-111111111111";
+const TABLES = [
+  "stored_files", "ika_listings", "ika_listing_photos", "ika_proofs", "ika_transaction_proofs",
+  "ika_advertiser_applications", "ika_advertiser_profiles", "ika_homepage_settings", "ika_partners",
+  "ika_publication_photos", "ika_publications", "ika_star_documents", "ika_message_attachments",
+  "ika_campaigns", "ika_campaign_moderation_events", "ika_settings", "ika_audit", "ika_inspection_photos",
+];
 
-function makeDb(candidates = [], { deleted = candidates } = {}) {
+function makeDb(candidates = [], { deleted = candidates, missingTables = [] } = {}) {
   const calls = [];
   const tx = {
     query: async (sql, params = []) => {
       calls.push({ sql, params });
+      if (/information_schema\.tables/.test(sql)) return TABLES.filter((name) => !missingTables.includes(name)).map((table_name) => ({ table_name }));
       if (/select f\.id::text as id/.test(sql) && /from stored_files f/.test(sql) && !/delete from stored_files f/i.test(sql)) return candidates;
       if (/select count\(\*\)::bigint as n/.test(sql)) return [{ n: "1", bytes: "8" }];
       if (/delete from stored_files f/.test(sql)) {
@@ -21,16 +28,32 @@ function makeDb(candidates = [], { deleted = candidates } = {}) {
   return { calls, query: tx.query, transaction: async (fn) => fn(tx) };
 }
 
-test("la simulation ne modifie rien et expose seulement le type de stockage", async () => {
+test("la simulation ne modifie rien et couvre les références financières et publications", async () => {
   const db = makeDb([{ id: UUID, mime_type: "image/png", file_size: 8, storage_type: "supabase", created_at: new Date() }]);
   const result = await findOrphans(db, { minAgeHours: 72, limit: 50 });
   assert.equal(result.candidates.length, 1);
   assert.equal(result.candidates[0].storage_type, "supabase");
   assert.ok(db.calls.every((call) => !/delete|update|insert/i.test(call.sql)));
-  assert.match(db.calls[0].sql, /ika_campaigns/);
-  assert.match(db.calls[0].sql, /ika_campaign_moderation_events/);
-  assert.match(db.calls[0].sql, /ika_settings/);
-  assert.match(db.calls[0].sql, /ika_homepage_settings/);
+  const sql = db.calls.filter((call) => /from stored_files f/.test(call.sql)).map((call) => call.sql).join("\n");
+  assert.match(sql, /ika_transaction_proofs/);
+  assert.match(sql, /ika_publications/);
+  assert.match(sql, /ika_campaigns/);
+  assert.match(sql, /ika_campaign_moderation_events/);
+  assert.match(sql, /ika_settings/);
+  assert.match(sql, /ika_homepage_settings/);
+});
+
+test("la simulation échoue de façon fermée si une table de référence manque", async () => {
+  const db = makeDb([], { missingTables: ["ika_message_attachments"] });
+  await assert.rejects(findOrphans(db), /tables de référence absentes.*ika_message_attachments/);
+  assert.equal(db.calls.filter((call) => /from stored_files f/.test(call.sql)).length, 0);
+});
+
+test("la suppression échoue avant toute sélection si le schéma est incomplet", async () => {
+  const db = makeDb([{ id: UUID, storage_key: UUID, file_size: 8 }], { missingTables: ["ika_transaction_proofs"] });
+  await assert.rejects(deleteOrphans(db), /tables de référence absentes.*ika_transaction_proofs/);
+  assert.equal(db.calls.filter((call) => /delete from stored_files f/.test(call.sql)).length, 0);
+  assert.equal(db.calls.filter((call) => /select f\.id::text as id/.test(call.sql)).length, 0);
 });
 
 test("la suppression retire l'objet Supabase avant de supprimer sa référence SQL", async () => {
@@ -42,10 +65,10 @@ test("la suppression retire l'objet Supabase avant de supprimer sa référence S
   assert.deepEqual(removed, [{ bucket: "public-media", objectKey: "listings/l1/photo.png" }]);
   assert.equal(result.deletedCount, 1);
   assert.equal(result.pendingCount, 0);
-  const deleteIndex = db.calls.findIndex((call) => /delete from stored_files f/.test(call.sql));
-  assert.ok(deleteIndex > -1);
-  assert.match(db.calls[deleteIndex].sql, /ika_campaigns/);
-  assert.ok(db.calls.findIndex((call) => /delete from stored_files f/.test(call.sql)) > -1);
+  const deleteCall = db.calls.find((call) => /delete from stored_files f/.test(call.sql));
+  assert.ok(deleteCall);
+  assert.match(deleteCall.sql, /ika_transaction_proofs/);
+  assert.match(deleteCall.sql, /ika_publications/);
 });
 
 test("si Supabase est indisponible, la ligne SQL est conservée et signalée", async () => {

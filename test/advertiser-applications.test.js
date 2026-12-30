@@ -8,6 +8,14 @@ function fakeDb(handlers = []) {
   const calls = [];
   const query = async (sql, params = []) => {
     calls.push({ sql, params });
+    if (/information_schema\.tables/.test(sql)) {
+      return [
+        "stored_files", "ika_listings", "ika_listing_photos", "ika_proofs", "ika_transaction_proofs",
+        "ika_advertiser_applications", "ika_advertiser_profiles", "ika_homepage_settings", "ika_partners",
+        "ika_publication_photos", "ika_publications", "ika_star_documents", "ika_message_attachments",
+        "ika_campaigns", "ika_campaign_moderation_events", "ika_settings", "ika_audit", "ika_inspection_photos",
+      ].map((table_name) => ({ table_name }));
+    }
     for (const [re, fn] of handlers) if (re.test(sql)) return fn(sql, params);
     return [];
   };
@@ -213,7 +221,7 @@ test("nettoyage des fichiers orphelins : les pièces jointes aux demandes sont c
   const { findOrphans } = await import("../server/lib/orphan-files.js");
   const db = fakeDb([[/count\(\*\)/, () => [{ n: 0, bytes: 0 }]]]);
   await findOrphans(db, {});
-  assert.ok(db.calls.every((c) => /ika_advertiser_applications/.test(c.sql)));
+  assert.ok(db.calls.some((c) => /from stored_files f/i.test(c.sql) && /ika_advertiser_applications/.test(c.sql)));
 });
 
 // --- conservation d'une année, renouvelable ---
