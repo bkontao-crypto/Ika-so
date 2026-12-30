@@ -14,7 +14,7 @@ const DAY = 24 * 3600 * 1000;
 
 /** `hooks.alertsEnabled()` : les alertes sont-elles ouvertes (réglage superadmin) ? Faux = aucune détection. */
 export function createEngagement(ctx, accounts, hooks = {}) {
-  const { db } = ctx;
+  const { db, fileStorage = null } = ctx;
   // Canaux supplémentaires (SMS, e-mail, WhatsApp, push) : fonctions (userId, notification) branchées plus tard. Aucune par défaut.
   const channels = ctx.notifiers ?? [];
 
@@ -295,21 +295,33 @@ export function createEngagement(ctx, accounts, hooks = {}) {
     async voice(userId, threadId, messageId) {
       const t = await threadFor(userId, threadId);
       const rows = await db.query(
-        `select v.mime_type, v.content from ika_message_voices v join ika_messages m on m.id = v.message_id
+        `select v.mime_type, v.content, v.storage_key from ika_message_voices v join ika_messages m on m.id = v.message_id
           where m.thread_id = $1 and m.id = $2`, [t.id, String(messageId).slice(0, 80)]);
       if (!rows[0]) throw notFound("Message vocal introuvable.");
-      return rows[0];
+      const sound = rows[0];
+      const match = /^supabase:([a-z0-9_-]+)\/(.+)$/.exec(sound.storage_key ?? "");
+      if (match) {
+        if (!fileStorage) throw notFound("Message vocal introuvable.");
+        sound.content = (await fileStorage.download({ bucket: match[1], objectKey: match[2] })).buffer;
+      }
+      return { mime_type: sound.mime_type, content: sound.content };
     },
 
     /** Fichier d'un message : réservé aux deux participants de la conversation. */
     async attachment(userId, threadId, messageId) {
       const t = await threadFor(userId, threadId);
       const rows = await db.query(
-        `select f.mime_type, f.content, a.file_name from ika_message_attachments a
+        `select f.mime_type, f.content, f.storage_key, a.file_name from ika_message_attachments a
            join ika_messages m on m.id = a.message_id join stored_files f on f.id = a.file_id
           where m.thread_id = $1 and m.id = $2`, [t.id, String(messageId).slice(0, 80)]);
       if (!rows[0]) throw notFound("Pièce jointe introuvable.");
-      return rows[0];
+      const file = rows[0];
+      if (String(file.storage_key ?? "").startsWith("supabase:")) {
+        const match = /^supabase:([a-z0-9_-]+)\/(.+)$/.exec(file.storage_key);
+        if (!match || !fileStorage) throw notFound("Pièce jointe introuvable.");
+        file.content = (await fileStorage.download({ bucket: match[1], objectKey: match[2] })).buffer;
+      }
+      return file;
     },
 
     async post(userId, thread, text, listing = null, file = null, audio = null) {
@@ -317,6 +329,7 @@ export function createEngagement(ctx, accounts, hooks = {}) {
       const recent = await db.query("select count(*)::int as n from ika_messages where sender_id = $1 and created_at > now() - interval '1 hour'", [userId]);
       if (recent[0].n >= MAX_MESSAGES_PER_HOUR) throw tooMany("Trop de messages envoyés. Réessayez plus tard.");
       let t = thread;
+      let sent = null; // vocal déjà envoyé dans Storage, à retirer si la transaction échoue
       await db.transaction(async (tx) => {
         if (!t) {
           const rows = listing.publicationId
@@ -336,14 +349,21 @@ export function createEngagement(ctx, accounts, hooks = {}) {
         const messageId = newId("ms");
         await tx.query("insert into ika_messages (id, thread_id, sender_id, body) values ($1,$2,$3,$4)", [messageId, t.id, userId, text]);
         if (file) {
-          const stored = await storeDataUrl(tx, file.dataUrl);
+          const stored = await storeDataUrl(tx, file.dataUrl, { fileStorage, bucket: "message-attachments", folder: `threads/${t.id}` });
           await tx.query("insert into ika_message_attachments (message_id, file_id, file_name) values ($1,$2,$3)", [messageId, stored.id, file.name]);
         }
         if (audio) {
-          await tx.query("insert into ika_message_voices (message_id, mime_type, duration_s, content) values ($1,$2,$3,$4)", [messageId, audio.mimeType, audio.duration, audio.content]);
+          // Si Storage refuse ou ne répond pas, le vocal reste en base : un message n'est jamais perdu.
+          if (fileStorage) sent = await fileStorage.upload({ bucket: "message-attachments", folder: `voices/${t.id}`, buffer: audio.content, mimeType: audio.mimeType })
+            .catch((error) => { ctx.logger?.error("voice_storage_fallback", { status: Number(error?.status) || 0 }); return null; });
+          await tx.query("insert into ika_message_voices (message_id, mime_type, duration_s, content, storage_key) values ($1,$2,$3,$4,$5)",
+            [messageId, audio.mimeType, audio.duration, sent ? Buffer.alloc(0) : audio.content, sent ? `supabase:${sent.bucket}/${sent.objectKey}` : null]);
         }
         const mine = t.owner_id === userId ? "owner_read_at" : "visitor_read_at";
         await tx.query(`update ika_threads set last_message_at = now(), ${mine} = now() where id = $1`, [t.id]);
+      }).catch(async (error) => {
+        if (sent) await fileStorage.remove(sent).catch(() => undefined);
+        throw error;
       });
       const other = t.owner_id === userId ? t.visitor_id : t.owner_id;
       // Le message est déjà enregistré : une panne de notification ne doit pas provoquer un renvoi du message par le client.

@@ -3,12 +3,14 @@ import { CRITERIA } from "../lib/certification-criteria.js";
 import { createLoginGuard } from "../lib/login-guard.js";
 import { createDedupe, premiumOrigin } from "../lib/analytics-events.js";
 import { leadsToPdf, moderationAuditToPdf } from "../lib/table-pdfs.js";
+import { buildPdf } from "../lib/simple-pdf.js";
+import { buildXlsx } from "../lib/xlsx.js";
 import { POLICY_KEY, normalizePolicy } from "../lib/payment-policy.js";
 import { STAR_POLICY_KEY, normalizeStarPolicy } from "../lib/star-badge-policy.js";
 import { CONSENT_SERVICES_KEY, normalizeConsentServices, publicConsentServices } from "../lib/consent-services.js";
 import { Router } from "express";
 import { randomUUID } from "node:crypto";
-import { AppError, forbidden } from "../lib/errors.js";
+import { AppError, badRequest, forbidden } from "../lib/errors.js";
 import { sha256 } from "../lib/security.js";
 import { normalizePhone } from "../lib/rules.js";
 import { clean, readDraft } from "../lib/web.js";
@@ -18,6 +20,38 @@ import { appFailPage, appReturnPage, authorizationUrl, clearedStateCookie, excha
 import { brand, brandSlug } from "../lib/brand.js";
 
 const LOGIN_FAIL_WINDOW_MS = 15 * 60_000;
+const MAX_CAMPAIGN_VIDEO_BYTES = 50 * 1024 * 1024;
+
+function readCampaignVideoBody(req, res, next) {
+  const mimeType = String(req.headers["content-type"] ?? "").split(";")[0].trim().toLowerCase();
+  if (!["video/mp4", "video/webm"].includes(mimeType)) {
+    req.resume();
+    return next(badRequest("Formats vidéo acceptés : MP4 et WebM."));
+  }
+  let size = 0;
+  let rejected = false;
+  const chunks = [];
+  req.on("data", (chunk) => {
+    if (rejected) return;
+    size += chunk.length;
+    if (size > MAX_CAMPAIGN_VIDEO_BYTES) {
+      rejected = true;
+      chunks.length = 0;
+      req.resume();
+      next(badRequest("La vidéo ne doit pas dépasser 50 Mo."));
+      return;
+    }
+    chunks.push(chunk);
+  });
+  req.on("end", () => {
+    if (rejected) return;
+    req.body = Buffer.concat(chunks);
+    next();
+  });
+  req.on("error", () => {
+    if (!rejected) next(badRequest("Le fichier vidéo n'a pas pu être lu."));
+  });
+}
 
 export function buildRoutes({ services, config, limiter, logger, counters, requireUser, setSession, clearSession }) {
 
@@ -98,6 +132,56 @@ export function buildRoutes({ services, config, limiter, logger, counters, requi
     res.setHeader("Content-Type", file.mime_type);
     res.setHeader("Content-Length", Buffer.byteLength(file.content));
     res.end(file.content);
+  });
+
+  // Médias de campagnes : bucket Supabase privé ; seuls le propriétaire, le personnel habilité
+  // ou le public pendant une diffusion payée et active peuvent lire le fichier.
+  router.get("/campaign-media/:ownerId/:campaignId/:fileName", async (req, res) => {
+    const media = await campaignModeration.getMedia(
+      req.user?.id ?? null,
+      clean(req.params.ownerId, 100),
+      clean(req.params.campaignId, 100),
+      clean(req.params.fileName, 80),
+    );
+    if (!media) return res.status(404).json({ error: "Fichier publicitaire introuvable." });
+    res.setHeader("X-Content-Type-Options", "nosniff");
+    res.setHeader("Vary", "Cookie");
+    res.setHeader("Content-Type", media.mimeType || "application/octet-stream");
+    res.setHeader("Cache-Control", media.is_public ? "private, max-age=300, must-revalidate" : "private, no-store");
+    const buffer = media.buffer;
+    let start = 0;
+    let end = buffer.length - 1;
+    if (String(media.mimeType || "").startsWith("video/")) {
+      res.setHeader("Accept-Ranges", "bytes");
+      const range = String(req.headers.range || "");
+      if (range) {
+        const match = /^bytes=(\d*)-(\d*)$/.exec(range);
+        if (!match || (!match[1] && !match[2])) {
+          res.setHeader("Content-Range", `bytes */${buffer.length}`);
+          return res.status(416).end();
+        }
+        if (!match[1]) {
+          const suffix = Number(match[2]);
+          if (!Number.isSafeInteger(suffix) || suffix <= 0) {
+            res.setHeader("Content-Range", `bytes */${buffer.length}`);
+            return res.status(416).end();
+          }
+          start = Math.max(0, buffer.length - suffix);
+        } else {
+          start = Number(match[1]);
+          if (match[2]) end = Number(match[2]);
+        }
+        if (!Number.isSafeInteger(start) || !Number.isSafeInteger(end) || start < 0 || start >= buffer.length || end < start) {
+          res.setHeader("Content-Range", `bytes */${buffer.length}`);
+          return res.status(416).end();
+        }
+        end = Math.min(end, buffer.length - 1);
+        res.status(206);
+        res.setHeader("Content-Range", `bytes ${start}-${end}/${buffer.length}`);
+      }
+    }
+    res.setHeader("Content-Length", end - start + 1);
+    res.end(buffer.subarray(start, end + 1));
   });
 
   // Erreurs vues par le navigateur : message et lieu seulement, 20 par heure et par adresse (en mémoire).
@@ -652,6 +736,14 @@ router.get("/listings/:id", async (req, res) => {
     const whatsapp = req.body?.kind === "WHATSAPP";
     const source = whatsapp ? "WHATSAPP" : "CALL";
     const out = await listings.recordContact(userId, id(req), source);
+    const cookies = Object.fromEntries(String(req.headers.cookie || "").split(";").map((part) => {
+      const at = part.indexOf("="); return at < 0 ? ["", ""] : [part.slice(0, at).trim(), part.slice(at + 1).trim()];
+    }).filter(([key]) => key));
+    const attributedCampaign = clean(req.body?.campaignId, 80);
+    const visitorId = clean(cookies.ika_ad_visitor, 80);
+    if (attributedCampaign) {
+      await stats.recordSponsoredContact(attributedCampaign, id(req), whatsapp ? "WHATSAPP" : "PHONE", /^[0-9a-f-]{36}$/i.test(visitorId) ? sha256(visitorId) : null).catch(() => false);
+    }
     track(req, "contact_clicked", { userId, listingId: id(req), metadata: { from: "listing" } });
     track(req, whatsapp ? "whatsapp_clicked" : "phone_clicked", { userId, listingId: id(req), metadata: { from: "listing" } });
     // Création automatique d'un lead pour le propriétaire de l'annonce
@@ -697,6 +789,13 @@ router.get("/listings/:id", async (req, res) => {
     res.setHeader("Cache-Control", "public, max-age=60");
     res.json(await advertiserCenter.directory({ q: clean(req.query.q, 80), kind: clean(req.query.kind, 20), limit: req.query.limit, offset: req.query.offset }));
   });
+  router.get("/advertisers/boosted-partners", async (_req, res) => {
+    res.setHeader("Cache-Control", "public, max-age=60");
+    const placementSettings = await superadminSettings.get("sponsored_placements").catch(() => null);
+    if (placementSettings?.sidebar?.right === false) return res.json({ items: [] });
+    const directory = await advertiserCenter.directory({ kind: "boosted-certified", limit: 8, offset: 0 });
+    return res.json({ items: directory.items.slice(0, 8) });
+  });
   router.get("/me/score", async (req, res) => { res.setHeader("Cache-Control", "no-store"); res.json(await advertiserCenter.myScore(requireUser(req))); });
   router.put("/me/identity", async (req, res) => {
     const userId = requireUser(req);
@@ -741,12 +840,162 @@ router.get("/listings/:id", async (req, res) => {
     limiter.hit(`campaign-submit:${userId}`, 10, 60 * 60_000);
     res.status(201).json(await campaignModeration.submit(userId, req.body ?? {}));
   });
+  router.post("/me/sponsored-campaigns/:id/media", (req, res, next) => {
+    try {
+      const userId = requireUser(req);
+      limiter.hit(`campaign-video:${userId}`, 10, 60 * 60_000);
+      req.campaignVideoUserId = userId;
+      next();
+    } catch (error) { next(error); }
+  }, readCampaignVideoBody, async (req, res) => {
+    const mimeType = String(req.headers["content-type"] ?? "").split(";")[0].trim().toLowerCase();
+    res.status(201).json(await campaignModeration.attachVideo(req.campaignVideoUserId, id(req), {
+      buffer: req.body, mimeType,
+    }));
+  });
   router.post("/me/sponsored-campaigns/:id/sponsorship-order", async (req, res) => {
     const userId = requireUser(req);
     limiter.hit(`campaign-order:${userId}`, 5, 10 * 60_000);
     res.status(201).json(await campaignModeration.createSponsorshipOrder(userId, id(req), {
       durationDays: req.body?.durationDays, termsVersion: req.body?.termsVersion ?? null, acceptTerms: req.body?.acceptTerms === true,
     }));
+  });
+  router.get("/me/sponsored-campaigns/:id/metrics", async (req, res) => {
+    res.setHeader("Cache-Control", "no-store");
+    res.json(await campaignModeration.metricsMine(requireUser(req), id(req), {
+      from: clean(req.query.from, 30), to: clean(req.query.to, 30),
+    }));
+  });
+  router.get("/me/sponsored-campaigns/:id/metrics.csv", async (req, res) => {
+    const data = await campaignModeration.metricsMine(requireUser(req), id(req), {
+      from: clean(req.query.from, 30), to: clean(req.query.to, 30),
+    });
+    const csvValue = (value) => {
+      let raw = String(value ?? "");
+      if (/^[=+@-]/.test(raw)) raw = "'" + raw;
+      return "\"" + raw.replace(/"/g, "\"\"") + "\"";
+    };
+    const lines = [
+      ["Indicateur", "Valeur"],
+      ["Campagne", data.campaign.name],
+      ["Période début", data.period.from],
+      ["Période fin", data.period.to],
+      ["Généré le", data.generatedAt],
+      ["Impressions", data.impressions.total],
+      ["Portée unique", data.impressions.uniqueReach],
+      ["Clics", data.clicks.total],
+      ["Clics liens externes", data.clicks.external],
+      ["Clics téléphone", data.clicks.phone],
+      ["Clics WhatsApp", data.clicks.whatsapp],
+      ["Contacts initiés attribués", data.conversions.attributedContactClicks],
+      ["Messages envoyés attribués", data.conversions.messagesSent],
+      ["Taux de contact attribué (%)", data.conversions.rate],
+      [],
+      ["Devise", "Montant payé", "Montant remboursé", "Net encaissé", "Commandes payées"],
+      ...data.financials.map((row) => [row.currency, row.paid, row.refunded, row.net, row.paidOrders]),
+      [],
+      ["Pays", "Ville", "Commune", "Quartier", "Impressions", "Portée"],
+      ...data.geography.map((row) => [row.country, row.city, row.commune, row.neighborhood, row.impressions, row.reach]),
+      [],
+      ["Jour", "Impressions", "Clics", "Contacts initiés", "Messages envoyés"],
+      ...data.daily.map((row) => [row.day, row.impressions, row.clicks, row.contacts, row.messages]),
+      [],
+      ["Définition portée", data.definitions.reach],
+      ["Définition clics", data.definitions.clicks],
+      ["Définition contacts", data.definitions.conversions],
+      ["Définition finances", data.definitions.financials],
+    ];
+    const csv = "\uFEFF" + lines.map((row) => row.map(csvValue).join(";")).join("\r\n");
+    res.setHeader("Cache-Control", "no-store");
+    res.setHeader("Content-Type", "text/csv; charset=utf-8");
+    res.setHeader("Content-Disposition", `attachment; filename="ika-so-campagne-${id(req)}.csv"`);
+    res.send(csv);
+  });
+  router.get("/me/sponsored-campaigns/:id/metrics.xlsx", async (req, res) => {
+    const data = await campaignModeration.metricsMine(requireUser(req), id(req), {
+      from: clean(req.query.from, 30), to: clean(req.query.to, 30),
+    });
+    const workbook = buildXlsx([
+      { name: "Synthèse", rows: [
+        ["Indicateur", "Valeur"],
+        ["Campagne", data.campaign.name],
+        ["Période début", data.period.from],
+        ["Période fin", data.period.to],
+        ["Généré le", data.generatedAt],
+        ["Impressions", data.impressions.total],
+        ["Portée unique", data.impressions.uniqueReach],
+        ["Clics", data.clicks.total],
+        ["Clics liens externes", data.clicks.external],
+        ["Clics téléphone", data.clicks.phone],
+        ["Clics WhatsApp", data.clicks.whatsapp],
+        ["Contacts initiés attribués", data.conversions.attributedContactClicks],
+        ["Messages envoyés attribués", data.conversions.messagesSent],
+        ["Taux de contact attribué (%)", data.conversions.rate],
+        ["Conversions", "Les contacts initiés ne prouvent pas un appel ou message abouti"],
+        [],
+        ["Devise", "Montant payé", "Montant remboursé", "Net encaissé", "Commandes payées"],
+        ...data.financials.map((row) => [row.currency, row.paid, row.refunded, row.net, row.paidOrders]),
+        ["Budget restant", "Non défini dans le modèle actuel"],
+        [],
+        ["Définition portée", data.definitions.reach],
+        ["Définition clics", data.definitions.clicks],
+        ["Définition contacts", data.definitions.conversions],
+        ["Définition finances", data.definitions.financials],
+      ], widths: [2, 3] },
+      { name: "Géographie", rows: [
+        ["Pays", "Ville", "Commune", "Quartier", "Impressions", "Portée"],
+        ...data.geography.map((row) => [row.country || "", row.city || "", row.commune || "", row.neighborhood || "", row.impressions, row.reach]),
+      ], widths: [2, 2, 2, 2, 1, 1] },
+      { name: "Par jour", rows: [
+        ["Jour", "Impressions", "Clics", "Contacts initiés", "Messages envoyés"],
+        ...data.daily.map((row) => [String(row.day).slice(0, 10), row.impressions, row.clicks, row.contacts, row.messages]),
+      ], widths: [2, 1, 1] },
+    ]);
+    res.setHeader("Cache-Control", "no-store");
+    res.setHeader("Content-Type", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
+    res.setHeader("Content-Disposition", `attachment; filename="ika-so-campagne-${id(req)}.xlsx"`);
+    res.send(workbook);
+  });
+  router.get("/me/sponsored-campaigns/:id/metrics.pdf", async (req, res) => {
+    const data = await campaignModeration.metricsMine(requireUser(req), id(req), {
+      from: clean(req.query.from, 30), to: clean(req.query.to, 30),
+    });
+    const pdf = buildPdf({
+      title: "Rapport de campagne publicitaire",
+      subtitle: `${data.campaign.name} · du ${data.period.from.slice(0, 10)} au ${data.period.to.slice(0, 10)} · généré le ${data.generatedAt.slice(0, 16).replace("T", " ")} UTC`,
+      sections: [
+        { heading: "Indicateurs de performance", blocks: [{ kpis: [
+          { label: "Impressions", value: data.impressions.total },
+          { label: "Portée unique", value: data.impressions.uniqueReach },
+          { label: "Clics", value: data.clicks.total },
+          { label: "Clics externes", value: data.clicks.external },
+          { label: "Téléphone", value: data.clicks.phone },
+          { label: "WhatsApp", value: data.clicks.whatsapp },
+          { label: "Contacts initiés", value: data.conversions.attributedContactClicks },
+          { label: "Messages envoyés", value: data.conversions.messagesSent },
+        ] }] },
+        { heading: "Rapprochement financier — cumul de la campagne", blocks: [{ table: {
+          head: ["Devise", "Payé", "Remboursé", "Net encaissé", "Commandes payées"],
+          rows: data.financials.map((row) => [row.currency, row.paid, row.refunded, row.net, row.paidOrders]),
+        } }] },
+        { heading: "Répartition géographique", blocks: [{ table: {
+          head: ["Pays", "Ville", "Commune", "Quartier", "Impressions", "Portée"],
+          rows: data.geography.map((row) => [row.country || "—", row.city || "—", row.commune || "—", row.neighborhood || "—", row.impressions, row.reach]),
+        } }] },
+        { heading: "Évolution quotidienne", blocks: [{ table: {
+          head: ["Jour", "Impressions", "Clics", "Contacts", "Messages envoyés"],
+          rows: data.daily.map((row) => [String(row.day).slice(0, 10), row.impressions, row.clicks, row.contacts, row.messages]),
+        } }] },
+        { heading: "Périmètre et limites", blocks: [{ notes: [
+          data.definitions.reach, data.definitions.clicks, data.definitions.conversions, data.definitions.financials,
+        ] }] },
+      ],
+      footer: `${brand()} · Rapport de performance publicitaire`,
+    });
+    res.setHeader("Cache-Control", "no-store");
+    res.setHeader("Content-Type", "application/pdf");
+    res.setHeader("Content-Disposition", `attachment; filename="ika-so-campagne-${id(req)}.pdf"`);
+    res.send(pdf);
   });
   router.get("/me/sponsored-campaigns/:id/history", async (req, res) => {
     res.setHeader("Cache-Control", "no-store");
@@ -1032,6 +1281,14 @@ router.get("/listings/:id", async (req, res) => {
     const userId = requireUser(req);
     limiter.hit(`msg:${userId}`, 30, 60 * 60_000);
     const sent = await engagement.sendToListing(userId, id(req), clean(req.body?.body, 1000));
+    const attributedCampaign = clean(req.body?.campaignId, 80);
+    const cookies = Object.fromEntries(String(req.headers.cookie || "").split(";").map((part) => {
+      const at = part.indexOf("="); return at < 0 ? ["", ""] : [part.slice(0, at).trim(), part.slice(at + 1).trim()];
+    }).filter(([key]) => key));
+    const visitorId = clean(cookies.ika_ad_visitor, 80);
+    if (attributedCampaign) {
+      await stats.recordSponsoredContact(attributedCampaign, id(req), "MESSAGE", /^[0-9a-f-]{36}$/i.test(visitorId) ? sha256(visitorId) : null).catch(() => false);
+    }
     track(req, "contact_request_created", { userId, listingId: id(req) });
     track(req, "message_sent", { userId, listingId: id(req), metadata: { from: "listing" } });
     res.status(201).json(sent);
@@ -1258,6 +1515,12 @@ router.get("/listings/:id", async (req, res) => {
   router.get("/campaigns/sponsored", async (req, res) => {
     // Cookie aléatoire sans identité : seul son hash est conservé pour plafonner l'exposition.
     res.setHeader("Cache-Control", "no-store");
+    const placement = (clean(req.query.placement, 30) || "HOMEPAGE").toUpperCase();
+    const placementSettings = await superadminSettings.get("sponsored_placements").catch(() => null);
+    const surface = (clean(req.query.context, 30) || placement).toUpperCase();
+    if (placementSettings?.sponsored?.[placement] === false || placementSettings?.surfaces?.[surface] === false) return res.json([]);
+    const enabledPlacements = ["HOMEPAGE", "CITY", "NEIGHBORHOOD", "CATEGORY", "RECOMMENDATIONS"]
+      .filter((slot) => placementSettings?.sponsored?.[slot] !== false);
     const cookies = Object.fromEntries(String(req.headers.cookie || "").split(";").map((part) => {
       const at = part.indexOf("="); return at < 0 ? ["", ""] : [part.slice(0, at).trim(), part.slice(at + 1).trim()];
     }).filter(([key]) => key));
@@ -1267,16 +1530,48 @@ router.get("/listings/:id", async (req, res) => {
       res.append("Set-Cookie", `ika_ad_visitor=${visitorId}; Max-Age=31536000; Path=/; SameSite=Lax; HttpOnly${req.secure ? "; Secure" : ""}`);
     }
     res.json(await stats.publicSponsored({
-      placement: clean(req.query.placement, 30) || "HOMEPAGE",
+      placement,
       country: clean(req.query.country, 80), city: clean(req.query.city, 120),
       commune: clean(req.query.commune, 120), neighborhood: clean(req.query.neighborhood, 120),
       category: clean(req.query.category, 80), context: clean(req.query.context, 30),
-      visitorHash: sha256(visitorId),
+      visitorHash: sha256(visitorId), enabledPlacements,
     }));
+  });
+  router.get("/campaigns/sponsored/:id/click", async (req, res) => {
+    res.setHeader("Cache-Control", "no-store");
+    limiter.hit(`sponsored-click:${req.ip}`, 60, 60_000);
+    const cookies = Object.fromEntries(String(req.headers.cookie || "").split(";").map((part) => {
+      const at = part.indexOf("="); return at < 0 ? ["", ""] : [part.slice(0, at).trim(), part.slice(at + 1).trim()];
+    }).filter(([key]) => key));
+    let visitorId = cookies.ika_ad_visitor || "";
+    if (!/^[0-9a-f-]{36}$/i.test(visitorId)) {
+      visitorId = randomUUID();
+      res.append("Set-Cookie", `ika_ad_visitor=${visitorId}; Max-Age=31536000; Path=/; SameSite=Lax; HttpOnly${req.secure ? "; Secure" : ""}`);
+    }
+    const destination = await stats.recordSponsoredClick(id(req), {
+      visitorHash: sha256(visitorId),
+      placement: clean(req.query.placement, 30),
+      country: clean(req.query.country, 80),
+      city: clean(req.query.city, 120),
+      commune: clean(req.query.commune, 120),
+      neighborhood: clean(req.query.neighborhood, 120),
+    });
+    res.redirect(302, destination);
   });
   router.get("/campaigns/sidebar", async (req, res) => {
     res.setHeader("Cache-Control", "public, max-age=60");
     const placement = ["home", "annonces", "both"].includes(req.query.placement) ? req.query.placement : "home";
+    const placementSettings = await superadminSettings.get("sponsored_placements").catch(() => null);
+    const surface = (clean(req.query.context, 30) || "HOMEPAGE").toUpperCase();
+    const column = clean(req.query.column, 10).toLowerCase();
+    if (column === "left" && placementSettings?.sidebar?.left === false) return res.json([]);
+    if (placementSettings?.surfaces?.[surface] === false) return res.json([]);
+    if (placement === "both") {
+      const home = placementSettings?.sidebar?.home !== false ? await stats.publicSidebar("home") : [];
+      const listings = placementSettings?.sidebar?.annonces !== false ? await stats.publicSidebar("annonces") : [];
+      return res.json([...new Map([...home, ...listings].map((ad) => [ad.id, ad])).values()]);
+    }
+    if (placementSettings?.sidebar?.[placement] === false) return res.json([]);
     res.json(await stats.publicSidebar(placement));
   });
 
@@ -1489,22 +1784,64 @@ router.get("/staff/owner/places", async (req, res) => { res.setHeader("Cache-Con
   router.post("/orders/:id/cancel", async (req, res) => res.json(await services.orders.cancel(requireUser(req), id(req))));
   router.post("/orders/:id/refund-request", async (req, res) => res.json(await services.orders.requestRefund(requireUser(req), id(req), clean(req.body?.reason, 300))));
   router.get("/me/orders", async (req, res) => { res.setHeader("Cache-Control", "no-store"); res.json(await services.orders.mine(requireUser(req), { page: req.query.page })); });
+  // Mise en avant professionnelle : produit distinct de la mise à la une d'une annonce.
+  router.get("/me/partner-boost/products", async (req, res) => {
+    const userId = requireUser(req);
+    res.setHeader("Cache-Control", "no-store");
+    const profile = (await advertiserCenter.directory({ onlyId: userId })).items?.[0] ?? null;
+    const products = profile?.certified
+      ? await services.monetization.availableProducts(userId, { module: "SPONSORED", country: "ML", prefix: "PARTNER_BOOST_" })
+      : [];
+    res.json({ eligible: profile?.certified === true, currentUntil: profile?.partnerBoostUntil ?? null, products });
+  });
+  router.post("/me/partner-boost/orders", async (req, res) => {
+    const userId = requireUser(req);
+    limiter.hit(`partner-boost:${userId}`, 5, 60 * 60_000);
+    const productCode = clean(req.body?.productCode, 40).toUpperCase();
+    if (!productCode.startsWith("PARTNER_BOOST_")) throw forbidden("Produit de mise en avant professionnelle invalide.");
+    res.status(201).json(await services.orders.createOrder(userId, {
+      productCode, country: "ML", quantity: 1, termsVersion: req.body?.termsVersion ?? null,
+      target: { type: "professional", id: userId },
+    }));
+  });
+
   // Abonnements agences : le serveur contrôle le statut d'agence, les avantages et la durée facturée.
   router.get("/me/agency-plans", async (req, res) => { res.setHeader("Cache-Control", "no-store"); res.json(await services.agencySubscriptions.availablePlans(requireUser(req))); });
   router.get("/me/agency-subscription", async (req, res) => { res.setHeader("Cache-Control", "no-store"); res.json(await services.agencySubscriptions.mine(requireUser(req)).catch(notForThisAccount(null))); });
   router.post("/me/agency-subscription/orders", async (req, res) => res.status(201).json(await services.agencySubscriptions.createOrder(requireUser(req), {
     planCode: clean(req.body?.planCode, 30), months: req.body?.months, termsVersion: req.body?.termsVersion ?? null,
   })));
+  // Compatibilité API : les anciennes URL restent acceptées, mais création et commande
+  // passent désormais obligatoirement par le workflow unique de soumission/modération.
   router.get("/me/campaigns", async (req, res) => { res.setHeader("Cache-Control", "no-store"); res.json(await services.agencySubscriptions.myCampaigns(requireUser(req)).catch(notForThisAccount([]))); });
-  router.post("/me/campaigns", async (req, res) => res.status(201).json(await services.agencySubscriptions.createCampaign(requireUser(req), {
-    name: clean(req.body?.name, 80), content: clean(req.body?.content, 500), placement: clean(req.body?.placement, 30),
-    city: clean(req.body?.city, 120), neighborhood: clean(req.body?.neighborhood, 120), category: clean(req.body?.category, 80),
-    listingId: clean(req.body?.listingId, 80), imageUrl: clean(req.body?.imageUrl, 500), linkUrl: clean(req.body?.linkUrl, 500),
-    ctaLabel: clean(req.body?.ctaLabel, 40),
-  })));
-  router.post("/me/campaigns/:id/sponsorship-order", async (req, res) => res.status(201).json(await services.agencySubscriptions.createSponsorshipOrder(requireUser(req), {
-    campaignId: id(req), durationDays: req.body?.durationDays, termsVersion: req.body?.termsVersion ?? null, acceptTerms: req.body?.acceptTerms === true,
-  })));
+  router.post("/me/campaigns", async (req, res) => {
+    const userId = requireUser(req);
+    limiter.hit(`campaign-submit:${userId}`, 10, 60 * 60_000);
+    const linkUrl = clean(req.body?.linkUrl, 500) || (clean(req.body?.listingId, 80) ? "#/annonces" : "");
+    const destinationType = /^https:\/\//i.test(linkUrl) ? "EXTERNAL" : "INTERNAL";
+    res.status(201).json(await campaignModeration.submit(userId, {
+      name: clean(req.body?.name, 80),
+      objective: clean(req.body?.objective, 120) || "Présenter l'offre et générer des contacts",
+      format: "IMAGE",
+      content: clean(req.body?.content, 500),
+      placement: clean(req.body?.placement, 30),
+      city: clean(req.body?.city, 120),
+      neighborhood: clean(req.body?.neighborhood, 120),
+      category: clean(req.body?.category, 80),
+      listingId: clean(req.body?.listingId, 80),
+      imageUrl: clean(req.body?.imageUrl, 300),
+      imageData: typeof req.body?.imageData === "string" ? req.body.imageData.slice(0, 2_900_000) : undefined,
+      destination: { type: destinationType, value: linkUrl },
+      ctaLabel: clean(req.body?.ctaLabel, 30),
+    }));
+  });
+  router.post("/me/campaigns/:id/sponsorship-order", async (req, res) => {
+    const userId = requireUser(req);
+    limiter.hit(`campaign-order:${userId}`, 5, 10 * 60_000);
+    res.status(201).json(await campaignModeration.createSponsorshipOrder(userId, id(req), {
+      durationDays: req.body?.durationDays, termsVersion: req.body?.termsVersion ?? null, acceptTerms: req.body?.acceptTerms === true,
+    }));
+  });
   router.get("/staff/economy/agency-plans", async (req, res) => { res.setHeader("Cache-Control", "no-store"); res.json(await services.agencySubscriptions.adminPlans(requireUser(req))); });
   router.put("/staff/economy/agency-plans/:code", async (req, res) => res.json(await services.agencySubscriptions.updatePlan(requireUser(req), clean(req.params.code, 30), req.body ?? {})));
   router.post("/staff/economy/agency-subscriptions/:id/cancel", async (req, res) => res.json(await services.agencySubscriptions.cancel(requireUser(req), id(req), clean(req.body?.reason, 500))));
@@ -1636,6 +1973,11 @@ router.get("/staff/owner/places", async (req, res) => { res.setHeader("Cache-Con
   router.get("/staff/owner/complaints", async (req, res) => res.json(await stats.complaintsOverview(await requireOwnerModule(req, "complaints"))));
   router.post("/staff/owner/backup/auto", async (req, res) => res.json(await stats.autoBackupNow(requireUser(req))));
   router.post("/staff/owner/incidents/check", async (req, res) => res.json(await stats.autoCheckIncidentsNow(requireUser(req))));
+  // Les fichiers de sauvegarde survivent-ils à une mise en ligne ? (BACKUP_DIR réglé ; toujours vrai hors production.) Droits : ceux de la liste.
+  router.get("/staff/owner/backups/storage", async (req, res) => {
+    await stats.listBackups(requireUser(req));
+    res.json({ persistent: !config.production || Boolean(config.backup?.dirConfigured) });
+  });
   router.get("/staff/owner/backups", async (req, res) => res.json(await stats.listBackups(requireUser(req))));
   router.post("/staff/owner/backups/:id/verify", async (req, res) => res.json(await stats.verifyBackup(requireUser(req), id(req))));
   router.post("/staff/owner/backups", async (req, res) => res.status(201).json(await stats.logBackup(requireUser(req), req.body?.note)));

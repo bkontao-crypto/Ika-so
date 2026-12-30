@@ -309,6 +309,31 @@ export function createModeration(ctx, accounts, engagement, moderationAudit = nu
           "update ika_profiles set account_status = $2, status_reason = $3, status_until = $4 where user_id = $1",
           [targetId, status, status === "ACTIVE" ? null : reason, status === "ACTIVE" ? null : until],
         );
+        if (status !== "ACTIVE") {
+          // Geler immédiatement les campagnes payées encore en diffusion.
+          // Les pauses manuelles et les révisions conservent leur motif initial.
+          await tx.query(
+            `with paused as (
+               update ika_campaigns c
+                  set status = 'PAUSED',
+                      pause_started_at = coalesce(c.pause_started_at, clock_timestamp()),
+                      pause_reason = 'ACCOUNT_RESTRICTED'
+                where c.created_by = $1 and c.kind = 'SPONSORED'
+                  and c.status = 'ACTIVE' and c.sponsorship_order_id is not null
+                  and c.ends_at > clock_timestamp()
+                  and exists (
+                    select 1 from ika_commercial_orders o
+                     where o.id = c.sponsorship_order_id and o.status in ('PAID', 'ACTIVATED')
+                  )
+                returning c.id
+             )
+             insert into ika_campaign_automation_events (id, campaign_id, event, note)
+             select 'cpa_' || gen_random_uuid()::text, id, 'PAUSED_ACCOUNT_RESTRICTED',
+                    'Pause automatique : compte annonceur restreint ou banni. La durée payée est gelée jusqu’à la levée de la sanction.'
+               from paused`,
+            [targetId],
+          );
+        }
         if (status === "BANNED") {
           // Annonces retirées : masquées, plus à la une, visibilité d'origine mémorisée ; sessions fermées.
           await tx.query(
@@ -323,6 +348,74 @@ export function createModeration(ctx, accounts, engagement, moderationAudit = nu
             `update ika_listings
              set visibility = coalesce(visibility_before_ban, 'NORMAL'), visibility_before_ban = null, updated_at = now()
              where owner_id = $1 and visibility_before_ban is not null`,
+            [targetId],
+          );
+        }
+        if (status === "ACTIVE") {
+          // Si l'annonce liée est encore cachée/expirée, elle garde la campagne en pause.
+          // Le temps payé reste gelé jusqu'à sa remise en état.
+          await tx.query(
+            `with blocked as (
+               update ika_campaigns c
+                  set pause_reason = case
+                    when exists (
+                      select 1 from ika_listings l
+                       where l.id = c.listing_id
+                         and (l.status = 'EXPIRED' or (l.expires_at is not null and l.expires_at <= clock_timestamp()))
+                    ) then 'LISTING_EXPIRED'
+                    else 'LISTING_REVIEW'
+                  end
+                where c.created_by = $1 and c.kind = 'SPONSORED'
+                  and c.status = 'PAUSED' and c.pause_reason = 'ACCOUNT_RESTRICTED'
+                  and c.listing_id is not null
+                  and not exists (
+                    select 1 from ika_listings l
+                     where l.id = c.listing_id and l.status = 'PUBLISHED'
+                       and l.visibility <> 'HIDDEN'
+                       and (l.expires_at is null or l.expires_at > clock_timestamp())
+                  )
+                returning c.id, c.pause_reason
+             )
+             insert into ika_campaign_automation_events (id, campaign_id, event, note)
+             select 'cpa_' || gen_random_uuid()::text, id,
+                    case when pause_reason = 'LISTING_EXPIRED' then 'PAUSED_LISTING_EXPIRED' else 'PAUSED_LISTING_REVIEW' end,
+                    'La sanction du compte est levée, mais l’annonce liée n’est pas publiable. La campagne reste en pause et sa durée payée demeure gelée.'
+               from blocked`,
+            [targetId],
+          );
+          // Reprendre uniquement les campagnes dont la seule cause de pause était la sanction.
+          await tx.query(
+            `with resumed as (
+               update ika_campaigns c
+                  set status = 'ACTIVE',
+                      ends_at = c.ends_at + (resume.resumed_at - c.pause_started_at),
+                      paused_duration_ms = c.paused_duration_ms +
+                        greatest(0, floor(extract(epoch from (resume.resumed_at - c.pause_started_at)) * 1000)::bigint),
+                      pause_started_at = null,
+                      pause_reason = 'MANUAL'
+                 from (select clock_timestamp() as resumed_at) resume
+                where c.created_by = $1 and c.kind = 'SPONSORED'
+                  and c.status = 'PAUSED' and c.pause_reason = 'ACCOUNT_RESTRICTED'
+                  and c.sponsorship_order_id is not null and c.pause_started_at is not null
+                  and c.ends_at > c.pause_started_at
+                  and exists (
+                    select 1 from ika_commercial_orders o
+                     where o.id = c.sponsorship_order_id and o.status in ('PAID', 'ACTIVATED')
+                  )
+                  and (
+                    c.listing_id is null or exists (
+                      select 1 from ika_listings l
+                       where l.id = c.listing_id and l.status = 'PUBLISHED'
+                         and l.visibility <> 'HIDDEN'
+                         and (l.expires_at is null or l.expires_at > resume.resumed_at)
+                    )
+                  )
+                returning c.id
+             )
+             insert into ika_campaign_automation_events (id, campaign_id, event, note)
+             select 'cpa_' || gen_random_uuid()::text, id, 'RESUMED_ACCOUNT_RESTORED',
+                    'Reprise automatique après levée de la sanction ; la durée payée a été prolongée de toute la période de suspension.'
+               from resumed`,
             [targetId],
           );
         }

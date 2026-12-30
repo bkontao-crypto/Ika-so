@@ -42,6 +42,7 @@ export function createAgencySubscriptions({ db, accounts, monetization, orders, 
 
   async function availablePlans(userId) {
     await requireAgency(userId);
+    if (orders.paymentOpen && !(await orders.paymentOpen())) return [];
     const rows = await planRows();
     const out = [];
     for (const p of rows) {

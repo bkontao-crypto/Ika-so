@@ -155,7 +155,8 @@ function chartFrame(height, draw) {
     box.replaceChildren(draw(width, height));
   };
   if (typeof ResizeObserver === "function") {
-    const ro = new ResizeObserver(() => render());
+    // Redessiné à l'image suivante : redimensionner pendant la mesure déclenche l'avertissement « ResizeObserver loop », affiché à tort comme une erreur.
+    const ro = new ResizeObserver(() => requestAnimationFrame(render));
     queueMicrotask(() => { ro.observe(box); render(); });
   } else {
     queueMicrotask(render);

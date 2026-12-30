@@ -225,6 +225,21 @@ test("TASK-050 : migration 135, cycle de revue, recours à 48 h, journal append-
     assert.equal(appealAccepted.appeal_decision, "ACCEPTED");
     await sponsored.validate(db, "task050_owner", { type: "campaign", id: submission.campaignId }, product);
 
+    // Une restriction intervenue après la soumission bloque l'achat et l'activation,
+    // y compris si le paiement avait été initié avant le changement de statut.
+    await db.query("update ika_profiles set account_status = 'RESTRICTED' where user_id = $1", ["task050_owner"]);
+    await assert.rejects(
+      sponsored.validate(db, "task050_owner", { type: "campaign", id: submission.campaignId }, product),
+      /compte actif/,
+    );
+    await assert.rejects(
+      sponsored.activate(db, { id: "order_restricted", user_id: "task050_owner", target_id: submission.campaignId }, [
+        { product_code: "SPONSOR_CAMPAIGN_3D", duration_days: 3, quantity: 1 },
+      ]),
+      /compte annonceur n'est plus actif/,
+    );
+    await db.query("update ika_profiles set account_status = 'ACTIVE' where user_id = $1", ["task050_owner"]);
+
     // Une modification après approbation ouvre une nouvelle révision et rebloque les commandes jusqu'à la nouvelle décision.
     const revised = await service.resubmit("task050_owner", submission.campaignId, {
       name: "Campagne intégration révisée",

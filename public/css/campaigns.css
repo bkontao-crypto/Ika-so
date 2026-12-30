@@ -40,3 +40,22 @@
 .cmp-payment-panel .input{width:100%;max-width:100%}
 .cmp-paid{margin:8px 0;color:var(--leaf,#176b45);font-weight:700}
 @media(prefers-color-scheme:dark){.cmp-payment-panel{background:var(--surface-2,#20272d);border-color:var(--border,#394149)}}
+
+
+/* Campaign performance */
+.cmp-metrics{display:grid;gap:12px;margin-top:12px;min-width:0}
+.cmp-metrics h4,.cmp-metrics h5{margin:0}
+.cmp-metrics .cmp-card-meta{display:flex;flex-wrap:wrap;gap:8px}
+.cmp-metrics .cmp-card-meta span{padding:8px 10px;border:1px solid var(--border,#dfe4e8);border-radius:9px;background:var(--surface-2,#f7f8f9)}
+.cmp-metrics-list{display:grid;gap:7px;list-style:none;margin:0;padding:0}
+.cmp-metrics-list li{display:flex;justify-content:space-between;gap:12px;align-items:flex-start;padding:8px 0;border-bottom:1px solid var(--border,#dfe4e8);overflow-wrap:anywhere}
+.cmp-metrics-list strong{white-space:nowrap}
+@media(max-width:520px){.cmp-metrics-list li{display:grid;gap:3px}.cmp-metrics .cmp-card-meta span{flex:1 1 42%}}
+@media(prefers-color-scheme:dark){.cmp-metrics .cmp-card-meta span{background:var(--surface-2,#20272d);border-color:var(--border,#394149)}.cmp-metrics-list li{border-color:var(--border,#394149)}}
+
+.cmp-metrics-filters{display:flex;flex-wrap:wrap;align-items:end;gap:10px}
+.cmp-metrics-filters .cmp-field{flex:1 1 140px;min-width:0}
+.cmp-metrics-exports{display:flex;flex-wrap:wrap;gap:8px}
+@media(max-width:520px){.cmp-metrics-filters{display:grid;grid-template-columns:1fr}.cmp-metrics-filters .btn,.cmp-metrics-exports .btn{width:100%;justify-content:center}}
+
+.cmp-placement-media video{display:block;width:100%;height:100%;object-fit:cover}.cmp-card-video{display:block;width:100%;max-height:320px;object-fit:contain;object-position:left center;border:1px solid var(--border,#e2e5e9);border-radius:10px;background:var(--surface-2,#f7f8f9)}

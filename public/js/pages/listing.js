@@ -17,7 +17,7 @@ import { sponsoredPlacement } from "/js/components/sponsored-placement.js";
 
 export async function listingPage(id) {
   const [item, comments, similar] = await Promise.all([api(`/listings/${encodeURIComponent(id)}`), api(`/listings/${encodeURIComponent(id)}/comments`).catch(() => []), api(`/listings/${encodeURIComponent(id)}/similar`).catch(() => [])]);
-  const sponsored = await sponsoredPlacement({ placement: "CATEGORY", country: item.country || "Mali", city: item.city, commune: item.commune, neighborhood: item.neighborhood, category: item.category, title: "Publicité liée à cette catégorie", excludeListing: item.id });
+  const sponsored = await sponsoredPlacement({ placement: "CATEGORY", context: "LISTING_DETAIL", country: item.country || "Mali", city: item.city, commune: item.commune, neighborhood: item.neighborhood, category: item.category, title: "Publicité liée à cette catégorie", excludeListing: item.id });
   watchDwell(item.id ?? id); // durée de visionnage, envoyée à la sortie de la fiche
   const ownerSummary = h("div", { class: "card owner-card", style: "margin-top:16px" },
     h("div", { class: "owner-body" }, h("h3", { style: "margin:0 0 8px" }, "Annonceur"),
@@ -64,7 +64,8 @@ export async function listingPage(id) {
   async function contact(kind) {
     if (needLogin()) return;
     try {
-      const { phone } = await api(`/listings/${encodeURIComponent(id)}/contact`, { method: "POST", body: { kind } });
+      const campaignId = new URLSearchParams(location.hash.split("?")[1] || "").get("campaign");
+      const { phone } = await api(`/listings/${encodeURIComponent(id)}/contact`, { method: "POST", body: { kind, campaignId } });
       if (!phone) { toast("Aucun numéro disponible pour ce contact.", true); return; }
       // Nettoyage robuste : garde le + initial et les chiffres seulement
       const digits = String(phone).replace(/[^\d+]/g, "");
@@ -129,7 +130,8 @@ export async function listingPage(id) {
     h("p", { class: "small muted" }, "Ne versez aucun acompte avant la visite et le contrôle du document."),
     h("div", { class: "row" }, h("button", { class: "btn btn-quiet", value: "cancel" }, "Annuler"),
       h("button", { class: "btn btn-primary", type: "button", "data-module": "messaging", onClick: async () => {
-        try { const r = await api(`/listings/${encodeURIComponent(id)}/messages`, { method: "POST", body: { body: msg.value } }); msgDialog.close(); toast("Message envoyé."); location.hash = `#/boite/${r.threadId}`; } catch (error) { fail(error); }
+        try { const campaignId = new URLSearchParams(location.hash.split("?")[1] || "").get("campaign");
+        const r = await api(`/listings/${encodeURIComponent(id)}/messages`, { method: "POST", body: { body: msg.value, campaignId } }); msgDialog.close(); toast("Message envoyé."); location.hash = `#/boite/${r.threadId}`; } catch (error) { fail(error); }
       } }, "Envoyer"))));
   const when = h("input", { class: "input", type: "datetime-local", "aria-label": "Date et heure proposées" });
   const visitNote = h("input", { class: "input", maxlength: "300", "aria-label": "Précision", placeholder: "Précision facultative" });

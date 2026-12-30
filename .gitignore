@@ -5,3 +5,5 @@ node_modules/
 *.log
 
 backups/
+rapport-simulation-storage.json
+manifeste-transfert-*.jsonl

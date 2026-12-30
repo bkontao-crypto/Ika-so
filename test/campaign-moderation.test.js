@@ -96,6 +96,42 @@ test("la soumission téléverse une image vérifiée dans le stockage existant e
   assert.equal(campaign.params[4], `/api/media/${stored.params[0]}`);
 });
 
+test("la resoumission téléverse le nouveau visuel dans Supabase Storage au lieu de stored_files", async () => {
+  const db = fakeDb([
+    [/select \* from ika_campaigns/, () => [{
+      id: "campaign-1", created_by: "user-1", kind: "SPONSORED", status: "DRAFT",
+      name: "Campagne test", content: "Ancien contenu", image_url: "/media/old.jpg",
+      link_url: "https://example.com", sponsored_placement: "CITY", sponsored_city: "Bamako",
+    }]],
+    [/select \* from ika_campaign_moderation_cases/, () => [{
+      id: "case-old", revision: 1, status: "CHANGES_REQUESTED",
+    }]],
+    [/select details from ika_campaign_moderation_events/, () => [{
+      details: { objective: "Faire connaître un service", format: "BANNER", destination: { type: "EXTERNAL", value: "https://example.com" }, audience: {} },
+    }]],
+    [/insert into ika_campaign_moderation_cases/, (_sql, params) => [{ id: "case-new", revision: params[1], status: "SUBMITTED" }]],
+  ]);
+  const uploads = [];
+  const storage = {
+    upload: async (input) => {
+      uploads.push(input);
+      return { objectKey: "campaigns/user-1/campaign-1/11111111-1111-4111-8111-111111111111.png", mimeType: input.mimeType, fileSize: input.buffer.length };
+    },
+    remove: async () => true,
+  };
+  const service = createCampaignModeration({ db, accounts: activeAccounts(), mediaStorage: storage });
+  const result = await service.resubmit("user-1", "campaign-1", campaignInput({
+    imageUrl: null,
+    imageData: "data:image/png;base64,iVBORw0KGgo=",
+  }));
+  assert.equal(result.caseId, "case-new");
+  assert.equal(uploads.length, 1);
+  assert.equal(uploads[0].ownerId, "user-1");
+  assert.equal(uploads[0].campaignId, "campaign-1");
+  assert.ok(db.calls.some((call) => /update ika_campaigns/.test(call.sql) && String(call.params[4]).startsWith("/api/campaign-media/user-1/campaign-1/")));
+  assert.equal(db.calls.some((call) => /insert into stored_files/.test(call.sql)), false);
+});
+
 test("la soumission rejette un faux format image avant de créer une campagne", async () => {
   const db = fakeDb();
   const service = createCampaignModeration({ db, accounts: activeAccounts() });
@@ -197,4 +233,34 @@ test("l'accusé de réception de l'annonceur pointe vers le suivi de sa campagne
   const ack = notifications.find(([userId, note]) => userId === "user-1" && note.kind === "CAMPAIGN_SUBMITTED");
   assert.ok(ack, "l'annonceur reçoit l'accusé de réception");
   assert.equal(ack[1].link, "#/mes-campagnes-publicitaires?case=case-ack");
+});
+
+test("l'approbation informe correctement lorsque la campagne payée attend la republication de son annonce", async () => {
+  const db = fakeDb([
+    [/select \* from ika_campaign_moderation_cases where id = \$1 for update/, () => [{
+      id: "case-paid", campaign_id: "campaign-paid", status: "IN_REVIEW", reviewer_id: "moderator-1",
+    }]],
+    [/select created_by, name from ika_campaigns where id = \$1/, () => [{ created_by: "advertiser-1", name: "Campagne payée" }]],
+    [/select c\.id, c\.status, c\.pause_reason/, () => [{
+      id: "campaign-paid", status: "PAUSED", pause_reason: "CAMPAIGN_REVIEW",
+      pause_started_at: new Date(Date.now() - 60_000), ends_at: new Date(Date.now() + 86_400_000),
+      sponsorship_order_id: "order-paid", listing_id: "listing-hidden", order_status: "PAID",
+    }]],
+    [/select status, visibility, expires_at from ika_listings/, () => [{ status: "PENDING", visibility: "VISIBLE", expires_at: null }]],
+    [/select c\.status, c\.pause_reason, o\.status as order_status/, () => [{
+      status: "PAUSED", pause_reason: "LISTING_REVIEW", order_status: "PAID",
+    }]],
+  ]);
+  const notifications = [];
+  const service = createCampaignModeration({
+    db, accounts: activeAccounts(), notify: async (...args) => notifications.push(args),
+  });
+
+  const result = await service.decide("moderator-1", "case-paid", { action: "APPROVED" });
+  assert.equal(result.resumed, false);
+  const notice = notifications.find(([userId, note]) => userId === "advertiser-1" && note.kind === "CAMPAIGN_DECISION");
+  assert.ok(notice);
+  assert.match(notice[1].body, /déjà payée/);
+  assert.match(notice[1].body, /reprendra automatiquement/);
+  assert.doesNotMatch(notice[1].body, /tarif sera présenté avant tout paiement/);
 });

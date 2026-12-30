@@ -51,6 +51,9 @@ test("TASK-016 : achat agence, prix mensuel × mois, avantages figés et transit
       benefits: { listingCap: 5 }, active: true, confirm: true,
     });
 
+    assert.deepEqual(await services.agencySubscriptions.availablePlans(agency.id), [],
+      "les formules payantes doivent rester masquées lorsque le paiement en ligne est fermé");
+    await services.superadminSettings.set(staff.id, "payments_policy", { onlineEnabled: true });
     const plans = await services.agencySubscriptions.availablePlans(agency.id);
     assert.deepEqual(plans.map((p) => p.code), ["STANDARD", "PROFESSIONNELLE", "ENTREPRISE"]);
     assert.equal(plans[0].monthlyAmount, 5000);

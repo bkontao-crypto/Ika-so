@@ -1,5 +1,6 @@
 // Onglet « Découvrir » (#/decouvrir) : actualités, informations et demandes de la communauté, séparées des annonces professionnelles.
-import { withRail } from "/js/components/lateral.js";
+import { withColumns } from "/js/components/lateral.js";
+import { boostedPartners } from "/js/components/boosted-partners.js";
 import { sidebarAds } from "/js/components/sidebar-ads.js";
 import { CATEGORIES, api, fail, h, mount, toast } from "/js/dom.js";
 import { app } from "/js/core/state.js";
@@ -102,19 +103,31 @@ export async function decouvrirPage() {
       const r = await api(`/discover?${qs}`);
       if (reset) list.replaceChildren();
       if (reset && linked) { try { list.append(card(await api(`/discover/${encodeURIComponent(linked)}`), () => load(true), true)); } catch { /* publication supprimée : on affiche le fil */ } }
-      list.append(...r.items.filter((it) => it.id !== linked || !reset).map((it) => card(it, () => load(true))));
+      const posts = r.items.filter((it) => it.id !== linked || !reset).map((it) => card(it, () => load(true)));
+      if (reset && posts.length > 4) {
+        list.append(...posts.slice(0, 4));
+        if (sponsored) list.append(sponsored);
+        list.append(boostedPartners({ inline: true }));
+        list.append(...posts.slice(4));
+      } else {
+        list.append(...posts);
+        if (reset && sponsored) list.append(sponsored);
+        if (reset) list.append(boostedPartners({ inline: true }));
+      }
       if (reset && !r.items.length) list.append(h("div", { class: "card pad muted dc-empty" }, r.settings?.enabled === false ? "Découvrir est fermé pour le moment." : "Aucune publication pour le moment. Soyez la première personne à publier !"));
       before = r.next; more.hidden = !r.next;
     } catch (error) { fail(error); } finally { loading = false; }
   }
 
-  const sponsored = await sponsoredPlacement({ country: "Mali", title: "Publicités" });
-  mount(app, withRail([
+  const sponsored = await sponsoredPlacement({ context: "DISCOVER", country: "Mali", title: "Publicités" });
+  mount(app, withColumns([
     h("div", null, h("p", { class: "rx-kicker" }, "Communauté"), h("h1", { class: "title" }, "Découvrir")),
     h("p", { class: "muted" }, "Actualités, informations et demandes de la communauté : vœux de maison ou de terrain, conseils, nouvelles. Ce ne sont pas des annonces professionnelles : écrivez à l'auteur pour en discuter."),
     postComposer({ onPosted: () => load(true) }),
     h("section", { class: "card pad stack" }, chips, cat),
-    list, h("div", { class: "row" }, more)], [sponsored, sidebarAds()]));
+    list, h("div", { class: "row" }, more)],
+    [sidebarAds({ column: "left", placement: "home" })],
+    [boostedPartners()]));
   drawChips();
   await load(true);
 }

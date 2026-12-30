@@ -61,7 +61,7 @@ export function columnChart({ items, height = 200, color = "#087448", hot = "#c6
     box.replaceChildren(svg);
   };
   if (typeof ResizeObserver === "function") {
-    const ro = new ResizeObserver(() => render());
+    const ro = new ResizeObserver(() => requestAnimationFrame(render)); // à l'image suivante : évite « ResizeObserver loop »
     queueMicrotask(() => { ro.observe(box); render(); });
   } else { queueMicrotask(render); window.addEventListener("resize", render); }
   return box;

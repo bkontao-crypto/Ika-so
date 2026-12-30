@@ -138,7 +138,8 @@ export function createPayments(ctx, accounts, provider, onPaid = null, getPolicy
       [p.id, String(reason).slice(0, 300), by, String(refundRef).slice(0, 120), confirmed],
     );
     if (p.kind === "ORDER") {
-      await hooks().onRefunded(q, p, { by, reason });
+      const notification = await hooks().onRefunded(q, p, { by, reason });
+      return notification ? { payment: p, notification } : null;
     } else if (p.applied_at && p.kind === "PREMIUM") {
       await q.query(
         `update ika_profiles set premium_until = case when premium_until - ($2 || ' days')::interval > now() then premium_until - ($2 || ' days')::interval else null end
@@ -161,7 +162,11 @@ export function createPayments(ctx, accounts, provider, onPaid = null, getPolicy
     const rows = await db.query(
       "update ika_payments set status = 'EXPIRED' where status = 'PENDING' and created_at < now() - interval '24 hours' returning id, kind, order_id",
     );
-    for (const r of rows) if (r.kind === "ORDER" && orderHooks) await db.transaction((tx) => orderHooks.onFailed(tx, r, "Paiement expiré"));
+    for (const payment of rows) {
+      if (payment.kind !== "ORDER" || !orderHooks) continue;
+      const failure = await db.transaction((tx) => orderHooks.onFailed(tx, payment, "Paiement expiré"));
+      if (failure) await orderHooks.afterFailed?.(payment, failure).catch(() => undefined);
+    }
     return rows.length;
   }
 
@@ -208,6 +213,14 @@ export function createPayments(ctx, accounts, provider, onPaid = null, getPolicy
   return {
     enabled,
     onlineOpen,
+    /** Le catalogue ne doit exposer ni créer de commandes si le fournisseur ou l'interrupteur de paiement en ligne est fermé. */
+    orderPaymentsOpen: () => onlineOpen(),
+    /** Vérifie qu'une commande peut réellement être encaissée par le fournisseur configuré. */
+    async canPayOrder(currency, amount) {
+      const value = Number(amount);
+      return Boolean(await onlineOpen()) && currency === "XOF"
+        && Number.isSafeInteger(value) && value > 0 && value <= MAX_PRICE_XOF;
+    },
     /** Pour les activateurs du catalogue (Phase 3) : mêmes règles que les parcours historiques. */
     featuredCap,
     premiumModuleOpen: () => premiumOpen(),
@@ -406,18 +419,41 @@ export function createPayments(ctx, accounts, provider, onPaid = null, getPolicy
         if (!p) throw notFound("Paiement inconnu.");
         if (event.status === "FAILED") {
           const failed = await tx.query("update ika_payments set status = 'FAILED' where id = $1 and status = 'PENDING' returning id", [p.id]);
-          if (failed[0] && p.kind === "ORDER") await hooks().onFailed(tx, p, "Paiement refusé par le fournisseur");
-          return { ok: true };
+          const failure = failed[0] && p.kind === "ORDER"
+            ? await hooks().onFailed(tx, p, "Paiement refusé par le fournisseur")
+            : null;
+          return failure ? { ok: true, failedNotice: { payment: p, notification: failure } } : { ok: true };
         }
         if (event.status === "REFUNDED") {
-          // Seuls les remboursements complets sont gérés. Un montant différent est tracé au journal, rien n'est modifié.
-          if (event.amountXof !== p.amount_xof) {
-            await accounts.audit("provider", "PAYMENT_REFUND_PARTIAL", p.listing_id, `${p.id} : ${event.amountXof} sur ${p.amount_xof} FCFA, à traiter à la main`, tx);
+          // Aucun prorata automatique : le modèle commercial actuel ne définit pas d'unité de diffusion facturable.
+          const refundAmount = Number(event.amountXof);
+          const originalAmount = Number(p.amount_xof);
+          if (!Number.isSafeInteger(refundAmount) || refundAmount <= 0
+              || !Number.isSafeInteger(originalAmount) || originalAmount <= 0
+              || refundAmount > originalAmount) {
+            await accounts.audit(
+              "provider",
+              "PAYMENT_REFUND_AMOUNT_MISMATCH",
+              p.listing_id,
+              `${p.id} : montant de remboursement invalide (${event.amountXof}) pour un paiement de ${p.amount_xof} FCFA ; rapprochement manuel requis`,
+              tx,
+            );
+            return { ok: true, mismatch: true };
+          }
+          if (refundAmount < originalAmount) {
+            await accounts.audit(
+              "provider",
+              "PAYMENT_REFUND_PARTIAL",
+              p.listing_id,
+              `${p.id} : remboursement partiel de ${refundAmount} sur ${originalAmount} FCFA, à rapprocher manuellement`,
+              tx,
+            );
             return { ok: true, ignored: "partial" };
           }
+          let refundNotice = null;
           if (p.status === "PAID") {
             try {
-              await refundPaid(tx, p, { by: "provider", reason: "Remboursement confirmé par le fournisseur", refundRef: event.refundRef, confirmed: true });
+              refundNotice = await refundPaid(tx, p, { by: "provider", reason: "Remboursement confirmé par le fournisseur", refundRef: event.refundRef, confirmed: true });
               await accounts.audit("provider", "PAYMENT_REFUND", p.listing_id, `${p.id} remboursé chez le fournisseur`, tx);
             } catch (error) {
               if (p.kind !== "NOTIFICATION_CREDIT" || error?.status !== 409) throw error;
@@ -431,7 +467,7 @@ export function createPayments(ctx, accounts, provider, onPaid = null, getPolicy
               [p.id, String(event.refundRef ?? "").slice(0, 120)],
             );
           }
-          return { ok: true };
+          return refundNotice ? { ok: true, refundNotice } : { ok: true };
         }
         if (event.amountXof !== p.amount_xof) {
           await tx.query("update ika_payments set status = 'MISMATCH' where id = $1 and status in ('PENDING','EXPIRED')", [p.id]);
@@ -447,8 +483,16 @@ export function createPayments(ctx, accounts, provider, onPaid = null, getPolicy
         // Notification « paiement confirmé » : seulement après la confirmation du fournisseur ET la validation de la transaction.
         if (result.paidPayment?.kind === "ORDER") await orderHooks?.afterPaid?.(result.paidPayment).catch(() => undefined);
       }
+      if (result.refundNotice) {
+        await orderHooks?.afterRefund?.(result.refundNotice.payment, result.refundNotice.notification).catch(() => undefined);
+      }
+      if (result.failedNotice) {
+        await orderHooks?.afterFailed?.(result.failedNotice.payment, result.failedNotice.notification).catch(() => undefined);
+      }
       // Non énumérable : la route lit le paiement (reçu), mais il n'est jamais renvoyé au fournisseur.
-      return result.completed ? Object.defineProperty({ ok: true }, "paidPayment", { value: result.paidPayment }) : result;
+      if (result.completed) return Object.defineProperty({ ok: true }, "paidPayment", { value: result.paidPayment });
+      const { refundNotice: _refundNotice, failedNotice: _failedNotice, ...publicResult } = result;
+      return publicResult;
     },
 
     async mine(userId) {
@@ -502,15 +546,19 @@ export function createPayments(ctx, accounts, provider, onPaid = null, getPolicy
     async markRefunded(userId, paymentId, reason, { refundRef = "" } = {}) {
       await accounts.requirePermission(userId, "payments.manage");
       if (!String(reason ?? "").trim()) throw badRequest("Le motif est obligatoire.");
-      return db.transaction(async (tx) => {
+      const result = await db.transaction(async (tx) => {
         const p = (await tx.query("select * from ika_payments where id = $1 for update", [String(paymentId).slice(0, 80)]))[0];
         if (!p) throw notFound("Paiement introuvable.");
         if (p.status === "REFUNDED") return { ok: true, alreadyRefunded: true };
         if (p.status !== "PAID") throw conflict("Seul un paiement confirmé peut être remboursé.");
-        await refundPaid(tx, p, { by: userId, reason: String(reason).trim(), refundRef });
+        const refundNotice = await refundPaid(tx, p, { by: userId, reason: String(reason).trim(), refundRef });
         await accounts.audit(userId, "PAYMENT_REFUND", p.listing_id, String(reason).slice(0, 300), tx);
-        return { ok: true };
+        return { ok: true, refundNotice };
       });
+      if (result.refundNotice) {
+        await orderHooks?.afterRefund?.(result.refundNotice.payment, result.refundNotice.notification).catch(() => undefined);
+      }
+      return { ok: true, ...(result.alreadyRefunded ? { alreadyRefunded: true } : {}) };
     },
 
     /**

@@ -7,3 +7,12 @@ export function withRail(main, ads, { apres = false } = {}) {
     h("div", { class: "lateral-main" }, main),
     h("div", { class: "lateral-rail" }, ads));
 }
+
+
+/** Mise en page Accueil/Découvrir : publicités à gauche, contenu central, professionnels boostés à droite. */
+export function withColumns(main, left, right) {
+  return h("div", { class: "three-column-layout" },
+    h("aside", { class: "three-column-left", "aria-label": "Publicités sponsorisées" }, left),
+    h("main", { class: "three-column-main" }, main),
+    h("aside", { class: "three-column-right", "aria-label": "Partenaires boostés" }, right));
+}

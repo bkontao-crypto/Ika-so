@@ -7,7 +7,7 @@ import { newId } from "../lib/security.js";
 const KINDS = { cover: "cover_url", avatar: "avatar_url" };
 const COLUMNS = { bio: "bio", city: "city", foundedYear: "founded_year", zones: "zones", address: "address", hours: "opening_hours", showPhone: "show_phone", showWhatsapp: "show_whatsapp" };
 
-export function createAdvertiserProfiles(ctx, accounts, getMonetization = null) {
+export function createAdvertiserProfiles(ctx, accounts, getMonetization = null, fileStorage = null) {
   const { db } = ctx;
   const isVerifiedAgency = async (userId) => {
     const monetization = getMonetization?.();
@@ -76,7 +76,7 @@ export function createAdvertiserProfiles(ctx, accounts, getMonetization = null) 
       accounts.assertCanPublish(await accounts.requireActive(userId));
       const column = KINDS[kind];
       if (!column) throw badRequest("Type de photo inconnu.");
-      const file = await storeDataUrl(db, dataUrl, { imagesOnly: true }).catch((e) => { throw badRequest(e.message); });
+      const file = await storeDataUrl(db, dataUrl, { imagesOnly: true, fileStorage, bucket: "public-media", folder: `advertiser-profiles/${userId}` }).catch((e) => { throw badRequest(e.message); });
       const url = `/api/media/${file.id}`;
       await db.query(
         `insert into ika_advertiser_profiles (user_id, ${column}) values ($1, $2)

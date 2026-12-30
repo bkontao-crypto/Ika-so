@@ -1,29 +1,80 @@
 /**
  * Nettoyage des fichiers orphelins de `stored_files` — COMMANDE MANUELLE UNIQUEMENT (jamais de minuterie, jamais au démarrage).
- * Un fichier est orphelin s'il n'est référencé ni par une annonce (image_url), ni par une galerie (ika_listing_photos.url),
- * ni par un justificatif (ika_proofs.file_id), ni par une pièce jointe à une demande annonceur (ika_advertiser_applications.documents), ni par une photo de profil (ika_advertiser_profiles), ni par une pièce du badge Étoile (ika_star_documents), ni par la photo de la page d'accueil (ika_homepage_settings, photo publique ou en attente), et s'il est assez ancien pour ne pas être un téléversement en cours.
+ * La simulation et la suppression échouent de façon fermée si une table de référence attendue manque.
  * Par défaut : simulation. Suppression seulement avec --apply ET --confirm=SUPPRIMER.
  */
 import { newId } from "./security.js";
 
 export const ORPHAN_DEFAULT_MIN_AGE_HOURS = 72;
-export const ORPHAN_MIN_AGE_FLOOR_HOURS = 24; // en dessous, un téléversement en cours pourrait être pris pour un orphelin
+export const ORPHAN_MIN_AGE_FLOOR_HOURS = 24;
 export const ORPHAN_DEFAULT_LIMIT = 200;
 export const ORPHAN_MAX_LIMIT = 1000;
 export const ORPHAN_CONFIRM_WORD = "SUPPRIMER";
 
-/** Conditions « aucune référence connue » : partagées par la simulation ET la suppression (revérifiées au moment de supprimer). */
+const REQUIRED_REFERENCE_TABLES = [
+  "stored_files",
+  "ika_listings",
+  "ika_listing_photos",
+  "ika_proofs",
+  "ika_transaction_proofs",
+  "ika_advertiser_applications",
+  "ika_advertiser_profiles",
+  "ika_homepage_settings",
+  "ika_partners",
+  "ika_publication_photos",
+  "ika_publications",
+  "ika_star_documents",
+  "ika_message_attachments",
+  "ika_campaigns",
+  "ika_campaign_moderation_events",
+  "ika_settings",
+  "ika_audit",
+  "ika_inspection_photos",
+];
+
+/** Évite toute classification partielle lorsque le schéma réel ne couvre pas toutes les références connues. */
+async function assertOrphanSchemaReady(db) {
+  const rows = await db.query(
+    "select table_name from information_schema.tables where table_schema = 'public' and table_name = any($1::text[])",
+    [REQUIRED_REFERENCE_TABLES],
+  );
+  const present = new Set(rows.map((row) => row.table_name));
+  const missing = REQUIRED_REFERENCE_TABLES.filter((name) => !present.has(name));
+  if (missing.length) {
+    throw new Error(
+      `Simulation/suppression des fichiers orphelins bloquée : tables de référence absentes (${missing.join(", ")}). Réconciliez d'abord les migrations et le schéma ; aucun fichier n'a été traité.`,
+    );
+  }
+}
+
+/** Conditions « aucune référence connue » : partagées par la simulation ET la suppression. */
 const UNREFERENCED = `
   not exists (select 1 from ika_listings l where lower(l.image_url) = '/api/media/' || f.id::text)
   and not exists (select 1 from ika_listing_photos p where lower(p.url) = '/api/media/' || f.id::text)
   and not exists (select 1 from ika_proofs pr where pr.file_id = f.id)
-  and not exists (select 1 from ika_advertiser_applications ad, jsonb_array_elements(ad.documents) d where d->>'fileId' = f.id::text)
+  and not exists (select 1 from ika_transaction_proofs tp where tp.file_id = f.id)
+  and not exists (select 1 from ika_publications pub where lower(pub.image_url) = '/api/media/' || f.id::text)
+  and not exists (select 1 from ika_advertiser_applications ad, jsonb_array_elements(coalesce(ad.documents, '[]'::jsonb)) d where d->>'fileId' = f.id::text)
   and not exists (select 1 from ika_advertiser_profiles ap where lower(ap.cover_url) = '/api/media/' || f.id::text or lower(ap.avatar_url) = '/api/media/' || f.id::text)
   and not exists (select 1 from ika_homepage_settings hs where lower(hs.config->>'image') = '/api/media/' || f.id::text or lower(hs.config->>'pending_image') = '/api/media/' || f.id::text)
   and not exists (select 1 from ika_partners pt where lower(pt.logo_url) = '/api/media/' || f.id::text)
   and not exists (select 1 from ika_publication_photos pp where lower(pp.url) = '/api/media/' || f.id::text)
   and not exists (select 1 from ika_star_documents sd where sd.file_id = f.id)
   and not exists (select 1 from ika_message_attachments ma where ma.file_id = f.id)
+  and not exists (select 1 from ika_campaigns ca where lower(ca.image_url) = '/api/media/' || f.id::text)
+  and not exists (
+    select 1 from ika_campaign_moderation_events ce
+    where ce.details::text like '%' || '/api/media/' || f.id::text || '%'
+  )
+  and not exists (
+    select 1 from ika_settings st
+    where st.key in ('platform_logo', 'home_published_images')
+      and position('/api/media/' || f.id::text in st.value) > 0
+  )
+  and not exists (
+    select 1 from ika_homepage_settings hs
+    where position('/api/media/' || f.id::text in hs.config::text) > 0
+  )
   and not exists (select 1 from ika_inspection_photos ip where ip.file_id = f.id)`;
 
 export function parseCleanupArgs(argv) {
@@ -50,8 +101,10 @@ export function parseCleanupArgs(argv) {
 
 /** Simulation : liste (sans contenu binaire) les orphelins les plus anciens d'abord. Ne modifie rien. */
 export async function findOrphans(db, { minAgeHours = ORPHAN_DEFAULT_MIN_AGE_HOURS, limit = ORPHAN_DEFAULT_LIMIT } = {}) {
+  await assertOrphanSchemaReady(db);
   const rows = await db.query(
-    `select f.id::text as id, f.mime_type, f.file_size, f.created_at
+    `select f.id::text as id, f.mime_type, f.file_size, f.created_at,
+            case when f.storage_key like 'supabase:%' then 'supabase' else 'database' end as storage_type
      from stored_files f
      where f.created_at < now() - ($1::int * interval '1 hour') and ${UNREFERENCED}
      order by f.created_at asc, f.id asc
@@ -68,29 +121,52 @@ export async function findOrphans(db, { minAgeHours = ORPHAN_DEFAULT_MIN_AGE_HOU
 }
 
 /**
- * Suppression : un seul lot, dans une transaction. Les conditions sont REVÉRIFIÉES dans la sélection verrouillée
- * du DELETE lui-même : un fichier devenu référencé entre la simulation et la suppression est conservé.
- * La trace d'audit est écrite dans la même transaction (tout ou rien).
+ * Suppression : un seul lot, dans une transaction. Les conditions sont revérifiées dans la sélection verrouillée
+ * du DELETE lui-même. Le schéma est vérifié avant toute opération et la trace d'audit reste transactionnelle.
  */
-export async function deleteOrphans(db, { minAgeHours = ORPHAN_DEFAULT_MIN_AGE_HOURS, limit = ORPHAN_DEFAULT_LIMIT, actor = "cli" } = {}) {
+export async function deleteOrphans(db, { minAgeHours = ORPHAN_DEFAULT_MIN_AGE_HOURS, limit = ORPHAN_DEFAULT_LIMIT, actor = "cli", fileStorage = null } = {}) {
   return db.transaction(async (tx) => {
-    const deleted = await tx.query(
-      `delete from stored_files
-       where id in (
-         select f.id from stored_files f
-         where f.created_at < now() - ($1::int * interval '1 hour') and ${UNREFERENCED}
-         order by f.created_at asc, f.id asc
-         limit $2
-         for update of f skip locked
-       )
-       returning id::text as id, file_size`,
+    await assertOrphanSchemaReady(tx);
+    const candidates = await tx.query(
+      `select f.id::text as id, f.storage_key, f.file_size
+       from stored_files f
+       where f.created_at < now() - ($1::int * interval '1 hour') and ${UNREFERENCED}
+       order by f.created_at asc, f.id asc
+       limit $2
+       for update of f skip locked`,
       [minAgeHours, limit],
     );
+    const deleted = [];
+    let pending = 0;
+    for (const file of candidates) {
+      const key = String(file.storage_key ?? "");
+      if (key.startsWith("supabase:")) {
+        const match = /^supabase:([a-z0-9_-]+)\/(.+)$/i.exec(key);
+        if (!match || !fileStorage) {
+          pending += 1;
+          continue;
+        }
+        try {
+          await fileStorage.remove({ bucket: match[1], objectKey: match[2] });
+        } catch {
+          pending += 1;
+          continue;
+        }
+      }
+      const rows = await tx.query(
+        `delete from stored_files f
+         where f.id = $1::uuid and ${UNREFERENCED}
+         returning f.id::text as id, f.file_size`,
+        [file.id],
+      );
+      if (rows[0]) deleted.push(rows[0]);
+      else pending += 1;
+    }
     const bytes = deleted.reduce((sum, r) => sum + Number(r.file_size), 0);
     await tx.query(
       "insert into ika_audit (id, actor_id, action, listing_id, note) values ($1, $2, 'ORPHAN_FILES_DELETE', null, $3)",
-      [newId("aud"), actor, `${deleted.length} fichier(s), ${bytes} octets, âge min ${minAgeHours} h`],
+      [newId("aud"), actor, `${deleted.length} fichier(s), ${bytes} octets, âge min ${minAgeHours} h, ${pending} en attente`],
     );
-    return { deletedCount: deleted.length, deletedBytes: bytes, ids: deleted.map((r) => r.id) };
+    return { deletedCount: deleted.length, deletedBytes: bytes, pendingCount: pending, ids: deleted.map((r) => r.id) };
   });
 }

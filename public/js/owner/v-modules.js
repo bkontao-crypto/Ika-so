@@ -963,7 +963,7 @@ export const campaignsView = (ctx) => {
               h("p", { class: "small muted" }, "Visuels complémentaires : " + assets.length)),
             h("div", { class: "stack" },
               row.image_url ? h("img", { src: row.image_url, alt: "Visuel principal de la campagne", loading: "lazy", style: "width:100%;max-height:210px;object-fit:contain;border-radius:10px;background:var(--surface-2)" }) : h("p", { class: "muted small" }, "Aucun visuel principal distinct."),
-              assets.length ? h("div", { class: "grid cols2" }, ...assets.map((src) => h("img", { src: src, alt: "Visuel complémentaire", loading: "lazy", style: "width:100%;max-height:150px;object-fit:contain;border-radius:8px;background:var(--surface-2)" }))) : null)),
+              assets.length ? h("div", { class: "grid cols2" }, ...assets.map((src) => /\.(mp4|webm)$/i.test(src) ? h("video", { src, controls: true, playsinline: true, preload: "metadata", "aria-label": "Vidéo complémentaire", style: "width:100%;max-height:220px;border-radius:8px;background:var(--surface-2)" }) : h("img", { src: src, alt: "Visuel complémentaire", loading: "lazy", style: "width:100%;max-height:150px;object-fit:contain;border-radius:8px;background:var(--surface-2)" }))) : null)),
           row.appeal_reason ? panel("Motif du recours", row.appeal_reason) : null,
           row.appeal_due_at ? h("p", { class: "small muted" }, "Échéance cible du recours : " + dateTime(row.appeal_due_at)) : null,
           row.decision_reason ? h("p", { class: "small" }, "Décision initiale : " + row.decision_reason) : null,
@@ -1115,11 +1115,12 @@ export const monitoringView = (ctx) => page(ctx, {
 
 export const backupsView = (ctx) => page(ctx, {
   eyebrow: "SYSTÈME", title: "Sauvegardes & restaurations", desc: "Les sauvegardes réelles sont créées avec pg_dump, puis contrôlées avec pg_restore --list et une empreinte SHA-256.",
-  load: async () => { const [b, r] = await Promise.all([api("/staff/owner/backups"), api("/staff/owner/restores")]); return { b, r }; },
+  load: async () => { const [b, r, s] = await Promise.all([api("/staff/owner/backups"), api("/staff/owner/restores"), api("/staff/owner/backups/storage")]); return { b, r, s }; },
   actions: (_, reload) => [h("button", { class: "btn primary", type: "button", onClick: () => act(async () => { const o = await api("/staff/owner/backup/auto", { method: "POST" }); toast(o.skipped ? o.reason : `Sauvegarde ${o.status}.`, o.status === "FAILED"); }, "Demande traitée.", reload) }, ico("database"), "Lancer une sauvegarde réelle"),
     h("button", { class: "btn", type: "button", onClick: async () => { const v = await formDialog("Ajouter une note au journal des sauvegardes", [{ name: "note", label: "Note", required: true, max: 200 }], { intro: "Cette action ajoute uniquement une note au journal. Elle ne crée aucun fichier de sauvegarde." }); if (v) act(() => api("/staff/owner/backups", { method: "POST", body: v }), "Note ajoutée au journal.", reload); } }, "Ajouter une note au journal"),
     h("button", { class: "btn", type: "button", onClick: async () => { const v = await formDialog("Consigner une restauration effectuée", [{ name: "note", label: "Détail de la restauration", required: true, max: 200 }], { intro: "Cette action consigne une restauration déjà effectuée par une procédure externe. Elle ne restaure pas la base de données." }); if (v) act(() => api("/staff/owner/restores", { method: "POST", body: v }), "Restauration consignée dans le journal.", reload); } }, "Consigner une restauration effectuée")],
-  build: ({ b, r }, reload) => [panel("Journal des sauvegardes", null, h("div", { class: "stack" },
+  build: ({ b, r, s }, reload) => [panel("Journal des sauvegardes", null, h("div", { class: "stack" },
+    s.persistent ? null : h("p", { class: "note warn" }, "Attention : les fichiers créés ici sont gardés sur le serveur et disparaissent à la prochaine mise en ligne. Configurez un dossier permanent (BACKUP_DIR) ou la sauvegarde nocturne (voir AI_CONTROL et le fichier sauvegarde.yml)."),
     h("p", { class: "note" }, "« Ajouter une note au journal » ne crée pas de sauvegarde. « Contrôler » vérifie l'intégrité d'une archive ; cela ne la restaure pas."),
     table([{ label: "Statut", render: (x) => statusPill(x.status) }, { label: "Type", key: "kind" }, { label: "Fichier", render: (x) => x.file_name ?? x.note ?? "—" }, { label: "Taille", render: (x) => (x.size_bytes ? `${(x.size_bytes / 1048576).toFixed(1)} Mo` : "—"), num: true },
       { label: "Contrôlée", render: (x) => (x.verified_at ? dateTime(x.verified_at) : "—") }, { label: "Date", render: (x) => dateTime(x.created_at) },

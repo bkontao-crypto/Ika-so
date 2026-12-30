@@ -916,3 +916,21 @@ Branche cible : `main`
 - Exclusions : aucune migration, aucun changement de schéma, permission, commission, journal financier, donnée existante, fusion, déploiement, opération Neon/Render/production ou paiement réel. Les accès transversaux des agences restent hors périmètre.
 - État : implémentation et test ajoutés ; CI du HEAD final à confirmer.
 - Expiration : fusion ou fermeture de la PR #361.
+
+
+### MIGRATION-STORAGE-ADVERTISER-DOCS — pièces des demandes annonceur — 29/12/2026
+- Formulation du propriétaire : poursuite de la migration effective de tous les fichiers applicatifs vers Supabase Storage.
+- Niveau A : migration applicative réversible, stockage privé, conservation de la lecture historique, tests, branche dédiée et PR ; fusion réservée au propriétaire.
+- Périmètre : pièces jointes « Devenir annonceur », upload et lecture via le bucket privé `private-documents`, injection de l'adaptateur, compensation des échecs, adaptation de la rétention pour ne jamais effacer une référence SQL si la suppression Supabase échoue.
+- Branche : `feature-advertiser-documents-supabase-storage-2026-12-29`, base `Nouvelle/Conception_de_sponsoring` au commit `46cabeaad6337b6cae84082281a5a6aac543e735`. PR #392 vers la branche de test.
+- Exclusions : aucune migration SQL, aucun déplacement/suppression de fichiers historiques, aucune purge exécutée, aucune modification de `main`, aucune opération Render/Neon/Supabase, aucun déploiement ou paiement réel.
+- État : code et tests poussés ; CI #52454072946 à confirmer. PR non fusionnée.
+- Expiration : fusion ou fermeture de la PR #392 par décision du propriétaire.
+
+
+### Correctif du nettoyage des fichiers orphelins — garde-fous de schéma (29/12/2026)
+- Formulation du propriétaire : « continuez », à la suite de la demande de simulation en lecture seule et de l'accord sur la prochaine étape technique.
+- Niveau : A. Périmètre autorisé : branche dédiée, correction de `server/lib/orphan-files.js`, tests ciblés, suivi et PR vers `Nouvelle/Conception_de_sponsoring`.
+- Exclusions : aucune suppression réelle, aucune migration, aucune modification de données Supabase/Neon, aucune opération Render, aucun déploiement, aucune fusion et aucune modification de `main`.
+- Objectif : faire échouer simulation et suppression si une table de référence attendue manque ; intégrer les références de `ika_transaction_proofs.file_id` et `ika_publications.image_url`.
+- État : code et tests préparés sur `fix/orphan-files-reference-guards-2026-12-29` ; CI à vérifier.

@@ -62,6 +62,7 @@ test("Commandes : fermées par défaut, prix photographié, transitions serveur,
     await econ("/modules/PUBLICATION", { enabled: true, confirm: true });
     await econ("/modules/PUBLICATION/categories/STANDARD", { enabled: true, confirm: true });
     await econ("/modules/PUBLICATION/countries/ML", { enabled: true, confirm: true });
+    await services.superadminSettings.set(boss.id, "payments_policy", { onlineEnabled: true });
     await assert.rejects(services.orders.createOrder(user.id, { productCode: "PUB_PRO" }), (e) => e.status === 403, "conditions non acceptées");
     await assert.rejects(services.orders.createOrder(user.id, { productCode: "INCONNU", termsVersion: 1 }), (e) => e.status === 404);
     await assert.rejects(services.orders.createOrder(user.id, { productCode: "PUB_PRO", quantity: 0, termsVersion: 1 }), (e) => e.status === 400);

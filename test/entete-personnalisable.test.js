@@ -30,7 +30,7 @@ const fakeDb = () => {
   } };
 };
 const accounts = (deny = false) => ({ requirePermission: async () => { if (deny) throw new Error("interdit"); }, audit: async () => {} });
-const make = (deny) => { const db = fakeDb(); return { db, svc: createSiteHeader({ db, accounts: accounts(deny) }) }; };
+const make = (deny, fileStorage = null) => { const db = fakeDb(); return { db, svc: createSiteHeader({ db, accounts: accounts(deny), fileStorage }) }; };
 const tabs = (extra = []) => [...SYSTEM_TABS.map((t) => ({ ...t, visible: true })), ...extra];
 
 test("par défaut : onglets d'origine, couleurs du thème, logo vide", async () => {
@@ -301,4 +301,26 @@ test("revue S1 : la liste des images publiques ne contient que les fichiers des 
     { id: "b_gallery1", visible: true, custom: true, block: blk({ type: "gallery", images: [{ url: "/media/g.jpg", alt: "" }], bg: "", ink: "" }) },
   ] });
   assert.deepEqual(JSON.parse(db.kv.get("home_published_images")).sort(), ["/media/a.jpg", "/media/g.jpg"]);
+});
+
+test("uploads en-tête et blocs accueil : stockage Supabase public-media avec dossiers distincts", async () => {
+  const uploaded = [];
+  const storage = { upload: async (input) => {
+    uploaded.push({ bucket: input.bucket, folder: input.folder, mimeType: input.mimeType, size: input.buffer.length });
+    return { bucket: input.bucket, objectKey: `${input.folder}/image.webp`, mimeType: input.mimeType, fileSize: input.buffer.length };
+  }, remove: async () => true };
+  const { svc, db } = make(false, storage);
+  const dataUrl = "data:image/webp;base64," + Buffer.from("RIFF0000WEBP").toString("base64");
+  const block = await svc.uploadBlockImage("u", dataUrl);
+  assert.equal(block.pending, true);
+  assert.ok(block.imageUrl.startsWith("/api/media/"));
+  const logo = await svc.uploadLogo("u", dataUrl);
+  assert.equal(logo.pending, true);
+  assert.ok(logo.logoUrl.startsWith("/api/media/"));
+  assert.deepEqual(uploaded.map(({ bucket, folder }) => ({ bucket, folder })), [
+    { bucket: "public-media", folder: "homepage/blocks" },
+    { bucket: "public-media", folder: "site-header" },
+  ]);
+  assert.equal(db.kv.get("home_block_pending"), JSON.stringify([block.imageUrl]));
+  assert.equal(db.kv.get("site_header_logo_pending"), logo.logoUrl);
 });

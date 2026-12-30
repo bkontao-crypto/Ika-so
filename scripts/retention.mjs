@@ -3,6 +3,7 @@
 //   Suppression :  DATABASE_URL=… node scripts/retention.mjs --apply --confirm=PURGER
 // Durées : server/lib/retention.js (décision par défaut, à valider par un juriste malien). Faites une sauvegarde AVANT --apply.
 import { RETENTION_CONFIRM_WORD, applyRetention, planRetention } from "../server/lib/retention.js";
+import { createSupabaseFileStorage } from "../server/lib/supabase-file-storage.js";
 
 const args = process.argv.slice(2);
 const apply = args.includes("--apply");
@@ -16,13 +17,15 @@ if (!process.env.DATABASE_URL) { console.error("[conservation] DATABASE_URL est 
 // Import tardif : les garde-fous ci-dessus répondent sans avoir besoin de la base ni de son pilote.
 const { createDb } = await import("../server/db.js");
 const db = createDb(process.env.DATABASE_URL);
+let fileStorage = null;
 try {
+  if (process.env.SUPABASE_URL && process.env.SUPABASE_SERVICE_ROLE_KEY) fileStorage = createSupabaseFileStorage();
   const plan = await planRetention(db);
   for (const p of plan) console.log(`  ${String(p.count).padStart(6)}  ${p.label}`);
   if (!apply) console.log("[conservation] SIMULATION : rien n'a été supprimé.");
   else {
-    const done = await applyRetention(db, { actor: "cli" });
-    console.log(`[conservation] supprimé : ${done.map((d) => `${d.key}=${d.count}`).join(", ")}. Trace RETENTION_PURGE dans ika_audit.`);
+    const done = await applyRetention(db, { actor: "cli", fileStorage });
+    console.log(`[conservation] supprimé : ${done.map((d) => `${d.key}=${d.count}${d.pending ? ` (en attente: ${d.pending})` : ""}`).join(", ")}. Trace RETENTION_PURGE dans ika_audit.`);
     console.log("[conservation] pensez à lancer ensuite : node scripts/cleanup-orphan-files.mjs (photos des annonces supprimées).");
   }
 } catch (error) {

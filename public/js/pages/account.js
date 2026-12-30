@@ -5,6 +5,7 @@ import { listingCard } from "/js/components/listing-card.js";
 import { field, passwordField } from "/js/components/ui.js";
 import { accessBar, statusRows } from "/js/components/account-access.js";
 import { linkBar } from "/js/components/profile-tabs.js";
+import { partnerBoostCard } from "/js/components/partner-boost-card.js";
 import { mfaSecurityCard } from "/js/components/mfa-security.js";
 import { brand, brandSlug } from "../core/brand.js";
 
@@ -56,6 +57,7 @@ export async function minePage() {
   const maxExt = Math.min(Number((await api("/me/expiry-alerts").catch(() => ({}))).maxExtensionDays) || 30, 30);
   const proofs = await api("/me/proofs").catch(() => []);
   const featured = await api("/me/featured-requests").catch(() => []);
+  const partnerBoost = await partnerBoostCard().catch(() => null);
   // Prolongation : le propriétaire choisit une nouvelle date de fin, 30 jours au plus à partir d'aujourd'hui.
   function extendParts(item) {
     if (!["PUBLISHED", "EXPIRED"].includes(item.status)) return [];
@@ -119,6 +121,7 @@ export async function minePage() {
   const premiumBlock = ui.premiumCard(await api("/me/center/access").catch(() => null), "compte");
   mount(app,
     premiumBlock,
+    partnerBoost,
     h("div", { class: "row-between" },
       h("div", null, h("h1", { class: "title" }, "Mes annonces"), h("p", { class: "muted small" }, "Le motif de refus s'affiche ici, sans détour.")),
       h("div", { class: "row" }, offers.length ? h("a", { class: "btn", href: "#/paiements" }, "Mes paiements") : null, h("a", { class: "btn", href: "#/formules" }, "Formules"), h("a", { class: "btn btn-gold", href: "#/publier" }, "Nouvelle annonce"))),

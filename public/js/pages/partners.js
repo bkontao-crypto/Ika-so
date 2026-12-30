@@ -113,7 +113,7 @@ async function partnersSection() {
 }
 
 export async function partnersPage() {
-  const [directory, sponsored] = await Promise.all([partnersSection(), sponsoredPlacement({ country: "Mali", title: "Publicités" })]);
+  const [directory, sponsored] = await Promise.all([partnersSection(), sponsoredPlacement({ context: "PARTNERS", country: "Mali", title: "Publicités" })]);
   mount(app, withRail([h("section", { class: "section sponsor-section container", id: "sponsors" },
     h("div", { class: "section-head" },
       h("div", null, h("span", { class: "section-kicker" }, "Visibilité & partenariats"), h("h1", { class: "section-title" }, "Nos espaces partenaires"),

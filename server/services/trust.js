@@ -8,7 +8,7 @@ const REPORT_COMMENT_REASONS = ["Insulte ou propos haineux", "Arnaque ou demande
 const ALERT_THRESHOLD_COMMENT_REPORTS = 3;
 
 export function createTrust(ctx, accounts, moderationAudit = null) {
-  const { db } = ctx;
+  const { db, fileStorage = null } = ctx;
 
   async function hasPermission(staffId, permission) {
     try { await accounts.requirePermission(staffId, permission); return true; }
@@ -48,7 +48,7 @@ export function createTrust(ctx, accounts, moderationAudit = null) {
         }
         const waiting = await tx.query("select count(*)::int as n from ika_proofs where owner_id = $1 and status = 'PENDING'", [userId]);
         if (waiting[0].n >= 5) throw conflict("Vous avez déjà 5 pièces en attente de contrôle.");
-        const stored = await storeDataUrl(tx, fileData);
+        const stored = await storeDataUrl(tx, fileData, { fileStorage, bucket: "private-documents", folder: `trust-proofs/${userId}` });
         await tx.query(
           "insert into ika_proofs (id, owner_id, listing_id, kind, file_type, file_data, file_id) values ($1,$2,$3,$4,$5,'',$6)",
           [id, userId, kind === "DOCUMENT_FONCIER" ? listingId : null, kind, file.type, stored.id],
@@ -105,7 +105,7 @@ export function createTrust(ctx, accounts, moderationAudit = null) {
     async viewProof(staffId, id) {
       await accounts.requirePermission(staffId, "trust.proof_review");
       const rows = await db.query(
-        `select p.kind, p.file_type, p.file_data, p.listing_id, f.content
+        `select p.kind, p.file_type, p.file_data, p.listing_id, f.content, f.storage_key
          from ika_proofs p left join stored_files f on f.id = p.file_id
          where p.id = $1`,
         [id],
@@ -113,8 +113,14 @@ export function createTrust(ctx, accounts, moderationAudit = null) {
       if (!rows[0]) throw notFound("Pièce introuvable.");
       await accounts.requirePermission(staffId, rows[0].kind === "AGENCE" ? "trust.agency_badge" : "trust.proof_review");
       await accounts.audit(staffId, "VIEW_PROOF", rows[0].listing_id, id);
-      const fileData = rows[0].content
-        ? `data:${rows[0].file_type};base64,${Buffer.from(rows[0].content).toString("base64")}`
+      let content = rows[0].content;
+      if (String(rows[0].storage_key ?? "").startsWith("supabase:")) {
+        const match = /^supabase:([a-z0-9_-]+)\/(.+)$/.exec(rows[0].storage_key);
+        if (!match || !fileStorage) throw notFound("Pièce introuvable.");
+        content = (await fileStorage.download({ bucket: match[1], objectKey: match[2] })).buffer;
+      }
+      const fileData = content?.length
+        ? `data:${rows[0].file_type};base64,${Buffer.from(content).toString("base64")}`
         : rows[0].file_data;
       return { fileType: rows[0].file_type, fileData };
     },

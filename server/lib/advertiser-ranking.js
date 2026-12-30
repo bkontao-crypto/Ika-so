@@ -26,9 +26,11 @@ export function scoreAdvertiser(m) {
   return { score, trust, parts: { trust: Math.round(trustPart), visibility: Math.round(visibility), loyalty: Math.round(loyalty), reactivity: Math.round(reactivity) }, responseRate: answeredRate == null ? null : Math.round(answeredRate) };
 }
 
-/** Boostés d'abord, puis score, puis nombre d'avis, puis nom. */
+/** Profils boostés payants d'abord, puis annonces mises à la une, puis score, avis et nom. */
 export function compareDirectory(a, b) {
-  return (Number(b.boosted) - Number(a.boosted)) || (b.score - a.score) || (b.rating.count - a.rating.count) || a.name.localeCompare(b.name, "fr");
+  return (Number(b.partnerBoosted) - Number(a.partnerBoosted)) ||
+    (Number(b.boosted) - Number(a.boosted)) ||
+    (b.score - a.score) || (b.rating.count - a.rating.count) || a.name.localeCompare(b.name, "fr");
 }
 
 export const KINDS = Object.freeze({ agency: /agence/i, individual: /propri[eé]taire/i, agent: /d[eé]marcheur/i });
@@ -41,6 +43,7 @@ export function filterDirectory(rows, { q = "", kind = "" } = {}) {
     if (needle && !plain(`${r.name} ${r.neighborhood}`).includes(needle)) return false;
     if (kind === "certified") return r.certified;
     if (kind === "boosted") return r.boosted;
+    if (kind === "boosted-certified") return r.partnerBoosted && r.certified;
     if (KINDS[kind]) return KINDS[kind].test(r.role);
     return true;
   });

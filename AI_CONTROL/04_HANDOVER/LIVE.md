@@ -1,3 +1,42 @@
+## Mise à jour — 29/12/2026 — sécurisation du nettoyage des fichiers orphelins
+
+- Branche dédiée `fix/orphan-files-reference-guards-2026-12-29`, basée sur `Nouvelle/Conception_de_sponsoring`.
+- Le script vérifie maintenant la présence de toutes les tables attendues avant simulation ou suppression ; schéma incomplet = arrêt explicite, sans sélection ni suppression.
+- Les références `ika_transaction_proofs.file_id` et `ika_publications.image_url` sont intégrées aux mêmes conditions utilisées par simulation et suppression.
+- Tests ajoutés : références financières/publications, arrêt fermé si une table manque, et absence de sélection/suppression dans ce cas.
+- Aucun fichier de Supabase supprimé, aucune migration, aucune modification de données, aucune opération Render, aucun déploiement, aucune fusion ; `main` intacte.
+- PR #396 ouverte vers `Nouvelle/Conception_de_sponsoring` : https://github.com/bkontao-crypto/Ika-so/pull/396. Premier run CI #52468262724 : Docker et Service Worker réussis ; job tests en échec (1 403 réussis, 1 échec de fixture simulant `information_schema.tables`). Fixture corrigée ; attendre la nouvelle CI. La simulation en base reste bloquée tant que le schéma n'est pas réconcilié.
+
+## 29/12/2026 — réunion des branches et corrections Owner Center (`fix/reunion-owner-center-2026-12-29`, local)
+- Demande du propriétaire : corriger en local, puis pousser sur une branche.
+- `main` réuni dans `Nouvelle/Conception_de_sponsoring` (la branche que Render déploie) ; conflits réglés en gardant les deux apports.
+- Corrigé : TRUST_PROXY (déjà dans main) + journal `proxy_relais` ; migration 151 (quatre buckets privés) ; avertissement sur les sauvegardes non permanentes ; fausse alerte ResizeObserver.
+- Niveau C (migration) : fusion par le propriétaire. Après la fusion : remettre Render sur `main`, lire `proxy_relais` et ajuster TRUST_PROXY.
+
+## Mise à jour — 29/12/2026 — documents des demandes annonceur sur Supabase Storage
+
+- PR #391 Badge Étoile fusionnée dans `Nouvelle/Conception_de_sponsoring` (merge `46cabea`) ; CI post-fusion réussie : tests, Docker et Service Worker.
+- PR #392 ouverte en brouillon vers la même branche : migration des pièces « Devenir annonceur » vers `private-documents`, lecture avec les permissions existantes, BYTEA vide pour les nouveaux fichiers et compatibilité des anciens fichiers.
+- Rétention : suppression Supabase confirmée avant suppression de la référence SQL ; si le stockage échoue ou n'est pas configuré, la pièce reste référencée et la purge est rejouable. Commande manuelle et purge planifiée utilisent le même stockage.
+- Tests ajoutés pour upload/lecture, compensation après échec SQL et rétention (succès, échec, BYTEA). CI PR #392 en cours ; ne pas déclarer validé avant résultat final.
+- Aucun SQL/migration, aucune purge exécutée, aucun fichier historique déplacé/supprimé, aucun accès ou changement Render/Supabase, aucun déploiement. `main` intacte ; PR #379 de promotion reste séparée et ne doit pas être fusionnée sans validation du propriétaire.
+
+## Mise à jour — 26/12/2026 — Reprise et corrections du sponsoring
+
+- Branche `Nouvelle/Conception_de_sponsoring` issue du dernier `main` connu : `a7f0071f25d158c9029af16d9893209f1c7e7085`. Les changements ne touchent pas `main`.
+- Recette WhatsApp : confirmée terminée et vérifiée par le propriétaire le 26/12/2026 ; les anciennes mentions de vérification en attente sont obsolètes.
+- Q41 : décision propriétaire confirmée dans `TASK-053` : prolongation manuelle uniquement après échéance. La mention obsolète a été corrigée dans TASK-050 ; le cahier de travail transmis le 12/12/2026 affiche encore « en attente » et nécessitera une version consolidée.
+- Routes historiques de création/commande `/me/campaigns` unifiées avec `campaignModeration`, empêchant la création de nouveaux brouillons sans dossier de modération.
+- Formats vidéo/carrousel toujours masqués ; destinations téléphone/WhatsApp maintenant acceptées, validées et suivies via redirection serveur.
+- Interrupteurs Superadmin ajoutés pour les cinq placements sponsorisés, les neuf surfaces de page du cahier et les colonnes gauche/droite ; les routes publiques respectent ces réglages, y compris le fallback Ville/Quartier. Les filtres Acheter/Louer/Terrains passent actuellement par la page /annonces, sans routes dédiées.
+- Accueil et Découvrir : trois colonnes sur grand écran (publicités à gauche, fil central, professionnels boostés certifiés à droite). Sur mobile, les colonnes latérales sont masquées et les publicités/professionnels boostés sont insérés dans le fil. Une offre commerciale distincte PARTNER_BOOST_7D est maintenant préparée : commande et paiement via le moteur commercial existant, activation après paiement confirmé, durée cumulable et remboursement réversible. Elle est réservée aux profils actifs/certifiés et prioritaire dans l'annuaire. Son tarif reste à configurer par le Superadmin ; elle ne peut pas être activée à 0 XOF.
+- Les notifications d'approbation distinguent la reprise effective, l'attente de republication, la pause manuelle et la période payée échue ; aucune demande de nouveau paiement n'est envoyée à tort à une campagne déjà payée.
+- Migrations additives 147, 148 et 149 avec leurs rollbacks : journal pseudonymisé des clics/contacts/messages, reprise automatique après révision et offre partenaire boostée. 147–149 ne sont pas exécutées ; le statut appliqué sur Supabase n'est pas vérifié et aucune base n'a été modifiée. Le produit partenaire est inactif par défaut, à 0 XOF, et son activation exige un tarif positif.
+- Statistiques annonceur avec période, impressions, portée pseudonymisée, clics, contacts initiés attribués, messages internes réellement envoyés, géographie, évolution quotidienne et exports CSV/XLSX/PDF. L'attribution d'un message exige un clic préalable de la campagne par le même navigateur pseudonymisé dans les 7 jours ; ni texte ni identité du visiteur ne sont conservés dans le journal. Les rapports affichent les montants payés, remboursés et nets par devise ; aucun budget prévisionnel ou solde restant n'est inventé. Un clic téléphone/WhatsApp n'est pas présenté comme une conversation réelle.
+- CI GitHub : run #52021525696 réussi sur `7f2f6317d30ea901d3e77cb22b243e654d911ce7` : 1 348/1 348 tests, Docker et Service Worker réussis. Les tests ajoutés couvrent le cycle d'achat/activation/remboursement du boost. Les commits suivants ne changent que les documents de suivi ; leur CI est en cours. Recette visuelle desktop/mobile non effectuée.
+- Une campagne déjà payée, suspendue pour révision, reprend automatiquement après approbation si la commande reste payée/activée, la période est récupérable et l'annonce liée est publiable. Les pauses manuelles et celles dues à l'annonce restent distinctes ; la durée payée est gelée pendant la revue.
+- Suite : décider si le modèle doit stocker un budget prévisionnel et un solde restant ; intégrer vidéo/carrousel avec stockage et rendu adaptés ; finaliser suspensions, notifications et recette desktop/mobile en préproduction.
+
 # Relais IKA SÔ — état vivant
 
 ## 29/12/2026 — ancien profil supprimé (`chore/profil-onglet-messages-2026-12-29`)
@@ -69,5 +108,59 @@
 - Non fait : déploiement Render, recette authentifiée sur environnement déployé, vérification de données réelles et validation du propriétaire.
 - PR documentaire #362 ouverte vers `main`, non fusionnée. Contrôles de statut interrogés : aucun check publié à cet instant. Attendre/contrôler la CI avant toute décision. Ne pas fusionner ni déployer sans autorisation.
 
+
+## Mise à jour — 27/12/2026 — sponsoring : rapports et prérequis médias
+- Vérification : les rapports annonceur CSV, XLSX et PDF existent déjà ; ils présentent les impressions, la portée pseudonymisée, les clics, les contacts attribués, la géographie et le rapprochement payé/remboursé/net.
+- Le modèle commercial actuel est un forfait de durée vendu via le catalogue. Il n'existe pas de budget média prépayé ni de mesure de dépense au clic/impression ; le solde restant ne doit donc pas être inventé.
+- Vidéo/carrousel restent bloqués : le formulaire téléverse une image unique et le stockage existant est limité aux images/PDF de petite taille en BYTEA. L'intégration correcte exige un stockage média adapté (cible Supabase Storage), upload multi-médias, modération et rendu multi-éléments.
+- Tests ajoutés : couverture des colonnes d'accueil (gauche/droite et insertion mobile) et des exports de rapports sans budget fictif. Run #52029555561 réussi : 1 350/1 350 tests, Docker et Service Worker réussis sur le commit de test. CI des commits documentaires suivants en cours.
+
 ## Garde-fous
 Aucun changement applicatif, aucune migration, aucune opération Neon/Render, aucune donnée de production et aucun paiement réel dans cette étape.
+
+## Mise à jour — 27/12/2026 — pause sponsoring liée aux sanctions
+- Décision du propriétaire appliquée dans le code : une sanction annonceur gèle les campagnes sponsorisées payées déjà actives ; la durée payée est récupérée à la levée manuelle ou à l'expiration automatique de la sanction.
+- Les blocages automatiques Discover suivent la même protection. Les campagnes déjà en pause manuelle/révision ne sont pas écrasées ; l'approbation de modération et les changements manuels de statut ne contournent pas la sanction.
+- Si l'annonce liée reste non publiable, la campagne reste en pause avec son motif d'indisponibilité et le gel continue.
+- Migration 150 et rollback protégés préparés ; non exécutés. La CI du commit applicatif est validée ; la PR #371 reste ouverte pour revue.
+- Validation CI du commit applicatif `97ca9a0a7bb2ed2de05c2553ae47c4696c72e4a7` : 1 354/1 354 tests réussis, 0 échec, 0 ignoré ; Docker et Service Worker réussis.
+- PR #371 ouverte et fusionnable ; la branche est en retard de deux commits sur `main`. Aucun rebase/fusion de synchronisation automatique effectué.
+- Migration 150 et rollback préparés uniquement ; aucune migration appliquée et aucun état de base Supabase vérifié.
+
+## Mise à jour — 27/12/2026 — notifications et garde-fous du catalogue
+- Demandes de remboursement : notification de réception au client et alerte uniquement aux SUPERADMIN actifs, cohérente avec les permissions financières non délégables. Refus et remboursement confirmé : notification client après commit.
+- Échec/expiration d'un paiement de commande : notification client après commit, avec indication de réessayer.
+- Le catalogue ne montre plus de produits payants lorsque le paiement en ligne est fermé ou que le fournisseur ne peut pas encaisser le produit. Devise non XOF et montant supérieur à 5 000 000 FCFA : offre masquée et commande refusée avant insertion. Les offres gratuites restent utilisables sans fournisseur ; les produits PERCENT ne sont pas achetables.
+- Les formules agence suivent également l'interrupteur de paiement en ligne.
+- CI du commit `b481bee0956b4c1122cd0cc061166a79501490c2` : 1 358/1 358 tests, zéro échec/ignoré ; Docker et Service Worker réussis.
+- Aucun changement de prix commercial, aucune migration exécutée, aucune opération sur Supabase/Neon/Render. Migration 150 toujours préparée uniquement.
+
+## Reprise — audit fonctionnel approfondi du sponsoring (27/12/2026)
+- Parcours de compatibilité unifié déjà en place : les anciennes routes `/me/campaigns` et `/me/campaigns/:id/sponsorship-order` appellent le service de modération ; elles ne créent plus de campagne directement hors dossier de modération.
+- Contrôles par emplacement déjà présents dans `v-customize.js` et `sponsored_placements` : slots de campagnes, colonnes gauche/droite et surfaces de page. Le premier audit les avait classés à tort « non trouvés » ; aucune duplication à créer.
+- Les rapports annonceur CSV/XLSX/PDF sont déjà implémentés, avec données d'impressions, portée pseudonymisée, clics, contacts attribués, messages réellement envoyés, géographie et montants payés/remboursés. Le budget restant est affiché comme indisponible car le système n'a pas de budget média prépayé.
+- Destinations PHONE/WHATSAPP : validation côté service, redirection contrôlée `tel:`/`wa.me`, événements et déduplication de clics. Les métriques distinguent les clics de contacts effectivement établis.
+- Vidéo/carrousel : toujours non disponibles dans cette branche. Le stockage BYTEA reste limité à JPEG/PNG/WebP/PDF de 2 Mo et le formulaire ne téléverse qu'une image. Il faut un stockage média adapté, les métadonnées, le contrôle d'accès, l'upload multi-fichiers, la modération et le rendu avant de les activer.
+- Correctif fonctionnel livré sur la branche : la resoumission après demande de corrections préremplit maintenant le texte, l'annonce liée, le CTA, l'emplacement, le territoire et le ciblage ; l'annonceur peut modifier le texte publicitaire avant de soumettre la nouvelle révision.
+- Migrations 147 à 150 et leurs rollbacks inspectés ; 150 est la dernière migration connue. L'état appliqué sur la nouvelle Supabase n'est pas vérifié. Aucun nouveau SQL ni aucune opération base n'a été exécuté.
+- Cinq commits `main` en retard restent à examiner. L'ajout VIDEO/CAROUSEL présent sur `main` est incomplet : aucune prise en charge du binaire vidéo/carrousel dans le stockage et l'activateur continue de refuser ces formats et PHONE/WHATSAPP. Ne pas fusionner ces lignes UI isolément.
+- Aucun déploiement Render, aucun accès Neon/Supabase, aucun paiement réel.
+- Validation CI de la correction de resoumission : run #52146594628, commit `d4cabc9e0e8bdec00c55f9a47c0ee85e774eeddb` : 1 358/1 358 tests réussis, aucun échec/ignoré ; Docker et Service Worker réussis.
+- Branche `Nouvelle/Conception_de_sponsoring` : 259 commits en avance, 5 en retard sur `main` ; PR #371 ouverte et fusionnable. Aucun rebase/merge automatique, aucune fusion ni déploiement.
+
+- 27/12 : la préparation prématurée de Supabase Storage / migration 151 a été retirée dans la PR #375 avant toute application. La base n'a pas été contactée ; reprendre après audit du nouveau projet Supabase et de son état de migrations.
+- Écart financier à traiter après décision métier : les remboursements partiels fournisseurs sont journalisés puis ignorés pour traitement manuel ; le flux interne rembourse intégralement et termine la campagne. Le cahier demande un prorata fondé sur la diffusion réelle, mais le forfait actuel ne définit ni unité de livraison facturable ni objectif d'impressions.
+
+## Mise à jour — 28/12/2026 — vidéo sponsoring avec image poster
+- Choix utilisateur confirmé : chaque vidéo publicitaire doit avoir une image poster distincte.
+- Travail isolé sur `feature/sponsoring-video-media-2026-12-27`, basé sur `Nouvelle/Conception_de_sponsoring` ; `main` reste intacte.
+- En cours : formulaire MP4/WebM + poster obligatoire, limite 50 Mo, upload authentifié vers Supabase Storage privé, attachement au dossier de modération, aperçu modérateur/annonceur et rendu public avec lecture HTTP Range.
+- Le service refuse la création d'une campagne vidéo si le stockage privé n'est pas configuré ; aucune campagne incomplète n'est créée dans ce cas.
+- Tests ajoutés ; CI, revue des diffs et ouverture de PR vers `Nouvelle/Conception_de_sponsoring` à effectuer.
+- Aucune migration, opération DB, création de bucket, modification de secret ou déploiement.
+
+- Protection complémentaire : démarrage de la modération bloqué si une campagne VIDEO n'a pas encore vidéo + poster ; l'annonceur peut relancer l'ajout depuis la carte de campagne sans créer de doublon.
+- Upload binaire limité côté serveur à 50 Mo, MP4/WebM contrôlés par signature dans l'adaptateur, lecture publique HTTP Range. Aucun changement de migration.
+- Le premier CI a identifié l'absence d'Express.raw dans le contexte de tests ; remplacement par un lecteur de flux natif borné. Dernière exécution CI en cours.
+
+- Stabilisation du test d'intégration « résumé hebdomadaire » : horloge injectable avec valeur par défaut inchangée, afin que le test ne dépende plus de l'heure d'exécution du pipeline. CI complet relancé sur la dernière version.

@@ -7,7 +7,7 @@ const LIMITS = { image: 1200, badge: 120, titleLine1: 90, titleLine2: 120, subti
 const STATIC_IMAGE = /^\/media\/[\w.-]+\.(jpe?g|png|webp)$/i;
 const STORED_IMAGE = /^\/api\/media\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-export function createHomepageSettings({ db, accounts }) {
+export function createHomepageSettings({ db, accounts, fileStorage = null }) {
   async function row() {
     const rows = await db.query("select config from ika_homepage_settings where id = 1");
     return rows[0]?.config ?? {};
@@ -25,7 +25,7 @@ export function createHomepageSettings({ db, accounts }) {
     async uploadImage(userId, dataUrl) {
       await accounts.requirePermission(userId, "contenu.gerer");
       let file;
-      try { file = await storeDataUrl(db, dataUrl, { imagesOnly: true }); }
+      try { file = await storeDataUrl(db, dataUrl, { imagesOnly: true, fileStorage, bucket: "public-media", folder: `homepage/${userId}` }); }
       catch (error) { throw badRequest(error?.message || "Impossible d’enregistrer cette image."); }
       const image = `/api/media/${file.id}`;
       await db.query(`insert into ika_homepage_settings (id, config, updated_at, updated_by)

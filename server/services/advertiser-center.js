@@ -78,7 +78,7 @@ export function createAdvertiserCenter({ db, accounts, ruleExceptions }) {
         `with cand as (
            select u.id, u.name, p.full_name, p.display_role, p.agency_verified_at, p.agency_name, p.phone_verified_at, p.phone_channel, p.created_at as profile_created,
                   coalesce((select aa.status = 'APPROVED' from ika_advertiser_applications aa where aa.user_id = p.user_id and aa.type = 'AGENCE' order by aa.created_at desc limit 1), false) as agency_application_approved,
-                  ap.avatar_url, ap.images_hidden,
+                  ap.avatar_url, ap.images_hidden, ap.partner_boost_until,
                   (select count(*)::int from ika_listings l where l.owner_id = u.id and ${LIVE}) as live
            from ika_users u join ika_profiles p on p.user_id = u.id left join ika_advertiser_profiles ap on ap.user_id = u.id
            where u.deleted_at is null and p.account_status = 'ACTIVE' and ($1::text is null or u.id = $1))
@@ -104,6 +104,8 @@ export function createAdvertiserCenter({ db, accounts, ruleExceptions }) {
         return {
           id: r.id, name: agencyVerified && r.agency_name ? r.agency_name : (r.full_name || r.name), role: r.display_role,
           certified: agencyVerified || r.title_checked > 0, agencyVerified,
+          partnerBoosted: Boolean(r.partner_boost_until && new Date(r.partner_boost_until).getTime() > now),
+          partnerBoostUntil: r.partner_boost_until ? new Date(r.partner_boost_until).toISOString() : null,
           photoUrl: r.avatar_url && !r.images_hidden ? r.avatar_url : null, neighborhood: r.hood ?? "",
           listings: r.live, rating: { average, count: r.review_n }, score: s.score, parts: s.parts, responseRate: s.responseRate,
           trust: { level: s.trust.level, label: s.trust.label }, memberDays: days, boosted: Boolean(r.boosted_until),

@@ -108,7 +108,9 @@ async function campaignFieldsWith(db, input) {
 }
 /** Une SPONSORED ne peut être active que si elle a de quoi s'afficher : une annonce liée, ou un visuel ET un lien. */
 function assertDiffusable(kind, f) {
-  if (kind === "SPONSORED" && !f.listingId && !(f.imageUrl && f.linkUrl)) {
+  const destination = f.destination ?? {};
+  const phoneDestination = ["PHONE", "WHATSAPP"].includes(destination.type) && /^\+?[0-9]{7,15}$/.test(String(destination.value ?? ""));
+  if (kind === "SPONSORED" && !f.listingId && !(f.imageUrl && (f.linkUrl || phoneDestination))) {
     throw badRequest("Une campagne SPONSORED doit être liée à une annonce, ou avoir un visuel et un lien.");
   }
 }
@@ -1507,14 +1509,23 @@ export function createStats({ db, accounts, analytics = null, clock = () => new 
       if (!CAMPAIGN_STATUSES.includes(status)) throw badRequest("Statut invalide.");
       return db.transaction(async (tx) => {
         const [c] = await tx.query(
-          `select id, name, kind, status, listing_id, image_url, link_url, sponsorship_order_id,
+          `select id, name, kind, status, created_by, listing_id, image_url, link_url, sponsorship_order_id,
                   starts_at, ends_at, pause_started_at, paused_duration_ms, pause_reason
              from ika_campaigns where id = $1 for update`,
           [campaignId],
         );
         if (!c) throw notFound("Campagne introuvable.");
+        if (status === "ACTIVE" && c.status === "PAUSED" && c.pause_reason === "ACCOUNT_RESTRICTED") {
+          const [owner] = await tx.query("select account_status from ika_profiles where user_id = $1", [c.created_by]);
+          if (owner?.account_status !== "ACTIVE") {
+            throw badRequest("La campagne ne peut pas reprendre : la sanction du compte annonceur est toujours active.");
+          }
+        }
         if (c.status === "ENDED") throw badRequest("Une campagne terminée ne peut pas être réactivée : créez-en une nouvelle.");
         if (status === "DRAFT" && c.status !== "DRAFT") throw badRequest("Une campagne lancée ne revient pas en brouillon : mettez-la en pause.");
+        if (status === "ACTIVE" && c.status === "PAUSED" && c.pause_reason === "CAMPAIGN_REVIEW") {
+          throw badRequest("La reprise après modération est automatique uniquement lorsque la révision est approuvée.");
+        }
         if (status === "ACTIVE" && c.status === "PAUSED" && c.pause_reason === "LISTING_REVIEW") {
           await accounts.requireStaff(userId, "SUPERADMIN");
         }
@@ -1529,6 +1540,7 @@ export function createStats({ db, accounts, analytics = null, clock = () => new 
           }
         }
 
+        let approvedDestination = null;
         if (status === "ACTIVE" && c.kind === "SPONSORED") {
           const [workflow] = await tx.query(
             `select m.status, o.status as order_status, latest.details
@@ -1551,14 +1563,17 @@ export function createStats({ db, accounts, analytics = null, clock = () => new 
               throw badRequest("Le paiement doit être confirmé côté serveur avant activation de la campagne.");
             }
             const format = workflow.details?.format;
+            approvedDestination = workflow.details?.destination ?? null;
             const destinationType = workflow.details?.destination?.type;
             const audience = workflow.details?.audience && typeof workflow.details.audience === "object" ? workflow.details.audience : {};
-            if (["VIDEO", "CAROUSEL"].includes(format) || ["PHONE", "WHATSAPP"].includes(destinationType) || Object.keys(audience).length > 0) {
+            const unsupportedAudience = (Array.isArray(workflow.details?.unsupportedAudienceKeys) && workflow.details.unsupportedAudienceKeys.length > 0) ||
+              Object.keys(audience).some((key) => !["contexts", "categories"].includes(key));
+            if (["VIDEO", "CAROUSEL"].includes(format) || unsupportedAudience) {
               throw badRequest("Ce format ou cette destination attend l'intégration du moteur de diffusion correspondant.");
             }
           }
         }
-        if (status === "ACTIVE") assertDiffusable(c.kind, { listingId: c.listing_id, imageUrl: c.image_url, linkUrl: c.link_url });
+        if (status === "ACTIVE") assertDiffusable(c.kind, { listingId: c.listing_id, imageUrl: c.image_url, linkUrl: c.link_url, destination: approvedDestination });
         if (status === c.status) return { id: campaignId, status, unchanged: true };
 
         let auditNote = c.name;
@@ -1626,7 +1641,7 @@ export function createStats({ db, accounts, analytics = null, clock = () => new 
      * PUBLIC (sans compte) : campagnes SPONSORED actives dans leur fenêtre de dates.
      * Une campagne liée à une annonce n'est servie que si l'annonce est encore publiée et visible ; sinon elle est ignorée.
      */
-    async publicSponsored({ placement = "HOMEPAGE", country = "", city = "", commune = "", neighborhood = "", category = "", context = "", visitorHash = null } = {}) {
+    async publicSponsored({ placement = "HOMEPAGE", country = "", city = "", commune = "", neighborhood = "", category = "", context = "", visitorHash = null, enabledPlacements = null } = {}) {
       const allowed = ["HOMEPAGE", "CITY", "NEIGHBORHOOD", "CATEGORY", "RECOMMENDATIONS"];
       const slot = String(placement || "HOMEPAGE").trim().toUpperCase();
       const countryKey = String(country || "").trim().slice(0, 80);
@@ -1640,7 +1655,9 @@ export function createStats({ db, accounts, analytics = null, clock = () => new 
       if (slot === "CITY" && !cityKey) return [];
       if (slot === "NEIGHBORHOOD" && (!cityKey || !neighborhoodKey)) return [];
       if (slot === "CATEGORY" && !categoryKey) return [];
-      const eligiblePlacements = slot === "NEIGHBORHOOD" ? [slot, "CITY"] : [slot];
+      const enabled = Array.isArray(enabledPlacements) ? new Set(enabledPlacements) : new Set(allowed);
+      const eligiblePlacements = (slot === "NEIGHBORHOOD" ? [slot, "CITY"] : [slot]).filter((item) => enabled.has(item));
+      if (!eligiblePlacements.length) return [];
       // Quota par annonceur selon le nombre d'annonceurs éligibles : les slots sont répartis avant de répéter un annonceur.
       // Plafond : trois impressions par campagne et par visiteur sur une fenêtre glissante de 24 h.
       const paid = await db.transaction(async (tx) => {
@@ -1650,14 +1667,14 @@ export function createStats({ db, accounts, analytics = null, clock = () => new 
            where shown_at < now() - interval '48 hours' order by shown_at limit 500
         )`);
         return tx.query(`with eligible as (
-             select c.id, c.created_by, c.impressions_count, c.last_shown_at,
+             select c.id, c.created_by, c.impressions_count, c.last_shown_at, target.destination, target.creative_assets,
                     row_number() over (
                       partition by c.created_by
                       order by c.impressions_count asc, c.last_shown_at asc nulls first, c.id asc
                     ) as advertiser_rank
                from ika_campaigns c
                left join lateral (
-                 select e.details->'audience' as audience
+                 select e.details->'audience' as audience, e.details->'destination' as destination, e.details->'creativeAssets' as creative_assets
                    from ika_campaign_moderation_cases m
                    join ika_campaign_moderation_events e on e.case_id = m.id
                   where m.campaign_id = c.id and e.event_type in ('SUBMITTED', 'RESUBMITTED')
@@ -1687,10 +1704,10 @@ export function createStats({ db, accounts, analytics = null, clock = () => new 
            ), advertiser_count as (
              select count(distinct created_by)::int as total from eligible
            ), ranked as (
-             select e.id from eligible e cross join advertiser_count ac
+             select e.id, e.destination, e.creative_assets from eligible e cross join advertiser_count ac
               where e.advertiser_rank <= ceil(3.0 / greatest(1, ac.total))
            ), chosen as (
-             select c.id from ika_campaigns c join ranked r on r.id = c.id
+             select c.id, r.destination, r.creative_assets from ika_campaigns c join ranked r on r.id = c.id
               order by c.impressions_count asc, c.last_shown_at asc nulls first, c.id asc
               limit 3 for update of c skip locked
            ), updated as (
@@ -1699,9 +1716,10 @@ export function createStats({ db, accounts, analytics = null, clock = () => new 
                from chosen where c.id = chosen.id
              returning c.id, c.name, c.content, c.listing_id, c.image_url, c.link_url, c.cta_label
            ), logged as (
-             insert into ika_campaign_visitor_impressions (campaign_id, visitor_hash)
-             select id, $8 from updated where $8 is not null
-           ) select * from updated order by id`,
+             insert into ika_campaign_visitor_impressions
+               (campaign_id, visitor_hash, country, city, commune, neighborhood)
+             select id, $8, $2, $3, $4, $5 from updated where $8 is not null
+           ) select updated.*, chosen.destination, chosen.creative_assets from updated join chosen on chosen.id = updated.id order by updated.id`,
           [eligiblePlacements, countryKey || null, cityKey || null, communeKey || null, neighborhoodKey || null, categoryKey || null, contextKey, visitor, slot === "HOMEPAGE"],
         );
       });
@@ -1712,13 +1730,185 @@ export function createStats({ db, accounts, analytics = null, clock = () => new 
         const rows = await db.query("select " + LISTING_COLUMNS + " from ika_listings where id = any($1::text[]) and status = 'PUBLISHED' and visibility <> 'HIDDEN' and (expires_at is null or expires_at > now())", [ids]);
         for (const row of rows) cards.set(row.id, toCard(row));
       }
+      const clickParams = new URLSearchParams();
+      for (const [key, value] of [["placement", slot], ["country", countryKey], ["city", cityKey], ["commune", communeKey], ["neighborhood", neighborhoodKey]]) {
+        if (value) clickParams.set(key, value);
+      }
       return campaigns.flatMap((c) => {
         const listing = c.listing_id ? cards.get(c.listing_id) ?? null : null;
         if (c.listing_id && !listing) return [];
-        return [{ id: c.id, name: c.name, text: c.content || "", imageUrl: c.image_url || listing?.imageUrl || "",
-          linkUrl: c.link_url || (listing ? "#/annonce/" + encodeURIComponent(listing.id) : ""), ctaLabel: c.cta_label || "Découvrir", listing }];
+        const type = String(c.destination?.type ?? "").toUpperCase();
+        const value = String(c.destination?.value ?? c.link_url ?? "");
+        const destinationUrl = listing ? "#/annonce/" + encodeURIComponent(listing.id)
+          : type === "PHONE" ? "tel:" + value.replace(/[ ()-]/g, "")
+            : type === "WHATSAPP" ? "https://wa.me/" + value.replace(/[ +()-]/g, "")
+              : value;
+        const query = clickParams.toString();
+        const videoUrl = Array.isArray(c.creative_assets) ? c.creative_assets.find((url) => typeof url === "string" && /\.(mp4|webm)$/i.test(url)) || "" : "";
+        return [{ id: c.id, name: c.name, text: c.content || "", imageUrl: c.image_url || listing?.imageUrl || "", videoUrl,
+          destinationUrl, linkUrl: `/campaigns/sponsored/${encodeURIComponent(c.id)}/click${query ? "?" + query : ""}`,
+          ctaLabel: c.cta_label || "Découvrir", listing }];
       });
     },
+    /** Attribue un clic Appeler/WhatsApp ou un message réellement envoyé à la campagne ayant conduit à l'annonce. */
+    async recordSponsoredContact(campaignId, listingId, channel, visitorHash = null) {
+      const campaignKey = String(campaignId ?? "").trim().slice(0, 80);
+      const listingKey = String(listingId ?? "").trim().slice(0, 80);
+      const kind = String(channel ?? "").trim().toUpperCase();
+      if (!campaignKey || !listingKey || !["PHONE", "WHATSAPP", "MESSAGE"].includes(kind)) return false;
+      const visitor = /^[a-f0-9]{64}$/.test(String(visitorHash || "")) ? visitorHash : null;
+      if (kind === "MESSAGE" && !visitor) return false;
+      return db.transaction(async (tx) => {
+        const [campaign] = await tx.query(
+          `select c.id from ika_campaigns c
+            left join lateral (
+              select m.status from ika_campaign_moderation_cases m
+               where m.campaign_id = c.id order by m.revision desc limit 1
+            ) latest on true
+           where c.id = $1 and c.listing_id = $2 and c.kind = 'SPONSORED' and c.status = 'ACTIVE'
+             and (c.starts_at is null or c.starts_at <= now()) and (c.ends_at is null or c.ends_at > now())
+             and (
+               (c.sponsorship_order_id is null and c.sponsored_placement is null)
+               or (c.sponsorship_order_id is not null
+                   and latest.status in ('APPROVED', 'APPEAL_ACCEPTED')
+                   and exists (select 1 from ika_commercial_orders o where o.id = c.sponsorship_order_id and o.status in ('PAID', 'ACTIVATED')))
+             )`,
+          [campaignKey, listingKey],
+        );
+        if (!campaign) return false;
+        if (kind === "MESSAGE") {
+          const [attribution] = await tx.query(
+            `select id from ika_campaign_events
+              where campaign_id = $1 and event_type = 'CLICK' and visitor_hash = $2
+                and created_at > now() - interval '7 days'
+              limit 1`,
+            [campaignKey, visitor],
+          );
+          if (!attribution) return false;
+        }
+        const eventType = kind === "MESSAGE" ? "MESSAGE_SENT" : "CONTACT_CLICK";
+        // Les clics de contact sont dédupliqués sur 30 secondes ; un message n'est compté qu'après
+        // son insertion effective et chaque envoi réel est conservé comme événement distinct.
+        if (visitor && kind !== "MESSAGE") {
+          await tx.query("select pg_advisory_xact_lock(hashtext($1))", [`campaign-contact:${campaignKey}:${kind}:${visitor}`]);
+          const [recent] = await tx.query(
+            `select id from ika_campaign_events
+              where campaign_id = $1 and event_type = 'CONTACT_CLICK' and visitor_hash = $2
+                and metadata->>'channel' = $3 and created_at > now() - interval '30 seconds'
+              limit 1`,
+            [campaignKey, visitor, kind],
+          );
+          if (recent) return true;
+        }
+        await tx.query(
+          `insert into ika_campaign_events (campaign_id, event_type, visitor_hash, metadata)
+           values ($1, $2, $3, $4::jsonb)`,
+          [campaignKey, eventType, visitor, JSON.stringify({ channel: kind })],
+        );
+        return true;
+      });
+    },
+
+    /**
+     * Enregistre un clic public sur une campagne sponsorisée et renvoie sa destination réelle.
+     * Aucun numéro, message, IP ou identifiant de compte n'est conservé ; seul le hash visiteur existant est utilisé pour limiter les doublons.
+     */
+    async recordSponsoredClick(campaignId, { visitorHash = null, placement = "", country = "", city = "", commune = "", neighborhood = "" } = {}) {
+      const campaignKey = String(campaignId ?? "").trim().slice(0, 80);
+      if (!campaignKey) throw notFound("Campagne publicitaire introuvable.");
+      const visitor = /^[a-f0-9]{64}$/.test(String(visitorHash || "")) ? visitorHash : null;
+      const slot = String(placement || "").trim().toUpperCase();
+      const allowed = ["HOMEPAGE", "CITY", "NEIGHBORHOOD", "CATEGORY", "RECOMMENDATIONS"];
+      const dimensions = [
+        String(country || "").trim().slice(0, 80) || null,
+        String(city || "").trim().slice(0, 120) || null,
+        String(commune || "").trim().slice(0, 120) || null,
+        String(neighborhood || "").trim().slice(0, 120) || null,
+      ];
+      return db.transaction(async (tx) => {
+        const [campaign] = await tx.query(
+          `select c.id, c.link_url, c.listing_id, c.sponsorship_order_id,
+                  latest.status as moderation_status, latest.details->'destination' as destination,
+                  l.status as listing_status, l.visibility as listing_visibility, l.expires_at as listing_expires_at
+             from ika_campaigns c
+             left join lateral (
+               select m.status, submitted.details
+                 from ika_campaign_moderation_cases m
+                 left join lateral (
+                   select e.details from ika_campaign_moderation_events e
+                    where e.case_id = m.id and e.event_type in ('SUBMITTED', 'RESUBMITTED')
+                    order by e.created_at desc, e.id desc limit 1
+                 ) submitted on true
+                where m.campaign_id = c.id order by m.revision desc limit 1
+             ) latest on true
+             left join ika_listings l on l.id = c.listing_id
+            where c.id = $1 and c.kind = 'SPONSORED' and c.status = 'ACTIVE'
+              and (c.starts_at is null or c.starts_at <= now()) and (c.ends_at is null or c.ends_at > now())
+              and (
+                (c.sponsorship_order_id is null and c.sponsored_placement is null)
+                or (c.sponsorship_order_id is not null
+                    and latest.status in ('APPROVED', 'APPEAL_ACCEPTED')
+                    and exists (select 1 from ika_commercial_orders o where o.id = c.sponsorship_order_id and o.status in ('PAID', 'ACTIVATED')))
+              )
+              and (c.listing_id is null or (l.status = 'PUBLISHED' and l.visibility <> 'HIDDEN' and (l.expires_at is null or l.expires_at > now())))
+            for share of c`,
+          [campaignKey],
+        );
+        if (!campaign) throw notFound("Cette campagne n'est plus disponible.");
+        let destinationType = String(campaign.destination?.type ?? "").toUpperCase();
+        let destinationValue = String(campaign.destination?.value ?? campaign.link_url ?? "").trim();
+        let destinationUrl = "";
+        if (campaign.listing_id) {
+          destinationType = "INTERNAL";
+          destinationUrl = "#/annonce/" + encodeURIComponent(campaign.listing_id) + "?campaign=" + encodeURIComponent(campaignKey);
+        } else if (destinationType === "PHONE" || destinationType === "WHATSAPP") {
+          const phone = destinationValue.replace(/[ ()-]/g, "");
+          if (!/^\+?[0-9]{7,24}$/.test(phone)) throw badRequest("Destination téléphonique invalide.");
+          destinationUrl = destinationType === "PHONE" ? "tel:" + phone : "https://wa.me/" + phone.replace(/^\+/, "");
+        } else if (destinationType === "INTERNAL" || (!destinationType && destinationValue.startsWith("#/"))) {
+          if (!/^#\/[\w\-./%?=&]{0,200}$/.test(destinationValue)) throw badRequest("Destination interne invalide.");
+          destinationType = "INTERNAL";
+          destinationUrl = destinationValue;
+        } else {
+          let parsed;
+          try { parsed = new URL(destinationValue); } catch { throw badRequest("Destination publicitaire invalide."); }
+          if (parsed.protocol !== "https:" || !parsed.hostname || parsed.username || parsed.password) {
+            throw badRequest("La destination externe doit utiliser HTTPS.");
+          }
+          destinationType = "EXTERNAL";
+          destinationUrl = parsed.toString();
+        }
+        const eventType = destinationType === "PHONE" ? "PHONE_CLICK"
+          : destinationType === "WHATSAPP" ? "WHATSAPP_CLICK" : "CLICK";
+        if (visitor) {
+          await tx.query("select pg_advisory_xact_lock(hashtext($1))", [`campaign-click:${campaignKey}:${eventType}:${visitor}`]);
+          const [recent] = await tx.query(
+            `select id from ika_campaign_events
+              where campaign_id = $1 and event_type = $2 and visitor_hash = $3
+                and created_at > now() - interval '30 seconds'
+              limit 1`,
+            [campaignKey, eventType, visitor],
+          );
+          if (!recent) {
+            await tx.query(
+              `insert into ika_campaign_events
+                 (campaign_id, event_type, visitor_hash, placement, country, city, commune, neighborhood, metadata)
+               values ($1,$2,$3,$4,$5,$6,$7,$8,$9::jsonb)`,
+              [campaignKey, eventType, visitor, allowed.includes(slot) ? slot : null, ...dimensions, JSON.stringify({ destinationType })],
+            );
+          }
+        } else {
+          await tx.query(
+            `insert into ika_campaign_events
+               (campaign_id, event_type, placement, country, city, commune, neighborhood, metadata)
+             values ($1,$2,$3,$4,$5,$6,$7,$8::jsonb)`,
+            [campaignKey, eventType, allowed.includes(slot) ? slot : null, ...dimensions, JSON.stringify({ destinationType })],
+          );
+        }
+        return destinationUrl;
+      });
+    },
+
     /** PUBLIC : nom de la plateforme et coordonnées de contact (trois réglages, rien d'autre). */
     async publicPlatform() {
       const rows = await db.query("select key, value from ika_settings where key = any($1)", [["platform_name", "contact_email", "contact_phone", "legal_mentions"]]);

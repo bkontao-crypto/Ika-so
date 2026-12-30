@@ -72,6 +72,9 @@ export function productErrors(p) {
   if (p.pricingMode === "PERCENT") {
     if (!Number.isInteger(p.rateBp) || p.rateBp < 1 || p.rateBp > 10_000) e.push("Taux invalide (1 à 10 000 points de base).");
   } else if (!Number.isInteger(p.amount) || p.amount < 0 || p.amount > MAX_AMOUNT) e.push("Prix invalide (entier dans la plus petite unité de la devise).");
+  if (p.module === "SPONSORED" && String(p.code ?? "").startsWith("PARTNER_BOOST_") && Number(p.amount) <= 0) {
+    e.push("Un tarif strictement positif doit être configuré avant d'activer une formule de mise en avant professionnelle.");
+  }
   if (p.pricingMode === "PER_PERIOD" && !(Number.isInteger(p.durationDays) && p.durationDays > 0)) e.push("Durée obligatoire pour un prix par période.");
   if (p.durationDays != null && !(Number.isInteger(p.durationDays) && p.durationDays > 0 && p.durationDays <= 3660)) e.push("Durée invalide.");
   if (!Array.isArray(p.categories) || p.categories.some((k) => !CATEGORY_KEYS.includes(k))) e.push("Catégories de comptes invalides.");

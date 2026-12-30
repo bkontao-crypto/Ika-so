@@ -101,16 +101,41 @@ export function createOrders({ db, accounts = null, monetization, payments = nul
       const actor = by && by !== "provider" ? by : null;
       await move(tx, o.id, "REFUNDED", actor, by === "provider" ? str(`Fournisseur : ${reason}`, 300) : str(reason, 300), { refund_reason: str(reason, 300) });
       await referrals?.onOrderRefunded(tx, o.id);
+      return { userId: o.user_id, orderReference: o.reference, reason: str(reason, 300) };
     },
     async onFailed(tx, payment, note) {
-      const [o] = await tx.query("select status from ika_commercial_orders where id = $1", [payment.order_id]);
-      if (o && canTransition(o.status, "FAILED")) await move(tx, payment.order_id, "FAILED", null, `Fournisseur : ${note}`);
+      const [o] = await tx.query("select * from ika_commercial_orders where id = $1 for update", [payment.order_id]);
+      if (!o || !canTransition(o.status, "FAILED")) return;
+      await move(tx, payment.order_id, "FAILED", null, `Fournisseur : ${note}`);
+      return { userId: o.user_id, orderReference: o.reference, note: str(note, 300) };
     },
     async afterPaid(payment) {
       await referrals?.onOrderPaid(payment.order_id);
       if (!notify) return;
       const [o] = await db.query("select reference, status from ika_commercial_orders where id = $1", [payment.order_id]);
       if (o) await notify(payment.user_id, { kind: "ORDER", title: `Paiement confirmé — commande ${o.reference}`, body: o.status === "ACTIVATED" ? "Votre service est activé." : "Votre paiement est confirmé. Le service sera activé par l'équipe.", link: "#/paiements" });
+    },
+    async afterRefund(payment, refund) {
+      if (!notify || !refund?.userId) return;
+      await notify(refund.userId, {
+        kind: "ORDER_REFUNDED",
+        title: `Remboursement confirmé — commande ${refund.orderReference}`,
+        body: refund.reason
+          ? `Le remboursement de votre commande est confirmé. Le service associé a été retiré. Motif : ${refund.reason}`
+          : "Le remboursement de votre commande est confirmé. Le service associé a été retiré.",
+        link: "#/paiements",
+      });
+    },
+    async afterFailed(payment, failure) {
+      if (!notify || !failure?.userId) return;
+      await notify(failure.userId, {
+        kind: "ORDER_PAYMENT_FAILED",
+        title: `Paiement non abouti — commande ${failure.orderReference}`,
+        body: failure.note
+          ? `Le paiement de votre commande n'a pas abouti. Vous pouvez réessayer. Motif : ${failure.note}`
+          : "Le paiement de votre commande n'a pas abouti. Vous pouvez réessayer depuis vos commandes.",
+        link: "#/paiements",
+      });
     },
   });
 
@@ -136,6 +161,12 @@ export function createOrders({ db, accounts = null, monetization, payments = nul
     const p = decision.product;
     if (p.pricingMode === "PERCENT") throw badRequest("Ce produit est une commission : il ne se commande pas directement.");
     const amount = agencyPlan ? agencySubscriptionPrice(p.amount, months) : lineAmount({ pricingMode: p.pricingMode, unitAmount: p.amount, quantity: qty });
+    if (amount > 0 && (!payments || (payments.orderPaymentsOpen && !(await payments.orderPaymentsOpen())))) {
+      throw forbidden("Les achats payants du catalogue ne sont pas ouverts actuellement.");
+    }
+    if (amount > 0 && (!payments?.canPayOrder || !(await payments.canPayOrder(p.currency, amount)))) {
+      throw badRequest("Cette commande ne peut pas être encaissée par le fournisseur actuel : devise XOF requise, montant strictement positif et plafond de 5 000 000 FCFA.");
+    }
     // Annonces incluses : seulement pour les formules de publication et d'abonnement ; photographie du produit au moment de la commande.
     const included = (p.module === "PUBLICATION" || p.module === "SUBSCRIPTIONS") && p.quantity ? Number(p.quantity) : null;
     // Contrôlé AVANT le paiement : une commande que l'activation refuserait ne doit jamais pouvoir être encaissée.
@@ -189,6 +220,7 @@ export function createOrders({ db, accounts = null, monetization, payments = nul
 
   return {
     activators,
+    paymentOpen: async () => Boolean(payments?.orderPaymentsOpen && await payments.orderPaymentsOpen()),
     registerActivator(module, activator) { activators.set(module, activator); },
     createOrder,
     create: createOrder,
@@ -242,6 +274,8 @@ export function createOrders({ db, accounts = null, monetization, payments = nul
         const d = await monetization.check(userId, { module: mod, productCode: r.code, country: r.country_code, termsVersion: r.terms_version });
         if (d.allowed) {
           const p = d.product;
+          if (p.pricingMode === "PERCENT") continue; // Une commission est un calcul interne, jamais une offre achetable.
+          if (Number(p.amount) > 0 && (!payments?.canPayOrder || !(await payments.canPayOrder(p.currency, p.amount)))) continue;
           out.push({ code: p.code, name: p.name, description: p.description ?? "", module: p.module, country: p.country, currency: p.currency, amount: p.amount, pricingMode: p.pricingMode, durationDays: p.durationDays, durationMonthsOptions: /^AGENCY_(STANDARD|PROFESSIONNELLE|ENTREPRISE)$/.test(p.code) ? [...AGENCY_DURATIONS_MONTHS] : [], campaignSponsorship: /^SPONSOR_CAMPAIGN_/.test(p.code), quantity: p.quantity ?? null, conditions: p.conditions ?? "", termsVersion: p.termsVersion ?? 0 });
         }
       }
@@ -255,10 +289,32 @@ export function createOrders({ db, accounts = null, monetization, payments = nul
     },
 
     async requestRefund(userId, orderId, reason) {
-      const o = await ownOrder(userId, orderId);
       const why = str(reason, 300);
       if (why.length < 5) throw badRequest("Indiquez le motif de la demande de remboursement.");
-      return db.transaction(async (tx) => orderView(await move(tx, o.id, "REFUND_REQUESTED", userId, why, { refund_reason: why }), await itemsOf(tx, o.id)));
+      const result = await db.transaction(async (tx) => {
+        const [o] = await tx.query("select * from ika_commercial_orders where id = $1 and user_id = $2 for update", [str(orderId, 80), userId]);
+        if (!o) throw notFound("Commande introuvable.");
+        const updated = await move(tx, o.id, "REFUND_REQUESTED", userId, why, { refund_reason: why });
+        return { order: orderView(updated, await itemsOf(tx, o.id)), reference: o.reference };
+      });
+      if (notify) {
+        await notify(userId, {
+          kind: "ORDER_REFUND_REQUESTED",
+          title: `Demande de remboursement reçue — commande ${result.reference}`,
+          body: "Votre demande a été transmise à l'équipe pour examen.",
+          link: "#/paiements",
+        }).catch(() => undefined);
+        const staff = await db.query(
+          "select user_id from ika_profiles where staff_role = 'SUPERADMIN' and account_status = 'ACTIVE'",
+        );
+        await Promise.all(staff.map((row) => notify(row.user_id, {
+          kind: "ORDER_REFUND_REVIEW",
+          title: `Demande de remboursement à examiner — ${result.reference}`,
+          body: "Un client a demandé le remboursement d'une commande.",
+          link: "/owner#/orders",
+        }).catch(() => undefined)));
+      }
+      return result.order;
     },
 
     /** Owner Center : commandes paginées, filtrables par statut ; détail avec historique. */
@@ -300,13 +356,26 @@ export function createOrders({ db, accounts = null, monetization, payments = nul
     /** Demande de remboursement refusée par l'équipe : la commande revient à son état précédent (payée ou activée). */
     async rejectRefund(actorId, orderId, note) {
       await accounts.requirePermission(actorId, "economie.remboursements");
-      return db.transaction(async (tx) => {
+      const result = await db.transaction(async (tx) => {
         const [o] = await tx.query("select * from ika_commercial_orders where id = $1 for update", [str(orderId, 80)]);
         if (!o) throw notFound("Commande introuvable.");
         if (o.status !== "REFUND_REQUESTED") throw conflict("Aucune demande de remboursement en cours.");
         const back = o.activated_at ? "ACTIVATED" : "PAID";
-        return orderView(await move(tx, o.id, back, actorId, str(note, 300) || "Demande de remboursement refusée"), await itemsOf(tx, o.id));
+        const reason = str(note, 300) || "Demande de remboursement refusée";
+        return {
+          order: orderView(await move(tx, o.id, back, actorId, reason), await itemsOf(tx, o.id)),
+          userId: o.user_id,
+          reference: o.reference,
+          reason,
+        };
       });
+      if (notify) await notify(result.userId, {
+        kind: "ORDER_REFUND_REJECTED",
+        title: `Demande de remboursement refusée — commande ${result.reference}`,
+        body: `Votre demande de remboursement a été refusée. Motif : ${result.reason}`,
+        link: "#/paiements",
+      }).catch(() => undefined);
+      return result.order;
     },
   };
 }
