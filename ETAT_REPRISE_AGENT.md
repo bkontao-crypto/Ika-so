@@ -1,5 +1,12 @@
 # État de reprise — référence courante
 
+## 31/12/2026 — formulaire d'alerte modernisé (branche `fix/ui-formulaire-alerte`)
+- Demande du propriétaire : interface plus claire et responsive sur `#/alertes`.
+- Fait : en-tête séparé (une seule cloche), formulaire en 4 sections, durées rapides 7/30/90 jours, résumé en direct avant envoi ; 1 colonne sur téléphone. Fichiers : `public/js/pages/alertes.js`, `public/css/alertes.css`. API inchangée, aucune migration.
+- Tests : 1 422 lancés, 1 317 réussis, 103 ignorés, 2 échecs dans `test/pre-commit-hook.test.js` (environnement de l'agent).
+- Non fait : essai dans un navigateur, fusion, déploiement.
+- Livraison : `ENVOYER_FORMULAIRE_ALERTE.bat` autonome (copie temporaire du dépôt, patch intégré, envoi de la branche), sans dossier du projet ; à lancer par le propriétaire ; non essayé sous Windows.
+
 ## 31/12/2026 — accès à la boîte « Alertes et invitations » (branche `fix/cloche-alertes-invitations`)
 - Cause : plus de bouton visible vers `#/boite` depuis la refonte de la messagerie.
 - Correction : cloche dans l'en-tête avec compteur (hors messages) ; menu : « Messages » et « Alertes et invitations » séparés ; cache SW retamponné.

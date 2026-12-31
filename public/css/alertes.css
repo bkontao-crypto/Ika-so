@@ -1,9 +1,11 @@
 /* Page Alertes (#/alertes) : habillage « Statistiques & Suivi » (compteurs avec icônes, filtres, état vide, bloc Booster PRO).
    Chargée à la demande par alertes.js. Couleurs : uniquement les variables de tokens.css (clair et sombre). */
-.al-head { display: grid; gap: .35rem; }
-.al-title { display: flex; align-items: center; flex-wrap: wrap; gap: .6rem; }
-.al-title h1 { margin: 0; }
-.al-title > .ic { width: 26px; height: 26px; color: var(--is-green-text); }
+.al-head, .al-root { width: 100%; max-width: 920px; margin-inline: auto; }
+.al-head { display: flex; flex-wrap: wrap; align-items: center; gap: 1rem; margin-bottom: 2rem; padding-bottom: 1.5rem; border-bottom: 1px solid var(--is-line); }
+.al-badge { display: grid; place-items: center; width: 56px; height: 56px; border-radius: 16px; background: var(--is-green-soft); color: var(--is-green-text); }
+.al-badge .ic { width: 28px; height: 28px; }
+.al-head-text { display: grid; flex: 1; gap: .35rem; justify-items: start; min-width: 0; }
+.al-head-text h1, .al-head-text p { margin: 0; }
 .al-chip { display: inline-flex; align-items: center; padding: .2rem .65rem; border-radius: 999px; background: var(--is-surface-2); border: 1px solid var(--is-line); color: var(--is-muted); font-size: .8rem; font-weight: 600; }
 
 .al-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: .75rem; }
@@ -48,4 +50,36 @@
   .al-create { width: 100%; justify-content: center; }
   .al-toolbar { flex-direction: column; align-items: stretch; }
   .al-tools { justify-content: flex-end; }
+}
+
+.al-form.card { padding: 0; overflow: hidden; }
+.al-form > * + * { margin-top: 0; }
+.al-form-head, .al-sec, .al-foot { padding: 1.75rem 2rem; }
+.al-form-head h2 { margin: 0 0 .65rem; font-size: 1.35rem; }
+.al-form-head p { max-width: 65ch; margin: 0; color: var(--is-muted); line-height: 1.6; }
+.al-sec { display: grid; grid-template-columns: 200px minmax(0, 1fr); gap: 1.75rem; border-top: 1px solid var(--is-line); }
+.al-sec-head h3 { margin: 0 0 .4rem; font-size: 1rem; color: var(--is-ink); }
+.al-sec-head p { margin: 0; color: var(--is-muted); font-size: .85rem; line-height: 1.5; }
+.al-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-content: start; gap: 1.15rem; }
+.al-grid.one { grid-template-columns: 1fr; }
+.al-grid.three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.al-grid label.field { min-width: 0; margin: 0; font-size: .85rem; }
+.al-grid label.field .input { height: 48px; font-size: 16px; }
+.al-quick { display: flex; grid-column: 1 / -1; flex-wrap: wrap; align-items: center; gap: .5rem; color: var(--is-muted); font-size: .85rem; }
+.al-quick .al-filter { min-height: 44px; }
+.al-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 1.25rem; border-top: 1px solid var(--is-line); background: var(--is-surface-2); }
+.al-preview { flex: 1 1 300px; margin: 0; color: var(--is-ink); font-size: .9rem; line-height: 1.6; }
+.al-actions { display: flex; gap: .75rem; }
+.al-actions .btn { min-height: 48px; padding-inline: 1.5rem; }
+@media (max-width: 760px) {
+  .al-sec { grid-template-columns: 1fr; gap: 1.1rem; }
+  .al-grid.three { grid-template-columns: 1fr; }
+}
+@media (max-width: 560px) {
+  .al-head { margin-bottom: 1.25rem; padding-bottom: 1rem; }
+  .al-badge { width: 46px; height: 46px; }
+  .al-form-head, .al-sec, .al-foot { padding: 1.35rem 1.1rem; }
+  .al-grid.two { grid-template-columns: 1fr; }
+  .al-actions { flex-direction: column-reverse; width: 100%; }
+  .al-actions .btn { width: 100%; }
 }
