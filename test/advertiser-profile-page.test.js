@@ -2,10 +2,12 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { register } from "node:module";
-import { installDom, allText } from "./helpers/fake-dom.mjs";
+import { installDom, allText, FakeNode } from "./helpers/fake-dom.mjs";
 
 register("./helpers/public-resolver.mjs", import.meta.url);
 const app = installDom();
+window.addEventListener ??= () => {}; // barre d’onglets partagée avec « Mon profil »
+Object.defineProperty(FakeNode.prototype, "dataset", { configurable: true, get() { return { tab: this.attrs["data-tab"] }; } });
 const { S } = await import("/js/core/state.js");
 const mod = await import("/js/pages/advertiser.js");
 

@@ -128,3 +128,12 @@
   .pa-who{margin-top:50px;min-width:0;flex:1 1 0}
 }
 :root[data-theme="dark"] .pa .pa-price,:root[data-theme="dark"] .pa-tabs button.active{color:var(--green-text)}
+
+/* Profil vu depuis une annonce : même habillage que « Mon profil » (classes mp-*). */
+.mp.pa { max-width: 1100px; font-size: inherit; }
+.pa .mp-cover, .pa .mp-avatar { cursor: default; }
+.pa .mp-card h2 { margin: 0 0 14px; font: 700 1.1rem var(--display); }
+.pa .mp-card .pa-sectionhead h2 { margin: 0; }
+.pa .mp-card h2 > .ic-lead { display: none; }
+.pa a.mp-badge { text-decoration: underline; }
+@media (max-width: 900px) { .pa .mp-grid > .pa-main { order: -1; } }
