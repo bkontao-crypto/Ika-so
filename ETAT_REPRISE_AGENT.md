@@ -1,5 +1,11 @@
 # État de reprise — référence courante
 
+## 31/12/2026 — accès à la boîte « Alertes et invitations » (branche `fix/cloche-alertes-invitations`)
+- Cause : plus de bouton visible vers `#/boite` depuis la refonte de la messagerie.
+- Correction : cloche dans l'en-tête avec compteur (hors messages) ; menu : « Messages » et « Alertes et invitations » séparés ; cache SW retamponné.
+- Tests (suite relancée avant envoi) : 1 422 lancés, 1 319 réussis, 103 ignorés, 0 échec.
+- Branche poussée sur GitHub. Non fait : essai dans un navigateur, fusion, déploiement. Aucune migration.
+
 ## Mise à jour — 28/12/2026 — branche des propositions (non fusionnée)
 - Branche `Proposition_visite_vocal_Coût_Comparateur` : messages vocaux, visite sur place, coût d'entrée, comparateur (avec interrupteurs), sauvegarde nocturne, proxy par défaut sur Render, recette, archive du suivi.
 - Migration 147 non appliquée en production. Détails et reste à faire : `AI_CONTROL/04_HANDOVER/LIVE.md`.

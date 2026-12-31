@@ -934,3 +934,8 @@ Branche cible : `main`
 - Exclusions : aucune suppression réelle, aucune migration, aucune modification de données Supabase/Neon, aucune opération Render, aucun déploiement, aucune fusion et aucune modification de `main`.
 - Objectif : faire échouer simulation et suppression si une table de référence attendue manque ; intégrer les références de `ika_transaction_proofs.file_id` et `ika_publications.image_url`.
 - État : code et tests préparés sur `fix/orphan-files-reference-guards-2026-12-29` ; CI à vérifier.
+
+### Cloche « Alertes et invitations » (31/12/2026)
+- Formulation du propriétaire : « Mettre en place sur le depot sur branche », avec le correctif joint.
+- Niveau A. Périmètre : appliquer le correctif sur la branche `fix/cloche-alertes-invitations`, tester et pousser.
+- Exclusions : aucune fusion, aucun déploiement, aucune migration.

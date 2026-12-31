@@ -2,6 +2,12 @@
 
 Portée : migration des fichiers vers Supabase Storage, puis audit des comptes (docs/AUDIT_COMPTES_2026-12-29.md). Les autres modules ne sont pas audités.
 
+## 31/12/2026 — accès à la boîte « Alertes et invitations » (branche `fix/cloche-alertes-invitations`)
+- Cause : plus de bouton visible vers `#/boite` depuis la refonte de la messagerie.
+- Correction : cloche dans l'en-tête avec compteur (hors messages) ; menu : « Messages » et « Alertes et invitations » séparés ; cache SW retamponné.
+- Tests (suite relancée avant envoi) : 1 422 lancés, 1 319 réussis, 103 ignorés, 0 échec.
+- Branche poussée sur GitHub. Non fait : essai dans un navigateur, fusion, déploiement. Aucune migration.
+
 ## État
 Développé et testé en local sur la branche `lot/storage-vocaux-purge-2026-12-29`. Non poussé, non passé en CI, non déployé, non vérifié en production.
 
