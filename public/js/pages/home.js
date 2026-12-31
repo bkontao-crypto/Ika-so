@@ -1,5 +1,5 @@
 import { withRail } from "/js/components/lateral.js";
-import { sidebarAdCard, sidebarEmpty } from "/js/components/sidebar-ads.js";
+import { sidebarContent } from "/js/components/sidebar-ads.js";
 import { CATEGORIES, TRANSACTIONS, ZONES, api, digits, fail, formatPrice, h, mount, toast } from "/js/dom.js";
 import { S, app } from "/js/core/state.js";
 import { currentRoute, needLogin } from "/js/core/router.js";
@@ -56,7 +56,7 @@ async function listingsPage(mode) {
   const favorites = new Set(S.meta?.favoriteIds ?? []);
   const results = h("div");
   const sponsoredHost = h("div");
-  const sidebarHost = h("aside", { class: "sidebar-ads", "aria-label": "Publicités" });
+  const sidebarHost = h("div", { class: "vis-colonne" });
   const count = h("p", { class: "results-count", "aria-live": "polite" });
   const savedHost = h("div", { class: "saved-searches", hidden: true });
   const activeHost = h("div", { class: "active-filters", hidden: true });
@@ -231,7 +231,7 @@ async function listingsPage(mode) {
   }
 
   function drawSidebar() {
-    mount(sidebarHost, sidebarAds.length ? sidebarAds.map(sidebarAdCard) : sidebarEmpty());
+    mount(sidebarHost, sidebarContent(sidebarAds));
   }
 
   function drawContextSponsored() {

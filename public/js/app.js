@@ -37,6 +37,7 @@ const routes = [
   [/^\/devenir-annonceur$/, "advertiser-apply", "advertiserApplyPage"],
   [/^\/mes-campagnes-publicitaires$/, "campaigns", "campaignsPage"],
   [/^\/premium$/, "premium", "premiumPage"],
+  [/^\/visibilite$/, "visibilite", "visibilitePage"],
   [/^\/devenir-premium$/, "devenir-premium", "devenirPremiumPage"],
   [/^\/annonce\/([^/]+)$/, "listing", "listingPage", dec],
   [/^\/comparer$/, "comparer", "comparerPage"],

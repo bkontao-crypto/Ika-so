@@ -26,3 +26,8 @@ Suite complète avec PostgreSQL local : voir le classeur de suivi, feuille « Te
 
 ## Reste à faire / prochaine étape
 Pousser, attendre la CI, vérifier la branche déployée par Render, sauvegarder, fusionner (migration 152), lancer la simulation sur la base réelle, puis décider du transfert.
+
+## 2026-12-31 — Colonnes latérales vides
+- Causes : colonne droite masquée sans partenaire boosté ; « .sidebar-ads » figure dans EasyList (masquage par les bloqueurs).
+- Fait : message d’appel et page #/visibilite (branche feature/appel-visibilite, non poussée ni déployée).
+- Reste : vérification visuelle en local, avec et sans bloqueur.
