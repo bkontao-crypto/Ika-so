@@ -1,3 +1,4 @@
+import { campaignLocation } from "/js/components/campaign-location.js";
 import { api, fail, formatDate, h, mount, toast } from "/js/dom.js";
 import { app } from "/js/core/state.js";
 import { needLogin } from "/js/core/router.js";
@@ -429,6 +430,7 @@ export async function campaignsPage() {
           }
           catch (error) { fail(error); } finally { button.disabled = false; }
         } }, "Voir les statistiques"),
+        row.campaign_status === "ACTIVE" && campaignLocation(row) ? h("a", { class: "btn", href: campaignLocation(row), title: "Une campagne est montrée au plus 3 fois par visiteur sur 24 heures." }, "Voir où elle s’affiche") : null,
         row.status === "REJECTED" ? h("button", { class: "btn", type: "button", onClick: async () => {
           const reason = window.prompt("Expliquez votre recours (5 caractères minimum) :");
           if (reason == null) return;
