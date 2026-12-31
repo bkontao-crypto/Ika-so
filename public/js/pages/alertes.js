@@ -41,28 +41,57 @@ function summary(a) {
 
 function form(existing, maxDays, onDone) {
   const f = existing?.filters ?? {};
-  const sel = (label, name, opts, value) => h("label", { class: "field" }, label, h("select", { class: "input", name }, h("option", { value: "" }, "Tous"), opts.map((o) => h("option", { value: o, selected: o === value }, o))));
-  const num = (label, name, value) => h("label", { class: "field" }, label, h("input", { class: "input", name, type: "number", min: "0", inputmode: "numeric", value: value ?? "" }));
-  const el = h("form", { class: "card pad stack", novalidate: true, onSubmit: async (e) => {
-    e.preventDefault();
+  const field = (label, control) => h("label", { class: "field" }, label, control);
+  const sel = (label, name, opts, value) => field(label, h("select", { class: "input", name }, h("option", { value: "" }, "Tous"), opts.map((o) => h("option", { value: o, selected: o === value }, o))));
+  const num = (label, name, value, hint) => field(label, h("input", { class: "input", name, type: "number", min: "0", inputmode: "numeric", placeholder: hint, value: value ?? "" }));
+  const start = h("input", { class: "input", name: "startsOn", type: "date", required: true, min: existing ? undefined : todayIso(), value: existing?.startsOn ?? todayIso() });
+  const end = h("input", { class: "input", name: "endsOn", type: "date", required: true, min: todayIso(), value: existing?.endsOn ?? "" });
+  const preview = h("p", { class: "al-preview", "aria-live": "polite" });
+  // Durées rapides : bornes incluses, comme le contrôle du serveur.
+  const quick = [7, 30, 90].filter((n) => !maxDays || n <= maxDays).map((n) => h("button", { class: "al-filter", type: "button", "data-days": String(n), onClick: () => {
+    start.value ||= todayIso();
+    const d = new Date(`${start.value}T00:00:00Z`); d.setUTCDate(d.getUTCDate() + n - 1);
+    end.value = d.toISOString().slice(0, 10); refresh();
+  } }, `${n} jours`));
+  const read = () => {
     const d = Object.fromEntries(new FormData(el));
-    const body = { label: d.label, startsOn: d.startsOn, endsOn: d.endsOn, filters: { transaction: d.transaction, category: d.category, zone: d.zone, minPrice: d.minPrice, maxPrice: d.maxPrice } };
-    if (!d.startsOn || !d.endsOn) return fail(new Error("Indiquez la date de début et la date de fin."));
-    if (d.minPrice && d.maxPrice && Number(d.minPrice) > Number(d.maxPrice)) return fail(new Error("Le prix minimum dépasse le prix maximum."));
+    return { label: d.label, startsOn: d.startsOn, endsOn: d.endsOn, filters: { transaction: d.transaction, category: d.category, zone: d.zone, minPrice: d.minPrice, maxPrice: d.maxPrice } };
+  };
+  const refresh = () => {
+    const b = read();
+    preview.textContent = `Vous serez prévenu pour : ${summary(b)}${b.startsOn && b.endsOn ? `, du ${fmt(b.startsOn)} au ${fmt(b.endsOn)}` : ""}.`;
+    const length = (Date.parse(b.endsOn) - Date.parse(b.startsOn)) / 864e5 + 1;
+    for (const q of quick) q.setAttribute("aria-pressed", String(Number(q.dataset.days) === length));
+  };
+  const section = (title, hint, cols, ...fields) => h("section", { class: "al-sec" },
+    h("div", { class: "al-sec-head" }, h("h3", null, title), h("p", null, hint)),
+    h("div", { class: `al-grid ${cols}` }, ...fields));
+  const el = h("form", { class: "card al-form", novalidate: true, onInput: () => refresh(), onSubmit: async (e) => {
+    e.preventDefault();
+    const body = read();
+    const { minPrice, maxPrice } = body.filters;
+    if (!body.startsOn || !body.endsOn) return fail(new Error("Indiquez la date de début et la date de fin."));
+    if (minPrice && maxPrice && Number(minPrice) > Number(maxPrice)) return fail(new Error("Le prix minimum dépasse le prix maximum."));
     try {
       await api(existing ? `/me/alerts/${encodeURIComponent(existing.id)}` : "/me/alerts", { method: existing ? "PUT" : "POST", body });
       toast(existing ? "Alerte modifiée." : "Alerte programmée."); onDone();
     } catch (error) { fail(error); }
   } },
-  h("h2", null, existing ? "Modifier l'alerte" : "Programmer une alerte"),
-  h("p", { class: "small muted" }, `Les champs laissés sur « Tous » ou vides signifient « sans restriction ». Vous êtes prévenu uniquement des annonces publiées pendant la période${maxDays ? ` (${maxDays} jours au maximum)` : ""}. Gratuit.`),
-  h("label", { class: "field" }, "Nom (facultatif)", h("input", { class: "input", name: "label", maxlength: "80", value: existing?.label ?? "" })),
-  h("div", { class: "row" },
-    h("label", { class: "field" }, "Date de début", h("input", { class: "input", name: "startsOn", type: "date", required: true, min: existing ? undefined : todayIso(), value: existing?.startsOn ?? todayIso() })),
-    h("label", { class: "field" }, "Date de fin", h("input", { class: "input", name: "endsOn", type: "date", required: true, min: todayIso(), value: existing?.endsOn ?? "" }))),
-  h("div", { class: "row" }, sel("Transaction", "transaction", TRANSACTIONS, f.transaction), sel("Type de bien", "category", CATEGORIES, f.category), sel("Quartier", "zone", ZONES.map((z) => z.name), f.zone)),
-  h("div", { class: "row" }, num("Prix minimum (FCFA)", "minPrice", f.minPrice), num("Prix maximum (FCFA)", "maxPrice", f.maxPrice)),
-  h("div", { class: "row" }, h("button", { class: "btn btn-primary", type: "submit" }, existing ? "Enregistrer" : "Programmer"), h("button", { class: "btn btn-quiet", type: "button", onClick: onDone }, "Annuler")));
+  h("div", { class: "al-form-head" },
+    h("h2", null, existing ? "Modifier l'alerte" : "Programmer une alerte"),
+    h("p", null, `Gratuit. Vous êtes prévenu uniquement des annonces publiées pendant la période${maxDays ? ` (${maxDays} jours au maximum)` : ""}. Un champ vide ou sur « Tous » ne limite pas la recherche.`)),
+  section("Votre alerte", "Donnez-lui un nom pour la retrouver.", "one",
+    field("Nom (facultatif)", h("input", { class: "input", name: "label", maxlength: "80", placeholder: "Ex. : villa à louer", value: existing?.label ?? "" }))),
+  section("Période", "Quand surveiller les nouvelles annonces.", "two",
+    field("Date de début", start), field("Date de fin", end), h("div", { class: "al-quick" }, h("span", null, "Durée rapide"), ...quick)),
+  section("Bien recherché", "Affinez selon vos besoins.", "three",
+    sel("Transaction", "transaction", TRANSACTIONS, f.transaction), sel("Type de bien", "category", CATEGORIES, f.category), sel("Quartier", "zone", ZONES.map((z) => z.name), f.zone)),
+  section("Budget", "Montants en FCFA.", "two",
+    num("Prix minimum (FCFA)", "minPrice", f.minPrice, "Sans minimum"), num("Prix maximum (FCFA)", "maxPrice", f.maxPrice, "Sans maximum")),
+  h("div", { class: "al-foot" }, preview, h("div", { class: "al-actions" },
+    h("button", { class: "btn", type: "button", onClick: onDone }, "Annuler"),
+    h("button", { class: "btn btn-primary", type: "submit" }, existing ? "Enregistrer" : "Programmer"))));
+  refresh();
   return el;
 }
 
@@ -80,9 +109,10 @@ export async function alertesPage() {
   let editing; // undefined = liste, null = création, objet = modification
   let last = null; // dernières données reçues : filtrer ou trier ne rappelle pas le serveur
   let statusFilter = "all", sortBy = "recent", showFilters = false;
-  const root = h("div", { class: "stack" });
-  mount(app, h("div", { class: "al-head" }, h("p", { class: "rx-kicker" }, "Surveillance"),
-    h("div", { class: "al-title" }, icon("bell"), h("h1", { class: "title" }, "Alerte"), h("span", { class: "al-chip" }, "Statistiques & Suivi"))), root);
+  const root = h("div", { class: "stack al-root" });
+  mount(app, h("div", { class: "al-head" }, h("span", { class: "al-badge" }, icon("bell")),
+    h("div", { class: "al-head-text" }, h("p", { class: "rx-kicker" }, "Surveillance"), h("h1", { class: "title", "data-ic": "1" }, "Alerte")),
+    h("span", { class: "al-chip" }, "Statistiques & Suivi")), root);
 
   async function draw() {
     let data;
