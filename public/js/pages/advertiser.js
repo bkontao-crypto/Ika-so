@@ -7,6 +7,7 @@ import { field, select } from "/js/components/ui.js";
 import { stars } from "/js/components/stars.js";
 import { KIND_LABELS, loadDiscoverCss, photoGrid, videoCard } from "/js/components/post-composer.js";
 import { socialBar } from "/js/components/social.js";
+import { profileTabs } from "/js/components/profile-tabs.js";
 import { brand } from "../core/brand.js";
 import { moduleNotice } from "/js/components/module-notice.js";
 
@@ -24,7 +25,7 @@ const loadCss = () => {
 
 const duration = (days) => days < 1 ? "aujourd'hui" : days < 31 ? `${days} jour${days > 1 ? "s" : ""}` : days < 365 ? `${Math.floor(days / 30)} mois` : `${Math.floor(days / 365)} an${days >= 730 ? "s" : ""}`;
 const initialsOf = (name) => (String(name ?? "").split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]).join("") || "?").toUpperCase();
-const card = (...kids) => h("section", { class: "card" }, ...kids);
+const card = (...kids) => h("section", { class: "mp-card" }, ...kids);
 const fact = (label, value) => h("div", { class: "pa-metric" }, h("small", null, label), h("strong", null, String(value)));
 const infoRow = (glyph, ...kids) => h("div", null, h("span", { class: "pa-ico", "aria-hidden": "true" }, glyph), h("span", null, ...kids));
 const CATEGORY_LABEL = { Appartement: "Appartements", Maison: "Maisons", Villa: "Villas", Terrain: "Terrains", Bureau: "Bureaux", Commerce: "Commerces" };
@@ -66,7 +67,7 @@ export async function advertiserPage(id) {
       S.user && !p.viewer.self ? h("button", { class: "pa-link", type: "button", "aria-label": `Signaler l'avis de ${r.author}`, onClick: () => reportReview(r.id) }, "Signaler") : null));
   const reviewList = (rows, empty) => rows.length ? h("ul", { class: "pa-list" }, rows.map(reviewItem)) : h("p", { class: "pa-muted" }, empty);
 
-  const goTo = (key) => { tab = key; draw(); document.getElementById("pa-tabs")?.scrollIntoView({ block: "nearest" }); };
+  const goTo = (key) => { tab = key; draw(); bar.node.scrollIntoView?.({ block: "nearest" }); };
 
   // ── Couverture et identité ──────────────────────────────────────────────
   const badge = agency && p.agencyVerified ? "Agence vérifiée" : p.phoneVerifiedBySms ? "Numéro vérifié" : null;
@@ -77,8 +78,8 @@ export async function advertiserPage(id) {
     const wrap = h("span", { class: "pa-follow" });
     if (p.isFollowing) {
       wrap.append(
-        h("button", { class: "btn btn-gold", type: "button", onClick: () => send(undefined, "Vous ne suivez plus cet annonceur.") }, "✓ Suivi"),
-        h("button", { class: "btn", type: "button", title: "Choisir si cet annonceur voit votre identité parmi ses abonnés",
+        h("button", { class: "mp-btn mp-btn-gold", type: "button", onClick: () => send(undefined, "Vous ne suivez plus cet annonceur.") }, "✓ Suivi"),
+        h("button", { class: "mp-btn mp-btn-outline", type: "button", title: "Choisir si cet annonceur voit votre identité parmi ses abonnés",
           onClick: () => run(async () => { await api(`/advertisers/${encodeURIComponent(id)}/follow`, { method: "PUT", body: { anonymous: !p.followAnonymous } }); await reload(); }, p.followAnonymous ? "Votre nom est maintenant visible." : "Vous êtes maintenant anonyme.") },
           p.followAnonymous ? "🕶 Anonyme" : "👤 Nom visible"));
       return wrap;
@@ -86,7 +87,7 @@ export async function advertiserPage(id) {
     const menu = h("div", { class: "pa-follow-menu", role: "group", "aria-label": "Comment voulez-vous suivre ?", hidden: true },
       h("button", { type: "button", onClick: () => send(false, "Vous suivez cet annonceur.") }, "👤 Suivre avec mon nom"),
       h("button", { type: "button", onClick: () => send(true, "Vous suivez cet annonceur anonymement.") }, "🕶 Suivre anonymement"));
-    wrap.append(h("button", { class: "btn btn-gold", type: "button", "aria-haspopup": "true", onClick: () => { if (needLogin()) return; menu.hidden = !menu.hidden; } }, "＋ Suivre"), menu);
+    wrap.append(h("button", { class: "mp-btn mp-btn-gold", type: "button", "aria-haspopup": "true", onClick: () => { if (needLogin()) return; menu.hidden = !menu.hidden; } }, "＋ Suivre"), menu);
     return wrap;
   }
   // Inviter ce compte dans mon équipe (accepté : les deux profils s'affichent mutuellement).
@@ -104,42 +105,22 @@ export async function advertiserPage(id) {
     } }, "＋ Inviter dans mon équipe"));
   }
   const actions = p.viewer.self
-    ? [h("a", { class: "btn btn-primary", href: "#/centre" }, "Mon espace premium"),
-       h("a", { class: "btn", href: "#/mon-profil-public" }, "Modifier mon profil")]
+    ? [h("a", { class: "mp-btn mp-btn-primary", href: "#/centre" }, "Mon espace premium"),
+       h("a", { class: "mp-btn mp-btn-outline", href: "#/mon-profil-public" }, "Modifier mon profil")]
     : [followControl(),
-      h("button", { class: "btn btn-gold", type: "button", onClick: () => goTo("reviews") }, "★ Donner mon avis"),
-      first ? h("a", { class: "btn", href: `#/annonce/${encodeURIComponent(first.id)}` }, "✉ Message") : null,
-      h("button", { class: "btn btn-primary", type: "button", onClick: () => { document.getElementById("pa-contact")?.scrollIntoView({ behavior: "smooth", block: "center" }); } }, "☎ Contacter")];
-  const head = [
-    pr.coverUrl ? h("img", { class: "pa-cover", src: pr.coverUrl, alt: "", loading: "lazy" }) : h("div", { class: "pa-cover", "aria-hidden": "true" }),
-    h("section", { class: "pa-head" },
-      h("div", { class: "pa-identity" },
-        pr.avatarUrl ? h("img", { class: "pa-avatar", src: pr.avatarUrl, alt: `Photo de ${p.name}` }) : h("div", { class: "pa-avatar", "aria-hidden": "true" }, initialsOf(p.name)),
-        h("div", { class: "pa-who" },
-          h("h1", null, p.name, badge ? h("span", { class: "pa-verified" }, ` ● ${badge}`) : null),
-          h("div", { class: "pa-meta" }, meta),
-          pr.bio ? h("div", { class: "pa-meta pa-clamp" }, pr.bio) : null),
-        h("div", { class: "pa-actions" }, actions)),
-      p.restricted ? h("p", { class: "pa-banner" }, "Ce compte fait l'objet d'une restriction par la modération. Soyez très prudent.") : null,
-      h("div", { class: "pa-stats" },
-        h("span", null, h("b", null, String(p.experience.listingsNow)), " annonces"),
-        p.viewer.self
-          ? h("a", { class: "pa-statlink", href: "#/profil?tab=abonnes" }, h("b", null, String(p.followers || 0)), " abonnés")
-          : h("span", null, h("b", null, String(p.followers || 0)), " abonnés"),
-        h("span", null, h("b", null, String(p.following || 0)), " abonnements"),
-        h("span", null, h("b", null, p.rating.count ? `${avg}/5` : "—"), p.rating.count ? " avis clients" : " · pas encore d'avis"),
-        p.responseRate != null ? h("span", null, h("b", null, `${p.responseRate} %`), " réponse") : h("span", null, h("b", null, "—"), " réponse")),
-      h("nav", { class: "pa-tabs", id: "pa-tabs", role: "tablist", "aria-label": "Sections du profil" })),
-  ];
-  const nav = head[1].querySelector(".pa-tabs");
-  const ownerSpace = p.viewer.self ? h("section", { class: "card mb-16" },
-    h("h2", null, "Mon espace"),
-    h("p", { class: "pa-muted" }, "Vos annonces, messages et visites au même endroit."),
-    h("a", { class: "btn btn-primary", href: "#/centre" }, "Ouvrir mon espace")) : null;
+      h("button", { class: "mp-btn mp-btn-gold", type: "button", onClick: () => goTo("reviews") }, "★ Donner mon avis"),
+      first ? h("a", { class: "mp-btn mp-btn-outline", href: `#/annonce/${encodeURIComponent(first.id)}` }, "✉ Message") : null,
+      h("button", { class: "mp-btn mp-btn-primary", type: "button", onClick: () => { document.getElementById("pa-contact")?.scrollIntoView({ behavior: "smooth", block: "center" }); } }, "☎ Contacter")];
+  // ── En-tête : même structure et mêmes styles que « Mon profil » (mp-*), sans les commandes de modification.
+  const mpBadge = (kind, text) => h("span", { class: `mp-badge mp-badge-${kind}` }, text);
+  const plural = (n, word) => `${n} ${word}${n > 1 ? "s" : ""}`;
+  const since = p.memberSince ? new Date(p.memberSince).toLocaleDateString("fr-FR", { month: "long", year: "numeric" }) : "—";
+  const place = city ? `${city}, Mali` : zones[0];
+  const followers = plural(p.followers || 0, "abonné");
   const tabs = [
     ["publications", "Publications"],
     ["listings", `Annonces immobilières (${p.listings.length})`],
-    ["about", agency ? "À propos" : "À propos"],
+    ["about", "À propos"],
     ["reviews", `Avis & évaluations (${p.rating.count})`],
     ["team", "Équipe"],
     ["activity", "Activité"],
@@ -147,6 +128,33 @@ export async function advertiserPage(id) {
     ["services", "Services"],
     ["trust", "Informations & confiance"],
   ];
+  const bar = profileTabs({
+    tabs: tabs.map(([key, label]) => ({ id: key, label })),
+    current: tab,
+    onSelect: (key) => { tab = key; draw(); },
+    menu: [{ title: "Profil", items: [
+      p.viewer.self ? { icon: "✏️", label: "Modifier mes informations", href: "#/profil?tab=apropos" } : null,
+      { icon: "📤", label: "Partager ce profil", onClick: () => shareBtn.click() },
+    ] }],
+  });
+  const header = h("section", { class: "mp-header mp-header-pop" },
+    h("div", { class: "mp-cover", "aria-hidden": "true", style: pr.coverUrl ? `background-image:linear-gradient(rgba(7,22,15,.25),rgba(7,22,15,.25)),url('${pr.coverUrl}')` : null }),
+    h("div", { class: "mp-info" },
+      h("div", { class: "mp-avatar" }, h("span", { class: "mp-avatar-in", style: pr.avatarUrl ? `background-image:url('${pr.avatarUrl}')` : null, role: "img", "aria-label": `Photo de ${p.name}` }, pr.avatarUrl ? null : initialsOf(p.name))),
+      h("div", { class: "mp-actions" }, actions),
+      h("div", { class: "mp-details" },
+        h("h1", null, p.name, h("span", { class: "mp-role" }, ` (${roleLabel})`)),
+        h("p", null, [`Membre depuis ${since}`, place].filter(Boolean).join(" · ")),
+        p.restricted ? h("p", { class: "mp-alert" }, "Ce compte fait l'objet d'une restriction par la modération. Soyez très prudent.") : null,
+        h("div", { class: "mp-badges" },
+          p.agencyVerified ? mpBadge("green", "✓ Agence vérifiée") : null,
+          p.phoneVerifiedBySms ? mpBadge("green", "✓ Numéro vérifié") : null,
+          mpBadge("neutral", plural(p.experience.listingsNow, "annonce")),
+          p.viewer.self ? h("a", { class: "mp-badge mp-badge-neutral", href: "#/profil?tab=abonnes" }, followers) : mpBadge("neutral", followers),
+          mpBadge("neutral", plural(p.following || 0, "abonnement")),
+          mpBadge("neutral", p.rating.count ? `★ ${avg}/5` : "★ pas encore d'avis"),
+          p.responseRate != null ? mpBadge("neutral", `${p.responseRate} % de réponse`) : null))),
+    bar.node);
 
   // ── Colonne de gauche ───────────────────────────────────────────────────
   const specialties = [...new Set(p.listings.map((l) => l.transactionType).filter(Boolean))].concat([...new Set(p.listings.map((l) => l.category).filter(Boolean))].map((c) => CATEGORY_LABEL[c] ?? c)).slice(0, 8);
@@ -154,7 +162,7 @@ export async function advertiserPage(id) {
     const c = p.rating.distribution[n] ?? 0; const pct = p.rating.count ? Math.round((c / p.rating.count) * 100) : 0;
     return h("div", null, `${n} ★`, h("span", { class: "pa-bar", role: "img", "aria-label": `${n} sur 5 : ${c} avis` }, h("i", { style: { width: `${pct}%` } })), `${pct} %`);
   }));
-  const aside = h("aside", { class: "pa-col" },
+  const aside = h("aside", { class: "mp-col" },
     card(h("h2", null, "Présentation"),
       pr.bio ? h("p", { class: "pa-about" }, pr.bio) : h("p", { class: "pa-muted" }, agency ? "L'agence n'a pas encore rédigé de présentation." : "Cet annonceur n'a pas encore rédigé de présentation."),
       h("div", { class: "pa-info" },
@@ -286,7 +294,7 @@ export async function advertiserPage(id) {
       else window.open(`https://wa.me/${digits(clean)}`, "_blank", "noopener,noreferrer");
     });
   };
-  const contactCard = p.viewer.self ? null : h("section", { class: "card", id: "pa-contact" },
+  const contactCard = p.viewer.self ? null : h("section", { class: "mp-card", id: "pa-contact" },
     h("h2", null, agency ? "Contacter l'agence" : "Contacter l'annonceur"),
     h("p", { class: "pa-about" }, agency ? "Une question sur un bien ou un service ? Appelez l'agence ou écrivez-lui au sujet d'une annonce." : "Une question sur un bien ? Contactez directement cet annonceur."),
     h("div", { class: "pa-row" },
@@ -300,15 +308,13 @@ export async function advertiserPage(id) {
 
   const panel = h("div", { class: "pa-stack", role: "tabpanel", id: "pa-panel" });
   function draw() {
-    nav.replaceChildren(...tabs.map(([key, label]) => h("button", { type: "button", role: "tab", class: tab === key ? "active" : null, "aria-selected": String(tab === key), tabindex: tab === key ? "0" : "-1", onClick: () => goTo(key),
-      onKeydown: (e) => { const at = tabs.findIndex(([k]) => k === key); const i = at + (e.key === "ArrowRight" ? 1 : e.key === "ArrowLeft" ? -1 : 0); if (i !== at && tabs[i]) { e.preventDefault(); goTo(tabs[i][0]); nav.querySelector("[aria-selected=true]")?.focus(); } } }, label)));
+    bar.select(tab);
     mount(panel, panels[tab]());
   }
 
-  const root = h("div", { class: `pa pa-${agency ? "agency" : "person"}` },
-    ...head,
-    ownerSpace,
-    h("div", { class: "pa-layout" }, aside, h("div", { class: "pa-col pa-main" }, panel, contactCard, h("div", { class: "pa-row" }, shareBtn))));
+  const root = h("div", { class: `mp pa pa-${agency ? "agency" : "person"}` },
+    header,
+    h("div", { class: "mp-grid" }, aside, h("div", { class: "mp-col pa-main" }, panel, contactCard, h("div", { class: "pa-row" }, shareBtn))));
   mount(app, root);
   draw();
 }

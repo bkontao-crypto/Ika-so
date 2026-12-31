@@ -1,5 +1,14 @@
 # État de reprise — référence courante
 
+## 31/12/2026 — profil vu depuis une annonce aligné sur « Mon profil » (branche `fix/ui-profil-annonceur`)
+- PR #403 (formulaire d'alerte) : fusionnée dans `main`.
+- Demande du propriétaire : `#/annonceur/:id` identique à `#/profil`.
+- Fait : même en-tête (couverture, photo, actions, badges), même barre d'onglets (surplus dans « ••• », sans barre de défilement) et mêmes cartes ; chiffres du profil en badges ; carte « Mon espace » en double retirée. Données et droits inchangés, aucune commande de modification pour les visiteurs.
+- Fichiers : `public/js/pages/advertiser.js`, `public/css/profil.css`, `public/sw.js` (tampon), `test/advertiser-profile-page.test.js`.
+- Tests : 1 422 lancés, 1 317 réussis, 103 ignorés, 2 échecs `pre-commit-hook` (déjà présents sur `main` dans l'environnement de l'agent).
+- Non fait : essai dans un navigateur, fusion, déploiement. Aucune migration.
+- Livraison : `ENVOYER_PROFIL_ANNONCEUR.bat` (autonome), à lancer par le propriétaire.
+
 ## 31/12/2026 — formulaire d'alerte modernisé (branche `fix/ui-formulaire-alerte`)
 - Demande du propriétaire : interface plus claire et responsive sur `#/alertes`.
 - Fait : en-tête séparé (une seule cloche), formulaire en 4 sections, durées rapides 7/30/90 jours, résumé en direct avant envoi ; 1 colonne sur téléphone. Fichiers : `public/js/pages/alertes.js`, `public/css/alertes.css`. API inchangée, aucune migration.
