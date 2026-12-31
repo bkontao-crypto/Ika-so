@@ -792,7 +792,7 @@ router.get("/listings/:id", async (req, res) => {
   router.get("/advertisers/boosted-partners", async (_req, res) => {
     res.setHeader("Cache-Control", "public, max-age=60");
     const placementSettings = await superadminSettings.get("sponsored_placements").catch(() => null);
-    if (placementSettings?.sidebar?.right === false) return res.json({ items: [] });
+    if (placementSettings?.sidebar?.right === false) return res.json({ items: [], disabled: true });
     const directory = await advertiserCenter.directory({ kind: "boosted-certified", limit: 8, offset: 0 });
     return res.json({ items: directory.items.slice(0, 8) });
   });

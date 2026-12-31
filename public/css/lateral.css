@@ -87,3 +87,8 @@
   .boosted-partners-inline { display: none; }
   .three-column-right > .boosted-partners { display: grid; }
 }
+
+/* Message d'appel des colonnes vides */
+.vis-colonne { min-width: 0; }
+.vis-appel { display: grid; gap: 10px; justify-items: center; text-align: center; padding: 20px 14px; border: 1px dashed var(--line); border-radius: 14px; background: var(--surface); }
+.vis-appel p { margin: 0; font-size: .82rem; color: var(--muted); }

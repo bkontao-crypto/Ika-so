@@ -242,6 +242,17 @@
   "step": "E08"
  },
  {
+  "id": "visibilite",
+  "title": "Gagner en visibilité",
+  "route": "/visibilite",
+  "status": "Existant",
+  "need": "Comprendre le but et les conditions pour apparaître dans les colonnes latérales.",
+  "journey": "Message des colonnes vides → but et conditions → espace annonceur ou campagne.",
+  "source": "visibilite.js",
+  "rights": "Public",
+  "step": "E08"
+ },
+ {
   "id": "S22",
   "title": "Paiements",
   "route": "#/paiements",
