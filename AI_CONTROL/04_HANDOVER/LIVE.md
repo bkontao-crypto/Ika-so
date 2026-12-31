@@ -1,3 +1,7 @@
+## 31/12/2026 — cloche « Alertes et invitations » (`fix/cloche-alertes-invitations`)
+- Correctif fourni par le propriétaire, appliqué sur `main` `948d3f9` et poussé. Détails : `ETAT_REPRISE_AGENT.md`.
+- Tests : 1 319 réussis, 103 ignorés, 0 échec. Reste : essai navigateur, PR et fusion par accord du propriétaire.
+
 ## Mise à jour — 29/12/2026 — sécurisation du nettoyage des fichiers orphelins
 
 - Branche dédiée `fix/orphan-files-reference-guards-2026-12-29`, basée sur `Nouvelle/Conception_de_sponsoring`.

@@ -55,6 +55,6 @@ test("les liens du menu mobile ferment le dialogue sans retirer les destinations
   const chrome = await read("../public/js/components/chrome.js");
   assert.match(chrome, /items\.map\(\(it\) => h\("a", \{ href: it\.href,[\s\S]*?onClick: close \}/);
   assert.match(chrome, /href: "#\/favoris", label: "Mes favoris"/);
-  assert.match(chrome, /href: "#\/boite", label: "Messages"/);
+  assert.match(chrome, /href: "#\/messages", label: "Messages"/);
   assert.match(chrome, /href: "#\/confiance", label: "Centre de confiance"/);
 });

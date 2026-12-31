@@ -231,7 +231,7 @@ function openMenu(opener) {
   };
   // Un onglet adaptatif encore visible dans l'en-tête n'est pas répété ici.
   const nav = navItems().filter((item) => !isSecondary(item) || overflowHrefs.has(item.href));
-  const items = [...nav.slice(0, 1), { href: "#/annonces", label: "Toutes les annonces", icon: "list", match: (p, q) => onListings(p) && !q?.get("t") && !q?.get("category") }, ...nav.slice(1), { href: "#/favoris", label: "Mes favoris", icon: "heart", match: (p) => p === "/favoris" }, { href: "#/boite", label: "Messages", icon: "message", match: (p) => p.startsWith("/boite") }, { href: "#/confiance", label: "Centre de confiance", icon: "shield-check", match: (p) => p === "/confiance" }];
+  const items = [...nav.slice(0, 1), { href: "#/annonces", label: "Toutes les annonces", icon: "list", match: (p, q) => onListings(p) && !q?.get("t") && !q?.get("category") }, ...nav.slice(1), { href: "#/favoris", label: "Mes favoris", icon: "heart", match: (p) => p === "/favoris" }, { href: "#/messages", label: "Messages", icon: "message", match: (p) => p === "/messages" || p.startsWith("/boite/") }, { href: "#/boite", label: "Alertes et invitations", icon: "bell", match: (p) => p === "/boite" }, { href: "#/confiance", label: "Centre de confiance", icon: "shield-check", match: (p) => p === "/confiance" }];
   const panel = h("aside", { id: menuId, class: "rx-drawer stack", role: "dialog", "aria-modal": "true", "aria-labelledby": "site-mobile-navigation-title", tabindex: "-1" },
     h("div", { class: "row-between" }, h("strong", { id: "site-mobile-navigation-title", class: "title" }, "Menu"), h("button", { class: "btn btn-small btn-quiet", type: "button", onClick: close, "aria-label": "Fermer le menu" }, icon("x"))),
     h("nav", { class: "rx-menu-list", "aria-label": "Menu principal" }, items.map((it) => h("a", { href: it.href, class: it.match(path, params) ? "active" : "", "aria-current": it.match(path, params) ? "page" : null, onClick: close }, icon(it.icon), it.label))),
@@ -325,7 +325,7 @@ export function renderChrome() {
           h("a", { href: "#/mes-annonces" }, "Mes annonces"),
           h("a", { href: "#/transactions" }, "Mes transactions immobilières"),
           h("a", { href: "#/messages" }, "Mes conversations"),
-          h("a", { href: "#/boite" }, "Alertes et visites"),
+          h("a", { href: "#/boite" }, "Alertes et invitations"),
           h("a", { href: "#/alertes" }, "Mes alertes"),
           h("button", { type: "button", class: "profile-logout", onClick: async () => {
             try { await api("/auth/logout", { method: "POST", body: {} }); } catch (error) { fail(error); return; }
@@ -336,7 +336,12 @@ export function renderChrome() {
   const menuBtn = h("button", { class: "icon-btn rx-menu-btn", type: "button", "aria-label": "Ouvrir le menu", "aria-haspopup": "dialog", "aria-controls": "site-mobile-navigation", "aria-expanded": "false", onClick: (e) => openMenu(e.currentTarget) }, icon("list"));
   activeLanguageSwitcher?.dispose?.();
   activeLanguageSwitcher = languageSwitcher();
-  mount(actions, publish, HEADER?.themeToggle === false ? null : themeBtn, activeLanguageSwitcher, account, menuBtn);
+  // Cloche « Alertes et invitations » : accès visible à la boîte. Le badge ne compte pas les messages (bouton flottant).
+  const alertCount = Math.max(0, (S.unread || 0) - (S.unreadThreads || 0));
+  const bell = S.user ? h("a", { href: "#/boite", class: "icon-btn header-alerts", title: "Alertes et invitations",
+    "aria-label": alertCount ? `Alertes et invitations, ${alertCount} non lue${alertCount > 1 ? "s" : ""}` : "Alertes et invitations" },
+    icon("bell"), alertCount ? h("span", { class: "badge-count" }, String(alertCount)) : null) : null;
+  mount(actions, publish, bell, HEADER?.themeToggle === false ? null : themeBtn, activeLanguageSwitcher, account, menuBtn);
   applyHeaderStyle();
   applyFooter();
   fitHeaderNav();

@@ -518,3 +518,7 @@ body.page-loading #app { min-height: 100vh; }
   .site-header .icon-btn, .site-header .profile { width: 44px; height: 44px; min-width: 44px; min-height: 44px; }
   .site-header .ika-auth-language { height: 44px; min-width: 44px; min-height: 44px; padding: 0 8px; }
 }
+
+/* Cloche « Alertes et invitations » de l'en-tête. */
+.header-alerts { position: relative; display: inline-grid; place-items: center; width: 44px; height: 44px; border-radius: 12px; text-decoration: none; }
+.header-alerts .badge-count { position: absolute; top: -4px; right: -4px; margin: 0; }
