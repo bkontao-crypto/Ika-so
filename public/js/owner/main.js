@@ -298,7 +298,10 @@ async function start() {
     me = session.meta; ctx.userId = session.user.id;
     access = await api("/staff/owner/access");
     setReadScope(`${session.user.id}:${access.all ? "SUPERADMIN" : "ADMIN"}:${[...(access.modules ?? [])].sort().join(",")}`);
-    if (!access.all && !access.modules.length) return gate("Accès réservé", "Le Owner Control Center est réservé au propriétaire et aux administrateurs à qui il a attribué des modules.");
+    // Destinataire de la boîte commune sans module : il n'ouvre que « Contacts centralisés ».
+    const deskOnly = !access.all && !access.modules.length && access.contactDesk;
+    if (deskOnly && !location.hash.startsWith("#/contacts-centralises")) history.replaceState(null, "", "#/contacts-centralises");
+    if (!access.all && !access.modules.length && !deskOnly) return gate("Accès réservé", "Le Owner Control Center est réservé au propriétaire et aux administrateurs à qui il a attribué des modules.");
     // Photo du compte : celle du profil public (même source que « Mon profil »). Absente = initiales.
     const pub = await api("/me/public-profile").catch(() => null);
     me.avatarUrl = pub?.profile?.avatarUrl || null;

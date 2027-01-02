@@ -123,7 +123,7 @@ export const contactsCentralView = (ctx) => page(ctx, {
   eyebrow: "CLIENTS & CROISSANCE", title: "Contacts centralisés",
   desc: `Faire passer les contacts de certaines catégories par ${brand()} plutôt que par les propriétaires. Désactivé par défaut.`,
   load: async () => {
-    const [settings, inbox, visits] = await Promise.all([attempt(() => api("/contact-central")), attempt(() => api("/contact-central/inbox")), attempt(() => api("/contact-central/visits"))]);
+    const [settings, inbox, visits] = await Promise.all([ctx.isSuperadmin() ? attempt(() => api("/contact-central")) : {}, attempt(() => api("/contact-central/inbox")), attempt(() => api("/contact-central/visits"))]);
     return { settings, inbox, visits };
   },
   build(d, reload) {
@@ -131,8 +131,8 @@ export const contactsCentralView = (ctx) => page(ctx, {
     const unread = d.inbox.value ? d.inbox.value.filter((t) => t.unread).length : 0;
     const pending = d.visits.value ? d.visits.value.filter((v) => v.status === "PENDING").length : 0;
     return h("div", { class: "stack" },
-      minis(mini("Centralisation", s ? (s.enabled ? "Activée" : "Désactivée") : "—"), mini("Conversations non lues", String(unread)), mini("Visites en attente", String(pending))),
-      s ? settingsPanel(s, reload) : panel("Réglages", null, h("p", { class: "note warn" }, `Réservés au Superadmin. ${d.settings.error ?? ""}`.trim())),
+      minis(ctx.isSuperadmin() ? mini("Centralisation", s ? (s.enabled ? "Activée" : "Désactivée") : "—") : null, mini("Conversations non lues", String(unread)), mini("Visites en attente", String(pending))),
+      s ? settingsPanel(s, reload) : panel("Réglages", null, h("p", { class: "note warn" }, ctx.isSuperadmin() ? d.settings.error : "Réservés au Superadmin.")),
       inboxPanel(d.inbox, reload), visitsPanel(d.visits, reload), listingPanel());
   },
 });

@@ -7,7 +7,8 @@
 - Ensuite : pas d'appel statistiques sur `audit|settings|homepage|seo` ; refus affiché « Accès réservé » ; « Tout retirer » annonce qu'il n'y a rien à retirer ; case « Statistiques d'abonnements » conservée (délégation retirable).
 - Interface Admin : les actions que le serveur refuserait ne sont plus proposées ; « Contacts centralisés » réservé aux membres de la boîte commune. Droits serveur inchangés.
 - Suivi des remboursements Premium rétabli dans « Paiements » (Superadmin) : il n’était plus affiché depuis l’unification de la file des demandes. Décision Premium réservée au Superadmin à l’écran, comme au serveur.
-- Non testés au clic : commandes et retraits avec des données.
+- Commandes (détail) et retrait (vérification, validation, versement jusqu’au journal) testés avec le prestataire factice.
+- Destinataire de la boîte commune sans module : accès à « Contacts centralisés » seulement, sans appel réservé au Superadmin.
 - Non fait : PR, fusion, déploiement. Aucune migration.
 
 ## 31/12/2026 — profil vu depuis une annonce aligné sur « Mon profil » (branche `fix/ui-profil-annonceur`)
