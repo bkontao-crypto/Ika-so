@@ -49,6 +49,8 @@ export function effectiveRolePermissions(role) {
  * Une délégation de module accorde ces permissions à un ADMIN, sans empiler un second
  * contrôle indépendant. Seules des permissions DÉLÉGABLES y figurent : les permissions
  * financières et sensibles (NON_DELEGABLE) ne sont jamais conférées par une délégation.
+ * « contenu.gerer » (site, partenaires, WhatsApp, écritures CRM) et le badge d'agence par le seul module
+ * « agencies » restent à accorder individuellement : leurs effets dépassent l'écran délégué.
  */
 export const MODULE_PERMISSIONS = Object.freeze({
   overview: ["analytics.read"],
@@ -63,15 +65,15 @@ export const MODULE_PERMISSIONS = Object.freeze({
   subscriptions: ["analytics.read"],
   monitoring: ["analytics.read"],
   health: ["analytics.read"],
-  agencies: ["analytics.read", "trust.agency_badge"],
+  agencies: ["analytics.read"],
   crm: ["analytics.read"],
-  pipeline: ["analytics.read", "contenu.gerer"],
+  pipeline: ["analytics.read"],
   visits: ["analytics.read"],
   complaints: ["moderation.review"],
   incidents: ["moderation.review"],
-  marketing: ["analytics.read", "contenu.gerer"],
-  campaigns: ["contenu.gerer"],
-  partners: ["contenu.gerer"],
+  marketing: ["analytics.read"],
+  campaigns: [],
+  partners: [],
   moderation: ["moderation.review"],
   reviews: ["moderation.review"],
   trust: ["trust.proof_review", "trust.agency_badge", "trust.badge_remove", "trust.blacklist"],

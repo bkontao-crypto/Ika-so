@@ -30,7 +30,9 @@ test("P2-g : chaque module délégable est gardé par au moins une route", () =>
   // Les routes gardées vivent dans routes/index.js et dans les routeurs dédiés (transactions).
   const sources = ["../server/routes/index.js", "../server/routes/transactions.js"]
     .map((p) => readFileSync(new URL(p, import.meta.url), "utf8")).join("\n");
-  const guarded = new Set([...sources.matchAll(/requireOwner(?:Module|Gate)\(req,\s*"([^"]+)"\)/g)].map((m) => m[1]));
+  // Une garde peut citer un module ou une liste « l'un d'eux suffit ».
+  const guarded = new Set([...sources.matchAll(/requireOwner(?:Module|Gate)\(req,\s*(\[[^\]]*\]|"[^"]+")\)/g)]
+    .flatMap((m) => [...m[1].matchAll(/"([^"]+)"/g)].map((x) => x[1])));
   // `transactions` est gardé par canAccess("transactions") dans son routeur dédié.
   if (/canAccess\(userId,\s*"transactions"\)/.test(sources)) guarded.add("transactions");
   for (const m of DELEGABLE_MODULES) assert.ok(guarded.has(m), `module délégable sans route : ${m}`);

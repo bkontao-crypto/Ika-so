@@ -888,7 +888,8 @@ export function createStats({ db, accounts, analytics = null, clock = () => new 
 
     /** Pipeline CRM complet (7 étapes). Lecture alignée sur l'écriture (P1) : contenu.gerer. */
     async crmPipeline(userId) {
-      await accounts.requirePermission(userId, "contenu.gerer");
+      // Lecture seule ; les écritures du pipeline exigent toujours « contenu.gerer ».
+      await accounts.requirePermission(userId, "analytics.read");
       const rows = await db.query(
         `select p.id, p.listing_id, p.contact_name, p.contact_phone, p.stage, p.note, p.updated_at, p.user_id, to_char(p.follow_up_at, 'YYYY-MM-DD') as follow_up_at, l.title
          from ika_crm_pipeline p

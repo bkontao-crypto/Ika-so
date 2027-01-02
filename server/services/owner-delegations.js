@@ -1,6 +1,7 @@
 // Délégations Owner Center (DEC-003)
 // Un admin n'accède à un module délégable que s'il lui a été attribué par un Superadmin.
 import { badRequest, forbidden } from "../lib/errors.js";
+import { permissionsForModules } from "../lib/permissions.js";
 
 export const DELEGABLE_MODULES = new Set([
   "dashboard", "overview", "activity", "charts", "trends", "regions",
@@ -19,8 +20,8 @@ export const SCREEN_MODULE = Object.freeze({
   users: "users", agencies: "agencies", transactions: "transactions",
   requests: "moderation", listings: "moderation", discover: "moderation", campaigns: "moderation", alerts: "alerts",
   reviews: "reviews",
-  complaints: "complaints", trust: "trust", "star-requests": "trust", "star-settings": "trust",
-  payments: "payments", subscriptions: "subscriptions", "premium-funnel": "premium-funnel",
+  complaints: "complaints", trust: "trust", "star-requests": "trust",
+  payments: "payments", "premium-funnel": "premium-funnel",
   crm: "crm", contacts: "crm", marketing: "marketing",
   rules: "rules", monitoring: "monitoring", health: "health",
 });
@@ -94,6 +95,8 @@ export function createOwnerDelegations({ db, accounts }) {
       const access = await this.accessFor(userId);
       if (access.all) return Object.keys(SCREEN_MODULE);
       const granted = new Set(access.modules);
+      // « Tableau de bord » et « Vue générale » ouvrent le même écran.
+      if (granted.has("dashboard")) granted.add("overview");
       return Object.keys(SCREEN_MODULE).filter((s) => granted.has(SCREEN_MODULE[s]));
     },
 

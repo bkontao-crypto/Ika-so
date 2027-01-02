@@ -1,3 +1,11 @@
+## 02/01/2027 — délégations Owner Center réparées (branche `fix/delegations-owner-center`, niveau A)
+- Cause : `permissionsForModules` non importé dans `owner-delegations.js` ; l'erreur était avalée et aucune délégation ne transmettait de droit.
+- Fait : import ; lectures partagées (`dashboard|overview`, `trends|regions`, `incidents|monitoring`, `pipeline|crm`) ; case « Transactions » ajoutée ; écrans « Abonnements » et « Badge Étoile » réservés au Superadmin ; lecture du pipeline sur `analytics.read`.
+- Prudence : `contenu.gerer` n'est conféré par aucun module (octroi individuel) ; « agencies » ne confère plus `trust.agency_badge`.
+- Effet au déploiement : les délégations déjà enregistrées prennent effet (audit, liste noire, badges, pièces selon le module). Les revoir avant déploiement.
+- Tests : 1 428 lancés, 1 426 réussis, 2 échecs `pre-commit-hook` (environnement de l'agent). Essai local par module : seuls 2 bandeaux de « Paiements » restent réservés au Superadmin.
+- Non fait : PR, fusion, déploiement. Aucune migration.
+
 ## 31/12/2026 — profil vu depuis une annonce aligné sur « Mon profil » (branche `fix/ui-profil-annonceur`)
 - PR #403 (formulaire d'alerte) : fusionnée dans `main`.
 - Demande du propriétaire : `#/annonceur/:id` identique à `#/profil`.
