@@ -91,7 +91,10 @@ async function render(force = false) {
   }
   if (!bootstrapping) renderChrome();
   trackPageView(path, (pagePath) => api("/e", { method: "POST", body: { pagePath } })); // seulement avec l'accord « Statistiques »
-  document.body.classList.remove("wa-open", "in-listing");
+  // La messagerie couvre tout l'écran dès le clic, et reste affichée d'une discussion à l'autre : l'en-tête ne réapparaît pas entre deux.
+  const messaging = !!S.user && (path === "/messages" || /^\/boite\/./.test(path));
+  document.body.classList.toggle("wa-open", messaging);
+  document.body.classList.remove("in-listing");
   const mine = ++sequence;
   if (!S.user && !mfaChecked && path !== "/verification") { // session « en attente » du code MFA : on le demande avant tout
     mfaChecked = true;
@@ -101,7 +104,8 @@ async function render(force = false) {
   }
   const hit = routes.map(([re, file, name, arg]) => [re.exec(path), file, name, arg]).find(([m]) => m);
   document.body.classList.add("page-loading"); // pied de page masqué pendant le chargement (sinon il apparaît sous un écran vide)
-  mount(app, h("div", { class: "skeleton" }));
+  if (!messaging) mount(app, h("div", { class: "skeleton" }));
+  else if (!app.querySelector(":scope > .wa")) mount(app, h("div", { class: "wa" }, h("div", { class: "skeleton" })));
   window.scrollTo(0, 0); // dès le chargement : sinon l'écran reste en bas jusqu'à la fin du rendu de la page
   try {
     if (hit) {
@@ -115,6 +119,7 @@ async function render(force = false) {
     // Fichier de la page absent de l'appareil et réseau coupé : message clair au lieu de l'erreur technique du navigateur.
     const offline = !navigator.onLine || /dynamically imported module|importing a module script/i.test(error?.message ?? "");
     const message = offline ? "Pas de connexion. Réessayez dans un instant." : error instanceof Error ? error.message : "Erreur.";
+    document.body.classList.remove("wa-open"); // le message d'erreur remplace la messagerie : la page doit pouvoir défiler
     mount(app, h("div", { class: "card pad" }, h("p", null, message), h("p", null, h("a", { href: "#/" }, "Retour à l'accueil"))));
   }
   document.body.classList.remove("page-loading");
@@ -180,6 +185,7 @@ document.getElementById("quickSearch")?.addEventListener("submit", (e) => {
 let bootstrapping = true;
 onSession(() => { if (!bootstrapping) renderChrome(); showExpiryAlert(); });
 window.addEventListener("hashchange", render);
+window.addEventListener("ika:route-replaced", () => { lastRenderedHash = location.hash; }); // adresse corrigée par la page déjà affichée
 // Mémoire de 30 secondes : si l'utilisateur quitte le site plus de 30 s, il retrouve l'accueil en haut ; sinon il reprend où il était.
 const checkSessionOnReturn = createSessionReturn({ S, api, refreshSession, currentRoute, rerender: () => render(true), go: (to) => { location.hash = `#${to}`; } });
 window.addEventListener("focus", checkSessionOnReturn);

@@ -1,3 +1,10 @@
+## 02/01/2027 — messagerie : l'en-tête ne clignote plus (`fix/messagerie-clignotement`, local)
+- Demande du propriétaire : les onglets du haut clignotaient 2 fois au clic sur le bouton Messages.
+- Cause : sur grand écran, `#/messages` redirigeait vers la dernière discussion et relançait toute la navigation ; en changeant de discussion, l'écran plein était retiré un instant.
+- Fait : adresse corrigée sans second dessin ; messagerie plein écran dès le clic et conservée d'une discussion à l'autre. Fichiers : `public/js/app.js`, `public/js/pages/messagerie.js`, `public/sw.js` (tampon). Aucune migration, API inchangée.
+- Vérifié dans Chromium (1366 et 360 px), image par image. Non fait : essai sur téléphone réel, fusion, déploiement.
+- Aussi : `TRUST_PROXY=3` ajouté dans Render le 02/01/2027 (journal : adresses 3, réglage 3).
+
 ## 31/12/2026 — profil vu depuis une annonce aligné sur « Mon profil » (branche `fix/ui-profil-annonceur`)
 - PR #403 (formulaire d'alerte) : fusionnée dans `main`.
 - Demande du propriétaire : `#/annonceur/:id` identique à `#/profil`.
