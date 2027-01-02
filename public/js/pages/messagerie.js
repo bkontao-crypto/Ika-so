@@ -44,11 +44,17 @@ function threadList(threads, currentId) {
 
 async function messagingScreen(id) {
   if (needLogin()) return;
-  const hash = location.hash;
+  let hash = location.hash;
   const [threads, counts] = await Promise.all([api("/me/threads"), api("/me/unread").catch(() => ({}))]);
   if (location.hash !== hash) return;
   // Grand écran : la discussion la plus récente s'ouvre à droite.
-  if (!id && wide() && threads.length) return location.replace(`#/boite/${encodeURIComponent(threads[0].id)}`);
+  // L'adresse est corrigée sans relancer la navigation : l'écran n'est dessiné qu'une fois (pas de clignotement).
+  if (!id && wide() && threads.length) {
+    id = threads[0].id;
+    history.replaceState(history.state, "", `#/boite/${encodeURIComponent(id)}`);
+    hash = location.hash;
+    window.dispatchEvent(new Event("ika:route-replaced"));
+  }
   const open = id ? await conversation(id) : null;
   if (location.hash !== hash) return;
   document.body.classList.add("wa-open");
