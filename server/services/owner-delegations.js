@@ -91,6 +91,16 @@ export function createOwnerDelegations({ db, accounts }) {
 
     // Écrans autorisés, dérivés côté serveur des modules délégués (P1).
     // Séparé de accessFor pour ne pas changer son contrat (tests + clients existants).
+    /** Permissions d'écriture que l'interface doit connaître avant de proposer un bouton. */
+    async uiRights(userId) {
+      await accounts.requireStaff(userId, "ADMIN");
+      const held = [];
+      for (const permission of ["contenu.gerer", "moderation.review"]) {
+        try { await accounts.requirePermission(userId, permission); held.push(permission); }
+        catch (error) { if (error?.status !== 403) throw error; }
+      }
+      return held;
+    },
     async screensFor(userId) {
       const access = await this.accessFor(userId);
       if (access.all) return Object.keys(SCREEN_MODULE);

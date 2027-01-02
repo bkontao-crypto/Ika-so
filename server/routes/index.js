@@ -1624,12 +1624,8 @@ router.get("/listings/:id", async (req, res) => {
     const access = await services.ownerDelegations.accessFor(userId);
     // P1 : le serveur déclare aussi les écrans autorisés ; le menu ne décide plus rien.
     // Droits utiles à l'interface : elle ne propose que les actions que le serveur acceptera.
-    const permissions = [];
-    for (const p of ["contenu.gerer", "moderation.review"]) {
-      try { await services.accounts.requirePermission(userId, p); permissions.push(p); }
-      catch (error) { if (error?.status !== 403) throw error; }
-    }
-    const contactDesk = (await services.contactCentral.deskMembers()).includes(userId);
+    const permissions = await services.ownerDelegations.uiRights(userId);
+    const contactDesk = Boolean((await services.contactCentral?.deskMembers())?.includes(userId));
     res.json({ ...access, screens: await services.ownerDelegations.screensFor(userId), permissions, contactDesk });
   });
   router.get("/staff/owner/delegations", async (req, res) => {
