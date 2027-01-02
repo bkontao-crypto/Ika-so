@@ -45,7 +45,7 @@ export const listingsView = (ctx) => page(ctx, {
     const reports = d.reports.length ? table([{ label: "Annonce", render: (r) => h("div", { class: "item" }, h("b", null, r.title ?? r.listingId), h("small", null, r.details || "Sans précision")) }, { label: "Motif", key: "reason" },
       { label: "", render: (r) => h("div", { class: "row" }, tracer(ctx, "listing", r.listingId), h("button", { class: "btn sm", type: "button", onClick: () => act(() => api(`/staff/reports/${encodeURIComponent(r.id)}/dismiss`, { method: "POST", body: {} }), "Signalement ignoré.", reload) }, "Ignorer")) }], d.reports) : empty("Aucun signalement ouvert.", "check");
     const online = table([{ label: "Annonce", render: (r) => h("div", { class: "item" }, h("b", null, r.title), h("small", null, r.neighborhood)) }, { label: "À la une", render: (r) => (r.featured ? pill("ok", "Oui") : pill("neutral", "Non")) },
-      { label: "", render: (r) => h("div", { class: "row" }, tracer(ctx, "listing", r.id), h("button", { class: "btn sm", type: "button", onClick: () => act(() => api(`/staff/listings/${encodeURIComponent(r.id)}/feature`, { method: "POST", body: { on: !r.featured } }), r.featured ? "Retirée de la une." : "Mise à la une (7 jours).", reload) }, r.featured ? "Retirer de la une" : "Mettre à la une"), h("button", { class: "btn sm", type: "button", onClick: async () => { const v = await formDialog("Suspendre l'annonce", [{ name: "reason", label: "Motif (transmis à l'annonceur)", type: "textarea", required: true, min: 3, max: 500 }], { submit: "Suspendre" }); if (v) act(() => api(`/staff/listings/${encodeURIComponent(r.id)}/decision`, { method: "POST", body: { action: "SUSPEND", reason: v.reason } }), "Annonce suspendue.", reload); } }, "Suspendre")) }], d.online, { emptyText: "Aucune annonce en ligne." });
+      { label: "", render: (r) => h("div", { class: "row" }, tracer(ctx, "listing", r.id), !ctx.may("contenu.gerer") ? null : h("button", { class: "btn sm", type: "button", onClick: () => act(() => api(`/staff/listings/${encodeURIComponent(r.id)}/feature`, { method: "POST", body: { on: !r.featured } }), r.featured ? "Retirée de la une." : "Mise à la une (7 jours).", reload) }, r.featured ? "Retirer de la une" : "Mettre à la une"), h("button", { class: "btn sm", type: "button", onClick: async () => { const v = await formDialog("Suspendre l'annonce", [{ name: "reason", label: "Motif (transmis à l'annonceur)", type: "textarea", required: true, min: 3, max: 500 }], { submit: "Suspendre" }); if (v) act(() => api(`/staff/listings/${encodeURIComponent(r.id)}/decision`, { method: "POST", body: { action: "SUSPEND", reason: v.reason } }), "Annonce suspendue.", reload); } }, "Suspendre")) }], d.online, { emptyText: "Aucune annonce en ligne." });
     return [minis(mini("Publiées", nf(s.published)), mini("En attente", nf(s.pending)), mini("Signalements ouverts", nf(s.openReports)), mini("Nouvelles · 7 jours", nf(s.newListings7d))),
       Number(s.pending) > 0 ? h("p", null, h("a", { class: "btn sm", href: "#/requests" }, `Traiter les annonces en attente (${nf(s.pending)})`)) : null,
       h("div", { class: "cols2" }, panel("Signalements ouverts", null, reports), panel("En ligne (20 dernières)", null, online)),
@@ -305,7 +305,7 @@ const reconcilePanels = (rec, reload) => {
 let ctx0 = null;
 export const paymentsView = (ctx) => { ctx0 = ctx; return page(ctx, {
   eyebrow: "PILOTAGE", title: "Paiements & finances", desc: "Encaissements, tarifs des offres, rapprochement et remboursements.",
-  load: async () => { const [o, s, rec, offers] = await Promise.all([api("/staff/owner/overview").catch(() => null), api("/staff/owner/subscriptions").catch(() => null), api("/staff/payments/reconcile").catch(() => null), api("/staff/offers").catch(() => [])]); return { o, s, rec, offers }; },
+  load: async () => { const [o, s, rec, offers] = await Promise.all([ctx.has("overview") ? api("/staff/owner/overview").catch(() => null) : null, ctx.has("subscriptions") ? api("/staff/owner/subscriptions").catch(() => null) : null, ctx.isSuperadmin() ? api("/staff/payments/reconcile").catch(() => null) : null, ctx.isSuperadmin() ? api("/staff/offers").catch(() => []) : []]); return { o, s, rec, offers }; },
   build({ o, s, rec, offers }, reload) {
     // Les chiffres d'encaissement dépendent des modules « Vue générale » et « Abonnements » ; sans eux, seules les sections « Paiements » s'affichent.
     const f = o?.finance;
@@ -314,7 +314,8 @@ export const paymentsView = (ctx) => { ctx0 = ctx; return page(ctx, {
     const stats = f && s ? [h("div", { class: "cols2" }, panel("Par statut", null, bars(Object.entries(s.byStatus).map(([k, v]) => ({ label: k, value: v.count })))),
         panel("Montants par statut", null, table([{ label: "Statut", render: (r) => statusPill(r[0]) }, { label: "Nombre", render: (r) => nf(r[1].count), num: true }, { label: "Total", render: (r) => fcfa(r[1].total), num: true }], Object.entries(s.byStatus))))] : [];
     const recent = s ? [panel("20 derniers paiements", null, table([{ label: "Formule", key: "label" }, { label: "Montant", render: (r) => fcfa(r.amount), num: true }, { label: "Statut", render: (r) => statusPill(r.status) }, { label: "Date", render: (r) => dateTime(r.createdAt) }], s.recent, { emptyText: "Aucun paiement." }))] : [];
-    return [...head, ...grants, offersPanel(offers, reload), ...stats, ...reconcilePanels(rec, reload), ...recent];
+    const reserved = ctx.isSuperadmin() ? [offersPanel(offers, reload), ...stats, ...reconcilePanels(rec, reload)] : [h("p", { class: "note" }, "Tarifs des offres et rapprochement des paiements : réservés au Superadmin."), ...stats];
+    return [...head, ...grants, ...reserved, ...recent];
   },
 }); };
 
@@ -646,7 +647,7 @@ export const starBadgeRequestsView = (ctx) => page(ctx, {
   load: () => api("/staff/star-badge-requests"),
   build(data, reload) {
     const steps = data.requiredSteps ?? [1, 2, 3];
-    const sweep = h("button", { class: "btn", type: "button", onClick: async () => {
+    const sweep = !ctx.isSuperadmin() ? null : h("button", { class: "btn", type: "button", onClick: async () => {
       if (!await confirmDialog("Traiter les expirations", `Envoie les rappels d'expiration (badges qui finissent sous 30 jours)${data.retentionDays > 0 ? ` et efface les pièces gardées depuis plus de ${data.retentionDays} jours` : ". Aucune pièce n'est effacée : la durée de conservation est à 0 dans les réglages"}.`, "Lancer")) return;
       try { const out = await api("/staff/star-badge-sweep", { method: "POST", body: {} }); toast(`${out.reminded} rappel(s) envoyé(s), ${out.purged} dossier(s) dont les pièces sont effacées.`); reload(); } catch (e) { fail(e); }
     } }, "Traiter les expirations");
@@ -675,7 +676,8 @@ export const starBadgeRequestsView = (ctx) => page(ctx, {
               if (v) act(() => api(`/staff/star-badge-requests/${encodeURIComponent(r.id)}/steps/${n}/undo`, { method: "POST", body: { note: v.note } }), "Validation retirée.", reload);
             } }, "Retirer") : null);
         })),
-        open ? h("div", { class: "row" },
+        open && !ctx.isSuperadmin() ? h("p", { class: "muted small" }, "Décision finale réservée au Superadmin.") : null,
+        open && ctx.isSuperadmin() ? h("div", { class: "row" },
           h("button", { class: "btn primary", type: "button", disabled: !complete, title: complete ? "" : "Validez d'abord toutes les étapes", onClick: async () => {
             const v = await formDialog("Accorder le badge Étoile", [{ name: "note", label: "Observation (facultatif)", type: "textarea", max: 300 }], { intro: "L'annonceur est informé. La validité se cumule en cas de renouvellement.", submit: "Accorder le badge" });
             if (v) act(() => api(`/staff/star-badge-requests/${encodeURIComponent(r.id)}/decision`, { method: "POST", body: { action: "APPROVE", note: v.note } }), "Badge accordé.", reload);
@@ -684,7 +686,7 @@ export const starBadgeRequestsView = (ctx) => page(ctx, {
             const v = await formDialog("Refuser la demande", [{ name: "note", label: "Motif (transmis à l'annonceur)", type: "textarea", max: 300, min: 3 }], { submit: "Refuser" });
             if (v) act(() => api(`/staff/star-badge-requests/${encodeURIComponent(r.id)}/decision`, { method: "POST", body: { action: "REJECT", note: v.note } }), "Demande refusée.", reload);
           } }, "Refuser")) : null,
-        r.status === "APPROVED" ? h("div", { class: "row" }, h("button", { class: "btn danger", type: "button", onClick: async () => {
+        r.status === "APPROVED" && ctx.isSuperadmin() ? h("div", { class: "row" }, h("button", { class: "btn danger", type: "button", onClick: async () => {
           const v = await formDialog("Retirer le badge Étoile", [{ name: "note", label: "Motif (transmis à l'annonceur)", type: "textarea", max: 300, min: 3 }], { intro: "Le badge est retiré immédiatement. Cette action est tracée.", submit: "Retirer le badge" });
           if (v) act(() => api(`/staff/star-badge-requests/${encodeURIComponent(r.id)}/revoke`, { method: "POST", body: { note: v.note } }), "Badge retiré.", reload);
         } }, "Retirer le badge")) : null);
@@ -705,7 +707,7 @@ export const alertsView = (ctx) => page(ctx, {
   build({ items, plans }, reload) {
     const plansPanel = panel("Formules de Boost (achat fermé)", "Prix, durée, priorité et ordre modifiables ; chaque changement est tracé. Une formule activée n'est qu'affichée tant que le paiement n'est pas branché.", h("div", { class: "stack" }, plans.map((p) => h("div", { class: "row" },
       h("strong", null, p.label), h("small", { class: "muted" }, `${new Intl.NumberFormat("fr-FR").format(p.priceXof)} FCFA · ${p.days} j · priorité ${p.priority}`), pill(p.active ? "ok" : "neutral", p.active ? "Affichée" : "Masquée"),
-      h("button", { class: "btn sm", type: "button", onClick: async () => {
+      !ctx.isSuperadmin() ? null : h("button", { class: "btn sm", type: "button", onClick: async () => {
         const v = await formDialog(`Formule ${p.label}`, [{ name: "label", label: "Nom", value: p.label, required: true }, { name: "priceXof", label: "Prix (FCFA)", type: "number", value: p.priceXof }, { name: "days", label: "Durée (jours)", type: "number", value: p.days }, { name: "priority", label: "Priorité (plus grand = plus prioritaire)", type: "number", value: p.priority }, { name: "sort", label: "Ordre d'affichage", type: "number", value: p.sort }, { name: "active", label: "Affichage aux membres (achat toujours fermé)", type: "select", options: [{ value: "no", label: "Masquée" }, { value: "yes", label: "Affichée" }], value: p.active ? "yes" : "no" }], { submit: "Enregistrer" });
         if (v) act(() => api(`/staff/boost-plans/${encodeURIComponent(p.code)}`, { method: "PUT", body: { label: v.label, priceXof: Number(v.priceXof), days: Number(v.days), priority: Number(v.priority), sort: Number(v.sort), active: v.active === "yes", description: p.description } }), "Formule enregistrée.", reload);
       } }, "Modifier")))));
@@ -854,29 +856,29 @@ function followUpField(item, reload) {
   input.addEventListener("change", () => act(() => api(`/staff/owner/pipeline/${encodeURIComponent(item.id)}/follow-up`, { method: "POST", body: { date: input.value || null } }), "Relance enregistrée.", reload));
   return h("label", { class: `kdue${late ? " late" : ""}` }, late ? "Relance à faire" : "Relancer le", input);
 }
-export const crmView = (ctx) => page(ctx, {
+export const crmView = (ctx) => { const write = ctx.has("pipeline") && ctx.may("contenu.gerer"); return page(ctx, {
   eyebrow: "CROISSANCE", title: "CRM & pipeline", desc: "7 étapes commerciales. Changez l'étape d'un contact depuis sa carte.", load: () => api("/staff/owner/pipeline"),
-  actions: (_, reload) => h("button", { class: "btn primary", type: "button", onClick: async () => { const v = await formDialog("Nouveau contact", [{ name: "name", label: "Nom", required: true, max: 80 }, { name: "phone", label: "Téléphone", max: 30 }, { name: "note", label: "Note", type: "textarea", max: 500 }]); if (v) act(() => api("/staff/owner/pipeline", { method: "POST", body: v }), "Contact ajouté.", reload); } }, ico("plus"), "Nouveau contact"),
+  actions: (_, reload) => !write ? null : h("button", { class: "btn primary", type: "button", onClick: async () => { const v = await formDialog("Nouveau contact", [{ name: "name", label: "Nom", required: true, max: 80 }, { name: "phone", label: "Téléphone", max: 30 }, { name: "note", label: "Note", type: "textarea", max: 500 }]); if (v) act(() => api("/staff/owner/pipeline", { method: "POST", body: v }), "Contact ajouté.", reload); } }, ico("plus"), "Nouveau contact"),
   build: (d, reload) => h("div", { class: "kanban" }, STAGES.map(([k, l]) => h("section", { class: "col" }, h("h3", null, l, pill("neutral", String(d.counts[k] ?? 0))),
     ...d.items.filter((i) => i.stage === k).map((i) => { const sel = h("select", { class: "select", "aria-label": "Étape" }, STAGES.map(([v, t]) => h("option", { value: v, selected: v === i.stage }, t))); sel.addEventListener("change", () => act(() => api(`/staff/owner/pipeline/${encodeURIComponent(i.id)}/stage`, { method: "POST", body: { stage: sel.value } }), "Étape mise à jour.", reload));
-      return h("div", { class: "kcard" }, h("b", null, i.name || "Sans nom"), i.title ? h("span", { class: "muted" }, i.title) : null, i.note ? h("span", { class: "muted" }, i.note) : null, h("small", { class: "muted" }, ago(i.updatedAt)), followUpField(i, reload), sel,
+      return h("div", { class: "kcard" }, h("b", null, i.name || "Sans nom"), i.title ? h("span", { class: "muted" }, i.title) : null, i.note ? h("span", { class: "muted" }, i.note) : null, h("small", { class: "muted" }, ago(i.updatedAt)), write ? followUpField(i, reload) : null, write ? sel : null,
         i.userId ? h("a", { class: "btn sm", href: `#/users/${encodeURIComponent(i.userId)}` }, "Voir le compte") : null); })))),
-});
+}); };
 
 export const contactsView = (ctx) => page(ctx, {
   eyebrow: "CROISSANCE", title: "Contacts & visites", desc: "Clics de contact et demandes de visite récents (200 au plus).", load: () => api("/staff/owner/crm?limit=100"),
   build: (d, reload) => h("div", { class: "cols2" }, panel("Contacts récents", null, table([{ label: "Annonce", render: (r) => h("div", { class: "item" }, h("b", null, r.title ?? r.listing_id), h("small", null, r.neighborhood ?? "")) }, { label: "Canal", render: (r) => pill("info", r.kind === "CALL" ? "Appel" : "WhatsApp") }, { label: "Quand", render: (r) => ago(r.created_at) }], d.contacts, { emptyText: "Aucun contact." })),
     panel("Demandes de visite", null, table([{ label: "Annonce", render: (r) => r.title ?? r.listing_id }, { label: "Statut", render: (r) => statusPill(r.status) }, { label: "Proposée", render: (r) => dateTime(r.proposed_at) },
-      { label: "", render: (r) => { const sel = h("select", { class: "select", "aria-label": "Statut" }, ["PENDING", "ACCEPTED", "DECLINED", "CANCELLED"].map((v) => h("option", { value: v, selected: v === r.status }, ({ PENDING: "En attente", ACCEPTED: "Acceptée", DECLINED: "Refusée", CANCELLED: "Annulée" })[v]))); sel.addEventListener("change", () => act(() => api(`/staff/owner/visits/${encodeURIComponent(r.id)}/status`, { method: "POST", body: { status: sel.value } }), "Statut mis à jour.", reload)); return sel; } }], d.visits, { emptyText: "Aucune demande." }))),
+      { label: "", render: (r) => { if (!ctx.has("visits")) return null; const sel = h("select", { class: "select", "aria-label": "Statut" }, ["PENDING", "ACCEPTED", "DECLINED", "CANCELLED"].map((v) => h("option", { value: v, selected: v === r.status }, ({ PENDING: "En attente", ACCEPTED: "Acceptée", DECLINED: "Refusée", CANCELLED: "Annulée" })[v]))); sel.addEventListener("change", () => act(() => api(`/staff/owner/visits/${encodeURIComponent(r.id)}/status`, { method: "POST", body: { status: sel.value } }), "Statut mis à jour.", reload)); return sel; } }], d.visits, { emptyText: "Aucune demande." }))),
 });
 
-export const marketingView = (ctx) => page(ctx, {
+export const marketingView = (ctx) => { const write = ctx.has("campaigns") && ctx.may("contenu.gerer"); return page(ctx, {
   eyebrow: "CROISSANCE", title: "Marketing & campagnes", desc: "Campagnes et annonces mises à la une.", load: () => api("/staff/owner/marketing"),
-  actions: (_, reload) => h("button", { class: "btn primary", type: "button", onClick: async () => { const v = await formDialog("Nouvelle campagne", [{ name: "name", label: "Nom", required: true, max: 80 }, { name: "kind", label: "Type", type: "select", options: ["PROMO", "BANNER", "SPONSORED", "NEWS"] }, { name: "content", label: "Texte", type: "textarea", max: 500 }]); if (v) act(() => api("/staff/owner/campaigns", { method: "POST", body: v }), "Campagne créée (brouillon).", reload); } }, ico("plus"), "Nouvelle campagne"),
+  actions: (_, reload) => !write ? null : h("button", { class: "btn primary", type: "button", onClick: async () => { const v = await formDialog("Nouvelle campagne", [{ name: "name", label: "Nom", required: true, max: 80 }, { name: "kind", label: "Type", type: "select", options: ["PROMO", "BANNER", "SPONSORED", "NEWS"] }, { name: "content", label: "Texte", type: "textarea", max: 500 }]); if (v) act(() => api("/staff/owner/campaigns", { method: "POST", body: v }), "Campagne créée (brouillon).", reload); } }, ico("plus"), "Nouvelle campagne"),
   build: (d, reload) => [panel("Campagnes", null, table([{ label: "Nom", key: "name" }, { label: "Type", render: (r) => pill("info", r.kind) }, { label: "Statut", render: (r) => statusPill(r.status) }, { label: "Période", render: (r) => `${dateOnly(r.startsAt)} → ${dateOnly(r.endsAt)}` },
-    { label: "", render: (r) => h("div", { class: "row" }, ...[["ACTIVE", "Activer"], ["PAUSED", "Pause"], ["ENDED", "Terminer"]].filter(([v]) => v !== r.status).map(([v, l]) => h("button", { class: "btn sm", type: "button", onClick: () => act(() => api(`/staff/owner/campaigns/${encodeURIComponent(r.id)}/status`, { method: "POST", body: { status: v } }), "Campagne mise à jour.", reload) }, l))) }], d.campaigns, { emptyText: "Aucune campagne." })),
+    { label: "", render: (r) => !write ? null : h("div", { class: "row" }, ...[["ACTIVE", "Activer"], ["PAUSED", "Pause"], ["ENDED", "Terminer"]].filter(([v]) => v !== r.status).map(([v, l]) => h("button", { class: "btn sm", type: "button", onClick: () => act(() => api(`/staff/owner/campaigns/${encodeURIComponent(r.id)}/status`, { method: "POST", body: { status: v } }), "Campagne mise à jour.", reload) }, l))) }], d.campaigns, { emptyText: "Aucune campagne." })),
     panel("À la une actuellement", null, table([{ label: "Annonce", render: (r) => h("div", { class: "item" }, h("b", null, r.title), h("small", null, r.neighborhood)) }, { label: "Jusqu'au", render: (r) => dateOnly(r.until) }, { label: "", render: (r) => tracer(ctx, "listing", r.id) }], d.featured, { emptyText: "Aucune annonce à la une." }))],
-});
+}); };
 
 
 export const campaignsView = (ctx) => {
@@ -1082,7 +1084,7 @@ export const statsView = (ctx) => {
           h("div", { class: "stack" }, shown.map((d) => h("div", { class: "row" }, h("small", null, d.day.slice(5)), h("progress", { max: String(max), value: String(d.views), "aria-label": `${d.day} : ${d.views} vues` }), h("small", null, nf(d.views)))))),
         panel("Annonces les plus vues", null, o.topListings.length ? h("div", { class: "stack" }, o.topListings.map((t) => h("p", { class: "small" }, `${t.title ?? t.listingId} — ${nf(t.views)} vues, ${nf(t.contactClicks)} clics de contact`))) : empty("Aucune annonce vue sur la période.", "search")),
         panel("Indice de confiance des classements", `Pondérations : vue ${w.view}, favori ${w.favorite}, clic de contact ${w.contactClick} (${r.weightsCustomised ? "réglées par le propriétaire" : "valeurs par défaut"}).`,
-          h("div", { class: "row" }, h("button", { class: "btn sm", type: "button", onClick: weightsForm }, "Modifier les pondérations"))),
+          h("div", { class: "row" }, !ctx.isSuperadmin() ? null : h("button", { class: "btn sm", type: "button", onClick: weightsForm }, "Modifier les pondérations"))),
         ...rankRows(r, reload),
         h("details", { class: "panel" }, h("summary", null, "Définitions des indicateurs"), h("ul", { class: "stack" }, o.definitions.map((d) => h("li", null, h("b", null, d.label), ` : ${d.note}`)))),
       ];
@@ -1106,11 +1108,11 @@ export const reportsView = (ctx) => page(ctx, {
 export const monitoringView = (ctx) => page(ctx, {
   eyebrow: "SYSTÈME", title: "Surveillance & incidents", desc: "Santé du serveur, incidents ouverts, contrôles automatiques toutes les 15 minutes.",
   load: async () => { const [m, i] = await Promise.all([api("/staff/owner/monitoring"), api("/staff/owner/incidents")]); return { m, i }; },
-  actions: (_, reload) => [h("button", { class: "btn", type: "button", onClick: () => act(async () => { const o = await api("/staff/owner/incidents/check", { method: "POST" }); toast(`${o.created} incident(s) créé(s).`); }, "Contrôle terminé.", reload) }, ico("refresh"), "Vérifier maintenant"),
-    h("button", { class: "btn primary", type: "button", onClick: async () => { const v = await formDialog("Déclarer un incident", [{ name: "message", label: "Message", required: true, max: 300 }, { name: "kind", label: "Type", type: "select", options: ["OTHER", "DB", "PAYMENT", "STORAGE", "ERROR"] }, { name: "severity", label: "Gravité", type: "select", options: ["WARNING", "INFO", "CRITICAL"] }]); if (v) act(() => api("/staff/owner/incidents", { method: "POST", body: v }), "Incident déclaré.", reload); } }, ico("plus"), "Déclarer")],
+  actions: (_, reload) => [!ctx.isSuperadmin() ? null : h("button", { class: "btn", type: "button", onClick: () => act(async () => { const o = await api("/staff/owner/incidents/check", { method: "POST" }); toast(`${o.created} incident(s) créé(s).`); }, "Contrôle terminé.", reload) }, ico("refresh"), "Vérifier maintenant"),
+    !ctx.has("incidents") ? null : h("button", { class: "btn primary", type: "button", onClick: async () => { const v = await formDialog("Déclarer un incident", [{ name: "message", label: "Message", required: true, max: 300 }, { name: "kind", label: "Type", type: "select", options: ["OTHER", "DB", "PAYMENT", "STORAGE", "ERROR"] }, { name: "severity", label: "Gravité", type: "select", options: ["WARNING", "INFO", "CRITICAL"] }]); if (v) act(() => api("/staff/owner/incidents", { method: "POST", body: v }), "Incident déclaré.", reload); } }, ico("plus"), "Déclarer")],
   build: ({ m, i }, reload) => [minis(mini("Base de données", m.database === "ok" ? "OK" : "Erreur"), mini("Mémoire (Mo)", nf(m.memory.rss), `heap ${m.memory.heapUsed}/${m.memory.heapTotal}`), mini("Paiements en attente (7 j)", nf(m.pendingPayments7d)), mini("Réclamations ouvertes", nf(m.openReports))),
     panel("Incidents", null, table([{ label: "Gravité", render: (r) => pill({ CRITICAL: "red", WARNING: "gold", INFO: "info" }[r.severity] ?? "neutral", r.severity) }, { label: "Type", key: "kind" }, { label: "Message", render: (r) => r.message }, { label: "Date", render: (r) => dateTime(r.created_at) },
-      { label: "", render: (r) => (r.resolved ? pill("ok", "Résolu") : h("button", { class: "btn sm", type: "button", onClick: () => act(() => api(`/staff/owner/incidents/${encodeURIComponent(r.id)}/resolve`, { method: "POST" }), "Incident résolu.", reload) }, "Résoudre")) }], i, { emptyText: "Aucun incident." }))],
+      { label: "", render: (r) => (r.resolved ? pill("ok", "Résolu") : !ctx.has("incidents") ? null : h("button", { class: "btn sm", type: "button", onClick: () => act(() => api(`/staff/owner/incidents/${encodeURIComponent(r.id)}/resolve`, { method: "POST" }), "Incident résolu.", reload) }, "Résoudre")) }], i, { emptyText: "Aucun incident." }))],
 });
 
 export const backupsView = (ctx) => page(ctx, {

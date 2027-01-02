@@ -66,13 +66,15 @@ let access = { all: false, modules: [], screens: [] };
 const MODULE_OF = { overview: "overview", activity: "activity", audit: "activity", listings: "moderation", discover: "moderation", alerts: "alerts", rules: "rules", agencies: "agencies", trust: "trust", complaints: "complaints",
   subscriptions: "subscriptions", crm: "crm", contacts: "crm", marketing: "marketing", regions: "regions", reports: "report", monitoring: "monitoring", charts: "charts", health: "health", "premium-funnel": "premium-funnel", stats: "report", users: "users", payments: "payments", "star-settings": "trust", "star-requests": "trust", transactions: "trust", requests: "moderation", campaigns: "moderation" };
 // Un écran est autorisé si le serveur le déclare dans `screens` (source de vérité), sinon repli sur les modules.
-const allowed = (id) => id === "contacts-centralises" || access.all || (Array.isArray(access.screens) && access.screens.length ? access.screens.includes(id) : (MODULE_OF[id] !== undefined && access.modules.includes(MODULE_OF[id])));
+const allowed = (id) => access.all || (id === "contacts-centralises" && access.contactDesk) || (Array.isArray(access.screens) && access.screens.length ? access.screens.includes(id) : (MODULE_OF[id] !== undefined && access.modules.includes(MODULE_OF[id])));
 const firstAllowed = () => FLAT.find((m) => allowed(m.id))?.id ?? "overview";
 let content; let side; let scrim; let navEl; let crumb; let bell; let bellBadge;
 
 const ctx = {
   userId: null,
   isSuperadmin: () => access.all,
+  has: (module) => access.all || access.modules.includes(module),
+  may: (permission) => access.all || Boolean(access.permissions?.includes(permission)),
   go: (hash) => { location.hash = hash; },
   refresh: () => route(),
   onLeave: (fn) => leaveHooks.push(fn),
