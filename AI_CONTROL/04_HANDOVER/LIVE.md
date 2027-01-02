@@ -4,6 +4,7 @@
 - Prudence : `contenu.gerer` n'est conféré par aucun module (octroi individuel) ; « agencies » ne confère plus `trust.agency_badge`.
 - Effet au déploiement : les délégations déjà enregistrées prennent effet (audit, liste noire, badges, pièces selon le module). Les revoir avant déploiement.
 - Tests : 1 428 lancés, 1 426 réussis, 2 échecs `pre-commit-hook` (environnement de l'agent). Essai local par module : seuls 2 bandeaux de « Paiements » restent réservés au Superadmin.
+- Ensuite : pas d'appel statistiques sur `audit|settings|homepage|seo` ; refus affiché « Accès réservé » ; « Tout retirer » annonce qu'il n'y a rien à retirer ; case « Statistiques d'abonnements » conservée (délégation retirable).
 - Non fait : PR, fusion, déploiement. Aucune migration.
 
 ## 31/12/2026 — profil vu depuis une annonce aligné sur « Mon profil » (branche `fix/ui-profil-annonceur`)

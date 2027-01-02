@@ -302,7 +302,11 @@ async function start() {
     me.avatarUrl = pub?.profile?.avatarUrl || null;
     await syncPrefs();
     applyDensity(); shell(); window.addEventListener("hashchange", () => { closeMenu(); route(); }); route();
-  } catch (e) { gate("Chargement impossible", e.message || "Réessayez dans un instant.", h("button", { class: "btn", type: "button", onClick: () => location.reload() }, "Réessayer")); }
+  } catch (e) {
+    // Un refus n'est pas une panne : ne pas proposer de réessayer.
+    if (e.status === 403) return gate("Accès réservé", "Le Owner Control Center est réservé au propriétaire et aux administrateurs à qui il a attribué des modules.", h("a", { class: "btn", href: "/" }, "Retour au site"));
+    gate("Chargement impossible", e.message || "Réessayez dans un instant.", h("button", { class: "btn", type: "button", onClick: () => location.reload() }, "Réessayer"));
+  }
 }
 function gate(title, text, action) {
   root.className = "boot";

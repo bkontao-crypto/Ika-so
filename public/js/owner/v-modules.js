@@ -95,7 +95,7 @@ export const permissionsView = (ctx) => page(ctx, {
 // ---------- Délégations de modules (DEC-003) ----------
 // Le Superadmin confie des modules du centre de contrôle à un administrateur. Chaque case coche/décoche aussitôt ; le serveur reste la barrière réelle.
 const DELEG_GROUPS = [
-  ["Pilotage", [["dashboard", "Tableau de bord"], ["overview", "Vue générale"], ["activity", "Mouvements du site"], ["charts", "Graphiques"], ["trends", "Tendances"], ["regions", "Régions"], ["report", "Rapports"], ["report.pdf", "Rapport complet PDF"], ["premium-funnel", "Entonnoir Premium"]]],
+  ["Pilotage", [["dashboard", "Tableau de bord"], ["overview", "Vue générale"], ["activity", "Mouvements du site"], ["charts", "Graphiques"], ["trends", "Tendances"], ["regions", "Régions"], ["report", "Rapports"], ["report.pdf", "Rapport complet PDF"], ["premium-funnel", "Entonnoir Premium"], ["subscriptions", "Statistiques d'abonnements"]]],
   ["Surveillance", [["monitoring", "Surveillance"], ["health", "État du système"], ["incidents", "Incidents"]]],
   ["Clients et croissance", [["agencies", "Agences et annonceurs"], ["crm", "CRM"], ["pipeline", "Pipeline"], ["visits", "Visites"], ["marketing", "Marketing"], ["campaigns", "Campagnes"], ["partners", "Partenaires"]]],
   ["Contenu et confiance", [["moderation", "Annonces et modération"], ["alerts", "Alertes programmées"], ["reviews", "Avis"], ["trust", "Confiance et vérifications"], ["complaints", "Réclamations"]]],
@@ -119,7 +119,7 @@ export const delegationsView = (ctx) => page(ctx, {
         const toggle = (module, on, box) => { box.disabled = true; act(() => api(on ? "/staff/owner/delegations" : "/staff/owner/delegations/revoke", { method: "POST", body: { userId: a.userId, module } }), on ? "Module délégué." : "Délégation retirée.", reload); };
         const setAll = async (on) => {
           const todo = DELEG_GROUPS.flatMap(([, m]) => m.map(([k]) => k)).filter((k) => have.has(k) !== on);
-          if (!todo.length) return;
+          if (!todo.length) return toast(on ? "Tous les modules sont déjà délégués." : "Rien à retirer.");
           if (!(await confirmDialog(on ? "Tout déléguer ?" : "Tout retirer ?", `${a.fullName} ${on ? "recevra" : "perdra"} ${todo.length} module(s).`, on ? "Tout déléguer" : "Tout retirer"))) return;
           act(async () => { for (const k of todo) await api(on ? "/staff/owner/delegations" : "/staff/owner/delegations/revoke", { method: "POST", body: { userId: a.userId, module: k } }); }, on ? "Modules délégués." : "Délégations retirées.", reload);
         };
