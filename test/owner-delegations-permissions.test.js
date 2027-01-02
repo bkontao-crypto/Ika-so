@@ -36,3 +36,9 @@ test("aucun module ne confère « contenu.gerer » : octroi individuel obligatoi
   const got = await service([...DELEGABLE_MODULES]).delegatedPermissions("a");
   assert.ok(!got.has("contenu.gerer"));
 });
+
+test("« Paiements » affiche les remboursements Premium à suivre", async () => {
+  const ui = await readFile(new URL("../public/js/owner/v-modules.js", import.meta.url), "utf8");
+  const view = ui.slice(ui.indexOf("export const paymentsView"), ui.indexOf("// ---------- ", ui.indexOf("export const paymentsView") + 10));
+  assert.match(view, /refundSteps\(f, reload\)/);
+});

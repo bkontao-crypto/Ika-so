@@ -305,8 +305,8 @@ const reconcilePanels = (rec, reload) => {
 let ctx0 = null;
 export const paymentsView = (ctx) => { ctx0 = ctx; return page(ctx, {
   eyebrow: "PILOTAGE", title: "Paiements & finances", desc: "Encaissements, tarifs des offres, rapprochement et remboursements.",
-  load: async () => { const [o, s, rec, offers] = await Promise.all([ctx.has("overview") ? api("/staff/owner/overview").catch(() => null) : null, ctx.has("subscriptions") ? api("/staff/owner/subscriptions").catch(() => null) : null, ctx.isSuperadmin() ? api("/staff/payments/reconcile").catch(() => null) : null, ctx.isSuperadmin() ? api("/staff/offers").catch(() => []) : []]); return { o, s, rec, offers }; },
-  build({ o, s, rec, offers }, reload) {
+  load: async () => { const [o, s, rec, offers, pr] = await Promise.all([ctx.has("overview") ? api("/staff/owner/overview").catch(() => null) : null, ctx.has("subscriptions") ? api("/staff/owner/subscriptions").catch(() => null) : null, ctx.isSuperadmin() ? api("/staff/payments/reconcile").catch(() => null) : null, ctx.isSuperadmin() ? api("/staff/offers").catch(() => []) : [], ctx.isSuperadmin() ? api("/staff/premium-requests").catch(() => null) : null]); return { o, s, rec, offers, pr }; },
+  build({ o, s, rec, offers, pr }, reload) {
     // Les chiffres d'encaissement dépendent des modules « Vue générale » et « Abonnements » ; sans eux, seules les sections « Paiements » s'affichent.
     const f = o?.finance;
     const head = f && s ? [minis(mini("Paiements réussis", nf(f.paymentsPaid)), mini("Montant encaissé", fcfa(Number(f.amountPaid))), mini("En attente", nf(f.paymentsPending)), mini("Comptes Premium actifs", nf(s.premium?.active ?? 0)), mini("Premium à la main · 30 j", nf(s.premium?.manual30d ?? 0)))] : [];
@@ -315,7 +315,9 @@ export const paymentsView = (ctx) => { ctx0 = ctx; return page(ctx, {
         panel("Montants par statut", null, table([{ label: "Statut", render: (r) => statusPill(r[0]) }, { label: "Nombre", render: (r) => nf(r[1].count), num: true }, { label: "Total", render: (r) => fcfa(r[1].total), num: true }], Object.entries(s.byStatus))))] : [];
     const recent = s ? [panel("20 derniers paiements", null, table([{ label: "Formule", key: "label" }, { label: "Montant", render: (r) => fcfa(r.amount), num: true }, { label: "Statut", render: (r) => statusPill(r.status) }, { label: "Date", render: (r) => dateTime(r.createdAt) }], s.recent, { emptyText: "Aucun paiement." }))] : [];
     const reserved = ctx.isSuperadmin() ? [offersPanel(offers, reload), ...stats, ...reconcilePanels(rec, reload)] : [h("p", { class: "note" }, "Tarifs des offres et rapprochement des paiements : réservés au Superadmin."), ...stats];
-    return [...head, ...grants, ...reserved, ...recent];
+    // Suivis de remboursement ouverts (dossier Premium refusé après paiement) : 3 étapes à valider.
+    const refunds = (pr?.refunds ?? []).filter((f) => f.status === "OPEN").map((f) => panel(`Remboursement à suivre : ${f.name || "annonceur"}`, `Ouvert le ${dateTime(f.openedAt)}`, refundSteps(f, reload)));
+    return [...head, ...grants, ...refunds, ...reserved, ...recent];
   },
 }); };
 
@@ -529,7 +531,7 @@ async function openRequest(item, data, ctx, refresh) {
       h("p", { class: "note" }, r.message || "Aucun message transmis."),
       h("h3", { class: "tiny muted" }, "ÉTAPES DE VÉRIFICATION"),
       premiumSteps(r, refresh),
-      premiumDecisionControls(r, max, refresh));
+      ctx.isSuperadmin() ? premiumDecisionControls(r, max, refresh) : h("p", { class: "muted small" }, "Décision finale réservée au Superadmin."));
   }
 }
 
